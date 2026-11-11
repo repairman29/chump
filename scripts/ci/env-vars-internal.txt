@@ -3885,3 +3885,20 @@ CHUMP_REGISTRY_SNAPSHOT_SCP
 # detected in: (standard input)
 CHUMP_REGISTRY_SNAPSHOT_SLIM_HOST
 CHUMP_PREFLIGHT_FAIL_COOLDOWN_S
+CHUMP_DOORBELL_FIRE_CMD
+# detected in: (standard input)
+CHUMP_DOORBELL_MAX_FAILS
+# detected in: (standard input)
+CHUMP_DOORBELL_MIN_GAP_S
+# detected in: (standard input)
+CHUMP_DOORBELL_NOW
+# detected in: (standard input)
+CHUMP_DOORBELL_REPLY_CMD
+# detected in: (standard input)
+CHUMP_DOORBELL_STATE_DIR
+# detected in: (standard input)
+CHUMP_DOORBELL_STREAM
+# detected in: (standard input)
+CHUMP_DOORBELL_WORK_CMD
+# detected in: (standard input)
+CHUMP_ROUTINE_RUN_URL
