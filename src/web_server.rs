@@ -289,11 +289,19 @@ async fn gap_security_headers_middleware(
     req: axum::extract::Request,
     next: axum::middleware::Next,
 ) -> axum::response::Response {
+    let is_studio_preview = req
+        .uri()
+        .path()
+        .starts_with("/api/missions/preview-static/");
     let mut response = next.run(req).await;
     let headers = response.headers_mut();
     headers.insert(
         axum::http::header::HeaderName::from_static("x-frame-options"),
-        axum::http::HeaderValue::from_static("DENY"),
+        axum::http::HeaderValue::from_static(if is_studio_preview {
+            "SAMEORIGIN"
+        } else {
+            "DENY"
+        }),
     );
     headers.insert(
         axum::http::header::HeaderName::from_static("x-content-type-options"),
@@ -301,7 +309,11 @@ async fn gap_security_headers_middleware(
     );
     headers.insert(
         axum::http::header::HeaderName::from_static("content-security-policy"),
-        axum::http::HeaderValue::from_static("default-src 'self'"),
+        axum::http::HeaderValue::from_static(if is_studio_preview {
+            "frame-ancestors 'self'"
+        } else {
+            "default-src 'self'"
+        }),
     );
     response
 }

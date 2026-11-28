@@ -5958,8 +5958,12 @@ function ensureSimpleModeChromeSync() {
       html[data-ui-mode="simple"] #app-title .brand-divider,
       html[data-ui-mode="simple"] #app-title .brand-sub,
       html[data-ui-mode="simple"] .hdr-btn-site { display: none !important; }
-      html[data-ui-mode="advanced"] #header-dev-mode-btn { display: none !important; }
+      html[data-ui-mode="advanced"] #header-dev-mode-btn,
+      html[data-ui-mode="advanced"] #header-simple-tabs { display: none !important; }
       html[data-ui-mode="simple"]:not([data-welcome-force="1"]) > body > chump-first-run-wizard { display: none !important; }
+      .hdr-mode-seg { display: inline-flex; align-items: center; padding: 2px; gap: 2px; border-radius: var(--radius-sm); background: var(--bg-elevated); border: 1px solid var(--border); margin-right: 4px; }
+      .hdr-seg-btn { padding: 4px 12px; border: none; border-radius: 4px; background: transparent; color: var(--text-secondary); font-size: 12.5px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+      .hdr-seg-btn.active { background: var(--bg-surface); color: var(--text); box-shadow: var(--shadow-card); }
       chump-nav .nav-simple-bar { display: flex; align-items: center; gap: 6px; flex: 1; width: 100%; min-width: 0; }
       chump-nav .nav-mode-spacer { flex: 1; min-width: 8px; }
       chump-nav .nav-mode-btn { margin-left: auto; border: 1px solid var(--border); background: var(--bg-elevated); color: var(--text-secondary); border-radius: 999px; padding: 4px 11px; font-family: var(--font-mono); font-size: 11px; font-weight: 500; cursor: pointer; white-space: nowrap; flex-shrink: 0; }
@@ -5980,13 +5984,13 @@ ensureSimpleModeChromeSync();
 
 // ── Boot ──────────────────────────────────────────────────────────────────────
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('sw.js?v=377', { scope: './' })
+  navigator.serviceWorker.register('sw.js?v=378', { scope: './' })
     .then((reg) => reg?.update().catch(() => {}))
     .catch(() => {});
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     try {
-      if (!sessionStorage.getItem('chump.sw_refreshed_377')) {
-        sessionStorage.setItem('chump.sw_refreshed_377', '1');
+      if (!sessionStorage.getItem('chump.sw_refreshed_378')) {
+        sessionStorage.setItem('chump.sw_refreshed_378', '1');
         location.reload();
       }
     } catch {}

@@ -1702,7 +1702,8 @@
     html[data-ui-mode="simple"] .hdr-btn-site {
       display: none !important;
     }
-    html[data-ui-mode="advanced"] #header-dev-mode-btn {
+    html[data-ui-mode="advanced"] #header-dev-mode-btn,
+    html[data-ui-mode="advanced"] #header-simple-tabs {
       display: none !important;
     }
     html[data-ui-mode="simple"]:not([data-welcome-force="1"]) > body > chump-first-run-wizard {
@@ -1711,6 +1712,36 @@
     #app-title {
       cursor: pointer;
       user-select: none;
+    }
+    .hdr-mode-seg {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px;
+      gap: 2px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      margin-right: 4px;
+    }
+    .hdr-seg-btn {
+      padding: 4px 12px;
+      border: none;
+      border-radius: 4px;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.14s, color 0.14s;
+      white-space: nowrap;
+    }
+    .hdr-seg-btn:hover {
+      color: var(--text);
+    }
+    .hdr-seg-btn.active {
+      background: var(--bg-surface);
+      color: var(--text);
+      box-shadow: var(--shadow-card);
     }
 
     chump-nav .nav-simple-bar {
@@ -1829,6 +1860,10 @@
     <chump-repo-switcher></chump-repo-switcher>
     <chump-heartbeat></chump-heartbeat>
     <div class="header-utilities">
+      <div class="hdr-mode-seg" id="header-simple-tabs" role="tablist" aria-label="Mode">
+        <button type="button" class="hdr-seg-btn active" id="header-build-btn" data-simple-view="cockpit" title="Build or upgrade apps &amp; codebases">Build</button>
+        <button type="button" class="hdr-seg-btn" id="header-chat-btn" data-simple-view="chat" data-view="chat" title="Direct 1-on-1 chat with Chump">Chat</button>
+      </div>
       <button type="button" class="hdr-btn" id="header-theme-toggle" title="Switch Stone / Dark theme" aria-label="Toggle color theme">Stone</button>
       <button type="button" class="hdr-btn" id="header-dev-mode-btn" title="Switch to Multi-Agent Developer Console">Dev Mode</button>
       <button type="button" class="hdr-btn" id="settings-btn" data-view="settings" title="Models &amp; Settings" aria-label="Settings">Settings</button>
@@ -1852,44 +1887,44 @@
   <chump-notification-center></chump-notification-center>
   <chump-status-pill></chump-status-pill>
 
-  <script src="sse-hub.js?v=377" type="module"></script>
-  <script src="prefs.js?v=377" type="module"></script>
-  <script src="chat.js?v=377" type="module"></script>
-  <script src="app.js?v=377" type="module"></script>
-  <script src="cost-meter.js?v=377" type="module"></script>
-  <script src="pr-card.js?v=377" type="module"></script>
-  <script src="pr-list.js?v=377" type="module"></script>
-  <script src="workflow-timeline.js?v=377" type="module"></script>
-  <script src="ootb-wizard.js?v=377" type="module"></script>
-  <script src="inference-profile.js?v=377" type="module"></script>
-  <script src="fleet-sidebar.js?v=377" type="module"></script>
-  <script src="quick-actions.js?v=377" type="module"></script>
-  <script src="inbox-notifications.js?v=377" type="module"></script>
-  <script src="fleet-message.js?v=377" type="module"></script>
-  <script src="inbox.js?v=377" type="module"></script>
-  <script src="push-subscribe.js?v=377" type="module"></script>
-  <script src="cockpit.js?v=377" type="module"></script>
-  <script src="dashboard-tiles.js?v=377" type="module"></script>
-  <script src="pillar-health.js?v=377" type="module"></script>
-  <script src="notification-center.js?v=377" type="module"></script>
-  <script src="error-ux.js?v=377" type="module"></script>
-  <script src="operator-attention.js?v=377" type="module"></script>
-  <script src="stuck-items.js?v=377" type="module"></script>
-  <script src="autopilot-toggle.js?v=377" type="module"></script>
-  <script src="daemon-set-panel.js?v=377" type="module"></script>
-  <script src="wedge-watch.js?v=377" type="module"></script>
-  <script src="config-dials.js?v=377" type="module"></script>
-  <script src="pr-diff.js?v=377" type="module"></script>
-  <script src="daily-brief.js?v=377" type="module"></script>
-  <script src="impact.js?v=377" type="module"></script>
-  <script src="gap-list.js?v=377" type="module"></script>
-  <script src="approval.js?v=377" type="module"></script>
-  <script src="content-bots.js?v=377" type="module"></script>
+  <script src="sse-hub.js?v=378" type="module"></script>
+  <script src="prefs.js?v=378" type="module"></script>
+  <script src="chat.js?v=378" type="module"></script>
+  <script src="app.js?v=378" type="module"></script>
+  <script src="cost-meter.js?v=378" type="module"></script>
+  <script src="pr-card.js?v=378" type="module"></script>
+  <script src="pr-list.js?v=378" type="module"></script>
+  <script src="workflow-timeline.js?v=378" type="module"></script>
+  <script src="ootb-wizard.js?v=378" type="module"></script>
+  <script src="inference-profile.js?v=378" type="module"></script>
+  <script src="fleet-sidebar.js?v=378" type="module"></script>
+  <script src="quick-actions.js?v=378" type="module"></script>
+  <script src="inbox-notifications.js?v=378" type="module"></script>
+  <script src="fleet-message.js?v=378" type="module"></script>
+  <script src="inbox.js?v=378" type="module"></script>
+  <script src="push-subscribe.js?v=378" type="module"></script>
+  <script src="cockpit.js?v=378" type="module"></script>
+  <script src="dashboard-tiles.js?v=378" type="module"></script>
+  <script src="pillar-health.js?v=378" type="module"></script>
+  <script src="notification-center.js?v=378" type="module"></script>
+  <script src="error-ux.js?v=378" type="module"></script>
+  <script src="operator-attention.js?v=378" type="module"></script>
+  <script src="stuck-items.js?v=378" type="module"></script>
+  <script src="autopilot-toggle.js?v=378" type="module"></script>
+  <script src="daemon-set-panel.js?v=378" type="module"></script>
+  <script src="wedge-watch.js?v=378" type="module"></script>
+  <script src="config-dials.js?v=378" type="module"></script>
+  <script src="pr-diff.js?v=378" type="module"></script>
+  <script src="daily-brief.js?v=378" type="module"></script>
+  <script src="impact.js?v=378" type="module"></script>
+  <script src="gap-list.js?v=378" type="module"></script>
+  <script src="approval.js?v=378" type="module"></script>
+  <script src="content-bots.js?v=378" type="module"></script>
   <script src="lib/vendor/layout-base.js"></script>
   <script src="lib/vendor/cose-base.js"></script>
   <script src="lib/vendor/cytoscape-fcose.js"></script>
   <script src="lib/vendor/cytoscape.min.js"></script>
-  <script src="brain.js?v=377" type="module"></script>
+  <script src="brain.js?v=378" type="module"></script>
   <script>
     window.addEventListener('offline', () => document.body.classList.add('offline'));
     window.addEventListener('online',  () => document.body.classList.remove('offline'));
@@ -1909,8 +1944,16 @@
         const mode = document.documentElement.getAttribute('data-ui-mode') || 'simple';
         brandSub.textContent = mode === 'advanced' ? 'Operator Console' : 'Workspace';
       }
+      function syncSimpleHeaderTabs() {
+        const active = document.body?.dataset?.activeView || 'cockpit';
+        const buildBtn = document.getElementById('header-build-btn');
+        const chatBtn = document.getElementById('header-chat-btn');
+        buildBtn?.classList.toggle('active', active === 'cockpit');
+        chatBtn?.classList.toggle('active', active === 'chat');
+      }
       syncThemeBtn();
       syncModeBrand();
+      syncSimpleHeaderTabs();
 
       if (typeof MutationObserver === 'function') {
         new MutationObserver(() => {
@@ -1920,7 +1963,22 @@
           attributes: true,
           attributeFilter: ['data-theme', 'data-ui-mode'],
         });
+        if (document.body) {
+          new MutationObserver(syncSimpleHeaderTabs).observe(document.body, {
+            attributes: true,
+            attributeFilter: ['data-active-view'],
+          });
+        }
       }
+
+      document.getElementById('header-build-btn')?.addEventListener('click', () => {
+        document.dispatchEvent(new CustomEvent('chump:navigate', { detail: 'cockpit' }));
+        syncSimpleHeaderTabs();
+      });
+      document.getElementById('header-chat-btn')?.addEventListener('click', () => {
+        document.dispatchEvent(new CustomEvent('chump:navigate', { detail: 'chat' }));
+        syncSimpleHeaderTabs();
+      });
 
       document.getElementById('header-theme-toggle')?.addEventListener('click', () => {
         const cur = document.documentElement.getAttribute('data-theme') || 'dark';

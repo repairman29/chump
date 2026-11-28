@@ -1158,6 +1158,16 @@ const CSS = `
     color: var(--text);
     line-height: 1.25;
   }
+  .lb-proj-slug {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-secondary);
+    margin-top: -6px;
+  }
+  .lb-proj-pill.repo {
+    font-family: var(--font-mono);
+    font-weight: 500;
+  }
   .lb-proj-desc {
     font-size: 12.5px;
     color: var(--text-secondary);
@@ -1986,7 +1996,7 @@ class ChumpViewCockpit extends HTMLElement {
             <div class="lb-composer-bar">
               <div class="lb-target-wrap">
                 <select id="lb-target-select" class="lb-target-select" aria-label="Where to build">
-                  <option value="__new__">✦ Start a new project</option>
+                  <option value="__new__">✦ Start a brand-new app</option>
                 </select>
               </div>
               <div class="lb-composer-right">
@@ -2008,18 +2018,19 @@ class ChumpViewCockpit extends HTMLElement {
           </div>
         </section>
 
-        <section class="lb-projects-sec" aria-label="Your Projects">
+        <section class="lb-projects-sec" aria-label="Your Codebases">
           <div class="lb-projects-hdr">
             <h2 class="lb-projects-title">
-              <span>Your Projects</span>
+              <span>Your Codebases</span>
+              <span class="lb-count-badge" style="font-family:var(--font-mono)">~/Projects</span>
               <span class="lb-count-badge" id="lb-proj-count">0</span>
             </h2>
             <input
               type="search"
               id="lb-proj-search"
               class="lb-search-input"
-              placeholder="Search projects…"
-              aria-label="Search projects"
+              placeholder="Filter codebases…"
+              aria-label="Filter codebases"
               value="${this.#escape(this.#projectSearch)}" />
           </div>
           <div class="lb-projects-grid" id="lb-projects-grid"></div>
@@ -2120,7 +2131,7 @@ class ChumpViewCockpit extends HTMLElement {
 
         <aside class="st-left" aria-label="Co-Builder Plan and Chat">
           <header class="st-left-hdr">
-            <button type="button" class="st-back-btn" id="st-back-btn">← Projects</button>
+            <button type="button" class="st-back-btn" id="st-back-btn">← All</button>
             <h1 class="st-proj-title" id="st-proj-title">${this.#escape(title)}</h1>
             <span class="lb-proj-pill" id="st-status-pill">Ready</span>
           </header>
@@ -2388,9 +2399,10 @@ class ChumpViewCockpit extends HTMLElement {
     const prev = sel.value || '__new__';
     const entries = this.#mergedProjectEntries();
     const opts = [
-      `<option value="__new__">✦ Start a new project</option>`,
+      `<option value="__new__">✦ Start a brand-new app</option>`,
       ...entries.map(
-        (e) => `<option value="${this.#escape(e.path)}">In: ${this.#escape(e.title)}</option>`
+        (e) =>
+          `<option value="${this.#escape(e.path)}">Repo: ${this.#escape(e.title)} (${this.#escape(e.rawName)})</option>`
       ),
     ];
     sel.innerHTML = opts.join('');
@@ -2437,14 +2449,15 @@ class ChumpViewCockpit extends HTMLElement {
       .map((entry) => {
         const m = entry.mission;
         const initial = (entry.title[0] || 'P').toUpperCase();
-        let pillClass = '';
-        let pillText = 'Open';
-        let desc = 'Click to open in Studio, preview, or build new features.';
+        let pillClass = 'repo';
+        let pillText = 'git repo';
+        let desc = 'Local repository · Open in Studio to plan or ship features.';
         if (m) {
           desc = m.title || m.summary || desc;
           if (m.is_running || m.status === 'running') {
+            const total = m.enabled_steps ?? m.total_steps ?? (m.steps ? m.steps.length : 1);
             pillClass = 'running';
-            pillText = `Building ${m.completed_steps || 0}/${m.enabled_steps || 1}`;
+            pillText = `Building ${m.completed_steps || 0}/${total}`;
           } else if (m.status === 'draft') {
             pillClass = 'draft';
             pillText = 'Plan ready';
@@ -2458,6 +2471,7 @@ class ChumpViewCockpit extends HTMLElement {
             pillClass = 'warn';
             pillText = 'Paused on step';
           } else if (m.status === 'paused') {
+            pillClass = '';
             pillText = 'Paused';
           }
         }
@@ -2468,6 +2482,7 @@ class ChumpViewCockpit extends HTMLElement {
               <span class="lb-proj-pill ${pillClass}">${this.#escape(pillText)}</span>
             </div>
             <div class="lb-proj-name">${this.#escape(entry.title)}</div>
+            <div class="lb-proj-slug">~/Projects/${this.#escape(entry.rawName)}</div>
             <div class="lb-proj-desc">${this.#escape(desc)}</div>
           </button>
         `;
@@ -2482,7 +2497,7 @@ class ChumpViewCockpit extends HTMLElement {
       if (!q && filtered.length > 9) {
         moreWrap.innerHTML = `
           <button type="button" class="lb-ghost-btn" id="lb-toggle-all-btn">
-            ${this.#showAllProjects ? 'Show fewer projects' : `Show all ${filtered.length} projects`}
+            ${this.#showAllProjects ? 'Show fewer codebases' : `Show all ${filtered.length} codebases`}
           </button>
         `;
         moreWrap.querySelector('#lb-toggle-all-btn')?.addEventListener('click', () => {
@@ -2568,12 +2583,15 @@ class ChumpViewCockpit extends HTMLElement {
     const isFailed = m.status === 'failed';
     const isPaused = m.status === 'paused';
 
+    const steps = Array.isArray(m.steps) ? m.steps : [];
+    const enabledCount = steps.filter((s) => s.enabled !== false).length || m.total_steps || 1;
+
     if (statusPill) {
       statusPill.className = `lb-proj-pill ${
         isRunning ? 'running' : isDraft ? 'draft' : isCompleted ? 'done' : isNeedsDecision || isFailed ? 'warn' : ''
       }`;
       statusPill.textContent = isRunning
-        ? `Building ${m.completed_steps}/${m.enabled_steps}`
+        ? `Building ${m.completed_steps || 0}/${enabledCount}`
         : isDraft
         ? 'Plan ready'
         : isCompleted
@@ -2584,9 +2602,6 @@ class ChumpViewCockpit extends HTMLElement {
         ? 'Needs attention'
         : 'Paused';
     }
-
-    const steps = Array.isArray(m.steps) ? m.steps : [];
-    const enabledCount = steps.filter((s) => s.enabled !== false).length;
 
     const stepsHtml = steps
       .map((s, idx) => {
@@ -2686,10 +2701,10 @@ class ChumpViewCockpit extends HTMLElement {
                 <div class="st-progress-meta">
                   <span>${
                     isCompleted
-                      ? `All ${m.enabled_steps} steps finished`
+                      ? `All ${enabledCount} steps finished`
                       : isRunning
-                      ? `Building step ${Math.min((m.completed_steps || 0) + 1, m.enabled_steps || 1)} of ${m.enabled_steps || 1}…`
-                      : `${m.completed_steps || 0} of ${m.enabled_steps || 1} steps finished`
+                      ? `Building step ${Math.min((m.completed_steps || 0) + 1, enabledCount)} of ${enabledCount}…`
+                      : `${m.completed_steps || 0} of ${enabledCount} steps finished`
                   }</span>
                   <span>${m.progress_pct || 0}%</span>
                 </div>

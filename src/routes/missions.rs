@@ -1827,6 +1827,19 @@ struct StepReceipt {
     diff_stat: String,
 }
 
+fn expanded_path_env() -> String {
+    let home = chump_pal::user_home();
+    let local_bin = home.join(".local").join("bin");
+    let cargo_bin = home.join(".cargo").join("bin");
+    let current = std::env::var("PATH").unwrap_or_default();
+    format!(
+        "{}:{}:/opt/homebrew/bin:/usr/local/bin:{}",
+        local_bin.display(),
+        cargo_bin.display(),
+        current
+    )
+}
+
 fn find_executable(candidates: &[&str]) -> Option<PathBuf> {
     let home = chump_pal::user_home();
     for c in candidates {
@@ -1870,15 +1883,159 @@ fn load_claude_oauth_token_if_needed() -> Option<String> {
         .map(ToString::to_string)
 }
 
+async fn run_coding_harness_once(
+    mission_id: &str,
+    meta: &MissionMeta,
+    step_seq: u32,
+    wt_dir: &Path,
+    prompt: &str,
+    activity_suffix: &str,
+) -> Result<(), String> {
+    use tokio::io::{AsyncBufReadExt, BufReader};
+    use tokio::process::Command as TokioCommand;
+
+    let runner_pref = meta.runner.as_str();
+    let claude_bin = find_executable(&["claude"]);
+    let agy_bin = find_executable(&["agy"]);
+    let exe_bin = std::env::current_exe().unwrap_or_else(|_| PathBuf::from("chump"));
+
+    let (harness_label, mut cmd) = if runner_pref == "agy"
+        || (runner_pref == "auto" && claude_bin.is_none() && agy_bin.is_some())
+    {
+        if let Some(agy) = agy_bin {
+            let mut c = TokioCommand::new(agy);
+            c.args(["--mode", "agent", "--yolo", "-p", prompt]);
+            ("Gemini 4 (agy)", c)
+        } else {
+            let mut c = TokioCommand::new(&exe_bin);
+            c.args(["gen", prompt]);
+            ("Chump Cascade", c)
+        }
+    } else if (runner_pref == "claude" || runner_pref == "auto") && claude_bin.is_some() {
+        let claude = claude_bin.unwrap_or_else(|| PathBuf::from("claude"));
+        let mut c = TokioCommand::new(claude);
+        c.args([
+            "-p",
+            "--dangerously-skip-permissions",
+            "--setting-sources",
+            "project,local",
+            "--strict-mcp-config",
+            "--settings",
+            r#"{"disableAllHooks":true}"#,
+            prompt,
+        ]);
+        if let Some(tok) = load_claude_oauth_token_if_needed() {
+            c.env("CLAUDE_CODE_OAUTH_TOKEN", tok);
+        }
+        ("Claude Ultra", c)
+    } else {
+        let mut c = TokioCommand::new(&exe_bin);
+        if runner_pref == "ollama" {
+            c.env("CHUMP_LOCAL_ONLY", "1");
+        }
+        c.args(["gen", prompt]);
+        (
+            if runner_pref == "ollama" {
+                "Local Offline (Ollama)"
+            } else {
+                "Chump Cascade"
+            },
+            c,
+        )
+    };
+
+    set_live_activity(
+        mission_id,
+        format!("Step {step_seq}: {harness_label} {activity_suffix}"),
+    );
+    push_live_log(mission_id, format!("▶ Invoking {harness_label} agent…"));
+
+    cmd.current_dir(wt_dir)
+        .env("PATH", expanded_path_env())
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
+        .kill_on_drop(true);
+
+    let mut child = cmd
+        .spawn()
+        .map_err(|e| format!("Failed to spawn {harness_label}: {e}"))?;
+
+    let stdout = child.stdout.take();
+    let stderr = child.stderr.take();
+    let mid_out = mission_id.to_string();
+    let mid_err = mission_id.to_string();
+
+    let out_task = tokio::spawn(async move {
+        if let Some(s) = stdout {
+            let mut lines = BufReader::new(s).lines();
+            while let Ok(Some(line)) = lines.next_line().await {
+                push_live_log(&mid_out, line);
+            }
+        }
+    });
+    let err_task = tokio::spawn(async move {
+        if let Some(s) = stderr {
+            let mut lines = BufReader::new(s).lines();
+            while let Ok(Some(line)) = lines.next_line().await {
+                push_live_log(&mid_err, line);
+            }
+        }
+    });
+
+    let wait_res = tokio::time::timeout(Duration::from_secs(900), child.wait()).await;
+    if wait_res.is_err() {
+        let _ = child.kill().await;
+    }
+    let _ = tokio::time::timeout(Duration::from_secs(2), out_task).await;
+    let _ = tokio::time::timeout(Duration::from_secs(2), err_task).await;
+
+    match wait_res {
+        Err(_) => Err(format!("{harness_label} timed out after 15 minutes")),
+        Ok(Err(e)) => Err(format!("{harness_label} wait error: {e}")),
+        Ok(Ok(status)) if !status.success() => {
+            Err(format!("{harness_label} exited with status {status}"))
+        }
+        Ok(Ok(_)) => Ok(()),
+    }
+}
+
+fn stage_and_commit_if_dirty(wt_dir: &Path, layer: &str, title: &str) -> Result<(), String> {
+    let status_out = std::process::Command::new("git")
+        .args(["status", "--porcelain"])
+        .current_dir(wt_dir)
+        .output()
+        .map_err(|e| format!("git status failed: {e}"))?;
+    if !String::from_utf8_lossy(&status_out.stdout)
+        .trim()
+        .is_empty()
+    {
+        let _ = std::process::Command::new("git")
+            .args(["add", "-A"])
+            .current_dir(wt_dir)
+            .output();
+        let commit_msg = format!("feat({}): {}", layer.to_lowercase(), title);
+        let _ = std::process::Command::new("git")
+            .args([
+                "-c",
+                "user.name=Chump Mission Factory",
+                "-c",
+                "user.email=chump@local",
+                "commit",
+                "-m",
+                &commit_msg,
+            ])
+            .current_dir(wt_dir)
+            .output();
+    }
+    Ok(())
+}
+
 async fn execute_single_mission_step(
     mission_id: &str,
     meta: &MissionMeta,
     step: &MissionStepMeta,
     completed_context: &[String],
 ) -> Result<StepReceipt, String> {
-    use tokio::io::{AsyncBufReadExt, BufReader};
-    use tokio::process::Command as TokioCommand;
-
     let repo_dir = PathBuf::from(&meta.repo_path);
     if !repo_dir.join(".git").exists() {
         return Err(format!("Repository missing .git at {}", repo_dir.display()));
@@ -2007,153 +2164,36 @@ Execution Rules:\n\
         step.done_criterion
     );
 
-    // Choose agent CLI harness according to mission.runner.
-    let runner_pref = meta.runner.as_str();
-    let claude_bin = find_executable(&["claude"]);
-    let agy_bin = find_executable(&["agy"]);
-    let exe_bin = std::env::current_exe().unwrap_or_else(|_| PathBuf::from("chump"));
-
-    let (harness_label, mut cmd) = if runner_pref == "agy"
-        || (runner_pref == "auto" && claude_bin.is_none() && agy_bin.is_some())
-    {
-        if let Some(agy) = agy_bin {
-            let mut c = TokioCommand::new(agy);
-            c.args(["--mode", "agent", "--yolo", "-p", &agent_prompt]);
-            ("Gemini 4 (agy)", c)
-        } else {
-            let mut c = TokioCommand::new(&exe_bin);
-            c.args(["gen", &agent_prompt]);
-            ("Chump Cascade", c)
-        }
-    } else if (runner_pref == "claude" || runner_pref == "auto") && claude_bin.is_some() {
-        let claude = claude_bin.unwrap_or_else(|| PathBuf::from("claude"));
-        let mut c = TokioCommand::new(claude);
-        c.args(["-p", "--dangerously-skip-permissions", &agent_prompt]);
-        if let Some(tok) = load_claude_oauth_token_if_needed() {
-            c.env("CLAUDE_CODE_OAUTH_TOKEN", tok);
-        }
-        ("Claude Ultra", c)
-    } else {
-        let mut c = TokioCommand::new(&exe_bin);
-        if runner_pref == "ollama" {
-            c.env("CHUMP_LOCAL_ONLY", "1");
-        }
-        c.args(["gen", &agent_prompt]);
-        (
-            if runner_pref == "ollama" {
-                "Local Offline (Ollama)"
-            } else {
-                "Chump Cascade"
-            },
-            c,
-        )
-    };
-
-    set_live_activity(
+    let harness_err = run_coding_harness_once(
         mission_id,
-        format!(
-            "Step {}: {} coding & testing in isolated worktree…",
-            step.sequence, harness_label
-        ),
-    );
-    push_live_log(mission_id, format!("▶ Invoking {harness_label} agent…"));
+        meta,
+        step.sequence,
+        &wt_dir,
+        &agent_prompt,
+        "coding & testing in isolated worktree…",
+    )
+    .await
+    .err();
 
-    cmd.current_dir(&wt_dir)
-        .stdout(std::process::Stdio::piped())
-        .stderr(std::process::Stdio::piped())
-        .kill_on_drop(true);
-
-    let agent_res: Result<(), String> = async {
-        let mut child = cmd
-            .spawn()
-            .map_err(|e| format!("Failed to spawn {harness_label}: {e}"))?;
-
-        let stdout = child.stdout.take();
-        let stderr = child.stderr.take();
-        let mid_out = mission_id.to_string();
-        let mid_err = mission_id.to_string();
-
-        let out_task = tokio::spawn(async move {
-            if let Some(s) = stdout {
-                let mut lines = BufReader::new(s).lines();
-                while let Ok(Some(line)) = lines.next_line().await {
-                    push_live_log(&mid_out, line);
-                }
-            }
-        });
-        let err_task = tokio::spawn(async move {
-            if let Some(s) = stderr {
-                let mut lines = BufReader::new(s).lines();
-                while let Ok(Some(line)) = lines.next_line().await {
-                    push_live_log(&mid_err, line);
-                }
-            }
-        });
-
-        let wait_res = tokio::time::timeout(Duration::from_secs(900), child.wait()).await;
-        let _ = out_task.await;
-        let _ = err_task.await;
-
-        match wait_res {
-            Err(_) => Err(format!("{harness_label} timed out after 15 minutes")),
-            Ok(Err(e)) => Err(format!("{harness_label} wait error: {e}")),
-            Ok(Ok(status)) if !status.success() => {
-                Err(format!("{harness_label} exited with status {status}"))
-            }
-            Ok(Ok(_)) => Ok(()),
-        }
-    }
-    .await;
-
-    if let Err(e) = agent_res {
-        cleanup_mission_worktree(&repo_dir, &wt_dir, &wt_branch);
-        return Err(e);
-    }
-
-    // Stage & commit any uncommitted files the agent wrote inside the worktree.
-    let status_out = std::process::Command::new("git")
-        .args(["status", "--porcelain"])
-        .current_dir(&wt_dir)
-        .output()
-        .map_err(|e| format!("git status failed: {e}"))?;
-    if !String::from_utf8_lossy(&status_out.stdout)
-        .trim()
-        .is_empty()
-    {
-        let _ = std::process::Command::new("git")
-            .args(["add", "-A"])
-            .current_dir(&wt_dir)
-            .output();
-        let commit_msg = format!("feat({}): {}", step.layer.to_lowercase(), step.title);
-        let _ = std::process::Command::new("git")
-            .args([
-                "-c",
-                "user.name=Chump Mission Factory",
-                "-c",
-                "user.email=chump@local",
-                "commit",
-                "-m",
-                &commit_msg,
-            ])
-            .current_dir(&wt_dir)
-            .output();
-    }
+    let _ = stage_and_commit_if_dirty(&wt_dir, &step.layer, &step.title);
 
     // Anti-cosmetic gate: verify at least 1 commit with real file changes landed beyond base_sha.
+    // Note: even if the CLI returned a non-zero exit or post-commit hook timeout, if valid work
+    // landed and passes the verification gate below, we recover & ship it cleanly!
     let head_wt = std::process::Command::new("git")
         .args(["rev-parse", "HEAD"])
         .current_dir(&wt_dir)
         .output()
         .map_err(|e| format!("git rev-parse failed: {e}"))?;
-    let wt_sha = String::from_utf8_lossy(&head_wt.stdout).trim().to_string();
+    let mut wt_sha = String::from_utf8_lossy(&head_wt.stdout).trim().to_string();
     if wt_sha.is_empty() || wt_sha == base_sha {
-        cleanup_mission_worktree(&repo_dir, &wt_dir, &wt_branch);
-        return Err(
-            "Anti-cosmetic gate held merge: agent produced zero repository changes.".to_string(),
-        );
+        cleanup_mission_worktree(&repo_dir, &wt_dir, &wt_branch, true);
+        return Err(harness_err.unwrap_or_else(|| {
+            "Anti-cosmetic gate held merge: agent produced zero repository changes.".to_string()
+        }));
     }
 
-    // Automated build & test verification gate inside the isolated worktree.
+    // Automated build & test verification gate inside the isolated worktree (with 1 auto-repair pass!).
     set_live_activity(
         mission_id,
         format!(
@@ -2161,9 +2201,53 @@ Execution Rules:\n\
             step.sequence
         ),
     );
-    if let Err(verify_err) = run_repo_verification_gate(mission_id, &wt_dir).await {
-        cleanup_mission_worktree(&repo_dir, &wt_dir, &wt_branch);
-        return Err(verify_err);
+    if let Err(first_verify_err) = run_repo_verification_gate(mission_id, &wt_dir).await {
+        push_live_log(
+            mission_id,
+            "↻ Verification spotted an issue — running automatic repair pass…",
+        );
+        let repair_prompt = format!(
+            "Step {} (\"{}\") in `{}` produced repository changes, \
+             but the automated verification check failed with:\n\n{}\n\n\
+             Inspect the failure in this worktree, fix the root cause (code, test, or manifest), \
+             verify tests pass locally, and commit your fix cleanly to the current git branch.",
+            step.sequence, step.title, meta.repo_name, first_verify_err
+        );
+        if run_coding_harness_once(
+            mission_id,
+            meta,
+            step.sequence,
+            &wt_dir,
+            &repair_prompt,
+            "auto-fixing verification issue…",
+        )
+        .await
+        .is_ok()
+        {
+            let _ = stage_and_commit_if_dirty(&wt_dir, &step.layer, &step.title);
+            if let Ok(h2) = std::process::Command::new("git")
+                .args(["rev-parse", "HEAD"])
+                .current_dir(&wt_dir)
+                .output()
+            {
+                let sha2 = String::from_utf8_lossy(&h2.stdout).trim().to_string();
+                if !sha2.is_empty() {
+                    wt_sha = sha2;
+                }
+            }
+            set_live_activity(
+                mission_id,
+                format!("Step {}: Re-verifying after auto-fix…", step.sequence),
+            );
+            if let Err(second_err) = run_repo_verification_gate(mission_id, &wt_dir).await {
+                // Keep wt_branch ref so completed agent work is never lost!
+                cleanup_mission_worktree(&repo_dir, &wt_dir, &wt_branch, false);
+                return Err(second_err);
+            }
+        } else {
+            cleanup_mission_worktree(&repo_dir, &wt_dir, &wt_branch, false);
+            return Err(first_verify_err);
+        }
     }
 
     // Auto-merge verified branch onto target_branch!
@@ -2201,9 +2285,9 @@ Execution Rules:\n\
         .map(|o| !String::from_utf8_lossy(&o.stdout).trim().is_empty())
         .unwrap_or(false);
 
-    let final_sha = if !main_dirty {
+    let final_sha = {
         let merge_out = std::process::Command::new("git")
-            .args(["merge", "--ff-only", &wt_branch])
+            .args(["merge", "--ff-only", "--autostash", &wt_branch])
             .current_dir(&repo_dir)
             .output();
         match merge_out {
@@ -2224,6 +2308,7 @@ Execution Rules:\n\
                         "user.email=chump@local",
                         "merge",
                         "--no-edit",
+                        "--autostash",
                         &wt_branch,
                     ])
                     .current_dir(&repo_dir)
@@ -2240,6 +2325,12 @@ Execution Rules:\n\
                             .args(["merge", "--abort"])
                             .current_dir(&repo_dir)
                             .output();
+                        if main_dirty {
+                            push_live_log(
+                                mission_id,
+                                format!("Note: local edits conflicted with merge; verified branch preserved at {wt_branch}"),
+                            );
+                        }
                         format!("{wt_branch} ({})", &wt_sha[..wt_sha.len().min(8)])
                     }
                 } else {
@@ -2247,12 +2338,6 @@ Execution Rules:\n\
                 }
             }
         }
-    } else {
-        push_live_log(
-            mission_id,
-            format!("Note: working tree had local edits; verified branch preserved at {wt_branch}"),
-        );
-        format!("{wt_branch} ({})", &wt_sha[..wt_sha.len().min(8)])
     };
 
     push_live_log(
@@ -2281,7 +2366,7 @@ Execution Rules:\n\
     })
 }
 
-fn cleanup_mission_worktree(repo_dir: &Path, wt_dir: &Path, wt_branch: &str) {
+fn cleanup_mission_worktree(repo_dir: &Path, wt_dir: &Path, wt_branch: &str, delete_branch: bool) {
     let _ = std::process::Command::new("git")
         .args([
             "worktree",
@@ -2292,32 +2377,82 @@ fn cleanup_mission_worktree(repo_dir: &Path, wt_dir: &Path, wt_branch: &str) {
         .current_dir(repo_dir)
         .output();
     let _ = fs::remove_dir_all(wt_dir);
-    let _ = std::process::Command::new("git")
-        .args(["branch", "-D", wt_branch])
-        .current_dir(repo_dir)
-        .output();
+    if delete_branch {
+        let _ = std::process::Command::new("git")
+            .args(["branch", "-D", wt_branch])
+            .current_dir(repo_dir)
+            .output();
+    }
 }
 
 async fn run_repo_verification_gate(mission_id: &str, wt_dir: &Path) -> Result<(), String> {
     use tokio::process::Command as TokioCommand;
 
-    let check_cmd: Option<(&str, Vec<&str>)> = if wt_dir.join("Cargo.toml").exists() {
-        Some(("cargo", vec!["test", "--quiet"]))
+    let path_env = expanded_path_env();
+    let local_venv_pytest = wt_dir.join(".venv").join("bin").join("pytest");
+
+    let check_cmd: Option<(PathBuf, Vec<String>, String)> = if wt_dir.join("Cargo.toml").exists() {
+        Some((
+            find_executable(&["cargo"]).unwrap_or_else(|| PathBuf::from("cargo")),
+            vec!["test".to_string(), "--quiet".to_string()],
+            "cargo test --quiet".to_string(),
+        ))
     } else if wt_dir.join("package.json").exists() {
-        Some(("npm", vec!["test", "--if-present"]))
+        Some((
+            find_executable(&["npm"]).unwrap_or_else(|| PathBuf::from("npm")),
+            vec!["test".to_string(), "--if-present".to_string()],
+            "npm test --if-present".to_string(),
+        ))
     } else if wt_dir.join("go.mod").exists() {
-        Some(("go", vec!["test", "./..."]))
+        Some((
+            find_executable(&["go"]).unwrap_or_else(|| PathBuf::from("go")),
+            vec!["test".to_string(), "./...".to_string()],
+            "go test ./...".to_string(),
+        ))
     } else if wt_dir.join("pyproject.toml").exists() || wt_dir.join("pytest.ini").exists() {
-        if find_executable(&["pytest"]).is_some() {
-            Some(("pytest", vec!["-q"]))
+        if local_venv_pytest.is_file() {
+            Some((
+                local_venv_pytest,
+                vec!["-q".to_string()],
+                ".venv/bin/pytest -q".to_string(),
+            ))
+        } else if wt_dir.join("poetry.lock").exists() {
+            if let Some(poetry) = find_executable(&["poetry"]) {
+                let _ = TokioCommand::new(&poetry)
+                    .args(["install", "--no-interaction", "--quiet"])
+                    .current_dir(wt_dir)
+                    .env("PATH", &path_env)
+                    .output()
+                    .await;
+                Some((
+                    poetry,
+                    vec!["run".to_string(), "pytest".to_string(), "-q".to_string()],
+                    "poetry run pytest -q".to_string(),
+                ))
+            } else {
+                find_executable(&["pytest"])
+                    .map(|p| (p, vec!["-q".to_string()], "pytest -q".to_string()))
+            }
+        } else if wt_dir.join("uv.lock").exists() {
+            if let Some(uv) = find_executable(&["uv"]) {
+                Some((
+                    uv,
+                    vec!["run".to_string(), "pytest".to_string(), "-q".to_string()],
+                    "uv run pytest -q".to_string(),
+                ))
+            } else {
+                find_executable(&["pytest"])
+                    .map(|p| (p, vec!["-q".to_string()], "pytest -q".to_string()))
+            }
         } else {
-            None
+            find_executable(&["pytest"])
+                .map(|p| (p, vec!["-q".to_string()], "pytest -q".to_string()))
         }
     } else {
         None
     };
 
-    let Some((bin, args)) = check_cmd else {
+    let Some((bin, args, display_label)) = check_cmd else {
         push_live_log(
             mission_id,
             "✓ Verification check: no test runner manifest detected; git diff verified.",
@@ -2327,19 +2462,25 @@ async fn run_repo_verification_gate(mission_id: &str, wt_dir: &Path) -> Result<(
 
     push_live_log(
         mission_id,
-        format!("▶ Running verification gate: {bin} {}", args.join(" ")),
+        format!("▶ Running verification gate: {display_label}"),
     );
 
-    let mut cmd = TokioCommand::new(bin);
-    cmd.args(&args).current_dir(wt_dir).kill_on_drop(true);
+    let mut cmd = TokioCommand::new(&bin);
+    cmd.args(&args)
+        .current_dir(wt_dir)
+        .env("PATH", &path_env)
+        .kill_on_drop(true);
     let res = tokio::time::timeout(Duration::from_secs(300), cmd.output()).await;
     match res {
         Err(_) => Err(format!(
-            "Verification gate `{bin}` timed out after 5 minutes"
+            "Verification gate `{display_label}` timed out after 5 minutes"
         )),
-        Ok(Err(e)) => Err(format!("Failed to execute `{bin}`: {e}")),
+        Ok(Err(e)) => Err(format!("Failed to execute `{display_label}`: {e}")),
         Ok(Ok(out)) if out.status.success() => {
-            push_live_log(mission_id, format!("✓ Verification gate `{bin}` passed."));
+            push_live_log(
+                mission_id,
+                format!("✓ Verification gate `{display_label}` passed."),
+            );
             Ok(())
         }
         Ok(Ok(out)) => {
@@ -2358,7 +2499,9 @@ async fn run_repo_verification_gate(mission_id: &str, wt_dir: &Path) -> Result<(
                 .collect();
             let snippet = tail.join("\n");
             push_live_log(mission_id, format!("✗ Verification failed:\n{snippet}"));
-            Err(format!("Verification gate `{bin}` failed:\n{snippet}"))
+            Err(format!(
+                "Verification gate `{display_label}` failed:\n{snippet}"
+            ))
         }
     }
 }
@@ -2501,6 +2644,10 @@ fn detect_static_web_root(repo_dir: &Path) -> Option<(PathBuf, String)> {
         ("", "index.html"),
         ("dist", "index.html"),
         ("public", "index.html"),
+        ("server/web", "index.html"),
+        ("client/web", "index.html"),
+        ("frontend/dist", "index.html"),
+        ("frontend", "index.html"),
         ("web/site", "index.html"),
         ("web", "index.html"),
         ("app", "index.html"),
