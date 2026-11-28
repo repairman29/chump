@@ -1393,6 +1393,151 @@ const CSS = `
     flex-direction: column;
     gap: 8px;
   }
+  .st-wave-history {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .st-wave-item {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--bg);
+    padding: 11px 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .st-wave-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .st-wave-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--tone-ok-bg);
+    border: 1px solid var(--tone-ok-border);
+    color: var(--success);
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .st-wave-title {
+    font-family: var(--font-display);
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .st-wave-ship-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .st-ship-btn {
+    padding: 5px 10px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-strong);
+    background: var(--bg-surface);
+    color: var(--text);
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .st-ship-btn:hover:not(:disabled) {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .st-ship-btn.primary {
+    background: var(--accent-dim);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .st-ship-btn:disabled {
+    opacity: 0.55;
+    cursor: wait;
+  }
+  .st-autopilot-box {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 10px 11px;
+    border-radius: var(--radius-sm);
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+  }
+  .st-autopilot-lbl {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--text-secondary);
+  }
+  .st-autopilot-pills {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .st-auto-pill {
+    flex: 1;
+    min-width: 88px;
+    padding: 6px 9px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--bg-elevated);
+    color: var(--text-secondary);
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: center;
+  }
+  .st-auto-pill:hover {
+    color: var(--text);
+    border-color: var(--border-strong);
+  }
+  .st-auto-pill.active {
+    background: var(--accent-dim);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .st-horizon-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .st-horizon-btn {
+    text-align: left;
+    padding: 10px 12px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--bg-surface);
+    color: var(--text);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    transition: border-color 0.14s, background 0.14s;
+  }
+  .st-horizon-btn:hover:not(:disabled) {
+    border-color: var(--accent);
+    background: var(--bg-elevated);
+  }
+  .st-horizon-title {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .st-horizon-sub {
+    font-size: 11.5px;
+    color: var(--text-secondary);
+    line-height: 1.4;
+  }
   .st-step {
     padding: 10px 11px;
     border-radius: var(--radius-sm);
@@ -1867,6 +2012,7 @@ class ChumpViewCockpit extends HTMLElement {
   #studioRightTab = 'preview';
   #previewViewport = 'desktop';
   #mobilePane = 'chat';
+  #selectedWaveSpan = 1;
   #projectInfo = null;
   #devPreviewUrl = '';
   #lastPreviewSig = '';
@@ -2242,10 +2388,16 @@ class ChumpViewCockpit extends HTMLElement {
     const chatInput = this.#shadow.getElementById('msg-input');
     const sendBtn = this.#shadow.getElementById('send-btn');
     const hint = this.#shadow.getElementById('st-chat-feedback');
-    const currentMsn = this.#activeMissionForPath(this.#studioProjectPath);
+    const currentMsn = this.#currentOpenWaveForPath(this.#studioProjectPath);
+    const completedWaves = this.#completedWavesForPath(this.#studioProjectPath);
+    const nextWaveNum = completedWaves.length + 1;
 
     if (sendBtn) sendBtn.disabled = true;
-    if (hint) hint.textContent = currentMsn ? 'Adding step to your build…' : 'Planning your build…';
+    if (hint) {
+      hint.textContent = currentMsn
+        ? 'Adding step to current wave…'
+        : `Designing Wave ${nextWaveNum} plan…`;
+    }
 
     try {
       if (currentMsn && currentMsn.status !== 'draft') {
@@ -2257,6 +2409,7 @@ class ChumpViewCockpit extends HTMLElement {
         const data = await res.json().catch(() => ({}));
         if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
       } else {
+        const maxWaves = nextWaveNum + Math.max(0, this.#selectedWaveSpan - 1);
         const res = await fetch('/api/missions/architect', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': 'pwa' },
@@ -2265,6 +2418,7 @@ class ChumpViewCockpit extends HTMLElement {
             repo_mode: 'existing',
             repo_path: this.#studioProjectPath,
             runner: 'auto',
+            max_waves: maxWaves,
           }),
         });
         const data = await res.json().catch(() => ({}));
@@ -2280,18 +2434,38 @@ class ChumpViewCockpit extends HTMLElement {
     }
   }
 
-  #activeMissionForPath(repoPath) {
-    if (!repoPath) return null;
+  #missionsForPath(repoPath) {
+    if (!repoPath) return [];
     const norm = String(repoPath).replace(/\/+$/, '');
-    const matching = this.#missions.filter(
-      (m) => String(m.repo_path || '').replace(/\/+$/, '') === norm
-    );
-    if (!matching.length) return null;
+    return this.#missions
+      .filter((m) => String(m.repo_path || '').replace(/\/+$/, '') === norm)
+      .sort((a, b) => {
+        const wa = a.wave_number || 1;
+        const wb = b.wave_number || 1;
+        if (wa !== wb) return wa - wb;
+        return String(a.created_at || '').localeCompare(String(b.created_at || ''));
+      });
+  }
+
+  #completedWavesForPath(repoPath) {
+    return this.#missionsForPath(repoPath).filter((m) => m.status === 'completed');
+  }
+
+  #currentOpenWaveForPath(repoPath) {
+    const all = this.#missionsForPath(repoPath).filter((m) => m.status !== 'completed');
+    if (!all.length) return null;
     return (
-      matching.find((m) => m.is_running || m.status === 'running' || m.status === 'needs_decision') ||
-      matching.find((m) => m.status === 'draft') ||
-      matching[0]
+      all.find((m) => m.is_running || m.status === 'running' || m.status === 'needs_decision') ||
+      all.find((m) => m.status === 'draft') ||
+      all[all.length - 1]
     );
+  }
+
+  #activeMissionForPath(repoPath) {
+    const open = this.#currentOpenWaveForPath(repoPath);
+    if (open) return open;
+    const done = this.#completedWavesForPath(repoPath);
+    return done.length ? done[done.length - 1] : null;
   }
 
   async #refreshSimple() {
@@ -2447,32 +2621,44 @@ class ChumpViewCockpit extends HTMLElement {
 
     grid.innerHTML = visible
       .map((entry) => {
-        const m = entry.mission;
+        const waves = this.#missionsForPath(entry.path);
+        const doneCount = waves.filter((w) => w.status === 'completed').length;
+        const openWave = this.#currentOpenWaveForPath(entry.path);
+        const m = openWave || (waves.length ? waves[waves.length - 1] : entry.mission);
         const initial = (entry.title[0] || 'P').toUpperCase();
         let pillClass = 'repo';
         let pillText = 'git repo';
-        let desc = 'Local repository · Open in Studio to plan or ship features.';
+        let desc = 'Local repository · Open in Studio to plan Wave 1 or ship features.';
         if (m) {
+          const wNum = m.wave_number || Math.max(1, waves.length);
+          const maxW = m.max_waves || wNum;
           desc = m.title || m.summary || desc;
           if (m.is_running || m.status === 'running') {
             const total = m.enabled_steps ?? m.total_steps ?? (m.steps ? m.steps.length : 1);
             pillClass = 'running';
-            pillText = `Building ${m.completed_steps || 0}/${total}`;
+            pillText =
+              maxW > wNum
+                ? `⚡ Autopilot W${wNum}/${maxW} · ${m.completed_steps || 0}/${total}`
+                : `Wave ${wNum} · ${m.completed_steps || 0}/${total}`;
           } else if (m.status === 'draft') {
             pillClass = 'draft';
-            pillText = 'Plan ready';
+            pillText = `Wave ${wNum} ready`;
           } else if (m.status === 'needs_decision') {
             pillClass = 'warn';
             pillText = 'Needs input';
           } else if (m.status === 'completed') {
             pillClass = 'done';
-            pillText = 'Built ✓';
+            pillText =
+              doneCount > 1
+                ? `${doneCount} waves shipped · Next →`
+                : `Wave 1 shipped · Next →`;
+            desc = `Latest: ${m.title} · Open to launch Wave ${doneCount + 1} or Push/PR`;
           } else if (m.status === 'failed') {
             pillClass = 'warn';
-            pillText = 'Paused on step';
+            pillText = `Wave ${wNum} paused`;
           } else if (m.status === 'paused') {
             pillClass = '';
-            pillText = 'Paused';
+            pillText = `Wave ${wNum} paused`;
           }
         }
         return `
@@ -2525,77 +2711,145 @@ class ChumpViewCockpit extends HTMLElement {
     const title = humanizeProjectName(this.#studioProjectPath);
     if (projTitleEl) projTitleEl.textContent = title;
 
-    const m = this.#activeMissionForPath(this.#studioProjectPath);
+    const completedWaves = this.#completedWavesForPath(this.#studioProjectPath);
+    const openWave = this.#currentOpenWaveForPath(this.#studioProjectPath);
+    const nextWaveNum = completedWaves.length + 1;
+    const gitSync = this.#projectInfo?.git_sync || {};
 
-    if (!m) {
+    const shippedWavesHtml = completedWaves.length
+      ? `
+        <div class="st-wave-history" aria-label="Shipped Waves">
+          ${completedWaves
+            .map((w, idx) => {
+              const wNum = w.wave_number || idx + 1;
+              const wSteps = Array.isArray(w.steps) ? w.steps : [];
+              const remoteUrl = w.shipped_remote_url || '';
+              return `
+                <div class="st-wave-item">
+                  <div class="st-wave-top">
+                    <span class="st-wave-badge">✓ Wave ${wNum} shipped · ${wSteps.length} steps</span>
+                    <div class="st-wave-ship-bar">
+                      ${
+                        remoteUrl
+                          ? `<a class="st-ship-btn primary" href="${this.#escape(remoteUrl)}" target="_blank" rel="noopener">✓ View on GitHub ↗</a>`
+                          : gitSync.can_push
+                          ? `
+                            <button type="button" class="st-ship-btn primary" data-ship-id="${this.#escape(w.id)}" data-ship-mode="pr">↗ Push &amp; Open PR</button>
+                            <button type="button" class="st-ship-btn" data-ship-id="${this.#escape(w.id)}" data-ship-mode="push">↑ Push ${this.#escape(gitSync.branch || 'Branch')}</button>
+                          `
+                          : ''
+                      }
+                    </div>
+                  </div>
+                  <div class="st-wave-title">${this.#escape(w.title)}</div>
+                  <details class="st-log-details">
+                    <summary>View ${wSteps.length} completed milestones${gitSync.ahead_commits ? ` · ${gitSync.ahead_commits} local commit(s)` : ''}</summary>
+                    <pre class="st-log-pre">${wSteps
+                      .map((s, i) => `✓ ${i + 1}. ${s.title}${s.commit_sha ? ` (${s.commit_sha})` : ''}`)
+                      .join('\n')}</pre>
+                  </details>
+                </div>
+              `;
+            })
+            .join('')}
+        </div>
+      `
+      : '';
+
+    const autopilotBoxHtml = `
+      <div class="st-autopilot-box">
+        <span class="st-autopilot-lbl">Execution cadence</span>
+        <div class="st-autopilot-pills" role="group" aria-label="Wave Autopilot">
+          <button type="button" class="st-auto-pill ${this.#selectedWaveSpan === 1 ? 'active' : ''}" data-wave-span="1">1 Wave · Review</button>
+          <button type="button" class="st-auto-pill ${this.#selectedWaveSpan === 3 ? 'active' : ''}" data-wave-span="3">⚡ Autopilot · 3 Waves</button>
+          <button type="button" class="st-auto-pill ${this.#selectedWaveSpan === 5 ? 'active' : ''}" data-wave-span="5">⚡ Autopilot · 5 Waves</button>
+        </div>
+      </div>
+    `;
+
+    if (!openWave) {
       if (statusPill) {
-        statusPill.className = 'lb-proj-pill';
-        statusPill.textContent = 'Ready';
+        statusPill.className = completedWaves.length ? 'lb-proj-pill done' : 'lb-proj-pill';
+        statusPill.textContent = completedWaves.length
+          ? `Wave ${completedWaves.length} shipped`
+          : 'Ready';
       }
       feed.innerHTML = `
+        ${shippedWavesHtml}
         <div class="st-card">
-          <h2 class="st-card-title">What should we build in ${this.#escape(title)}?</h2>
+          <h2 class="st-card-title">
+            ${
+              completedWaves.length
+                ? `Wave ${nextWaveNum} — What’s next for ${this.#escape(title)}?`
+                : `What should we build in ${this.#escape(title)}?`
+            }
+          </h2>
           <p class="st-card-sub">
-            Describe a feature, redesign, or fix in the chat box below — or let Chump inspect the project and suggest a step-by-step plan.
+            ${
+              completedWaves.length
+                ? 'Chump re-scans the updated codebase so each wave builds forward without repeating prior work.'
+                : 'Describe a feature, redesign, or fix in the chat box below — or let Chump inspect the project and suggest a step-by-step plan.'
+            }
           </p>
+          ${autopilotBoxHtml}
           <div class="st-quick-actions">
             <button type="button" class="st-primary-btn" id="st-scout-btn">
-              ✨ Suggest a Build Plan
+              ${
+                this.#selectedWaveSpan > 1
+                  ? `⚡ Launch ${this.#selectedWaveSpan}-Wave Autopilot`
+                  : completedWaves.length
+                  ? `✨ Suggest Wave ${nextWaveNum} Plan`
+                  : '✨ Suggest a Build Plan'
+              }
             </button>
-            <button type="button" class="st-secondary-btn" id="st-webui-btn">
-              🎨 Build an Interactive Web App UI
+            ${
+              !completedWaves.length
+                ? `<button type="button" class="st-secondary-btn" id="st-webui-btn">🎨 Build an Interactive Web App UI</button>`
+                : ''
+            }
+          </div>
+          <div class="st-horizon-grid" aria-label="Next Wave Directions">
+            <button type="button" class="st-horizon-btn" data-horizon-prompt="Inspect what is built so far and ship the highest-value next user-facing feature end-to-end with UI and automated tests.">
+              <span class="st-horizon-title">🚀 Ship Next Feature Slice</span>
+              <span class="st-horizon-sub">Add the highest-impact user capability missing right now</span>
+            </button>
+            <button type="button" class="st-horizon-btn" data-horizon-prompt="Upgrade UX, visual polish, responsive layout, empty/loading states, and keyboard ergonomics across the interface.">
+              <span class="st-horizon-title">🎨 Elevate UX &amp; Polish</span>
+              <span class="st-horizon-sub">Refine interactions, states, layout, and responsiveness</span>
+            </button>
+            <button type="button" class="st-horizon-btn" data-horizon-prompt="Audit failure paths, edge cases, performance bottlenecks, and expand automated test coverage with zero regressions.">
+              <span class="st-horizon-title">🛡️ Harden Reliability &amp; Tests</span>
+              <span class="st-horizon-sub">Close edge-case gaps and strengthen test verification</span>
             </button>
           </div>
         </div>
       `;
-      feed.querySelector('#st-scout-btn')?.addEventListener('click', async (e) => {
-        const btn = e.currentTarget;
-        btn.disabled = true;
-        btn.textContent = 'Inspecting project & designing plan…';
-        await fetch('/api/missions/architect', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': 'pwa' },
-          body: JSON.stringify({
-            vision: '',
-            repo_mode: 'existing',
-            repo_path: this.#studioProjectPath,
-            runner: 'auto',
-          }),
-        }).catch(() => {});
-        await this.#refreshSimple();
-      });
-      feed.querySelector('#st-webui-btn')?.addEventListener('click', async (e) => {
-        const btn = e.currentTarget;
-        btn.disabled = true;
-        btn.textContent = 'Planning interactive web UI…';
-        await this.#submitStudioPrompt(
-          `Create a clean, modern interactive web UI (index.html, styles, and JavaScript) for ${title} so it can be used and previewed visually right in the browser.`,
-          false
-        );
-      });
+      this.#wireStudioFeedActions(feed, nextWaveNum);
       return;
     }
 
+    const m = openWave;
     const isDraft = m.status === 'draft';
     const isRunning = m.is_running || m.status === 'running';
     const isNeedsDecision = m.status === 'needs_decision' || Boolean(m.pending_decision);
-    const isCompleted = m.status === 'completed';
     const isFailed = m.status === 'failed';
     const isPaused = m.status === 'paused';
+    const wNum = m.wave_number || nextWaveNum;
+    const maxW = m.max_waves || wNum;
 
     const steps = Array.isArray(m.steps) ? m.steps : [];
     const enabledCount = steps.filter((s) => s.enabled !== false).length || m.total_steps || 1;
 
     if (statusPill) {
       statusPill.className = `lb-proj-pill ${
-        isRunning ? 'running' : isDraft ? 'draft' : isCompleted ? 'done' : isNeedsDecision || isFailed ? 'warn' : ''
+        isRunning ? 'running' : isDraft ? 'draft' : isNeedsDecision || isFailed ? 'warn' : ''
       }`;
       statusPill.textContent = isRunning
-        ? `Building ${m.completed_steps || 0}/${enabledCount}`
+        ? maxW > wNum
+          ? `⚡ W${wNum}/${maxW} · ${m.completed_steps || 0}/${enabledCount}`
+          : `Wave ${wNum} · ${m.completed_steps || 0}/${enabledCount}`
         : isDraft
-        ? 'Plan ready'
-        : isCompleted
-        ? 'Built ✓'
+        ? `Wave ${wNum} ready`
         : isNeedsDecision
         ? 'Question'
         : isFailed
@@ -2681,15 +2935,16 @@ class ChumpViewCockpit extends HTMLElement {
       : '';
 
     feed.innerHTML = `
+      ${shippedWavesHtml}
       ${m.vision ? `<div class="st-bubble-user">${this.#escape(m.vision)}</div>` : ''}
       <div class="st-card">
         <h2 class="st-card-title">
           ${
             isDraft
-              ? `Here’s my plan for ${this.#escape(m.title)} (${enabledCount} steps)`
-              : isCompleted
-              ? `${this.#escape(m.title)} is ready!`
-              : this.#escape(m.title)
+              ? `Wave ${wNum} Plan: ${this.#escape(m.title)} (${enabledCount} steps)`
+              : maxW > wNum
+              ? `⚡ Wave ${wNum} of ${maxW}: ${this.#escape(m.title)}`
+              : `Wave ${wNum}: ${this.#escape(m.title)}`
           }
         </h2>
         ${m.summary ? `<p class="st-card-sub">${this.#escape(m.summary)}</p>` : ''}
@@ -2700,9 +2955,7 @@ class ChumpViewCockpit extends HTMLElement {
               <div class="st-progress-row">
                 <div class="st-progress-meta">
                   <span>${
-                    isCompleted
-                      ? `All ${enabledCount} steps finished`
-                      : isRunning
+                    isRunning
                       ? `Building step ${Math.min((m.completed_steps || 0) + 1, enabledCount)} of ${enabledCount}…`
                       : `${m.completed_steps || 0} of ${enabledCount} steps finished`
                   }</span>
@@ -2720,12 +2973,18 @@ class ChumpViewCockpit extends HTMLElement {
 
         <div class="st-steps">${stepsHtml}</div>
 
+        ${isDraft ? autopilotBoxHtml : ''}
+
         ${
           isDraft
             ? `
               <div class="st-plan-cta-row">
-                <button type="button" class="st-primary-btn" data-launch-id="${this.#escape(m.id)}">
-                  ▶ Start Building
+                <button type="button" class="st-primary-btn" data-launch-id="${this.#escape(m.id)}" data-wave-num="${wNum}">
+                  ${
+                    this.#selectedWaveSpan > 1
+                      ? `⚡ Start Building (${this.#selectedWaveSpan} Waves)`
+                      : '▶ Start Building'
+                  }
                 </button>
                 <button type="button" class="st-text-link" data-discard-id="${this.#escape(m.id)}">
                   Discard
@@ -2740,13 +2999,13 @@ class ChumpViewCockpit extends HTMLElement {
                     : ''
                 }
                 ${
-                  isPaused || isFailed
-                    ? `<button type="button" class="st-primary-btn" data-msn-action="resume" data-msn-id="${this.#escape(m.id)}">▶ Continue Building</button>`
+                  isRunning && maxW <= wNum
+                    ? `<button type="button" class="st-secondary-btn" data-enable-autopilot="${this.#escape(m.id)}" data-target-max="${wNum + 2}">⚡ Keep Shipping (+2 Waves)</button>`
                     : ''
                 }
                 ${
-                  isCompleted
-                    ? `<span class="st-chat-hint">Ask below to add features or refine the design.</span>`
+                  isPaused || isFailed
+                    ? `<button type="button" class="st-primary-btn" data-msn-action="resume" data-msn-id="${this.#escape(m.id)}">▶ Continue Building</button>`
                     : ''
                 }
               </div>
@@ -2757,10 +3016,141 @@ class ChumpViewCockpit extends HTMLElement {
       </div>
     `;
 
-    this.#wireStudioFeedActions(feed);
+    this.#wireStudioFeedActions(feed, wNum);
   }
 
-  #wireStudioFeedActions(feed) {
+  #wireStudioFeedActions(feed, baseWaveNum = 1) {
+    const title = humanizeProjectName(this.#studioProjectPath);
+
+    feed.querySelectorAll('[data-wave-span]').forEach((pill) => {
+      pill.addEventListener('click', () => {
+        this.#selectedWaveSpan = Number(pill.dataset.waveSpan) || 1;
+        this.#renderStudioLeftFeed();
+      });
+    });
+
+    feed.querySelector('#st-scout-btn')?.addEventListener('click', async (e) => {
+      const btn = e.currentTarget;
+      btn.disabled = true;
+      const autoLaunch = this.#selectedWaveSpan > 1;
+      const maxWaves = baseWaveNum + Math.max(0, this.#selectedWaveSpan - 1);
+      btn.textContent = autoLaunch
+        ? `Architecting & launching ${this.#selectedWaveSpan}-wave autopilot…`
+        : `Designing Wave ${baseWaveNum} plan…`;
+      try {
+        const res = await fetch('/api/missions/architect', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': 'pwa' },
+          body: JSON.stringify({
+            vision: '',
+            repo_mode: 'existing',
+            repo_path: this.#studioProjectPath,
+            runner: 'auto',
+            max_waves: maxWaves,
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (autoLaunch && res.ok && data.ok && data.mission?.id) {
+          await fetch(`/api/missions/${encodeURIComponent(data.mission.id)}/launch`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': 'pwa' },
+            body: JSON.stringify({ max_waves: maxWaves }),
+          }).catch(() => {});
+        }
+      } catch {}
+      await this.#refreshSimple();
+    });
+
+    feed.querySelector('#st-webui-btn')?.addEventListener('click', async (e) => {
+      const btn = e.currentTarget;
+      btn.disabled = true;
+      btn.textContent = 'Planning interactive web UI…';
+      await this.#submitStudioPrompt(
+        `Create a clean, modern interactive web UI (index.html, styles, and JavaScript) for ${title} so it can be used and previewed visually right in the browser.`,
+        false
+      );
+    });
+
+    feed.querySelectorAll('[data-horizon-prompt]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const prompt = btn.dataset.horizonPrompt || '';
+        if (!prompt) return;
+        btn.disabled = true;
+        const maxWaves = baseWaveNum + Math.max(0, this.#selectedWaveSpan - 1);
+        try {
+          const res = await fetch('/api/missions/architect', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': 'pwa' },
+            body: JSON.stringify({
+              vision: prompt,
+              repo_mode: 'existing',
+              repo_path: this.#studioProjectPath,
+              runner: 'auto',
+              max_waves: maxWaves,
+            }),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (this.#selectedWaveSpan > 1 && res.ok && data.ok && data.mission?.id) {
+            await fetch(`/api/missions/${encodeURIComponent(data.mission.id)}/launch`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': 'pwa' },
+              body: JSON.stringify({ max_waves: maxWaves }),
+            }).catch(() => {});
+          }
+        } catch {}
+        await this.#refreshSimple();
+      });
+    });
+
+    feed.querySelectorAll('[data-ship-id]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const msnId = btn.dataset.shipId;
+        const mode = btn.dataset.shipMode || 'pr';
+        if (!msnId) return;
+        const origLabel = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = mode === 'pr' ? 'Opening PR…' : 'Pushing…';
+        try {
+          const res = await fetch(`/api/missions/${encodeURIComponent(msnId)}/ship`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': 'pwa' },
+            body: JSON.stringify({ mode }),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (res.ok && data.ok && data.url && data.url.startsWith('http')) {
+            window.open(data.url, '_blank', 'noopener');
+          } else if (!res.ok) {
+            btn.textContent = data.error || 'Push failed';
+            setTimeout(() => {
+              btn.textContent = origLabel;
+              btn.disabled = false;
+            }, 3500);
+            return;
+          }
+        } catch {
+          btn.textContent = 'Push failed';
+          btn.disabled = false;
+          return;
+        }
+        await this.#refreshSimple();
+      });
+    });
+
+    feed.querySelectorAll('[data-enable-autopilot]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const msnId = btn.dataset.enableAutopilot;
+        const targetMax = Number(btn.dataset.targetMax) || 3;
+        if (!msnId) return;
+        btn.disabled = true;
+        await fetch(`/api/missions/${encodeURIComponent(msnId)}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': 'pwa' },
+          body: JSON.stringify({ max_waves: targetMax }),
+        }).catch(() => {});
+        await this.#refreshSimple();
+      });
+    });
+
     feed.querySelectorAll('[data-step-toggle]').forEach((cb) => {
       cb.addEventListener('change', async () => {
         const msnId = cb.dataset.msnId;
@@ -2778,12 +3168,15 @@ class ChumpViewCockpit extends HTMLElement {
     feed.querySelectorAll('[data-launch-id]').forEach((btn) => {
       btn.addEventListener('click', async () => {
         const msnId = btn.dataset.launchId;
+        const wNum = Number(btn.dataset.waveNum) || 1;
         if (!msnId) return;
+        const maxWaves = wNum + Math.max(0, this.#selectedWaveSpan - 1);
         btn.disabled = true;
         btn.textContent = 'Starting…';
         await fetch(`/api/missions/${encodeURIComponent(msnId)}/launch`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': 'pwa' },
+          body: JSON.stringify({ max_waves: maxWaves }),
         }).catch(() => {});
         await this.#refreshSimple();
       });

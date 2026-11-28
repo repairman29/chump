@@ -10019,6 +10019,10 @@ fn build_api_router() -> Router {
             post(routes::missions::handle_mission_followup),
         )
         .route(
+            "/api/missions/{id}/ship",
+            post(routes::missions::handle_mission_ship),
+        )
+        .route(
             "/api/missions/project-info",
             get(routes::missions::handle_project_info),
         )

@@ -136,6 +136,10 @@ pub struct MissionStepMeta {
     pub log_tail: Vec<String>,
 }
 
+fn default_one_u32() -> u32 {
+    1
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct MissionMeta {
     pub id: String,
@@ -153,6 +157,14 @@ pub struct MissionMeta {
     pub updated_at: String,
     pub l1_passed: usize,
     pub l1_total: usize,
+    #[serde(default = "default_one_u32")]
+    pub wave_number: u32,
+    #[serde(default = "default_one_u32")]
+    pub max_waves: u32,
+    #[serde(default)]
+    pub shipped_remote_url: Option<String>,
+    #[serde(default)]
+    pub pushed_at: Option<String>,
     #[serde(default)]
     pub active_step_id: Option<String>,
     #[serde(default)]
@@ -178,6 +190,8 @@ pub struct ArchitectRequest {
     pub new_repo_name: Option<String>,
     #[serde(default = "default_runner")]
     pub runner: String,
+    #[serde(default)]
+    pub max_waves: Option<u32>,
 }
 
 fn default_repo_mode() -> String {
@@ -188,11 +202,29 @@ fn default_runner() -> String {
     "auto".to_string()
 }
 
+#[derive(Debug, Default, Deserialize)]
+pub struct LaunchMissionRequest {
+    #[serde(default)]
+    pub max_waves: Option<u32>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct ShipMissionRequest {
+    #[serde(default = "default_ship_mode")]
+    pub mode: String,
+}
+
+fn default_ship_mode() -> String {
+    "pr".to_string()
+}
+
 #[derive(Debug, Deserialize)]
 pub struct PatchMissionRequest {
     pub title: Option<String>,
     pub runner: Option<String>,
+    pub max_waves: Option<u32>,
     pub steps: Option<Vec<PatchStepItem>>,
+    pub step_toggles: Option<Vec<PatchStepItem>>,
     pub add_step: Option<NewStepInput>,
 }
 
@@ -395,6 +427,10 @@ fn format_mission_view(pm: &PersistentMission, meta: &MissionMeta) -> serde_json
         "updated_at": meta.updated_at,
         "l1_passed": meta.l1_passed,
         "l1_total": meta.l1_total,
+        "wave_number": meta.wave_number.max(1),
+        "max_waves": meta.max_waves.max(1),
+        "shipped_remote_url": meta.shipped_remote_url,
+        "pushed_at": meta.pushed_at,
         "completed_steps": completed_count,
         "in_progress_steps": in_progress_count,
         "failed_steps": failed_count,
@@ -477,7 +513,9 @@ fn discover_local_repos() -> Vec<DiscoveredRepo> {
     if let Ok(entries) = fs::read_dir(&projects_dir) {
         for entry in entries.flatten() {
             let path = entry.path();
-            if !path.is_dir() || !path.join(".git").exists() {
+            // Require `.git` to be a real directory (excluding secondary git worktree checkouts
+            // whose `.git` is a pointer file, e.g. `almanac-mining-work` / `almanac-gc-rebuild`).
+            if !path.is_dir() || !path.join(".git").is_dir() {
                 continue;
             }
             let Some(raw_name) = path.file_name().and_then(|s| s.to_str()) else {
@@ -786,11 +824,60 @@ fn build_fallback_plan(
     (title, summary, steps)
 }
 
+fn prior_waves_digest(root: &Path, repo_path: &str) -> (u32, Option<String>) {
+    let norm = repo_path.trim_end_matches('/');
+    let store = FileBackedMissionStore::new(root);
+    let Ok(ids) = store.list() else {
+        return (1, None);
+    };
+    let mut matching: Vec<(PersistentMission, MissionMeta)> = ids
+        .iter()
+        .filter_map(|id| load_mission_pair(root, id).ok())
+        .filter(|(_, m)| m.repo_path.trim_end_matches('/') == norm)
+        .collect();
+    if matching.is_empty() {
+        return (1, None);
+    }
+    matching.sort_by_key(|(_, m)| (m.wave_number, m.created_at.clone()));
+    let max_wave = matching
+        .iter()
+        .enumerate()
+        .map(|(i, (_, m))| m.wave_number.max((i + 1) as u32))
+        .max()
+        .unwrap_or(0);
+
+    let mut lines = Vec::new();
+    for (idx, (pm, m)) in matching.iter().enumerate() {
+        let w = m.wave_number.max((idx + 1) as u32);
+        let done_titles: Vec<String> = m
+            .steps
+            .iter()
+            .filter(|s| pm.current_state(&s.id) == Some(ObjectiveState::Completed))
+            .map(|s| format!("  • {}", s.title))
+            .collect();
+        if !done_titles.is_empty() || m.status == "completed" {
+            lines.push(format!(
+                "- Wave {w} (\"{}\", {}):\n{}",
+                m.title,
+                m.status,
+                done_titles.join("\n")
+            ));
+        }
+    }
+    let digest = if lines.is_empty() {
+        None
+    } else {
+        Some(lines.join("\n"))
+    };
+    (max_wave + 1, digest)
+}
+
 async fn synthesize_mission_plan(
     repo_name: &str,
     repo_mode: &str,
     vision: &str,
     scan: Option<&RepoScanSnapshot>,
+    prior_waves: Option<&str>,
 ) -> (String, String, Vec<MissionStepMeta>) {
     let system = "You are Chump, a friendly, sharp AI software builder (like Lovable, backed by a real \
 engineering team). Turn the user's idea or project scan into a clear 4-to-7 step build plan written in \
@@ -835,10 +922,18 @@ foundation checks, fulfill unimplemented README/doc promises (L2), and ship the 
             } else {
                 format!("Founder Vision / Goal:\n{}", vision.trim())
             };
+            let prior_section = prior_waves
+                .map(|pw| {
+                    format!(
+                        "\n\nPreviously Shipped Waves on This Codebase (ALREADY COMPLETED — DO NOT repeat these; \
+                         design the NEXT higher-leverage wave of features, UX improvements, or reliability):\n{pw}"
+                    )
+                })
+                .unwrap_or_default();
             format!(
                 "Target Repository: {repo_name} (existing git repo)\n\
 L1 Foundation Status ({}/{} passing):\n{unmet_summary}\n\n\
-{goal_block}\n\n\
+{goal_block}{prior_section}\n\n\
 Repository Evidence:\n{}",
                 s.l1_passed, s.l1_total, s.evidence_digest
             )
@@ -1127,8 +1222,21 @@ pub async fn handle_missions_architect(
         (canon.display().to_string(), name, owner_repo, Some(scan))
     };
 
-    let (plan_title, summary, steps) =
-        synthesize_mission_plan(&repo_name, repo_mode, &body.vision, scan_opt.as_ref()).await;
+    let root = missions_root_dir();
+    let (wave_number, prior_waves) = if repo_mode == "existing" {
+        prior_waves_digest(&root, &repo_path_str)
+    } else {
+        (1, None)
+    };
+
+    let (plan_title, summary, steps) = synthesize_mission_plan(
+        &repo_name,
+        repo_mode,
+        &body.vision,
+        scan_opt.as_ref(),
+        prior_waves.as_deref(),
+    )
+    .await;
 
     let short_uuid: String = uuid::Uuid::new_v4()
         .simple()
@@ -1148,6 +1256,10 @@ pub async fn handle_missions_architect(
         "claude" | "agy" | "cascade" | "ollama" => body.runner.trim().to_lowercase(),
         _ => "auto".to_string(),
     };
+    let max_waves = body
+        .max_waves
+        .unwrap_or(wave_number)
+        .clamp(wave_number, wave_number + 9);
 
     let meta = MissionMeta {
         id: mission_id.clone(),
@@ -1164,12 +1276,15 @@ pub async fn handle_missions_architect(
         updated_at: ts,
         l1_passed,
         l1_total,
+        wave_number,
+        max_waves,
+        shipped_remote_url: None,
+        pushed_at: None,
         active_step_id: None,
         steps,
     };
 
     let pm = build_persistent_mission_from_meta(&meta);
-    let root = missions_root_dir();
     save_mission_pair(&root, &pm, &meta).map_err(|e| {
         api_err(
             StatusCode::INTERNAL_SERVER_ERROR,
@@ -1226,25 +1341,31 @@ pub async fn handle_mission_patch(
     {
         meta.runner = r.to_lowercase();
     }
+    if let Some(mw) = body.max_waves {
+        meta.max_waves = mw.clamp(meta.wave_number.max(1), meta.wave_number.max(1) + 9);
+    }
 
-    if let Some(patches) = body.steps {
-        for p in patches {
-            if let Some(step) = meta.steps.iter_mut().find(|s| s.id == p.id) {
-                if let Some(en) = p.enabled {
-                    step.enabled = en;
+    let combined_patches = body
+        .steps
+        .into_iter()
+        .flatten()
+        .chain(body.step_toggles.into_iter().flatten());
+    for p in combined_patches {
+        if let Some(step) = meta.steps.iter_mut().find(|s| s.id == p.id) {
+            if let Some(en) = p.enabled {
+                step.enabled = en;
+            }
+            if let Some(t) = p.title.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+                step.title = t.to_string();
+            }
+            if let Some(d) = p.description.as_deref().map(str::trim) {
+                if !d.is_empty() {
+                    step.description = d.to_string();
                 }
-                if let Some(t) = p.title.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
-                    step.title = t.to_string();
-                }
-                if let Some(d) = p.description.as_deref().map(str::trim) {
-                    if !d.is_empty() {
-                        step.description = d.to_string();
-                    }
-                }
-                if let Some(dc) = p.done_criterion.as_deref().map(str::trim) {
-                    if !dc.is_empty() {
-                        step.done_criterion = dc.to_string();
-                    }
+            }
+            if let Some(dc) = p.done_criterion.as_deref().map(str::trim) {
+                if !dc.is_empty() {
+                    step.done_criterion = dc.to_string();
                 }
             }
         }
@@ -1426,6 +1547,7 @@ pub fn ensure_greenfield_repo_initialized(
 pub async fn handle_mission_launch(
     AxumPath(id): AxumPath<String>,
     headers: HeaderMap,
+    body_opt: Option<Json<LaunchMissionRequest>>,
 ) -> Result<Json<serde_json::Value>, ApiErr> {
     if !check_auth(&headers) {
         return Err(api_err(StatusCode::UNAUTHORIZED, "unauthorized"));
@@ -1440,6 +1562,13 @@ pub async fn handle_mission_launch(
     let root = missions_root_dir();
     let (pm, mut meta) =
         load_mission_pair(&root, &id).map_err(|_| api_err(StatusCode::NOT_FOUND, "not found"))?;
+
+    if let Some(Json(lb)) = body_opt {
+        if let Some(mw) = lb.max_waves {
+            let base_w = meta.wave_number.max(1);
+            meta.max_waves = mw.clamp(base_w, base_w + 9);
+        }
+    }
 
     if !meta.steps.iter().any(|s| s.enabled) {
         return Err(api_err(
@@ -1558,6 +1687,13 @@ pub async fn handle_mission_control(
             if let Ok(mut p) = paused_missions().lock() {
                 p.remove(&id);
             }
+            let is_running_now = running_missions()
+                .lock()
+                .ok()
+                .is_some_and(|g| g.contains(&id));
+            if !is_running_now {
+                reconcile_steps_before_resume(&mut pm, &mut meta, &ts);
+            }
             meta.status = "running".to_string();
             meta.updated_at = ts;
             save_mission_pair(&root, &pm, &meta)
@@ -1656,6 +1792,231 @@ pub async fn handle_mission_control(
 
 // ── Autonomous Multi-Step Mission Runner ─────────────────────────────────────
 
+fn reconcile_steps_before_resume(pm: &mut PersistentMission, meta: &mut MissionMeta, ts: &str) {
+    for step in &mut meta.steps {
+        if !step.enabled {
+            continue;
+        }
+        let cur = pm
+            .current_state(&step.id)
+            .unwrap_or(ObjectiveState::Pending);
+        if step.commit_sha.is_some() && cur != ObjectiveState::Completed {
+            // A prior run already landed a commit for this step before a server restart or retry.
+            match cur {
+                ObjectiveState::Pending => {
+                    let _ = pm.checkpoint(&step.id, ObjectiveState::InProgress, ts);
+                    let _ = pm.checkpoint(&step.id, ObjectiveState::Completed, ts);
+                }
+                ObjectiveState::InProgress => {
+                    let _ = pm.checkpoint(&step.id, ObjectiveState::Completed, ts);
+                }
+                ObjectiveState::Failed => {
+                    let _ = pm.checkpoint(&step.id, ObjectiveState::Pending, ts);
+                    let _ = pm.checkpoint(&step.id, ObjectiveState::InProgress, ts);
+                    let _ = pm.checkpoint(&step.id, ObjectiveState::Completed, ts);
+                }
+                _ => {}
+            }
+            step.error = None;
+            continue;
+        }
+        match cur {
+            ObjectiveState::Failed => {
+                let _ = pm.checkpoint(&step.id, ObjectiveState::Pending, ts);
+                step.error = None;
+            }
+            ObjectiveState::InProgress => {
+                // Orphaned InProgress from an interrupted server process: reset to Pending cleanly.
+                let _ = pm.checkpoint(&step.id, ObjectiveState::Failed, ts);
+                let _ = pm.checkpoint(&step.id, ObjectiveState::Pending, ts);
+                step.error = None;
+            }
+            _ => {}
+        }
+    }
+}
+
+fn shared_cargo_target_dir(repo_name: &str) -> PathBuf {
+    let safe: String = repo_name
+        .chars()
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || c == '-' || c == '_' {
+                c
+            } else {
+                '-'
+            }
+        })
+        .collect();
+    let slug = if safe.is_empty() { "default" } else { &safe };
+    chump_pal::user_home()
+        .join(".chump")
+        .join("mission-cargo-cache")
+        .join(slug)
+}
+
+fn ingest_agent_stdout_line(mission_id: &str, step_seq: u32, raw_line: &str) {
+    let trimmed = raw_line.trim();
+    if trimmed.is_empty() {
+        return;
+    }
+    if !trimmed.starts_with('{') {
+        push_live_log(mission_id, raw_line.to_string());
+        return;
+    }
+    let Ok(v) = serde_json::from_str::<serde_json::Value>(trimmed) else {
+        push_live_log(mission_id, raw_line.to_string());
+        return;
+    };
+    match v.get("type").and_then(|t| t.as_str()).unwrap_or("") {
+        "assistant" => {
+            if let Some(items) = v
+                .get("message")
+                .and_then(|m| m.get("content"))
+                .and_then(|c| c.as_array())
+            {
+                for item in items {
+                    let itype = item.get("type").and_then(|t| t.as_str()).unwrap_or("");
+                    if itype == "tool_use" {
+                        let name = item.get("name").and_then(|n| n.as_str()).unwrap_or("Tool");
+                        let inp = item.get("input");
+                        let short_path = inp
+                            .and_then(|i| {
+                                i.get("file_path")
+                                    .or_else(|| i.get("path"))
+                                    .and_then(|p| p.as_str())
+                            })
+                            .map(|p| {
+                                Path::new(p)
+                                    .file_name()
+                                    .and_then(|f| f.to_str())
+                                    .unwrap_or(p)
+                            });
+                        let activity = match name {
+                            "Read" => format!(
+                                "Step {step_seq}: Reading {}…",
+                                short_path.unwrap_or("files")
+                            ),
+                            "Edit" | "MultiEdit" => format!(
+                                "Step {step_seq}: Editing {}…",
+                                short_path.unwrap_or("code")
+                            ),
+                            "Write" => format!(
+                                "Step {step_seq}: Writing {}…",
+                                short_path.unwrap_or("file")
+                            ),
+                            "Bash" => {
+                                let cmd_str = inp
+                                    .and_then(|i| i.get("description").or_else(|| i.get("command")))
+                                    .and_then(|c| c.as_str())
+                                    .unwrap_or("check");
+                                let brief: String = cmd_str
+                                    .lines()
+                                    .next()
+                                    .unwrap_or("check")
+                                    .chars()
+                                    .take(56)
+                                    .collect();
+                                format!("Step {step_seq}: Running `{brief}`…")
+                            }
+                            "Grep" | "Glob" => {
+                                format!("Step {step_seq}: Searching codebase…")
+                            }
+                            _ => format!("Step {step_seq}: Working ({name})…"),
+                        };
+                        set_live_activity(mission_id, &activity);
+                        push_live_log(mission_id, format!("  · {activity}"));
+                    } else if itype == "text" {
+                        if let Some(txt) = item.get("text").and_then(|t| t.as_str()) {
+                            for l in txt.lines().take(12) {
+                                push_live_log(mission_id, l.to_string());
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        "result" => {
+            if let Some(res_txt) = v.get("result").and_then(|r| r.as_str()) {
+                for l in res_txt.lines().take(10) {
+                    push_live_log(mission_id, l.to_string());
+                }
+            }
+        }
+        _ => {}
+    }
+}
+
+async fn chain_next_autopilot_wave(prev_meta: MissionMeta) -> anyhow::Result<()> {
+    let repo_dir = PathBuf::from(&prev_meta.repo_path);
+    if !repo_dir.join(".git").exists() {
+        return Ok(());
+    }
+    let root = missions_root_dir();
+    let (next_wave, prior_waves) = prior_waves_digest(&root, &prev_meta.repo_path);
+    if next_wave > prev_meta.max_waves {
+        return Ok(());
+    }
+
+    let scan = scan_existing_repo(&repo_dir);
+    let autopilot_vision = format!(
+        "Autonomous Wave {next_wave} of {}: inspect the freshly updated codebase, identify the highest-value \
+         next user-facing feature, UX improvement, or test-coverage hardening NOT covered in prior waves, \
+         and ship it cleanly end-to-end.",
+        prev_meta.max_waves
+    );
+    let (plan_title, summary, steps) = synthesize_mission_plan(
+        &prev_meta.repo_name,
+        "existing",
+        &autopilot_vision,
+        Some(&scan),
+        prior_waves.as_deref(),
+    )
+    .await;
+
+    let short_uuid: String = uuid::Uuid::new_v4()
+        .simple()
+        .to_string()
+        .chars()
+        .take(8)
+        .collect();
+    let next_id = format!("msn-{short_uuid}");
+    let ts = now_iso();
+
+    let next_meta = MissionMeta {
+        id: next_id.clone(),
+        title: format!("Wave {next_wave}: {plan_title}"),
+        vision: autopilot_vision,
+        summary,
+        repo_mode: "existing".to_string(),
+        repo_path: prev_meta.repo_path.clone(),
+        repo_name: prev_meta.repo_name.clone(),
+        remote_owner_repo: prev_meta.remote_owner_repo.clone(),
+        runner: prev_meta.runner.clone(),
+        status: "running".to_string(),
+        created_at: ts.clone(),
+        updated_at: ts,
+        l1_passed: scan.l1_passed,
+        l1_total: scan.l1_total,
+        wave_number: next_wave,
+        max_waves: prev_meta.max_waves,
+        shipped_remote_url: None,
+        pushed_at: None,
+        active_step_id: None,
+        steps,
+    };
+
+    let next_pm = build_persistent_mission_from_meta(&next_meta);
+    save_mission_pair(&root, &next_pm, &next_meta)?;
+    tracing::info!(
+        mission_id = %next_id,
+        wave = next_wave,
+        max_waves = prev_meta.max_waves,
+        "PRODUCT-378: autopilot chained next wave automatically"
+    );
+    spawn_mission_runner_if_idle(next_id);
+    Ok(())
+}
+
 fn spawn_mission_runner_if_idle(mission_id: String) {
     let acquired = match running_missions().lock() {
         Ok(mut set) => set.insert(mission_id.clone()),
@@ -1726,8 +2087,21 @@ async fn run_mission_arc(mission_id: &str) -> anyhow::Result<()> {
             tracing::info!(
                 mission_id = %mission_id,
                 status = %meta.status,
+                wave = meta.wave_number,
+                max_waves = meta.max_waves,
                 "PRODUCT-378: mission arc finished"
             );
+            if !any_failed
+                && !is_mission_paused(mission_id)
+                && meta.wave_number.max(1) < meta.max_waves.max(1)
+            {
+                let finished_meta = meta.clone();
+                tokio::spawn(async move {
+                    if let Err(e) = chain_next_autopilot_wave(finished_meta).await {
+                        tracing::warn!(error = %e, "PRODUCT-378: autopilot next-wave handoff stopped");
+                    }
+                });
+            }
             return Ok(());
         };
 
@@ -1922,6 +2296,9 @@ async fn run_coding_harness_once(
             "--strict-mcp-config",
             "--settings",
             r#"{"disableAllHooks":true}"#,
+            "--output-format",
+            "stream-json",
+            "--verbose",
             prompt,
         ]);
         if let Some(tok) = load_claude_oauth_token_if_needed() {
@@ -1955,6 +2332,9 @@ async fn run_coding_harness_once(
         .stdout(std::process::Stdio::piped())
         .stderr(std::process::Stdio::piped())
         .kill_on_drop(true);
+    if wt_dir.join("Cargo.toml").exists() {
+        cmd.env("CARGO_TARGET_DIR", shared_cargo_target_dir(&meta.repo_name));
+    }
 
     let mut child = cmd
         .spawn()
@@ -1969,7 +2349,7 @@ async fn run_coding_harness_once(
         if let Some(s) = stdout {
             let mut lines = BufReader::new(s).lines();
             while let Ok(Some(line)) = lines.next_line().await {
-                push_live_log(&mid_out, line);
+                ingest_agent_stdout_line(&mid_out, step_seq, &line);
             }
         }
     });
@@ -2187,10 +2567,45 @@ Execution Rules:\n\
         .map_err(|e| format!("git rev-parse failed: {e}"))?;
     let mut wt_sha = String::from_utf8_lossy(&head_wt.stdout).trim().to_string();
     if wt_sha.is_empty() || wt_sha == base_sha {
+        if let Some(err) = harness_err {
+            cleanup_mission_worktree(&repo_dir, &wt_dir, &wt_branch, true);
+            return Err(err);
+        }
+        // If the coding agent exited cleanly (0) with zero new commits, this milestone may
+        // ALREADY be satisfied on HEAD (e.g. completed by a previous step or merged earlier).
+        // Verify the repository passes its automated gate — if green, mark satisfied & advance!
+        set_live_activity(
+            mission_id,
+            format!(
+                "Step {}: Checking if already satisfied on HEAD…",
+                step.sequence
+            ),
+        );
+        if run_repo_verification_gate(mission_id, &meta.repo_name, &wt_dir)
+            .await
+            .is_ok()
+        {
+            cleanup_mission_worktree(&repo_dir, &wt_dir, &wt_branch, true);
+            let short_base: String = base_sha.chars().take(10).collect();
+            push_live_log(
+                mission_id,
+                format!(
+                    "✓ Step {} already satisfied on HEAD ({short_base}) — verification green.",
+                    step.sequence
+                ),
+            );
+            return Ok(StepReceipt {
+                commit_sha: short_base,
+                diff_stat: step
+                    .diff_stat
+                    .clone()
+                    .unwrap_or_else(|| "already satisfied on HEAD".to_string()),
+            });
+        }
         cleanup_mission_worktree(&repo_dir, &wt_dir, &wt_branch, true);
-        return Err(harness_err.unwrap_or_else(|| {
-            "Anti-cosmetic gate held merge: agent produced zero repository changes.".to_string()
-        }));
+        return Err(
+            "Anti-cosmetic gate held merge: agent produced zero repository changes.".to_string(),
+        );
     }
 
     // Automated build & test verification gate inside the isolated worktree (with 1 auto-repair pass!).
@@ -2201,7 +2616,9 @@ Execution Rules:\n\
             step.sequence
         ),
     );
-    if let Err(first_verify_err) = run_repo_verification_gate(mission_id, &wt_dir).await {
+    if let Err(first_verify_err) =
+        run_repo_verification_gate(mission_id, &meta.repo_name, &wt_dir).await
+    {
         push_live_log(
             mission_id,
             "↻ Verification spotted an issue — running automatic repair pass…",
@@ -2239,7 +2656,9 @@ Execution Rules:\n\
                 mission_id,
                 format!("Step {}: Re-verifying after auto-fix…", step.sequence),
             );
-            if let Err(second_err) = run_repo_verification_gate(mission_id, &wt_dir).await {
+            if let Err(second_err) =
+                run_repo_verification_gate(mission_id, &meta.repo_name, &wt_dir).await
+            {
                 // Keep wt_branch ref so completed agent work is never lost!
                 cleanup_mission_worktree(&repo_dir, &wt_dir, &wt_branch, false);
                 return Err(second_err);
@@ -2385,7 +2804,11 @@ fn cleanup_mission_worktree(repo_dir: &Path, wt_dir: &Path, wt_branch: &str, del
     }
 }
 
-async fn run_repo_verification_gate(mission_id: &str, wt_dir: &Path) -> Result<(), String> {
+async fn run_repo_verification_gate(
+    mission_id: &str,
+    repo_name: &str,
+    wt_dir: &Path,
+) -> Result<(), String> {
     use tokio::process::Command as TokioCommand;
 
     let path_env = expanded_path_env();
@@ -2470,6 +2893,9 @@ async fn run_repo_verification_gate(mission_id: &str, wt_dir: &Path) -> Result<(
         .current_dir(wt_dir)
         .env("PATH", &path_env)
         .kill_on_drop(true);
+    if wt_dir.join("Cargo.toml").exists() {
+        cmd.env("CARGO_TARGET_DIR", shared_cargo_target_dir(repo_name));
+    }
     let res = tokio::time::timeout(Duration::from_secs(300), cmd.output()).await;
     match res {
         Err(_) => Err(format!(
@@ -2783,6 +3209,8 @@ pub async fn handle_project_info(
         }
     }
 
+    let git_sync = inspect_git_sync_status(&canon);
+
     Ok(Json(serde_json::json!({
         "exists": true,
         "name": repo_name,
@@ -2793,6 +3221,277 @@ pub async fn handle_project_info(
         "readme_excerpt": readme_excerpt,
         "files": files,
         "recent_commits": recent_commits,
+        "git_sync": git_sync,
+    })))
+}
+
+fn parse_github_slug_from_url(url: &str) -> Option<String> {
+    let idx = url.find("github.com")?;
+    let after = &url[idx + "github.com".len()..];
+    let clean = after
+        .trim_start_matches([':', '/'])
+        .trim_end_matches('/')
+        .trim_end_matches(".git");
+    let parts: Vec<&str> = clean.split('/').filter(|p| !p.is_empty()).collect();
+    if parts.len() == 2 {
+        Some(format!("{}/{}", parts[0], parts[1]))
+    } else {
+        None
+    }
+}
+
+fn inspect_git_sync_status(repo_dir: &Path) -> serde_json::Value {
+    let branch = std::process::Command::new("git")
+        .args(["rev-parse", "--abbrev-ref", "HEAD"])
+        .current_dir(repo_dir)
+        .output()
+        .ok()
+        .filter(|o| o.status.success())
+        .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
+        .unwrap_or_else(|| "main".to_string());
+
+    let remotes: Vec<String> = std::process::Command::new("git")
+        .arg("remote")
+        .current_dir(repo_dir)
+        .output()
+        .ok()
+        .filter(|o| o.status.success())
+        .map(|o| {
+            String::from_utf8_lossy(&o.stdout)
+                .lines()
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .map(ToString::to_string)
+                .collect()
+        })
+        .unwrap_or_default();
+
+    let remote_name = if remotes.iter().any(|r| r == "origin") {
+        Some("origin".to_string())
+    } else {
+        remotes.first().cloned()
+    };
+
+    let remote_url = remote_name.as_ref().and_then(|rn| {
+        std::process::Command::new("git")
+            .args(["config", "--get", &format!("remote.{rn}.url")])
+            .current_dir(repo_dir)
+            .output()
+            .ok()
+            .filter(|o| o.status.success())
+            .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
+    });
+
+    let owner_repo = remote_url
+        .as_deref()
+        .and_then(parse_github_slug_from_url)
+        .or_else(|| parse_github_owner_repo(repo_dir));
+
+    let ahead_commits: u32 = std::process::Command::new("git")
+        .args(["rev-list", "--count", "@{u}..HEAD"])
+        .current_dir(repo_dir)
+        .output()
+        .ok()
+        .filter(|o| o.status.success())
+        .and_then(|o| {
+            String::from_utf8_lossy(&o.stdout)
+                .trim()
+                .parse::<u32>()
+                .ok()
+        })
+        .or_else(|| {
+            let rn = remote_name.as_deref()?;
+            std::process::Command::new("git")
+                .args(["rev-list", "--count", &format!("{rn}/{branch}..HEAD")])
+                .current_dir(repo_dir)
+                .output()
+                .ok()
+                .filter(|o| o.status.success())
+                .and_then(|o| {
+                    String::from_utf8_lossy(&o.stdout)
+                        .trim()
+                        .parse::<u32>()
+                        .ok()
+                })
+        })
+        .unwrap_or(0);
+
+    serde_json::json!({
+        "branch": branch,
+        "remote_name": remote_name,
+        "remote_owner_repo": owner_repo,
+        "ahead_commits": ahead_commits,
+        "can_push": remote_name.is_some(),
+        "has_gh_cli": find_executable(&["gh"]).is_some(),
+    })
+}
+
+/// POST /api/missions/{id}/ship — explicitly push completed wave commits or open a GitHub PR.
+pub async fn handle_mission_ship(
+    AxumPath(id): AxumPath<String>,
+    headers: HeaderMap,
+    Json(body): Json<ShipMissionRequest>,
+) -> Result<Json<serde_json::Value>, ApiErr> {
+    use tokio::process::Command as TokioCommand;
+
+    if !check_auth(&headers) {
+        return Err(api_err(StatusCode::UNAUTHORIZED, "unauthorized"));
+    }
+    if !check_csrf_header(&headers) {
+        return Err(api_err(StatusCode::FORBIDDEN, "missing CSRF token"));
+    }
+    if !validate_mission_id(&id) {
+        return Err(api_err(StatusCode::BAD_REQUEST, "invalid mission id"));
+    }
+
+    let root = missions_root_dir();
+    let (pm, mut meta) =
+        load_mission_pair(&root, &id).map_err(|_| api_err(StatusCode::NOT_FOUND, "not found"))?;
+    let repo_dir = PathBuf::from(&meta.repo_path);
+    if !repo_dir.join(".git").exists() {
+        return Err(api_err(
+            StatusCode::BAD_REQUEST,
+            "Project git repository not found",
+        ));
+    }
+
+    let sync = inspect_git_sync_status(&repo_dir);
+    let Some(remote_name) = sync["remote_name"].as_str().map(ToString::to_string) else {
+        return Err(api_err(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "No git remote configured on this repository yet (add a GitHub remote first).",
+        ));
+    };
+    let cur_branch = sync["branch"].as_str().unwrap_or("main").to_string();
+    let owner_repo = sync["remote_owner_repo"].as_str().map(ToString::to_string);
+    let mode = body.mode.trim().to_lowercase();
+    let path_env = expanded_path_env();
+
+    let (shipped_url, target_branch) = if mode == "push" {
+        let push_out = TokioCommand::new("git")
+            .args(["push", "-u", &remote_name, &cur_branch])
+            .current_dir(&repo_dir)
+            .env("PATH", &path_env)
+            .output()
+            .await
+            .map_err(|e| {
+                api_err(
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    format!("git push failed: {e}"),
+                )
+            })?;
+        if !push_out.status.success() {
+            let stderr = String::from_utf8_lossy(&push_out.stderr).trim().to_string();
+            return Err(api_err(
+                StatusCode::UNPROCESSABLE_ENTITY,
+                format!("git push rejected: {stderr}"),
+            ));
+        }
+        let url = owner_repo
+            .as_ref()
+            .map(|slug| format!("https://github.com/{slug}/tree/{cur_branch}"))
+            .unwrap_or_else(|| format!("{remote_name}/{cur_branch}"));
+        (url, cur_branch)
+    } else {
+        let short_id = id.trim_start_matches("msn-");
+        let pr_branch = format!("chump/wave-{}-{short_id}", meta.wave_number.max(1));
+        let push_out = TokioCommand::new("git")
+            .args([
+                "push",
+                "-u",
+                "--force-with-lease",
+                &remote_name,
+                &format!("HEAD:refs/heads/{pr_branch}"),
+            ])
+            .current_dir(&repo_dir)
+            .env("PATH", &path_env)
+            .output()
+            .await
+            .map_err(|e| {
+                api_err(
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    format!("git push failed: {e}"),
+                )
+            })?;
+        if !push_out.status.success() {
+            let stderr = String::from_utf8_lossy(&push_out.stderr).trim().to_string();
+            return Err(api_err(
+                StatusCode::UNPROCESSABLE_ENTITY,
+                format!("Failed to push PR branch `{pr_branch}`: {stderr}"),
+            ));
+        }
+
+        let step_bullets: String = meta
+            .steps
+            .iter()
+            .filter(|s| pm.current_state(&s.id) == Some(ObjectiveState::Completed))
+            .map(|s| {
+                let sha = s.commit_sha.as_deref().unwrap_or("done");
+                format!("- **{}** (`{sha}`)", s.title)
+            })
+            .collect::<Vec<_>>()
+            .join("\n");
+        let pr_body = format!(
+            "## {} (Wave {})\n\n{}\n\n### Shipped Milestones\n{}\n",
+            meta.title,
+            meta.wave_number.max(1),
+            meta.summary,
+            if step_bullets.is_empty() {
+                "- Completed wave verification".to_string()
+            } else {
+                step_bullets
+            }
+        );
+
+        let mut pr_url_opt: Option<String> = None;
+        if let Some(gh_bin) = find_executable(&["gh"]) {
+            let mut gh_cmd = TokioCommand::new(gh_bin);
+            gh_cmd.args([
+                "pr",
+                "create",
+                "--head",
+                &pr_branch,
+                "--title",
+                &meta.title,
+                "--body",
+                &pr_body,
+            ]);
+            if let Some(ref slug) = owner_repo {
+                gh_cmd.args(["--repo", slug]);
+            }
+            if let Ok(out) = gh_cmd
+                .current_dir(&repo_dir)
+                .env("PATH", &path_env)
+                .output()
+                .await
+            {
+                let stdout = String::from_utf8_lossy(&out.stdout).trim().to_string();
+                if out.status.success() && stdout.starts_with("http") {
+                    pr_url_opt = stdout.lines().last().map(ToString::to_string);
+                }
+            }
+        }
+
+        let url = pr_url_opt.unwrap_or_else(|| {
+            owner_repo
+                .as_ref()
+                .map(|slug| format!("https://github.com/{slug}/compare/{pr_branch}?expand=1"))
+                .unwrap_or_else(|| format!("{remote_name}/{pr_branch}"))
+        });
+        (url, pr_branch)
+    };
+
+    meta.shipped_remote_url = Some(shipped_url.clone());
+    meta.pushed_at = Some(now_iso());
+    meta.updated_at = now_iso();
+    let _ = save_mission_pair(&root, &pm, &meta);
+
+    Ok(Json(serde_json::json!({
+        "ok": true,
+        "mode": mode,
+        "branch": target_branch,
+        "url": shipped_url,
+        "mission": format_mission_view(&pm, &meta),
     })))
 }
 
@@ -3013,6 +3712,10 @@ mod tests {
             updated_at: "2026-11-28T00:00:00Z".to_string(),
             l1_passed: 0,
             l1_total: 5,
+            wave_number: 1,
+            max_waves: 1,
+            shipped_remote_url: None,
+            pushed_at: None,
             active_step_id: None,
             steps,
         };
