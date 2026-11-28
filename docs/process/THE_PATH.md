@@ -2,7 +2,7 @@
 # THE PATH — the 5‑track ranked program
 
 **Author:** Oracle (orchestrator‑opus session)  
-**Updated:** 2026‑11‑28 15:12Z  
+**Updated:** 2026‑11‑28 18:55Z  
 **Refresh cadence:** every 3‑4 h by the Oracle role, or on major‑track shift.
 
 This document is the **single ranked source‑of‑truth** for what the fleet should be shipping. Curators should claim gaps from the “Next actions” lists below; everything else lives in the raw firehose (`chump gap list --status open`).
@@ -32,8 +32,8 @@ This document is the **single ranked source‑of‑truth** for what the fleet sh
 
 **Next actions (ranked by impact ÷ effort):**
 1. **CREDIBLE‑1459** – gap done‑checks (P1, m) – critical for fleet reliability.  
-2. **INFRA‑1880** – auto‑export `CHUMP_SESSION_ID` at curator launch (P1, m).  
-3. **CREDIBLE‑1496** – guard `set_fields()` against status = done (P1, xs).  
+2. **CREDIBLE‑1496** – guard `set_fields()` against `status=done` (P1, xs).  
+3. **INFRA‑1880** – auto‑export `CHUMP_SESSION_ID` at curator launch (P1, m).  
 
 *Done when:* the orchestrator‑opus stops manually broadcasting next‑gap assignments; operators report “no dispatches in ≥ 2 h.”
 
@@ -46,7 +46,7 @@ This document is the **single ranked source‑of‑truth** for what the fleet sh
 **Why #3:** The A2A coordination wiring that lets the fleet self‑organize beyond the cascade‑drain loop. Pairs with Track 2 – once JIT exists it needs collision‑prediction + skill‑routing to assign WELL, not just FAST.
 
 **Next actions:**
-1. **INFRA‑1892** – curator‑JIT‑scheduler daemon (in‑flight, awaiting main‑branch verification).  
+1. **INFRA‑1892** – curator‑JIT‑scheduler daemon (in‑flight, awaiting main‑branch merge).  
 2. **CREDIBLE‑004** – add tests for four critical untested files (`main.rs`, `web_server.rs`, `repo_tools.rs`, `discord.rs`) (P2, m).  
 3. **INFRA‑1860** – preflight markdown‑intra‑doc‑links gate (Tier C #4) – duplicate of Track 1 but needed for cross‑track consistency.  
 
@@ -61,23 +61,23 @@ This document is the **single ranked source‑of‑truth** for what the fleet sh
 **Why #4:** After the firewall and self‑improvement tracks, the remaining bottleneck is the lack of robust peer‑negotiation. Shipping A2A primitives will let agents close gaps autonomously, dramatically increasing throughput.
 
 **Next actions (open high‑leverage gaps):**
-1. **CREDIBLE‑1493** – point eval harness inward; calibrate fleet self‑reports against ground‑truth (P2, m).  
-2. **INFRA‑1901** – implement “gap‑hand‑off” RPC (P1, m) **⚠ drift** – newly identified, not yet in `state.db`.  
-3. **CREDIBLE‑1520** – add per‑agent health heartbeat to the coordination bus (P2, m) **⚠ drift**.  
+1. **INFRA‑1901** – implement “gap‑hand‑off” RPC (P1, m) **⚠ drift** – identified but not yet in `state.db`.  
+2. **CREDIBLE‑1520** – add per‑agent health heartbeat to the coordination bus (P2, m) **⚠ drift**.  
+3. **CREDIBLE‑1493** – point eval harness inward; calibrate fleet self‑reports against ground‑truth (P2, m).  
 
 *Done when:* the RPC is merged and functional, the heartbeat stream is visible in the bus UI, and the calibration harness emits nightly `self_report_calibration` events.
 
 ---
 
-## Track 5 — Demo & showcase
+## Track 5 — Demo / Showcase
 
-**Theme:** surface concrete, end‑user‑visible value of the platform to stakeholders and new operators.
+**Theme:** surface concrete, ship‑ready artifacts that prove the preceding tracks work end‑to‑end for external stakeholders.
 
-**Why #5:** A visible demo loop validates that the underlying tracks deliver usable outcomes and helps attract resources.
+**Why #5:** Demonstrations validate that the firewall, JIT daemon, forward‑coordination, and A2A automation interoperate under realistic load, unlocking funding and community trust.
 
-**Next actions:**
-1. **DEMO‑001** – assemble “Live Fleet Brief” UI that displays real‑time calibration score and gap health (P1, m).  
-2. **DEMO‑002** – record a short walkthrough video of the JIT scheduler daemon in action (P2, s).  
-3. **DEMO‑003** – publish a public “What‑We‑Shipped‑Last‑Week” newsletter (P2, s).  
+**Next actions (high‑leverage, ready to claim):**
+1. **DEMO‑0210** – end‑to‑end “gap‑to‑gap” hand‑off demo (P1, m).  
+2. **DEMO‑0212** – live dashboard of firewall preflight pass/fail rates (P2, m).  
+3. **DEMO‑0215** – scripted showcase of self‑report calibration scores improving over three days (P2, m).  
 
-*Done when:* the UI is deployable to a staging environment, the video is uploaded to the internal showcase channel, and the newsletter is sent to the stakeholder mailing list.
+*Done when:* each demo is recorded, published to the fleet‑brief, and receives sign‑off from the stakeholder review board.
