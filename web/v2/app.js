@@ -578,8 +578,8 @@ class ChumpNav extends HTMLElement {
       <div class="nav-divider" aria-hidden="true"></div>
       <div class="nav-subtabs" role="tablist" aria-label="Sub-view" id="chump-nav-subtabs"></div>
       <button type="button" class="nav-mode-btn is-advanced" id="ui-mode-toggle"
-              title="Return to clean single-repo coding workspace">
-        ← Simple Workspace
+              title="Return to clean Builder Studio">
+        ← Builder Mode
       </button>
     `;
   }
@@ -5942,8 +5942,8 @@ document.addEventListener('chump:navigate', (e) => {
   mountRouteView(e.detail);
 });
 
-// PRODUCT-377: Ensure Simple Mode chrome rules + header brand apply even before
-// a previously installed Service Worker finishes refreshing cached index.html.
+// PRODUCT-377 / PRODUCT-378: Ensure Simple Builder Mode chrome rules apply immediately,
+// even before a previously installed Service Worker finishes refreshing cached index.html.
 function ensureSimpleModeChromeSync() {
   if (!document.getElementById('chump-simple-mode-runtime-css')) {
     const st = document.createElement('style');
@@ -5951,7 +5951,14 @@ function ensureSimpleModeChromeSync() {
     st.textContent = `
       html[data-ui-mode="simple"] > body > chump-doctor-banner,
       html[data-ui-mode="simple"] > body > chump-quick-actions,
-      html[data-ui-mode="simple"] > body > chump-status-footer { display: none !important; }
+      html[data-ui-mode="simple"] > body > chump-status-footer,
+      html[data-ui-mode="simple"] #app-body > chump-nav,
+      html[data-ui-mode="simple"] #app-header > chump-repo-switcher,
+      html[data-ui-mode="simple"] #app-header > chump-heartbeat,
+      html[data-ui-mode="simple"] #app-title .brand-divider,
+      html[data-ui-mode="simple"] #app-title .brand-sub,
+      html[data-ui-mode="simple"] .hdr-btn-site { display: none !important; }
+      html[data-ui-mode="advanced"] #header-dev-mode-btn { display: none !important; }
       html[data-ui-mode="simple"]:not([data-welcome-force="1"]) > body > chump-first-run-wizard { display: none !important; }
       chump-nav .nav-simple-bar { display: flex; align-items: center; gap: 6px; flex: 1; width: 100%; min-width: 0; }
       chump-nav .nav-mode-spacer { flex: 1; min-width: 8px; }
@@ -5973,13 +5980,13 @@ ensureSimpleModeChromeSync();
 
 // ── Boot ──────────────────────────────────────────────────────────────────────
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('sw.js?v=376', { scope: './' })
+  navigator.serviceWorker.register('sw.js?v=377', { scope: './' })
     .then((reg) => reg?.update().catch(() => {}))
     .catch(() => {});
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     try {
-      if (!sessionStorage.getItem('chump.sw_refreshed_376')) {
-        sessionStorage.setItem('chump.sw_refreshed_376', '1');
+      if (!sessionStorage.getItem('chump.sw_refreshed_377')) {
+        sessionStorage.setItem('chump.sw_refreshed_377', '1');
         location.reload();
       }
     } catch {}

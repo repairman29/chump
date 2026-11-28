@@ -1690,14 +1690,27 @@
       display: none;
     }
 
-    /* PRODUCT-377: Focus Workspace (default simple mode) hides fleet-internal HUD chrome */
+    /* PRODUCT-377 / PRODUCT-378: Builder Mode (default simple mode) shows a minimal single-bar shell */
     html[data-ui-mode="simple"] > body > chump-doctor-banner,
     html[data-ui-mode="simple"] > body > chump-quick-actions,
-    html[data-ui-mode="simple"] > body > chump-status-footer {
+    html[data-ui-mode="simple"] > body > chump-status-footer,
+    html[data-ui-mode="simple"] #app-body > chump-nav,
+    html[data-ui-mode="simple"] #app-header > chump-repo-switcher,
+    html[data-ui-mode="simple"] #app-header > chump-heartbeat,
+    html[data-ui-mode="simple"] #app-title .brand-divider,
+    html[data-ui-mode="simple"] #app-title .brand-sub,
+    html[data-ui-mode="simple"] .hdr-btn-site {
+      display: none !important;
+    }
+    html[data-ui-mode="advanced"] #header-dev-mode-btn {
       display: none !important;
     }
     html[data-ui-mode="simple"]:not([data-welcome-force="1"]) > body > chump-first-run-wizard {
       display: none !important;
+    }
+    #app-title {
+      cursor: pointer;
+      user-select: none;
     }
 
     chump-nav .nav-simple-bar {
@@ -1807,7 +1820,7 @@
 
   <!-- INFRA-1586: #app-header keeps <= 4 direct children (#app-title, chump-repo-switcher, chump-heartbeat, .header-utilities) -->
   <header id="app-header">
-    <span id="app-title">
+    <span id="app-title" role="button" tabindex="0" title="Back to Chump Builder Home">
       <span class="brand-glyph" aria-hidden="true">C</span>
       <span>Chump</span>
       <span class="brand-divider" aria-hidden="true">/</span>
@@ -1816,7 +1829,8 @@
     <chump-repo-switcher></chump-repo-switcher>
     <chump-heartbeat></chump-heartbeat>
     <div class="header-utilities">
-      <button type="button" class="hdr-btn" id="header-theme-toggle" title="Switch Warm-Stone / Obsidian theme" aria-label="Toggle color theme">Theme: Stone</button>
+      <button type="button" class="hdr-btn" id="header-theme-toggle" title="Switch Stone / Dark theme" aria-label="Toggle color theme">Stone</button>
+      <button type="button" class="hdr-btn" id="header-dev-mode-btn" title="Switch to Multi-Agent Developer Console">Dev Mode</button>
       <button type="button" class="hdr-btn" id="settings-btn" data-view="settings" title="Models &amp; Settings" aria-label="Settings">Settings</button>
       <a class="hdr-btn hdr-btn-site" href="/site/" title="Open Chump Product Site &amp; Documentation">Docs &amp; Site ↗</a>
     </div>
@@ -1838,44 +1852,44 @@
   <chump-notification-center></chump-notification-center>
   <chump-status-pill></chump-status-pill>
 
-  <script src="sse-hub.js?v=376" type="module"></script>
-  <script src="prefs.js?v=376" type="module"></script>
-  <script src="chat.js?v=376" type="module"></script>
-  <script src="app.js?v=376" type="module"></script>
-  <script src="cost-meter.js?v=376" type="module"></script>
-  <script src="pr-card.js?v=376" type="module"></script>
-  <script src="pr-list.js?v=376" type="module"></script>
-  <script src="workflow-timeline.js?v=376" type="module"></script>
-  <script src="ootb-wizard.js?v=376" type="module"></script>
-  <script src="inference-profile.js?v=376" type="module"></script>
-  <script src="fleet-sidebar.js?v=376" type="module"></script>
-  <script src="quick-actions.js?v=376" type="module"></script>
-  <script src="inbox-notifications.js?v=376" type="module"></script>
-  <script src="fleet-message.js?v=376" type="module"></script>
-  <script src="inbox.js?v=376" type="module"></script>
-  <script src="push-subscribe.js?v=376" type="module"></script>
-  <script src="cockpit.js?v=376" type="module"></script>
-  <script src="dashboard-tiles.js?v=376" type="module"></script>
-  <script src="pillar-health.js?v=376" type="module"></script>
-  <script src="notification-center.js?v=376" type="module"></script>
-  <script src="error-ux.js?v=376" type="module"></script>
-  <script src="operator-attention.js?v=376" type="module"></script>
-  <script src="stuck-items.js?v=376" type="module"></script>
-  <script src="autopilot-toggle.js?v=376" type="module"></script>
-  <script src="daemon-set-panel.js?v=376" type="module"></script>
-  <script src="wedge-watch.js?v=376" type="module"></script>
-  <script src="config-dials.js?v=376" type="module"></script>
-  <script src="pr-diff.js?v=376" type="module"></script>
-  <script src="daily-brief.js?v=376" type="module"></script>
-  <script src="impact.js?v=376" type="module"></script>
-  <script src="gap-list.js?v=376" type="module"></script>
-  <script src="approval.js?v=376" type="module"></script>
-  <script src="content-bots.js?v=376" type="module"></script>
+  <script src="sse-hub.js?v=377" type="module"></script>
+  <script src="prefs.js?v=377" type="module"></script>
+  <script src="chat.js?v=377" type="module"></script>
+  <script src="app.js?v=377" type="module"></script>
+  <script src="cost-meter.js?v=377" type="module"></script>
+  <script src="pr-card.js?v=377" type="module"></script>
+  <script src="pr-list.js?v=377" type="module"></script>
+  <script src="workflow-timeline.js?v=377" type="module"></script>
+  <script src="ootb-wizard.js?v=377" type="module"></script>
+  <script src="inference-profile.js?v=377" type="module"></script>
+  <script src="fleet-sidebar.js?v=377" type="module"></script>
+  <script src="quick-actions.js?v=377" type="module"></script>
+  <script src="inbox-notifications.js?v=377" type="module"></script>
+  <script src="fleet-message.js?v=377" type="module"></script>
+  <script src="inbox.js?v=377" type="module"></script>
+  <script src="push-subscribe.js?v=377" type="module"></script>
+  <script src="cockpit.js?v=377" type="module"></script>
+  <script src="dashboard-tiles.js?v=377" type="module"></script>
+  <script src="pillar-health.js?v=377" type="module"></script>
+  <script src="notification-center.js?v=377" type="module"></script>
+  <script src="error-ux.js?v=377" type="module"></script>
+  <script src="operator-attention.js?v=377" type="module"></script>
+  <script src="stuck-items.js?v=377" type="module"></script>
+  <script src="autopilot-toggle.js?v=377" type="module"></script>
+  <script src="daemon-set-panel.js?v=377" type="module"></script>
+  <script src="wedge-watch.js?v=377" type="module"></script>
+  <script src="config-dials.js?v=377" type="module"></script>
+  <script src="pr-diff.js?v=377" type="module"></script>
+  <script src="daily-brief.js?v=377" type="module"></script>
+  <script src="impact.js?v=377" type="module"></script>
+  <script src="gap-list.js?v=377" type="module"></script>
+  <script src="approval.js?v=377" type="module"></script>
+  <script src="content-bots.js?v=377" type="module"></script>
   <script src="lib/vendor/layout-base.js"></script>
   <script src="lib/vendor/cose-base.js"></script>
   <script src="lib/vendor/cytoscape-fcose.js"></script>
   <script src="lib/vendor/cytoscape.min.js"></script>
-  <script src="brain.js?v=376" type="module"></script>
+  <script src="brain.js?v=377" type="module"></script>
   <script>
     window.addEventListener('offline', () => document.body.classList.add('offline'));
     window.addEventListener('online',  () => document.body.classList.remove('offline'));
@@ -1887,7 +1901,7 @@
         const btn = document.getElementById('header-theme-toggle');
         if (!btn) return;
         const cur = document.documentElement.getAttribute('data-theme') || 'dark';
-        btn.textContent = cur === 'light' ? 'Theme: Stone' : cur === 'high-contrast' ? 'Theme: Contrast' : 'Theme: Obsidian';
+        btn.textContent = cur === 'light' ? 'Stone' : cur === 'high-contrast' ? 'Contrast' : 'Dark';
       }
       function syncModeBrand() {
         const brandSub = document.getElementById('header-brand-sub');
@@ -1918,6 +1932,23 @@
           try { localStorage.setItem('chump.prefs.theme', JSON.stringify(next)); } catch (_e) {}
         }
         syncThemeBtn();
+      });
+
+      document.getElementById('header-dev-mode-btn')?.addEventListener('click', () => {
+        document.dispatchEvent(new CustomEvent('chump:set-ui-mode', { detail: 'advanced' }));
+      });
+
+      const appTitle = document.getElementById('app-title');
+      const goBuilderHome = () => {
+        document.dispatchEvent(new CustomEvent('chump:navigate', { detail: 'cockpit' }));
+        document.dispatchEvent(new CustomEvent('chump:studio-home'));
+      };
+      appTitle?.addEventListener('click', goBuilderHome);
+      appTitle?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          goBuilderHome();
+        }
       });
 
       document.addEventListener('chump:pref-changed', (e) => {

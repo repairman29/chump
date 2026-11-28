@@ -872,79 +872,519 @@ const CSS = `
     margin-bottom: 6px;
   }
 
-  /* ── PRODUCT-378: Dream -> Mission Architect -> Autonomous Factory Studio ── */
-  .ws-shell {
-    max-width: 1020px;
+  /* ── PRODUCT-378: Lovable-Simple Builder Home & Split Project Studio ─── */
+  .lb-home {
+    max-width: 840px;
     margin: 0 auto;
-    padding: 28px 24px 56px;
+    padding: 52px 24px 72px;
     display: flex;
     flex-direction: column;
-    gap: 22px;
+    gap: 36px;
   }
-  .ws-hero {
+  .lb-hero {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    align-items: center;
+    text-align: center;
+    gap: 10px;
   }
-  .ws-hero-top {
+  .lb-hero-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 38px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.12;
+    color: var(--text);
+  }
+  .lb-hero-sub {
+    margin: 0;
+    max-width: 540px;
+    font-size: 15px;
+    line-height: 1.55;
+    color: var(--text-secondary);
+  }
+
+  .lb-composer-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .lb-composer-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-elevated);
+    padding: 16px 16px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    transition: border-color 0.16s;
+  }
+  .lb-composer-card:focus-within {
+    border-color: var(--accent);
+  }
+  .lb-prompt-input {
+    width: 100%;
+    min-height: 84px;
+    max-height: 220px;
+    resize: vertical;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 15.5px;
+    line-height: 1.55;
+    padding: 0;
+  }
+  .lb-prompt-input::placeholder {
+    color: var(--text-secondary);
+  }
+  .lb-composer-bar {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 10px;
     flex-wrap: wrap;
+    padding-top: 8px;
+    border-top: 1px solid var(--border);
   }
-  .ws-eyebrow {
-    font-family: var(--font-mono);
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--bronze);
-  }
-  .ws-ready-pill {
+  .lb-target-wrap {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    padding: 4px 10px;
+    min-width: 0;
+  }
+  .lb-target-select {
+    max-width: 240px;
+    padding: 6px 12px;
     border-radius: 999px;
-    background: var(--tone-ok-bg);
-    border: 1px solid var(--tone-ok-border);
-    color: var(--success);
-    font-family: var(--font-mono);
+    border: 1px solid var(--border);
+    background: var(--bg-elevated);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+    outline: none;
+  }
+  .lb-target-select:focus {
+    border-color: var(--accent);
+  }
+  .lb-composer-right {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    margin-left: auto;
+  }
+  .lb-feedback {
+    font-size: 12.5px;
+    color: var(--text-secondary);
+  }
+  .lb-feedback.err {
+    color: var(--error);
+  }
+  .lb-build-btn {
+    min-height: 42px;
+    padding: 0 20px;
+    border-radius: 999px;
+    border: 1px solid var(--accent);
+    background: var(--accent);
+    color: var(--on-accent);
+    font-family: var(--font-sans);
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: opacity 0.14s, transform 0.1s;
+    white-space: nowrap;
+  }
+  .lb-build-btn:hover:not(:disabled) {
+    opacity: 0.92;
+  }
+  .lb-build-btn:disabled {
+    opacity: 0.55;
+    cursor: wait;
+  }
+
+  .lb-ideas-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .lb-idea-pill {
+    padding: 6px 13px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--bg-surface);
+    color: var(--text-secondary);
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: border-color 0.14s, color 0.14s, background 0.14s;
+  }
+  .lb-idea-pill:hover {
+    color: var(--text);
+    border-color: var(--border-strong);
+    background: var(--bg-elevated);
+  }
+
+  .lb-projects-sec {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .lb-projects-hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .lb-projects-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text);
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .lb-count-badge {
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--text-secondary);
+  }
+  .lb-search-input {
+    width: 210px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--bg-surface);
+    color: var(--text);
+    font-size: 12.5px;
+    outline: none;
+  }
+  .lb-search-input:focus {
+    border-color: var(--accent);
+  }
+  .lb-projects-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 12px;
+  }
+  .lb-proj-card {
+    text-align: left;
+    padding: 15px 16px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    background: var(--bg-surface);
+    box-shadow: var(--shadow-card);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    transition: border-color 0.14s, transform 0.12s, background 0.14s;
+  }
+  .lb-proj-card:hover {
+    border-color: var(--accent);
+    transform: translateY(-1px);
+  }
+  .lb-proj-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .lb-proj-avatar {
+    width: 30px;
+    height: 30px;
+    border-radius: var(--radius-sm);
+    background: var(--accent-dim);
+    color: var(--accent);
+    font-family: var(--font-display);
+    font-size: 13.5px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .lb-proj-pill {
+    padding: 2px 8px;
+    border-radius: 999px;
     font-size: 11px;
     font-weight: 600;
+    border: 1px solid var(--border);
+    background: var(--bg-elevated);
+    color: var(--text-secondary);
+    white-space: nowrap;
   }
-  .ws-ready-pill.warn {
+  .lb-proj-pill.running {
+    background: var(--tone-ok-bg);
+    border-color: var(--tone-ok-border);
+    color: var(--success);
+  }
+  .lb-proj-pill.draft {
+    background: var(--bronze-dim);
+    border-color: var(--bronze);
+    color: var(--bronze);
+  }
+  .lb-proj-pill.warn {
     background: var(--tone-warn-bg);
     border-color: var(--tone-warn-border);
     color: var(--warn);
   }
-  .ws-title {
-    margin: 0;
-    font-family: var(--font-display);
-    font-size: 28px;
-    font-weight: 600;
-    letter-spacing: -0.025em;
-    line-height: 1.16;
-    color: var(--text);
+  .lb-proj-pill.done {
+    background: var(--tone-ok-bg);
+    border-color: var(--tone-ok-border);
+    color: var(--success);
   }
-  .ws-subtitle {
-    margin: 0;
-    font-size: 14px;
-    line-height: 1.55;
+  .lb-proj-name {
+    font-family: var(--font-display);
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+    line-height: 1.25;
+  }
+  .lb-proj-desc {
+    font-size: 12.5px;
     color: var(--text-secondary);
-    max-width: 840px;
+    line-height: 1.45;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .lb-show-more-wrap {
+    display: flex;
+    justify-content: center;
+    padding-top: 4px;
+  }
+  .lb-ghost-btn {
+    padding: 7px 15px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--bg-surface);
+    color: var(--text-secondary);
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .lb-ghost-btn:hover {
+    color: var(--text);
+    border-color: var(--border-strong);
+    background: var(--bg-elevated);
   }
 
-  /* 3-Stage Pipeline Journey Strip */
-  .ws-journey {
+  /* ── Screen 2: Split Project Studio (Chat + Live Preview) ───────────── */
+  .st-shell {
+    height: calc(100dvh - var(--header-h));
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 10px;
-    margin-top: 6px;
+    grid-template-columns: minmax(340px, 415px) 1fr;
+    background: var(--bg);
+    overflow: hidden;
   }
-  .ws-stage {
+  .st-mobile-tabs {
+    display: none;
+    padding: 8px 12px;
+    gap: 6px;
+    background: var(--bg-surface);
+    border-bottom: 1px solid var(--border);
+  }
+  .st-mob-tab {
+    flex: 1;
+    padding: 6px 10px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--bg-elevated);
+    color: var(--text-secondary);
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .st-mob-tab.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--on-accent);
+  }
+
+  .st-left {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    background: var(--bg-surface);
+    border-right: 1px solid var(--border);
+  }
+  .st-left-hdr {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+  .st-back-btn {
+    padding: 5px 10px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--bg-elevated);
+    color: var(--text-secondary);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .st-back-btn:hover {
+    color: var(--text);
+    border-color: var(--border-strong);
+  }
+  .st-proj-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    flex: 1;
+  }
+
+  .st-feed {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 16px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .st-bubble-user {
+    align-self: flex-end;
+    max-width: 90%;
     padding: 10px 13px;
+    border-radius: var(--radius);
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-size: 13.5px;
+    line-height: 1.5;
+  }
+  .st-card {
+    padding: 15px;
+    border-radius: var(--radius);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .st-card-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+    line-height: 1.35;
+  }
+  .st-card-sub {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--text-secondary);
+  }
+  .st-quick-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .st-primary-btn {
+    min-height: 40px;
+    padding: 8px 16px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--accent);
+    background: var(--accent);
+    color: var(--on-accent);
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .st-primary-btn:hover:not(:disabled) {
+    opacity: 0.92;
+  }
+  .st-primary-btn:disabled {
+    opacity: 0.55;
+    cursor: wait;
+  }
+  .st-secondary-btn {
+    min-height: 36px;
+    padding: 6px 13px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-strong);
+    background: var(--bg-surface);
+    color: var(--text);
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .st-secondary-btn:hover:not(:disabled) {
+    border-color: var(--accent);
+    background: var(--bg-elevated);
+  }
+
+  .st-progress-row {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .st-progress-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-secondary);
+  }
+  .st-progress-track {
+    height: 6px;
+    border-radius: 999px;
+    background: var(--bg-elevated);
+    overflow: hidden;
+  }
+  .st-progress-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: var(--accent);
+    transition: width 0.35s ease;
+  }
+
+  .st-steps {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .st-step {
+    padding: 10px 11px;
     border-radius: var(--radius-sm);
     background: var(--bg-surface);
     border: 1px solid var(--border);
@@ -952,667 +1392,450 @@ const CSS = `
     align-items: flex-start;
     gap: 10px;
   }
-  .ws-stage.active {
+  .st-step.active {
     border-color: var(--accent);
     background: var(--accent-dim);
   }
-  .ws-stage-num {
-    font-family: var(--font-mono);
+  .st-step.failed {
+    border-color: var(--tone-err-border);
+    background: var(--tone-err-bg);
+  }
+  .st-step.disabled {
+    opacity: 0.52;
+  }
+  .st-step-icon {
+    width: 20px;
+    height: 20px;
+    border-radius: 999px;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-elevated);
+    color: var(--text-secondary);
     font-size: 11px;
     font-weight: 700;
-    color: var(--accent);
-    background: var(--bg-surface);
-    border: 1px solid var(--border);
-    padding: 2px 7px;
-    border-radius: 999px;
-    flex-shrink: 0;
-  }
-  .ws-stage.active .ws-stage-num {
-    background: var(--accent);
-    color: var(--on-accent);
-    border-color: var(--accent);
-  }
-  .ws-stage-text {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-  .ws-stage-title {
-    font-size: 12.5px;
-    font-weight: 600;
-    color: var(--text);
-  }
-  .ws-stage-sub {
-    font-size: 11.5px;
-    color: var(--text-secondary);
-    line-height: 1.35;
-  }
-
-  /* Dream Intake Composer Card */
-  .ws-composer-card {
-    background: var(--bg-surface);
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius);
-    box-shadow: var(--shadow-card);
-    padding: 20px 22px;
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-  }
-  .ws-mode-tabs {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
-    padding: 3px;
-    border-radius: var(--radius-sm);
-    background: var(--bg-elevated);
-    border: 1px solid var(--border);
-    align-self: flex-start;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: 1px;
   }
-  .ws-mode-tab {
-    border: none;
-    background: transparent;
-    color: var(--text-secondary);
-    font-size: 12.5px;
-    font-weight: 600;
-    padding: 6px 13px;
-    border-radius: 4px;
-    cursor: pointer;
-    transition: background 0.14s, color 0.14s;
-  }
-  .ws-mode-tab.active {
-    background: var(--bg-surface);
-    color: var(--accent);
-    box-shadow: var(--shadow-card);
-  }
-
-  .ws-repo-row {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    flex-wrap: wrap;
-    padding-bottom: 12px;
-    border-bottom: 1px solid var(--border);
-  }
-  .ws-repo-row[hidden] { display: none; }
-  .ws-field-label {
-    font-family: var(--font-mono);
-    font-size: 11px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--text-secondary);
-  }
-  .ws-repo-select {
-    padding: 7px 12px;
-    border-radius: var(--radius-sm);
-    border: 1px solid var(--border-strong);
-    background: var(--bg);
-    color: var(--text);
-    font-family: var(--font-sans);
-    font-size: 13px;
-    font-weight: 600;
-    min-width: 210px;
-    cursor: pointer;
-  }
-  .ws-repo-path {
-    font-family: var(--font-mono);
-    font-size: 11.5px;
-    color: var(--text-secondary);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    max-width: 340px;
-  }
-  .ws-scout-btn {
-    margin-left: auto;
-    background: var(--bronze-dim);
-    border: 1px solid var(--bronze);
-    color: var(--bronze);
-    font-weight: 600;
-    padding: 6px 12px;
-    font-size: 12px;
-    border-radius: var(--radius-sm);
-    cursor: pointer;
-    white-space: nowrap;
-  }
-  .ws-scout-btn:hover {
-    background: var(--bronze);
-    color: var(--on-accent);
-  }
-
-  .ws-new-repo-bar {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
-    padding-bottom: 12px;
-    border-bottom: 1px solid var(--border);
-  }
-  .ws-new-repo-bar[hidden] { display: none; }
-  .ws-slug-prefix {
-    font-family: var(--font-mono);
-    font-size: 12.5px;
-    color: var(--text-secondary);
-  }
-  .ws-slug-input {
-    padding: 7px 11px;
-    border-radius: var(--radius-sm);
-    border: 1px solid var(--border-strong);
-    background: var(--bg);
-    color: var(--text);
-    font-family: var(--font-mono);
-    font-size: 13px;
-    font-weight: 600;
-    min-width: 220px;
-  }
-
-  .ws-custom-repo {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
-    padding: 10px 12px;
-    border-radius: var(--radius-sm);
-    background: var(--bg);
-    border: 1px solid var(--border);
-  }
-  .ws-custom-repo[hidden] { display: none; }
-  .ws-custom-repo input {
-    flex: 1 1 260px;
-    padding: 7px 10px;
-    border-radius: var(--radius-sm);
-    border: 1px solid var(--border);
-    background: var(--bg-surface);
-    color: var(--text);
-    font-family: var(--font-mono);
-    font-size: 12px;
-  }
-
-  .ws-textarea {
-    width: 100%;
-    min-height: 108px;
-    max-height: 280px;
-    resize: vertical;
-    padding: 12px 14px;
-    border-radius: var(--radius-sm);
-    border: 1px solid var(--border);
-    background: var(--bg);
-    color: var(--text);
-    font-family: var(--font-sans);
-    font-size: 14px;
-    line-height: 1.5;
-  }
-  .ws-textarea:focus {
-    outline: 2px solid var(--accent);
-    outline-offset: 1px;
-    border-color: var(--accent);
-  }
-
-  .ws-starters {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    flex-wrap: wrap;
-  }
-  .ws-starter-label {
-    font-family: var(--font-mono);
-    font-size: 10.5px;
-    color: var(--text-secondary);
-    margin-right: 2px;
-  }
-  .ws-starter-chip {
-    border: 1px solid var(--border);
-    background: var(--bg);
-    color: var(--text-secondary);
-    border-radius: 999px;
-    padding: 4px 10px;
-    font-size: 11.5px;
-    cursor: pointer;
-    transition: background 0.14s, color 0.14s, border-color 0.14s;
-  }
-  .ws-starter-chip:hover {
-    background: var(--accent-dim);
-    color: var(--accent);
-    border-color: var(--accent);
-  }
-
-  .ws-launch-bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    flex-wrap: wrap;
-    padding-top: 10px;
-    border-top: 1px solid var(--border);
-  }
-  .ws-runners {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    flex-wrap: wrap;
-  }
-  .ws-runner-pill {
-    border: 1px solid var(--border);
-    background: var(--bg);
-    color: var(--text-secondary);
-    border-radius: var(--radius-sm);
-    padding: 5px 10px;
-    font-size: 12px;
-    font-weight: 500;
-    cursor: pointer;
-    transition: background 0.14s, color 0.14s, border-color 0.14s;
-  }
-  .ws-runner-pill:hover {
-    color: var(--text);
-    background: var(--bg-elevated);
-  }
-  .ws-runner-pill.active {
-    background: var(--accent-dim);
-    color: var(--accent);
-    border-color: var(--accent);
-    font-weight: 600;
-  }
-  .ws-cta-group {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-left: auto;
-  }
-  .ws-run-btn {
-    min-height: 44px;
-    padding: 9px 18px;
-    font-size: 13.5px;
-    font-weight: 600;
-  }
-  .ws-chat-btn {
-    min-height: 44px;
-    padding: 9px 14px;
-    font-size: 13px;
-  }
-  .ws-feedback {
-    padding: 10px 13px;
-    border-radius: var(--radius-sm);
-    font-size: 12.5px;
-    background: var(--bg);
-    border: 1px solid var(--border);
-    color: var(--text-secondary);
-  }
-  .ws-feedback[hidden] { display: none; }
-  .ws-feedback.ok {
+  .st-step-icon.done {
     background: var(--tone-ok-bg);
     border-color: var(--tone-ok-border);
     color: var(--success);
   }
-  .ws-feedback.err {
+  .st-step-icon.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--on-accent);
+  }
+  .st-step-icon.failed {
     background: var(--tone-err-bg);
     border-color: var(--tone-err-border);
     color: var(--error);
   }
-
-  /* Stage 2 & Stage 3: Draft Plan Approval + Live Running Mission Cards */
-  .msn-list {
+  .st-step-check {
+    width: 16px;
+    height: 16px;
+    margin-top: 2px;
+    accent-color: var(--accent);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .st-step-body {
+    flex: 1;
+    min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: 18px;
+    gap: 3px;
   }
-  .msn-card {
-    background: var(--bg-surface);
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius);
-    box-shadow: var(--shadow-card);
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-  }
-  .msn-card.draft {
-    border: 2px solid var(--accent);
-  }
-  .msn-card.needs-decision {
-    border: 2px solid var(--bronze);
-  }
-  .msn-head {
-    padding: 16px 20px;
-    border-bottom: 1px solid var(--border);
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    background: var(--bg-surface);
-  }
-  .msn-head-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    flex-wrap: wrap;
-  }
-  .msn-badges {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    flex-wrap: wrap;
-  }
-  .ws-badge {
-    font-family: var(--font-mono);
-    font-size: 10.5px;
-    font-weight: 600;
-    padding: 3px 8px;
-    border-radius: 999px;
-    background: var(--bg-elevated);
-    color: var(--text-secondary);
-  }
-  .ws-badge.ok { background: var(--tone-ok-bg); color: var(--success); }
-  .ws-badge.warn { background: var(--tone-warn-bg); color: var(--warn); }
-  .ws-badge.err { background: var(--tone-err-bg); color: var(--error); }
-  .ws-badge.accent { background: var(--accent-dim); color: var(--accent); }
-  .ws-badge.bronze { background: var(--bronze-dim); color: var(--bronze); }
-
-  .msn-title {
-    margin: 0;
-    font-family: var(--font-display);
-    font-size: 19px;
-    font-weight: 600;
-    color: var(--text);
-    letter-spacing: -0.015em;
-  }
-  .msn-summary {
-    margin: 0;
+  .st-step-title {
     font-size: 13px;
-    line-height: 1.5;
-    color: var(--text-secondary);
-  }
-
-  /* Progress bar */
-  .msn-progress-wrap {
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-    margin-top: 4px;
-  }
-  .msn-progress-meta {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    font-family: var(--font-mono);
-    font-size: 11.5px;
-    color: var(--text-secondary);
-  }
-  .msn-progress-bar {
-    height: 8px;
-    width: 100%;
-    border-radius: 999px;
-    background: var(--bg-elevated);
-    overflow: hidden;
-  }
-  .msn-progress-fill {
-    height: 100%;
-    background: var(--accent);
-    border-radius: 999px;
-    transition: width 0.35s ease;
-  }
-
-  /* Founder Decision Banner */
-  .msn-decision-box {
-    margin: 14px 20px 0;
-    padding: 14px 16px;
-    border-radius: var(--radius-sm);
-    background: var(--bronze-dim);
-    border: 1px solid var(--bronze);
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-  .msn-decision-label {
-    font-family: var(--font-mono);
-    font-size: 10.5px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--bronze);
-  }
-  .msn-decision-q {
-    font-size: 13.5px;
     font-weight: 600;
     color: var(--text);
+    line-height: 1.35;
   }
-  .msn-decision-row {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-  }
-  .msn-decision-input {
-    flex: 1 1 260px;
-    padding: 8px 11px;
-    border-radius: var(--radius-sm);
-    border: 1px solid var(--border-strong);
-    background: var(--bg-surface);
-    color: var(--text);
-    font-size: 13px;
-  }
-
-  /* Live Activity & Log Stream */
-  .msn-live-box {
-    margin: 14px 20px 0;
-    padding: 12px 14px;
-    border-radius: var(--radius-sm);
-    background: var(--bg);
-    border: 1px solid var(--border);
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-  .msn-live-head {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-family: var(--font-mono);
+  .st-step-desc {
     font-size: 12px;
-    font-weight: 600;
-    color: var(--accent);
+    color: var(--text-secondary);
+    line-height: 1.45;
   }
-  .msn-log-pre {
-    margin: 0;
+  .st-step-err {
+    font-size: 11.5px;
+    color: var(--error);
+    margin-top: 3px;
+  }
+  .st-step-btns {
+    display: flex;
+    gap: 6px;
+    margin-top: 6px;
+  }
+  .st-plan-cta-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-top: 4px;
+  }
+  .st-plan-cta-row .st-primary-btn {
+    flex: 1;
+  }
+  .st-text-link {
+    background: none;
+    border: none;
+    padding: 4px 8px;
+    color: var(--text-secondary);
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .st-text-link:hover {
+    color: var(--text);
+    text-decoration: underline;
+  }
+
+  .st-question-box {
+    padding: 12px;
+    border-radius: var(--radius-sm);
+    background: var(--tone-warn-bg);
+    border: 1px solid var(--tone-warn-border);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .st-question-title {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--warn);
+  }
+  .st-question-input {
+    width: 100%;
+    padding: 7px 10px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-strong);
+    background: var(--bg-surface);
+    color: var(--text);
+    font-size: 13px;
+  }
+
+  .st-log-details {
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+  .st-log-details summary {
+    cursor: pointer;
+    user-select: none;
+    font-weight: 500;
+  }
+  .st-log-pre {
+    margin-top: 6px;
     padding: 8px 10px;
     border-radius: var(--radius-sm);
     background: var(--bg-elevated);
-    color: var(--text-secondary);
+    border: 1px solid var(--border);
     font-family: var(--font-mono);
     font-size: 11px;
     line-height: 1.45;
-    max-height: 150px;
+    max-height: 140px;
     overflow-y: auto;
     white-space: pre-wrap;
     word-break: break-word;
   }
 
-  /* Step list */
-  .msn-steps {
-    padding: 14px 20px;
+  .st-composer {
+    padding: 12px 14px;
+    border-top: 1px solid var(--border);
+    background: var(--bg-surface);
     display: flex;
     flex-direction: column;
     gap: 8px;
-  }
-  .msn-step {
-    padding: 11px 13px;
-    border-radius: var(--radius-sm);
-    background: var(--bg);
-    border: 1px solid var(--border);
-    display: flex;
-    align-items: flex-start;
-    gap: 11px;
-  }
-  .msn-step.in_progress {
-    border-color: var(--accent);
-    background: var(--accent-dim);
-  }
-  .msn-step.completed {
-    opacity: 0.92;
-  }
-  .msn-step.failed {
-    border-color: var(--tone-err-border);
-    background: var(--tone-err-bg);
-  }
-  .msn-step.disabled {
-    opacity: 0.52;
-  }
-  .msn-step-icon {
-    font-family: var(--font-mono);
-    font-size: 13px;
-    font-weight: 700;
-    min-width: 22px;
-    padding-top: 1px;
-    text-align: center;
-  }
-  .msn-step-icon.ok { color: var(--success); }
-  .msn-step-icon.run { color: var(--accent); }
-  .msn-step-icon.err { color: var(--error); }
-  .msn-step-main {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-  .msn-step-top {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    flex-wrap: wrap;
-  }
-  .msn-step-title {
-    font-size: 13.5px;
-    font-weight: 600;
-    color: var(--text);
-    line-height: 1.35;
-  }
-  .msn-step-desc {
-    font-size: 12.5px;
-    color: var(--text-secondary);
-    line-height: 1.45;
-  }
-  .msn-step-done {
-    font-family: var(--font-mono);
-    font-size: 11px;
-    color: var(--text-secondary);
-  }
-  .msn-step-receipt {
-    font-family: var(--font-mono);
-    font-size: 11px;
-    color: var(--success);
-  }
-  .msn-step-err {
-    font-family: var(--font-mono);
-    font-size: 11px;
-    color: var(--error);
-    white-space: pre-wrap;
-  }
-  .msn-step-actions {
-    display: flex;
-    align-items: center;
-    gap: 6px;
     flex-shrink: 0;
   }
-
-  .msn-add-step-row {
-    padding: 0 20px 14px;
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-  }
-  .msn-add-step-input {
-    flex: 1 1 240px;
-    padding: 7px 11px;
-    border-radius: var(--radius-sm);
-    border: 1px solid var(--border);
-    background: var(--bg);
-    color: var(--text);
-    font-size: 12.5px;
-  }
-
-  .msn-foot {
-    padding: 13px 20px;
-    border-top: 1px solid var(--border);
-    background: var(--bg-elevated);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    flex-wrap: wrap;
-  }
-  .msn-launch-cta {
-    min-height: 44px;
-    padding: 10px 20px;
-    font-size: 14px;
-    font-weight: 600;
-  }
-
-  .ws-empty-missions {
-    padding: 24px 18px;
+  .st-chat-box {
+    border: 1px solid var(--border-strong);
     border-radius: var(--radius);
-    background: var(--bg-surface);
-    border: 1px dashed var(--border-strong);
-    text-align: center;
-    color: var(--text-secondary);
-    font-size: 13.5px;
-    line-height: 1.55;
+    background: var(--bg);
+    padding: 10px 12px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
   }
-
-  .ws-footer-strip {
-    padding-top: 10px;
-    border-top: 1px solid var(--border);
+  .st-chat-box:focus-within {
+    border-color: var(--accent);
+  }
+  .st-chat-input {
+    width: 100%;
+    min-height: 44px;
+    max-height: 130px;
+    resize: none;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 13.5px;
+    line-height: 1.45;
+  }
+  .st-chat-bar {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
-    flex-wrap: wrap;
-    font-size: 12.5px;
+    gap: 8px;
+  }
+  .st-chat-hint {
+    font-size: 11.5px;
     color: var(--text-secondary);
   }
-  .ws-text-btn {
-    background: none;
-    border: none;
-    padding: 0;
-    color: var(--accent);
+  .st-send-btn {
+    min-height: 40px;
+    padding: 0 16px;
+    border-radius: 999px;
+    border: 1px solid var(--accent);
+    background: var(--accent);
+    color: var(--on-accent);
     font-size: 12.5px;
     font-weight: 600;
     cursor: pointer;
   }
-  .ws-text-btn:hover { text-decoration: underline; }
+  .st-send-btn:disabled {
+    opacity: 0.55;
+    cursor: wait;
+  }
 
-  @media (max-width: 820px) {
-    .ws-shell { padding: 18px 14px 40px; }
-    .ws-title { font-size: 22px; }
-    .ws-journey { grid-template-columns: 1fr; }
-    .ws-cta-group { width: 100%; justify-content: flex-end; }
-    .ws-scout-btn { margin-left: 0; }
+  /* ── Right Pane: Live App Preview & Changes ─────────────────────────── */
+  .st-right {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    background: var(--bg);
+  }
+  .st-right-hdr {
+    padding: 8px 14px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-surface);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+  .st-seg {
+    display: inline-flex;
+    padding: 2px;
+    border-radius: var(--radius-sm);
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    gap: 2px;
+  }
+  .st-seg-btn {
+    padding: 4px 11px;
+    border: none;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .st-seg-btn.active {
+    background: var(--bg-surface);
+    color: var(--text);
+    box-shadow: var(--shadow-card);
+  }
+  .st-right-tools {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .st-tool-btn {
+    padding: 4px 10px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--bg-surface);
+    color: var(--text-secondary);
+    font-size: 12px;
+    font-weight: 500;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .st-tool-btn:hover {
+    color: var(--text);
+    border-color: var(--border-strong);
+    background: var(--bg-elevated);
+  }
+
+  .st-canvas {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    align-items: stretch;
+    justify-content: center;
+    padding: 14px;
+    overflow: auto;
+  }
+  .st-frame-wrap {
+    width: 100%;
+    height: 100%;
+    border-radius: var(--radius);
+    border: 1px solid var(--border-strong);
+    background: var(--bg-surface);
+    box-shadow: var(--shadow-card);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transition: max-width 0.2s ease;
+  }
+  .st-frame-wrap.mobile {
+    max-width: 390px;
+    margin: 0 auto;
+  }
+  .st-preview-iframe {
+    width: 100%;
+    height: 100%;
+    flex: 1;
+    border: none;
+    background: var(--bg-surface);
+  }
+
+  .st-placeholder {
+    max-width: 520px;
+    margin: auto;
+    padding: 32px 28px;
+    border-radius: var(--radius);
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-card);
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+  }
+  .st-pulse-orb {
+    width: 44px;
+    height: 44px;
+    border-radius: 999px;
+    background: var(--accent-dim);
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    font-weight: 700;
+  }
+  .st-placeholder-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 19px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .st-placeholder-desc {
+    margin: 0;
+    font-size: 13.5px;
+    line-height: 1.55;
+    color: var(--text-secondary);
+  }
+  .st-readme-box {
+    width: 100%;
+    text-align: left;
+    padding: 12px 14px;
+    border-radius: var(--radius-sm);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: var(--text-secondary);
+    max-height: 150px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+  }
+
+  .st-changes-pane {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 20px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .st-changes-card {
+    padding: 16px;
+    border-radius: var(--radius);
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .st-file-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .st-file-chip {
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--text);
+  }
+  .st-commit-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+
+  @media (max-width: 860px) {
+    .lb-home { padding: 28px 16px 52px; gap: 26px; }
+    .lb-hero-title { font-size: 28px; }
+    .st-shell {
+      display: flex;
+      flex-direction: column;
+      height: calc(100dvh - var(--header-h));
+    }
+    .st-mobile-tabs { display: flex; }
+    .st-left { flex: 1; border-right: none; }
+    .st-right { flex: 1; }
+    .st-shell[data-mob-pane="preview"] .st-left { display: none; }
+    .st-shell[data-mob-pane="chat"] .st-right { display: none; }
   }
 `;
 
-const DREAM_TEMPLATES = [
+const STARTER_IDEAS = [
   {
-    chip: '0→1 Repo Revival',
+    chip: 'Habit tracker with streaks',
     vision:
-      'Take this repository from its current state to a clean, working, tested v1: fix any broken build/CI checks, implement any unfinished features promised in the README, add end-to-end tests, and ensure the quickstart works out of the box.',
+      'Build a clean, encouraging daily habit tracker web app with streak counters, one-click daily check-ins, a weekly completion chart, and local persistence.',
   },
   {
-    chip: 'Ship a Major Feature Arc',
+    chip: 'Personal budget dashboard',
     vision:
-      'Design and ship a complete vertical feature slice end-to-end: domain types, storage/state layer, API or CLI interface, error handling, and automated unit + integration tests.',
+      'Build a calm personal budget and expense tracker web app with category spending cards, monthly budget progress bars, quick add-expense form, and instant filtering.',
   },
   {
-    chip: 'Production Hardening',
+    chip: 'Reading list & notes app',
     vision:
-      'Harden this repository for production release: eliminate panics/unwraps in runtime paths, close test-coverage gaps on failure modes, verify lints/formatting, and align documentation with actual behavior.',
+      'Build a reading list and book notes web app where I can track books I am reading, save favorite quotes and takeaways, rate finished books, and filter by tag.',
+  },
+  {
+    chip: 'Pomodoro focus timer',
+    vision:
+      'Build a minimalist Pomodoro focus timer and task session log web app with customizable focus/break intervals, ambient session progress ring, and daily focus history.',
   },
 ];
 
-const RUNNER_OPTIONS = [
-  { id: 'auto',    label: 'Auto (Best)' },
-  { id: 'claude',  label: 'Claude Ultra' },
-  { id: 'agy',     label: 'Gemini 4 (agy)' },
-  { id: 'cascade', label: 'Cloud Cascade' },
-  { id: 'ollama',  label: 'Local Offline' },
-];
+function humanizeProjectName(raw) {
+  const base = String(raw || '').split('/').filter(Boolean).pop() || 'Project';
+  return base
+    .replace(/[-_]+/g, ' ')
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+}
 
 class ChumpViewCockpit extends HTMLElement {
   #shadow;
@@ -1625,9 +1848,19 @@ class ChumpViewCockpit extends HTMLElement {
   #pollTimer = null;
   #modeListener = null;
   #repoListener = null;
-  #selectedRunner = 'auto';
-  #repoMode = 'existing';
-  #selectedRepoPath = '';
+  #homeListener = null;
+
+  // Lovable-Simple Builder Home & Split Studio state
+  #studioProjectPath = null;
+  #projectSearch = '';
+  #showAllProjects = false;
+  #studioRightTab = 'preview';
+  #previewViewport = 'desktop';
+  #mobilePane = 'chat';
+  #projectInfo = null;
+  #devPreviewUrl = '';
+  #lastPreviewSig = '';
+  #previewBust = Date.now();
   #discoveredRepos = [];
   #missions = [];
   #repoCtx = null;
@@ -1642,27 +1875,38 @@ class ChumpViewCockpit extends HTMLElement {
   }
 
   connectedCallback() {
+    try {
+      const p = new URLSearchParams(location.search).get('project');
+      if (p) this.#studioProjectPath = p;
+    } catch {}
     this.#bootCurrentMode();
     this.#modeListener = () => this.#bootCurrentMode();
     this.#repoListener = () => {
       if (this.#currentUiMode() === 'simple') this.#refreshSimple();
       else this.#refreshAll();
     };
+    this.#homeListener = () => {
+      if (this.#currentUiMode() === 'simple' && this.#studioProjectPath !== null) {
+        this.#closeStudio();
+      }
+    };
     document.addEventListener('chump:ui-mode-changed', this.#modeListener);
     document.addEventListener('chump:repo-changed', this.#repoListener);
+    document.addEventListener('chump:studio-home', this.#homeListener);
   }
 
   disconnectedCallback() {
     if (this.#pollTimer) clearInterval(this.#pollTimer);
     if (this.#modeListener) document.removeEventListener('chump:ui-mode-changed', this.#modeListener);
     if (this.#repoListener) document.removeEventListener('chump:repo-changed', this.#repoListener);
+    if (this.#homeListener) document.removeEventListener('chump:studio-home', this.#homeListener);
   }
 
   #bootCurrentMode() {
     if (this.#pollTimer) clearInterval(this.#pollTimer);
     this.#ambientMounted = false;
     if (this.#currentUiMode() === 'simple') {
-      this.#renderSimpleShell();
+      this.#renderSimpleCurrentScreen();
       this.#refreshSimple();
       this.#scheduleSimplePoll();
     } else {
@@ -1675,755 +1919,864 @@ class ChumpViewCockpit extends HTMLElement {
   #scheduleSimplePoll() {
     if (this.#pollTimer) clearInterval(this.#pollTimer);
     const anyRunning = this.#missions.some((m) => m.is_running || m.status === 'running');
-    const intervalMs = anyRunning ? 3_500 : 15_000;
+    const intervalMs = anyRunning ? 3_500 : 12_000;
     this.#pollTimer = setInterval(() => this.#refreshSimple(), intervalMs);
   }
 
-  #renderSimpleShell() {
+  #openStudio(repoPath) {
+    if (!repoPath) return;
+    this.#studioProjectPath = repoPath;
+    this.#studioRightTab = 'preview';
+    this.#mobilePane = 'chat';
+    this.#projectInfo = null;
+    this.#devPreviewUrl = '';
+    this.#lastPreviewSig = '';
+    this.#previewBust = Date.now();
+    try {
+      const u = new URL(location.href);
+      u.searchParams.set('project', repoPath);
+      history.replaceState(null, '', u.toString());
+    } catch {}
+    this.#renderSimpleCurrentScreen();
+    this.#refreshSimple();
+  }
+
+  #closeStudio() {
+    this.#studioProjectPath = null;
+    this.#projectInfo = null;
+    this.#devPreviewUrl = '';
+    this.#lastPreviewSig = '';
+    try {
+      const u = new URL(location.href);
+      u.searchParams.delete('project');
+      history.replaceState(null, '', u.toString());
+    } catch {}
+    this.#renderSimpleCurrentScreen();
+    this.#refreshSimple();
+  }
+
+  #renderSimpleCurrentScreen() {
+    if (this.#studioProjectPath) {
+      this.#renderStudioShell();
+    } else {
+      this.#renderHomeShell();
+    }
+  }
+
+  /* ── Screen 1: Clean Lovable Builder Home ───────────────────────────── */
+  #renderHomeShell() {
     this.#shadow.innerHTML = `
       <style>${CSS}</style>
-      <div class="ws-shell" role="region" aria-label="Chump Autonomous Software Factory">
-        <header class="ws-hero">
-          <div class="ws-hero-top">
-            <span class="ws-eyebrow">Autonomous Software Factory · 0→1 Mission Engine</span>
-            <span class="ws-ready-pill" id="ws-ready-pill">
-              <span class="status-dot"></span>
-              <span id="ws-ready-text">Checking models…</span>
-            </span>
-          </div>
-          <h1 class="ws-title">Feed Chump a dream. Approve the plan. Watch it ship.</h1>
-          <p class="ws-subtitle">
-            Point Chump at any repo in <code>~/Projects</code>—or start a brand-new repo from an idea. Chump scans the codebase, architects a 5–10 step <strong>L1 → L2 → L3 Mission Plan</strong> for your 1-click approval, then builds, tests, and auto-merges each milestone in isolated worktrees—only pausing if a real product decision needs you.
+      <div class="lb-home" data-screen="home" role="region" aria-label="Chump Builder Home">
+        <header class="lb-hero">
+          <h1 class="lb-hero-title">What do you want to build?</h1>
+          <p class="lb-hero-sub">
+            Describe an app or an idea in plain English — Chump plans the steps and builds it for you.
           </p>
-
-          <div class="ws-journey" aria-label="Mission lifecycle">
-            <div class="ws-stage active" id="ws-stage-1">
-              <span class="ws-stage-num">1</span>
-              <div class="ws-stage-text">
-                <span class="ws-stage-title">Feed Vision or Pick Repo</span>
-                <span class="ws-stage-sub">Paste a spec, create a new repo, or run a 0→1 repo scout</span>
-              </div>
-            </div>
-            <div class="ws-stage" id="ws-stage-2">
-              <span class="ws-stage-num">2</span>
-              <div class="ws-stage-text">
-                <span class="ws-stage-title">Approve 5–10 Step Plan</span>
-                <span class="ws-stage-sub">Edit, uncheck, or add milestones before the fleet starts</span>
-              </div>
-            </div>
-            <div class="ws-stage" id="ws-stage-3">
-              <span class="ws-stage-num">3</span>
-              <div class="ws-stage-text">
-                <span class="ws-stage-title">Hands-Off Auto-Ship</span>
-                <span class="ws-stage-sub">Agents code, run test gates &amp; auto-merge verified commits</span>
-              </div>
-            </div>
-          </div>
         </header>
 
-        <section class="ws-composer-card" aria-label="Architect a Mission">
-          <div class="ws-mode-tabs" role="tablist" aria-label="Target repository mode">
-            <button type="button" class="ws-mode-tab active" data-repo-mode="existing" role="tab" aria-selected="true">
-              Existing Repo in ~/Projects
-            </button>
-            <button type="button" class="ws-mode-tab" data-repo-mode="new" role="tab" aria-selected="false">
-              + Brand-New Idea (Create Repo)
-            </button>
-          </div>
+        <section class="lb-composer-wrap" aria-label="Describe your project">
+          <form class="lb-composer-card" id="lb-home-form">
+            <textarea
+              id="msg-input"
+              class="lb-prompt-input"
+              rows="3"
+              placeholder="Build a habit tracker with daily streaks and a weekly progress chart…"
+              aria-label="What do you want to build?"></textarea>
+            <div class="lb-composer-bar">
+              <div class="lb-target-wrap">
+                <select id="lb-target-select" class="lb-target-select" aria-label="Where to build">
+                  <option value="__new__">✦ Start a new project</option>
+                </select>
+              </div>
+              <div class="lb-composer-right">
+                <span class="lb-feedback" id="lb-home-feedback" aria-live="polite"></span>
+                <button type="submit" class="lb-build-btn" id="send-btn">
+                  <span>Build</span>
+                  <span aria-hidden="true">↑</span>
+                </button>
+              </div>
+            </div>
+          </form>
 
-          <div class="ws-repo-row" id="ws-existing-repo-row">
-            <label class="ws-field-label" for="ws-repo-select">Repo</label>
-            <select class="ws-repo-select" id="ws-repo-select" aria-label="Target repository">
-              <option value="">Scanning ~/Projects…</option>
-            </select>
-            <span class="ws-repo-path" id="ws-repo-path"></span>
-            <button type="button" class="ws-scout-btn" id="ws-scout-btn"
-                    title="Scan README, tests &amp; CI in this repo and propose a 0→1 revival plan with zero typing">
-              Scout &amp; Revive Repo (0→1) →
-            </button>
-          </div>
-
-          <div class="ws-new-repo-bar" id="ws-new-repo-row" hidden>
-            <label class="ws-field-label" for="ws-new-repo-name">New Repo</label>
-            <span class="ws-slug-prefix">~/Projects/</span>
-            <input type="text" class="ws-slug-input" id="ws-new-repo-name"
-                   placeholder="my-new-product" maxlength="64" autocomplete="off">
-            <span class="ws-repo-path">Chump will initialize git, README &amp; scaffold on launch</span>
-          </div>
-
-          <div class="ws-custom-repo" id="ws-custom-repo" hidden>
-            <input type="text" id="ws-custom-repo-input" placeholder="/Users/you/Projects/your-git-repo" aria-label="Local git repository path">
-            <button type="button" class="btn btn-primary btn-xs" id="ws-custom-repo-save">Use Path</button>
-            <button type="button" class="btn btn-xs" id="ws-custom-repo-cancel">Cancel</button>
-          </div>
-
-          <textarea id="msg-input" class="ws-textarea" rows="4"
-                    aria-label="Describe your product dream, vision, or milestone spec"
-                    placeholder="What's the dream or outcome? Paste a product spec, describe what 'done' looks like (e.g. &quot;Take BEAST-MODE from dormant to a tested, deployable v1&quot;), or click 'Scout &amp; Revive Repo (0→1)' above…"></textarea>
-
-          <div class="ws-starters" aria-label="Vision templates">
-            <span class="ws-starter-label">Dream templates:</span>
-            ${DREAM_TEMPLATES.map((t, idx) => `
-              <button type="button" class="ws-starter-chip" data-starter-idx="${idx}">${this.#escape(t.chip)}</button>
+          <div class="lb-ideas-row" aria-label="Starter ideas">
+            ${STARTER_IDEAS.map((item, idx) => `
+              <button type="button" class="lb-idea-pill" data-idea-idx="${idx}">
+                ${this.#escape(item.chip)}
+              </button>
             `).join('')}
           </div>
-
-          <div class="ws-launch-bar">
-            <div class="ws-runners" role="radiogroup" aria-label="Agent model runner">
-              ${RUNNER_OPTIONS.map((r) => `
-                <button type="button" class="ws-runner-pill ${r.id === this.#selectedRunner ? 'active' : ''}"
-                        data-runner="${r.id}"
-                        role="radio"
-                        aria-checked="${r.id === this.#selectedRunner}">
-                  ${this.#escape(r.label)}
-                </button>
-              `).join('')}
-            </div>
-
-            <div class="ws-cta-group">
-              <button type="button" class="btn ws-chat-btn" id="ws-ask-chat-btn" title="Brainstorm or refine spec in interactive chat">
-                Discuss in Chat →
-              </button>
-              <button type="button" class="btn btn-primary ws-run-btn" id="send-btn" aria-label="Architect Mission Plan">
-                Architect Mission Plan →
-              </button>
-            </div>
-          </div>
-
-          <div class="ws-feedback" id="ws-feedback" hidden></div>
         </section>
 
-        <section aria-label="Missions and autonomous progress">
-          <div class="msn-list" id="ws-missions-host">
-            <div class="ws-empty-missions">Loading missions…</div>
+        <section class="lb-projects-sec" aria-label="Your Projects">
+          <div class="lb-projects-hdr">
+            <h2 class="lb-projects-title">
+              <span>Your Projects</span>
+              <span class="lb-count-badge" id="lb-proj-count">0</span>
+            </h2>
+            <input
+              type="search"
+              id="lb-proj-search"
+              class="lb-search-input"
+              placeholder="Search projects…"
+              aria-label="Search projects"
+              value="${this.#escape(this.#projectSearch)}" />
           </div>
+          <div class="lb-projects-grid" id="lb-projects-grid"></div>
+          <div class="lb-show-more-wrap" id="lb-show-more-wrap"></div>
         </section>
-
-        <footer class="ws-footer-strip">
-          <span>
-            Want to inspect raw gaps or open PRs?
-            <button type="button" class="ws-text-btn" id="ws-browse-prs">Pull Requests →</button>
-            ·
-            <button type="button" class="ws-text-btn" id="ws-browse-queue">Backlog Queue →</button>
-          </span>
-          <button type="button" class="ws-text-btn" id="ws-open-advanced">
-            Open Advanced Fleet Telemetry →
-          </button>
-        </footer>
       </div>
     `;
 
-    this.#wireSimpleInteractions();
-  }
+    const form = this.#shadow.getElementById('lb-home-form');
+    const promptEl = this.#shadow.getElementById('msg-input');
+    const targetSel = this.#shadow.getElementById('lb-target-select');
+    const sendBtn = this.#shadow.getElementById('send-btn');
+    const fb = this.#shadow.getElementById('lb-home-feedback');
 
-  #wireSimpleInteractions() {
-    const input = this.#shadow.getElementById('msg-input');
-    const architectBtn = this.#shadow.getElementById('send-btn');
-    const scoutBtn = this.#shadow.getElementById('ws-scout-btn');
-    const chatBtn = this.#shadow.getElementById('ws-ask-chat-btn');
-    const repoSelect = this.#shadow.getElementById('ws-repo-select');
-    const existingRow = this.#shadow.getElementById('ws-existing-repo-row');
-    const newRepoRow = this.#shadow.getElementById('ws-new-repo-row');
-    const newRepoInput = this.#shadow.getElementById('ws-new-repo-name');
-    const customRow = this.#shadow.getElementById('ws-custom-repo');
-    const customInput = this.#shadow.getElementById('ws-custom-repo-input');
-
-    // Mode tabs: Existing Repo vs Brand-New Repo.
-    this.#shadow.querySelectorAll('[data-repo-mode]').forEach((tab) => {
-      tab.addEventListener('click', () => {
-        this.#repoMode = tab.dataset.repoMode === 'new' ? 'new' : 'existing';
-        this.#shadow.querySelectorAll('[data-repo-mode]').forEach((t) => {
-          const act = t === tab;
-          t.classList.toggle('active', act);
-          t.setAttribute('aria-selected', String(act));
-        });
-        if (this.#repoMode === 'new') {
-          existingRow?.setAttribute('hidden', '');
-          customRow?.setAttribute('hidden', '');
-          newRepoRow?.removeAttribute('hidden');
-          if (input) {
-            input.placeholder =
-              'Describe the brand-new product dream, features, stack preference, and what a working v1 looks like…';
-          }
-          newRepoInput?.focus();
-        } else {
-          newRepoRow?.setAttribute('hidden', '');
-          existingRow?.removeAttribute('hidden');
-          if (input) {
-            input.placeholder =
-              'What\'s the dream or outcome? Paste a product spec, describe what \'done\' looks like, or click \'Scout & Revive Repo (0→1)\' above…';
-          }
-        }
-      });
-    });
-
-    // Dream template chips.
-    this.#shadow.querySelectorAll('[data-starter-idx]').forEach((chip) => {
+    this.#shadow.querySelectorAll('[data-idea-idx]').forEach((chip) => {
       chip.addEventListener('click', () => {
-        const idx = Number(chip.dataset.starterIdx);
-        const tpl = DREAM_TEMPLATES[idx];
-        if (!tpl || !input) return;
-        input.value = tpl.vision;
-        input.focus();
+        const idea = STARTER_IDEAS[Number(chip.dataset.ideaIdx)];
+        if (!idea || !promptEl) return;
+        promptEl.value = idea.vision;
+        if (targetSel) targetSel.value = '__new__';
+        promptEl.focus();
       });
     });
 
-    // Runner pills.
-    this.#shadow.querySelectorAll('[data-runner]').forEach((pill) => {
-      pill.addEventListener('click', () => {
-        this.#selectedRunner = pill.dataset.runner || 'auto';
-        this.#shadow.querySelectorAll('[data-runner]').forEach((p) => {
-          const isAct = p === pill;
-          p.classList.toggle('active', isAct);
-          p.setAttribute('aria-checked', String(isAct));
+    promptEl?.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+        e.preventDefault();
+        form?.requestSubmit();
+      }
+    });
+
+    this.#shadow.getElementById('lb-proj-search')?.addEventListener('input', (e) => {
+      this.#projectSearch = e.target.value || '';
+      this.#renderHomeProjects();
+    });
+
+    form?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const vision = (promptEl?.value || '').trim();
+      if (!vision) {
+        promptEl?.focus();
+        return;
+      }
+      const targetVal = targetSel?.value || '__new__';
+      const isNew = targetVal === '__new__';
+      if (sendBtn) sendBtn.disabled = true;
+      if (fb) {
+        fb.classList.remove('err');
+        fb.textContent = 'Designing your build plan…';
+      }
+      try {
+        const res = await fetch('/api/missions/architect', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': 'pwa' },
+          body: JSON.stringify({
+            vision,
+            repo_mode: isNew ? 'new' : 'existing',
+            repo_path: isNew ? null : targetVal,
+            runner: 'auto',
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.ok) {
+          throw new Error(data.error || `HTTP ${res.status}`);
+        }
+        const createdRepoPath = data.mission?.repo_path || (!isNew ? targetVal : '');
+        if (promptEl) promptEl.value = '';
+        if (fb) fb.textContent = '';
+        if (data.mission) {
+          this.#missions = [data.mission, ...this.#missions.filter((m) => m.id !== data.mission.id)];
+        }
+        if (createdRepoPath) {
+          this.#openStudio(createdRepoPath);
+        } else {
+          await this.#refreshSimple();
+        }
+      } catch (err) {
+        if (fb) {
+          fb.classList.add('err');
+          fb.textContent = err.message || 'Could not create plan';
+        }
+      } finally {
+        if (sendBtn) sendBtn.disabled = false;
+      }
+    });
+  }
+
+  /* ── Screen 2: Split Project Studio (Co-Builder + Live App Preview) ── */
+  #renderStudioShell() {
+    const title = humanizeProjectName(this.#studioProjectPath);
+    this.#shadow.innerHTML = `
+      <style>${CSS}</style>
+      <div class="st-shell" id="st-shell" data-screen="studio" data-mob-pane="${this.#escape(this.#mobilePane)}" role="region" aria-label="Project Studio">
+        <div class="st-mobile-tabs">
+          <button type="button" class="st-mob-tab ${this.#mobilePane === 'chat' ? 'active' : ''}" data-mob-switch="chat">Plan &amp; Chat</button>
+          <button type="button" class="st-mob-tab ${this.#mobilePane === 'preview' ? 'active' : ''}" data-mob-switch="preview">Live Preview</button>
+        </div>
+
+        <aside class="st-left" aria-label="Co-Builder Plan and Chat">
+          <header class="st-left-hdr">
+            <button type="button" class="st-back-btn" id="st-back-btn">← Projects</button>
+            <h1 class="st-proj-title" id="st-proj-title">${this.#escape(title)}</h1>
+            <span class="lb-proj-pill" id="st-status-pill">Ready</span>
+          </header>
+
+          <div class="st-feed" id="st-feed" aria-live="polite"></div>
+
+          <form class="st-composer" id="st-chat-form">
+            <div class="st-chat-box">
+              <textarea
+                id="msg-input"
+                class="st-chat-input"
+                rows="2"
+                placeholder="Ask Chump to add a feature, tweak the design, or change something…"
+                aria-label="Ask Chump to build or update"></textarea>
+              <div class="st-chat-bar">
+                <span class="st-chat-hint" id="st-chat-feedback">Plain English · Enter to send</span>
+                <button type="submit" class="st-send-btn" id="send-btn">Send ↑</button>
+              </div>
+            </div>
+          </form>
+        </aside>
+
+        <section class="st-right" aria-label="Project Preview and Changes">
+          <header class="st-right-hdr">
+            <div class="st-seg" role="tablist" aria-label="Studio View">
+              <button type="button" class="st-seg-btn ${this.#studioRightTab === 'preview' ? 'active' : ''}" data-right-tab="preview">Preview</button>
+              <button type="button" class="st-seg-btn ${this.#studioRightTab === 'changes' ? 'active' : ''}" data-right-tab="changes">Changes &amp; Files</button>
+            </div>
+            <div class="st-right-tools">
+              <div class="st-seg" id="st-vp-toggle" ${this.#studioRightTab === 'changes' ? 'hidden' : ''}>
+                <button type="button" class="st-seg-btn ${this.#previewViewport === 'desktop' ? 'active' : ''}" data-vp="desktop">Desktop</button>
+                <button type="button" class="st-seg-btn ${this.#previewViewport === 'mobile' ? 'active' : ''}" data-vp="mobile">Mobile</button>
+              </div>
+              <button type="button" class="st-tool-btn" id="st-refresh-preview" title="Refresh preview">↻ Refresh</button>
+              <a class="st-tool-btn" id="st-open-external" href="#" target="_blank" rel="noopener" hidden>↗ Open</a>
+            </div>
+          </header>
+          <div class="st-canvas" id="st-preview-body" ${this.#studioRightTab === 'changes' ? 'hidden' : ''}></div>
+          <div class="st-changes-pane" id="st-changes-body" ${this.#studioRightTab === 'preview' ? 'hidden' : ''}></div>
+        </section>
+      </div>
+    `;
+
+    this.#shadow.getElementById('st-back-btn')?.addEventListener('click', () => this.#closeStudio());
+
+    this.#shadow.querySelectorAll('[data-mob-switch]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.#mobilePane = btn.dataset.mobSwitch || 'chat';
+        const sh = this.#shadow.getElementById('st-shell');
+        if (sh) sh.dataset.mobPane = this.#mobilePane;
+        this.#shadow.querySelectorAll('[data-mob-switch]').forEach((b) => {
+          b.classList.toggle('active', b.dataset.mobSwitch === this.#mobilePane);
         });
       });
     });
 
-    // Repo selector + custom path.
-    repoSelect?.addEventListener('change', async () => {
-      const val = repoSelect.value;
-      if (val === '__custom__') {
-        customRow?.removeAttribute('hidden');
-        customInput?.focus();
-        return;
-      }
-      customRow?.setAttribute('hidden', '');
-      this.#selectedRepoPath = val;
-      const pathEl = this.#shadow.getElementById('ws-repo-path');
-      if (pathEl) {
-        pathEl.textContent = val;
-        pathEl.title = val;
-      }
-      if (val && this.#repoCtx?.multi_repo_enabled) {
-        fetch('/api/repo/working', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ path: val }),
-        }).then(() => document.dispatchEvent(new CustomEvent('chump:repo-changed'))).catch(() => {});
-      }
+    this.#shadow.querySelectorAll('[data-right-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.#studioRightTab = btn.dataset.rightTab || 'preview';
+        this.#shadow.querySelectorAll('[data-right-tab]').forEach((b) => {
+          b.classList.toggle('active', b.dataset.rightTab === this.#studioRightTab);
+        });
+        const vp = this.#shadow.getElementById('st-vp-toggle');
+        const prev = this.#shadow.getElementById('st-preview-body');
+        const chg = this.#shadow.getElementById('st-changes-body');
+        if (vp) vp.hidden = this.#studioRightTab === 'changes';
+        if (prev) prev.hidden = this.#studioRightTab === 'changes';
+        if (chg) chg.hidden = this.#studioRightTab === 'preview';
+        this.#renderStudioRightPane(true);
+      });
     });
 
-    this.#shadow.getElementById('ws-custom-repo-cancel')?.addEventListener('click', () => {
-      customRow?.setAttribute('hidden', '');
-      this.#renderRepoSelect();
+    this.#shadow.querySelectorAll('[data-vp]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.#previewViewport = btn.dataset.vp || 'desktop';
+        this.#shadow.querySelectorAll('[data-vp]').forEach((b) => {
+          b.classList.toggle('active', b.dataset.vp === this.#previewViewport);
+        });
+        const wrap = this.#shadow.querySelector('.st-frame-wrap');
+        if (wrap) wrap.classList.toggle('mobile', this.#previewViewport === 'mobile');
+      });
     });
 
-    this.#shadow.getElementById('ws-custom-repo-save')?.addEventListener('click', () => {
-      const raw = (customInput?.value || '').trim();
-      if (!raw) return;
-      this.#selectedRepoPath = raw;
-      if (!this.#discoveredRepos.some((r) => r.path === raw)) {
-        const name = raw.split('/').filter(Boolean).pop() || raw;
-        this.#discoveredRepos.unshift({ name, path: raw, remote_owner_repo: null });
-      }
-      customRow?.setAttribute('hidden', '');
-      this.#renderRepoSelect();
+    this.#shadow.getElementById('st-refresh-preview')?.addEventListener('click', () => {
+      this.#previewBust = Date.now();
+      this.#lastPreviewSig = '';
+      this.#refreshSimple();
     });
 
-    // 1-Click Scout & Revive (0->1) button — zero typing required!
-    scoutBtn?.addEventListener('click', () => {
-      this.#architectMission({ forceScout: true });
-    });
-
-    // Primary Architect Mission Plan button + Cmd/Ctrl+Enter.
-    architectBtn?.addEventListener('click', () => {
-      this.#architectMission({ forceScout: false });
-    });
-    input?.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+    const chatForm = this.#shadow.getElementById('st-chat-form');
+    const chatInput = this.#shadow.getElementById('msg-input');
+    chatInput?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
         e.preventDefault();
-        this.#architectMission({ forceScout: false });
+        chatForm?.requestSubmit();
       }
     });
 
-    // Discuss in Chat button.
-    chatBtn?.addEventListener('click', () => {
-      const text = (input?.value || '').trim();
-      if (text) {
-        try { sessionStorage.setItem('chump.pending_chat_prompt', text); } catch {}
-      }
-      document.dispatchEvent(new CustomEvent('chump:navigate', { detail: 'chat' }));
-    });
-
-    // Footer links.
-    this.#shadow.getElementById('ws-browse-prs')?.addEventListener('click', () => {
-      document.dispatchEvent(new CustomEvent('chump:navigate', { detail: 'prs' }));
-    });
-    this.#shadow.getElementById('ws-browse-queue')?.addEventListener('click', () => {
-      document.dispatchEvent(new CustomEvent('chump:navigate', { detail: 'agent' }));
-    });
-    this.#shadow.getElementById('ws-open-advanced')?.addEventListener('click', () => {
-      document.dispatchEvent(new CustomEvent('chump:set-ui-mode', { detail: 'advanced' }));
+    chatForm?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const prompt = (chatInput?.value || '').trim();
+      if (!prompt || !this.#studioProjectPath) return;
+      await this.#submitStudioPrompt(prompt);
     });
   }
 
-  async #architectMission({ forceScout }) {
-    const input = this.#shadow.getElementById('msg-input');
-    const architectBtn = this.#shadow.getElementById('send-btn');
-    const scoutBtn = this.#shadow.getElementById('ws-scout-btn');
-    const newRepoInput = this.#shadow.getElementById('ws-new-repo-name');
-    const fb = this.#shadow.getElementById('ws-feedback');
+  async #submitStudioPrompt(prompt, autoLaunchFollowup = true) {
+    const chatInput = this.#shadow.getElementById('msg-input');
+    const sendBtn = this.#shadow.getElementById('send-btn');
+    const hint = this.#shadow.getElementById('st-chat-feedback');
+    const currentMsn = this.#activeMissionForPath(this.#studioProjectPath);
 
-    const vision = forceScout ? (input?.value || '').trim() : (input?.value || '').trim();
-    if (this.#repoMode === 'new') {
-      const slug = (newRepoInput?.value || '').trim();
-      if (!slug) {
-        newRepoInput?.focus();
-        if (fb) {
-          fb.removeAttribute('hidden');
-          fb.className = 'ws-feedback err';
-          fb.textContent = 'Enter a name for your new repository (e.g. my-dream-app).';
-        }
-        return;
-      }
-      if (!vision) {
-        input?.focus();
-        if (fb) {
-          fb.removeAttribute('hidden');
-          fb.className = 'ws-feedback err';
-          fb.textContent = 'Describe your product dream or spec so Chump knows what to architect.';
-        }
-        return;
-      }
-    }
-
-    if (architectBtn) {
-      architectBtn.disabled = true;
-      architectBtn.textContent = 'Architecting Plan…';
-    }
-    if (scoutBtn) scoutBtn.disabled = true;
-    if (fb) {
-      fb.removeAttribute('hidden');
-      fb.className = 'ws-feedback';
-      fb.textContent = this.#repoMode === 'new'
-        ? 'Synthesizing 0→1 greenfield Mission Plan via ProviderCascade…'
-        : 'Scanning repository L1 foundation checks, README & commits, and synthesizing a 5–10 step Mission Plan…';
-    }
+    if (sendBtn) sendBtn.disabled = true;
+    if (hint) hint.textContent = currentMsn ? 'Adding step to your build…' : 'Planning your build…';
 
     try {
-      const body = {
-        vision,
-        repo_mode: this.#repoMode,
-        repo_path: this.#selectedRepoPath || this.#repoCtx?.effective_root || null,
-        new_repo_name: this.#repoMode === 'new' ? (newRepoInput?.value || '').trim() : null,
-        runner: this.#selectedRunner,
-      };
-
-      const r = await fetch('/api/missions/architect', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': 'pwa' },
-        body: JSON.stringify(body),
-      });
-      const d = await r.json().catch(() => ({}));
-      if (!r.ok || d.error) {
-        throw new Error(d.error || `HTTP ${r.status}`);
+      if (currentMsn && currentMsn.status !== 'draft') {
+        const res = await fetch(`/api/missions/${encodeURIComponent(currentMsn.id)}/followup`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': 'pwa' },
+          body: JSON.stringify({ message: prompt, auto_run: autoLaunchFollowup }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+      } else {
+        const res = await fetch('/api/missions/architect', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': 'pwa' },
+          body: JSON.stringify({
+            vision: prompt,
+            repo_mode: 'existing',
+            repo_path: this.#studioProjectPath,
+            runner: 'auto',
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
       }
-
-      if (input) input.value = '';
-      if (newRepoInput) newRepoInput.value = '';
-      if (fb) {
-        fb.className = 'ws-feedback ok';
-        fb.textContent = `✓ Proposed "${d.mission?.title || 'Mission Plan'}" (${d.mission?.total_steps || 0} steps) — review and click Approve & Launch below!`;
-      }
-
+      if (chatInput) chatInput.value = '';
+      if (hint) hint.textContent = 'Plain English · Enter to send';
       await this.#refreshSimple();
-      const firstCard = this.#shadow.querySelector('.msn-card');
-      firstCard?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     } catch (err) {
-      if (fb) {
-        fb.className = 'ws-feedback err';
-        fb.textContent = `Could not architect mission: ${err.message || err}`;
-      }
+      if (hint) hint.textContent = err.message || 'Request failed — try again';
     } finally {
-      if (architectBtn) {
-        architectBtn.disabled = false;
-        architectBtn.textContent = 'Architect Mission Plan →';
-      }
-      if (scoutBtn) scoutBtn.disabled = false;
+      if (sendBtn) sendBtn.disabled = false;
     }
+  }
+
+  #activeMissionForPath(repoPath) {
+    if (!repoPath) return null;
+    const norm = String(repoPath).replace(/\/+$/, '');
+    const matching = this.#missions.filter(
+      (m) => String(m.repo_path || '').replace(/\/+$/, '') === norm
+    );
+    if (!matching.length) return null;
+    return (
+      matching.find((m) => m.is_running || m.status === 'running' || m.status === 'needs_decision') ||
+      matching.find((m) => m.status === 'draft') ||
+      matching[0]
+    );
   }
 
   async #refreshSimple() {
-    const [missionsR, repoR, slotsR, queueR] = await Promise.allSettled([
+    const requests = [
       fetch('/api/missions'),
       fetch('/api/repo/context'),
-      fetch('/api/slots'),
-      fetch('/api/gap-queue'),
-    ]);
+    ];
+    if (this.#studioProjectPath) {
+      requests.push(
+        fetch(`/api/missions/project-info?path=${encodeURIComponent(this.#studioProjectPath)}`)
+      );
+    }
 
-    const jsonOr = async (settled, fallback) => {
+    const settled = await Promise.allSettled(requests);
+    if (!this.isConnected || this.#currentUiMode() !== 'simple') return;
+
+    const jsonOr = async (s, fallback) => {
       try {
-        if (settled.status === 'fulfilled' && settled.value.ok) {
-          return await settled.value.json();
-        }
+        if (s && s.status === 'fulfilled' && s.value.ok) return await s.value.json();
       } catch {}
       return fallback;
     };
 
-    const missionsDoc = await jsonOr(missionsR, {});
-    const repo = await jsonOr(repoR, {});
-    const slotsDoc = await jsonOr(slotsR, {});
-    const queueDoc = await jsonOr(queueR, {});
-
+    const missionsDoc = await jsonOr(settled[0], {});
+    const repo = await jsonOr(settled[1], {});
     this.#repoCtx = repo;
     if (Array.isArray(missionsDoc.repos) && missionsDoc.repos.length > 0) {
       this.#discoveredRepos = missionsDoc.repos;
     }
     this.#missions = Array.isArray(missionsDoc.missions) ? missionsDoc.missions : [];
 
-    if (!this.#selectedRepoPath) {
-      this.#selectedRepoPath = String(repo.effective_root || this.#discoveredRepos[0]?.path || '');
+    if (this.#studioProjectPath && settled[2]) {
+      const info = await jsonOr(settled[2], null);
+      if (info && typeof info === 'object') this.#projectInfo = info;
     }
 
-    this.#renderRepoSelect();
-    this.#renderSimpleReadiness(Array.isArray(slotsDoc.slots) ? slotsDoc.slots : [], null);
-    this.#renderJourneyHighlight();
-    this.#renderMissionsList();
+    if (this.#studioProjectPath) {
+      if (!this.#shadow.querySelector('[data-screen="studio"]')) {
+        this.#renderStudioShell();
+      }
+      this.#renderStudioLeftFeed();
+      this.#renderStudioRightPane(false);
+    } else {
+      if (!this.#shadow.querySelector('[data-screen="home"]')) {
+        this.#renderHomeShell();
+      }
+      this.#renderHomeTargetSelect();
+      this.#renderHomeProjects();
+    }
+
     this.#scheduleSimplePoll();
-
-    const browseBtn = this.#shadow.getElementById('ws-browse-queue');
-    const openCount = Array.isArray(queueDoc.gaps)
-      ? queueDoc.gaps.filter((g) => (g.status || 'open') === 'open').length
-      : 0;
-    if (browseBtn) {
-      browseBtn.textContent = openCount > 0 ? `Backlog Queue (${openCount}) →` : 'Backlog Queue →';
-    }
-
-    fetch('/api/stack-status')
-      .then((r) => (r.ok ? r.json() : null))
-      .then((stack) => {
-        if (!this.isConnected || this.#currentUiMode() !== 'simple' || !stack) return;
-        this.#renderSimpleReadiness(Array.isArray(slotsDoc.slots) ? slotsDoc.slots : [], stack);
-      })
-      .catch(() => {});
   }
 
-  #renderJourneyHighlight() {
-    const s1 = this.#shadow.getElementById('ws-stage-1');
-    const s2 = this.#shadow.getElementById('ws-stage-2');
-    const s3 = this.#shadow.getElementById('ws-stage-3');
-    const hasRunning = this.#missions.some((m) => m.status === 'running' || m.is_running || m.status === 'needs_decision');
-    const hasDraft = this.#missions.some((m) => m.status === 'draft');
-    s1?.classList.toggle('active', !hasDraft && !hasRunning);
-    s2?.classList.toggle('active', hasDraft && !hasRunning);
-    s3?.classList.toggle('active', hasRunning);
-  }
-
-  #renderSimpleReadiness(slots, stack) {
-    const pill = this.#shadow.getElementById('ws-ready-pill');
-    const text = this.#shadow.getElementById('ws-ready-text');
-    if (!pill || !text) return;
-    const infOk = stack?.cascade_enabled || (stack?.inference?.configured && stack?.inference?.models_reachable !== false);
-    if (slots.length > 0) {
-      const hasLocal = slots.some((s) => /ollama|local/i.test(String(s.name || '')));
-      pill.classList.remove('warn');
-      text.textContent = hasLocal
-        ? `${slots.length} model slots ready · Cloud + Offline`
-        : `${slots.length} model slot${slots.length === 1 ? '' : 's'} ready`;
-    } else if (infOk || stack?.primary_backend) {
-      pill.classList.remove('warn');
-      text.textContent = `Models ready · ${stack?.primary_backend || 'cascade'}`;
-    } else if (stack) {
-      pill.classList.add('warn');
-      text.textContent = 'Configure a model in Settings';
+  #mergedProjectEntries() {
+    const byPath = new Map();
+    for (const r of this.#discoveredRepos) {
+      if (!r?.path) continue;
+      const p = String(r.path).replace(/\/+$/, '');
+      byPath.set(p, {
+        path: p,
+        rawName: r.name || p.split('/').pop() || 'project',
+        title: humanizeProjectName(r.name || p),
+        mission: null,
+      });
     }
-  }
-
-  #renderRepoSelect() {
-    const select = this.#shadow.getElementById('ws-repo-select');
-    const pathEl = this.#shadow.getElementById('ws-repo-path');
-    if (!select) return;
-
-    // Avoid clobbering select while user is actively focused on it.
-    if (this.#shadow.activeElement === select && select.options.length > 1) {
-      return;
+    for (const m of this.#missions) {
+      if (!m?.repo_path) continue;
+      const p = String(m.repo_path).replace(/\/+$/, '');
+      if (!byPath.has(p)) {
+        byPath.set(p, {
+          path: p,
+          rawName: m.repo_name || p.split('/').pop() || 'project',
+          title: humanizeProjectName(m.repo_name || p),
+          mission: m,
+        });
+      } else {
+        const entry = byPath.get(p);
+        if (!entry.mission) entry.mission = m;
+      }
     }
-
-    const repos = this.#discoveredRepos.length > 0
-      ? this.#discoveredRepos
-      : (this.#repoCtx?.effective_root
-        ? [{
-            name: String(this.#repoCtx.effective_root).split('/').filter(Boolean).pop() || 'workspace',
-            path: String(this.#repoCtx.effective_root),
-          }]
-        : []);
-
-    const opts = repos.map((r) => {
-      const selected = r.path === this.#selectedRepoPath;
-      return `<option value="${this.#escape(r.path)}" ${selected ? 'selected' : ''}>${this.#escape(r.name)}</option>`;
+    const list = Array.from(byPath.values());
+    const rank = (entry) => {
+      const m = entry.mission;
+      if (!m) return 5;
+      if (m.is_running || m.status === 'running') return 0;
+      if (m.status === 'needs_decision') return 1;
+      if (m.status === 'draft') return 2;
+      if (m.status === 'paused' || m.status === 'failed') return 3;
+      return 4;
+    };
+    list.sort((a, b) => {
+      const rDiff = rank(a) - rank(b);
+      if (rDiff !== 0) return rDiff;
+      if (a.mission && b.mission) {
+        return String(b.mission.updated_at || '').localeCompare(String(a.mission.updated_at || ''));
+      }
+      return a.title.localeCompare(b.title);
     });
-    opts.push(`<option value="__custom__">+ Enter another local git repo path…</option>`);
-    select.innerHTML = opts.join('');
+    return list;
+  }
 
-    if (pathEl) {
-      pathEl.textContent = this.#selectedRepoPath || '';
-      pathEl.title = this.#selectedRepoPath || '';
+  #renderHomeTargetSelect() {
+    const sel = this.#shadow.getElementById('lb-target-select');
+    if (!sel) return;
+    const prev = sel.value || '__new__';
+    const entries = this.#mergedProjectEntries();
+    const opts = [
+      `<option value="__new__">✦ Start a new project</option>`,
+      ...entries.map(
+        (e) => `<option value="${this.#escape(e.path)}">In: ${this.#escape(e.title)}</option>`
+      ),
+    ];
+    sel.innerHTML = opts.join('');
+    if ([...sel.options].some((o) => o.value === prev)) {
+      sel.value = prev;
+    } else {
+      sel.value = '__new__';
     }
   }
 
-  #renderMissionsList() {
-    const host = this.#shadow.getElementById('ws-missions-host');
-    if (!host) return;
+  #renderHomeProjects() {
+    const grid = this.#shadow.getElementById('lb-projects-grid');
+    const countBadge = this.#shadow.getElementById('lb-proj-count');
+    const moreWrap = this.#shadow.getElementById('lb-show-more-wrap');
+    if (!grid) return;
 
-    // Preserve any text typed into a decision or add-step input across background polls.
-    const activeEl = this.#shadow.activeElement;
-    if (activeEl && activeEl.matches && activeEl.matches('.msn-decision-input, .msn-add-step-input')) {
-      return;
-    }
+    const all = this.#mergedProjectEntries();
+    if (countBadge) countBadge.textContent = String(all.length);
 
-    if (this.#missions.length === 0) {
-      host.innerHTML = `
-        <div class="ws-empty-missions">
-          <strong>No active missions yet.</strong><br>
-          Pick any repository above (like <code>BEAST-MODE</code>, <code>Froogle</code>, or <code>almanac</code>) and click <strong>Scout &amp; Revive Repo (0→1)</strong>—or paste a product dream and click <strong>Architect Mission Plan →</strong> to see Chump break it into an autonomous roadmap.
+    const q = this.#projectSearch.trim().toLowerCase();
+    const filtered = q
+      ? all.filter(
+          (e) =>
+            e.title.toLowerCase().includes(q) ||
+            e.rawName.toLowerCase().includes(q) ||
+            String(e.mission?.title || '').toLowerCase().includes(q)
+        )
+      : all;
+
+    const limit = q || this.#showAllProjects ? filtered.length : 9;
+    const visible = filtered.slice(0, limit);
+
+    if (!visible.length) {
+      grid.innerHTML = `
+        <div class="st-card">
+          <p class="st-card-sub">No matching projects yet — describe an idea above to create one.</p>
         </div>
       `;
+      if (moreWrap) moreWrap.innerHTML = '';
       return;
     }
 
-    host.innerHTML = this.#missions.map((m) => this.#renderMissionCard(m)).join('');
-    this.#wireMissionCardEvents(host);
+    grid.innerHTML = visible
+      .map((entry) => {
+        const m = entry.mission;
+        const initial = (entry.title[0] || 'P').toUpperCase();
+        let pillClass = '';
+        let pillText = 'Open';
+        let desc = 'Click to open in Studio, preview, or build new features.';
+        if (m) {
+          desc = m.title || m.summary || desc;
+          if (m.is_running || m.status === 'running') {
+            pillClass = 'running';
+            pillText = `Building ${m.completed_steps || 0}/${m.enabled_steps || 1}`;
+          } else if (m.status === 'draft') {
+            pillClass = 'draft';
+            pillText = 'Plan ready';
+          } else if (m.status === 'needs_decision') {
+            pillClass = 'warn';
+            pillText = 'Needs input';
+          } else if (m.status === 'completed') {
+            pillClass = 'done';
+            pillText = 'Built ✓';
+          } else if (m.status === 'failed') {
+            pillClass = 'warn';
+            pillText = 'Paused on step';
+          } else if (m.status === 'paused') {
+            pillText = 'Paused';
+          }
+        }
+        return `
+          <button type="button" class="lb-proj-card" data-open-project="${this.#escape(entry.path)}">
+            <div class="lb-proj-top">
+              <span class="lb-proj-avatar" aria-hidden="true">${this.#escape(initial)}</span>
+              <span class="lb-proj-pill ${pillClass}">${this.#escape(pillText)}</span>
+            </div>
+            <div class="lb-proj-name">${this.#escape(entry.title)}</div>
+            <div class="lb-proj-desc">${this.#escape(desc)}</div>
+          </button>
+        `;
+      })
+      .join('');
+
+    grid.querySelectorAll('[data-open-project]').forEach((card) => {
+      card.addEventListener('click', () => this.#openStudio(card.dataset.openProject));
+    });
+
+    if (moreWrap) {
+      if (!q && filtered.length > 9) {
+        moreWrap.innerHTML = `
+          <button type="button" class="lb-ghost-btn" id="lb-toggle-all-btn">
+            ${this.#showAllProjects ? 'Show fewer projects' : `Show all ${filtered.length} projects`}
+          </button>
+        `;
+        moreWrap.querySelector('#lb-toggle-all-btn')?.addEventListener('click', () => {
+          this.#showAllProjects = !this.#showAllProjects;
+          this.#renderHomeProjects();
+        });
+      } else {
+        moreWrap.innerHTML = '';
+      }
+    }
   }
 
-  #renderMissionCard(m) {
-    const isDraft = m.status === 'draft';
-    const isRunning = m.status === 'running' || m.is_running;
-    const isDecision = m.status === 'needs_decision';
-    const isCompleted = m.status === 'completed';
-    const isFailed = m.status === 'failed';
+  #renderStudioLeftFeed() {
+    const feed = this.#shadow.getElementById('st-feed');
+    const statusPill = this.#shadow.getElementById('st-status-pill');
+    const projTitleEl = this.#shadow.getElementById('st-proj-title');
+    if (!feed) return;
 
-    const statusBadge = isDraft
-      ? `<span class="ws-badge accent">Step 2 · Draft Plan Ready for Approval</span>`
-      : isRunning
-        ? `<span class="ws-badge ok">● Factory Running (Auto-Merge On)</span>`
-        : isDecision
-          ? `<span class="ws-badge bronze">⚠ Paused for Founder Decision</span>`
-          : isCompleted
-            ? `<span class="ws-badge ok">✓ Mission Shipped (100%)</span>`
-            : isFailed
-              ? `<span class="ws-badge err">✗ Step Needs Attention</span>`
-              : `<span class="ws-badge">⏸ Paused</span>`;
+    // If the user is actively typing in the inline decision input, skip clobbering focus.
+    const activeEl = this.#shadow.activeElement;
+    if (activeEl && activeEl.matches && activeEl.matches('[data-decision-input]')) {
+      return;
+    }
 
-    const repoBadge = m.repo_mode === 'new' && isDraft
-      ? `<span class="ws-badge bronze">NEW REPO: ~/Projects/${this.#escape(m.repo_name)}</span>`
-      : `<span class="ws-badge" title="${this.#escape(m.repo_path)}">repo: ${this.#escape(m.repo_name)}</span>`;
+    const title = humanizeProjectName(this.#studioProjectPath);
+    if (projTitleEl) projTitleEl.textContent = title;
 
-    const l1Badge = `<span class="ws-badge">L1 Foundation: ${m.l1_passed ?? 0}/${m.l1_total ?? 5}</span>`;
-    const runnerBadge = `<span class="ws-badge">runner: ${this.#escape(m.runner || 'auto')}</span>`;
+    const m = this.#activeMissionForPath(this.#studioProjectPath);
 
-    const progressHtml = !isDraft
-      ? `
-        <div class="msn-progress-wrap">
-          <div class="msn-progress-meta">
-            <span>${m.completed_steps} of ${m.total_steps} milestones shipped (${m.progress_pct}%)</span>
-            <span>${isCompleted ? 'All done criteria verified' : 'Anti-cosmetic test gate active'}</span>
-          </div>
-          <div class="msn-progress-bar" role="progressbar" aria-valuenow="${m.progress_pct}" aria-valuemin="0" aria-valuemax="100">
-            <div class="msn-progress-fill" style="width:${m.progress_pct}%"></div>
-          </div>
-        </div>
-      `
-      : '';
-
-    const decisionHtml = m.pending_decision
-      ? `
-        <div class="msn-decision-box">
-          <span class="msn-decision-label">Founder Product / Architecture Decision</span>
-          <div class="msn-decision-q">${this.#escape(m.pending_decision.question)}</div>
-          <div class="msn-decision-row">
-            <input type="text" class="msn-decision-input" data-decision-input="${this.#escape(m.id)}"
-                   placeholder="Type your preference or direction…">
-            <button type="button" class="btn btn-primary"
-                    data-msn-action="resolve_decision"
-                    data-msn-id="${this.#escape(m.id)}"
-                    data-step-id="${this.#escape(m.pending_decision.step_id)}">
-              Save Answer ${isDraft ? '' : '&amp; Resume Factory →'}
+    if (!m) {
+      if (statusPill) {
+        statusPill.className = 'lb-proj-pill';
+        statusPill.textContent = 'Ready';
+      }
+      feed.innerHTML = `
+        <div class="st-card">
+          <h2 class="st-card-title">What should we build in ${this.#escape(title)}?</h2>
+          <p class="st-card-sub">
+            Describe a feature, redesign, or fix in the chat box below — or let Chump inspect the project and suggest a step-by-step plan.
+          </p>
+          <div class="st-quick-actions">
+            <button type="button" class="st-primary-btn" id="st-scout-btn">
+              ✨ Suggest a Build Plan
+            </button>
+            <button type="button" class="st-secondary-btn" id="st-webui-btn">
+              🎨 Build an Interactive Web App UI
             </button>
           </div>
         </div>
-      `
-      : '';
-
-    const activeStep = (m.steps || []).find((s) => s.id === m.active_step_id) || (m.steps || []).find((s) => s.state === 'in_progress');
-    const liveLogs = activeStep?.log_tail || [];
-    const liveBoxHtml = (isRunning || m.live_activity || liveLogs.length > 0) && !isDraft
-      ? `
-        <div class="msn-live-box">
-          <div class="msn-live-head">
-            <span class="status-dot"></span>
-            <span>${this.#escape(m.live_activity || (activeStep ? `Working on: ${activeStep.title}` : 'Factory active'))}</span>
-          </div>
-          ${liveLogs.length > 0 ? `<pre class="msn-log-pre">${this.#escape(liveLogs.join('\n'))}</pre>` : ''}
-        </div>
-      `
-      : '';
-
-    const stepsHtml = (m.steps || []).map((s) => {
-      const st = s.state || 'pending';
-      const icon = !s.enabled
-        ? '–'
-        : st === 'completed'
-          ? '✓'
-          : st === 'in_progress'
-            ? '●'
-            : st === 'failed'
-              ? '✗'
-              : st === 'skipped'
-                ? '↷'
-                : String(s.sequence).padStart(2, '0');
-      const iconCls = st === 'completed' ? 'ok' : st === 'in_progress' ? 'run' : st === 'failed' ? 'err' : '';
-      const layerTone = s.layer === 'L1' ? 'bronze' : s.layer === 'L3' ? 'ok' : 'accent';
-
-      return `
-        <div class="msn-step ${this.#escape(st)} ${!s.enabled ? 'disabled' : ''}">
-          ${isDraft
-            ? `<input type="checkbox" ${s.enabled ? 'checked' : ''} data-toggle-step="${this.#escape(s.id)}" data-msn-id="${this.#escape(m.id)}" aria-label="Include step ${s.sequence}">`
-            : `<span class="msn-step-icon ${iconCls}">${this.#escape(icon)}</span>`}
-          <div class="msn-step-main">
-            <div class="msn-step-top">
-              <span class="ws-badge ${layerTone}">${this.#escape(s.layer)}</span>
-              <span class="ws-badge">effort: ${this.#escape(s.effort)}</span>
-              ${s.gap_id ? `<span class="ws-badge">${this.#escape(s.gap_id)}</span>` : ''}
-              <span class="msn-step-title">${this.#escape(s.title)}</span>
-            </div>
-            <div class="msn-step-desc">${this.#escape(s.description)}</div>
-            <div class="msn-step-done">Done when: ${this.#escape(s.done_criterion)}</div>
-            ${s.decision_answer ? `<div class="msn-step-done">Decision: ${this.#escape(s.decision_answer)}</div>` : ''}
-            ${s.commit_sha ? `<div class="msn-step-receipt">✓ Merged commit ${this.#escape(s.commit_sha)}${s.diff_stat ? ` · ${this.#escape(s.diff_stat)}` : ''}</div>` : ''}
-            ${s.error ? `<div class="msn-step-err">${this.#escape(s.error)}</div>` : ''}
-          </div>
-          <div class="msn-step-actions">
-            ${st === 'failed' ? `
-              <button type="button" class="btn btn-primary btn-xs" data-msn-action="retry_step" data-msn-id="${this.#escape(m.id)}" data-step-id="${this.#escape(s.id)}">Retry</button>
-              <button type="button" class="btn btn-xs" data-msn-action="skip_step" data-msn-id="${this.#escape(m.id)}" data-step-id="${this.#escape(s.id)}">Skip</button>
-            ` : ''}
-          </div>
-        </div>
       `;
-    }).join('');
+      feed.querySelector('#st-scout-btn')?.addEventListener('click', async (e) => {
+        const btn = e.currentTarget;
+        btn.disabled = true;
+        btn.textContent = 'Inspecting project & designing plan…';
+        await fetch('/api/missions/architect', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': 'pwa' },
+          body: JSON.stringify({
+            vision: '',
+            repo_mode: 'existing',
+            repo_path: this.#studioProjectPath,
+            runner: 'auto',
+          }),
+        }).catch(() => {});
+        await this.#refreshSimple();
+      });
+      feed.querySelector('#st-webui-btn')?.addEventListener('click', async (e) => {
+        const btn = e.currentTarget;
+        btn.disabled = true;
+        btn.textContent = 'Planning interactive web UI…';
+        await this.#submitStudioPrompt(
+          `Create a clean, modern interactive web UI (index.html, styles, and JavaScript) for ${title} so it can be used and previewed visually right in the browser.`,
+          false
+        );
+      });
+      return;
+    }
 
-    const addStepHtml = isDraft
-      ? `
-        <div class="msn-add-step-row">
-          <input type="text" class="msn-add-step-input" data-add-step-input="${this.#escape(m.id)}"
-                 placeholder="+ Add a custom milestone to this Mission Plan…">
-          <button type="button" class="btn btn-xs" data-add-step-btn="${this.#escape(m.id)}">Add Step</button>
-        </div>
-      `
-      : '';
+    const isDraft = m.status === 'draft';
+    const isRunning = m.is_running || m.status === 'running';
+    const isNeedsDecision = m.status === 'needs_decision' || Boolean(m.pending_decision);
+    const isCompleted = m.status === 'completed';
+    const isFailed = m.status === 'failed';
+    const isPaused = m.status === 'paused';
 
-    const footHtml = isDraft
+    if (statusPill) {
+      statusPill.className = `lb-proj-pill ${
+        isRunning ? 'running' : isDraft ? 'draft' : isCompleted ? 'done' : isNeedsDecision || isFailed ? 'warn' : ''
+      }`;
+      statusPill.textContent = isRunning
+        ? `Building ${m.completed_steps}/${m.enabled_steps}`
+        : isDraft
+        ? 'Plan ready'
+        : isCompleted
+        ? 'Built ✓'
+        : isNeedsDecision
+        ? 'Question'
+        : isFailed
+        ? 'Needs attention'
+        : 'Paused';
+    }
+
+    const steps = Array.isArray(m.steps) ? m.steps : [];
+    const enabledCount = steps.filter((s) => s.enabled !== false).length;
+
+    const stepsHtml = steps
+      .map((s, idx) => {
+        const st = s.state || 'pending';
+        const enabled = s.enabled !== false;
+        if (isDraft) {
+          return `
+            <div class="st-step ${enabled ? '' : 'disabled'}">
+              <input type="checkbox" class="st-step-check"
+                     data-step-toggle="${this.#escape(s.id)}"
+                     data-msn-id="${this.#escape(m.id)}"
+                     ${enabled ? 'checked' : ''}
+                     aria-label="Include step ${idx + 1}" />
+              <div class="st-step-body">
+                <div class="st-step-title">${idx + 1}. ${this.#escape(s.title)}</div>
+                <div class="st-step-desc">${this.#escape(s.done_criterion || s.description || '')}</div>
+              </div>
+            </div>
+          `;
+        }
+        const iconCls =
+          st === 'completed' ? 'done' : st === 'in_progress' ? 'active' : st === 'failed' ? 'failed' : '';
+        const iconChar =
+          st === 'completed' ? '✓' : st === 'in_progress' ? '●' : st === 'failed' ? '!' : String(idx + 1);
+        return `
+          <div class="st-step ${st === 'in_progress' ? 'active' : st === 'failed' ? 'failed' : enabled ? '' : 'disabled'}">
+            <span class="st-step-icon ${iconCls}">${iconChar}</span>
+            <div class="st-step-body">
+              <div class="st-step-title">${this.#escape(s.title)}</div>
+              <div class="st-step-desc">
+                ${
+                  st === 'in_progress'
+                    ? this.#escape(m.live_activity || 'Building this step now…')
+                    : this.#escape(s.done_criterion || s.description || '')
+                }
+              </div>
+              ${s.error ? `<div class="st-step-err">${this.#escape(s.error)}</div>` : ''}
+              ${
+                st === 'failed' && !isRunning
+                  ? `<div class="st-step-btns">
+                       <button type="button" class="st-secondary-btn" data-msn-action="retry_step" data-msn-id="${this.#escape(m.id)}" data-step-id="${this.#escape(s.id)}">Retry step</button>
+                       <button type="button" class="st-text-link" data-msn-action="skip_step" data-msn-id="${this.#escape(m.id)}" data-step-id="${this.#escape(s.id)}">Skip</button>
+                     </div>`
+                  : ''
+              }
+            </div>
+          </div>
+        `;
+      })
+      .join('');
+
+    const decisionHtml = m.pending_decision
       ? `
-        <div class="msn-foot">
-          <button type="button" class="btn" data-delete-msn="${this.#escape(m.id)}">Discard Draft</button>
-          <button type="button" class="btn btn-primary msn-launch-cta" data-launch-msn="${this.#escape(m.id)}">
-            ✓ Approve &amp; Launch Autonomous Factory (${m.total_steps} Steps) →
+        <div class="st-question-box">
+          <div class="st-question-title">Quick question before I continue:</div>
+          <div class="st-step-desc">${this.#escape(m.pending_decision.question)}</div>
+          <input type="text" class="st-question-input"
+                 data-decision-input="${this.#escape(m.id)}"
+                 placeholder="Type your preference…" />
+          <button type="button" class="st-primary-btn"
+                  data-msn-action="resolve_decision"
+                  data-msn-id="${this.#escape(m.id)}"
+                  data-step-id="${this.#escape(m.pending_decision.step_id)}">
+            Answer &amp; Continue Building
           </button>
         </div>
       `
-      : `
-        <div class="msn-foot">
-          <span class="msn-step-done">
-            ${isCompleted
-              ? `Completed all ${m.total_steps} milestones in ${this.#escape(m.repo_name)}.`
-              : `Autonomous worktree isolation + test verification active on ${this.#escape(m.repo_name)}.`}
-          </span>
-          <div class="msn-step-actions">
-            ${isRunning
-              ? `<button type="button" class="btn" data-msn-action="pause" data-msn-id="${this.#escape(m.id)}">Pause Factory</button>`
-              : (!isCompleted
-                ? `<button type="button" class="btn btn-primary" data-msn-action="resume" data-msn-id="${this.#escape(m.id)}">Resume Factory →</button>`
-                : '')}
-            ${!isRunning ? `<button type="button" class="btn btn-xs" data-delete-msn="${this.#escape(m.id)}">Archive / Remove</button>` : ''}
-          </div>
-        </div>
-      `;
+      : '';
 
-    return `
-      <article class="msn-card ${isDraft ? 'draft' : ''} ${isDecision ? 'needs-decision' : ''}" data-mission-card="${this.#escape(m.id)}">
-        <div class="msn-head">
-          <div class="msn-head-top">
-            <div class="msn-badges">
-              ${statusBadge}
-              ${repoBadge}
-              ${l1Badge}
-              ${runnerBadge}
-            </div>
-          </div>
-          <h2 class="msn-title">${this.#escape(m.title)}</h2>
-          <p class="msn-summary">${this.#escape(m.summary)}</p>
-          ${progressHtml}
-        </div>
+    const logTail = Array.isArray(m.live_log_tail) && m.live_log_tail.length
+      ? `
+        <details class="st-log-details">
+          <summary>Show build activity</summary>
+          <pre class="st-log-pre">${this.#escape(m.live_log_tail.slice(-10).join('\n'))}</pre>
+        </details>
+      `
+      : '';
+
+    feed.innerHTML = `
+      ${m.vision ? `<div class="st-bubble-user">${this.#escape(m.vision)}</div>` : ''}
+      <div class="st-card">
+        <h2 class="st-card-title">
+          ${
+            isDraft
+              ? `Here’s my plan for ${this.#escape(m.title)} (${enabledCount} steps)`
+              : isCompleted
+              ? `${this.#escape(m.title)} is ready!`
+              : this.#escape(m.title)
+          }
+        </h2>
+        ${m.summary ? `<p class="st-card-sub">${this.#escape(m.summary)}</p>` : ''}
+
+        ${
+          !isDraft
+            ? `
+              <div class="st-progress-row">
+                <div class="st-progress-meta">
+                  <span>${
+                    isCompleted
+                      ? `All ${m.enabled_steps} steps finished`
+                      : isRunning
+                      ? `Building step ${Math.min((m.completed_steps || 0) + 1, m.enabled_steps || 1)} of ${m.enabled_steps || 1}…`
+                      : `${m.completed_steps || 0} of ${m.enabled_steps || 1} steps finished`
+                  }</span>
+                  <span>${m.progress_pct || 0}%</span>
+                </div>
+                <div class="st-progress-track">
+                  <div class="st-progress-fill" style="width:${Math.min(100, m.progress_pct || 0)}%"></div>
+                </div>
+              </div>
+            `
+            : ''
+        }
+
         ${decisionHtml}
-        ${liveBoxHtml}
-        <div class="msn-steps">${stepsHtml}</div>
-        ${addStepHtml}
-        ${footHtml}
-      </article>
+
+        <div class="st-steps">${stepsHtml}</div>
+
+        ${
+          isDraft
+            ? `
+              <div class="st-plan-cta-row">
+                <button type="button" class="st-primary-btn" data-launch-id="${this.#escape(m.id)}">
+                  ▶ Start Building
+                </button>
+                <button type="button" class="st-text-link" data-discard-id="${this.#escape(m.id)}">
+                  Discard
+                </button>
+              </div>
+            `
+            : `
+              <div class="st-plan-cta-row">
+                ${
+                  isRunning
+                    ? `<button type="button" class="st-secondary-btn" data-msn-action="pause" data-msn-id="${this.#escape(m.id)}">Pause</button>`
+                    : ''
+                }
+                ${
+                  isPaused || isFailed
+                    ? `<button type="button" class="st-primary-btn" data-msn-action="resume" data-msn-id="${this.#escape(m.id)}">▶ Continue Building</button>`
+                    : ''
+                }
+                ${
+                  isCompleted
+                    ? `<span class="st-chat-hint">Ask below to add features or refine the design.</span>`
+                    : ''
+                }
+              </div>
+            `
+        }
+
+        ${logTail}
+      </div>
     `;
+
+    this.#wireStudioFeedActions(feed);
   }
 
-  #wireMissionCardEvents(host) {
-    // Toggle draft step enabled/disabled.
-    host.querySelectorAll('[data-toggle-step]').forEach((chk) => {
-      chk.addEventListener('change', async () => {
-        const msnId = chk.dataset.msnId;
-        const stepId = chk.dataset.toggleStep;
+  #wireStudioFeedActions(feed) {
+    feed.querySelectorAll('[data-step-toggle]').forEach((cb) => {
+      cb.addEventListener('change', async () => {
+        const msnId = cb.dataset.msnId;
+        const stepId = cb.dataset.stepToggle;
         if (!msnId || !stepId) return;
         await fetch(`/api/missions/${encodeURIComponent(msnId)}`, {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': 'pwa' },
-          body: JSON.stringify({ steps: [{ id: stepId, enabled: chk.checked }] }),
+          body: JSON.stringify({ step_toggles: [{ id: stepId, enabled: cb.checked }] }),
         }).catch(() => {});
         await this.#refreshSimple();
       });
     });
 
-    // Add custom step to draft.
-    host.querySelectorAll('[data-add-step-btn]').forEach((btn) => {
+    feed.querySelectorAll('[data-launch-id]').forEach((btn) => {
       btn.addEventListener('click', async () => {
-        const msnId = btn.dataset.addStepBtn;
-        const inp = host.querySelector(`[data-add-step-input="${msnId}"]`);
-        const title = (inp?.value || '').trim();
-        if (!msnId || !title) return;
-        btn.disabled = true;
-        await fetch(`/api/missions/${encodeURIComponent(msnId)}`, {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': 'pwa' },
-          body: JSON.stringify({ add_step: { title, layer: 'L2', effort: 'm' } }),
-        }).catch(() => {});
-        if (inp) inp.value = '';
-        await this.#refreshSimple();
-      });
-    });
-
-    // 1-Click Approve & Launch Autonomous Factory!
-    host.querySelectorAll('[data-launch-msn]').forEach((btn) => {
-      btn.addEventListener('click', async () => {
-        const msnId = btn.dataset.launchMsn;
+        const msnId = btn.dataset.launchId;
         if (!msnId) return;
         btn.disabled = true;
-        btn.textContent = 'Launching Autonomous Factory…';
-        try {
-          const r = await fetch(`/api/missions/${encodeURIComponent(msnId)}/launch`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': 'pwa' },
-          });
-          const d = await r.json().catch(() => ({}));
-          if (!r.ok || d.error) throw new Error(d.error || `HTTP ${r.status}`);
-          await this.#refreshSimple();
-        } catch (err) {
-          btn.disabled = false;
-          btn.textContent = `Launch failed: ${err.message || err}`;
-        }
+        btn.textContent = 'Starting…';
+        await fetch(`/api/missions/${encodeURIComponent(msnId)}/launch`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': 'pwa' },
+        }).catch(() => {});
+        await this.#refreshSimple();
       });
     });
 
-    // Delete / Discard mission.
-    host.querySelectorAll('[data-delete-msn]').forEach((btn) => {
+    feed.querySelectorAll('[data-discard-id]').forEach((btn) => {
       btn.addEventListener('click', async () => {
-        const msnId = btn.dataset.deleteMsn;
+        const msnId = btn.dataset.discardId;
         if (!msnId) return;
         btn.disabled = true;
         await fetch(`/api/missions/${encodeURIComponent(msnId)}`, {
@@ -2434,8 +2787,7 @@ class ChumpViewCockpit extends HTMLElement {
       });
     });
 
-    // Control actions: pause, resume, retry_step, skip_step, resolve_decision.
-    host.querySelectorAll('[data-msn-action]').forEach((btn) => {
+    feed.querySelectorAll('[data-msn-action]').forEach((btn) => {
       btn.addEventListener('click', async () => {
         const msnId = btn.dataset.msnId;
         const action = btn.dataset.msnAction;
@@ -2443,7 +2795,7 @@ class ChumpViewCockpit extends HTMLElement {
         if (!msnId || !action) return;
         let decision_answer = null;
         if (action === 'resolve_decision') {
-          const inp = host.querySelector(`[data-decision-input="${msnId}"]`);
+          const inp = feed.querySelector(`[data-decision-input="${msnId}"]`);
           decision_answer = (inp?.value || '').trim();
           if (!decision_answer) {
             inp?.focus();
@@ -2461,6 +2813,191 @@ class ChumpViewCockpit extends HTMLElement {
     });
   }
 
+  #renderStudioRightPane(forceRender) {
+    const previewBody = this.#shadow.getElementById('st-preview-body');
+    const changesBody = this.#shadow.getElementById('st-changes-body');
+    const openExt = this.#shadow.getElementById('st-open-external');
+    if (!previewBody || !changesBody) return;
+
+    const info = this.#projectInfo || {};
+    const m = this.#activeMissionForPath(this.#studioProjectPath);
+    const liveUrl = this.#devPreviewUrl || (info.has_web_preview && info.preview_url ? info.preview_url : '');
+
+    if (openExt) {
+      if (liveUrl) {
+        openExt.href = liveUrl;
+        openExt.hidden = false;
+      } else {
+        openExt.hidden = true;
+      }
+    }
+
+    // Render Changes & Files tab content cleanly
+    const files = Array.isArray(info.files) ? info.files : [];
+    const commits = Array.isArray(info.recent_commits) ? info.recent_commits : [];
+    changesBody.innerHTML = `
+      <div class="st-changes-card">
+        <h3 class="st-card-title">Recent Updates</h3>
+        ${
+          commits.length
+            ? `<div class="st-commit-list">${commits
+                .map((c) => {
+                  const text =
+                    typeof c === 'string'
+                      ? c
+                      : `${c.subject || 'Update'}${c.rel_time ? ` · ${c.rel_time}` : ''}`;
+                  return `<div>• ${this.#escape(text)}</div>`;
+                })
+                .join('')}</div>`
+            : `<p class="st-card-sub">No updates recorded yet — start building on the left to see milestones land here.</p>`
+        }
+      </div>
+      <div class="st-changes-card">
+        <h3 class="st-card-title">Project Files</h3>
+        ${
+          files.length
+            ? `<div class="st-file-chips">${files
+                .map((f) => `<span class="st-file-chip">${this.#escape(f)}</span>`)
+                .join('')}</div>`
+            : `<p class="st-card-sub">Files will appear here as Chump creates your project.</p>`
+        }
+      </div>
+      ${
+        m && !m.is_running && m.status !== 'running'
+          ? `
+            <div class="st-changes-card">
+              <h3 class="st-card-title">Plan Controls</h3>
+              <div>
+                <button type="button" class="st-secondary-btn" id="st-archive-msn-btn">
+                  Start Fresh Plan
+                </button>
+              </div>
+            </div>
+          `
+          : ''
+      }
+    `;
+    changesBody.querySelector('#st-archive-msn-btn')?.addEventListener('click', async () => {
+      if (!m) return;
+      await fetch(`/api/missions/${encodeURIComponent(m.id)}`, {
+        method: 'DELETE',
+        headers: { 'X-CSRF-Token': 'pwa' },
+      }).catch(() => {});
+      await this.#refreshSimple();
+    });
+
+    // Avoid reloading an active iframe unless completed_steps, preview URL, or status changed!
+    const completedSteps = m?.completed_steps || 0;
+    const mStatus = m?.status || 'idle';
+    const sig = `${liveUrl}|${completedSteps}|${Boolean(info.has_dev_script)}|${mStatus}|${this.#previewBust}`;
+    if (!forceRender && sig === this.#lastPreviewSig) {
+      return;
+    }
+    if (liveUrl && this.#lastPreviewSig && !this.#lastPreviewSig.startsWith(`${liveUrl}|${completedSteps}|`)) {
+      this.#previewBust = Date.now();
+    }
+    this.#lastPreviewSig = sig;
+
+    if (liveUrl) {
+      const sep = liveUrl.includes('?') ? '&' : '?';
+      const busted = `${liveUrl}${sep}v=${this.#previewBust}`;
+      previewBody.innerHTML = `
+        <div class="st-frame-wrap ${this.#previewViewport === 'mobile' ? 'mobile' : ''}">
+          <iframe class="st-preview-iframe" src="${this.#escape(busted)}" title="Live App Preview"></iframe>
+        </div>
+      `;
+      return;
+    }
+
+    if (info.has_dev_script) {
+      previewBody.innerHTML = `
+        <div class="st-placeholder">
+          <span class="st-pulse-orb" aria-hidden="true">▶</span>
+          <h3 class="st-placeholder-title">Live App Server Available</h3>
+          <p class="st-placeholder-desc">
+            Start this project’s local web server to interact with the live app right inside Studio.
+          </p>
+          <button type="button" class="st-primary-btn" id="st-start-dev-btn">
+            ▶ Start Live Preview
+          </button>
+        </div>
+      `;
+      previewBody.querySelector('#st-start-dev-btn')?.addEventListener('click', async (e) => {
+        const btn = e.currentTarget;
+        btn.disabled = true;
+        btn.textContent = 'Starting live preview…';
+        try {
+          const res = await fetch('/api/missions/preview-dev', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': 'pwa' },
+            body: JSON.stringify({ path: this.#studioProjectPath }),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (res.ok && data.ok && data.url) {
+            this.#devPreviewUrl = data.url;
+            this.#lastPreviewSig = '';
+            this.#renderStudioRightPane(true);
+          } else {
+            btn.textContent = data.error || 'Could not start preview';
+            btn.disabled = false;
+          }
+        } catch {
+          btn.textContent = 'Could not start preview';
+          btn.disabled = false;
+        }
+      });
+      return;
+    }
+
+    if (m && (m.is_running || m.status === 'running' || m.status === 'draft')) {
+      const isDraft = m.status === 'draft';
+      previewBody.innerHTML = `
+        <div class="st-placeholder">
+          <span class="st-pulse-orb" aria-hidden="true">✦</span>
+          <h3 class="st-placeholder-title">
+            ${isDraft ? 'Ready to build your live preview' : 'Crafting your live app…'}
+          </h3>
+          <p class="st-placeholder-desc">
+            ${
+              isDraft
+                ? 'Click "Start Building" on the left — your interactive app preview will appear right here as soon as Step 1 finishes.'
+                : this.#escape(
+                    m.live_activity ||
+                      'Building Step 1 now — your live preview will light up here automatically.'
+                  )
+            }
+          </p>
+        </div>
+      `;
+      return;
+    }
+
+    const title = humanizeProjectName(this.#studioProjectPath);
+    const excerpt = String(info.readme_excerpt || '').trim();
+    previewBody.innerHTML = `
+      <div class="st-placeholder">
+        <span class="st-pulse-orb" aria-hidden="true">${this.#escape((title[0] || 'P').toUpperCase())}</span>
+        <h3 class="st-placeholder-title">${this.#escape(title)}</h3>
+        <p class="st-placeholder-desc">
+          This project doesn’t have a visual web interface yet — you can add one in a single click or ask for any feature on the left.
+        </p>
+        ${excerpt ? `<div class="st-readme-box">${this.#escape(excerpt)}</div>` : ''}
+        <button type="button" class="st-primary-btn" id="st-build-ui-cta">
+          ✨ Build an Interactive Web UI
+        </button>
+      </div>
+    `;
+    previewBody.querySelector('#st-build-ui-cta')?.addEventListener('click', async (e) => {
+      const btn = e.currentTarget;
+      btn.disabled = true;
+      btn.textContent = 'Designing web UI plan…';
+      await this.#submitStudioPrompt(
+        `Create a clean, modern interactive web UI (index.html, styles, and JavaScript) for ${title} so it can be used visually right in the browser.`,
+        false
+      );
+    });
+  }
+
   #renderShell() {
     this.#shadow.innerHTML = `
       <style>${CSS}</style>
@@ -2475,7 +3012,7 @@ class ChumpViewCockpit extends HTMLElement {
             </div>
           </div>
           <div class="cmd-controls">
-            <button type="button" class="btn" id="cmd-simple-mode-btn" title="Return to simple coding workspace">← Simple Workspace</button>
+            <button type="button" class="btn" id="cmd-simple-mode-btn" title="Return to simple coding workspace">← Builder Mode</button>
             <span class="autopilot-pill" id="cmd-autopilot-pill">
               <span class="status-dot"></span>
               <span id="cmd-autopilot-label">Autopilot: Parked</span>

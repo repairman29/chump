@@ -10002,6 +10002,22 @@ fn build_api_router() -> Router {
             "/api/missions/{id}/control",
             post(routes::missions::handle_mission_control),
         )
+        .route(
+            "/api/missions/{id}/followup",
+            post(routes::missions::handle_mission_followup),
+        )
+        .route(
+            "/api/missions/project-info",
+            get(routes::missions::handle_project_info),
+        )
+        .route(
+            "/api/missions/preview-dev",
+            post(routes::missions::handle_preview_dev),
+        )
+        .route(
+            "/api/missions/preview-static/{repo}/{*rest}",
+            get(routes::missions::handle_preview_static),
+        )
         // INFRA-1563: operator-decision queue (sibling to /api/roadmap).
         .route(
             "/api/decisions",

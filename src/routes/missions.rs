@@ -792,32 +792,30 @@ async fn synthesize_mission_plan(
     vision: &str,
     scan: Option<&RepoScanSnapshot>,
 ) -> (String, String, Vec<MissionStepMeta>) {
-    let system = "You are Chump's Mission Architect. Your job is to turn a founder's product dream \
-or an existing repository scan into a concrete, ordered 5-to-9 step autonomous engineering Mission Plan.\n\
-Follow Chump's 3-Layer 0->1 Doctrine:\n\
-- L1 (Foundation): Clean build, lockfile, automated test runner, CI workflow (include ONLY if currently unmet).\n\
-- L2 (Fulfillment): Core working vertical slices, documented features, and real end-to-end behavior with tests.\n\
-- L3 (Realization): High-leverage product polish, UX, CLI/API ergonomics, and verified quickstart.\n\n\
+    let system = "You are Chump, a friendly, sharp AI software builder (like Lovable, backed by a real \
+engineering team). Turn the user's idea or project scan into a clear 4-to-7 step build plan written in \
+plain, jargon-free English.\n\n\
 Rules:\n\
 1. Output STRICT JSON ONLY (no markdown prose outside JSON) matching this exact schema:\n\
 {\n\
-  \"mission_title\": \"4-9 word outcome title\",\n\
-  \"summary\": \"2 concise sentences summarizing current state and what 'done' looks like\",\n\
+  \"mission_title\": \"Clean 2-6 word product/feature title (e.g. 'Habit Tracker App' or 'Beast Mode Analyzer')\",\n\
+  \"summary\": \"1-2 warm, plain-English sentences explaining what you will build\",\n\
   \"steps\": [\n\
     {\n\
-      \"title\": \"Specific, shippable PR-sized milestone (max 110 chars)\",\n\
+      \"title\": \"Plain-English step title (NO 'L1/L2/INFRA' prefixes, max 85 chars)\",\n\
       \"layer\": \"L1\" | \"L2\" | \"L3\",\n\
       \"effort\": \"s\" | \"m\" | \"l\",\n\
-      \"description\": \"Concrete files/modules/behavior an autonomous coding agent will implement\",\n\
-      \"done_criterion\": \"Objective test or verification command that proves this step works\",\n\
+      \"description\": \"Clear description of the user-visible behavior and code to implement\",\n\
+      \"done_criterion\": \"Concrete automated test or verification check proving this step works\",\n\
       \"decision_question\": null\n\
     }\n\
   ]\n\
 }\n\
-2. Produce between 5 and 9 steps ordered so each step builds cleanly on the previous one.\n\
-3. Every step MUST result in real working code + automated tests (no pure research/planning-only steps).\n\
-4. Leave `decision_question` as `null` unless there is a genuine, high-stakes product/stack choice \
-(e.g. choosing language/framework on a blank repo) that a founder should answer; at most 1 step may set `decision_question`.";
+2. Produce 4 to 7 steps ordered so each step builds cleanly on the previous one.\n\
+3. IMPORTANT FOR NEW APPS: When creating a brand-new project (unless the user explicitly asked for a \
+terminal-only CLI library), Step 1 MUST create a working, polished, self-contained interactive web UI at \
+`index.html` (with clean CSS + JS) so the live preview pane renders a real clickable app immediately after Step 1!\n\
+4. Leave `decision_question` as `null` unless a genuine product question truly requires user input.";
 
     let user_prompt = match (repo_mode, scan) {
         ("existing", Some(s)) => {
@@ -998,7 +996,67 @@ pub async fn handle_missions_list(headers: HeaderMap) -> Result<Json<serde_json:
     })))
 }
 
-/// POST /api/missions/architect — scan repo (or greenfield spec) & generate a 5–10 step Mission Plan.
+pub fn derive_slug_from_vision(vision: &str, projects_dir: &Path) -> String {
+    let stop_words = [
+        "build",
+        "create",
+        "make",
+        "design",
+        "write",
+        "develop",
+        "implement",
+        "app",
+        "application",
+        "the",
+        "and",
+        "with",
+        "for",
+        "that",
+        "from",
+        "into",
+        "new",
+        "simple",
+        "clean",
+        "modern",
+    ];
+    let mut words: Vec<String> = Vec::new();
+    for raw_w in vision
+        .split(|c: char| !c.is_ascii_alphanumeric())
+        .filter(|s| !s.is_empty())
+    {
+        let lower = raw_w.to_lowercase();
+        if lower.len() < 2 || stop_words.contains(&lower.as_str()) {
+            continue;
+        }
+        words.push(lower);
+        if words.len() >= 3 {
+            break;
+        }
+    }
+    let base = if words.is_empty() {
+        "new-project".to_string()
+    } else {
+        let joined = words.join("-");
+        joined
+            .chars()
+            .take(36)
+            .collect::<String>()
+            .trim_end_matches('-')
+            .to_string()
+    };
+    if !projects_dir.join(&base).exists() {
+        return base;
+    }
+    for n in 2..=99 {
+        let candidate = format!("{base}-{n}");
+        if !projects_dir.join(&candidate).exists() {
+            return candidate;
+        }
+    }
+    format!("{base}-{}", std::process::id())
+}
+
+/// POST /api/missions/architect — scan repo (or greenfield spec) & generate a Mission Plan.
 pub async fn handle_missions_architect(
     headers: HeaderMap,
     Json(body): Json<ArchitectRequest>,
@@ -1017,22 +1075,25 @@ pub async fn handle_missions_architect(
     };
 
     let (repo_path_str, repo_name, remote_owner_repo, scan_opt) = if repo_mode == "new" {
-        let slug = validate_new_repo_slug(body.new_repo_name.as_deref().unwrap_or(""))
-            .map_err(|e| api_err(StatusCode::UNPROCESSABLE_ENTITY, e))?;
         if body.vision.trim().is_empty() {
             return Err(api_err(
                 StatusCode::UNPROCESSABLE_ENTITY,
-                "Describe your product dream or spec so Chump can architect the new repository.",
+                "Describe what you want to build so Chump can plan your project.",
             ));
         }
-        let target_dir = chump_pal::user_home().join("Projects").join(&slug);
+        let projects_dir = chump_pal::user_home().join("Projects");
+        let provided_slug = body.new_repo_name.as_deref().unwrap_or("").trim();
+        let slug = if provided_slug.is_empty() {
+            derive_slug_from_vision(&body.vision, &projects_dir)
+        } else {
+            validate_new_repo_slug(provided_slug)
+                .map_err(|e| api_err(StatusCode::UNPROCESSABLE_ENTITY, e))?
+        };
+        let target_dir = projects_dir.join(&slug);
         if target_dir.exists() {
             return Err(api_err(
                 StatusCode::CONFLICT,
-                format!(
-                    "{} already exists — switch to 'Existing Repo' mode to build on it.",
-                    target_dir.display()
-                ),
+                format!("Project `{slug}` already exists — select it from your projects list."),
             ));
         }
         (target_dir.display().to_string(), slug, None, None)
@@ -2302,6 +2363,443 @@ async fn run_repo_verification_gate(mission_id: &str, wt_dir: &Path) -> Result<(
     }
 }
 
+// ── Live Studio Preview, Follow-Up Chat & Project Info (PRODUCT-378) ────────
+
+#[derive(Debug, Deserialize)]
+pub struct FollowupRequest {
+    pub message: String,
+    #[serde(default)]
+    pub auto_run: Option<bool>,
+}
+
+/// POST /api/missions/{id}/followup — append a conversational follow-up request & run it.
+pub async fn handle_mission_followup(
+    AxumPath(id): AxumPath<String>,
+    headers: HeaderMap,
+    Json(body): Json<FollowupRequest>,
+) -> Result<Json<serde_json::Value>, ApiErr> {
+    if !check_auth(&headers) {
+        return Err(api_err(StatusCode::UNAUTHORIZED, "unauthorized"));
+    }
+    if !check_csrf_header(&headers) {
+        return Err(api_err(StatusCode::FORBIDDEN, "missing CSRF token"));
+    }
+    if !validate_mission_id(&id) {
+        return Err(api_err(StatusCode::BAD_REQUEST, "invalid mission id"));
+    }
+    let msg = body.message.trim();
+    if msg.is_empty() {
+        return Err(api_err(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "Enter a message describing what to build or change.",
+        ));
+    }
+
+    let root = missions_root_dir();
+    let (mut pm, mut meta) =
+        load_mission_pair(&root, &id).map_err(|_| api_err(StatusCode::NOT_FOUND, "not found"))?;
+
+    let next_seq = meta.steps.iter().map(|s| s.sequence).max().unwrap_or(0) + 1;
+    let step_id = format!("step-{next_seq:02}");
+    let first_line = msg.lines().next().unwrap_or(msg).trim();
+    let short_title: String = first_line.chars().take(96).collect();
+
+    let step_meta = MissionStepMeta {
+        id: step_id.clone(),
+        sequence: next_seq,
+        enabled: true,
+        title: short_title.clone(),
+        layer: "L3".to_string(),
+        effort: "m".to_string(),
+        description: msg.to_string(),
+        done_criterion: "Requested behavior is implemented cleanly and existing checks pass."
+            .to_string(),
+        decision_question: None,
+        decision_answer: None,
+        gap_id: None,
+        commit_sha: None,
+        pr_url: None,
+        diff_stat: None,
+        error: None,
+        started_at: None,
+        completed_at: None,
+        log_tail: Vec::new(),
+    };
+
+    pm.mission.objectives.push(Objective {
+        id: step_id,
+        description: short_title,
+        resource_cost: 12_000,
+        duration_secs: 600,
+        target: None,
+        sequence: next_seq,
+    });
+    pm.mission.version += 1;
+    meta.steps.push(step_meta);
+
+    let should_run = body.auto_run.unwrap_or(meta.status != "draft");
+    if should_run {
+        let repo_dir = PathBuf::from(&meta.repo_path);
+        if meta.repo_mode == "new" {
+            ensure_greenfield_repo_initialized(&repo_dir, &meta)
+                .map_err(|e| api_err(StatusCode::INTERNAL_SERVER_ERROR, e))?;
+        }
+        if let Ok(mut p) = paused_missions().lock() {
+            p.remove(&id);
+        }
+        meta.status = "running".to_string();
+    }
+
+    meta.updated_at = now_iso();
+    save_mission_pair(&root, &pm, &meta)
+        .map_err(|e| api_err(StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
+
+    if should_run {
+        spawn_mission_runner_if_idle(id.clone());
+    }
+
+    Ok(Json(serde_json::json!({
+        "ok": true,
+        "mission": format_mission_view(&pm, &meta),
+    })))
+}
+
+struct RunningDevServer {
+    port: u16,
+    child: std::process::Child,
+}
+
+fn dev_servers() -> &'static Mutex<HashMap<String, RunningDevServer>> {
+    static MAP: OnceLock<Mutex<HashMap<String, RunningDevServer>>> = OnceLock::new();
+    MAP.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+fn resolve_allowed_project_dir(repo_name_or_path: &str) -> Option<PathBuf> {
+    let projects_root = chump_pal::user_home()
+        .join("Projects")
+        .canonicalize()
+        .ok()?;
+    let candidate = if repo_name_or_path.starts_with('/') {
+        PathBuf::from(repo_name_or_path)
+    } else {
+        projects_root.join(repo_name_or_path)
+    };
+    let canon = candidate.canonicalize().ok()?;
+    if canon.starts_with(&projects_root) {
+        return Some(canon);
+    }
+    if let Ok(rt) = repo_path::runtime_base().canonicalize() {
+        if canon == rt {
+            return Some(canon);
+        }
+    }
+    None
+}
+
+fn detect_static_web_root(repo_dir: &Path) -> Option<(PathBuf, String)> {
+    let candidates = [
+        ("", "index.html"),
+        ("dist", "index.html"),
+        ("public", "index.html"),
+        ("web/site", "index.html"),
+        ("web", "index.html"),
+        ("app", "index.html"),
+        ("docs", "index.html"),
+    ];
+    for (sub, entry) in candidates {
+        let dir = if sub.is_empty() {
+            repo_dir.to_path_buf()
+        } else {
+            repo_dir.join(sub)
+        };
+        if dir.join(entry).is_file() {
+            return Some((dir, entry.to_string()));
+        }
+    }
+    None
+}
+
+fn has_npm_dev_script(repo_dir: &Path) -> bool {
+    let pkg = repo_dir.join("package.json");
+    let Ok(raw) = fs::read_to_string(pkg) else {
+        return false;
+    };
+    let Ok(v) = serde_json::from_str::<serde_json::Value>(&raw) else {
+        return false;
+    };
+    v.get("scripts")
+        .and_then(|s| s.get("dev").or_else(|| s.get("start")))
+        .and_then(|s| s.as_str())
+        .is_some()
+}
+
+#[derive(Debug, Deserialize)]
+pub struct ProjectInfoQuery {
+    pub path: String,
+}
+
+/// GET /api/missions/project-info?path=... — inspect preview capabilities, files & recent changes.
+pub async fn handle_project_info(
+    headers: HeaderMap,
+    axum::extract::Query(q): axum::extract::Query<ProjectInfoQuery>,
+) -> Result<Json<serde_json::Value>, ApiErr> {
+    if !check_auth(&headers) {
+        return Err(api_err(StatusCode::UNAUTHORIZED, "unauthorized"));
+    }
+
+    let raw_pb = PathBuf::from(q.path.trim());
+    if !raw_pb.exists() {
+        let name = raw_pb
+            .file_name()
+            .and_then(|s| s.to_str())
+            .unwrap_or("new-project");
+        return Ok(Json(serde_json::json!({
+            "exists": false,
+            "name": name,
+            "has_web_preview": false,
+            "preview_url": null,
+            "has_dev_script": false,
+            "dev_server_url": null,
+            "readme_excerpt": null,
+            "files": [],
+            "recent_commits": [],
+        })));
+    }
+
+    let Some(canon) = resolve_allowed_project_dir(&q.path) else {
+        return Err(api_err(
+            StatusCode::FORBIDDEN,
+            "Project path outside ~/Projects",
+        ));
+    };
+    let repo_name = canon
+        .file_name()
+        .and_then(|s| s.to_str())
+        .unwrap_or("project")
+        .to_string();
+
+    let static_entry = detect_static_web_root(&canon);
+    let preview_url = static_entry
+        .as_ref()
+        .map(|(_, entry)| format!("/api/missions/preview-static/{repo_name}/{entry}"));
+
+    let dev_url = dev_servers().lock().ok().and_then(|mut map| {
+        let key = canon.display().to_string();
+        if let Some(srv) = map.get_mut(&key) {
+            if matches!(srv.child.try_wait(), Ok(None)) {
+                return Some(format!("http://127.0.0.1:{}/", srv.port));
+            }
+            map.remove(&key);
+        }
+        None
+    });
+
+    let readme_excerpt = ["README.md", "readme.md"]
+        .iter()
+        .find_map(|f| fs::read_to_string(canon.join(f)).ok())
+        .map(|s| s.chars().take(1800).collect::<String>());
+
+    let mut files: Vec<String> = Vec::new();
+    if let Ok(entries) = fs::read_dir(&canon) {
+        for e in entries.flatten() {
+            if let Ok(name) = e.file_name().into_string() {
+                if !name.starts_with('.') && name != "node_modules" && name != "target" {
+                    let is_dir = e.path().is_dir();
+                    files.push(if is_dir { format!("{name}/") } else { name });
+                }
+            }
+        }
+        files.sort();
+        files.truncate(40);
+    }
+
+    let mut recent_commits: Vec<serde_json::Value> = Vec::new();
+    if let Ok(out) = std::process::Command::new("git")
+        .args(["log", "-n", "8", "--pretty=format:%h|%s|%cr"])
+        .current_dir(&canon)
+        .output()
+    {
+        if out.status.success() {
+            for line in String::from_utf8_lossy(&out.stdout).lines() {
+                let mut parts = line.splitn(3, '|');
+                let sha = parts.next().unwrap_or("");
+                let subj = parts.next().unwrap_or("");
+                let rel = parts.next().unwrap_or("");
+                if !sha.is_empty() {
+                    recent_commits.push(serde_json::json!({
+                        "sha": sha,
+                        "subject": subj,
+                        "rel_time": rel,
+                    }));
+                }
+            }
+        }
+    }
+
+    Ok(Json(serde_json::json!({
+        "exists": true,
+        "name": repo_name,
+        "has_web_preview": preview_url.is_some() || dev_url.is_some(),
+        "preview_url": dev_url.clone().or(preview_url),
+        "has_dev_script": has_npm_dev_script(&canon),
+        "dev_server_url": dev_url,
+        "readme_excerpt": readme_excerpt,
+        "files": files,
+        "recent_commits": recent_commits,
+    })))
+}
+
+#[derive(Debug, Deserialize)]
+pub struct PreviewDevRequest {
+    pub path: String,
+    #[serde(default = "default_start_action")]
+    pub action: String,
+}
+
+fn default_start_action() -> String {
+    "start".to_string()
+}
+
+/// POST /api/missions/preview-dev — start or stop a local dev server for a Node/Vite/React app.
+pub async fn handle_preview_dev(
+    headers: HeaderMap,
+    Json(body): Json<PreviewDevRequest>,
+) -> Result<Json<serde_json::Value>, ApiErr> {
+    if !check_auth(&headers) {
+        return Err(api_err(StatusCode::UNAUTHORIZED, "unauthorized"));
+    }
+    if !check_csrf_header(&headers) {
+        return Err(api_err(StatusCode::FORBIDDEN, "missing CSRF token"));
+    }
+    let Some(canon) = resolve_allowed_project_dir(&body.path) else {
+        return Err(api_err(StatusCode::FORBIDDEN, "Project outside ~/Projects"));
+    };
+    let key = canon.display().to_string();
+
+    if body.action.eq_ignore_ascii_case("stop") {
+        if let Ok(mut map) = dev_servers().lock() {
+            if let Some(mut srv) = map.remove(&key) {
+                let _ = srv.child.kill();
+            }
+        }
+        return Ok(Json(serde_json::json!({ "ok": true, "url": null })));
+    }
+
+    if let Ok(mut map) = dev_servers().lock() {
+        if let Some(srv) = map.get_mut(&key) {
+            if matches!(srv.child.try_wait(), Ok(None)) {
+                return Ok(Json(serde_json::json!({
+                    "ok": true,
+                    "url": format!("http://127.0.0.1:{}/", srv.port),
+                })));
+            }
+            map.remove(&key);
+        }
+    }
+
+    // Pick a free loopback port in 18510..18590.
+    let mut chosen_port = None;
+    for p in 18510u16..=18590 {
+        if std::net::TcpListener::bind(("127.0.0.1", p)).is_ok() {
+            chosen_port = Some(p);
+            break;
+        }
+    }
+    let Some(port) = chosen_port else {
+        return Err(api_err(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "No free preview port available",
+        ));
+    };
+
+    let child = std::process::Command::new("npm")
+        .args([
+            "run",
+            "dev",
+            "--",
+            "--port",
+            &port.to_string(),
+            "--host",
+            "127.0.0.1",
+        ])
+        .env("PORT", port.to_string())
+        .current_dir(&canon)
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .spawn()
+        .map_err(|e| {
+            api_err(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                format!("npm run dev failed: {e}"),
+            )
+        })?;
+
+    if let Ok(mut map) = dev_servers().lock() {
+        map.insert(key, RunningDevServer { port, child });
+    }
+
+    tokio::time::sleep(Duration::from_millis(1200)).await;
+
+    Ok(Json(serde_json::json!({
+        "ok": true,
+        "url": format!("http://127.0.0.1:{port}/"),
+    })))
+}
+
+/// GET /api/missions/preview-static/{repo}/*rest — serve static HTML/CSS/JS preview safely inside Studio iframe.
+pub async fn handle_preview_static(
+    AxumPath((repo, rest)): AxumPath<(String, String)>,
+) -> axum::response::Response {
+    use axum::http::header;
+    use axum::response::IntoResponse;
+
+    if repo.contains("..") || rest.contains("..") || rest.contains('\0') {
+        return (StatusCode::BAD_REQUEST, "invalid preview path").into_response();
+    }
+    let Some(canon_repo) = resolve_allowed_project_dir(&repo) else {
+        return (StatusCode::NOT_FOUND, "project not found").into_response();
+    };
+    let Some((web_root, default_entry)) = detect_static_web_root(&canon_repo) else {
+        return (StatusCode::NOT_FOUND, "no static web entrypoint").into_response();
+    };
+
+    let rel = rest.trim_start_matches('/');
+    let target = if rel.is_empty() {
+        web_root.join(&default_entry)
+    } else {
+        let direct = web_root.join(rel);
+        if direct.is_dir() {
+            direct.join("index.html")
+        } else {
+            direct
+        }
+    };
+
+    let Ok(canon_file) = target.canonicalize() else {
+        return (StatusCode::NOT_FOUND, "asset not found").into_response();
+    };
+    let Ok(canon_root) = web_root.canonicalize() else {
+        return (StatusCode::NOT_FOUND, "web root invalid").into_response();
+    };
+    if !canon_file.starts_with(&canon_root) || !canon_file.is_file() {
+        return (StatusCode::FORBIDDEN, "outside web root").into_response();
+    }
+
+    let Ok(bytes) = fs::read(&canon_file) else {
+        return (StatusCode::INTERNAL_SERVER_ERROR, "read failed").into_response();
+    };
+    let mime = mime_guess::from_path(&canon_file).first_or_octet_stream();
+    (
+        StatusCode::OK,
+        [
+            (header::CONTENT_TYPE, mime.as_ref().to_string()),
+            (header::CACHE_CONTROL, "no-store".to_string()),
+        ],
+        bytes,
+    )
+        .into_response()
+}
+
 // ── Unit Tests (PRODUCT-378) ─────────────────────────────────────────────────
 
 #[cfg(test)]
@@ -2323,6 +2821,23 @@ mod tests {
         assert!(validate_new_repo_slug("../escape").is_err());
         assert!(validate_new_repo_slug("-leading-dash").is_err());
         assert!(validate_new_repo_slug("has space").is_err());
+    }
+
+    #[test]
+    fn derive_slug_from_vision_picks_clean_unique_folder() {
+        let tmp = tempfile::tempdir().expect("invariant: tempdir");
+        let slug = derive_slug_from_vision(
+            "Build a clean habit tracker app with daily streaks",
+            tmp.path(),
+        );
+        assert_eq!(slug, "habit-tracker-daily");
+        std::fs::create_dir_all(tmp.path().join("habit-tracker-daily"))
+            .expect("invariant: create existing dir");
+        let slug2 = derive_slug_from_vision(
+            "Build a clean habit tracker app with daily streaks",
+            tmp.path(),
+        );
+        assert_eq!(slug2, "habit-tracker-daily-2");
     }
 
     #[test]
