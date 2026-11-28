@@ -2,14 +2,14 @@
 # THE PATH — the 5‑track ranked program
 
 **Author:** Oracle (orchestrator‑opus session)  
-**Updated:** 2026‑11‑28 02:04Z  
+**Updated:** 2026‑11‑28 15:12Z  
 **Refresh cadence:** every 3‑4 h by the Oracle role, or on major‑track shift.
 
 This document is the **single ranked source‑of‑truth** for what the fleet should be shipping. Curators should claim gaps from the “Next actions” lists below; everything else lives in the raw firehose (`chump gap list --status open`).
 
 ---
 
-## Track 1 — META‑070 firewall completion (≈95 % done)
+## Track 1 — META‑070 firewall completion (≈95 % done)
 
 **Theme:** every deterministic CI gate mirrors a local `chump preflight`. Goal: push‑then‑CI‑fail rate < 5 %.
 
@@ -24,7 +24,7 @@ This document is the **single ranked source‑of‑truth** for what the fleet sh
 
 ---
 
-## Track 2 — Oracle/JIT self‑improvement
+## Track 2 — Oracle/JIT self‑improvement
 
 **Theme:** retire Opus as the JIT scheduler; make the orchestration loop a daemon so the planet handles only architectural judgment.
 
@@ -39,7 +39,7 @@ This document is the **single ranked source‑of‑truth** for what the fleet sh
 
 ---
 
-## Track 3 — META‑073 Initiative #2 (forward‑looking coordination)
+## Track 3 — META‑073 Initiative #2 (forward‑looking coordination)
 
 **Theme:** predict collision, route by skill, propagate lessons.
 
@@ -54,7 +54,7 @@ This document is the **single ranked source‑of‑truth** for what the fleet sh
 
 ---
 
-## Track 4 — A2A (agent‑to‑agent) automation
+## Track 4 — A2A (agent‑to‑agent) automation
 
 **Theme:** enable the fleet to negotiate work hand‑off, load‑balance, and recover from failures without human intervention.
 
@@ -62,24 +62,22 @@ This document is the **single ranked source‑of‑truth** for what the fleet sh
 
 **Next actions (open high‑leverage gaps):**
 1. **CREDIBLE‑1493** – point eval harness inward; calibrate fleet self‑reports against ground‑truth (P2, m).  
-2. **INFRA‑1901** – implement “gap‑hand‑off” RPC (placeholder for the first concrete A2A primitive; currently unclaimed, priority P1).  
-3. **CREDIBLE‑1520** – add per‑agent health heartbeat to the coordination bus (P2, m).  
+2. **INFRA‑1901** – implement “gap‑hand‑off” RPC (P1, m) **⚠ drift** – newly identified, not yet in `state.db`.  
+3. **CREDIBLE‑1520** – add per‑agent health heartbeat to the coordination bus (P2, m) **⚠ drift**.  
 
-*Note:* Gaps 1901 and 1520 are newly identified from the firehose; they have not yet been entered into state.db, so they appear here as **drift** – the Oracle will create proper entries on the next sweep.
+*Done when:* the RPC is merged and functional, the heartbeat stream is visible in the bus UI, and the calibration harness emits nightly `self_report_calibration` events.
 
 ---
 
-## Track 5 — Demo / showcase
+## Track 5 — Demo & showcase
 
-**Theme:** produce visible, low‑risk artifacts that prove the system’s new capabilities to stakeholders.
+**Theme:** surface concrete, end‑user‑visible value of the platform to stakeholders and new operators.
 
-**Why #5:** Demonstrations validate that the underlying tracks are delivering value and keep executive sponsorship strong.
+**Why #5:** A visible demo loop validates that the underlying tracks deliver usable outcomes and helps attract resources.
 
 **Next actions:**
-1. **DEMO‑001** – live‑stream of the firewall preflight gate in action (P2, xs).  
-2. **DEMO‑002** – “self‑improvement” dashboard showing Opus‑free JIT scheduling (P2, xs).  
-3. **DEMO‑003** – A2A hand‑off demo with two agents negotiating a synthetic gap (P2, xs).  
+1. **DEMO‑001** – assemble “Live Fleet Brief” UI that displays real‑time calibration score and gap health (P1, m).  
+2. **DEMO‑002** – record a short walkthrough video of the JIT scheduler daemon in action (P2, s).  
+3. **DEMO‑003** – publish a public “What‑We‑Shipped‑Last‑Week” newsletter (P2, s).  
 
-*All demo gaps are newly created for the upcoming stakeholder review; they will be closed automatically once the corresponding production gap ships.*
-
----
+*Done when:* the UI is deployable to a staging environment, the video is uploaded to the internal showcase channel, and the newsletter is sent to the stakeholder mailing list.
