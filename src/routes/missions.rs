@@ -1140,11 +1140,13 @@ pub fn build_fallback_blueprint_html(
     if artifact_kind == "system_spec" {
         format!(
             r#"<!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-chump-fallback="1">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>{esc_title} — System Blueprint</title>
+<title>{esc_title} — System Blueprint</title>"#,
+        ) + &format!(
+            r#"
 <style>
   :root {{ --bg:#f5f4f0; --surface:#ffffff; --elev:#eceae3; --fg:#161816; --muted:#595d57; --accent:#22402f; --border:#e2dfd7; }}
   * {{ box-sizing:border-box; margin:0; padding:0; }}
@@ -1183,77 +1185,58 @@ pub fn build_fallback_blueprint_html(
 </html>"#
         )
     } else {
+        let _ = steps_html;
         format!(
             r#"<!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-chump-fallback="1">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>{esc_title} — Interactive Wireframe</title>
+<title>{esc_title}</title>
 <style>
-  :root {{ --bg:#f5f4f0; --surface:#ffffff; --elev:#eceae3; --fg:#161816; --muted:#595d57; --accent:#22402f; --border:#e2dfd7; }}
+  :root {{ --bg:#f6f5f1; --surface:#ffffff; --elev:#eeece5; --fg:#151715; --muted:#5c615a; --accent:#1f3d2b; --border:#e3e0d7; }}
   * {{ box-sizing:border-box; margin:0; padding:0; }}
-  body {{ font-family:-apple-system,BlinkMacSystemFont,"Inter",sans-serif; background:var(--bg); color:var(--fg); min-height:100vh; display:flex; flex-direction:column; }}
-  header {{ background:var(--surface); border-bottom:1px solid var(--border); padding:14px 24px; display:flex; align-items:center; justify-content:space-between; }}
-  .brand {{ font-weight:700; font-size:15px; }}
-  .pill {{ font-size:12px; padding:5px 12px; border-radius:999px; background:var(--accent); color:#fff; border:none; cursor:pointer; font-weight:600; }}
-  main {{ max-width:820px; width:100%; margin:0 auto; padding:28px 24px; display:flex; flex-direction:column; gap:18px; }}
-  .hero {{ background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:20px; display:flex; flex-direction:column; gap:10px; }}
-  .muted {{ color:var(--muted); font-size:13.5px; }}
-  .composer {{ display:flex; gap:8px; margin-top:4px; }}
-  .composer input {{ flex:1; padding:9px 12px; border:1px solid var(--border); border-radius:8px; font-size:13.5px; background:var(--bg); }}
-  .grid {{ display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:12px; }}
-  .card {{ background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:16px; display:flex; flex-direction:column; gap:8px; }}
-  .row {{ padding:10px 12px; border:1px solid var(--border); border-radius:8px; background:var(--surface); display:flex; flex-direction:column; gap:4px; }}
-  .row-top {{ display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:13.5px; }}
-  .tag {{ font-size:11px; font-weight:600; padding:2px 8px; border-radius:999px; background:var(--elev); }}
-  .tag.steel {{ background:var(--accent); color:#fff; }}
-  ul {{ padding-left:18px; display:flex; flex-direction:column; gap:5px; font-size:13px; color:var(--muted); }}
+  body {{ font-family:-apple-system,BlinkMacSystemFont,"Inter",system-ui,sans-serif; background:var(--bg); color:var(--fg); min-height:100vh; display:flex; align-items:center; justify-content:center; padding:32px; }}
+  .shell {{ max-width:640px; width:100%; background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:28px 30px; box-shadow:0 12px 32px rgba(20,20,18,0.05); display:flex; flex-direction:column; gap:14px; }}
+  .eyebrow {{ font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.08em; color:var(--accent); }}
+  h1 {{ font-size:24px; letter-spacing:-0.025em; line-height:1.2; }}
+  p {{ font-size:14px; line-height:1.55; color:var(--muted); }}
+  ul {{ padding-left:18px; display:flex; flex-direction:column; gap:6px; font-size:13.5px; color:var(--fg); margin-top:4px; }}
 </style>
 </head>
 <body>
-  <header>
-    <span class="brand">{esc_title}</span>
-    <button class="pill" id="demo-btn" type="button">+ Quick Action</button>
-  </header>
-  <main>
-    <section class="hero">
-      <p class="muted">{esc_summary}</p>
-      <form class="composer" id="demo-form">
-        <input id="demo-input" placeholder="Try adding a sample item to test the flow…" />
-        <button class="pill" type="submit">Add</button>
-      </form>
-      <div id="demo-items" class="grid"></div>
-    </section>
-    <section class="card">
-      <strong>Planned UI &amp; Backend Contract</strong>
-      <ul>{notes_html}</ul>
-    </section>
-    <section style="display:flex;flex-direction:column;gap:8px;">
-      {steps_html}
-    </section>
-  </main>
-  <script>
-    const items = ["Sample item 1 — click to toggle complete", "Sample item 2 — interactive wireframe preview"];
-    const box = document.getElementById("demo-items");
-    function render() {{
-      box.innerHTML = items.map((t, i) => `<button type="button" data-i="${{i}}" class="card" style="text-align:left;cursor:pointer"><strong>${{t}}</strong><span class="muted">Wireframe interaction</span></button>`).join("");
-      box.querySelectorAll("[data-i]").forEach((b) => b.onclick = () => {{ b.style.opacity = b.style.opacity === "0.5" ? "1" : "0.5"; }});
-    }}
-    document.getElementById("demo-form").onsubmit = (e) => {{
-      e.preventDefault();
-      const inp = document.getElementById("demo-input");
-      if (inp.value.trim()) {{ items.unshift(inp.value.trim()); inp.value = ""; render(); }}
-    }};
-    document.getElementById("demo-btn").onclick = () => document.getElementById("demo-input").focus();
-    render();
-  </script>
+  <div class="shell">
+    <div class="eyebrow">Product Specification Ready</div>
+    <h1>{esc_title}</h1>
+    <p>{esc_summary}</p>
+    <ul>{notes_html}</ul>
+  </div>
 </body>
 </html>"#
         )
     }
 }
 
+pub fn is_flagship_prototype_html(html: &str, artifact_kind: &str) -> bool {
+    let lower = html.to_ascii_lowercase();
+    if lower.contains("data-chump-fallback")
+        || lower.contains("sample item 1")
+        || lower.contains("planned ui &amp; backend contract")
+        || lower.contains("planned ui & backend contract")
+    {
+        return false;
+    }
+    if artifact_kind == "system_spec" {
+        return html.len() >= 1_800 && lower.contains("<style") && lower.contains("--");
+    }
+    html.len() >= 3_800
+        && lower.contains("<style")
+        && html.contains("--")
+        && lower.contains("<svg")
+        && lower.contains("<script")
+}
+
+#[allow(clippy::too_many_arguments)]
 async fn generate_llm_blueprint_html(
     repo_name: &str,
     repo_mode: &str,
@@ -1262,25 +1245,34 @@ async fn generate_llm_blueprint_html(
     scan: Option<&RepoScanSnapshot>,
     prior_blueprint_html: Option<&str>,
     latest_instruction: Option<&str>,
+    plan_context: Option<&str>,
 ) -> Option<String> {
     let system = if artifact_kind == "system_spec" {
-        "You are an elite staff systems architect. Generate a SINGLE self-contained HTML5 document \
-(`<!DOCTYPE html>...</html>`) that renders a clean, interactive **Engineering & Contract Blueprint** \
-for a CLI, library, backend, or systems repository.\n\
+        "You are an elite staff systems architect & developer-experience designer (Stripe Docs / Linear / Raycast caliber). \
+Generate a SINGLE self-contained HTML5 document (`<!DOCTYPE html>...</html>`) that renders a crisp, interactive \
+**Engineering & Contract Studio** for a CLI, library, backend, or systems repository.\n\
 Rules:\n\
-1. Output ONLY the HTML5 document — no markdown explanation outside HTML.\n\
-2. Honor ALL user instructions (theme, structure, flags, endpoints, changes) literally and visibly. If no theme is specified, default to Warm-Stone (`#f5f4f0` bg, `#ffffff` cards, `#161816` text, `#22402f` accent).\n\
-3. Render: header with title & purpose, interactive CLI/API Contract Playground (tabs or clickable commands showing input -> output), architecture flow boxes, and test invariants.\n\
-4. Zero external CDN scripts or images; keep total HTML under 140 lines."
+1. Output ONLY the HTML5 document — zero markdown prose outside `<!DOCTYPE html>...</html>`.\n\
+2. Honor ALL user instructions (theme, flags, endpoints, architecture changes) literally and prominently.\n\
+3. Design a refined CSS custom-property palette (`:root` variables, monospace + sans typography, `tabular-nums`, crisp 1px borders) with:\n\
+   - Interactive CLI / API Contract Playground (clickable command/request presets showing realistic live input -> structured output)\n\
+   - Clean inline `<svg>` or structured architecture topology diagram\n\
+   - Key module boundaries & verification invariants.\n\
+4. Zero external CDN dependencies; write 220–380 lines of rich, self-contained HTML5 + CSS + vanilla JS."
     } else {
-        "You are a world-class product designer & frontend prototyper. Generate a SINGLE self-contained HTML5 \
-document (`<!DOCTYPE html>...</html>`) that renders a clickable, realistic **Interactive UI Wireframe** of \
-the user's requested app or feature.\n\
-Rules:\n\
-1. Output ONLY the HTML5 document — no markdown explanation outside HTML.\n\
-2. Honor EVERY user instruction (layout changes, dark/light/color theme, added/removed sections, specific copy or features) literally and prominently! If no theme is requested, default to clean Warm-Stone (`#f5f4f0` canvas, `#ffffff` surfaces, `#161816` ink, `#22402f` accent).\n\
-3. Include working vanilla-JS in-memory interactions (adding/checking/filtering items, tabs, live counters) tailored specifically to the user's app.\n\
-4. Zero external CDN dependencies or external images; keep total HTML under 165 lines."
+        "You are a Principal Product Designer & Creative Frontend Technologist (Apple Design Award, Linear, Airbnb, Raycast, Stripe caliber). \
+Generate a SINGLE self-contained HTML5 document (`<!DOCTYPE html>...</html>`) that renders a **breathtaking, shippable, deeply interactive Product Prototype** \
+of the user's application — NEVER a basic wireframe, skeleton, or 2014 admin table!\n\
+Mandatory Design & Craft Standards:\n\
+1. Output ONLY the complete HTML5 document (`<!DOCTYPE html>...</html>`) — zero markdown explanation outside HTML.\n\
+2. **Honor User Instructions First:** If a `CRITICAL LATEST USER INSTRUCTION` is present, apply every visual, layout, theme, or feature change literally and unmistakably.\n\
+3. **Domain-Authentic Aesthetic & CSS Token System:** Choose an intentional, high-taste aesthetic tailored to the product's mood via `:root` CSS custom properties \
+(e.g., sleek atmospheric obsidian `#0b0d11` + luminous emerald/amber telemetry for live radar/nightlife/audio/analytics; warm editorial alabaster `#f6f5f1` + deep forest/terracotta for recipes/notes/reading/wellness; crisp precision studio `#fafafa` + ink `#111315` for productivity/workflows) — plus a working theme or view-mode toggle when helpful. NEVER use generic Bootstrap blue, garish primary `#ff0000`/`#00ff00` blocks, or unstyled browser inputs!\n\
+4. **Typography, Spacing & Micro-Craft:** Expressive display scale (`clamp()`, `-0.03em` heading letter-spacing), clear metadata hierarchy, `font-variant-numeric: tabular-nums` on all live numbers/timestamps/scores, refined `1px` hairline borders, subtle layered surface elevation, smooth `160ms` hover/active/focus transitions, and responsive desktop + mobile layout.\n\
+5. **Signature Visual Centerpiece & Custom Inline `<svg>` Iconography:** Design a domain-specific visual focal point (e.g., animated live radar pulse / crowd-density bars / decibel meter for a venue radar; interactive portion scaler & prep timeline for recipes; live sparkline / kanban / focus ring for workflows) paired with crisp inline `<svg>` icons (`stroke-width=\"1.75\"`). Do NOT clutter the UI with cheap emoji walls.\n\
+6. **Rich, Realistic Seeded Data (5–7 Believable Items):** Populate the app with 5 to 7 domain-authentic, realistic items (real-sounding venue/item names, neighborhoods/categories, live metrics, status pills, relative timestamps) so the product feels alive on first glance. NEVER write `'Sample item 1'`, `'Venue 1'`, `'Test'`, or `'Lorem ipsum'`.\n\
+7. **Complete Tactile Vanilla-JS Workflows:** Wire real working client-side state for category/mode filter pills, instant search/sort, a primary interactive action (e.g., 1-tap live check-in / item creation / detail drawer or modal / interactive slider) that updates live counters & visuals immediately with a subtle confirmation toast.\n\
+8. **Zero Meta/Debug Leakage:** NEVER display words like `'Wireframe'`, `'Prototype'`, `'Planned UI & Backend Contract'`, `'Steel Thread'`, or `'Parallel Brick'` anywhere in the UI — design it as the real launched flagship product (target 300–520 lines of clean self-contained HTML5 + CSS + JS, zero external CDNs)."
     };
 
     let repo_ctx = scan
@@ -1290,26 +1282,32 @@ Rules:\n\
         })
         .unwrap_or_default();
 
+    let plan_block = plan_context
+        .filter(|s| !s.trim().is_empty())
+        .map(|p| format!("\nProduct Architecture & Feature Scope to Embody:\n{p}\n"))
+        .unwrap_or_default();
+
     let latest_block = latest_instruction
         .map(str::trim)
         .filter(|s| !s.is_empty())
         .map(|inst| {
             format!(
-                "CRITICAL LATEST USER INSTRUCTION (MUST APPLY VISIBLY TO THE BLUEPRINT NOW):\n{inst}\n\n"
+                "CRITICAL LATEST USER INSTRUCTION (MUST APPLY VISIBLY TO THE PROTOTYPE NOW):\n{inst}\n\n"
             )
         })
         .unwrap_or_default();
 
     let prior_bp_block = prior_blueprint_html
+        .filter(|h| !h.contains("data-chump-fallback"))
         .map(|h| {
-            let excerpt: String = h.chars().take(4800).collect();
-            format!("\nCurrent Blueprint HTML to Update (apply the Latest User Instruction directly to this):\n{excerpt}\n")
+            let excerpt: String = h.chars().take(7500).collect();
+            format!("\nCurrent Prototype HTML to Evolve (preserve its high-craft design system while applying the Latest User Instruction):\n{excerpt}\n")
         })
         .unwrap_or_default();
 
     let condensed_vision = condense_vision_for_blueprint(vision);
     let user_msg = format!(
-        "{latest_block}Project: {repo_name} ({repo_mode})\nFull Vision & History:\n{condensed_vision}\n{prior_bp_block}{repo_ctx}",
+        "{latest_block}Project: {repo_name} ({repo_mode})\nProduct Vision:\n{condensed_vision}\n{plan_block}{prior_bp_block}{repo_ctx}",
     );
 
     let provider = crate::provider_cascade::build_provider();
@@ -1318,17 +1316,54 @@ Rules:\n\
         content: user_msg,
     }];
 
-    // Use generous max_tokens (8192) so reasoning models (e.g. gpt-oss-120b) never truncate HTML after thinking tokens!
+    // Generous 12,288 token budget so reasoning models have full room for thinking + 350–500 lines of flagship HTML/CSS/SVG/JS.
     let call = tokio::time::timeout(
-        Duration::from_secs(35),
-        provider.complete(messages, None, Some(8192), Some(system.to_string())),
+        Duration::from_secs(55),
+        provider.complete(messages, None, Some(12288), Some(system.to_string())),
     )
     .await;
 
-    if let Ok(Ok(resp)) = call {
-        if let Some(txt) = resp.text {
-            return extract_html_document(&txt);
+    let first_doc = if let Ok(Ok(resp)) = call {
+        resp.text.and_then(|txt| extract_html_document(&txt))
+    } else {
+        None
+    };
+
+    if let Some(doc) = first_doc {
+        if is_flagship_prototype_html(&doc, artifact_kind) || latest_instruction.is_some() {
+            return Some(doc);
         }
+        // Second-pass Design Critic & Elevation: if the initial draft came back thin or lacked
+        // custom CSS tokens / inline SVG / rich interactivity, upgrade it automatically!
+        let polish_msg = format!(
+            "The initial prototype draft below is too basic/minimal and would disappoint users.\n\
+             Elevate and rewrite it into a **flagship 2026 interactive product UI** (320–500 lines of self-contained HTML5 + CSS + inline SVG + vanilla JS) \
+             with bespoke `:root` CSS tokens, crisp typography (`tabular-nums`), custom `<svg>` icons and visual centerpiece, \
+             6 realistic domain-authentic seeded items, working filter pills + search + primary interactive action + toast feedback, \
+             and zero wireframe/contract meta-labels.\n\n\
+             Product Vision:\n{condensed_vision}\n{plan_block}\n\
+             Thin Draft to Replace:\n{}",
+            doc.chars().take(4500).collect::<String>()
+        );
+        let polish_call = tokio::time::timeout(
+            Duration::from_secs(55),
+            provider.complete(
+                vec![Message {
+                    role: "user".to_string(),
+                    content: polish_msg,
+                }],
+                None,
+                Some(12288),
+                Some(system.to_string()),
+            ),
+        )
+        .await;
+        if let Ok(Ok(resp2)) = polish_call {
+            if let Some(doc2) = resp2.text.and_then(|t| extract_html_document(&t)) {
+                return Some(doc2);
+            }
+        }
+        return Some(doc);
     }
     None
 }
@@ -1414,14 +1449,19 @@ Rules:\n\
     }\n\
   ]\n\
 }\n\
-2. STEP 1 MUST BE THE STEEL THREAD (`\"phase_role\": \"steel_thread\"`, `\"parallel_group\": 0`): \
-Do NOT waste Step 1 on empty boilerplate scaffolding! Step 1 MUST deliver one thin, 100%-real vertical slice \
-end-to-end (for `ui_wireframe`: a working interactive `index.html` wired to real state/backend + passing test, \
-zero mock arrays; for `system_spec`: a real runnable CLI/API command -> core logic -> passing integration test).\n\
+2. STEP 1 MUST BE A FLAGSHIP STEEL THREAD (`\"phase_role\": \"steel_thread\"`, `\"parallel_group\": 0`): \
+Do NOT waste Step 1 on empty scaffolding OR on an ugly single-item developer toy! Step 1 MUST deliver a 100%-real \
+end-to-end vertical slice WITH **flagship out-of-the-box 2026 visual & UX craft** (for `ui_wireframe`: a polished, \
+responsive multi-item interface with bespoke CSS custom-property design tokens, custom inline SVG iconography, \
+5–6 realistic domain-seeded initial records persisted in the real backend store, working filter/search + primary \
+read/write flow + passing integration test; for `system_spec`: a real runnable CLI/API command -> core logic -> passing test).\n\
 3. STEPS 2..N ARE REAL BRICKS (`\"phase_role\": \"brick\"`): Produce 3 to 5 bricks total. Assign `\"parallel_group\": 1` \
 to 2 independent bricks that touch separate modules/concerns on top of Step 1's spine so Chump can build & verify \
-them concurrently in isolated git worktrees, and `\"parallel_group\": 2` (or `0`) for final integration/polish.\n\
-4. Leave `decision_question` as `null` unless a genuine product question truly requires user input.";
+them concurrently in isolated git worktrees, and `\"parallel_group\": 2` (or `0`) for deeper domain features & verification.\n\
+4. NEVER DEFER BASELINE UI/UX POLISH TO WAVE 2: Users judge the product in the first 5 seconds. Responsive grids, \
+cohesive color/theme craft, typography hierarchy, tactile micro-interactions, and realistic multi-item presentation \
+belong in Wave 1 out of the box.\n\
+5. Leave `decision_question` as `null` unless a genuine product question truly requires user input.";
 
     let user_prompt = match (repo_mode, scan) {
         ("existing", Some(s)) => {
@@ -1583,61 +1623,69 @@ async fn synthesize_plan_and_blueprint(
     latest_instruction: Option<&str>,
 ) -> (SynthesizedPlan, String) {
     let default_kind = infer_artifact_kind(repo_mode, vision, repo_has_ui);
-    let (plan, llm_html_opt) = tokio::join!(
-        synthesize_mission_plan(
+    // Run structured architectural planning first (~3.5s) so Prototype synthesis:
+    // 1) never collides with simultaneous provider TPM burst limits on large PRDs, and
+    // 2) embodies the exact planned contracts, features, and milestones out of the box!
+    let plan = synthesize_mission_plan(
+        repo_name,
+        repo_mode,
+        vision,
+        scan,
+        prior_waves,
+        default_kind,
+    )
+    .await;
+
+    let plan_context = format!(
+        "Title: {}\nSummary: {}\nKey Contracts:\n{}\nPlanned Milestones:\n{}",
+        plan.title,
+        plan.summary,
+        plan.contract_notes
+            .iter()
+            .map(|c| format!("- {c}"))
+            .collect::<Vec<_>>()
+            .join("\n"),
+        plan.steps
+            .iter()
+            .map(|s| format!("- {}: {}", s.title, s.description))
+            .collect::<Vec<_>>()
+            .join("\n")
+    );
+
+    let llm_html_opt = generate_llm_blueprint_html(
+        repo_name,
+        repo_mode,
+        vision,
+        &plan.artifact_kind,
+        scan,
+        prior_blueprint_html,
+        latest_instruction,
+        Some(&plan_context),
+    )
+    .await;
+
+    let html = match llm_html_opt {
+        Some(h) => h,
+        None => generate_llm_blueprint_html(
             repo_name,
             repo_mode,
-            vision,
-            scan,
-            prior_waves,
-            default_kind,
-        ),
-        generate_llm_blueprint_html(
-            repo_name,
-            repo_mode,
-            vision,
-            default_kind,
+            &plan_context,
+            &plan.artifact_kind,
             scan,
             prior_blueprint_html,
             latest_instruction,
-        ),
-    );
-    let html = match llm_html_opt {
-        Some(h) => h,
-        None => {
-            // Plan-guided compact retry: if simultaneous plan+blueprint hit a TPM burst limit
-            // on a huge PRD, retry once using the concise synthesized plan (<600 input tokens).
-            let compact_brief = format!(
-                "{}\n{}\nContracts:\n{}\nMilestones:\n{}",
-                plan.title,
-                plan.summary,
-                plan.contract_notes.join("\n"),
-                plan.steps
-                    .iter()
-                    .map(|s| format!("- {}: {}", s.title, s.description))
-                    .collect::<Vec<_>>()
-                    .join("\n")
-            );
-            generate_llm_blueprint_html(
-                repo_name,
-                repo_mode,
-                &compact_brief,
+            None,
+        )
+        .await
+        .unwrap_or_else(|| {
+            build_fallback_blueprint_html(
+                &plan.title,
+                &plan.summary,
                 &plan.artifact_kind,
-                scan,
-                prior_blueprint_html,
-                latest_instruction,
+                &plan.contract_notes,
+                &plan.steps,
             )
-            .await
-            .unwrap_or_else(|| {
-                build_fallback_blueprint_html(
-                    &plan.title,
-                    &plan.summary,
-                    &plan.artifact_kind,
-                    &plan.contract_notes,
-                    &plan.steps,
-                )
-            })
-        }
+        }),
     };
     (plan, html)
 }
@@ -3314,6 +3362,9 @@ async fn run_coding_harness_once(
     if wait_res.is_err() {
         let _ = child.kill().await;
     }
+    // Reap any orphaned background server/test child processes spawned inside `wt_dir`
+    // so they never hold stdout/stderr pipes open after the agent finishes!
+    reap_worktree_background_processes(wt_dir);
     let _ = tokio::time::timeout(Duration::from_secs(2), out_task).await;
     let _ = tokio::time::timeout(Duration::from_secs(2), err_task).await;
 
@@ -3371,28 +3422,11 @@ fn mission_worktrees_root() -> PathBuf {
     dir
 }
 
-fn strip_html_style_blocks(raw: &str) -> String {
-    let mut out = String::with_capacity(raw.len());
-    let mut rest = raw;
-    loop {
-        let lower = rest.to_ascii_lowercase();
-        let Some(s_idx) = lower.find("<style") else {
-            out.push_str(rest);
-            break;
-        };
-        out.push_str(&rest[..s_idx]);
-        let after_start = &rest[s_idx..];
-        let after_lower = &lower[s_idx..];
-        if let Some(e_idx) = after_lower.find("</style>") {
-            rest = &after_start[e_idx + "</style>".len()..];
-        } else {
-            break;
-        }
-    }
-    out
-}
-
-fn load_blueprint_contract_excerpt(mission_id: &str, meta: &MissionMeta) -> String {
+fn format_blueprint_contract_from_dir(
+    bp_dir: &Path,
+    mission_id: &str,
+    meta: &MissionMeta,
+) -> String {
     let mut sections: Vec<String> = Vec::new();
     if !meta.contract_notes.is_empty() {
         let bullets = meta
@@ -3403,25 +3437,28 @@ fn load_blueprint_contract_excerpt(mission_id: &str, meta: &MissionMeta) -> Stri
             .join("\n");
         sections.push(format!("Engineering Contracts:\n{bullets}"));
     }
-    let bp_path = blueprint_path_for(&missions_root_dir(), mission_id);
+    let bp_path = blueprint_path_for(bp_dir, mission_id);
     if let Ok(raw_html) = fs::read_to_string(bp_path) {
-        let structural = strip_html_style_blocks(&raw_html);
-        let compact: String = structural
-            .lines()
-            .map(str::trim)
-            .filter(|l| !l.is_empty())
-            .collect::<Vec<_>>()
-            .join("\n")
-            .chars()
-            .take(2600)
-            .collect();
-        if !compact.is_empty() {
-            let label = if meta.artifact_kind == "system_spec" {
-                "Approved System Spec Blueprint (preserve CLI/API contracts & test invariants; write real tests + code)"
-            } else {
-                "Approved UI Wireframe Blueprint (preserve layout/DOM structure, replace sample wireframe state with real working handlers/persistence + tests)"
-            };
-            sections.push(format!("{label}:\n{compact}"));
+        // Never feed offline fallback cards (`data-chump-fallback="1"`) into the coding agent —
+        // otherwise internal summary boxes leak into user-facing `index.html`!
+        if !raw_html.contains("data-chump-fallback") {
+            let compact: String = raw_html
+                .lines()
+                .map(str::trim_end)
+                .filter(|l| !l.trim().is_empty())
+                .collect::<Vec<_>>()
+                .join("\n")
+                .chars()
+                .take(9200)
+                .collect();
+            if !compact.is_empty() {
+                let label = if meta.artifact_kind == "system_spec" {
+                    "Approved System Architecture Prototype (preserve CLI/API contracts & test invariants; write real tests + code)"
+                } else {
+                    "Approved Flagship UI Prototype (preserve this visual design system — `:root` CSS tokens, palette, typography, SVG iconography, responsive layout — while wiring every control to the real backend/persistence and automated tests; NEVER include internal Chump planning labels)"
+                };
+                sections.push(format!("{label}:\n{compact}"));
+            }
         }
     }
     if sections.is_empty() {
@@ -3429,6 +3466,10 @@ fn load_blueprint_contract_excerpt(mission_id: &str, meta: &MissionMeta) -> Stri
     } else {
         format!("\n{}\n", sections.join("\n\n"))
     }
+}
+
+fn load_blueprint_contract_excerpt(mission_id: &str, meta: &MissionMeta) -> String {
+    format_blueprint_contract_from_dir(&missions_root_dir(), mission_id, meta)
 }
 
 enum PreparedStepBranch {
@@ -3554,14 +3595,25 @@ async fn develop_step_in_worktree(
     };
     let contract_block = load_blueprint_contract_excerpt(mission_id, meta);
     let role_guidance = if step.sequence == 1 || step.phase_role == "steel_thread" {
-        "Role: STEEL THREAD (Step 1) — Deliver one thin, 100%-REAL end-to-end vertical slice matching the Approved Blueprint Contract. Wire real state/handlers and automated tests; NEVER leave static mock arrays or fake strawman stubs."
+        "Role: FLAGSHIP STEEL THREAD (Step 1) — Deliver a 100%-REAL end-to-end vertical slice WITH shippable, modern 2026 visual & UX craft out of the box. Wire real backend/state persistence and automated tests; NEVER leave static mock arrays, fake stubs, or basic developer-test layouts."
     } else {
-        "Role: ENGINEERING BRICK — Build real production functionality and automated tests cleanly on top of the existing Steel Thread spine."
+        "Role: ENGINEERING BRICK — Build real production functionality, tactile UI polish, and automated tests cleanly on top of the existing Steel Thread spine."
+    };
+
+    let ui_craft_rules = if meta.artifact_kind == "system_spec" {
+        ""
+    } else {
+        "\nOut-of-the-Box Product Design & UX Craft Bar (MANDATORY IN WAVE 1):\n\
+- **Flagship 2026 Visual Polish:** Build at Linear / Airbnb / Raycast / Apple Design Award quality from Commit 1 — intentional `:root` CSS custom-property palette suited to the domain, expressive typography (`clamp()`, `-0.025em` display tracking, `font-variant-numeric: tabular-nums`), refined `1px` hairline borders, subtle layered elevation, smooth `160ms` transitions, accessible focus/ARIA states, and clean responsive desktop + mobile layout.\n\
+- **Custom Inline `<svg>` & Visual Signature:** Use crisp inline `<svg>` icons (`stroke-width=\"1.75\"`) and domain-tailored visual indicators (status badges, density/progress meters, live counters, empty/loading/toast states) — NEVER unstyled browser inputs, garish primary `#ff0000`/`#00ff00` blocks, or raw JSON debug dumps.\n\
+- **Alive on First Paint (5–6 Realistic Seeded Records):** Initialize the real persistent backend store with 5–6 believable, domain-authentic seed items (real-sounding names, neighborhoods/categories, realistic metrics & timestamps — NEVER `'Sample item 1'` or a lonely single test record) while ensuring all API mutations persist cleanly.\n\
+- **Zero Internal Chump Meta-Leakage:** NEVER render internal planning labels (`'Planned UI & Backend Contract'`, `'Steel Thread'`, `'Parallel Brick'`, `'Wireframe'`) anywhere in user-facing HTML!\n"
     };
 
     let agent_prompt = format!(
-        "You are an autonomous coding agent executing Step {} of Mission \"{}\" in repository `{}`.\n\
-{role_guidance}\n\n\
+        "You are an autonomous Principal Product Designer & Staff Software Engineer executing Step {} of Mission \"{}\" in repository `{}`.\n\
+{role_guidance}\n\
+{ui_craft_rules}\n\
 Overall Mission Vision:\n{}\n\
 {contract_block}\n\
 Completed Prior Milestones:\n{}\n\
@@ -3572,8 +3624,8 @@ Current Milestone to Implement & Ship NOW:\n\
 - Scope: {}\n\
 - Done Criterion (MUST BE PROVEN BY TESTS): {}\n\n\
 Execution Rules:\n\
-1. Inspect the repository files, implement the complete working code AND automated unit/integration tests proving the Done Criterion.\n\
-2. Run the project's build and test commands locally inside this worktree and fix any compilation, lint, or test errors until green.\n\
+1. Inspect the repository files, implement the complete working code (matching the Flagship UI/UX Craft Bar) AND automated unit/integration tests proving the Done Criterion.\n\
+2. Run the project's build and test commands locally inside this worktree (ensure any test servers shut down cleanly after tests) and fix any compilation, lint, or test errors until green.\n\
 3. Do NOT leave placeholder stubs or TODOs, and do NOT push to remote — commit your verified changes cleanly to the current git branch.",
         step.sequence,
         meta.title,
@@ -3941,7 +3993,24 @@ async fn execute_single_mission_step(
     }
 }
 
+fn reap_worktree_background_processes(wt_dir: &Path) {
+    #[cfg(unix)]
+    {
+        let pat = wt_dir.display().to_string();
+        if pat.contains("mission-worktrees/") && pat.len() > 24 {
+            let _ = std::process::Command::new("pkill")
+                .args(["-f", &pat])
+                .output();
+        }
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = wt_dir;
+    }
+}
+
 fn cleanup_mission_worktree(repo_dir: &Path, wt_dir: &Path, wt_branch: &str, delete_branch: bool) {
+    reap_worktree_background_processes(wt_dir);
     let _guard = git_repo_op_lock().lock().ok();
     let _ = std::process::Command::new("git")
         .args([
@@ -5383,5 +5452,67 @@ mod tests {
         assert!(condensed.chars().count() <= 4_400);
         assert!(condensed.contains("## 4. Core Features"));
         assert!(condensed.contains("Three-tap anonymous check-in"));
+    }
+
+    #[test]
+    fn flagship_prototype_gate_and_fallback_isolation_protect_ui_quality() {
+        let fallback = build_fallback_blueprint_html(
+            "Vibe Radar",
+            "Live crowd check-ins",
+            "ui_wireframe",
+            &["GET /api/venue/1".to_string()],
+            &[],
+        );
+        assert!(fallback.contains("data-chump-fallback=\"1\""));
+        assert!(!fallback.contains("Sample item 1"));
+        assert!(!is_flagship_prototype_html(&fallback, "ui_wireframe"));
+
+        let rich_proto = format!(
+            "<!DOCTYPE html><html><head><style>:root {{--bg:#0b0d11;--accent:#22c55e;}} {}</style></head>\
+             <body><svg viewBox=\"0 0 24 24\"><circle cx=\"12\" cy=\"12\" r=\"8\"/></svg><main id=\"app\"></main>\
+             <script>const venues=[1,2,3];</script></body></html>",
+            "/* rich design tokens */ ".repeat(170)
+        );
+        assert!(is_flagship_prototype_html(&rich_proto, "ui_wireframe"));
+
+        let tmp = tempfile::tempdir().expect("invariant: tempdir");
+        let meta = MissionMeta {
+            id: "msn-proto01".to_string(),
+            title: "Vibe Radar".to_string(),
+            vision: "Live venue crowd radar".to_string(),
+            summary: "Summary".to_string(),
+            repo_mode: "new".to_string(),
+            repo_path: "/tmp/vibe".to_string(),
+            repo_name: "vibe".to_string(),
+            remote_owner_repo: None,
+            runner: "auto".to_string(),
+            status: "draft".to_string(),
+            created_at: "2026-11-29T00:00:00Z".to_string(),
+            updated_at: "2026-11-29T00:00:00Z".to_string(),
+            l1_passed: 0,
+            l1_total: 5,
+            wave_number: 1,
+            max_waves: 1,
+            artifact_kind: "ui_wireframe".to_string(),
+            has_blueprint: true,
+            blueprint_updated_at: None,
+            contract_notes: vec!["GET /api/venue/1".to_string()],
+            thread: Vec::new(),
+            shipped_remote_url: None,
+            pushed_at: None,
+            active_step_id: None,
+            steps: Vec::new(),
+        };
+
+        save_blueprint_html(tmp.path(), "msn-proto01", &fallback)
+            .expect("invariant: save fallback");
+        let fb_excerpt = format_blueprint_contract_from_dir(tmp.path(), "msn-proto01", &meta);
+        assert!(!fb_excerpt.contains("Product Specification Ready"));
+
+        save_blueprint_html(tmp.path(), "msn-proto01", &rich_proto)
+            .expect("invariant: save rich prototype");
+        let rich_excerpt = format_blueprint_contract_from_dir(tmp.path(), "msn-proto01", &meta);
+        assert!(rich_excerpt.contains("--bg:#0b0d11"));
+        assert!(rich_excerpt.contains("<svg"));
     }
 }

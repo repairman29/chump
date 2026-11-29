@@ -2701,7 +2701,7 @@ class ChumpViewCockpit extends HTMLElement {
 
     if (chatInputEl && this.#shadow.activeElement !== chatInputEl && !this.#pendingUserMsg) {
       chatInputEl.placeholder = isDraft
-        ? 'Tweak the blueprint, or click Start Building…'
+        ? 'Refine the design or features, or click Start Building…'
         : 'Ask Chump to build or change anything…';
     }
 
@@ -2978,7 +2978,7 @@ class ChumpViewCockpit extends HTMLElement {
     if (tabsSlot) {
       const stagePill =
         effectiveTab === 'blueprint' && blueprintUrl
-          ? `<span class="st-stage-pill">${m?.status === 'draft' ? 'Draft · Not built yet' : 'Blueprint'}</span>`
+          ? `<span class="st-stage-pill">${m?.status === 'draft' ? 'Interactive Prototype · Ready to build' : 'Prototype'}</span>`
           : effectiveTab === 'preview' && liveUrl
           ? `<span class="st-stage-pill live">Live · Verified ✓</span>`
           : '';
@@ -2990,7 +2990,7 @@ class ChumpViewCockpit extends HTMLElement {
         }
         ${
           blueprintUrl
-            ? `<button type="button" class="st-tab-btn ${effectiveTab === 'blueprint' ? 'active' : ''}" data-right-tab="blueprint">Blueprint</button>`
+            ? `<button type="button" class="st-tab-btn ${effectiveTab === 'blueprint' ? 'active' : ''}" data-right-tab="blueprint">Prototype</button>`
             : ''
         }
         <button type="button" class="st-tab-btn ${effectiveTab === 'changes' ? 'active' : ''}" data-right-tab="changes">Files</button>
