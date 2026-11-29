@@ -5927,10 +5927,23 @@ const VIEWS = {
   brief:         () => document.createElement('chump-view-brief'),           // PRODUCT-078
 };
 
+const SIMPLE_ALLOWED_VIEWS = new Set(['cockpit', 'chat', 'settings']);
+
 function mountRouteView(rawViewId) {
   const main = document.getElementById('main-content');
   if (!main) return;
-  const viewId = VIEWS[rawViewId] ? rawViewId : 'cockpit';
+  const isSimple = document.documentElement.getAttribute('data-ui-mode') !== 'advanced';
+  let viewId = VIEWS[rawViewId] ? rawViewId : 'cockpit';
+  if (isSimple && !SIMPLE_ALLOWED_VIEWS.has(viewId)) {
+    viewId = 'cockpit';
+    try {
+      const u = new URL(location.href);
+      if (u.searchParams.has('view')) {
+        u.searchParams.delete('view');
+        history.replaceState(null, '', u.toString());
+      }
+    } catch {}
+  }
   const factory = VIEWS[viewId] ?? VIEWS.cockpit;
   document.body.dataset.activeView = viewId;
   main.innerHTML = '';
@@ -5992,13 +6005,13 @@ ensureSimpleModeChromeSync();
 
 // ── Boot ──────────────────────────────────────────────────────────────────────
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('sw.js?v=381', { scope: './' })
+  navigator.serviceWorker.register('sw.js?v=383', { scope: './' })
     .then((reg) => reg?.update().catch(() => {}))
     .catch(() => {});
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     try {
-      if (!sessionStorage.getItem('chump.sw_refreshed_381')) {
-        sessionStorage.setItem('chump.sw_refreshed_381', '1');
+      if (!sessionStorage.getItem('chump.sw_refreshed_383')) {
+        sessionStorage.setItem('chump.sw_refreshed_383', '1');
         location.reload();
       }
     } catch {}

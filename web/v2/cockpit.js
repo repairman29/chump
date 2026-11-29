@@ -1765,6 +1765,9 @@ class ChumpViewCockpit extends HTMLElement {
   #projectInfo = null;
   #devPreviewUrl = '';
   #lastPreviewSig = '';
+  #lastFeedHtml = '';
+  #lastHomeProjectsHtml = '';
+  #lastTargetOptsHtml = '';
   #previewBust = Date.now();
   #discoveredRepos = [];
   #missions = [];
@@ -1861,6 +1864,9 @@ class ChumpViewCockpit extends HTMLElement {
   }
 
   #renderSimpleCurrentScreen() {
+    this.#lastFeedHtml = '';
+    this.#lastHomeProjectsHtml = '';
+    this.#lastTargetOptsHtml = '';
     if (this.#studioProjectPath) {
       this.#renderStudioShell();
     } else {
@@ -2305,16 +2311,18 @@ class ChumpViewCockpit extends HTMLElement {
 
   #renderHomeTargetSelect() {
     const sel = this.#shadow.getElementById('lb-target-select');
-    if (!sel) return;
+    if (!sel || this.#shadow.activeElement === sel) return;
     const prev = sel.value || '__new__';
     const entries = this.#mergedProjectEntries();
-    const opts = [
+    const nextHtml = [
       `<option value="__new__">✦ New app</option>`,
       ...entries.map(
         (e) => `<option value="${this.#escape(e.path)}">${this.#escape(e.title)}</option>`
       ),
-    ];
-    sel.innerHTML = opts.join('');
+    ].join('');
+    if (nextHtml === this.#lastTargetOptsHtml) return;
+    this.#lastTargetOptsHtml = nextHtml;
+    sel.innerHTML = nextHtml;
     sel.value = [...sel.options].some((o) => o.value === prev) ? prev : '__new__';
   }
 
@@ -2388,7 +2396,7 @@ class ChumpViewCockpit extends HTMLElement {
       `
       : '';
 
-    area.innerHTML = `
+    const nextAreaHtml = `
       ${recentHtml}
       <div class="lb-all-toggle-row">
         <button type="button" class="lb-quiet-btn" id="lb-toggle-all-btn">
@@ -2397,6 +2405,9 @@ class ChumpViewCockpit extends HTMLElement {
       </div>
       ${drawerHtml}
     `;
+    if (nextAreaHtml === this.#lastHomeProjectsHtml) return;
+    this.#lastHomeProjectsHtml = nextAreaHtml;
+    area.innerHTML = nextAreaHtml;
 
     area.querySelectorAll('[data-open-project]').forEach((btn) => {
       btn.addEventListener('click', () => this.#openStudio(btn.dataset.openProject));
@@ -2536,10 +2547,10 @@ class ChumpViewCockpit extends HTMLElement {
 
     const chatInputEl = this.#shadow.getElementById('msg-input');
     if (!openWave) {
-      if (chatInputEl && document.activeElement !== chatInputEl) {
+      if (chatInputEl && this.#shadow.activeElement !== chatInputEl) {
         chatInputEl.placeholder = 'Ask Chump to build or change anything…';
       }
-      feed.innerHTML = `
+      const nextIdleHtml = `
         ${pastHtml}
         <div class="st-msg-ai">
           <p class="st-ai-lead">
@@ -2562,7 +2573,11 @@ class ChumpViewCockpit extends HTMLElement {
           </div>
         </div>
       `;
-      this.#wireStudioFeedActions(feed, nextWaveNum);
+      if (nextIdleHtml !== this.#lastFeedHtml) {
+        this.#lastFeedHtml = nextIdleHtml;
+        feed.innerHTML = nextIdleHtml;
+        this.#wireStudioFeedActions(feed, nextWaveNum);
+      }
       return;
     }
 
@@ -2638,7 +2653,7 @@ class ChumpViewCockpit extends HTMLElement {
       `
       : '';
 
-    feed.innerHTML = `
+    const nextActiveHtml = `
       ${pastHtml}
       ${m.vision ? `<div class="st-bubble-user">${this.#escape(m.vision)}</div>` : ''}
       <div class="st-msg-ai">
@@ -2675,7 +2690,11 @@ class ChumpViewCockpit extends HTMLElement {
       </div>
     `;
 
-    this.#wireStudioFeedActions(feed, wNum);
+    if (nextActiveHtml !== this.#lastFeedHtml) {
+      this.#lastFeedHtml = nextActiveHtml;
+      feed.innerHTML = nextActiveHtml;
+      this.#wireStudioFeedActions(feed, wNum);
+    }
   }
 
   #wireStudioFeedActions(feed, baseWaveNum = 1) {
