@@ -199,6 +199,8 @@ pub struct MissionMeta {
     #[serde(default)]
     pub has_blueprint: bool,
     #[serde(default)]
+    pub prototype_generating: bool,
+    #[serde(default)]
     pub blueprint_updated_at: Option<String>,
     #[serde(default)]
     pub contract_notes: Vec<String>,
@@ -504,6 +506,7 @@ fn format_mission_view(pm: &PersistentMission, meta: &MissionMeta) -> serde_json
         "max_waves": meta.max_waves.max(1),
         "artifact_kind": if meta.artifact_kind.is_empty() { "ui_wireframe" } else { meta.artifact_kind.as_str() },
         "has_blueprint": meta.has_blueprint,
+        "prototype_generating": meta.prototype_generating,
         "blueprint_url": blueprint_url,
         "contract_notes": meta.contract_notes,
         "thread": meta.thread,
@@ -1236,6 +1239,46 @@ pub fn is_flagship_prototype_html(html: &str, artifact_kind: &str) -> bool {
         && lower.contains("<script")
 }
 
+async fn try_frontier_design_claude(system: &str, user_msg: &str) -> Option<String> {
+    use tokio::process::Command as TokioCommand;
+
+    if std::env::var("CHUMP_LOCAL_ONLY").ok().as_deref() == Some("1") {
+        return None;
+    }
+    let claude_bin = find_executable(&["claude"])?;
+    let mut cmd = TokioCommand::new(claude_bin);
+    cmd.args([
+        "-p",
+        "--safe-mode",
+        "--tools",
+        "",
+        "--no-session-persistence",
+        "--model",
+        "sonnet",
+        "--system-prompt",
+        system,
+        user_msg,
+    ])
+    .env("PATH", expanded_path_env())
+    .stdin(std::process::Stdio::null())
+    .stdout(std::process::Stdio::piped())
+    .stderr(std::process::Stdio::null())
+    .kill_on_drop(true);
+    if let Some(tok) = load_claude_oauth_token_if_needed() {
+        cmd.env("CLAUDE_CODE_OAUTH_TOKEN", tok);
+    }
+
+    let out = tokio::time::timeout(Duration::from_secs(140), cmd.output())
+        .await
+        .ok()?
+        .ok()?;
+    if !out.status.success() {
+        return None;
+    }
+    let txt = String::from_utf8_lossy(&out.stdout);
+    extract_html_document(&txt)
+}
+
 #[allow(clippy::too_many_arguments)]
 async fn generate_llm_blueprint_html(
     repo_name: &str,
@@ -1258,21 +1301,23 @@ Rules:\n\
    - Interactive CLI / API Contract Playground (clickable command/request presets showing realistic live input -> structured output)\n\
    - Clean inline `<svg>` or structured architecture topology diagram\n\
    - Key module boundaries & verification invariants.\n\
-4. Zero external CDN dependencies; write 220–380 lines of rich, self-contained HTML5 + CSS + vanilla JS."
+4. Zero external CDN dependencies; write 240–420 lines of rich, self-contained HTML5 + CSS + vanilla JS."
     } else {
         "You are a Principal Product Designer & Creative Frontend Technologist (Apple Design Award, Linear, Airbnb, Raycast, Stripe caliber). \
 Generate a SINGLE self-contained HTML5 document (`<!DOCTYPE html>...</html>`) that renders a **breathtaking, shippable, deeply interactive Product Prototype** \
-of the user's application — NEVER a basic wireframe, skeleton, or 2014 admin table!\n\
+of the user's application — NEVER a basic wireframe, skeleton, empty canvas, or 2014 admin table!\n\
 Mandatory Design & Craft Standards:\n\
 1. Output ONLY the complete HTML5 document (`<!DOCTYPE html>...</html>`) — zero markdown explanation outside HTML.\n\
 2. **Honor User Instructions First:** If a `CRITICAL LATEST USER INSTRUCTION` is present, apply every visual, layout, theme, or feature change literally and unmistakably.\n\
 3. **Domain-Authentic Aesthetic & CSS Token System:** Choose an intentional, high-taste aesthetic tailored to the product's mood via `:root` CSS custom properties \
-(e.g., sleek atmospheric obsidian `#0b0d11` + luminous emerald/amber telemetry for live radar/nightlife/audio/analytics; warm editorial alabaster `#f6f5f1` + deep forest/terracotta for recipes/notes/reading/wellness; crisp precision studio `#fafafa` + ink `#111315` for productivity/workflows) — plus a working theme or view-mode toggle when helpful. NEVER use generic Bootstrap blue, garish primary `#ff0000`/`#00ff00` blocks, or unstyled browser inputs!\n\
-4. **Typography, Spacing & Micro-Craft:** Expressive display scale (`clamp()`, `-0.03em` heading letter-spacing), clear metadata hierarchy, `font-variant-numeric: tabular-nums` on all live numbers/timestamps/scores, refined `1px` hairline borders, subtle layered surface elevation, smooth `160ms` hover/active/focus transitions, and responsive desktop + mobile layout.\n\
-5. **Signature Visual Centerpiece & Custom Inline `<svg>` Iconography:** Design a domain-specific visual focal point (e.g., animated live radar pulse / crowd-density bars / decibel meter for a venue radar; interactive portion scaler & prep timeline for recipes; live sparkline / kanban / focus ring for workflows) paired with crisp inline `<svg>` icons (`stroke-width=\"1.75\"`). Do NOT clutter the UI with cheap emoji walls.\n\
-6. **Rich, Realistic Seeded Data (5–7 Believable Items):** Populate the app with 5 to 7 domain-authentic, realistic items (real-sounding venue/item names, neighborhoods/categories, live metrics, status pills, relative timestamps) so the product feels alive on first glance. NEVER write `'Sample item 1'`, `'Venue 1'`, `'Test'`, or `'Lorem ipsum'`.\n\
-7. **Complete Tactile Vanilla-JS Workflows:** Wire real working client-side state for category/mode filter pills, instant search/sort, a primary interactive action (e.g., 1-tap live check-in / item creation / detail drawer or modal / interactive slider) that updates live counters & visuals immediately with a subtle confirmation toast.\n\
-8. **Zero Meta/Debug Leakage:** NEVER display words like `'Wireframe'`, `'Prototype'`, `'Planned UI & Backend Contract'`, `'Steel Thread'`, or `'Parallel Brick'` anywhere in the UI — design it as the real launched flagship product (target 300–520 lines of clean self-contained HTML5 + CSS + JS, zero external CDNs)."
+(e.g., sleek atmospheric obsidian `#0b0d11` + `#131720` elevated cards + luminous emerald/amber/cyan accents for live radar/nightlife/audio/analytics; warm editorial alabaster `#f6f5f1` + `#ffffff` cards + deep forest/terracotta for recipes/notes/reading/wellness; crisp precision studio `#fafafa` + ink `#111315` for productivity/workflows) — plus a working theme or mode toggle when helpful. NEVER use generic Bootstrap blue, garish primary `#ff0000`/`#00ff00` blocks, or unstyled browser inputs!\n\
+4. **POPULATED FIRST-PAINT SPATIAL COMPOSITION (CRITICAL — NEVER AN EMPTY VIEWPORT):**\n\
+   - On initial load (`1440x900` desktop and responsive mobile), the viewport MUST immediately showcase a **dense, balanced, richly populated product workspace** (top navigation header + live summary metrics/filter bar + a **2-column split or multi-panel bento layout**).\n\
+   - **BOTH** the interactive visual centerpiece **AND** the visible list of 5–7 rich item cards + an **already-selected detail / quick-action panel** MUST be visible on first paint! NEVER hide all cards inside a collapsed off-screen drawer on initial load, and NEVER draw an empty box with giant placeholder words like `'Map'` or `'Chart'` — if the domain involves a map/radar/chart/canvas, draw a rich multi-layer `<svg>` (street grid lines, water/park blocks, concentric radar rings, animated pulse halos, labeled neighborhood pins)!\n\
+5. **Typography, Spacing & Micro-Craft:** Expressive display scale (`clamp()`, `-0.03em` heading letter-spacing), clear metadata hierarchy, `font-variant-numeric: tabular-nums` on all live numbers/timestamps/decibels/scores, refined `1px` hairline borders, subtle layered elevation, and smooth `160ms` hover/active/focus transitions.\n\
+6. **Rich, Realistic Seeded Data (5–7 Believable Items):** Populate 5 to 7 domain-authentic, realistic items (real-sounding venue/item names, neighborhoods/categories, live metrics like dB/wait-time/occupancy bars, verified badges, relative timestamps) so the product feels alive immediately. NEVER write `'Sample item 1'`, `'Venue 1'`, `'Test'`, or `'Lorem ipsum'`.\n\
+7. **Complete Tactile Vanilla-JS Workflows:** Wire real working client-side state for category/mode filter pills, instant search/sort, clicking any card/pin to inspect it, AND a primary interactive action (e.g., 1-tap live check-in / item creation / slider / modal) that updates live counters, visuals, and timestamps immediately with a subtle confirmation toast.\n\
+8. **Zero Meta/Debug Leakage:** NEVER display words like `'Wireframe'`, `'Prototype'`, `'Planned UI & Backend Contract'`, `'Steel Thread'`, or `'Parallel Brick'` anywhere in the UI — design it as the real launched flagship product (keep code crisp and self-contained at 320–420 lines of HTML5 + CSS + SVG + JS, zero external CDNs)."
     };
 
     let repo_ctx = scan
@@ -1309,6 +1354,15 @@ Mandatory Design & Craft Standards:\n\
     let user_msg = format!(
         "{latest_block}Project: {repo_name} ({repo_mode})\nProduct Vision:\n{condensed_vision}\n{plan_block}{prior_bp_block}{repo_ctx}",
     );
+
+    // Prefer frontier Claude Sonnet single-shot design synthesis (~12-22s, zero tools) when available
+    // for Lovable/Linear-caliber spatial composition & typography; fall back seamlessly to ProviderCascade.
+    if let Some(frontier_doc) = try_frontier_design_claude(system, &user_msg).await {
+        if is_flagship_prototype_html(&frontier_doc, artifact_kind) || latest_instruction.is_some()
+        {
+            return Some(frontier_doc);
+        }
+    }
 
     let provider = crate::provider_cascade::build_provider();
     let messages = vec![Message {
@@ -1611,6 +1665,96 @@ Founder Vision / Dream Spec:\n{}",
     build_fallback_plan(repo_name, vision, repo_mode, scan, default_artifact_kind)
 }
 
+fn format_plan_context_for_prototype(
+    title: &str,
+    summary: &str,
+    contract_notes: &[String],
+    steps: &[MissionStepMeta],
+) -> String {
+    format!(
+        "Title: {title}\nSummary: {summary}\nKey Contracts:\n{}\nPlanned Milestones:\n{}",
+        contract_notes
+            .iter()
+            .map(|c| format!("- {c}"))
+            .collect::<Vec<_>>()
+            .join("\n"),
+        steps
+            .iter()
+            .map(|s| format!("- {}: {}", s.title, s.description))
+            .collect::<Vec<_>>()
+            .join("\n")
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn spawn_background_prototype_task(
+    mission_id: String,
+    repo_name: String,
+    repo_mode: String,
+    vision: String,
+    artifact_kind: String,
+    title: String,
+    summary: String,
+    contract_notes: Vec<String>,
+    steps: Vec<MissionStepMeta>,
+    scan_opt: Option<RepoScanSnapshot>,
+    prior_blueprint_html: Option<String>,
+    latest_instruction: Option<String>,
+) {
+    tokio::spawn(async move {
+        let plan_context =
+            format_plan_context_for_prototype(&title, &summary, &contract_notes, &steps);
+        let llm_html_opt = generate_llm_blueprint_html(
+            &repo_name,
+            &repo_mode,
+            &vision,
+            &artifact_kind,
+            scan_opt.as_ref(),
+            prior_blueprint_html.as_deref(),
+            latest_instruction.as_deref(),
+            Some(&plan_context),
+        )
+        .await;
+
+        let html = match llm_html_opt {
+            Some(h) => h,
+            None => generate_llm_blueprint_html(
+                &repo_name,
+                &repo_mode,
+                &plan_context,
+                &artifact_kind,
+                scan_opt.as_ref(),
+                prior_blueprint_html.as_deref(),
+                latest_instruction.as_deref(),
+                None,
+            )
+            .await
+            .unwrap_or_else(|| {
+                build_fallback_blueprint_html(
+                    &title,
+                    &summary,
+                    &artifact_kind,
+                    &contract_notes,
+                    &steps,
+                )
+            }),
+        };
+
+        let root = missions_root_dir();
+        let has_bp = save_blueprint_html(&root, &mission_id, &html).is_ok();
+        if let Ok((pm_cur, mut meta_cur)) = load_mission_pair(&root, &mission_id) {
+            meta_cur.prototype_generating = false;
+            if has_bp {
+                meta_cur.has_blueprint = true;
+                meta_cur.blueprint_updated_at =
+                    Some(chrono::Utc::now().timestamp_millis().to_string());
+            }
+            meta_cur.updated_at = now_iso();
+            let _ = save_mission_pair(&root, &pm_cur, &meta_cur);
+        }
+    });
+}
+
 #[allow(clippy::too_many_arguments)]
 async fn synthesize_plan_and_blueprint(
     repo_name: &str,
@@ -1623,9 +1767,6 @@ async fn synthesize_plan_and_blueprint(
     latest_instruction: Option<&str>,
 ) -> (SynthesizedPlan, String) {
     let default_kind = infer_artifact_kind(repo_mode, vision, repo_has_ui);
-    // Run structured architectural planning first (~3.5s) so Prototype synthesis:
-    // 1) never collides with simultaneous provider TPM burst limits on large PRDs, and
-    // 2) embodies the exact planned contracts, features, and milestones out of the box!
     let plan = synthesize_mission_plan(
         repo_name,
         repo_mode,
@@ -1636,20 +1777,11 @@ async fn synthesize_plan_and_blueprint(
     )
     .await;
 
-    let plan_context = format!(
-        "Title: {}\nSummary: {}\nKey Contracts:\n{}\nPlanned Milestones:\n{}",
-        plan.title,
-        plan.summary,
-        plan.contract_notes
-            .iter()
-            .map(|c| format!("- {c}"))
-            .collect::<Vec<_>>()
-            .join("\n"),
-        plan.steps
-            .iter()
-            .map(|s| format!("- {}: {}", s.title, s.description))
-            .collect::<Vec<_>>()
-            .join("\n")
+    let plan_context = format_plan_context_for_prototype(
+        &plan.title,
+        &plan.summary,
+        &plan.contract_notes,
+        &plan.steps,
     );
 
     let llm_html_opt = generate_llm_blueprint_html(
@@ -1988,19 +2120,14 @@ pub async fn handle_missions_architect(
         true
     };
 
-    let (plan, blueprint_html) = synthesize_plan_and_blueprint(
+    let default_kind = infer_artifact_kind(repo_mode, &body.vision, repo_has_ui);
+    let plan = synthesize_mission_plan(
         &repo_name,
         repo_mode,
         &body.vision,
-        repo_has_ui,
         scan_opt.as_ref(),
         prior_waves.as_deref(),
-        None,
-        if body.vision.trim().is_empty() {
-            None
-        } else {
-            Some(body.vision.trim())
-        },
+        default_kind,
     )
     .await;
 
@@ -2012,9 +2139,6 @@ pub async fn handle_missions_architect(
         .collect();
     let mission_id = format!("msn-{short_uuid}");
     let ts = now_iso();
-    let bp_rev = chrono::Utc::now().timestamp_millis().to_string();
-
-    let has_blueprint = save_blueprint_html(&root, &mission_id, &blueprint_html).is_ok();
 
     let (l1_passed, l1_total) = scan_opt
         .as_ref()
@@ -2046,12 +2170,12 @@ pub async fn handle_missions_architect(
 
     let meta = MissionMeta {
         id: mission_id.clone(),
-        title: plan.title,
+        title: plan.title.clone(),
         vision: body.vision.trim().to_string(),
-        summary: plan.summary,
+        summary: plan.summary.clone(),
         repo_mode: repo_mode.to_string(),
         repo_path: repo_path_str,
-        repo_name,
+        repo_name: repo_name.clone(),
         remote_owner_repo,
         runner,
         status: "draft".to_string(),
@@ -2061,15 +2185,16 @@ pub async fn handle_missions_architect(
         l1_total,
         wave_number,
         max_waves,
-        artifact_kind: plan.artifact_kind,
-        has_blueprint,
-        blueprint_updated_at: if has_blueprint { Some(bp_rev) } else { None },
-        contract_notes: plan.contract_notes,
+        artifact_kind: plan.artifact_kind.clone(),
+        has_blueprint: false,
+        prototype_generating: true,
+        blueprint_updated_at: None,
+        contract_notes: plan.contract_notes.clone(),
         thread: initial_thread,
         shipped_remote_url: None,
         pushed_at: None,
         active_step_id: None,
-        steps: plan.steps,
+        steps: plan.steps.clone(),
     };
 
     let pm = build_persistent_mission_from_meta(&meta);
@@ -2079,6 +2204,26 @@ pub async fn handle_missions_architect(
             format!("Failed to persist mission plan: {e}"),
         )
     })?;
+
+    let latest_inst = if body.vision.trim().is_empty() {
+        None
+    } else {
+        Some(body.vision.trim().to_string())
+    };
+    spawn_background_prototype_task(
+        mission_id.clone(),
+        repo_name,
+        repo_mode.to_string(),
+        body.vision.clone(),
+        plan.artifact_kind,
+        plan.title,
+        plan.summary,
+        plan.contract_notes,
+        plan.steps,
+        scan_opt,
+        None,
+        latest_inst,
+    );
 
     tracing::info!(
         mission_id = %mission_id,
@@ -2797,6 +2942,7 @@ async fn chain_next_autopilot_wave(prev_meta: MissionMeta) -> anyhow::Result<()>
         max_waves: prev_meta.max_waves,
         artifact_kind: plan.artifact_kind,
         has_blueprint,
+        prototype_generating: false,
         blueprint_updated_at: if has_blueprint { Some(ts) } else { None },
         contract_notes: plan.contract_notes,
         thread: Vec::new(),
@@ -2867,6 +3013,22 @@ fn step_needs_decision(step: &MissionStepMeta) -> bool {
 
 async fn run_mission_arc(mission_id: &str) -> anyhow::Result<()> {
     let root = missions_root_dir();
+
+    // If the user clicked Start Building while the frontier interactive prototype is still
+    // rendering in the background, wait up to 95s so Step 1 inherits its visual design system!
+    for _ in 0..95 {
+        let Ok((_, cur_meta)) = load_mission_pair(&root, mission_id) else {
+            break;
+        };
+        if !cur_meta.prototype_generating || is_mission_paused(mission_id) {
+            break;
+        }
+        set_live_activity(
+            mission_id,
+            "Finalizing interactive prototype design before laying Step 1…",
+        );
+        tokio::time::sleep(Duration::from_secs(1)).await;
+    }
 
     loop {
         if is_mission_paused(mission_id) {
@@ -3449,7 +3611,7 @@ fn format_blueprint_contract_from_dir(
                 .collect::<Vec<_>>()
                 .join("\n")
                 .chars()
-                .take(9200)
+                .take(22000)
                 .collect();
             if !compact.is_empty() {
                 let label = if meta.artifact_kind == "system_spec" {
@@ -3605,6 +3767,7 @@ async fn develop_step_in_worktree(
     } else {
         "\nOut-of-the-Box Product Design & UX Craft Bar (MANDATORY IN WAVE 1):\n\
 - **Flagship 2026 Visual Polish:** Build at Linear / Airbnb / Raycast / Apple Design Award quality from Commit 1 — intentional `:root` CSS custom-property palette suited to the domain, expressive typography (`clamp()`, `-0.025em` display tracking, `font-variant-numeric: tabular-nums`), refined `1px` hairline borders, subtle layered elevation, smooth `160ms` transitions, accessible focus/ARIA states, and clean responsive desktop + mobile layout.\n\
+- **Populated First-Paint Composition (Never an Empty Canvas):** Render a rich, balanced split or bento workspace on initial load where BOTH the visual centerpiece (e.g., detailed multi-layer `<svg>` street grid / radar / chart — never a blank div with placeholder text like `'Map'`) AND the visible list of cards + active detail/action controls are visible immediately (never hide all cards inside a collapsed off-screen drawer on first load).\n\
 - **Custom Inline `<svg>` & Visual Signature:** Use crisp inline `<svg>` icons (`stroke-width=\"1.75\"`) and domain-tailored visual indicators (status badges, density/progress meters, live counters, empty/loading/toast states) — NEVER unstyled browser inputs, garish primary `#ff0000`/`#00ff00` blocks, or raw JSON debug dumps.\n\
 - **Alive on First Paint (5–6 Realistic Seeded Records):** Initialize the real persistent backend store with 5–6 believable, domain-authentic seed items (real-sounding names, neighborhoods/categories, realistic metrics & timestamps — NEVER `'Sample item 1'` or a lonely single test record) while ensuring all API mutations persist cleanly.\n\
 - **Zero Internal Chump Meta-Leakage:** NEVER render internal planning labels (`'Planned UI & Backend Contract'`, `'Steel Thread'`, `'Parallel Brick'`, `'Wireframe'`) anywhere in user-facing HTML!\n"
@@ -4277,21 +4440,18 @@ pub async fn handle_mission_followup(
         };
         let existing_bp = fs::read_to_string(blueprint_path_for(&root, &id)).ok();
 
-        let (plan, blueprint_html) = synthesize_plan_and_blueprint(
+        let default_kind = infer_artifact_kind(&meta.repo_mode, &combined_vision, repo_has_ui);
+        let plan = synthesize_mission_plan(
             &meta.repo_name,
             &meta.repo_mode,
             &combined_vision,
-            repo_has_ui,
             scan_opt.as_ref(),
             prior_waves.as_deref(),
-            existing_bp.as_deref(),
-            Some(msg),
+            default_kind,
         )
         .await;
 
         let ts = now_iso();
-        let bp_rev = chrono::Utc::now().timestamp_millis().to_string();
-        let has_bp = save_blueprint_html(&root, &id, &blueprint_html).is_ok();
         if meta.thread.is_empty() && !meta.vision.trim().is_empty() {
             meta.thread.push(MissionTurn {
                 role: "user".to_string(),
@@ -4306,24 +4466,39 @@ pub async fn handle_mission_followup(
         });
         meta.thread.push(MissionTurn {
             role: "assistant".to_string(),
-            text: format!("Updated blueprint & plan: {}", plan.summary),
+            text: format!(
+                "Updated build plan — applying your instruction to the interactive prototype now: {}",
+                plan.summary
+            ),
             ts: ts.clone(),
         });
-        meta.title = plan.title;
-        meta.vision = combined_vision;
-        meta.summary = plan.summary;
-        meta.artifact_kind = plan.artifact_kind;
-        if has_bp {
-            meta.has_blueprint = true;
-            meta.blueprint_updated_at = Some(bp_rev);
-        }
-        meta.contract_notes = plan.contract_notes;
-        meta.steps = plan.steps;
+        meta.title = plan.title.clone();
+        meta.vision = combined_vision.clone();
+        meta.summary = plan.summary.clone();
+        meta.artifact_kind = plan.artifact_kind.clone();
+        meta.prototype_generating = true;
+        meta.contract_notes = plan.contract_notes.clone();
+        meta.steps = plan.steps.clone();
         meta.updated_at = ts;
 
         let refreshed_pm = build_persistent_mission_from_meta(&meta);
         save_mission_pair(&root, &refreshed_pm, &meta)
             .map_err(|e| api_err(StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
+
+        spawn_background_prototype_task(
+            id.clone(),
+            meta.repo_name.clone(),
+            meta.repo_mode.clone(),
+            combined_vision,
+            plan.artifact_kind,
+            plan.title,
+            plan.summary,
+            plan.contract_notes,
+            plan.steps,
+            scan_opt,
+            existing_bp,
+            Some(msg.to_string()),
+        );
 
         return Ok(Json(serde_json::json!({
             "ok": true,
@@ -5342,6 +5517,7 @@ mod tests {
             max_waves: 1,
             artifact_kind: plan.artifact_kind,
             has_blueprint: true,
+            prototype_generating: false,
             blueprint_updated_at: Some("2026-11-28T00:00:00Z".to_string()),
             contract_notes: plan.contract_notes,
             thread: Vec::new(),
@@ -5495,6 +5671,7 @@ mod tests {
             max_waves: 1,
             artifact_kind: "ui_wireframe".to_string(),
             has_blueprint: true,
+            prototype_generating: false,
             blueprint_updated_at: None,
             contract_notes: vec!["GET /api/venue/1".to_string()],
             thread: Vec::new(),

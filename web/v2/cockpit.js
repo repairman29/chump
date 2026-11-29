@@ -1866,8 +1866,10 @@ class ChumpViewCockpit extends HTMLElement {
 
   #scheduleSimplePoll() {
     if (this.#pollTimer) clearInterval(this.#pollTimer);
-    const anyRunning = this.#missions.some((m) => m.is_running || m.status === 'running');
-    const intervalMs = anyRunning ? 3_500 : 12_000;
+    const anyActive = this.#missions.some(
+      (m) => m.is_running || m.status === 'running' || m.prototype_generating
+    );
+    const intervalMs = anyActive ? 2_500 : 12_000;
     this.#pollTimer = setInterval(() => this.#refreshSimple(), intervalMs);
   }
 
@@ -2966,30 +2968,33 @@ class ChumpViewCockpit extends HTMLElement {
     const m = this.#activeMissionForPath(this.#studioProjectPath);
     const liveUrl = this.#devPreviewUrl || (info.has_web_preview && info.preview_url ? info.preview_url : '');
     const blueprintUrl = m?.has_blueprint && m?.blueprint_url ? m.blueprint_url : '';
+    const isProtoGenerating = Boolean(m?.prototype_generating);
 
-    // Smart tab resolution: show real Preview as soon as a live app exists; otherwise show 10s Blueprint!
+    // Smart tab resolution: show real Preview as soon as a live app exists; otherwise show Prototype!
     let effectiveTab = this.#studioRightTab;
     if (effectiveTab === 'auto') {
-      effectiveTab = liveUrl ? 'preview' : blueprintUrl ? 'blueprint' : 'preview';
-    } else if (effectiveTab === 'blueprint' && !blueprintUrl) {
+      effectiveTab = liveUrl ? 'preview' : (blueprintUrl || isProtoGenerating) ? 'blueprint' : 'preview';
+    } else if (effectiveTab === 'blueprint' && !blueprintUrl && !isProtoGenerating) {
       effectiveTab = 'preview';
     }
 
     if (tabsSlot) {
       const stagePill =
-        effectiveTab === 'blueprint' && blueprintUrl
+        effectiveTab === 'blueprint' && isProtoGenerating
+          ? `<span class="st-stage-pill">${blueprintUrl ? 'Updating prototype…' : 'Designing prototype…'}</span>`
+          : effectiveTab === 'blueprint' && blueprintUrl
           ? `<span class="st-stage-pill">${m?.status === 'draft' ? 'Interactive Prototype · Ready to build' : 'Prototype'}</span>`
           : effectiveTab === 'preview' && liveUrl
           ? `<span class="st-stage-pill live">Live · Verified ✓</span>`
           : '';
       tabsSlot.innerHTML = `
         ${
-          liveUrl || !blueprintUrl
+          liveUrl || (!blueprintUrl && !isProtoGenerating)
             ? `<button type="button" class="st-tab-btn ${effectiveTab === 'preview' ? 'active' : ''}" data-right-tab="preview">Preview</button>`
             : ''
         }
         ${
-          blueprintUrl
+          blueprintUrl || isProtoGenerating
             ? `<button type="button" class="st-tab-btn ${effectiveTab === 'blueprint' ? 'active' : ''}" data-right-tab="blueprint">Prototype</button>`
             : ''
         }
@@ -3049,7 +3054,7 @@ class ChumpViewCockpit extends HTMLElement {
 
     const completedSteps = m?.completed_steps || 0;
     const mStatus = m?.status || 'idle';
-    const sig = `${effectiveTab}|${activeFrameUrl}|${completedSteps}|${Boolean(info.has_dev_script)}|${mStatus}|${this.#previewBust}`;
+    const sig = `${effectiveTab}|${activeFrameUrl}|${completedSteps}|${Boolean(info.has_dev_script)}|${mStatus}|${isProtoGenerating}|${this.#previewBust}`;
     if (!forceRender && sig === this.#lastPreviewSig) {
       return;
     }
@@ -3061,6 +3066,18 @@ class ChumpViewCockpit extends HTMLElement {
       this.#previewBust = Date.now();
     }
     this.#lastPreviewSig = sig;
+
+    if (effectiveTab === 'blueprint' && isProtoGenerating && !blueprintUrl) {
+      previewBody.innerHTML = `
+        <div class="st-placeholder">
+          <h3 class="st-placeholder-title">Designing interactive prototype…</h3>
+          <p class="st-placeholder-desc">
+            Crafting bespoke layout, typography, custom SVG visuals, realistic seeded data, and interactive states. Your prototype will appear automatically in a few moments — or click Start Building anytime.
+          </p>
+        </div>
+      `;
+      return;
+    }
 
     if (effectiveTab === 'blueprint' && blueprintUrl) {
       const sep = blueprintUrl.includes('?') ? '&' : '?';

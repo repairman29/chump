@@ -6046,7 +6046,7 @@ if ('serviceWorker' in navigator) {
   navigator.serviceWorker.getRegistrations?.()
     .then((regs) => regs.forEach((r) => r.update().catch(() => {})))
     .catch(() => {});
-  navigator.serviceWorker.register('sw.js?v=389', { scope: './' })
+  navigator.serviceWorker.register('sw.js?v=390', { scope: './' })
     .then((reg) => reg?.update().catch(() => {}))
     .catch(() => {});
 }
