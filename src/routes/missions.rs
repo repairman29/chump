@@ -53,9 +53,21 @@ fn meta_path_for(root: &Path, id: &str) -> PathBuf {
     root.join("meta").join(format!("{id}.json"))
 }
 
+fn blueprint_path_for(root: &Path, id: &str) -> PathBuf {
+    root.join("blueprints").join(format!("{id}.html"))
+}
+
+fn save_blueprint_html(root: &Path, id: &str, html: &str) -> anyhow::Result<()> {
+    let dir = root.join("blueprints");
+    fs::create_dir_all(&dir)?;
+    fs::write(blueprint_path_for(root, id), html.as_bytes())?;
+    Ok(())
+}
+
 #[derive(Clone, Debug, Default)]
 struct LiveStepState {
     activity: String,
+    step_activities: HashMap<u32, String>,
     log_lines: Vec<String>,
 }
 
@@ -78,6 +90,15 @@ fn set_live_activity(mission_id: &str, activity: impl Into<String>) {
     if let Ok(mut guard) = live_states().lock() {
         let entry = guard.entry(mission_id.to_string()).or_default();
         entry.activity = activity.into();
+    }
+}
+
+fn set_step_live_activity(mission_id: &str, step_seq: u32, activity: impl Into<String>) {
+    let msg = activity.into();
+    if let Ok(mut guard) = live_states().lock() {
+        let entry = guard.entry(mission_id.to_string()).or_default();
+        entry.step_activities.insert(step_seq, msg.clone());
+        entry.activity = msg;
     }
 }
 
@@ -114,6 +135,10 @@ pub struct MissionStepMeta {
     pub effort: String,
     pub description: String,
     pub done_criterion: String,
+    #[serde(default)]
+    pub phase_role: String,
+    #[serde(default)]
+    pub parallel_group: u32,
     #[serde(default)]
     pub decision_question: Option<String>,
     #[serde(default)]
@@ -161,6 +186,14 @@ pub struct MissionMeta {
     pub wave_number: u32,
     #[serde(default = "default_one_u32")]
     pub max_waves: u32,
+    #[serde(default)]
+    pub artifact_kind: String,
+    #[serde(default)]
+    pub has_blueprint: bool,
+    #[serde(default)]
+    pub blueprint_updated_at: Option<String>,
+    #[serde(default)]
+    pub contract_notes: Vec<String>,
     #[serde(default)]
     pub shipped_remote_url: Option<String>,
     #[serde(default)]
@@ -362,6 +395,23 @@ fn format_mission_view(pm: &PersistentMission, meta: &MissionMeta) -> serde_json
                 s.log_tail.clone()
             };
 
+            let step_live_activity = if state == ObjectiveState::InProgress {
+                live_snap
+                    .as_ref()
+                    .and_then(|ls| ls.step_activities.get(&s.sequence).cloned())
+            } else {
+                None
+            };
+            let phase_role = if s.phase_role.trim().is_empty() {
+                if s.sequence == 1 {
+                    "steel_thread"
+                } else {
+                    "brick"
+                }
+            } else {
+                s.phase_role.as_str()
+            };
+
             serde_json::json!({
                 "id": s.id,
                 "sequence": s.sequence,
@@ -370,6 +420,8 @@ fn format_mission_view(pm: &PersistentMission, meta: &MissionMeta) -> serde_json
                 "title": s.title,
                 "layer": s.layer,
                 "effort": s.effort,
+                "phase_role": phase_role,
+                "parallel_group": s.parallel_group,
                 "description": s.description,
                 "done_criterion": s.done_criterion,
                 "decision_question": s.decision_question,
@@ -381,6 +433,7 @@ fn format_mission_view(pm: &PersistentMission, meta: &MissionMeta) -> serde_json
                 "error": s.error,
                 "started_at": s.started_at,
                 "completed_at": s.completed_at,
+                "live_activity": step_live_activity,
                 "log_tail": logs,
             })
         })
@@ -411,6 +464,16 @@ fn format_mission_view(pm: &PersistentMission, meta: &MissionMeta) -> serde_json
             && s.decision_answer.as_deref().unwrap_or("").trim().is_empty()
     });
 
+    let blueprint_url = if meta.has_blueprint {
+        let rev = meta
+            .blueprint_updated_at
+            .as_deref()
+            .unwrap_or(&meta.updated_at);
+        Some(format!("/api/missions/blueprint/{}?v={rev}", meta.id))
+    } else {
+        None
+    };
+
     serde_json::json!({
         "id": meta.id,
         "title": meta.title,
@@ -429,6 +492,10 @@ fn format_mission_view(pm: &PersistentMission, meta: &MissionMeta) -> serde_json
         "l1_total": meta.l1_total,
         "wave_number": meta.wave_number.max(1),
         "max_waves": meta.max_waves.max(1),
+        "artifact_kind": if meta.artifact_kind.is_empty() { "ui_wireframe" } else { meta.artifact_kind.as_str() },
+        "has_blueprint": meta.has_blueprint,
+        "blueprint_url": blueprint_url,
+        "contract_notes": meta.contract_notes,
         "shipped_remote_url": meta.shipped_remote_url,
         "pushed_at": meta.pushed_at,
         "completed_steps": completed_count,
@@ -626,6 +693,10 @@ struct LlmPlanPayload {
     #[serde(default)]
     summary: String,
     #[serde(default)]
+    artifact_kind: String,
+    #[serde(default)]
+    contract_notes: Vec<String>,
+    #[serde(default)]
     steps: Vec<LlmStepItem>,
 }
 
@@ -638,11 +709,23 @@ struct LlmStepItem {
     #[serde(default)]
     effort: String,
     #[serde(default)]
+    phase_role: String,
+    #[serde(default)]
+    parallel_group: u32,
+    #[serde(default)]
     description: String,
     #[serde(default)]
     done_criterion: String,
     #[serde(default)]
     decision_question: Option<String>,
+}
+
+struct SynthesizedPlan {
+    title: String,
+    summary: String,
+    artifact_kind: String,
+    contract_notes: Vec<String>,
+    steps: Vec<MissionStepMeta>,
 }
 
 pub fn extract_json_object(raw: &str) -> Option<&str> {
@@ -653,6 +736,102 @@ pub fn extract_json_object(raw: &str) -> Option<&str> {
         return None;
     }
     Some(&trimmed[start..=end])
+}
+
+pub fn extract_html_document(raw: &str) -> Option<String> {
+    let trimmed = raw.trim();
+    let lower = trimmed.to_ascii_lowercase();
+    let start = lower
+        .find("<!doctype html")
+        .or_else(|| lower.find("<html"))?;
+    let end_tag = "</html>";
+    let end = lower.rfind(end_tag)?;
+    if end <= start {
+        return None;
+    }
+    let doc = trimmed[start..end + end_tag.len()].trim().to_string();
+    if doc.len() < 80 {
+        return None;
+    }
+    Some(doc)
+}
+
+fn escape_html(raw: &str) -> String {
+    let mut out = String::with_capacity(raw.len());
+    for ch in raw.chars() {
+        match ch {
+            '&' => out.push_str("&amp;"),
+            '<' => out.push_str("&lt;"),
+            '>' => out.push_str("&gt;"),
+            '"' => out.push_str("&quot;"),
+            '\'' => out.push_str("&#39;"),
+            _ => out.push(ch),
+        }
+    }
+    out
+}
+
+pub fn infer_artifact_kind(repo_mode: &str, vision: &str, repo_has_ui: bool) -> &'static str {
+    let v = vision.to_ascii_lowercase();
+    let ui_words = [
+        "web",
+        "ui",
+        "app",
+        "dashboard",
+        "page",
+        "frontend",
+        "interface",
+        "view",
+        "screen",
+        "chart",
+        "tracker",
+        "timer",
+        "budget",
+        "form",
+        "button",
+        "browser",
+        "studio",
+        "chat",
+    ];
+    let sys_words = [
+        "cli",
+        "crate",
+        "library",
+        "sdk",
+        "daemon",
+        "compiler",
+        "parser",
+        "driver",
+        "kernel",
+        "protocol",
+        "pipeline",
+        "benchmark",
+    ];
+    let mentions_ui = ui_words.iter().any(|w| v.contains(w));
+    let mentions_sys = sys_words.iter().any(|w| v.contains(w));
+
+    if mentions_sys && !mentions_ui {
+        return "system_spec";
+    }
+    if mentions_ui {
+        return "ui_wireframe";
+    }
+    if repo_mode == "new" {
+        return "ui_wireframe";
+    }
+    if repo_has_ui {
+        "ui_wireframe"
+    } else {
+        "system_spec"
+    }
+}
+
+fn normalize_artifact_kind(raw: &str, fallback: &str) -> String {
+    match raw.trim().to_ascii_lowercase().as_str() {
+        "system_spec" | "spec" | "cli" | "backend" => "system_spec".to_string(),
+        "ui_wireframe" | "ui" | "wireframe" | "web" => "ui_wireframe".to_string(),
+        _ => fallback.to_string(),
+    }
 }
 
 fn normalize_layer(raw: &str) -> String {
@@ -679,7 +858,8 @@ fn build_fallback_plan(
     vision: &str,
     repo_mode: &str,
     scan: Option<&RepoScanSnapshot>,
-) -> (String, String, Vec<MissionStepMeta>) {
+    default_artifact_kind: &str,
+) -> SynthesizedPlan {
     let title = if vision.trim().is_empty() {
         format!("{repo_name}: 0→1 Foundation & Fulfillment Arc")
     } else {
@@ -688,110 +868,132 @@ fn build_fallback_plan(
         format!("{repo_name}: {short}")
     };
 
-    let mut steps: Vec<MissionStepMeta> = Vec::new();
-    let mut seq = 1u32;
-
-    if repo_mode == "new" {
-        steps.push(MissionStepMeta {
-            id: format!("step-{seq:02}"),
-            sequence: seq,
-            enabled: true,
-            title: format!("Scaffold {repo_name} project manifest, module layout, and CI workflow"),
-            layer: "L1".to_string(),
-            effort: "s".to_string(),
-            description: format!(
-                "Create a clean, runnable project structure for {repo_name} with build manifest, lockfile, and test harness."
-            ),
-            done_criterion: "Clean build and initial smoke test pass from a fresh checkout.".to_string(),
-            decision_question: None,
-            decision_answer: None,
-            gap_id: None,
-            commit_sha: None,
-            pr_url: None,
-            diff_stat: None,
-            error: None,
-            started_at: None,
-            completed_at: None,
-            log_tail: Vec::new(),
-        });
-        seq += 1;
-    } else if let Some(s) = scan {
-        for (t, why, done) in s.unmet_l1.iter().take(3) {
-            steps.push(MissionStepMeta {
-                id: format!("step-{seq:02}"),
-                sequence: seq,
-                enabled: true,
-                title: t.clone(),
-                layer: "L1".to_string(),
-                effort: "s".to_string(),
-                description: format!("Resolve L1 foundation gap: {why}"),
-                done_criterion: done.clone(),
-                decision_question: None,
-                decision_answer: None,
-                gap_id: None,
-                commit_sha: None,
-                pr_url: None,
-                diff_stat: None,
-                error: None,
-                started_at: None,
-                completed_at: None,
-                log_tail: Vec::new(),
-            });
-            seq += 1;
-        }
-    }
-
     let core_goal = if vision.trim().is_empty() {
         format!("Audit documented features in {repo_name} and implement missing core behavior")
     } else {
         vision.trim().to_string()
     };
 
+    let mut steps: Vec<MissionStepMeta> = Vec::new();
+    let mut seq = 1u32;
+
+    // Step 1 is ALWAYS the vertical Steel Thread (1 thin end-to-end real path + test).
+    let (st_title, st_desc, st_done) = if default_artifact_kind == "ui_wireframe" {
+        (
+            format!("Ship end-to-end interactive steel thread for {repo_name}"),
+            format!(
+                "Deliver one complete, working vertical slice (clean web UI + real state/handler + smoke test) for: {core_goal}"
+            ),
+            "Interactive UI renders cleanly and passes an automated end-to-end smoke check."
+                .to_string(),
+        )
+    } else {
+        (
+            format!("Ship end-to-end executable steel thread for {repo_name}"),
+            format!(
+                "Deliver one complete, runnable vertical slice (CLI/API entrypoint -> core logic -> passing integration test) for: {core_goal}"
+            ),
+            "Clean build and end-to-end integration test pass from a fresh checkout.".to_string(),
+        )
+    };
+
+    steps.push(MissionStepMeta {
+        id: format!("step-{seq:02}"),
+        sequence: seq,
+        enabled: true,
+        title: st_title,
+        layer: "L1".to_string(),
+        effort: "m".to_string(),
+        phase_role: "steel_thread".to_string(),
+        parallel_group: 0,
+        description: st_desc,
+        done_criterion: st_done,
+        decision_question: None,
+        decision_answer: None,
+        gap_id: None,
+        commit_sha: None,
+        pr_url: None,
+        diff_stat: None,
+        error: None,
+        started_at: None,
+        completed_at: None,
+        log_tail: Vec::new(),
+    });
+    seq += 1;
+
+    if repo_mode != "new" {
+        if let Some(s) = scan {
+            for (t, why, done) in s.unmet_l1.iter().take(2) {
+                steps.push(MissionStepMeta {
+                    id: format!("step-{seq:02}"),
+                    sequence: seq,
+                    enabled: true,
+                    title: t.clone(),
+                    layer: "L1".to_string(),
+                    effort: "s".to_string(),
+                    phase_role: "brick".to_string(),
+                    parallel_group: 1,
+                    description: format!("Resolve L1 foundation gap: {why}"),
+                    done_criterion: done.clone(),
+                    decision_question: None,
+                    decision_answer: None,
+                    gap_id: None,
+                    commit_sha: None,
+                    pr_url: None,
+                    diff_stat: None,
+                    error: None,
+                    started_at: None,
+                    completed_at: None,
+                    log_tail: Vec::new(),
+                });
+                seq += 1;
+            }
+        }
+    }
+
     let followups = [
         (
             "L2",
             "m",
-            format!("Implement core domain models and interfaces for {repo_name}"),
-            format!("Build the primary data types and state transitions needed for: {core_goal}"),
-            "Unit tests cover core domain types, happy path, and invalid input handling."
+            1u32,
+            format!("Build domain persistence and validation bricks in {repo_name}"),
+            format!("Implement durable state, input validation, and unit tests for: {core_goal}"),
+            "Unit tests cover core domain types, persistence roundtrip, and invalid input handling."
                 .to_string(),
         ),
         (
             "L2",
             "m",
-            format!("Implement primary execution path and CLI/API entrypoint in {repo_name}"),
-            format!("Wire the main user-facing execution flow delivering: {core_goal}"),
-            "End-to-end integration test exercises the primary entrypoint and passes.".to_string(),
-        ),
-        (
-            "L2",
-            "m",
-            format!("Harden error handling, edge cases, and persistence in {repo_name}"),
-            "Replace brittle failure paths with structured errors and add regression tests."
+            1u32,
+            format!("Add secondary workflows, filtering, and error resilience in {repo_name}"),
+            "Implement filtering/search, structured error recovery, and regression tests."
                 .to_string(),
             "All existing and new regression tests pass with zero warnings.".to_string(),
         ),
         (
             "L3",
             "s",
-            format!("Update {repo_name} README quickstart and usage verification"),
-            "Ensure README quickstart commands match real behavior and are backed by tests."
+            2u32,
+            format!("Polish UX/CLI ergonomics and verify {repo_name} quickstart"),
+            "Refine empty/loading states or CLI help output and verify README quickstart against tests."
                 .to_string(),
-            "Documented commands and examples match the tested implementation.".to_string(),
+            "Documented commands and user flows match the tested implementation.".to_string(),
         ),
     ];
 
-    for (layer, effort, st_title, desc, done) in followups {
-        if steps.len() >= 8 {
+    for (layer, effort, pgroup, fb_title, desc, done) in followups {
+        if steps.len() >= 6 {
             break;
         }
         steps.push(MissionStepMeta {
             id: format!("step-{seq:02}"),
             sequence: seq,
             enabled: true,
-            title: st_title,
+            title: fb_title,
             layer: layer.to_string(),
             effort: effort.to_string(),
+            phase_role: "brick".to_string(),
+            parallel_group: pgroup,
             description: desc,
             done_criterion: done,
             decision_question: None,
@@ -810,18 +1012,253 @@ fn build_fallback_plan(
 
     let summary = match scan {
         Some(s) => format!(
-            "Scanned {repo_name} ({}/{} L1 foundation checks passing) and synthesized a {}-step L1→L2→L3 delivery arc.",
+            "Designed a steel-thread + {}-brick plan for {repo_name} ({}/{} foundation checks passing).",
+            steps.len().saturating_sub(1),
             s.l1_passed,
             s.l1_total,
-            steps.len()
         ),
         None => format!(
-            "Designed a {}-step greenfield 0→1 roadmap to scaffold, build, test, and ship {repo_name}.",
-            steps.len()
+            "Designed a steel-thread + {}-brick plan to align fast and ship {repo_name} with real tests.",
+            steps.len().saturating_sub(1),
         ),
     };
 
-    (title, summary, steps)
+    let contract_notes = vec![
+        format!("Primary goal: {core_goal}"),
+        "Step 1 ships a real end-to-end vertical steel thread (zero mock strawmen).".to_string(),
+        "Follow-up bricks land in isolated git worktrees behind automated verification gates."
+            .to_string(),
+    ];
+
+    SynthesizedPlan {
+        title,
+        summary,
+        artifact_kind: default_artifact_kind.to_string(),
+        contract_notes,
+        steps,
+    }
+}
+
+pub fn build_fallback_blueprint_html(
+    title: &str,
+    summary: &str,
+    artifact_kind: &str,
+    contract_notes: &[String],
+    steps: &[MissionStepMeta],
+) -> String {
+    let esc_title = escape_html(title);
+    let esc_summary = escape_html(summary);
+    let notes_html: String = if contract_notes.is_empty() {
+        "<li>End-to-end verified behavior with zero hardcoded stubs.</li>".to_string()
+    } else {
+        contract_notes
+            .iter()
+            .map(|n| format!("<li>{}</li>", escape_html(n)))
+            .collect::<Vec<_>>()
+            .join("")
+    };
+    let steps_html: String = steps
+        .iter()
+        .map(|s| {
+            let badge = if s.sequence == 1 || s.phase_role == "steel_thread" {
+                "<span class=\"tag steel\">Steel Thread</span>"
+            } else if s.parallel_group > 0 {
+                "<span class=\"tag brick\">Parallel Brick</span>"
+            } else {
+                "<span class=\"tag brick\">Brick</span>"
+            };
+            format!(
+                "<div class=\"row\"><div class=\"row-top\"><strong>{}. {}</strong>{badge}</div><div class=\"muted\">✓ {}</div></div>",
+                s.sequence,
+                escape_html(&s.title),
+                escape_html(&s.done_criterion)
+            )
+        })
+        .collect::<Vec<_>>()
+        .join("");
+
+    if artifact_kind == "system_spec" {
+        format!(
+            r#"<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>{esc_title} — System Blueprint</title>
+<style>
+  :root {{ --bg:#f5f4f0; --surface:#ffffff; --elev:#eceae3; --fg:#161816; --muted:#595d57; --accent:#22402f; --border:#e2dfd7; }}
+  * {{ box-sizing:border-box; margin:0; padding:0; }}
+  body {{ font-family:-apple-system,BlinkMacSystemFont,"Inter",sans-serif; background:var(--bg); color:var(--fg); padding:32px; line-height:1.5; }}
+  .wrap {{ max-width:760px; margin:0 auto; display:flex; flex-direction:column; gap:20px; }}
+  .kicker {{ font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.07em; color:var(--accent); }}
+  h1 {{ font-size:24px; letter-spacing:-0.02em; margin-top:4px; }}
+  .lead {{ color:var(--muted); font-size:14px; margin-top:6px; }}
+  .card {{ background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:18px 20px; display:flex; flex-direction:column; gap:12px; }}
+  .card h2 {{ font-size:13px; text-transform:uppercase; letter-spacing:0.05em; color:var(--muted); }}
+  ul {{ padding-left:18px; display:flex; flex-direction:column; gap:6px; font-size:13.5px; }}
+  .row {{ padding:10px 12px; border:1px solid var(--border); border-radius:8px; background:var(--bg); display:flex; flex-direction:column; gap:4px; }}
+  .row-top {{ display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:13.5px; }}
+  .muted {{ font-size:12px; color:var(--muted); }}
+  .tag {{ font-size:11px; font-weight:600; padding:2px 8px; border-radius:999px; background:var(--elev); color:var(--fg); white-space:nowrap; }}
+  .tag.steel {{ background:var(--accent); color:#fff; }}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="kicker">Architecture &amp; Verification Blueprint</div>
+      <h1>{esc_title}</h1>
+      <p class="lead">{esc_summary}</p>
+    </header>
+    <section class="card">
+      <h2>Engineering Contracts</h2>
+      <ul>{notes_html}</ul>
+    </section>
+    <section class="card">
+      <h2>Execution Spine (Steel Thread → Bricks)</h2>
+      {steps_html}
+    </section>
+  </div>
+</body>
+</html>"#
+        )
+    } else {
+        format!(
+            r#"<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>{esc_title} — Interactive Wireframe</title>
+<style>
+  :root {{ --bg:#f5f4f0; --surface:#ffffff; --elev:#eceae3; --fg:#161816; --muted:#595d57; --accent:#22402f; --border:#e2dfd7; }}
+  * {{ box-sizing:border-box; margin:0; padding:0; }}
+  body {{ font-family:-apple-system,BlinkMacSystemFont,"Inter",sans-serif; background:var(--bg); color:var(--fg); min-height:100vh; display:flex; flex-direction:column; }}
+  header {{ background:var(--surface); border-bottom:1px solid var(--border); padding:14px 24px; display:flex; align-items:center; justify-content:space-between; }}
+  .brand {{ font-weight:700; font-size:15px; }}
+  .pill {{ font-size:12px; padding:5px 12px; border-radius:999px; background:var(--accent); color:#fff; border:none; cursor:pointer; font-weight:600; }}
+  main {{ max-width:820px; width:100%; margin:0 auto; padding:28px 24px; display:flex; flex-direction:column; gap:18px; }}
+  .hero {{ background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:20px; display:flex; flex-direction:column; gap:10px; }}
+  .muted {{ color:var(--muted); font-size:13.5px; }}
+  .composer {{ display:flex; gap:8px; margin-top:4px; }}
+  .composer input {{ flex:1; padding:9px 12px; border:1px solid var(--border); border-radius:8px; font-size:13.5px; background:var(--bg); }}
+  .grid {{ display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:12px; }}
+  .card {{ background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:16px; display:flex; flex-direction:column; gap:8px; }}
+  .row {{ padding:10px 12px; border:1px solid var(--border); border-radius:8px; background:var(--surface); display:flex; flex-direction:column; gap:4px; }}
+  .row-top {{ display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:13.5px; }}
+  .tag {{ font-size:11px; font-weight:600; padding:2px 8px; border-radius:999px; background:var(--elev); }}
+  .tag.steel {{ background:var(--accent); color:#fff; }}
+  ul {{ padding-left:18px; display:flex; flex-direction:column; gap:5px; font-size:13px; color:var(--muted); }}
+</style>
+</head>
+<body>
+  <header>
+    <span class="brand">{esc_title}</span>
+    <button class="pill" id="demo-btn" type="button">+ Quick Action</button>
+  </header>
+  <main>
+    <section class="hero">
+      <p class="muted">{esc_summary}</p>
+      <form class="composer" id="demo-form">
+        <input id="demo-input" placeholder="Try adding a sample item to test the flow…" />
+        <button class="pill" type="submit">Add</button>
+      </form>
+      <div id="demo-items" class="grid"></div>
+    </section>
+    <section class="card">
+      <strong>Planned UI &amp; Backend Contract</strong>
+      <ul>{notes_html}</ul>
+    </section>
+    <section style="display:flex;flex-direction:column;gap:8px;">
+      {steps_html}
+    </section>
+  </main>
+  <script>
+    const items = ["Sample item 1 — click to toggle complete", "Sample item 2 — interactive wireframe preview"];
+    const box = document.getElementById("demo-items");
+    function render() {{
+      box.innerHTML = items.map((t, i) => `<button type="button" data-i="${{i}}" class="card" style="text-align:left;cursor:pointer"><strong>${{t}}</strong><span class="muted">Wireframe interaction</span></button>`).join("");
+      box.querySelectorAll("[data-i]").forEach((b) => b.onclick = () => {{ b.style.opacity = b.style.opacity === "0.5" ? "1" : "0.5"; }});
+    }}
+    document.getElementById("demo-form").onsubmit = (e) => {{
+      e.preventDefault();
+      const inp = document.getElementById("demo-input");
+      if (inp.value.trim()) {{ items.unshift(inp.value.trim()); inp.value = ""; render(); }}
+    }};
+    document.getElementById("demo-btn").onclick = () => document.getElementById("demo-input").focus();
+    render();
+  </script>
+</body>
+</html>"#
+        )
+    }
+}
+
+async fn generate_llm_blueprint_html(
+    repo_name: &str,
+    repo_mode: &str,
+    vision: &str,
+    artifact_kind: &str,
+    scan: Option<&RepoScanSnapshot>,
+) -> Option<String> {
+    let system = if artifact_kind == "system_spec" {
+        "You are an elite staff systems architect. Generate a SINGLE self-contained HTML5 document \
+(`<!DOCTYPE html>...</html>`) that renders a clean, calm, interactive **Engineering & Contract Blueprint** \
+for a CLI, library, backend, or systems repository.\n\
+Rules:\n\
+1. Output ONLY the HTML5 document — no markdown explanation outside HTML.\n\
+2. Use a calm Warm-Stone light palette (`#f5f4f0` background, `#ffffff` cards, `#161816` text, `#22402f` forest accent, subtle `#e2dfd7` borders, clean system sans + monospace).\n\
+3. Do NOT invent a fake web-app dashboard for a CLI/backend project! Instead render:\n\
+   - Clean header with title & 1-sentence purpose\n\
+   - Interactive CLI / API Contract Playground (tabs or clickable sample commands/requests showing exact input -> expected output)\n\
+   - Architecture flow (3-5 clean connected boxes in HTML/CSS)\n\
+   - Key files & automated test invariants.\n\
+4. Zero external CDN scripts or images; keep total HTML concise (<140 lines) so it generates fast."
+    } else {
+        "You are a world-class product designer & frontend prototyper. Generate a SINGLE self-contained HTML5 \
+document (`<!DOCTYPE html>...</html>`) that renders a clickable, realistic **Interactive UI Wireframe** of \
+the user's requested app or feature so they can visually evaluate and steer the layout BEFORE backend bricks are laid.\n\
+Rules:\n\
+1. Output ONLY the HTML5 document — no markdown explanation outside HTML.\n\
+2. Use a clean, spacious modern aesthetic (`#f5f4f0` warm-stone canvas, `#ffffff` surfaces, `#161816` ink, `#22402f` forest accent, subtle borders, generous whitespace — NO cluttered admin walls).\n\
+3. Include working vanilla-JS in-memory interactions (e.g. adding/checking items, switching tabs, filtering, live counters) with realistic sample items so clicking around feels alive immediately.\n\
+4. Zero external CDN dependencies or external images; keep total HTML concise (<170 lines) so it streams fast."
+    };
+
+    let repo_ctx = scan
+        .map(|s| {
+            let brief: String = s.evidence_digest.chars().take(1200).collect();
+            format!("\nExisting Repo Context:\n{brief}")
+        })
+        .unwrap_or_default();
+
+    let user_msg = format!(
+        "Project: {repo_name} ({repo_mode})\nVision / Request:\n{}\n{repo_ctx}",
+        if vision.trim().is_empty() {
+            "Inspect the repository and design the highest-leverage next product improvement."
+        } else {
+            vision.trim()
+        }
+    );
+
+    let provider = crate::provider_cascade::build_provider();
+    let messages = vec![Message {
+        role: "user".to_string(),
+        content: user_msg,
+    }];
+
+    let call = tokio::time::timeout(
+        Duration::from_secs(25),
+        provider.complete(messages, None, Some(2800), Some(system.to_string())),
+    )
+    .await;
+
+    if let Ok(Ok(resp)) = call {
+        if let Some(txt) = resp.text {
+            return extract_html_document(&txt);
+        }
+    }
+    None
 }
 
 fn prior_waves_digest(root: &Path, repo_path: &str) -> (u32, Option<String>) {
@@ -878,30 +1315,40 @@ async fn synthesize_mission_plan(
     vision: &str,
     scan: Option<&RepoScanSnapshot>,
     prior_waves: Option<&str>,
-) -> (String, String, Vec<MissionStepMeta>) {
-    let system = "You are Chump, a friendly, sharp AI software builder (like Lovable, backed by a real \
-engineering team). Turn the user's idea or project scan into a clear 4-to-7 step build plan written in \
-plain, jargon-free English.\n\n\
+    default_artifact_kind: &str,
+) -> SynthesizedPlan {
+    let system = "You are Chump, an AI software architect that separates fast alignment from real engineering \
+bricklaying (never fake strawman code). Design a vertical-slice Steel Thread + Parallel Bricks build plan \
+in plain, jargon-free English.\n\n\
 Rules:\n\
 1. Output STRICT JSON ONLY (no markdown prose outside JSON) matching this exact schema:\n\
 {\n\
-  \"mission_title\": \"Clean 2-6 word product/feature title (e.g. 'Habit Tracker App' or 'Beast Mode Analyzer')\",\n\
+  \"mission_title\": \"Clean 2-6 word product/feature title (e.g. 'Habit Tracker App' or 'Almanac Query Engine')\",\n\
   \"summary\": \"1-2 warm, plain-English sentences explaining what you will build\",\n\
+  \"artifact_kind\": \"ui_wireframe\" | \"system_spec\",\n\
+  \"contract_notes\": [\n\
+    \"3 to 5 crisp, concrete engineering contracts (exact routes/CLI flags, state persistence, key UI interactions or invariants)\"\n\
+  ],\n\
   \"steps\": [\n\
     {\n\
       \"title\": \"Plain-English step title (NO 'L1/L2/INFRA' prefixes, max 85 chars)\",\n\
       \"layer\": \"L1\" | \"L2\" | \"L3\",\n\
       \"effort\": \"s\" | \"m\" | \"l\",\n\
-      \"description\": \"Clear description of the user-visible behavior and code to implement\",\n\
+      \"phase_role\": \"steel_thread\" | \"brick\",\n\
+      \"parallel_group\": 0,\n\
+      \"description\": \"Clear description of the real user-visible behavior and production code to implement\",\n\
       \"done_criterion\": \"Concrete automated test or verification check proving this step works\",\n\
       \"decision_question\": null\n\
     }\n\
   ]\n\
 }\n\
-2. Produce 4 to 7 steps ordered so each step builds cleanly on the previous one.\n\
-3. IMPORTANT FOR NEW APPS: When creating a brand-new project (unless the user explicitly asked for a \
-terminal-only CLI library), Step 1 MUST create a working, polished, self-contained interactive web UI at \
-`index.html` (with clean CSS + JS) so the live preview pane renders a real clickable app immediately after Step 1!\n\
+2. STEP 1 MUST BE THE STEEL THREAD (`\"phase_role\": \"steel_thread\"`, `\"parallel_group\": 0`): \
+Do NOT waste Step 1 on empty boilerplate scaffolding! Step 1 MUST deliver one thin, 100%-real vertical slice \
+end-to-end (for `ui_wireframe`: a working interactive `index.html` wired to real state/backend + passing test, \
+zero mock arrays; for `system_spec`: a real runnable CLI/API command -> core logic -> passing integration test).\n\
+3. STEPS 2..N ARE REAL BRICKS (`\"phase_role\": \"brick\"`): Produce 3 to 5 bricks total. Assign `\"parallel_group\": 1` \
+to 2 independent bricks that touch separate modules/concerns on top of Step 1's spine so Chump can build & verify \
+them concurrently in isolated git worktrees, and `\"parallel_group\": 2` (or `0`) for final integration/polish.\n\
 4. Leave `decision_question` as `null` unless a genuine product question truly requires user input.";
 
     let user_prompt = match (repo_mode, scan) {
@@ -916,8 +1363,8 @@ terminal-only CLI library), Step 1 MUST create a working, polished, self-contain
                     .join("\n")
             };
             let goal_block = if vision.trim().is_empty() {
-                "Founder requested an autonomous 0->1 Revival & Improvement Arc: stabilize any unmet L1 \
-foundation checks, fulfill unimplemented README/doc promises (L2), and ship the highest-impact next product milestone (L3)."
+                "Founder requested an autonomous 0->1 Revival & Improvement Arc: ship a vertical steel thread \
+first, resolve any unmet foundation checks, and lay real tested product bricks."
                     .to_string()
             } else {
                 format!("Founder Vision / Goal:\n{}", vision.trim())
@@ -931,7 +1378,7 @@ foundation checks, fulfill unimplemented README/doc promises (L2), and ship the 
                 })
                 .unwrap_or_default();
             format!(
-                "Target Repository: {repo_name} (existing git repo)\n\
+                "Target Repository: {repo_name} (existing git repo, default artifact kind: {default_artifact_kind})\n\
 L1 Foundation Status ({}/{} passing):\n{unmet_summary}\n\n\
 {goal_block}{prior_section}\n\n\
 Repository Evidence:\n{}",
@@ -939,7 +1386,7 @@ Repository Evidence:\n{}",
             )
         }
         _ => format!(
-            "Target Repository: {repo_name} (brand-new greenfield repository to create from scratch)\n\n\
+            "Target Repository: {repo_name} (brand-new greenfield repository, default artifact kind: {default_artifact_kind})\n\n\
 Founder Vision / Dream Spec:\n{}",
             vision.trim()
         ),
@@ -952,7 +1399,7 @@ Founder Vision / Dream Spec:\n{}",
     }];
 
     let call = tokio::time::timeout(
-        Duration::from_secs(45),
+        Duration::from_secs(35),
         provider.complete(messages, None, Some(3072), Some(system.to_string())),
     )
     .await;
@@ -965,7 +1412,7 @@ Founder Vision / Dream Spec:\n{}",
                     .steps
                     .into_iter()
                     .filter(|s| !s.title.trim().is_empty())
-                    .take(12)
+                    .take(10)
                     .enumerate()
                     .map(|(idx, s)| {
                         let seq = (idx + 1) as u32;
@@ -980,6 +1427,12 @@ Founder Vision / Dream Spec:\n{}",
                         } else {
                             s.done_criterion.trim().to_string()
                         };
+                        let phase_role = if seq == 1 {
+                            "steel_thread".to_string()
+                        } else {
+                            "brick".to_string()
+                        };
+                        let parallel_group = if seq == 1 { 0 } else { s.parallel_group.min(5) };
                         MissionStepMeta {
                             id: format!("step-{seq:02}"),
                             sequence: seq,
@@ -987,6 +1440,8 @@ Founder Vision / Dream Spec:\n{}",
                             title,
                             layer: normalize_layer(&s.layer),
                             effort: normalize_effort(&s.effort),
+                            phase_role,
+                            parallel_group,
                             description: desc,
                             done_criterion: done,
                             decision_question: s
@@ -1014,19 +1469,66 @@ Founder Vision / Dream Spec:\n{}",
                     };
                     let final_summary = if parsed.summary.trim().is_empty() {
                         format!(
-                            "Proposed {}-step L1→L2→L3 autonomous delivery plan for {repo_name}.",
-                            valid_steps.len()
+                            "Steel-thread + {}-brick delivery plan for {repo_name}.",
+                            valid_steps.len().saturating_sub(1)
                         )
                     } else {
                         parsed.summary.trim().to_string()
                     };
-                    return (final_title, final_summary, valid_steps);
+                    let artifact_kind =
+                        normalize_artifact_kind(&parsed.artifact_kind, default_artifact_kind);
+                    let contract_notes: Vec<String> = parsed
+                        .contract_notes
+                        .into_iter()
+                        .map(|n| n.trim().to_string())
+                        .filter(|n| !n.is_empty())
+                        .take(6)
+                        .collect();
+                    return SynthesizedPlan {
+                        title: final_title,
+                        summary: final_summary,
+                        artifact_kind,
+                        contract_notes,
+                        steps: valid_steps,
+                    };
                 }
             }
         }
     }
 
-    build_fallback_plan(repo_name, vision, repo_mode, scan)
+    build_fallback_plan(repo_name, vision, repo_mode, scan, default_artifact_kind)
+}
+
+async fn synthesize_plan_and_blueprint(
+    repo_name: &str,
+    repo_mode: &str,
+    vision: &str,
+    repo_has_ui: bool,
+    scan: Option<&RepoScanSnapshot>,
+    prior_waves: Option<&str>,
+) -> (SynthesizedPlan, String) {
+    let default_kind = infer_artifact_kind(repo_mode, vision, repo_has_ui);
+    let (plan, llm_html_opt) = tokio::join!(
+        synthesize_mission_plan(
+            repo_name,
+            repo_mode,
+            vision,
+            scan,
+            prior_waves,
+            default_kind,
+        ),
+        generate_llm_blueprint_html(repo_name, repo_mode, vision, default_kind, scan),
+    );
+    let html = llm_html_opt.unwrap_or_else(|| {
+        build_fallback_blueprint_html(
+            &plan.title,
+            &plan.summary,
+            &plan.artifact_kind,
+            &plan.contract_notes,
+            &plan.steps,
+        )
+    });
+    (plan, html)
 }
 
 fn build_persistent_mission_from_meta(meta: &MissionMeta) -> PersistentMission {
@@ -1229,10 +1731,18 @@ pub async fn handle_missions_architect(
         (1, None)
     };
 
-    let (plan_title, summary, steps) = synthesize_mission_plan(
+    let repo_has_ui = if repo_mode == "existing" {
+        let p = PathBuf::from(&repo_path_str);
+        detect_static_web_root(&p).is_some() || has_npm_dev_script(&p)
+    } else {
+        true
+    };
+
+    let (plan, blueprint_html) = synthesize_plan_and_blueprint(
         &repo_name,
         repo_mode,
         &body.vision,
+        repo_has_ui,
         scan_opt.as_ref(),
         prior_waves.as_deref(),
     )
@@ -1246,6 +1756,8 @@ pub async fn handle_missions_architect(
         .collect();
     let mission_id = format!("msn-{short_uuid}");
     let ts = now_iso();
+
+    let has_blueprint = save_blueprint_html(&root, &mission_id, &blueprint_html).is_ok();
 
     let (l1_passed, l1_total) = scan_opt
         .as_ref()
@@ -1263,9 +1775,9 @@ pub async fn handle_missions_architect(
 
     let meta = MissionMeta {
         id: mission_id.clone(),
-        title: plan_title,
+        title: plan.title,
         vision: body.vision.trim().to_string(),
-        summary,
+        summary: plan.summary,
         repo_mode: repo_mode.to_string(),
         repo_path: repo_path_str,
         repo_name,
@@ -1273,15 +1785,19 @@ pub async fn handle_missions_architect(
         runner,
         status: "draft".to_string(),
         created_at: ts.clone(),
-        updated_at: ts,
+        updated_at: ts.clone(),
         l1_passed,
         l1_total,
         wave_number,
         max_waves,
+        artifact_kind: plan.artifact_kind,
+        has_blueprint,
+        blueprint_updated_at: if has_blueprint { Some(ts) } else { None },
+        contract_notes: plan.contract_notes,
         shipped_remote_url: None,
         pushed_at: None,
         active_step_id: None,
-        steps,
+        steps: plan.steps,
     };
 
     let pm = build_persistent_mission_from_meta(&meta);
@@ -1383,6 +1899,8 @@ pub async fn handle_mission_patch(
                 title: trimmed_title.to_string(),
                 layer: normalize_layer(new_step.layer.as_deref().unwrap_or("L2")),
                 effort: normalize_effort(new_step.effort.as_deref().unwrap_or("m")),
+                phase_role: "brick".to_string(),
+                parallel_group: 0,
                 description: new_step
                     .description
                     .as_deref()
@@ -1462,6 +1980,7 @@ pub async fn handle_mission_delete(
     let root = missions_root_dir();
     let _ = fs::remove_file(root.join(format!("{id}.json")));
     let _ = fs::remove_file(meta_path_for(&root, &id));
+    let _ = fs::remove_file(blueprint_path_for(&root, &id));
     clear_live_state(&id);
     Ok(Json(serde_json::json!({ "ok": true })))
 }
@@ -1923,7 +2442,7 @@ fn ingest_agent_stdout_line(mission_id: &str, step_seq: u32, raw_line: &str) {
                             }
                             _ => format!("Step {step_seq}: Working ({name})…"),
                         };
-                        set_live_activity(mission_id, &activity);
+                        set_step_live_activity(mission_id, step_seq, &activity);
                         push_live_log(mission_id, format!("  · {activity}"));
                     } else if itype == "text" {
                         if let Some(txt) = item.get("text").and_then(|t| t.as_str()) {
@@ -1958,16 +2477,18 @@ async fn chain_next_autopilot_wave(prev_meta: MissionMeta) -> anyhow::Result<()>
     }
 
     let scan = scan_existing_repo(&repo_dir);
+    let repo_has_ui = detect_static_web_root(&repo_dir).is_some() || has_npm_dev_script(&repo_dir);
     let autopilot_vision = format!(
         "Autonomous Wave {next_wave} of {}: inspect the freshly updated codebase, identify the highest-value \
          next user-facing feature, UX improvement, or test-coverage hardening NOT covered in prior waves, \
          and ship it cleanly end-to-end.",
         prev_meta.max_waves
     );
-    let (plan_title, summary, steps) = synthesize_mission_plan(
+    let (plan, blueprint_html) = synthesize_plan_and_blueprint(
         &prev_meta.repo_name,
         "existing",
         &autopilot_vision,
+        repo_has_ui,
         Some(&scan),
         prior_waves.as_deref(),
     )
@@ -1981,12 +2502,13 @@ async fn chain_next_autopilot_wave(prev_meta: MissionMeta) -> anyhow::Result<()>
         .collect();
     let next_id = format!("msn-{short_uuid}");
     let ts = now_iso();
+    let has_blueprint = save_blueprint_html(&root, &next_id, &blueprint_html).is_ok();
 
     let next_meta = MissionMeta {
         id: next_id.clone(),
-        title: format!("Wave {next_wave}: {plan_title}"),
+        title: format!("Wave {next_wave}: {}", plan.title),
         vision: autopilot_vision,
-        summary,
+        summary: plan.summary,
         repo_mode: "existing".to_string(),
         repo_path: prev_meta.repo_path.clone(),
         repo_name: prev_meta.repo_name.clone(),
@@ -1994,15 +2516,19 @@ async fn chain_next_autopilot_wave(prev_meta: MissionMeta) -> anyhow::Result<()>
         runner: prev_meta.runner.clone(),
         status: "running".to_string(),
         created_at: ts.clone(),
-        updated_at: ts,
+        updated_at: ts.clone(),
         l1_passed: scan.l1_passed,
         l1_total: scan.l1_total,
         wave_number: next_wave,
         max_waves: prev_meta.max_waves,
+        artifact_kind: plan.artifact_kind,
+        has_blueprint,
+        blueprint_updated_at: if has_blueprint { Some(ts) } else { None },
+        contract_notes: plan.contract_notes,
         shipped_remote_url: None,
         pushed_at: None,
         active_step_id: None,
-        steps,
+        steps: plan.steps,
     };
 
     let next_pm = build_persistent_mission_from_meta(&next_meta);
@@ -2042,6 +2568,26 @@ fn is_mission_paused(mission_id: &str) -> bool {
         .lock()
         .ok()
         .is_some_and(|s| s.contains(mission_id))
+}
+
+fn max_parallel_bricks() -> usize {
+    std::env::var("CHUMP_STUDIO_MAX_PARALLEL_BRICKS")
+        .ok()
+        .and_then(|v| v.trim().parse::<usize>().ok())
+        .map(|n| n.clamp(1, 4))
+        .unwrap_or(2)
+}
+
+fn step_needs_decision(step: &MissionStepMeta) -> bool {
+    step.decision_question
+        .as_ref()
+        .is_some_and(|q| !q.trim().is_empty())
+        && step
+            .decision_answer
+            .as_deref()
+            .unwrap_or("")
+            .trim()
+            .is_empty()
 }
 
 async fn run_mission_arc(mission_id: &str) -> anyhow::Result<()> {
@@ -2106,17 +2652,7 @@ async fn run_mission_arc(mission_id: &str) -> anyhow::Result<()> {
         };
 
         // Pause if this step requires an unanswered founder decision.
-        if meta.steps[step_idx]
-            .decision_question
-            .as_ref()
-            .is_some_and(|q| !q.trim().is_empty())
-            && meta.steps[step_idx]
-                .decision_answer
-                .as_deref()
-                .unwrap_or("")
-                .trim()
-                .is_empty()
-        {
+        if step_needs_decision(&meta.steps[step_idx]) {
             meta.status = "needs_decision".to_string();
             meta.active_step_id = Some(meta.steps[step_idx].id.clone());
             meta.updated_at = now_iso();
@@ -2128,15 +2664,32 @@ async fn run_mission_arc(mission_id: &str) -> anyhow::Result<()> {
             return Ok(());
         }
 
-        let step_snapshot = meta.steps[step_idx].clone();
-        let ts_start = now_iso();
-        let _ = pm.checkpoint(&step_snapshot.id, ObjectiveState::InProgress, &ts_start);
-        meta.status = "running".to_string();
-        meta.active_step_id = Some(step_snapshot.id.clone());
-        meta.steps[step_idx].started_at = Some(ts_start);
-        meta.steps[step_idx].error = None;
-        meta.updated_at = now_iso();
-        save_mission_pair(&root, &pm, &meta)?;
+        // Collect parallelizable brick batch when parallel_group > 0.
+        let first_pgroup = meta.steps[step_idx].parallel_group;
+        let max_par = max_parallel_bricks();
+        let mut batch_indices: Vec<usize> = vec![step_idx];
+        if first_pgroup > 0 && max_par > 1 {
+            for idx in (step_idx + 1)..meta.steps.len() {
+                if batch_indices.len() >= max_par {
+                    break;
+                }
+                let cand = &meta.steps[idx];
+                if !cand.enabled || cand.parallel_group != first_pgroup {
+                    continue;
+                }
+                if pm
+                    .current_state(&cand.id)
+                    .unwrap_or(ObjectiveState::Pending)
+                    != ObjectiveState::Pending
+                {
+                    continue;
+                }
+                if step_needs_decision(cand) {
+                    break;
+                }
+                batch_indices.push(idx);
+            }
+        }
 
         let completed_context: Vec<String> = meta
             .steps
@@ -2145,50 +2698,218 @@ async fn run_mission_arc(mission_id: &str) -> anyhow::Result<()> {
             .map(|s| format!("- [DONE] {}: {}", s.title, s.done_criterion))
             .collect();
 
-        let outcome =
-            execute_single_mission_step(mission_id, &meta, &step_snapshot, &completed_context)
-                .await;
+        if batch_indices.len() == 1 {
+            let step_snapshot = meta.steps[step_idx].clone();
+            let ts_start = now_iso();
+            let _ = pm.checkpoint(&step_snapshot.id, ObjectiveState::InProgress, &ts_start);
+            meta.status = "running".to_string();
+            meta.active_step_id = Some(step_snapshot.id.clone());
+            meta.steps[step_idx].started_at = Some(ts_start);
+            meta.steps[step_idx].error = None;
+            meta.updated_at = now_iso();
+            save_mission_pair(&root, &pm, &meta)?;
 
-        // Reload pair before writing step outcome so concurrent edits aren't clobbered.
-        let (mut pm_after, mut meta_after) = load_mission_pair(&root, mission_id)?;
-        let ts_end = now_iso();
-        let live_tail = live_states()
-            .lock()
-            .ok()
-            .and_then(|g| g.get(mission_id).map(|s| s.log_lines.clone()))
-            .unwrap_or_default();
+            let outcome =
+                execute_single_mission_step(mission_id, &meta, &step_snapshot, &completed_context)
+                    .await;
 
-        match outcome {
-            Ok(receipt) => {
-                let _ = pm_after.checkpoint(&step_snapshot.id, ObjectiveState::Completed, &ts_end);
-                if let Some(s) = meta_after
-                    .steps
-                    .iter_mut()
-                    .find(|s| s.id == step_snapshot.id)
-                {
-                    s.commit_sha = Some(receipt.commit_sha);
-                    s.diff_stat = Some(receipt.diff_stat);
-                    s.completed_at = Some(ts_end);
-                    s.error = None;
-                    s.log_tail = live_tail;
+            let (mut pm_after, mut meta_after) = load_mission_pair(&root, mission_id)?;
+            let ts_end = now_iso();
+            let live_tail = live_states()
+                .lock()
+                .ok()
+                .and_then(|g| g.get(mission_id).map(|s| s.log_lines.clone()))
+                .unwrap_or_default();
+
+            match outcome {
+                Ok(receipt) => {
+                    let _ =
+                        pm_after.checkpoint(&step_snapshot.id, ObjectiveState::Completed, &ts_end);
+                    if let Some(s) = meta_after
+                        .steps
+                        .iter_mut()
+                        .find(|s| s.id == step_snapshot.id)
+                    {
+                        s.commit_sha = Some(receipt.commit_sha);
+                        s.diff_stat = Some(receipt.diff_stat);
+                        s.completed_at = Some(ts_end);
+                        s.error = None;
+                        s.log_tail = live_tail;
+                    }
+                    meta_after.updated_at = now_iso();
+                    save_mission_pair(&root, &pm_after, &meta_after)?;
                 }
-                meta_after.updated_at = now_iso();
-                save_mission_pair(&root, &pm_after, &meta_after)?;
+                Err(err_msg) => {
+                    let _ = pm_after.checkpoint(&step_snapshot.id, ObjectiveState::Failed, &ts_end);
+                    if let Some(s) = meta_after
+                        .steps
+                        .iter_mut()
+                        .find(|s| s.id == step_snapshot.id)
+                    {
+                        s.error = Some(err_msg.clone());
+                        s.log_tail = live_tail;
+                    }
+                    meta_after.status = "failed".to_string();
+                    meta_after.active_step_id = None;
+                    meta_after.updated_at = now_iso();
+                    save_mission_pair(&root, &pm_after, &meta_after)?;
+                    clear_live_state(mission_id);
+                    return Err(anyhow::anyhow!(err_msg));
+                }
             }
-            Err(err_msg) => {
-                let _ = pm_after.checkpoint(&step_snapshot.id, ObjectiveState::Failed, &ts_end);
-                if let Some(s) = meta_after
-                    .steps
-                    .iter_mut()
-                    .find(|s| s.id == step_snapshot.id)
-                {
-                    s.error = Some(err_msg.clone());
-                    s.log_tail = live_tail;
+        } else {
+            // Parallel worktree bricklaying across disjoint modules!
+            let ts_start = now_iso();
+            let mut batch_steps: Vec<MissionStepMeta> = Vec::with_capacity(batch_indices.len());
+            for &bidx in &batch_indices {
+                let sid = meta.steps[bidx].id.clone();
+                let _ = pm.checkpoint(&sid, ObjectiveState::InProgress, &ts_start);
+                meta.steps[bidx].started_at = Some(ts_start.clone());
+                meta.steps[bidx].error = None;
+                batch_steps.push(meta.steps[bidx].clone());
+            }
+            meta.status = "running".to_string();
+            meta.active_step_id = Some(batch_steps[0].id.clone());
+            meta.updated_at = now_iso();
+            save_mission_pair(&root, &pm, &meta)?;
+
+            if let Ok(mut guard) = live_states().lock() {
+                guard.insert(
+                    mission_id.to_string(),
+                    LiveStepState {
+                        activity: format!(
+                            "Laying {} bricks in parallel worktrees…",
+                            batch_steps.len()
+                        ),
+                        step_activities: HashMap::new(),
+                        log_lines: vec![format!(
+                            "⚡ Parallel brick wave {}: running {} isolated worktrees concurrently…",
+                            first_pgroup,
+                            batch_steps.len()
+                        )],
+                    },
+                );
+            }
+
+            let mut join_set = tokio::task::JoinSet::new();
+            for step_snap in batch_steps.clone() {
+                let mid = mission_id.to_string();
+                let meta_cl = meta.clone();
+                let ctx_cl = completed_context.clone();
+                join_set.spawn(async move {
+                    let res = develop_step_in_worktree(&mid, &meta_cl, &step_snap, &ctx_cl).await;
+                    (step_snap, res)
+                });
+            }
+
+            let mut dev_results: Vec<(MissionStepMeta, Result<PreparedStepBranch, String>)> =
+                Vec::with_capacity(batch_steps.len());
+            while let Some(joined) = join_set.join_next().await {
+                if let Ok(pair) = joined {
+                    dev_results.push(pair);
                 }
-                meta_after.status = "failed".to_string();
-                meta_after.active_step_id = None;
-                meta_after.updated_at = now_iso();
-                save_mission_pair(&root, &pm_after, &meta_after)?;
+            }
+            dev_results.sort_by_key(|(s, _)| s.sequence);
+
+            let mut first_failure: Option<String> = None;
+            for (idx_in_batch, (step_snap, dev_res)) in dev_results.into_iter().enumerate() {
+                let final_outcome: Result<StepReceipt, String> = match dev_res {
+                    Ok(PreparedStepBranch::AlreadySatisfied(receipt)) => Ok(receipt),
+                    Ok(PreparedStepBranch::Ready {
+                        repo_dir,
+                        target_branch,
+                        base_sha,
+                        wt_branch,
+                        wt_sha,
+                        diff_stat,
+                    }) => {
+                        match integrate_prepared_branch(
+                            mission_id,
+                            &meta.repo_name,
+                            step_snap.sequence,
+                            &step_snap.gap_id,
+                            &repo_dir,
+                            &target_branch,
+                            &wt_branch,
+                            &wt_sha,
+                            &diff_stat,
+                            idx_in_batch > 0,
+                        )
+                        .await
+                        {
+                            Ok(r) => Ok(r),
+                            Err(_conflict_reason) => {
+                                // Optimistic parallel bricks touched overlapping code: cleanly replay
+                                // this brick sequentially on top of the freshly updated HEAD!
+                                push_live_log(
+                                    mission_id,
+                                    format!(
+                                        "↻ Brick {} overlapped with sibling diff — replaying cleanly on updated HEAD…",
+                                        step_snap.sequence
+                                    ),
+                                );
+                                let _ = std::process::Command::new("git")
+                                    .args(["branch", "-D", &wt_branch])
+                                    .current_dir(&repo_dir)
+                                    .output();
+                                let _ = base_sha;
+                                execute_single_mission_step(
+                                    mission_id,
+                                    &meta,
+                                    &step_snap,
+                                    &completed_context,
+                                )
+                                .await
+                            }
+                        }
+                    }
+                    Err(e) => Err(e),
+                };
+
+                let (mut pm_after, mut meta_after) = load_mission_pair(&root, mission_id)?;
+                let ts_end = now_iso();
+                let live_tail = live_states()
+                    .lock()
+                    .ok()
+                    .and_then(|g| g.get(mission_id).map(|s| s.log_lines.clone()))
+                    .unwrap_or_default();
+
+                match final_outcome {
+                    Ok(receipt) => {
+                        let _ =
+                            pm_after.checkpoint(&step_snap.id, ObjectiveState::Completed, &ts_end);
+                        if let Some(s) = meta_after.steps.iter_mut().find(|s| s.id == step_snap.id)
+                        {
+                            s.commit_sha = Some(receipt.commit_sha);
+                            s.diff_stat = Some(receipt.diff_stat);
+                            s.completed_at = Some(ts_end);
+                            s.error = None;
+                            s.log_tail = live_tail;
+                        }
+                        meta_after.updated_at = now_iso();
+                        save_mission_pair(&root, &pm_after, &meta_after)?;
+                    }
+                    Err(err_msg) => {
+                        let _ = pm_after.checkpoint(&step_snap.id, ObjectiveState::Failed, &ts_end);
+                        if let Some(s) = meta_after.steps.iter_mut().find(|s| s.id == step_snap.id)
+                        {
+                            s.error = Some(err_msg.clone());
+                            s.log_tail = live_tail;
+                        }
+                        save_mission_pair(&root, &pm_after, &meta_after)?;
+                        if first_failure.is_none() {
+                            first_failure = Some(err_msg);
+                        }
+                    }
+                }
+            }
+
+            if let Some(err_msg) = first_failure {
+                let (pm_fail, mut meta_fail) = load_mission_pair(&root, mission_id)?;
+                meta_fail.status = "failed".to_string();
+                meta_fail.active_step_id = None;
+                meta_fail.updated_at = now_iso();
+                save_mission_pair(&root, &pm_fail, &meta_fail)?;
                 clear_live_state(mission_id);
                 return Err(anyhow::anyhow!(err_msg));
             }
@@ -2410,22 +3131,105 @@ fn stage_and_commit_if_dirty(wt_dir: &Path, layer: &str, title: &str) -> Result<
     Ok(())
 }
 
-async fn execute_single_mission_step(
+fn git_repo_op_lock() -> &'static Mutex<()> {
+    static LOCK: OnceLock<Mutex<()>> = OnceLock::new();
+    LOCK.get_or_init(|| Mutex::new(()))
+}
+
+fn mission_worktrees_root() -> PathBuf {
+    let dir = chump_pal::user_home()
+        .join(".chump")
+        .join("mission-worktrees");
+    let _ = fs::create_dir_all(&dir);
+    dir
+}
+
+fn strip_html_style_blocks(raw: &str) -> String {
+    let mut out = String::with_capacity(raw.len());
+    let mut rest = raw;
+    loop {
+        let lower = rest.to_ascii_lowercase();
+        let Some(s_idx) = lower.find("<style") else {
+            out.push_str(rest);
+            break;
+        };
+        out.push_str(&rest[..s_idx]);
+        let after_start = &rest[s_idx..];
+        let after_lower = &lower[s_idx..];
+        if let Some(e_idx) = after_lower.find("</style>") {
+            rest = &after_start[e_idx + "</style>".len()..];
+        } else {
+            break;
+        }
+    }
+    out
+}
+
+fn load_blueprint_contract_excerpt(mission_id: &str, meta: &MissionMeta) -> String {
+    let mut sections: Vec<String> = Vec::new();
+    if !meta.contract_notes.is_empty() {
+        let bullets = meta
+            .contract_notes
+            .iter()
+            .map(|n| format!("  - {n}"))
+            .collect::<Vec<_>>()
+            .join("\n");
+        sections.push(format!("Engineering Contracts:\n{bullets}"));
+    }
+    let bp_path = blueprint_path_for(&missions_root_dir(), mission_id);
+    if let Ok(raw_html) = fs::read_to_string(bp_path) {
+        let structural = strip_html_style_blocks(&raw_html);
+        let compact: String = structural
+            .lines()
+            .map(str::trim)
+            .filter(|l| !l.is_empty())
+            .collect::<Vec<_>>()
+            .join("\n")
+            .chars()
+            .take(2600)
+            .collect();
+        if !compact.is_empty() {
+            let label = if meta.artifact_kind == "system_spec" {
+                "Approved System Spec Blueprint (preserve CLI/API contracts & test invariants; write real tests + code)"
+            } else {
+                "Approved UI Wireframe Blueprint (preserve layout/DOM structure, replace sample wireframe state with real working handlers/persistence + tests)"
+            };
+            sections.push(format!("{label}:\n{compact}"));
+        }
+    }
+    if sections.is_empty() {
+        String::new()
+    } else {
+        format!("\n{}\n", sections.join("\n\n"))
+    }
+}
+
+enum PreparedStepBranch {
+    AlreadySatisfied(StepReceipt),
+    Ready {
+        repo_dir: PathBuf,
+        target_branch: String,
+        base_sha: String,
+        wt_branch: String,
+        wt_sha: String,
+        diff_stat: String,
+    },
+}
+
+async fn develop_step_in_worktree(
     mission_id: &str,
     meta: &MissionMeta,
     step: &MissionStepMeta,
     completed_context: &[String],
-) -> Result<StepReceipt, String> {
+) -> Result<PreparedStepBranch, String> {
     let repo_dir = PathBuf::from(&meta.repo_path);
     if !repo_dir.join(".git").exists() {
         return Err(format!("Repository missing .git at {}", repo_dir.display()));
     }
 
-    if let Ok(mut guard) = live_states().lock() {
-        guard.insert(mission_id.to_string(), LiveStepState::default());
-    }
-    set_live_activity(
+    set_step_live_activity(
         mission_id,
+        step.sequence,
         format!(
             "Step {}: Provisioning isolated git worktree…",
             step.sequence
@@ -2439,66 +3243,70 @@ async fn execute_single_mission_step(
         ),
     );
 
-    // Resolve current branch & base SHA in target repo.
-    let head_out = std::process::Command::new("git")
-        .args(["rev-parse", "HEAD"])
-        .current_dir(&repo_dir)
-        .output()
-        .map_err(|e| format!("git rev-parse HEAD failed: {e}"))?;
-    if !head_out.status.success() {
-        return Err("Target repository has no initial commit yet.".to_string());
-    }
-    let base_sha = String::from_utf8_lossy(&head_out.stdout).trim().to_string();
-
-    let branch_out = std::process::Command::new("git")
-        .args(["rev-parse", "--abbrev-ref", "HEAD"])
-        .current_dir(&repo_dir)
-        .output()
-        .ok();
-    let target_branch = branch_out
-        .filter(|o| o.status.success())
-        .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
-        .filter(|b| !b.is_empty() && b != "HEAD")
-        .unwrap_or_else(|| "main".to_string());
-
     let short_id = mission_id.trim_start_matches("msn-");
     let wt_branch = format!("chump/msn-{short_id}-s{:02}", step.sequence);
-    let wt_dir = std::env::temp_dir().join(format!("chump-msn-{short_id}-s{:02}", step.sequence));
+    let wt_dir =
+        mission_worktrees_root().join(format!("chump-msn-{short_id}-s{:02}", step.sequence));
 
-    // Clean up any stale worktree/branch from a previous retry.
-    let _ = std::process::Command::new("git")
-        .args([
-            "worktree",
-            "remove",
-            "--force",
-            &wt_dir.display().to_string(),
-        ])
-        .current_dir(&repo_dir)
-        .output();
-    let _ = fs::remove_dir_all(&wt_dir);
-    let _ = std::process::Command::new("git")
-        .args(["branch", "-D", &wt_branch])
-        .current_dir(&repo_dir)
-        .output();
+    let (base_sha, target_branch) = {
+        let _guard = git_repo_op_lock().lock().ok();
 
-    let wt_add = std::process::Command::new("git")
-        .args([
-            "worktree",
-            "add",
-            "-b",
-            &wt_branch,
-            &wt_dir.display().to_string(),
-            &base_sha,
-        ])
-        .current_dir(&repo_dir)
-        .output()
-        .map_err(|e| format!("git worktree add failed: {e}"))?;
-    if !wt_add.status.success() {
-        return Err(format!(
-            "Failed to create isolated worktree: {}",
-            String::from_utf8_lossy(&wt_add.stderr).trim()
-        ));
-    }
+        let head_out = std::process::Command::new("git")
+            .args(["rev-parse", "HEAD"])
+            .current_dir(&repo_dir)
+            .output()
+            .map_err(|e| format!("git rev-parse HEAD failed: {e}"))?;
+        if !head_out.status.success() {
+            return Err("Target repository has no initial commit yet.".to_string());
+        }
+        let b_sha = String::from_utf8_lossy(&head_out.stdout).trim().to_string();
+
+        let branch_out = std::process::Command::new("git")
+            .args(["rev-parse", "--abbrev-ref", "HEAD"])
+            .current_dir(&repo_dir)
+            .output()
+            .ok();
+        let t_branch = branch_out
+            .filter(|o| o.status.success())
+            .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
+            .filter(|b| !b.is_empty() && b != "HEAD")
+            .unwrap_or_else(|| "main".to_string());
+
+        let _ = std::process::Command::new("git")
+            .args([
+                "worktree",
+                "remove",
+                "--force",
+                &wt_dir.display().to_string(),
+            ])
+            .current_dir(&repo_dir)
+            .output();
+        let _ = fs::remove_dir_all(&wt_dir);
+        let _ = std::process::Command::new("git")
+            .args(["branch", "-D", &wt_branch])
+            .current_dir(&repo_dir)
+            .output();
+
+        let wt_add = std::process::Command::new("git")
+            .args([
+                "worktree",
+                "add",
+                "-b",
+                &wt_branch,
+                &wt_dir.display().to_string(),
+                &b_sha,
+            ])
+            .current_dir(&repo_dir)
+            .output()
+            .map_err(|e| format!("git worktree add failed: {e}"))?;
+        if !wt_add.status.success() {
+            return Err(format!(
+                "Failed to create isolated worktree: {}",
+                String::from_utf8_lossy(&wt_add.stderr).trim()
+            ));
+        }
+        (b_sha, t_branch)
+    };
 
     push_live_log(
         mission_id,
@@ -2509,7 +3317,7 @@ async fn execute_single_mission_step(
     );
 
     let prior_block = if completed_context.is_empty() {
-        "None yet (this is the first milestone).".to_string()
+        "None yet (this is the Steel Thread milestone).".to_string()
     } else {
         completed_context.join("\n")
     };
@@ -2517,10 +3325,18 @@ async fn execute_single_mission_step(
         (Some(q), Some(a)) => format!("\nFounder Decision ({q}): {a}\n"),
         _ => String::new(),
     };
+    let contract_block = load_blueprint_contract_excerpt(mission_id, meta);
+    let role_guidance = if step.sequence == 1 || step.phase_role == "steel_thread" {
+        "Role: STEEL THREAD (Step 1) — Deliver one thin, 100%-REAL end-to-end vertical slice matching the Approved Blueprint Contract. Wire real state/handlers and automated tests; NEVER leave static mock arrays or fake strawman stubs."
+    } else {
+        "Role: ENGINEERING BRICK — Build real production functionality and automated tests cleanly on top of the existing Steel Thread spine."
+    };
 
     let agent_prompt = format!(
-        "You are an autonomous coding agent executing Step {} of Mission \"{}\" in repository `{}`.\n\n\
-Overall Mission Vision:\n{}\n\n\
+        "You are an autonomous coding agent executing Step {} of Mission \"{}\" in repository `{}`.\n\
+{role_guidance}\n\n\
+Overall Mission Vision:\n{}\n\
+{contract_block}\n\
 Completed Prior Milestones:\n{}\n\
 {}\n\
 Current Milestone to Implement & Ship NOW:\n\
@@ -2544,6 +3360,14 @@ Execution Rules:\n\
         step.done_criterion
     );
 
+    set_step_live_activity(
+        mission_id,
+        step.sequence,
+        format!(
+            "Step {}: Coding & testing in isolated worktree…",
+            step.sequence
+        ),
+    );
     let harness_err = run_coding_harness_once(
         mission_id,
         meta,
@@ -2557,9 +3381,6 @@ Execution Rules:\n\
 
     let _ = stage_and_commit_if_dirty(&wt_dir, &step.layer, &step.title);
 
-    // Anti-cosmetic gate: verify at least 1 commit with real file changes landed beyond base_sha.
-    // Note: even if the CLI returned a non-zero exit or post-commit hook timeout, if valid work
-    // landed and passes the verification gate below, we recover & ship it cleanly!
     let head_wt = std::process::Command::new("git")
         .args(["rev-parse", "HEAD"])
         .current_dir(&wt_dir)
@@ -2571,11 +3392,9 @@ Execution Rules:\n\
             cleanup_mission_worktree(&repo_dir, &wt_dir, &wt_branch, true);
             return Err(err);
         }
-        // If the coding agent exited cleanly (0) with zero new commits, this milestone may
-        // ALREADY be satisfied on HEAD (e.g. completed by a previous step or merged earlier).
-        // Verify the repository passes its automated gate — if green, mark satisfied & advance!
-        set_live_activity(
+        set_step_live_activity(
             mission_id,
+            step.sequence,
             format!(
                 "Step {}: Checking if already satisfied on HEAD…",
                 step.sequence
@@ -2594,13 +3413,13 @@ Execution Rules:\n\
                     step.sequence
                 ),
             );
-            return Ok(StepReceipt {
+            return Ok(PreparedStepBranch::AlreadySatisfied(StepReceipt {
                 commit_sha: short_base,
                 diff_stat: step
                     .diff_stat
                     .clone()
                     .unwrap_or_else(|| "already satisfied on HEAD".to_string()),
-            });
+            }));
         }
         cleanup_mission_worktree(&repo_dir, &wt_dir, &wt_branch, true);
         return Err(
@@ -2608,9 +3427,9 @@ Execution Rules:\n\
         );
     }
 
-    // Automated build & test verification gate inside the isolated worktree (with 1 auto-repair pass!).
-    set_live_activity(
+    set_step_live_activity(
         mission_id,
+        step.sequence,
         format!(
             "Step {}: Running automated verification gate…",
             step.sequence
@@ -2621,7 +3440,10 @@ Execution Rules:\n\
     {
         push_live_log(
             mission_id,
-            "↻ Verification spotted an issue — running automatic repair pass…",
+            format!(
+                "↻ Step {} verification spotted an issue — running automatic repair pass…",
+                step.sequence
+            ),
         );
         let repair_prompt = format!(
             "Step {} (\"{}\") in `{}` produced repository changes, \
@@ -2652,14 +3474,14 @@ Execution Rules:\n\
                     wt_sha = sha2;
                 }
             }
-            set_live_activity(
+            set_step_live_activity(
                 mission_id,
+                step.sequence,
                 format!("Step {}: Re-verifying after auto-fix…", step.sequence),
             );
             if let Err(second_err) =
                 run_repo_verification_gate(mission_id, &meta.repo_name, &wt_dir).await
             {
-                // Keep wt_branch ref so completed agent work is never lost!
                 cleanup_mission_worktree(&repo_dir, &wt_dir, &wt_branch, false);
                 return Err(second_err);
             }
@@ -2669,14 +3491,6 @@ Execution Rules:\n\
         }
     }
 
-    // Auto-merge verified branch onto target_branch!
-    set_live_activity(
-        mission_id,
-        format!(
-            "Step {}: Verification green — auto-merging onto {target_branch}…",
-            step.sequence
-        ),
-    );
     let diff_stat = std::process::Command::new("git")
         .args(["diff", "--shortstat", &base_sha, &wt_sha])
         .current_dir(&wt_dir)
@@ -2685,40 +3499,72 @@ Execution Rules:\n\
         .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
         .unwrap_or_default();
 
-    // Detach worktree branch reference before merging in main repo.
-    let _ = std::process::Command::new("git")
-        .args([
-            "worktree",
-            "remove",
-            "--force",
-            &wt_dir.display().to_string(),
-        ])
-        .current_dir(&repo_dir)
-        .output();
-    let _ = fs::remove_dir_all(&wt_dir);
-
-    let main_dirty = std::process::Command::new("git")
-        .args(["status", "--porcelain"])
-        .current_dir(&repo_dir)
-        .output()
-        .map(|o| !String::from_utf8_lossy(&o.stdout).trim().is_empty())
-        .unwrap_or(false);
-
-    let final_sha = {
-        let merge_out = std::process::Command::new("git")
-            .args(["merge", "--ff-only", "--autostash", &wt_branch])
+    {
+        let _guard = git_repo_op_lock().lock().ok();
+        let _ = std::process::Command::new("git")
+            .args([
+                "worktree",
+                "remove",
+                "--force",
+                &wt_dir.display().to_string(),
+            ])
             .current_dir(&repo_dir)
             .output();
-        match merge_out {
+        let _ = fs::remove_dir_all(&wt_dir);
+    }
+
+    Ok(PreparedStepBranch::Ready {
+        repo_dir,
+        target_branch,
+        base_sha,
+        wt_branch,
+        wt_sha,
+        diff_stat,
+    })
+}
+
+#[allow(clippy::too_many_arguments)]
+async fn integrate_prepared_branch(
+    mission_id: &str,
+    repo_name: &str,
+    step_seq: u32,
+    gap_id: &Option<String>,
+    repo_dir: &Path,
+    target_branch: &str,
+    wt_branch: &str,
+    wt_sha: &str,
+    diff_stat: &str,
+    verify_combined_tree: bool,
+) -> Result<StepReceipt, String> {
+    set_step_live_activity(
+        mission_id,
+        step_seq,
+        format!("Step {step_seq}: Verification green — integrating onto {target_branch}…"),
+    );
+
+    let pre_merge_head = std::process::Command::new("git")
+        .args(["rev-parse", "HEAD"])
+        .current_dir(repo_dir)
+        .output()
+        .ok()
+        .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
+        .unwrap_or_default();
+
+    let (merged_cleanly, final_sha) = {
+        let _guard = git_repo_op_lock().lock().ok();
+        let ff_out = std::process::Command::new("git")
+            .args(["merge", "--ff-only", "--autostash", wt_branch])
+            .current_dir(repo_dir)
+            .output();
+        match ff_out {
             Ok(o) if o.status.success() => {
                 let _ = std::process::Command::new("git")
-                    .args(["branch", "-d", &wt_branch])
-                    .current_dir(&repo_dir)
+                    .args(["branch", "-d", wt_branch])
+                    .current_dir(repo_dir)
                     .output();
-                wt_sha.chars().take(10).collect()
+                (true, wt_sha.chars().take(10).collect::<String>())
             }
             _ => {
-                // Non-FF merge commit if target_branch advanced concurrently.
                 let m2 = std::process::Command::new("git")
                     .args([
                         "-c",
@@ -2728,46 +3574,83 @@ Execution Rules:\n\
                         "merge",
                         "--no-edit",
                         "--autostash",
-                        &wt_branch,
+                        wt_branch,
                     ])
-                    .current_dir(&repo_dir)
+                    .current_dir(repo_dir)
                     .output();
-                if let Ok(o2) = m2 {
-                    if o2.status.success() {
-                        let _ = std::process::Command::new("git")
-                            .args(["branch", "-d", &wt_branch])
-                            .current_dir(&repo_dir)
-                            .output();
-                        wt_sha.chars().take(10).collect()
-                    } else {
+                match m2 {
+                    Ok(o2) if o2.status.success() => {
+                        let new_head = std::process::Command::new("git")
+                            .args(["rev-parse", "--short=10", "HEAD"])
+                            .current_dir(repo_dir)
+                            .output()
+                            .ok()
+                            .map(|h| String::from_utf8_lossy(&h.stdout).trim().to_string())
+                            .filter(|s| !s.is_empty())
+                            .unwrap_or_else(|| wt_sha.chars().take(10).collect());
+                        (true, new_head)
+                    }
+                    _ => {
                         let _ = std::process::Command::new("git")
                             .args(["merge", "--abort"])
-                            .current_dir(&repo_dir)
+                            .current_dir(repo_dir)
                             .output();
-                        if main_dirty {
-                            push_live_log(
-                                mission_id,
-                                format!("Note: local edits conflicted with merge; verified branch preserved at {wt_branch}"),
-                            );
-                        }
-                        format!("{wt_branch} ({})", &wt_sha[..wt_sha.len().min(8)])
+                        (false, String::new())
                     }
-                } else {
-                    format!("{wt_branch} ({})", &wt_sha[..wt_sha.len().min(8)])
                 }
             }
         }
     };
 
+    if !merged_cleanly {
+        if verify_combined_tree {
+            return Err("parallel_merge_conflict".to_string());
+        }
+        let fallback_ref = format!("{wt_branch} ({})", &wt_sha[..wt_sha.len().min(8)]);
+        push_live_log(
+            mission_id,
+            format!(
+                "Note: local edits conflicted with merge; verified branch preserved at {wt_branch}"
+            ),
+        );
+        return Ok(StepReceipt {
+            commit_sha: fallback_ref,
+            diff_stat: diff_stat.to_string(),
+        });
+    }
+
+    if verify_combined_tree {
+        set_step_live_activity(
+            mission_id,
+            step_seq,
+            format!("Step {step_seq}: Verifying combined parallel bricks…"),
+        );
+        if run_repo_verification_gate(mission_id, repo_name, repo_dir)
+            .await
+            .is_err()
+        {
+            if !pre_merge_head.is_empty() {
+                let _guard = git_repo_op_lock().lock().ok();
+                let _ = std::process::Command::new("git")
+                    .args(["reset", "--hard", &pre_merge_head])
+                    .current_dir(repo_dir)
+                    .output();
+            }
+            return Err("parallel_semantic_conflict".to_string());
+        }
+        let _guard = git_repo_op_lock().lock().ok();
+        let _ = std::process::Command::new("git")
+            .args(["branch", "-D", wt_branch])
+            .current_dir(repo_dir)
+            .output();
+    }
+
     push_live_log(
         mission_id,
-        format!(
-            "✓ Step {} shipped ({final_sha}) — {diff_stat}",
-            step.sequence
-        ),
+        format!("✓ Step {step_seq} shipped ({final_sha}) — {diff_stat}"),
     );
 
-    if let Some(ref gid) = step.gap_id {
+    if let Some(ref gid) = gap_id {
         if let Ok(gs) = crate::gap_store::GapStore::open(&repo_path::runtime_base()) {
             let _ = gs.set_fields(
                 gid,
@@ -2781,11 +3664,48 @@ Execution Rules:\n\
 
     Ok(StepReceipt {
         commit_sha: final_sha,
-        diff_stat,
+        diff_stat: diff_stat.to_string(),
     })
 }
 
+async fn execute_single_mission_step(
+    mission_id: &str,
+    meta: &MissionMeta,
+    step: &MissionStepMeta,
+    completed_context: &[String],
+) -> Result<StepReceipt, String> {
+    if let Ok(mut guard) = live_states().lock() {
+        guard.insert(mission_id.to_string(), LiveStepState::default());
+    }
+    match develop_step_in_worktree(mission_id, meta, step, completed_context).await? {
+        PreparedStepBranch::AlreadySatisfied(receipt) => Ok(receipt),
+        PreparedStepBranch::Ready {
+            repo_dir,
+            target_branch,
+            base_sha: _,
+            wt_branch,
+            wt_sha,
+            diff_stat,
+        } => {
+            integrate_prepared_branch(
+                mission_id,
+                &meta.repo_name,
+                step.sequence,
+                &step.gap_id,
+                &repo_dir,
+                &target_branch,
+                &wt_branch,
+                &wt_sha,
+                &diff_stat,
+                false,
+            )
+            .await
+        }
+    }
+}
+
 fn cleanup_mission_worktree(repo_dir: &Path, wt_dir: &Path, wt_branch: &str, delete_branch: bool) {
+    let _guard = git_repo_op_lock().lock().ok();
     let _ = std::process::Command::new("git")
         .args([
             "worktree",
@@ -2968,6 +3888,64 @@ pub async fn handle_mission_followup(
     let (mut pm, mut meta) =
         load_mission_pair(&root, &id).map_err(|_| api_err(StatusCode::NOT_FOUND, "not found"))?;
 
+    // Fast Draft Refinement Loop (~8-10s, zero git churn):
+    // While in `draft` (before Start Building), chat messages iterate on the Blueprint & Plan!
+    if meta.status == "draft" && body.auto_run != Some(true) {
+        let combined_vision = if meta.vision.trim().is_empty() {
+            msg.to_string()
+        } else {
+            format!("{}\n\nRefinement: {msg}", meta.vision.trim())
+        };
+        let repo_dir = PathBuf::from(&meta.repo_path);
+        let (scan_opt, repo_has_ui) = if meta.repo_mode == "existing"
+            && repo_dir.join(".git").exists()
+        {
+            let s = scan_existing_repo(&repo_dir);
+            let ui = detect_static_web_root(&repo_dir).is_some() || has_npm_dev_script(&repo_dir);
+            (Some(s), ui)
+        } else {
+            (None, true)
+        };
+        let (_wnum, prior_waves) = if meta.repo_mode == "existing" {
+            prior_waves_digest(&root, &meta.repo_path)
+        } else {
+            (1, None)
+        };
+
+        let (plan, blueprint_html) = synthesize_plan_and_blueprint(
+            &meta.repo_name,
+            &meta.repo_mode,
+            &combined_vision,
+            repo_has_ui,
+            scan_opt.as_ref(),
+            prior_waves.as_deref(),
+        )
+        .await;
+
+        let ts = now_iso();
+        let has_bp = save_blueprint_html(&root, &id, &blueprint_html).is_ok();
+        meta.title = plan.title;
+        meta.vision = combined_vision;
+        meta.summary = plan.summary;
+        meta.artifact_kind = plan.artifact_kind;
+        if has_bp {
+            meta.has_blueprint = true;
+            meta.blueprint_updated_at = Some(ts.clone());
+        }
+        meta.contract_notes = plan.contract_notes;
+        meta.steps = plan.steps;
+        meta.updated_at = ts;
+
+        let refreshed_pm = build_persistent_mission_from_meta(&meta);
+        save_mission_pair(&root, &refreshed_pm, &meta)
+            .map_err(|e| api_err(StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
+
+        return Ok(Json(serde_json::json!({
+            "ok": true,
+            "mission": format_mission_view(&refreshed_pm, &meta),
+        })));
+    }
+
     let next_seq = meta.steps.iter().map(|s| s.sequence).max().unwrap_or(0) + 1;
     let step_id = format!("step-{next_seq:02}");
     let first_line = msg.lines().next().unwrap_or(msg).trim();
@@ -2980,6 +3958,8 @@ pub async fn handle_mission_followup(
         title: short_title.clone(),
         layer: "L3".to_string(),
         effort: "m".to_string(),
+        phase_role: "brick".to_string(),
+        parallel_group: 0,
         description: msg.to_string(),
         done_criterion: "Requested behavior is implemented cleanly and existing checks pass."
             .to_string(),
@@ -3592,6 +4572,35 @@ pub async fn handle_preview_dev(
     })))
 }
 
+/// GET /api/missions/blueprint/{id} — serve the ephemeral HTML5 Blueprint (wireframe or system spec) inside Studio iframe.
+pub async fn handle_mission_blueprint(
+    AxumPath(id): AxumPath<String>,
+    headers: HeaderMap,
+) -> axum::response::Response {
+    use axum::http::header;
+    use axum::response::IntoResponse;
+
+    if !check_auth(&headers) {
+        return (StatusCode::UNAUTHORIZED, "unauthorized").into_response();
+    }
+    if !validate_mission_id(&id) {
+        return (StatusCode::BAD_REQUEST, "invalid mission id").into_response();
+    }
+    let bp_path = blueprint_path_for(&missions_root_dir(), &id);
+    let Ok(bytes) = fs::read(&bp_path) else {
+        return (StatusCode::NOT_FOUND, "blueprint not found").into_response();
+    };
+    (
+        StatusCode::OK,
+        [
+            (header::CONTENT_TYPE, "text/html; charset=utf-8".to_string()),
+            (header::CACHE_CONTROL, "no-store".to_string()),
+        ],
+        bytes,
+    )
+        .into_response()
+}
+
 /// GET /api/missions/preview-static/{repo}/*rest — serve static HTML/CSS/JS preview safely inside Studio iframe.
 pub async fn handle_preview_static(
     AxumPath((repo, rest)): AxumPath<(String, String)>,
@@ -3687,21 +4696,65 @@ mod tests {
     }
 
     #[test]
+    fn infer_artifact_kind_distinguishes_ui_apps_from_systems_repos() {
+        assert_eq!(
+            infer_artifact_kind("new", "Build a habit tracker app with streaks", false),
+            "ui_wireframe"
+        );
+        assert_eq!(
+            infer_artifact_kind("new", "Write a fast Rust CLI parser library", false),
+            "system_spec"
+        );
+        assert_eq!(infer_artifact_kind("existing", "", false), "system_spec");
+        assert_eq!(
+            infer_artifact_kind("existing", "Add a search web dashboard", false),
+            "ui_wireframe"
+        );
+    }
+
+    #[test]
+    fn extract_html_document_strips_markdown_fences() {
+        let raw = "Sure!\n```html\n<!DOCTYPE html><html><head><title>Test Blueprint</title></head><body><h1>Blueprint</h1><p>Interactive prototype layout</p></body></html>\n```";
+        let doc = extract_html_document(raw).expect("invariant: valid html extracted");
+        assert!(doc.starts_with("<!DOCTYPE html>"));
+        assert!(doc.ends_with("</html>"));
+    }
+
+    #[test]
     fn greenfield_repo_init_and_mission_persistence_roundtrip() {
         let tmp = tempfile::tempdir().expect("invariant: tempdir");
         let store_root = tmp.path().join("missions");
         let new_repo = tmp.path().join("greenfield-dream");
 
-        let (_title, summary, steps) =
-            build_fallback_plan("greenfield-dream", "Build a fast note CLI", "new", None);
-        assert!(steps.len() >= 4);
-        assert_eq!(steps[0].layer, "L1");
+        let plan = build_fallback_plan(
+            "greenfield-dream",
+            "Build a fast note CLI",
+            "new",
+            None,
+            "system_spec",
+        );
+        assert!(plan.steps.len() >= 4);
+        assert_eq!(plan.steps[0].phase_role, "steel_thread");
+        assert_eq!(plan.steps[0].parallel_group, 0);
+        assert!(plan.steps.iter().skip(1).any(|s| s.parallel_group == 1));
+
+        let bp_html = build_fallback_blueprint_html(
+            &plan.title,
+            &plan.summary,
+            &plan.artifact_kind,
+            &plan.contract_notes,
+            &plan.steps,
+        );
+        assert!(bp_html.contains("Architecture &amp; Verification Blueprint"));
+        save_blueprint_html(&store_root, "msn-test01", &bp_html)
+            .expect("invariant: save blueprint html");
+        assert!(blueprint_path_for(&store_root, "msn-test01").is_file());
 
         let meta = MissionMeta {
             id: "msn-test01".to_string(),
             title: "Greenfield Note CLI".to_string(),
             vision: "Build a fast note CLI".to_string(),
-            summary,
+            summary: plan.summary,
             repo_mode: "new".to_string(),
             repo_path: new_repo.display().to_string(),
             repo_name: "greenfield-dream".to_string(),
@@ -3714,21 +4767,26 @@ mod tests {
             l1_total: 5,
             wave_number: 1,
             max_waves: 1,
+            artifact_kind: plan.artifact_kind,
+            has_blueprint: true,
+            blueprint_updated_at: Some("2026-11-28T00:00:00Z".to_string()),
+            contract_notes: plan.contract_notes,
             shipped_remote_url: None,
             pushed_at: None,
             active_step_id: None,
-            steps,
+            steps: plan.steps,
         };
 
         ensure_greenfield_repo_initialized(&new_repo, &meta)
             .expect("invariant: greenfield git init succeeds");
         assert!(new_repo.join(".git").exists());
         assert!(new_repo.join("README.md").exists());
+        assert!(!new_repo.join("sketch.html").exists());
 
         let mut pm = build_persistent_mission_from_meta(&meta);
         save_mission_pair(&store_root, &pm, &meta).expect("invariant: save pair");
 
-        // Verify FileBackedMissionStore::list() only sees msn-test01 (not meta/ subdir).
+        // Verify FileBackedMissionStore::list() only sees msn-test01 (not meta/ or blueprints/ subdirs).
         let ids = FileBackedMissionStore::new(&store_root)
             .list()
             .expect("invariant: list");
@@ -3748,6 +4806,11 @@ mod tests {
             load_mission_pair(&store_root, "msn-test01").expect("invariant: load pair");
         let view = format_mission_view(&loaded_pm, &loaded_meta);
         assert_eq!(view["completed_steps"], 1);
+        assert_eq!(view["has_blueprint"], true);
+        assert!(view["blueprint_url"]
+            .as_str()
+            .unwrap_or("")
+            .starts_with("/api/missions/blueprint/msn-test01"));
         assert!(view["progress_pct"].as_u64().unwrap_or(0) > 0);
     }
 }

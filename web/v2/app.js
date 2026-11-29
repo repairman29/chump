@@ -5992,13 +5992,13 @@ ensureSimpleModeChromeSync();
 
 // ── Boot ──────────────────────────────────────────────────────────────────────
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('sw.js?v=380', { scope: './' })
+  navigator.serviceWorker.register('sw.js?v=381', { scope: './' })
     .then((reg) => reg?.update().catch(() => {}))
     .catch(() => {});
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     try {
-      if (!sessionStorage.getItem('chump.sw_refreshed_380')) {
-        sessionStorage.setItem('chump.sw_refreshed_380', '1');
+      if (!sessionStorage.getItem('chump.sw_refreshed_381')) {
+        sessionStorage.setItem('chump.sw_refreshed_381', '1');
         location.reload();
       }
     } catch {}

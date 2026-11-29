@@ -289,10 +289,9 @@ async fn gap_security_headers_middleware(
     req: axum::extract::Request,
     next: axum::middleware::Next,
 ) -> axum::response::Response {
-    let is_studio_preview = req
-        .uri()
-        .path()
-        .starts_with("/api/missions/preview-static/");
+    let req_path = req.uri().path();
+    let is_studio_preview = req_path.starts_with("/api/missions/preview-static/")
+        || req_path.starts_with("/api/missions/blueprint/");
     let mut response = next.run(req).await;
     let headers = response.headers_mut();
     headers.insert(
@@ -10029,6 +10028,10 @@ fn build_api_router() -> Router {
         .route(
             "/api/missions/preview-dev",
             post(routes::missions::handle_preview_dev),
+        )
+        .route(
+            "/api/missions/blueprint/{id}",
+            get(routes::missions::handle_mission_blueprint),
         )
         .route(
             "/api/missions/preview-static/{repo}/{*rest}",

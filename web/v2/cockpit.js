@@ -1569,6 +1569,28 @@ const CSS = `
     color: var(--text);
     font-weight: 600;
   }
+  .st-stage-pill {
+    margin-left: 6px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 500;
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+    background: var(--bg);
+    white-space: nowrap;
+  }
+  .st-stage-pill.live {
+    background: var(--tone-ok-bg);
+    border-color: var(--tone-ok-border);
+    color: var(--success);
+  }
+  .st-role-hint {
+    color: var(--text-secondary);
+    font-size: 11.5px;
+    font-weight: 400;
+    margin-left: 4px;
+  }
   .st-right-tools {
     display: inline-flex;
     align-items: center;
@@ -1735,7 +1757,7 @@ class ChumpViewCockpit extends HTMLElement {
   #studioProjectPath = null;
   #projectSearch = '';
   #showAllProjects = false;
-  #studioRightTab = 'preview';
+  #studioRightTab = 'auto';
   #previewViewport = 'desktop';
   #mobilePane = 'chat';
   #autopilotContinuous = false;
@@ -1809,7 +1831,7 @@ class ChumpViewCockpit extends HTMLElement {
   #openStudio(repoPath) {
     if (!repoPath) return;
     this.#studioProjectPath = repoPath;
-    this.#studioRightTab = 'preview';
+    this.#studioRightTab = 'auto';
     this.#mobilePane = 'chat';
     this.#projectInfo = null;
     this.#devPreviewUrl = '';
@@ -2004,22 +2026,21 @@ class ChumpViewCockpit extends HTMLElement {
 
         <section class="st-right" aria-label="Preview">
           <header class="st-right-hdr">
-            <div class="st-tabs-min" role="tablist">
-              <button type="button" class="st-tab-btn ${this.#studioRightTab === 'preview' ? 'active' : ''}" data-right-tab="preview">Preview</button>
-              <button type="button" class="st-tab-btn ${this.#studioRightTab === 'changes' ? 'active' : ''}" data-right-tab="changes">Files</button>
+            <div class="st-tabs-min" id="st-right-tabs" role="tablist">
+              <button type="button" class="st-tab-btn active" data-right-tab="preview">Preview</button>
+              <button type="button" class="st-tab-btn" data-right-tab="changes">Files</button>
             </div>
             <div class="st-right-tools">
               <button type="button"
                       class="st-icon-btn ${this.#previewViewport === 'mobile' ? 'active' : ''}"
                       id="st-vp-btn"
-                      title="Toggle mobile preview"
-                      ${this.#studioRightTab === 'changes' ? 'hidden' : ''}>Mobile</button>
+                      title="Toggle mobile preview">Mobile</button>
               <button type="button" class="st-icon-btn" id="st-refresh-preview" title="Refresh preview">↻</button>
               <a class="st-icon-btn" id="st-open-external" href="#" target="_blank" rel="noopener" title="Open in new tab" hidden>↗</a>
             </div>
           </header>
-          <div class="st-canvas" id="st-preview-body" ${this.#studioRightTab === 'changes' ? 'hidden' : ''}></div>
-          <div class="st-changes-pane" id="st-changes-body" ${this.#studioRightTab === 'preview' ? 'hidden' : ''}></div>
+          <div class="st-canvas" id="st-preview-body"></div>
+          <div class="st-changes-pane" id="st-changes-body" hidden></div>
         </section>
       </div>
     `;
@@ -2054,20 +2075,12 @@ class ChumpViewCockpit extends HTMLElement {
       });
     });
 
-    this.#shadow.querySelectorAll('[data-right-tab]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        this.#studioRightTab = btn.dataset.rightTab || 'preview';
-        this.#shadow.querySelectorAll('[data-right-tab]').forEach((b) => {
-          b.classList.toggle('active', b.dataset.rightTab === this.#studioRightTab);
-        });
-        const vp = this.#shadow.getElementById('st-vp-btn');
-        const prev = this.#shadow.getElementById('st-preview-body');
-        const chg = this.#shadow.getElementById('st-changes-body');
-        if (vp) vp.hidden = this.#studioRightTab === 'changes';
-        if (prev) prev.hidden = this.#studioRightTab === 'changes';
-        if (chg) chg.hidden = this.#studioRightTab === 'preview';
-        this.#renderStudioRightPane(true);
-      });
+    this.#shadow.getElementById('st-right-tabs')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-right-tab]');
+      if (!btn) return;
+      this.#studioRightTab = btn.dataset.rightTab || 'auto';
+      this.#lastPreviewSig = '';
+      this.#renderStudioRightPane(true);
     });
 
     this.#shadow.getElementById('st-vp-btn')?.addEventListener('click', (e) => {
@@ -2108,15 +2121,28 @@ class ChumpViewCockpit extends HTMLElement {
     const nextWaveNum = completedWaves.length + 1;
 
     if (sendBtn) sendBtn.disabled = true;
+    const origPlaceholder = chatInput?.placeholder || '';
     try {
-      if (currentMsn && currentMsn.status !== 'draft') {
+      if (currentMsn) {
+        const isDraftRefine = currentMsn.status === 'draft';
+        if (isDraftRefine && chatInput) {
+          chatInput.value = '';
+          chatInput.placeholder = 'Updating blueprint…';
+        }
         const res = await fetch(`/api/missions/${encodeURIComponent(currentMsn.id)}/followup`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': 'pwa' },
-          body: JSON.stringify({ message: prompt, auto_run: autoLaunchFollowup }),
+          body: JSON.stringify({
+            message: prompt,
+            auto_run: isDraftRefine ? false : autoLaunchFollowup,
+          }),
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+        if (isDraftRefine) {
+          this.#lastPreviewSig = '';
+          this.#previewBust = Date.now();
+        }
       } else {
         const maxWaves = this.#autopilotContinuous ? nextWaveNum + 2 : nextWaveNum;
         const res = await fetch('/api/missions/architect', {
@@ -2136,6 +2162,9 @@ class ChumpViewCockpit extends HTMLElement {
       if (chatInput) chatInput.value = '';
       await this.#refreshSimple();
     } catch {} finally {
+      if (chatInput && chatInput.placeholder === 'Updating blueprint…') {
+        chatInput.placeholder = origPlaceholder;
+      }
       if (sendBtn) sendBtn.disabled = false;
     }
   }
@@ -2505,7 +2534,11 @@ class ChumpViewCockpit extends HTMLElement {
       `
       : '';
 
+    const chatInputEl = this.#shadow.getElementById('msg-input');
     if (!openWave) {
+      if (chatInputEl && document.activeElement !== chatInputEl) {
+        chatInputEl.placeholder = 'Ask Chump to build or change anything…';
+      }
       feed.innerHTML = `
         ${pastHtml}
         <div class="st-msg-ai">
@@ -2541,10 +2574,18 @@ class ChumpViewCockpit extends HTMLElement {
     const wNum = m.wave_number || nextWaveNum;
     const steps = Array.isArray(m.steps) ? m.steps : [];
 
+    if (chatInputEl && this.#shadow.activeElement !== chatInputEl) {
+      chatInputEl.placeholder = isDraft
+        ? 'Tweak the blueprint, or click Start Building…'
+        : 'Ask Chump to build or change anything…';
+    }
+
     const checklistHtml = steps
       .map((s, idx) => {
         const st = s.state || 'pending';
         const enabled = s.enabled !== false;
+        const isSteel = idx === 0 || s.phase_role === 'steel_thread';
+        const roleTag = isSteel ? `<span class="st-role-hint">· Steel thread</span>` : '';
         if (isDraft) {
           return `
             <label class="st-cl-row ${enabled ? '' : 'pending'}">
@@ -2552,7 +2593,7 @@ class ChumpViewCockpit extends HTMLElement {
                      data-step-toggle="${this.#escape(s.id)}"
                      data-msn-id="${this.#escape(m.id)}"
                      ${enabled ? 'checked' : ''} />
-              <span class="st-cl-body">${idx + 1}. ${this.#escape(s.title)}</span>
+              <span class="st-cl-body"><span>${idx + 1}. ${this.#escape(s.title)}${roleTag}</span></span>
             </label>
           `;
         }
@@ -2560,14 +2601,15 @@ class ChumpViewCockpit extends HTMLElement {
           st === 'completed' ? 'done' : st === 'in_progress' ? 'active' : st === 'failed' ? 'failed' : '';
         const markChar =
           st === 'completed' ? '✓' : st === 'in_progress' ? '●' : st === 'failed' ? '!' : '○';
+        const stepLive = s.live_activity || (st === 'in_progress' ? m.live_activity : '');
         return `
           <div class="st-cl-row ${st === 'completed' ? 'done' : st === 'pending' ? 'pending' : ''}">
             <span class="st-cl-mark ${markCls}">${markChar}</span>
             <div class="st-cl-body">
-              <span>${this.#escape(s.title)}</span>
+              <span>${this.#escape(s.title)}${roleTag}</span>
               ${
-                st === 'in_progress' && m.live_activity
-                  ? `<span class="st-cl-live">${this.#escape(m.live_activity)}</span>`
+                st === 'in_progress' && stepLive
+                  ? `<span class="st-cl-live">${this.#escape(stepLive)}</span>`
                   : ''
               }
               ${s.error ? `<span class="st-cl-err">${this.#escape(s.error)}</span>` : ''}
@@ -2771,16 +2813,56 @@ class ChumpViewCockpit extends HTMLElement {
   #renderStudioRightPane(forceRender) {
     const previewBody = this.#shadow.getElementById('st-preview-body');
     const changesBody = this.#shadow.getElementById('st-changes-body');
+    const tabsSlot = this.#shadow.getElementById('st-right-tabs');
+    const vpBtn = this.#shadow.getElementById('st-vp-btn');
     const openExt = this.#shadow.getElementById('st-open-external');
     if (!previewBody || !changesBody) return;
 
     const info = this.#projectInfo || {};
     const m = this.#activeMissionForPath(this.#studioProjectPath);
     const liveUrl = this.#devPreviewUrl || (info.has_web_preview && info.preview_url ? info.preview_url : '');
+    const blueprintUrl = m?.has_blueprint && m?.blueprint_url ? m.blueprint_url : '';
 
+    // Smart tab resolution: show real Preview as soon as a live app exists; otherwise show 10s Blueprint!
+    let effectiveTab = this.#studioRightTab;
+    if (effectiveTab === 'auto') {
+      effectiveTab = liveUrl ? 'preview' : blueprintUrl ? 'blueprint' : 'preview';
+    } else if (effectiveTab === 'blueprint' && !blueprintUrl) {
+      effectiveTab = 'preview';
+    }
+
+    if (tabsSlot) {
+      const stagePill =
+        effectiveTab === 'blueprint' && blueprintUrl
+          ? `<span class="st-stage-pill">${m?.status === 'draft' ? 'Draft · Not built yet' : 'Blueprint'}</span>`
+          : effectiveTab === 'preview' && liveUrl
+          ? `<span class="st-stage-pill live">Live · Verified ✓</span>`
+          : '';
+      tabsSlot.innerHTML = `
+        ${
+          liveUrl || !blueprintUrl
+            ? `<button type="button" class="st-tab-btn ${effectiveTab === 'preview' ? 'active' : ''}" data-right-tab="preview">Preview</button>`
+            : ''
+        }
+        ${
+          blueprintUrl
+            ? `<button type="button" class="st-tab-btn ${effectiveTab === 'blueprint' ? 'active' : ''}" data-right-tab="blueprint">Blueprint</button>`
+            : ''
+        }
+        <button type="button" class="st-tab-btn ${effectiveTab === 'changes' ? 'active' : ''}" data-right-tab="changes">Files</button>
+        ${stagePill}
+      `;
+    }
+
+    const isChanges = effectiveTab === 'changes';
+    previewBody.hidden = isChanges;
+    changesBody.hidden = !isChanges;
+    if (vpBtn) vpBtn.hidden = isChanges;
+
+    const activeFrameUrl = effectiveTab === 'blueprint' ? blueprintUrl : liveUrl;
     if (openExt) {
-      if (liveUrl) {
-        openExt.href = liveUrl;
+      if (activeFrameUrl) {
+        openExt.href = activeFrameUrl;
         openExt.hidden = false;
       } else {
         openExt.hidden = true;
@@ -2823,14 +2905,29 @@ class ChumpViewCockpit extends HTMLElement {
 
     const completedSteps = m?.completed_steps || 0;
     const mStatus = m?.status || 'idle';
-    const sig = `${liveUrl}|${completedSteps}|${Boolean(info.has_dev_script)}|${mStatus}|${this.#previewBust}`;
+    const sig = `${effectiveTab}|${activeFrameUrl}|${completedSteps}|${Boolean(info.has_dev_script)}|${mStatus}|${this.#previewBust}`;
     if (!forceRender && sig === this.#lastPreviewSig) {
       return;
     }
-    if (liveUrl && this.#lastPreviewSig && !this.#lastPreviewSig.startsWith(`${liveUrl}|${completedSteps}|`)) {
+    if (
+      activeFrameUrl &&
+      this.#lastPreviewSig &&
+      !this.#lastPreviewSig.startsWith(`${effectiveTab}|${activeFrameUrl}|${completedSteps}|`)
+    ) {
       this.#previewBust = Date.now();
     }
     this.#lastPreviewSig = sig;
+
+    if (effectiveTab === 'blueprint' && blueprintUrl) {
+      const sep = blueprintUrl.includes('?') ? '&' : '?';
+      const bustedBp = `${blueprintUrl}${sep}b=${this.#previewBust}`;
+      previewBody.innerHTML = `
+        <div class="st-frame-wrap ${this.#previewViewport === 'mobile' ? 'mobile' : ''}">
+          <iframe class="st-preview-iframe" src="${this.#escape(bustedBp)}" title="Interactive Blueprint"></iframe>
+        </div>
+      `;
+      return;
+    }
 
     if (liveUrl) {
       const sep = liveUrl.includes('?') ? '&' : '?';
