@@ -1,6 +1,6 @@
 ---
 doc_tag: log
-last_audited: 2026-11-28
+last_audited: 2026-11-29
 ---
 
 # scripts/ci test census
@@ -13,25 +13,26 @@ Rule: a new scripts/ci test is wired or it is deleted. The shrink-only gate
 (`scripts/ci/test-census-shrink-only.sh`) fails any PR that adds an unwired
 test or grows the red count. See docs/process/CI_GATES_INVENTORY.md.
 
-- Run date: 2026-11-28 (generated 2026-11-28T13:36:07Z)
+- Run date: 2026-11-29 (generated 2026-11-29T13:50:29Z)
 - Mode: full on linux; tests run this time: 480
 - Per-test timeout: 240s; jobs: 6
 
 | total | wired | unwired | red | pass | fail | timeout | skip | not run |
 |---|---|---|---|---|---|---|---|---|
-| 480 | 480 | 0 | 10 | 470 | 10 | 0 | 0 | 0 |
+| 480 | 480 | 0 | 11 | 469 | 11 | 0 | 0 | 0 |
 
 | | green | red |
 |---|---|---|
-| wired | 470 | 10 |
+| wired | 469 | 11 |
 | unwired | 0 | 0 |
 
-## wired-red (10)
+## wired-red (11)
 
 - `test-bot-merge-watchdog.sh` (fail, exit 1, run:linux)
 - `test-capabilities-registry.sh` (fail, exit 1, run:linux)
 - `test-cli-aliases.sh` (fail, exit 1, run:linux)
 - `test-docs-delta-commit-msg.sh` (fail, exit 1, run:linux)
+- `test-error-path-coverage.sh` (fail, exit 1, run:linux)
 - `test-fleet-kill-switch.sh` (fail, exit 1, run:linux)
 - `test-mock-services-integration.sh` (fail, exit 125, run:linux)
 - `test-mock-services.sh` (fail, exit 125, run:linux)
@@ -43,7 +44,7 @@ test or grows the red count. See docs/process/CI_GATES_INVENTORY.md.
 
 (none)
 
-## wired-green (470)
+## wired-green (469)
 
 - `test-a2a-rpc-observability.sh`
 - `test-acp-real-clients.sh`
@@ -195,7 +196,6 @@ test or grows the red count. See docs/process/CI_GATES_INVENTORY.md.
 - `test-edit-replay.sh`
 - `test-effective-010-completion.sh`
 - `test-env-var-coverage.sh`
-- `test-error-path-coverage.sh`
 - `test-event-registry-audit-regression.sh`
 - `test-event-registry-coverage.sh`
 - `test-event-registry-effect-metric.sh`
