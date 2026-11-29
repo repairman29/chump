@@ -2,7 +2,7 @@
 # THE PATH — the 5‑track ranked program
 
 **Author:** Oracle (orchestrator‑opus session)  
-**Updated:** 2026‑11‑28 22:45Z  
+**Updated:** 2026‑11‑29 13:58Z  
 **Refresh cadence:** every 3‑4 h by the Oracle role, or on major‑track shift.
 
 The document is the **single ranked source‑of‑truth** for what the fleet should be shipping. Curators should claim gaps from the “Next actions” lists below; everything else lives in the raw firehose (`chump gap list --status open`).
@@ -46,7 +46,7 @@ The document is the **single ranked source‑of‑truth** for what the fleet sho
 **Why #3:** The A2A coordination wiring that lets the fleet self‑organize beyond the cascade‑drain loop. Pairs with Track 2 – once JIT exists it needs collision‑prediction + skill‑routing to assign WELL, not just FAST.
 
 **Next actions (ranked by leverage):**
-1. **INFRA‑1892** – curator‑JIT‑scheduler daemon (in‑flight, awaiting main‑branch merge).  
+1. **INFRA‑1892** – curator‑JIT‑scheduler daemon (in‑flight, awaiting main‑branch merge) **⚠ drift** – merge still pending.  
 2. **CREDIBLE‑004** – add tests for four critical untested files (`main.rs`, `web_server.rs`, `repo_tools.rs`, `discord.rs`) (P2, m).  
 3. **INFRA‑1860** – preflight markdown‑intra‑doc‑links gate (Tier C #4) – duplicate of Track 1 but needed for cross‑track consistency.  
 
@@ -66,21 +66,21 @@ The document is the **single ranked source‑of‑truth** for what the fleet sho
 3. **CREDIBLE‑1493** – point eval harness inward; calibrate fleet self‑reports against ground‑truth (P2, m).  
 4. **CREDIBLE‑1912** – auth‑status health monitor & auto‑gap generator (P1, m) – reacts to repeated `AUTH_DEAD` ambient events.  
 
-*Done when:* the RPC is merged and functional, the heartbeat stream is visible in the bus UI, the calibration harness emits nightly `self_report_calibration` events, and auth‑status gaps are auto‑created and resolved without manual pause.
+*Done when:* the hand‑off RPC is callable from any agent, heartbeats are visible on the bus, calibration scores are emitted nightly, and auth‑status auto‑gaps close without operator intervention.
 
 ---
 
-## Track 5 — Demo & stakeholder showcase
+## Track 5 — Demo & Stakeholder Showcase
 
-**Theme:** surface concrete value of shipped capabilities, gather feedback, and lock‑in adoption.
+**Theme:** surface concrete value of the shipped tracks, collect feedback, and lock in adoption commitments.
 
-**Why #5:** Every major technical milestone needs a visible proof‑point to keep leadership confidence and to surface hidden usability gaps before wide rollout.
+**Why #5:** Demonstrations validate that the firewall, self‑improvement, coordination, and A2A layers work together in production‑like scenarios. A visible demo accelerates funding and guides final polishing.
 
-**Next actions (ranked by stakeholder impact):**
-1. **DEMO‑100** – produce live demo of the new Focus Workspace UI (PRODUCT‑377) for the quarterly leadership review (P1, m).  
-2. **DEMO‑101** – record a walkthrough video and publish to internal knowledge base (P2, s).  
-3. **DEMO‑102** – collect stakeholder feedback via the `demo-feedback` form and synthesize actionable tickets (P2, s).  
+**Next actions (high‑leverage, early‑stage):**
+1. **DEMO‑2100** – add a `--demo-mode` flag to the orchestrator that forces deterministic task routing and records end‑to‑end latency.  
+2. **DEMO‑2101** – schedule a public “Fleet‑Day” demo (invite internal stakeholders, record video, capture Q&A).  
+3. **DEMO‑2102** – instrument demo runs with the same self‑report calibration pipeline (from Track 4) and publish a post‑demo KPI dashboard.  
 
-*Done when:* the demo is presented, the video is publicly available, and a backlog of at least three concrete improvement tickets is created.
+*Done when:* a reproducible demo run completes without manual gap claims, the KPI dashboard is shared, and at least one stakeholder signs off on the next production rollout.
 
 ---
