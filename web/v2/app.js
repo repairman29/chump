@@ -5957,13 +5957,21 @@ function ensureSimpleModeChromeSync() {
       html[data-ui-mode="simple"] #app-header > chump-heartbeat,
       html[data-ui-mode="simple"] #app-title .brand-divider,
       html[data-ui-mode="simple"] #app-title .brand-sub,
-      html[data-ui-mode="simple"] .hdr-btn-site { display: none !important; }
+      html[data-ui-mode="simple"] .header-utilities > .hdr-btn { display: none !important; }
       html[data-ui-mode="advanced"] #header-dev-mode-btn,
-      html[data-ui-mode="advanced"] #header-simple-tabs { display: none !important; }
+      html[data-ui-mode="advanced"] #header-simple-tabs,
+      html[data-ui-mode="advanced"] #header-more-menu { display: none !important; }
       html[data-ui-mode="simple"]:not([data-welcome-force="1"]) > body > chump-first-run-wizard { display: none !important; }
       .hdr-mode-seg { display: inline-flex; align-items: center; padding: 2px; gap: 2px; border-radius: var(--radius-sm); background: var(--bg-elevated); border: 1px solid var(--border); margin-right: 4px; }
       .hdr-seg-btn { padding: 4px 12px; border: none; border-radius: 4px; background: transparent; color: var(--text-secondary); font-size: 12.5px; font-weight: 600; cursor: pointer; white-space: nowrap; }
       .hdr-seg-btn.active { background: var(--bg-surface); color: var(--text); box-shadow: var(--shadow-card); }
+      .hdr-more { position: relative; }
+      .hdr-more > summary { list-style: none; width: 30px; height: 30px; border-radius: var(--radius-sm); border: 1px solid transparent; color: var(--text-secondary); display: inline-flex; align-items: center; justify-content: center; font-size: 16px; cursor: pointer; user-select: none; }
+      .hdr-more > summary::-webkit-details-marker { display: none; }
+      .hdr-more > summary:hover, .hdr-more[open] > summary { background: var(--bg-elevated); color: var(--text); }
+      .hdr-more-pop { position: absolute; right: 0; top: calc(100% + 6px); min-width: 175px; padding: 6px; border-radius: var(--radius); background: var(--bg-surface); border: 1px solid var(--border-strong); box-shadow: var(--shadow-elevated); display: flex; flex-direction: column; gap: 2px; z-index: 60; }
+      .hdr-more-item { width: 100%; text-align: left; padding: 7px 10px; border: none; border-radius: var(--radius-sm); background: transparent; color: var(--text); font-size: 12.5px; cursor: pointer; }
+      .hdr-more-item:hover { background: var(--bg-elevated); }
       chump-nav .nav-simple-bar { display: flex; align-items: center; gap: 6px; flex: 1; width: 100%; min-width: 0; }
       chump-nav .nav-mode-spacer { flex: 1; min-width: 8px; }
       chump-nav .nav-mode-btn { margin-left: auto; border: 1px solid var(--border); background: var(--bg-elevated); color: var(--text-secondary); border-radius: 999px; padding: 4px 11px; font-family: var(--font-mono); font-size: 11px; font-weight: 500; cursor: pointer; white-space: nowrap; flex-shrink: 0; }
@@ -5984,13 +5992,13 @@ ensureSimpleModeChromeSync();
 
 // ── Boot ──────────────────────────────────────────────────────────────────────
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('sw.js?v=379', { scope: './' })
+  navigator.serviceWorker.register('sw.js?v=380', { scope: './' })
     .then((reg) => reg?.update().catch(() => {}))
     .catch(() => {});
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     try {
-      if (!sessionStorage.getItem('chump.sw_refreshed_379')) {
-        sessionStorage.setItem('chump.sw_refreshed_379', '1');
+      if (!sessionStorage.getItem('chump.sw_refreshed_380')) {
+        sessionStorage.setItem('chump.sw_refreshed_380', '1');
         location.reload();
       }
     } catch {}

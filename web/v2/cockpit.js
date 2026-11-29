@@ -872,37 +872,24 @@ const CSS = `
     margin-bottom: 6px;
   }
 
-  /* ── PRODUCT-378: Lovable-Simple Builder Home & Split Project Studio ─── */
+  /* ── PRODUCT-378: Calm, Minimal Lovable Builder & Studio ─────────────── */
   .lb-home {
-    max-width: 840px;
+    max-width: 660px;
     margin: 0 auto;
-    padding: 52px 24px 72px;
+    padding: 12vh 24px 64px;
     display: flex;
     flex-direction: column;
-    gap: 36px;
-  }
-  .lb-hero {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-    gap: 10px;
+    gap: 28px;
   }
   .lb-hero-title {
     margin: 0;
     font-family: var(--font-display);
-    font-size: 38px;
-    font-weight: 700;
+    font-size: 34px;
+    font-weight: 600;
     letter-spacing: -0.03em;
-    line-height: 1.12;
+    line-height: 1.15;
+    text-align: center;
     color: var(--text);
-  }
-  .lb-hero-sub {
-    margin: 0;
-    max-width: 540px;
-    font-size: 15px;
-    line-height: 1.55;
-    color: var(--text-secondary);
   }
 
   .lb-composer-wrap {
@@ -918,24 +905,24 @@ const CSS = `
     padding: 16px 16px 12px;
     display: flex;
     flex-direction: column;
-    gap: 12px;
-    transition: border-color 0.16s;
+    gap: 10px;
+    transition: border-color 0.15s;
   }
   .lb-composer-card:focus-within {
     border-color: var(--accent);
   }
   .lb-prompt-input {
     width: 100%;
-    min-height: 84px;
-    max-height: 220px;
-    resize: vertical;
+    min-height: 76px;
+    max-height: 200px;
+    resize: none;
     border: none;
     outline: none;
     background: transparent;
     color: var(--text);
     font-family: var(--font-sans);
     font-size: 15.5px;
-    line-height: 1.55;
+    line-height: 1.5;
     padding: 0;
   }
   .lb-prompt-input::placeholder {
@@ -946,31 +933,24 @@ const CSS = `
     align-items: center;
     justify-content: space-between;
     gap: 10px;
-    flex-wrap: wrap;
-    padding-top: 8px;
-    border-top: 1px solid var(--border);
-  }
-  .lb-target-wrap {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    min-width: 0;
   }
   .lb-target-select {
-    max-width: 240px;
-    padding: 6px 12px;
+    max-width: 220px;
+    padding: 5px 10px;
     border-radius: 999px;
     border: 1px solid var(--border);
     background: var(--bg-elevated);
-    color: var(--text);
+    color: var(--text-secondary);
     font-family: var(--font-sans);
     font-size: 12.5px;
     font-weight: 500;
     cursor: pointer;
     outline: none;
   }
+  .lb-target-select:hover,
   .lb-target-select:focus {
-    border-color: var(--accent);
+    color: var(--text);
+    border-color: var(--border-strong);
   }
   .lb-composer-right {
     display: inline-flex;
@@ -986,8 +966,8 @@ const CSS = `
     color: var(--error);
   }
   .lb-build-btn {
-    min-height: 42px;
-    padding: 0 20px;
+    min-height: 40px;
+    padding: 0 18px;
     border-radius: 999px;
     border: 1px solid var(--accent);
     background: var(--accent);
@@ -998,16 +978,14 @@ const CSS = `
     cursor: pointer;
     display: inline-flex;
     align-items: center;
-    justify-content: center;
-    gap: 6px;
-    transition: opacity 0.14s, transform 0.1s;
+    gap: 5px;
     white-space: nowrap;
   }
   .lb-build-btn:hover:not(:disabled) {
     opacity: 0.92;
   }
   .lb-build-btn:disabled {
-    opacity: 0.55;
+    opacity: 0.5;
     cursor: wait;
   }
 
@@ -1019,190 +997,148 @@ const CSS = `
     gap: 8px;
   }
   .lb-idea-pill {
-    padding: 6px 13px;
+    padding: 5px 12px;
     border-radius: 999px;
     border: 1px solid var(--border);
-    background: var(--bg-surface);
+    background: transparent;
     color: var(--text-secondary);
     font-size: 12.5px;
-    font-weight: 500;
     cursor: pointer;
-    transition: border-color 0.14s, color 0.14s, background 0.14s;
+    transition: color 0.14s, background 0.14s, border-color 0.14s;
   }
   .lb-idea-pill:hover {
     color: var(--text);
+    background: var(--bg-surface);
     border-color: var(--border-strong);
-    background: var(--bg-elevated);
   }
 
-  .lb-projects-sec {
+  .lb-recent-sec {
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 8px;
+    padding-top: 8px;
   }
-  .lb-projects-hdr {
+  .lb-sec-label {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    padding: 0 4px;
+  }
+  .lb-recent-list {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--bg-surface);
+    overflow: hidden;
+  }
+  .lb-recent-row {
+    width: 100%;
+    padding: 11px 14px;
+    border: none;
+    border-bottom: 1px solid var(--border);
+    background: transparent;
+    color: var(--text);
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    flex-wrap: wrap;
+    cursor: pointer;
+    text-align: left;
+    font-size: 13.5px;
+    transition: background 0.12s;
   }
-  .lb-projects-title {
-    margin: 0;
-    font-family: var(--font-display);
-    font-size: 16px;
-    font-weight: 600;
+  .lb-recent-row:last-child {
+    border-bottom: none;
+  }
+  .lb-recent-row:hover {
+    background: var(--bg-elevated);
+  }
+  .lb-recent-name {
+    font-weight: 500;
     color: var(--text);
+  }
+  .lb-recent-meta {
+    font-size: 12px;
+    color: var(--text-secondary);
     display: inline-flex;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
   }
-  .lb-count-badge {
-    padding: 2px 8px;
-    border-radius: 999px;
-    background: var(--bg-elevated);
-    border: 1px solid var(--border);
-    font-size: 11.5px;
-    font-weight: 500;
+  .lb-dot-live {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--success);
+    display: inline-block;
+  }
+
+  .lb-all-toggle-row {
+    display: flex;
+    justify-content: center;
+    padding-top: 4px;
+  }
+  .lb-quiet-btn {
+    background: none;
+    border: none;
+    padding: 6px 10px;
     color: var(--text-secondary);
+    font-size: 12.5px;
+    cursor: pointer;
+  }
+  .lb-quiet-btn:hover {
+    color: var(--text);
+  }
+  .lb-all-drawer {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
   }
   .lb-search-input {
-    width: 210px;
-    padding: 6px 12px;
-    border-radius: 999px;
+    width: 100%;
+    padding: 8px 12px;
+    border-radius: var(--radius-sm);
     border: 1px solid var(--border);
     background: var(--bg-surface);
     color: var(--text);
-    font-size: 12.5px;
+    font-size: 13px;
     outline: none;
   }
   .lb-search-input:focus {
     border-color: var(--accent);
   }
-  .lb-projects-grid {
+  .lb-compact-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-    gap: 12px;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 8px;
+    max-height: 280px;
+    overflow-y: auto;
+    padding: 2px;
   }
-  .lb-proj-card {
-    text-align: left;
-    padding: 15px 16px;
-    border-radius: var(--radius);
+  .lb-compact-item {
+    padding: 9px 12px;
+    border-radius: var(--radius-sm);
     border: 1px solid var(--border);
     background: var(--bg-surface);
-    box-shadow: var(--shadow-card);
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 500;
+    text-align: left;
     cursor: pointer;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    transition: border-color 0.14s, transform 0.12s, background 0.14s;
-  }
-  .lb-proj-card:hover {
-    border-color: var(--accent);
-    transform: translateY(-1px);
-  }
-  .lb-proj-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-  }
-  .lb-proj-avatar {
-    width: 30px;
-    height: 30px;
-    border-radius: var(--radius-sm);
-    background: var(--accent-dim);
-    color: var(--accent);
-    font-family: var(--font-display);
-    font-size: 13.5px;
-    font-weight: 700;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-  }
-  .lb-proj-pill {
-    padding: 2px 8px;
-    border-radius: 999px;
-    font-size: 11px;
-    font-weight: 600;
-    border: 1px solid var(--border);
-    background: var(--bg-elevated);
-    color: var(--text-secondary);
+    overflow: hidden;
+    text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .lb-proj-pill.running {
-    background: var(--tone-ok-bg);
-    border-color: var(--tone-ok-border);
-    color: var(--success);
-  }
-  .lb-proj-pill.draft {
-    background: var(--bronze-dim);
-    border-color: var(--bronze);
-    color: var(--bronze);
-  }
-  .lb-proj-pill.warn {
-    background: var(--tone-warn-bg);
-    border-color: var(--tone-warn-border);
-    color: var(--warn);
-  }
-  .lb-proj-pill.done {
-    background: var(--tone-ok-bg);
-    border-color: var(--tone-ok-border);
-    color: var(--success);
-  }
-  .lb-proj-name {
-    font-family: var(--font-display);
-    font-size: 15px;
-    font-weight: 600;
-    color: var(--text);
-    line-height: 1.25;
-  }
-  .lb-proj-slug {
-    font-family: var(--font-mono);
-    font-size: 11px;
-    color: var(--text-secondary);
-    margin-top: -6px;
-  }
-  .lb-proj-pill.repo {
-    font-family: var(--font-mono);
-    font-weight: 500;
-  }
-  .lb-proj-desc {
-    font-size: 12.5px;
-    color: var(--text-secondary);
-    line-height: 1.45;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
-  .lb-show-more-wrap {
-    display: flex;
-    justify-content: center;
-    padding-top: 4px;
-  }
-  .lb-ghost-btn {
-    padding: 7px 15px;
-    border-radius: 999px;
-    border: 1px solid var(--border);
-    background: var(--bg-surface);
-    color: var(--text-secondary);
-    font-size: 12.5px;
-    font-weight: 500;
-    cursor: pointer;
-  }
-  .lb-ghost-btn:hover {
-    color: var(--text);
-    border-color: var(--border-strong);
+  .lb-compact-item:hover {
+    border-color: var(--accent);
     background: var(--bg-elevated);
   }
 
-  /* ── Screen 2: Split Project Studio (Chat + Live Preview) ───────────── */
+  /* ── Screen 2: Calm Split Studio (Conversation Left | App Right) ────── */
   .st-shell {
     height: calc(100dvh - var(--header-h));
     display: grid;
-    grid-template-columns: minmax(340px, 415px) 1fr;
+    grid-template-columns: 350px 1fr;
     background: var(--bg);
     overflow: hidden;
   }
@@ -1238,32 +1174,31 @@ const CSS = `
     border-right: 1px solid var(--border);
   }
   .st-left-hdr {
-    padding: 10px 14px;
+    height: 46px;
+    padding: 0 12px;
     border-bottom: 1px solid var(--border);
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     flex-shrink: 0;
   }
   .st-back-btn {
-    padding: 5px 10px;
+    background: none;
+    border: none;
+    padding: 4px 6px;
     border-radius: var(--radius-sm);
-    border: 1px solid var(--border);
-    background: var(--bg-elevated);
     color: var(--text-secondary);
-    font-size: 12px;
-    font-weight: 500;
+    font-size: 14px;
     cursor: pointer;
-    white-space: nowrap;
   }
   .st-back-btn:hover {
     color: var(--text);
-    border-color: var(--border-strong);
+    background: var(--bg-elevated);
   }
   .st-proj-title {
     margin: 0;
     font-family: var(--font-display);
-    font-size: 15px;
+    font-size: 14.5px;
     font-weight: 600;
     color: var(--text);
     overflow: hidden;
@@ -1272,378 +1207,236 @@ const CSS = `
     flex: 1;
   }
 
+  .st-pub-menu {
+    position: relative;
+  }
+  .st-pub-menu > summary {
+    list-style: none;
+    padding: 4px 10px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--bg-elevated);
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    user-select: none;
+  }
+  .st-pub-menu > summary::-webkit-details-marker {
+    display: none;
+  }
+  .st-pub-popover {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 6px);
+    min-width: 185px;
+    padding: 6px;
+    border-radius: var(--radius);
+    background: var(--bg-surface);
+    border: 1px solid var(--border-strong);
+    box-shadow: var(--shadow-elevated);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    z-index: 30;
+  }
+  .st-pub-item {
+    width: 100%;
+    text-align: left;
+    padding: 7px 10px;
+    border: none;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--text);
+    font-size: 12.5px;
+    text-decoration: none;
+    cursor: pointer;
+    display: block;
+  }
+  .st-pub-item:hover:not(:disabled) {
+    background: var(--bg-elevated);
+  }
+  .st-pub-item:disabled {
+    opacity: 0.5;
+    cursor: wait;
+  }
+
   .st-feed {
     flex: 1;
     min-height: 0;
     overflow-y: auto;
-    padding: 16px 14px;
+    padding: 18px 16px;
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 16px;
   }
+  .st-past {
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+  .st-past summary {
+    cursor: pointer;
+    user-select: none;
+  }
+  .st-past-list {
+    margin-top: 8px;
+    padding-left: 12px;
+    border-left: 2px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+
   .st-bubble-user {
     align-self: flex-end;
-    max-width: 90%;
-    padding: 10px 13px;
+    max-width: 88%;
+    padding: 9px 13px;
     border-radius: var(--radius);
     background: var(--bg-elevated);
-    border: 1px solid var(--border);
     color: var(--text);
     font-size: 13.5px;
-    line-height: 1.5;
+    line-height: 1.45;
   }
-  .st-card {
-    padding: 15px;
-    border-radius: var(--radius);
-    background: var(--bg);
-    border: 1px solid var(--border);
+  .st-msg-ai {
     display: flex;
     flex-direction: column;
     gap: 12px;
   }
-  .st-card-title {
+  .st-ai-lead {
     margin: 0;
-    font-family: var(--font-display);
-    font-size: 15px;
-    font-weight: 600;
+    font-size: 14px;
+    line-height: 1.5;
     color: var(--text);
-    line-height: 1.35;
   }
-  .st-card-sub {
+  .st-ai-sub {
     margin: 0;
     font-size: 13px;
     line-height: 1.5;
     color: var(--text-secondary);
   }
-  .st-quick-actions {
+
+  .st-chip-stack {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    align-items: flex-start;
+    gap: 7px;
   }
-  .st-primary-btn {
-    min-height: 40px;
-    padding: 8px 16px;
-    border-radius: var(--radius-sm);
-    border: 1px solid var(--accent);
-    background: var(--accent);
-    color: var(--on-accent);
-    font-size: 13.5px;
-    font-weight: 600;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-  }
-  .st-primary-btn:hover:not(:disabled) {
-    opacity: 0.92;
-  }
-  .st-primary-btn:disabled {
-    opacity: 0.55;
-    cursor: wait;
-  }
-  .st-secondary-btn {
-    min-height: 36px;
-    padding: 6px 13px;
-    border-radius: var(--radius-sm);
-    border: 1px solid var(--border-strong);
-    background: var(--bg-surface);
+  .st-chip-btn {
+    padding: 7px 13px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--bg);
     color: var(--text);
     font-size: 12.5px;
     font-weight: 500;
     cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
+    transition: border-color 0.14s, background 0.14s;
   }
-  .st-secondary-btn:hover:not(:disabled) {
+  .st-chip-btn:hover:not(:disabled) {
     border-color: var(--accent);
     background: var(--bg-elevated);
   }
-
-  .st-progress-row {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-  .st-progress-meta {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    font-size: 12px;
-    font-weight: 500;
-    color: var(--text-secondary);
-  }
-  .st-progress-track {
-    height: 6px;
-    border-radius: 999px;
-    background: var(--bg-elevated);
-    overflow: hidden;
-  }
-  .st-progress-fill {
-    height: 100%;
-    border-radius: 999px;
-    background: var(--accent);
-    transition: width 0.35s ease;
-  }
-
-  .st-steps {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-  .st-wave-history {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-  .st-wave-item {
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    background: var(--bg);
-    padding: 11px 13px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-  .st-wave-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    flex-wrap: wrap;
-  }
-  .st-wave-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    padding: 2px 8px;
-    border-radius: 999px;
-    background: var(--tone-ok-bg);
-    border: 1px solid var(--tone-ok-border);
-    color: var(--success);
-    font-size: 11px;
-    font-weight: 600;
-  }
-  .st-wave-title {
-    font-family: var(--font-display);
-    font-size: 13.5px;
-    font-weight: 600;
-    color: var(--text);
-  }
-  .st-wave-ship-bar {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    flex-wrap: wrap;
-  }
-  .st-ship-btn {
-    padding: 5px 10px;
-    border-radius: var(--radius-sm);
-    border: 1px solid var(--border-strong);
-    background: var(--bg-surface);
-    color: var(--text);
-    font-size: 11.5px;
-    font-weight: 600;
-    cursor: pointer;
-    text-decoration: none;
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-  }
-  .st-ship-btn:hover:not(:disabled) {
-    border-color: var(--accent);
-    color: var(--accent);
-  }
-  .st-ship-btn.primary {
-    background: var(--accent-dim);
-    border-color: var(--accent);
-    color: var(--accent);
-  }
-  .st-ship-btn:disabled {
-    opacity: 0.55;
+  .st-chip-btn:disabled {
+    opacity: 0.5;
     cursor: wait;
   }
-  .st-autopilot-box {
+
+  .st-checklist {
     display: flex;
     flex-direction: column;
-    gap: 6px;
-    padding: 10px 11px;
-    border-radius: var(--radius-sm);
-    background: var(--bg-surface);
-    border: 1px solid var(--border);
+    gap: 8px;
   }
-  .st-autopilot-lbl {
-    font-size: 11.5px;
-    font-weight: 600;
-    color: var(--text-secondary);
-  }
-  .st-autopilot-pills {
+  .st-cl-row {
     display: flex;
-    gap: 6px;
-    flex-wrap: wrap;
-  }
-  .st-auto-pill {
-    flex: 1;
-    min-width: 88px;
-    padding: 6px 9px;
-    border-radius: var(--radius-sm);
-    border: 1px solid var(--border);
-    background: var(--bg-elevated);
-    color: var(--text-secondary);
-    font-size: 11.5px;
-    font-weight: 600;
-    cursor: pointer;
-    text-align: center;
-  }
-  .st-auto-pill:hover {
+    align-items: flex-start;
+    gap: 9px;
+    font-size: 13px;
+    line-height: 1.4;
     color: var(--text);
-    border-color: var(--border-strong);
   }
-  .st-auto-pill.active {
-    background: var(--accent-dim);
-    border-color: var(--accent);
+  .st-cl-row.done {
+    color: var(--text-secondary);
+  }
+  .st-cl-row.pending {
+    color: var(--text-secondary);
+  }
+  .st-cl-mark {
+    width: 16px;
+    flex-shrink: 0;
+    text-align: center;
+    font-size: 12px;
+    margin-top: 1px;
+  }
+  .st-cl-mark.done {
+    color: var(--success);
+  }
+  .st-cl-mark.active {
     color: var(--accent);
   }
-  .st-horizon-grid {
-    display: flex;
-    flex-direction: column;
-    gap: 7px;
+  .st-cl-mark.failed {
+    color: var(--error);
   }
-  .st-horizon-btn {
-    text-align: left;
-    padding: 10px 12px;
-    border-radius: var(--radius-sm);
-    border: 1px solid var(--border);
-    background: var(--bg-surface);
-    color: var(--text);
-    cursor: pointer;
+  .st-cl-body {
+    flex: 1;
+    min-width: 0;
     display: flex;
     flex-direction: column;
     gap: 2px;
-    transition: border-color 0.14s, background 0.14s;
   }
-  .st-horizon-btn:hover:not(:disabled) {
-    border-color: var(--accent);
-    background: var(--bg-elevated);
-  }
-  .st-horizon-title {
-    font-size: 12.5px;
-    font-weight: 600;
-    color: var(--text);
-  }
-  .st-horizon-sub {
-    font-size: 11.5px;
+  .st-cl-live {
+    font-size: 12px;
     color: var(--text-secondary);
-    line-height: 1.4;
   }
-  .st-step {
-    padding: 10px 11px;
-    border-radius: var(--radius-sm);
-    background: var(--bg-surface);
-    border: 1px solid var(--border);
-    display: flex;
-    align-items: flex-start;
-    gap: 10px;
-  }
-  .st-step.active {
-    border-color: var(--accent);
-    background: var(--accent-dim);
-  }
-  .st-step.failed {
-    border-color: var(--tone-err-border);
-    background: var(--tone-err-bg);
-  }
-  .st-step.disabled {
-    opacity: 0.52;
-  }
-  .st-step-icon {
-    width: 20px;
-    height: 20px;
-    border-radius: 999px;
-    border: 1px solid var(--border-strong);
-    background: var(--bg-elevated);
-    color: var(--text-secondary);
-    font-size: 11px;
-    font-weight: 700;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    margin-top: 1px;
-  }
-  .st-step-icon.done {
-    background: var(--tone-ok-bg);
-    border-color: var(--tone-ok-border);
-    color: var(--success);
-  }
-  .st-step-icon.active {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: var(--on-accent);
-  }
-  .st-step-icon.failed {
-    background: var(--tone-err-bg);
-    border-color: var(--tone-err-border);
+  .st-cl-err {
+    font-size: 12px;
     color: var(--error);
+    margin-top: 2px;
   }
   .st-step-check {
-    width: 16px;
-    height: 16px;
+    width: 15px;
+    height: 15px;
     margin-top: 2px;
     accent-color: var(--accent);
     cursor: pointer;
     flex-shrink: 0;
   }
-  .st-step-body {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-  }
-  .st-step-title {
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--text);
-    line-height: 1.35;
-  }
-  .st-step-desc {
-    font-size: 12px;
-    color: var(--text-secondary);
-    line-height: 1.45;
-  }
-  .st-step-err {
-    font-size: 11.5px;
-    color: var(--error);
-    margin-top: 3px;
-  }
-  .st-step-btns {
-    display: flex;
-    gap: 6px;
-    margin-top: 6px;
-  }
-  .st-plan-cta-row {
+
+  .st-actions-inline {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 10px;
     padding-top: 4px;
   }
-  .st-plan-cta-row .st-primary-btn {
-    flex: 1;
+  .st-primary-btn {
+    min-height: 36px;
+    padding: 0 16px;
+    border-radius: 999px;
+    border: 1px solid var(--accent);
+    background: var(--accent);
+    color: var(--on-accent);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .st-primary-btn:hover:not(:disabled) {
+    opacity: 0.92;
+  }
+  .st-primary-btn:disabled {
+    opacity: 0.5;
+    cursor: wait;
   }
   .st-text-link {
     background: none;
     border: none;
-    padding: 4px 8px;
+    padding: 4px 6px;
     color: var(--text-secondary);
-    font-size: 12px;
+    font-size: 12.5px;
     cursor: pointer;
   }
   .st-text-link:hover {
     color: var(--text);
-    text-decoration: underline;
   }
 
   .st-question-box {
@@ -1655,11 +1448,6 @@ const CSS = `
     flex-direction: column;
     gap: 8px;
   }
-  .st-question-title {
-    font-size: 12.5px;
-    font-weight: 600;
-    color: var(--warn);
-  }
   .st-question-input {
     width: 100%;
     padding: 7px 10px;
@@ -1670,44 +1458,17 @@ const CSS = `
     font-size: 13px;
   }
 
-  .st-log-details {
-    font-size: 12px;
-    color: var(--text-secondary);
-  }
-  .st-log-details summary {
-    cursor: pointer;
-    user-select: none;
-    font-weight: 500;
-  }
-  .st-log-pre {
-    margin-top: 6px;
-    padding: 8px 10px;
-    border-radius: var(--radius-sm);
-    background: var(--bg-elevated);
-    border: 1px solid var(--border);
-    font-family: var(--font-mono);
-    font-size: 11px;
-    line-height: 1.45;
-    max-height: 140px;
-    overflow-y: auto;
-    white-space: pre-wrap;
-    word-break: break-word;
-  }
-
   .st-composer {
-    padding: 12px 14px;
+    padding: 12px;
     border-top: 1px solid var(--border);
     background: var(--bg-surface);
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
     flex-shrink: 0;
   }
   .st-chat-box {
     border: 1px solid var(--border-strong);
     border-radius: var(--radius);
     background: var(--bg);
-    padding: 10px 12px 8px;
+    padding: 10px 10px 8px 12px;
     display: flex;
     flex-direction: column;
     gap: 8px;
@@ -1717,8 +1478,8 @@ const CSS = `
   }
   .st-chat-input {
     width: 100%;
-    min-height: 44px;
-    max-height: 130px;
+    min-height: 38px;
+    max-height: 120px;
     resize: none;
     border: none;
     outline: none;
@@ -1734,27 +1495,42 @@ const CSS = `
     justify-content: space-between;
     gap: 8px;
   }
-  .st-chat-hint {
-    font-size: 11.5px;
+  .st-auto-toggle {
+    padding: 3px 9px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: transparent;
     color: var(--text-secondary);
+    font-size: 11.5px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .st-auto-toggle.on {
+    background: var(--accent-dim);
+    border-color: var(--accent);
+    color: var(--accent);
   }
   .st-send-btn {
-    min-height: 40px;
-    padding: 0 16px;
+    width: 32px;
+    height: 32px;
+    min-height: 32px;
     border-radius: 999px;
     border: 1px solid var(--accent);
     background: var(--accent);
     color: var(--on-accent);
-    font-size: 12.5px;
-    font-weight: 600;
+    font-size: 14px;
+    font-weight: 700;
     cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
   }
   .st-send-btn:disabled {
-    opacity: 0.55;
+    opacity: 0.45;
     cursor: wait;
   }
 
-  /* ── Right Pane: Live App Preview & Changes ─────────────────────────── */
+  /* ── Right Pane: Clean Full-Bleed Preview ───────────────────────────── */
   .st-right {
     display: flex;
     flex-direction: column;
@@ -1763,7 +1539,8 @@ const CSS = `
     background: var(--bg);
   }
   .st-right-hdr {
-    padding: 8px 14px;
+    height: 46px;
+    padding: 0 14px;
     border-bottom: 1px solid var(--border);
     background: var(--bg-surface);
     display: flex;
@@ -1772,48 +1549,44 @@ const CSS = `
     gap: 10px;
     flex-shrink: 0;
   }
-  .st-seg {
+  .st-tabs-min {
     display: inline-flex;
-    padding: 2px;
-    border-radius: var(--radius-sm);
-    background: var(--bg-elevated);
-    border: 1px solid var(--border);
-    gap: 2px;
+    align-items: center;
+    gap: 4px;
   }
-  .st-seg-btn {
-    padding: 4px 11px;
+  .st-tab-btn {
+    padding: 5px 10px;
     border: none;
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
     background: transparent;
     color: var(--text-secondary);
-    font-size: 12px;
-    font-weight: 600;
+    font-size: 12.5px;
+    font-weight: 500;
     cursor: pointer;
   }
-  .st-seg-btn.active {
-    background: var(--bg-surface);
+  .st-tab-btn.active {
+    background: var(--bg-elevated);
     color: var(--text);
-    box-shadow: var(--shadow-card);
+    font-weight: 600;
   }
   .st-right-tools {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
+    gap: 4px;
   }
-  .st-tool-btn {
-    padding: 4px 10px;
+  .st-icon-btn {
+    padding: 4px 8px;
     border-radius: var(--radius-sm);
-    border: 1px solid var(--border);
-    background: var(--bg-surface);
+    border: none;
+    background: transparent;
     color: var(--text-secondary);
-    font-size: 12px;
-    font-weight: 500;
+    font-size: 12.5px;
     text-decoration: none;
     cursor: pointer;
   }
-  .st-tool-btn:hover {
+  .st-icon-btn:hover,
+  .st-icon-btn.active {
     color: var(--text);
-    border-color: var(--border-strong);
     background: var(--bg-elevated);
   }
 
@@ -1823,16 +1596,15 @@ const CSS = `
     display: flex;
     align-items: stretch;
     justify-content: center;
-    padding: 14px;
+    padding: 12px;
     overflow: auto;
   }
   .st-frame-wrap {
     width: 100%;
     height: 100%;
     border-radius: var(--radius);
-    border: 1px solid var(--border-strong);
+    border: 1px solid var(--border);
     background: var(--bg-surface);
-    box-shadow: var(--shadow-card);
     overflow: hidden;
     display: flex;
     flex-direction: column;
@@ -1851,58 +1623,27 @@ const CSS = `
   }
 
   .st-placeholder {
-    max-width: 520px;
+    max-width: 400px;
     margin: auto;
-    padding: 32px 28px;
-    border-radius: var(--radius);
-    background: var(--bg-surface);
-    border: 1px solid var(--border);
-    box-shadow: var(--shadow-card);
+    padding: 28px 24px;
     text-align: center;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 14px;
-  }
-  .st-pulse-orb {
-    width: 44px;
-    height: 44px;
-    border-radius: 999px;
-    background: var(--accent-dim);
-    border: 1px solid var(--accent);
-    color: var(--accent);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 18px;
-    font-weight: 700;
+    gap: 12px;
   }
   .st-placeholder-title {
     margin: 0;
     font-family: var(--font-display);
-    font-size: 19px;
+    font-size: 17px;
     font-weight: 600;
     color: var(--text);
   }
   .st-placeholder-desc {
     margin: 0;
-    font-size: 13.5px;
-    line-height: 1.55;
-    color: var(--text-secondary);
-  }
-  .st-readme-box {
-    width: 100%;
-    text-align: left;
-    padding: 12px 14px;
-    border-radius: var(--radius-sm);
-    background: var(--bg);
-    border: 1px solid var(--border);
-    font-size: 12.5px;
+    font-size: 13px;
     line-height: 1.5;
     color: var(--text-secondary);
-    max-height: 150px;
-    overflow-y: auto;
-    white-space: pre-wrap;
   }
 
   .st-changes-pane {
@@ -1912,16 +1653,7 @@ const CSS = `
     padding: 20px 24px;
     display: flex;
     flex-direction: column;
-    gap: 18px;
-  }
-  .st-changes-card {
-    padding: 16px;
-    border-radius: var(--radius);
-    background: var(--bg-surface);
-    border: 1px solid var(--border);
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
+    gap: 20px;
   }
   .st-file-chips {
     display: flex;
@@ -1931,7 +1663,7 @@ const CSS = `
   .st-file-chip {
     padding: 4px 10px;
     border-radius: 999px;
-    background: var(--bg-elevated);
+    background: var(--bg-surface);
     border: 1px solid var(--border);
     font-family: var(--font-mono);
     font-size: 11.5px;
@@ -1941,13 +1673,12 @@ const CSS = `
     display: flex;
     flex-direction: column;
     gap: 6px;
-    font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: 12.5px;
     color: var(--text-secondary);
   }
 
   @media (max-width: 860px) {
-    .lb-home { padding: 28px 16px 52px; gap: 26px; }
+    .lb-home { padding: 36px 16px 48px; }
     .lb-hero-title { font-size: 28px; }
     .st-shell {
       display: flex;
@@ -1964,24 +1695,19 @@ const CSS = `
 
 const STARTER_IDEAS = [
   {
-    chip: 'Habit tracker with streaks',
+    chip: 'Habit tracker',
     vision:
-      'Build a clean, encouraging daily habit tracker web app with streak counters, one-click daily check-ins, a weekly completion chart, and local persistence.',
+      'Build a clean daily habit tracker web app with streak counters, one-click daily check-ins, and a weekly completion chart.',
   },
   {
-    chip: 'Personal budget dashboard',
+    chip: 'Personal budget',
     vision:
-      'Build a calm personal budget and expense tracker web app with category spending cards, monthly budget progress bars, quick add-expense form, and instant filtering.',
+      'Build a calm personal budget and expense tracker web app with category cards, monthly progress bars, and quick expense entry.',
   },
   {
-    chip: 'Reading list & notes app',
+    chip: 'Focus timer',
     vision:
-      'Build a reading list and book notes web app where I can track books I am reading, save favorite quotes and takeaways, rate finished books, and filter by tag.',
-  },
-  {
-    chip: 'Pomodoro focus timer',
-    vision:
-      'Build a minimalist Pomodoro focus timer and task session log web app with customizable focus/break intervals, ambient session progress ring, and daily focus history.',
+      'Build a minimalist Pomodoro focus timer and session log web app with customizable intervals and daily focus history.',
   },
 ];
 
@@ -2005,14 +1731,15 @@ class ChumpViewCockpit extends HTMLElement {
   #repoListener = null;
   #homeListener = null;
 
-  // Lovable-Simple Builder Home & Split Studio state
+  // Minimal Builder Home & Studio state
   #studioProjectPath = null;
   #projectSearch = '';
   #showAllProjects = false;
   #studioRightTab = 'preview';
   #previewViewport = 'desktop';
   #mobilePane = 'chat';
-  #selectedWaveSpan = 1;
+  #autopilotContinuous = false;
+  #shipFlashLabel = '';
   #projectInfo = null;
   #devPreviewUrl = '';
   #lastPreviewSig = '';
@@ -2119,43 +1846,33 @@ class ChumpViewCockpit extends HTMLElement {
     }
   }
 
-  /* ── Screen 1: Clean Lovable Builder Home ───────────────────────────── */
+  /* ── Screen 1: Calm Minimal Home ────────────────────────────────────── */
   #renderHomeShell() {
     this.#shadow.innerHTML = `
       <style>${CSS}</style>
-      <div class="lb-home" data-screen="home" role="region" aria-label="Chump Builder Home">
-        <header class="lb-hero">
-          <h1 class="lb-hero-title">What do you want to build?</h1>
-          <p class="lb-hero-sub">
-            Describe an app or an idea in plain English — Chump plans the steps and builds it for you.
-          </p>
-        </header>
+      <div class="lb-home" data-screen="home" role="region" aria-label="Builder Home">
+        <h1 class="lb-hero-title">What do you want to build?</h1>
 
-        <section class="lb-composer-wrap" aria-label="Describe your project">
+        <section class="lb-composer-wrap">
           <form class="lb-composer-card" id="lb-home-form">
             <textarea
               id="msg-input"
               class="lb-prompt-input"
               rows="3"
-              placeholder="Build a habit tracker with daily streaks and a weekly progress chart…"
+              placeholder="Describe an app idea, or pick a project below…"
               aria-label="What do you want to build?"></textarea>
             <div class="lb-composer-bar">
-              <div class="lb-target-wrap">
-                <select id="lb-target-select" class="lb-target-select" aria-label="Where to build">
-                  <option value="__new__">✦ Start a brand-new app</option>
-                </select>
-              </div>
+              <select id="lb-target-select" class="lb-target-select" aria-label="Project">
+                <option value="__new__">✦ New app</option>
+              </select>
               <div class="lb-composer-right">
                 <span class="lb-feedback" id="lb-home-feedback" aria-live="polite"></span>
-                <button type="submit" class="lb-build-btn" id="send-btn">
-                  <span>Build</span>
-                  <span aria-hidden="true">↑</span>
-                </button>
+                <button type="submit" class="lb-build-btn" id="send-btn">Build ↑</button>
               </div>
             </div>
           </form>
 
-          <div class="lb-ideas-row" aria-label="Starter ideas">
+          <div class="lb-ideas-row">
             ${STARTER_IDEAS.map((item, idx) => `
               <button type="button" class="lb-idea-pill" data-idea-idx="${idx}">
                 ${this.#escape(item.chip)}
@@ -2164,24 +1881,7 @@ class ChumpViewCockpit extends HTMLElement {
           </div>
         </section>
 
-        <section class="lb-projects-sec" aria-label="Your Codebases">
-          <div class="lb-projects-hdr">
-            <h2 class="lb-projects-title">
-              <span>Your Codebases</span>
-              <span class="lb-count-badge" style="font-family:var(--font-mono)">~/Projects</span>
-              <span class="lb-count-badge" id="lb-proj-count">0</span>
-            </h2>
-            <input
-              type="search"
-              id="lb-proj-search"
-              class="lb-search-input"
-              placeholder="Filter codebases…"
-              aria-label="Filter codebases"
-              value="${this.#escape(this.#projectSearch)}" />
-          </div>
-          <div class="lb-projects-grid" id="lb-projects-grid"></div>
-          <div class="lb-show-more-wrap" id="lb-show-more-wrap"></div>
-        </section>
+        <section class="lb-recent-sec" id="lb-projects-area"></section>
       </div>
     `;
 
@@ -2208,24 +1908,23 @@ class ChumpViewCockpit extends HTMLElement {
       }
     });
 
-    this.#shadow.getElementById('lb-proj-search')?.addEventListener('input', (e) => {
-      this.#projectSearch = e.target.value || '';
-      this.#renderHomeProjects();
-    });
-
     form?.addEventListener('submit', async (e) => {
       e.preventDefault();
       const vision = (promptEl?.value || '').trim();
+      const targetVal = targetSel?.value || '__new__';
+      if (!vision && targetVal !== '__new__') {
+        this.#openStudio(targetVal);
+        return;
+      }
       if (!vision) {
         promptEl?.focus();
         return;
       }
-      const targetVal = targetSel?.value || '__new__';
       const isNew = targetVal === '__new__';
       if (sendBtn) sendBtn.disabled = true;
       if (fb) {
         fb.classList.remove('err');
-        fb.textContent = 'Designing your build plan…';
+        fb.textContent = 'Planning…';
       }
       try {
         const res = await fetch('/api/missions/architect', {
@@ -2239,9 +1938,7 @@ class ChumpViewCockpit extends HTMLElement {
           }),
         });
         const data = await res.json().catch(() => ({}));
-        if (!res.ok || !data.ok) {
-          throw new Error(data.error || `HTTP ${res.status}`);
-        }
+        if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
         const createdRepoPath = data.mission?.repo_path || (!isNew ? targetVal : '');
         if (promptEl) promptEl.value = '';
         if (fb) fb.textContent = '';
@@ -2264,22 +1961,22 @@ class ChumpViewCockpit extends HTMLElement {
     });
   }
 
-  /* ── Screen 2: Split Project Studio (Co-Builder + Live App Preview) ── */
+  /* ── Screen 2: Calm Split Studio ────────────────────────────────────── */
   #renderStudioShell() {
     const title = humanizeProjectName(this.#studioProjectPath);
     this.#shadow.innerHTML = `
       <style>${CSS}</style>
       <div class="st-shell" id="st-shell" data-screen="studio" data-mob-pane="${this.#escape(this.#mobilePane)}" role="region" aria-label="Project Studio">
         <div class="st-mobile-tabs">
-          <button type="button" class="st-mob-tab ${this.#mobilePane === 'chat' ? 'active' : ''}" data-mob-switch="chat">Plan &amp; Chat</button>
-          <button type="button" class="st-mob-tab ${this.#mobilePane === 'preview' ? 'active' : ''}" data-mob-switch="preview">Live Preview</button>
+          <button type="button" class="st-mob-tab ${this.#mobilePane === 'chat' ? 'active' : ''}" data-mob-switch="chat">Chat</button>
+          <button type="button" class="st-mob-tab ${this.#mobilePane === 'preview' ? 'active' : ''}" data-mob-switch="preview">Preview</button>
         </div>
 
-        <aside class="st-left" aria-label="Co-Builder Plan and Chat">
+        <aside class="st-left" aria-label="Chat">
           <header class="st-left-hdr">
-            <button type="button" class="st-back-btn" id="st-back-btn">← All</button>
+            <button type="button" class="st-back-btn" id="st-back-btn" title="Back to Home">←</button>
             <h1 class="st-proj-title" id="st-proj-title">${this.#escape(title)}</h1>
-            <span class="lb-proj-pill" id="st-status-pill">Ready</span>
+            <div id="st-publish-slot"></div>
           </header>
 
           <div class="st-feed" id="st-feed" aria-live="polite"></div>
@@ -2290,29 +1987,35 @@ class ChumpViewCockpit extends HTMLElement {
                 id="msg-input"
                 class="st-chat-input"
                 rows="2"
-                placeholder="Ask Chump to add a feature, tweak the design, or change something…"
-                aria-label="Ask Chump to build or update"></textarea>
+                placeholder="Ask Chump to build or change anything…"
+                aria-label="Message Chump"></textarea>
               <div class="st-chat-bar">
-                <span class="st-chat-hint" id="st-chat-feedback">Plain English · Enter to send</span>
-                <button type="submit" class="st-send-btn" id="send-btn">Send ↑</button>
+                <button type="button"
+                        class="st-auto-toggle ${this.#autopilotContinuous ? 'on' : ''}"
+                        id="st-auto-btn"
+                        title="When On, Chump keeps improving across multiple waves automatically">
+                  ${this.#autopilotContinuous ? '⚡ Auto: On' : 'Auto: Off'}
+                </button>
+                <button type="submit" class="st-send-btn" id="send-btn" title="Send">↑</button>
               </div>
             </div>
           </form>
         </aside>
 
-        <section class="st-right" aria-label="Project Preview and Changes">
+        <section class="st-right" aria-label="Preview">
           <header class="st-right-hdr">
-            <div class="st-seg" role="tablist" aria-label="Studio View">
-              <button type="button" class="st-seg-btn ${this.#studioRightTab === 'preview' ? 'active' : ''}" data-right-tab="preview">Preview</button>
-              <button type="button" class="st-seg-btn ${this.#studioRightTab === 'changes' ? 'active' : ''}" data-right-tab="changes">Changes &amp; Files</button>
+            <div class="st-tabs-min" role="tablist">
+              <button type="button" class="st-tab-btn ${this.#studioRightTab === 'preview' ? 'active' : ''}" data-right-tab="preview">Preview</button>
+              <button type="button" class="st-tab-btn ${this.#studioRightTab === 'changes' ? 'active' : ''}" data-right-tab="changes">Files</button>
             </div>
             <div class="st-right-tools">
-              <div class="st-seg" id="st-vp-toggle" ${this.#studioRightTab === 'changes' ? 'hidden' : ''}>
-                <button type="button" class="st-seg-btn ${this.#previewViewport === 'desktop' ? 'active' : ''}" data-vp="desktop">Desktop</button>
-                <button type="button" class="st-seg-btn ${this.#previewViewport === 'mobile' ? 'active' : ''}" data-vp="mobile">Mobile</button>
-              </div>
-              <button type="button" class="st-tool-btn" id="st-refresh-preview" title="Refresh preview">↻ Refresh</button>
-              <a class="st-tool-btn" id="st-open-external" href="#" target="_blank" rel="noopener" hidden>↗ Open</a>
+              <button type="button"
+                      class="st-icon-btn ${this.#previewViewport === 'mobile' ? 'active' : ''}"
+                      id="st-vp-btn"
+                      title="Toggle mobile preview"
+                      ${this.#studioRightTab === 'changes' ? 'hidden' : ''}>Mobile</button>
+              <button type="button" class="st-icon-btn" id="st-refresh-preview" title="Refresh preview">↻</button>
+              <a class="st-icon-btn" id="st-open-external" href="#" target="_blank" rel="noopener" title="Open in new tab" hidden>↗</a>
             </div>
           </header>
           <div class="st-canvas" id="st-preview-body" ${this.#studioRightTab === 'changes' ? 'hidden' : ''}></div>
@@ -2322,6 +2025,23 @@ class ChumpViewCockpit extends HTMLElement {
     `;
 
     this.#shadow.getElementById('st-back-btn')?.addEventListener('click', () => this.#closeStudio());
+
+    this.#shadow.getElementById('st-auto-btn')?.addEventListener('click', async (e) => {
+      this.#autopilotContinuous = !this.#autopilotContinuous;
+      const btn = e.currentTarget;
+      btn.classList.toggle('on', this.#autopilotContinuous);
+      btn.textContent = this.#autopilotContinuous ? '⚡ Auto: On' : 'Auto: Off';
+      const openWave = this.#currentOpenWaveForPath(this.#studioProjectPath);
+      if (openWave) {
+        const w = openWave.wave_number || 1;
+        const targetMax = this.#autopilotContinuous ? w + 2 : w;
+        await fetch(`/api/missions/${encodeURIComponent(openWave.id)}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': 'pwa' },
+          body: JSON.stringify({ max_waves: targetMax }),
+        }).catch(() => {});
+      }
+    });
 
     this.#shadow.querySelectorAll('[data-mob-switch]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -2340,7 +2060,7 @@ class ChumpViewCockpit extends HTMLElement {
         this.#shadow.querySelectorAll('[data-right-tab]').forEach((b) => {
           b.classList.toggle('active', b.dataset.rightTab === this.#studioRightTab);
         });
-        const vp = this.#shadow.getElementById('st-vp-toggle');
+        const vp = this.#shadow.getElementById('st-vp-btn');
         const prev = this.#shadow.getElementById('st-preview-body');
         const chg = this.#shadow.getElementById('st-changes-body');
         if (vp) vp.hidden = this.#studioRightTab === 'changes';
@@ -2350,15 +2070,11 @@ class ChumpViewCockpit extends HTMLElement {
       });
     });
 
-    this.#shadow.querySelectorAll('[data-vp]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        this.#previewViewport = btn.dataset.vp || 'desktop';
-        this.#shadow.querySelectorAll('[data-vp]').forEach((b) => {
-          b.classList.toggle('active', b.dataset.vp === this.#previewViewport);
-        });
-        const wrap = this.#shadow.querySelector('.st-frame-wrap');
-        if (wrap) wrap.classList.toggle('mobile', this.#previewViewport === 'mobile');
-      });
+    this.#shadow.getElementById('st-vp-btn')?.addEventListener('click', (e) => {
+      this.#previewViewport = this.#previewViewport === 'mobile' ? 'desktop' : 'mobile';
+      e.currentTarget.classList.toggle('active', this.#previewViewport === 'mobile');
+      const wrap = this.#shadow.querySelector('.st-frame-wrap');
+      if (wrap) wrap.classList.toggle('mobile', this.#previewViewport === 'mobile');
     });
 
     this.#shadow.getElementById('st-refresh-preview')?.addEventListener('click', () => {
@@ -2387,18 +2103,11 @@ class ChumpViewCockpit extends HTMLElement {
   async #submitStudioPrompt(prompt, autoLaunchFollowup = true) {
     const chatInput = this.#shadow.getElementById('msg-input');
     const sendBtn = this.#shadow.getElementById('send-btn');
-    const hint = this.#shadow.getElementById('st-chat-feedback');
     const currentMsn = this.#currentOpenWaveForPath(this.#studioProjectPath);
     const completedWaves = this.#completedWavesForPath(this.#studioProjectPath);
     const nextWaveNum = completedWaves.length + 1;
 
     if (sendBtn) sendBtn.disabled = true;
-    if (hint) {
-      hint.textContent = currentMsn
-        ? 'Adding step to current wave…'
-        : `Designing Wave ${nextWaveNum} plan…`;
-    }
-
     try {
       if (currentMsn && currentMsn.status !== 'draft') {
         const res = await fetch(`/api/missions/${encodeURIComponent(currentMsn.id)}/followup`, {
@@ -2409,7 +2118,7 @@ class ChumpViewCockpit extends HTMLElement {
         const data = await res.json().catch(() => ({}));
         if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
       } else {
-        const maxWaves = nextWaveNum + Math.max(0, this.#selectedWaveSpan - 1);
+        const maxWaves = this.#autopilotContinuous ? nextWaveNum + 2 : nextWaveNum;
         const res = await fetch('/api/missions/architect', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': 'pwa' },
@@ -2425,11 +2134,8 @@ class ChumpViewCockpit extends HTMLElement {
         if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
       }
       if (chatInput) chatInput.value = '';
-      if (hint) hint.textContent = 'Plain English · Enter to send';
       await this.#refreshSimple();
-    } catch (err) {
-      if (hint) hint.textContent = err.message || 'Request failed — try again';
-    } finally {
+    } catch {} finally {
       if (sendBtn) sendBtn.disabled = false;
     }
   }
@@ -2506,6 +2212,7 @@ class ChumpViewCockpit extends HTMLElement {
       if (!this.#shadow.querySelector('[data-screen="studio"]')) {
         this.#renderStudioShell();
       }
+      this.#renderStudioPublishMenu();
       this.#renderStudioLeftFeed();
       this.#renderStudioRightPane(false);
     } else {
@@ -2534,16 +2241,16 @@ class ChumpViewCockpit extends HTMLElement {
     for (const m of this.#missions) {
       if (!m?.repo_path) continue;
       const p = String(m.repo_path).replace(/\/+$/, '');
+      const active = this.#activeMissionForPath(p) || m;
       if (!byPath.has(p)) {
         byPath.set(p, {
           path: p,
           rawName: m.repo_name || p.split('/').pop() || 'project',
           title: humanizeProjectName(m.repo_name || p),
-          mission: m,
+          mission: active,
         });
       } else {
-        const entry = byPath.get(p);
-        if (!entry.mission) entry.mission = m;
+        byPath.get(p).mission = active;
       }
     }
     const list = Array.from(byPath.values());
@@ -2573,138 +2280,203 @@ class ChumpViewCockpit extends HTMLElement {
     const prev = sel.value || '__new__';
     const entries = this.#mergedProjectEntries();
     const opts = [
-      `<option value="__new__">✦ Start a brand-new app</option>`,
+      `<option value="__new__">✦ New app</option>`,
       ...entries.map(
-        (e) =>
-          `<option value="${this.#escape(e.path)}">Repo: ${this.#escape(e.title)} (${this.#escape(e.rawName)})</option>`
+        (e) => `<option value="${this.#escape(e.path)}">${this.#escape(e.title)}</option>`
       ),
     ];
     sel.innerHTML = opts.join('');
-    if ([...sel.options].some((o) => o.value === prev)) {
-      sel.value = prev;
-    } else {
-      sel.value = '__new__';
-    }
+    sel.value = [...sel.options].some((o) => o.value === prev) ? prev : '__new__';
   }
 
   #renderHomeProjects() {
-    const grid = this.#shadow.getElementById('lb-projects-grid');
-    const countBadge = this.#shadow.getElementById('lb-proj-count');
-    const moreWrap = this.#shadow.getElementById('lb-show-more-wrap');
-    if (!grid) return;
+    const area = this.#shadow.getElementById('lb-projects-area');
+    if (!area) return;
+
+    // Don't clobber search input while typing in the All Projects drawer.
+    const activeEl = this.#shadow.activeElement;
+    if (activeEl && activeEl.id === 'lb-proj-search') return;
 
     const all = this.#mergedProjectEntries();
-    if (countBadge) countBadge.textContent = String(all.length);
+    const activeOrRecent = all.filter((e) => e.mission !== null).slice(0, 4);
+
+    const recentHtml = activeOrRecent.length
+      ? `
+        <div class="lb-sec-label">Recent</div>
+        <div class="lb-recent-list">
+          ${activeOrRecent
+            .map((e) => {
+              const open = this.#currentOpenWaveForPath(e.path);
+              const running = open && (open.is_running || open.status === 'running');
+              const rightLabel = running
+                ? `<span class="lb-dot-live"></span><span>Building…</span>`
+                : open?.status === 'draft'
+                ? `<span>Plan ready →</span>`
+                : `<span>Open →</span>`;
+              return `
+                <button type="button" class="lb-recent-row" data-open-project="${this.#escape(e.path)}">
+                  <span class="lb-recent-name">${this.#escape(e.title)}</span>
+                  <span class="lb-recent-meta">${rightLabel}</span>
+                </button>
+              `;
+            })
+            .join('')}
+        </div>
+      `
+      : '';
 
     const q = this.#projectSearch.trim().toLowerCase();
     const filtered = q
       ? all.filter(
           (e) =>
             e.title.toLowerCase().includes(q) ||
-            e.rawName.toLowerCase().includes(q) ||
-            String(e.mission?.title || '').toLowerCase().includes(q)
+            e.rawName.toLowerCase().includes(q)
         )
       : all;
 
-    const limit = q || this.#showAllProjects ? filtered.length : 9;
-    const visible = filtered.slice(0, limit);
-
-    if (!visible.length) {
-      grid.innerHTML = `
-        <div class="st-card">
-          <p class="st-card-sub">No matching projects yet — describe an idea above to create one.</p>
+    const drawerHtml = this.#showAllProjects
+      ? `
+        <div class="lb-all-drawer">
+          <input
+            type="search"
+            id="lb-proj-search"
+            class="lb-search-input"
+            placeholder="Find a project…"
+            aria-label="Find a project"
+            value="${this.#escape(this.#projectSearch)}" />
+          <div class="lb-compact-grid" id="lb-compact-grid">
+            ${filtered
+              .map(
+                (e) => `
+                  <button type="button" class="lb-compact-item" data-open-project="${this.#escape(e.path)}">
+                    ${this.#escape(e.title)}
+                  </button>
+                `
+              )
+              .join('')}
+          </div>
         </div>
-      `;
-      if (moreWrap) moreWrap.innerHTML = '';
+      `
+      : '';
+
+    area.innerHTML = `
+      ${recentHtml}
+      <div class="lb-all-toggle-row">
+        <button type="button" class="lb-quiet-btn" id="lb-toggle-all-btn">
+          ${this.#showAllProjects ? 'Hide projects ▴' : `Browse all projects (${all.length}) ▾`}
+        </button>
+      </div>
+      ${drawerHtml}
+    `;
+
+    area.querySelectorAll('[data-open-project]').forEach((btn) => {
+      btn.addEventListener('click', () => this.#openStudio(btn.dataset.openProject));
+    });
+
+    area.querySelector('#lb-toggle-all-btn')?.addEventListener('click', () => {
+      this.#showAllProjects = !this.#showAllProjects;
+      if (!this.#showAllProjects) this.#projectSearch = '';
+      this.#renderHomeProjects();
+    });
+
+    const searchEl = area.querySelector('#lb-proj-search');
+    searchEl?.addEventListener('input', (e) => {
+      this.#projectSearch = e.target.value || '';
+      const grid = area.querySelector('#lb-compact-grid');
+      if (!grid) return;
+      const sq = this.#projectSearch.trim().toLowerCase();
+      const hits = sq
+        ? all.filter((x) => x.title.toLowerCase().includes(sq) || x.rawName.toLowerCase().includes(sq))
+        : all;
+      grid.innerHTML = hits
+        .map(
+          (x) => `
+            <button type="button" class="lb-compact-item" data-open-project="${this.#escape(x.path)}">
+              ${this.#escape(x.title)}
+            </button>
+          `
+        )
+        .join('');
+      grid.querySelectorAll('[data-open-project]').forEach((b) => {
+        b.addEventListener('click', () => this.#openStudio(b.dataset.openProject));
+      });
+    });
+  }
+
+  #renderStudioPublishMenu() {
+    const slot = this.#shadow.getElementById('st-publish-slot');
+    if (!slot) return;
+    // Don't re-render while user has the Publish menu open.
+    if (slot.querySelector('details[open]')) return;
+
+    const latest = this.#activeMissionForPath(this.#studioProjectPath);
+    const gitSync = this.#projectInfo?.git_sync || {};
+    if (!latest || !gitSync.can_push) {
+      slot.innerHTML = '';
       return;
     }
 
-    grid.innerHTML = visible
-      .map((entry) => {
-        const waves = this.#missionsForPath(entry.path);
-        const doneCount = waves.filter((w) => w.status === 'completed').length;
-        const openWave = this.#currentOpenWaveForPath(entry.path);
-        const m = openWave || (waves.length ? waves[waves.length - 1] : entry.mission);
-        const initial = (entry.title[0] || 'P').toUpperCase();
-        let pillClass = 'repo';
-        let pillText = 'git repo';
-        let desc = 'Local repository · Open in Studio to plan Wave 1 or ship features.';
-        if (m) {
-          const wNum = m.wave_number || Math.max(1, waves.length);
-          const maxW = m.max_waves || wNum;
-          desc = m.title || m.summary || desc;
-          if (m.is_running || m.status === 'running') {
-            const total = m.enabled_steps ?? m.total_steps ?? (m.steps ? m.steps.length : 1);
-            pillClass = 'running';
-            pillText =
-              maxW > wNum
-                ? `⚡ Autopilot W${wNum}/${maxW} · ${m.completed_steps || 0}/${total}`
-                : `Wave ${wNum} · ${m.completed_steps || 0}/${total}`;
-          } else if (m.status === 'draft') {
-            pillClass = 'draft';
-            pillText = `Wave ${wNum} ready`;
-          } else if (m.status === 'needs_decision') {
-            pillClass = 'warn';
-            pillText = 'Needs input';
-          } else if (m.status === 'completed') {
-            pillClass = 'done';
-            pillText =
-              doneCount > 1
-                ? `${doneCount} waves shipped · Next →`
-                : `Wave 1 shipped · Next →`;
-            desc = `Latest: ${m.title} · Open to launch Wave ${doneCount + 1} or Push/PR`;
-          } else if (m.status === 'failed') {
-            pillClass = 'warn';
-            pillText = `Wave ${wNum} paused`;
-          } else if (m.status === 'paused') {
-            pillClass = '';
-            pillText = `Wave ${wNum} paused`;
+    const summaryText = this.#shipFlashLabel || 'Publish ▾';
+    slot.innerHTML = `
+      <details class="st-pub-menu">
+        <summary>${this.#escape(summaryText)}</summary>
+        <div class="st-pub-popover">
+          ${
+            latest.shipped_remote_url
+              ? `<a class="st-pub-item" href="${this.#escape(latest.shipped_remote_url)}" target="_blank" rel="noopener">View on GitHub ↗</a>`
+              : ''
           }
+          <button type="button" class="st-pub-item" data-ship-id="${this.#escape(latest.id)}" data-ship-mode="pr">Open Pull Request</button>
+          <button type="button" class="st-pub-item" data-ship-id="${this.#escape(latest.id)}" data-ship-mode="push">Push to GitHub</button>
+        </div>
+      </details>
+    `;
+
+    slot.querySelectorAll('[data-ship-id]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const msnId = btn.dataset.shipId;
+        const mode = btn.dataset.shipMode || 'pr';
+        if (!msnId) return;
+        btn.disabled = true;
+        btn.textContent = mode === 'pr' ? 'Opening PR…' : 'Pushing…';
+        try {
+          const res = await fetch(`/api/missions/${encodeURIComponent(msnId)}/ship`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': 'pwa' },
+            body: JSON.stringify({ mode }),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (res.ok && data.ok) {
+            this.#shipFlashLabel = 'Published ✓';
+            if (data.url && data.url.startsWith('http')) {
+              window.open(data.url, '_blank', 'noopener');
+            }
+          } else {
+            this.#shipFlashLabel = 'Publish failed';
+          }
+        } catch {
+          this.#shipFlashLabel = 'Publish failed';
         }
-        return `
-          <button type="button" class="lb-proj-card" data-open-project="${this.#escape(entry.path)}">
-            <div class="lb-proj-top">
-              <span class="lb-proj-avatar" aria-hidden="true">${this.#escape(initial)}</span>
-              <span class="lb-proj-pill ${pillClass}">${this.#escape(pillText)}</span>
-            </div>
-            <div class="lb-proj-name">${this.#escape(entry.title)}</div>
-            <div class="lb-proj-slug">~/Projects/${this.#escape(entry.rawName)}</div>
-            <div class="lb-proj-desc">${this.#escape(desc)}</div>
-          </button>
-        `;
-      })
-      .join('');
-
-    grid.querySelectorAll('[data-open-project]').forEach((card) => {
-      card.addEventListener('click', () => this.#openStudio(card.dataset.openProject));
+        setTimeout(() => {
+          this.#shipFlashLabel = '';
+          this.#renderStudioPublishMenu();
+        }, 2800);
+        slot.querySelector('details')?.removeAttribute('open');
+        await this.#refreshSimple();
+      });
     });
-
-    if (moreWrap) {
-      if (!q && filtered.length > 9) {
-        moreWrap.innerHTML = `
-          <button type="button" class="lb-ghost-btn" id="lb-toggle-all-btn">
-            ${this.#showAllProjects ? 'Show fewer codebases' : `Show all ${filtered.length} codebases`}
-          </button>
-        `;
-        moreWrap.querySelector('#lb-toggle-all-btn')?.addEventListener('click', () => {
-          this.#showAllProjects = !this.#showAllProjects;
-          this.#renderHomeProjects();
-        });
-      } else {
-        moreWrap.innerHTML = '';
-      }
-    }
   }
 
   #renderStudioLeftFeed() {
     const feed = this.#shadow.getElementById('st-feed');
-    const statusPill = this.#shadow.getElementById('st-status-pill');
     const projTitleEl = this.#shadow.getElementById('st-proj-title');
     if (!feed) return;
 
-    // If the user is actively typing in the inline decision input, skip clobbering focus.
     const activeEl = this.#shadow.activeElement;
     if (activeEl && activeEl.matches && activeEl.matches('[data-decision-input]')) {
+      return;
+    }
+    if (feed.querySelector('details.st-past[open]')) {
       return;
     }
 
@@ -2714,112 +2486,45 @@ class ChumpViewCockpit extends HTMLElement {
     const completedWaves = this.#completedWavesForPath(this.#studioProjectPath);
     const openWave = this.#currentOpenWaveForPath(this.#studioProjectPath);
     const nextWaveNum = completedWaves.length + 1;
-    const gitSync = this.#projectInfo?.git_sync || {};
 
-    const shippedWavesHtml = completedWaves.length
+    const totalDoneSteps = completedWaves.reduce(
+      (acc, w) => acc + (Array.isArray(w.steps) ? w.steps.length : 0),
+      0
+    );
+    const pastHtml = completedWaves.length
       ? `
-        <div class="st-wave-history" aria-label="Shipped Waves">
-          ${completedWaves
-            .map((w, idx) => {
-              const wNum = w.wave_number || idx + 1;
-              const wSteps = Array.isArray(w.steps) ? w.steps : [];
-              const remoteUrl = w.shipped_remote_url || '';
-              return `
-                <div class="st-wave-item">
-                  <div class="st-wave-top">
-                    <span class="st-wave-badge">✓ Wave ${wNum} shipped · ${wSteps.length} steps</span>
-                    <div class="st-wave-ship-bar">
-                      ${
-                        remoteUrl
-                          ? `<a class="st-ship-btn primary" href="${this.#escape(remoteUrl)}" target="_blank" rel="noopener">✓ View on GitHub ↗</a>`
-                          : gitSync.can_push
-                          ? `
-                            <button type="button" class="st-ship-btn primary" data-ship-id="${this.#escape(w.id)}" data-ship-mode="pr">↗ Push &amp; Open PR</button>
-                            <button type="button" class="st-ship-btn" data-ship-id="${this.#escape(w.id)}" data-ship-mode="push">↑ Push ${this.#escape(gitSync.branch || 'Branch')}</button>
-                          `
-                          : ''
-                      }
-                    </div>
-                  </div>
-                  <div class="st-wave-title">${this.#escape(w.title)}</div>
-                  <details class="st-log-details">
-                    <summary>View ${wSteps.length} completed milestones${gitSync.ahead_commits ? ` · ${gitSync.ahead_commits} local commit(s)` : ''}</summary>
-                    <pre class="st-log-pre">${wSteps
-                      .map((s, i) => `✓ ${i + 1}. ${s.title}${s.commit_sha ? ` (${s.commit_sha})` : ''}`)
-                      .join('\n')}</pre>
-                  </details>
-                </div>
-              `;
-            })
-            .join('')}
-        </div>
+        <details class="st-past">
+          <summary>✓ ${totalDoneSteps} updates completed</summary>
+          <div class="st-past-list">
+            ${completedWaves
+              .flatMap((w) => (Array.isArray(w.steps) ? w.steps : []))
+              .map((s) => `<div>✓ ${this.#escape(s.title)}</div>`)
+              .join('')}
+          </div>
+        </details>
       `
       : '';
 
-    const autopilotBoxHtml = `
-      <div class="st-autopilot-box">
-        <span class="st-autopilot-lbl">Execution cadence</span>
-        <div class="st-autopilot-pills" role="group" aria-label="Wave Autopilot">
-          <button type="button" class="st-auto-pill ${this.#selectedWaveSpan === 1 ? 'active' : ''}" data-wave-span="1">1 Wave · Review</button>
-          <button type="button" class="st-auto-pill ${this.#selectedWaveSpan === 3 ? 'active' : ''}" data-wave-span="3">⚡ Autopilot · 3 Waves</button>
-          <button type="button" class="st-auto-pill ${this.#selectedWaveSpan === 5 ? 'active' : ''}" data-wave-span="5">⚡ Autopilot · 5 Waves</button>
-        </div>
-      </div>
-    `;
-
     if (!openWave) {
-      if (statusPill) {
-        statusPill.className = completedWaves.length ? 'lb-proj-pill done' : 'lb-proj-pill';
-        statusPill.textContent = completedWaves.length
-          ? `Wave ${completedWaves.length} shipped`
-          : 'Ready';
-      }
       feed.innerHTML = `
-        ${shippedWavesHtml}
-        <div class="st-card">
-          <h2 class="st-card-title">
+        ${pastHtml}
+        <div class="st-msg-ai">
+          <p class="st-ai-lead">
             ${
               completedWaves.length
-                ? `Wave ${nextWaveNum} — What’s next for ${this.#escape(title)}?`
-                : `What should we build in ${this.#escape(title)}?`
-            }
-          </h2>
-          <p class="st-card-sub">
-            ${
-              completedWaves.length
-                ? 'Chump re-scans the updated codebase so each wave builds forward without repeating prior work.'
-                : 'Describe a feature, redesign, or fix in the chat box below — or let Chump inspect the project and suggest a step-by-step plan.'
+                ? 'All caught up. What would you like to build or improve next?'
+                : `Ready to work on ${this.#escape(title)}. Describe what you want below, or pick a starting point:`
             }
           </p>
-          ${autopilotBoxHtml}
-          <div class="st-quick-actions">
-            <button type="button" class="st-primary-btn" id="st-scout-btn">
-              ${
-                this.#selectedWaveSpan > 1
-                  ? `⚡ Launch ${this.#selectedWaveSpan}-Wave Autopilot`
-                  : completedWaves.length
-                  ? `✨ Suggest Wave ${nextWaveNum} Plan`
-                  : '✨ Suggest a Build Plan'
-              }
+          <div class="st-chip-stack">
+            <button type="button" class="st-chip-btn" id="st-scout-btn">
+              ${completedWaves.length ? 'Suggest next improvements' : 'Suggest a Build Plan'}
             </button>
-            ${
-              !completedWaves.length
-                ? `<button type="button" class="st-secondary-btn" id="st-webui-btn">🎨 Build an Interactive Web App UI</button>`
-                : ''
-            }
-          </div>
-          <div class="st-horizon-grid" aria-label="Next Wave Directions">
-            <button type="button" class="st-horizon-btn" data-horizon-prompt="Inspect what is built so far and ship the highest-value next user-facing feature end-to-end with UI and automated tests.">
-              <span class="st-horizon-title">🚀 Ship Next Feature Slice</span>
-              <span class="st-horizon-sub">Add the highest-impact user capability missing right now</span>
+            <button type="button" class="st-chip-btn" data-horizon-prompt="Inspect what is built so far and ship the highest-value next user-facing feature end-to-end with UI and tests.">
+              Add the next key feature
             </button>
-            <button type="button" class="st-horizon-btn" data-horizon-prompt="Upgrade UX, visual polish, responsive layout, empty/loading states, and keyboard ergonomics across the interface.">
-              <span class="st-horizon-title">🎨 Elevate UX &amp; Polish</span>
-              <span class="st-horizon-sub">Refine interactions, states, layout, and responsiveness</span>
-            </button>
-            <button type="button" class="st-horizon-btn" data-horizon-prompt="Audit failure paths, edge cases, performance bottlenecks, and expand automated test coverage with zero regressions.">
-              <span class="st-horizon-title">🛡️ Harden Reliability &amp; Tests</span>
-              <span class="st-horizon-sub">Close edge-case gaps and strengthen test verification</span>
+            <button type="button" class="st-chip-btn" data-horizon-prompt="Polish the design, layout, responsiveness, and interactions to feel clean and effortless.">
+              Polish design &amp; UX
             </button>
           </div>
         </div>
@@ -2831,76 +2536,41 @@ class ChumpViewCockpit extends HTMLElement {
     const m = openWave;
     const isDraft = m.status === 'draft';
     const isRunning = m.is_running || m.status === 'running';
-    const isNeedsDecision = m.status === 'needs_decision' || Boolean(m.pending_decision);
     const isFailed = m.status === 'failed';
     const isPaused = m.status === 'paused';
     const wNum = m.wave_number || nextWaveNum;
-    const maxW = m.max_waves || wNum;
-
     const steps = Array.isArray(m.steps) ? m.steps : [];
-    const enabledCount = steps.filter((s) => s.enabled !== false).length || m.total_steps || 1;
 
-    if (statusPill) {
-      statusPill.className = `lb-proj-pill ${
-        isRunning ? 'running' : isDraft ? 'draft' : isNeedsDecision || isFailed ? 'warn' : ''
-      }`;
-      statusPill.textContent = isRunning
-        ? maxW > wNum
-          ? `⚡ W${wNum}/${maxW} · ${m.completed_steps || 0}/${enabledCount}`
-          : `Wave ${wNum} · ${m.completed_steps || 0}/${enabledCount}`
-        : isDraft
-        ? `Wave ${wNum} ready`
-        : isNeedsDecision
-        ? 'Question'
-        : isFailed
-        ? 'Needs attention'
-        : 'Paused';
-    }
-
-    const stepsHtml = steps
+    const checklistHtml = steps
       .map((s, idx) => {
         const st = s.state || 'pending';
         const enabled = s.enabled !== false;
         if (isDraft) {
           return `
-            <div class="st-step ${enabled ? '' : 'disabled'}">
+            <label class="st-cl-row ${enabled ? '' : 'pending'}">
               <input type="checkbox" class="st-step-check"
                      data-step-toggle="${this.#escape(s.id)}"
                      data-msn-id="${this.#escape(m.id)}"
-                     ${enabled ? 'checked' : ''}
-                     aria-label="Include step ${idx + 1}" />
-              <div class="st-step-body">
-                <div class="st-step-title">${idx + 1}. ${this.#escape(s.title)}</div>
-                <div class="st-step-desc">${this.#escape(s.done_criterion || s.description || '')}</div>
-              </div>
-            </div>
+                     ${enabled ? 'checked' : ''} />
+              <span class="st-cl-body">${idx + 1}. ${this.#escape(s.title)}</span>
+            </label>
           `;
         }
-        const iconCls =
+        const markCls =
           st === 'completed' ? 'done' : st === 'in_progress' ? 'active' : st === 'failed' ? 'failed' : '';
-        const iconChar =
-          st === 'completed' ? '✓' : st === 'in_progress' ? '●' : st === 'failed' ? '!' : String(idx + 1);
+        const markChar =
+          st === 'completed' ? '✓' : st === 'in_progress' ? '●' : st === 'failed' ? '!' : '○';
         return `
-          <div class="st-step ${st === 'in_progress' ? 'active' : st === 'failed' ? 'failed' : enabled ? '' : 'disabled'}">
-            <span class="st-step-icon ${iconCls}">${iconChar}</span>
-            <div class="st-step-body">
-              <div class="st-step-title">${this.#escape(s.title)}</div>
-              <div class="st-step-desc">
-                ${
-                  st === 'in_progress'
-                    ? this.#escape(m.live_activity || 'Building this step now…')
-                    : this.#escape(s.done_criterion || s.description || '')
-                }
-              </div>
-              ${s.error ? `<div class="st-step-err">${this.#escape(s.error)}</div>` : ''}
+          <div class="st-cl-row ${st === 'completed' ? 'done' : st === 'pending' ? 'pending' : ''}">
+            <span class="st-cl-mark ${markCls}">${markChar}</span>
+            <div class="st-cl-body">
+              <span>${this.#escape(s.title)}</span>
               ${
-                st === 'failed' && !isRunning
-                  ? `<div class="st-step-btns">
-                       <button type="button" class="st-secondary-btn" data-msn-action="retry_step" data-msn-id="${this.#escape(m.id)}" data-step-id="${this.#escape(s.id)}">Retry step</button>
-                       <button type="button" class="st-text-link" data-msn-action="skip_step" data-msn-id="${this.#escape(m.id)}" data-step-id="${this.#escape(s.id)}">Skip</button>
-                     </div>`
+                st === 'in_progress' && m.live_activity
+                  ? `<span class="st-cl-live">${this.#escape(m.live_activity)}</span>`
                   : ''
               }
+              ${s.error ? `<span class="st-cl-err">${this.#escape(s.error)}</span>` : ''}
             </div>
           </div>
         `;
@@ -2910,109 +2580,56 @@ class ChumpViewCockpit extends HTMLElement {
     const decisionHtml = m.pending_decision
       ? `
         <div class="st-question-box">
-          <div class="st-question-title">Quick question before I continue:</div>
-          <div class="st-step-desc">${this.#escape(m.pending_decision.question)}</div>
+          <div class="st-ai-lead">${this.#escape(m.pending_decision.question)}</div>
           <input type="text" class="st-question-input"
                  data-decision-input="${this.#escape(m.id)}"
-                 placeholder="Type your preference…" />
-          <button type="button" class="st-primary-btn"
-                  data-msn-action="resolve_decision"
-                  data-msn-id="${this.#escape(m.id)}"
-                  data-step-id="${this.#escape(m.pending_decision.step_id)}">
-            Answer &amp; Continue Building
-          </button>
+                 placeholder="Your answer…" />
+          <div>
+            <button type="button" class="st-primary-btn"
+                    data-msn-action="resolve_decision"
+                    data-msn-id="${this.#escape(m.id)}"
+                    data-step-id="${this.#escape(m.pending_decision.step_id)}">
+              Continue
+            </button>
+          </div>
         </div>
       `
       : '';
 
-    const logTail = Array.isArray(m.live_log_tail) && m.live_log_tail.length
-      ? `
-        <details class="st-log-details">
-          <summary>Show build activity</summary>
-          <pre class="st-log-pre">${this.#escape(m.live_log_tail.slice(-10).join('\n'))}</pre>
-        </details>
-      `
-      : '';
-
     feed.innerHTML = `
-      ${shippedWavesHtml}
+      ${pastHtml}
       ${m.vision ? `<div class="st-bubble-user">${this.#escape(m.vision)}</div>` : ''}
-      <div class="st-card">
-        <h2 class="st-card-title">
+      <div class="st-msg-ai">
+        <p class="st-ai-lead">${this.#escape(m.summary || m.title)}</p>
+        ${decisionHtml}
+        <div class="st-checklist">${checklistHtml}</div>
+        <div class="st-actions-inline">
           ${
             isDraft
-              ? `Wave ${wNum} Plan: ${this.#escape(m.title)} (${enabledCount} steps)`
-              : maxW > wNum
-              ? `⚡ Wave ${wNum} of ${maxW}: ${this.#escape(m.title)}`
-              : `Wave ${wNum}: ${this.#escape(m.title)}`
-          }
-        </h2>
-        ${m.summary ? `<p class="st-card-sub">${this.#escape(m.summary)}</p>` : ''}
-
-        ${
-          !isDraft
-            ? `
-              <div class="st-progress-row">
-                <div class="st-progress-meta">
-                  <span>${
-                    isRunning
-                      ? `Building step ${Math.min((m.completed_steps || 0) + 1, enabledCount)} of ${enabledCount}…`
-                      : `${m.completed_steps || 0} of ${enabledCount} steps finished`
-                  }</span>
-                  <span>${m.progress_pct || 0}%</span>
-                </div>
-                <div class="st-progress-track">
-                  <div class="st-progress-fill" style="width:${Math.min(100, m.progress_pct || 0)}%"></div>
-                </div>
-              </div>
-            `
-            : ''
-        }
-
-        ${decisionHtml}
-
-        <div class="st-steps">${stepsHtml}</div>
-
-        ${isDraft ? autopilotBoxHtml : ''}
-
-        ${
-          isDraft
-            ? `
-              <div class="st-plan-cta-row">
+              ? `
                 <button type="button" class="st-primary-btn" data-launch-id="${this.#escape(m.id)}" data-wave-num="${wNum}">
-                  ${
-                    this.#selectedWaveSpan > 1
-                      ? `⚡ Start Building (${this.#selectedWaveSpan} Waves)`
-                      : '▶ Start Building'
-                  }
+                  Start Building
                 </button>
-                <button type="button" class="st-text-link" data-discard-id="${this.#escape(m.id)}">
-                  Discard
+                <button type="button" class="st-text-link" data-discard-id="${this.#escape(m.id)}">Cancel</button>
+              `
+              : ''
+          }
+          ${
+            isRunning
+              ? `<button type="button" class="st-text-link" data-msn-action="pause" data-msn-id="${this.#escape(m.id)}">Pause</button>`
+              : ''
+          }
+          ${
+            isPaused || isFailed
+              ? `
+                <button type="button" class="st-primary-btn" data-msn-action="resume" data-msn-id="${this.#escape(m.id)}">
+                  Continue Building
                 </button>
-              </div>
-            `
-            : `
-              <div class="st-plan-cta-row">
-                ${
-                  isRunning
-                    ? `<button type="button" class="st-secondary-btn" data-msn-action="pause" data-msn-id="${this.#escape(m.id)}">Pause</button>`
-                    : ''
-                }
-                ${
-                  isRunning && maxW <= wNum
-                    ? `<button type="button" class="st-secondary-btn" data-enable-autopilot="${this.#escape(m.id)}" data-target-max="${wNum + 2}">⚡ Keep Shipping (+2 Waves)</button>`
-                    : ''
-                }
-                ${
-                  isPaused || isFailed
-                    ? `<button type="button" class="st-primary-btn" data-msn-action="resume" data-msn-id="${this.#escape(m.id)}">▶ Continue Building</button>`
-                    : ''
-                }
-              </div>
-            `
-        }
-
-        ${logTail}
+                <button type="button" class="st-text-link" data-discard-id="${this.#escape(m.id)}">Dismiss</button>
+              `
+              : ''
+          }
+        </div>
       </div>
     `;
 
@@ -3020,23 +2637,11 @@ class ChumpViewCockpit extends HTMLElement {
   }
 
   #wireStudioFeedActions(feed, baseWaveNum = 1) {
-    const title = humanizeProjectName(this.#studioProjectPath);
-
-    feed.querySelectorAll('[data-wave-span]').forEach((pill) => {
-      pill.addEventListener('click', () => {
-        this.#selectedWaveSpan = Number(pill.dataset.waveSpan) || 1;
-        this.#renderStudioLeftFeed();
-      });
-    });
-
     feed.querySelector('#st-scout-btn')?.addEventListener('click', async (e) => {
       const btn = e.currentTarget;
       btn.disabled = true;
-      const autoLaunch = this.#selectedWaveSpan > 1;
-      const maxWaves = baseWaveNum + Math.max(0, this.#selectedWaveSpan - 1);
-      btn.textContent = autoLaunch
-        ? `Architecting & launching ${this.#selectedWaveSpan}-wave autopilot…`
-        : `Designing Wave ${baseWaveNum} plan…`;
+      btn.textContent = 'Thinking…';
+      const maxWaves = this.#autopilotContinuous ? baseWaveNum + 2 : baseWaveNum;
       try {
         const res = await fetch('/api/missions/architect', {
           method: 'POST',
@@ -3050,7 +2655,7 @@ class ChumpViewCockpit extends HTMLElement {
           }),
         });
         const data = await res.json().catch(() => ({}));
-        if (autoLaunch && res.ok && data.ok && data.mission?.id) {
+        if (this.#autopilotContinuous && res.ok && data.ok && data.mission?.id) {
           await fetch(`/api/missions/${encodeURIComponent(data.mission.id)}/launch`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': 'pwa' },
@@ -3061,22 +2666,13 @@ class ChumpViewCockpit extends HTMLElement {
       await this.#refreshSimple();
     });
 
-    feed.querySelector('#st-webui-btn')?.addEventListener('click', async (e) => {
-      const btn = e.currentTarget;
-      btn.disabled = true;
-      btn.textContent = 'Planning interactive web UI…';
-      await this.#submitStudioPrompt(
-        `Create a clean, modern interactive web UI (index.html, styles, and JavaScript) for ${title} so it can be used and previewed visually right in the browser.`,
-        false
-      );
-    });
-
     feed.querySelectorAll('[data-horizon-prompt]').forEach((btn) => {
       btn.addEventListener('click', async () => {
         const prompt = btn.dataset.horizonPrompt || '';
         if (!prompt) return;
         btn.disabled = true;
-        const maxWaves = baseWaveNum + Math.max(0, this.#selectedWaveSpan - 1);
+        btn.textContent = 'Thinking…';
+        const maxWaves = this.#autopilotContinuous ? baseWaveNum + 2 : baseWaveNum;
         try {
           const res = await fetch('/api/missions/architect', {
             method: 'POST',
@@ -3090,7 +2686,7 @@ class ChumpViewCockpit extends HTMLElement {
             }),
           });
           const data = await res.json().catch(() => ({}));
-          if (this.#selectedWaveSpan > 1 && res.ok && data.ok && data.mission?.id) {
+          if (this.#autopilotContinuous && res.ok && data.ok && data.mission?.id) {
             await fetch(`/api/missions/${encodeURIComponent(data.mission.id)}/launch`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': 'pwa' },
@@ -3098,55 +2694,6 @@ class ChumpViewCockpit extends HTMLElement {
             }).catch(() => {});
           }
         } catch {}
-        await this.#refreshSimple();
-      });
-    });
-
-    feed.querySelectorAll('[data-ship-id]').forEach((btn) => {
-      btn.addEventListener('click', async () => {
-        const msnId = btn.dataset.shipId;
-        const mode = btn.dataset.shipMode || 'pr';
-        if (!msnId) return;
-        const origLabel = btn.textContent;
-        btn.disabled = true;
-        btn.textContent = mode === 'pr' ? 'Opening PR…' : 'Pushing…';
-        try {
-          const res = await fetch(`/api/missions/${encodeURIComponent(msnId)}/ship`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': 'pwa' },
-            body: JSON.stringify({ mode }),
-          });
-          const data = await res.json().catch(() => ({}));
-          if (res.ok && data.ok && data.url && data.url.startsWith('http')) {
-            window.open(data.url, '_blank', 'noopener');
-          } else if (!res.ok) {
-            btn.textContent = data.error || 'Push failed';
-            setTimeout(() => {
-              btn.textContent = origLabel;
-              btn.disabled = false;
-            }, 3500);
-            return;
-          }
-        } catch {
-          btn.textContent = 'Push failed';
-          btn.disabled = false;
-          return;
-        }
-        await this.#refreshSimple();
-      });
-    });
-
-    feed.querySelectorAll('[data-enable-autopilot]').forEach((btn) => {
-      btn.addEventListener('click', async () => {
-        const msnId = btn.dataset.enableAutopilot;
-        const targetMax = Number(btn.dataset.targetMax) || 3;
-        if (!msnId) return;
-        btn.disabled = true;
-        await fetch(`/api/missions/${encodeURIComponent(msnId)}`, {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': 'pwa' },
-          body: JSON.stringify({ max_waves: targetMax }),
-        }).catch(() => {});
         await this.#refreshSimple();
       });
     });
@@ -3170,7 +2717,7 @@ class ChumpViewCockpit extends HTMLElement {
         const msnId = btn.dataset.launchId;
         const wNum = Number(btn.dataset.waveNum) || 1;
         if (!msnId) return;
-        const maxWaves = wNum + Math.max(0, this.#selectedWaveSpan - 1);
+        const maxWaves = this.#autopilotContinuous ? wNum + 2 : wNum;
         btn.disabled = true;
         btn.textContent = 'Starting…';
         await fetch(`/api/missions/${encodeURIComponent(msnId)}/launch`, {
@@ -3240,15 +2787,26 @@ class ChumpViewCockpit extends HTMLElement {
       }
     }
 
-    // Render Changes & Files tab content cleanly
     const files = Array.isArray(info.files) ? info.files : [];
     const commits = Array.isArray(info.recent_commits) ? info.recent_commits : [];
     changesBody.innerHTML = `
-      <div class="st-changes-card">
-        <h3 class="st-card-title">Recent Updates</h3>
+      <div>
+        <div class="lb-sec-label">Files</div>
         ${
-          commits.length
-            ? `<div class="st-commit-list">${commits
+          files.length
+            ? `<div class="st-file-chips">${files
+                .map((f) => `<span class="st-file-chip">${this.#escape(f)}</span>`)
+                .join('')}</div>`
+            : `<p class="st-ai-sub">No files yet.</p>`
+        }
+      </div>
+      ${
+        commits.length
+          ? `
+            <div>
+              <div class="lb-sec-label">Recent changes</div>
+              <div class="st-commit-list">${commits
+                .slice(0, 6)
                 .map((c) => {
                   const text =
                     typeof c === 'string'
@@ -3256,45 +2814,13 @@ class ChumpViewCockpit extends HTMLElement {
                       : `${c.subject || 'Update'}${c.rel_time ? ` · ${c.rel_time}` : ''}`;
                   return `<div>• ${this.#escape(text)}</div>`;
                 })
-                .join('')}</div>`
-            : `<p class="st-card-sub">No updates recorded yet — start building on the left to see milestones land here.</p>`
-        }
-      </div>
-      <div class="st-changes-card">
-        <h3 class="st-card-title">Project Files</h3>
-        ${
-          files.length
-            ? `<div class="st-file-chips">${files
-                .map((f) => `<span class="st-file-chip">${this.#escape(f)}</span>`)
-                .join('')}</div>`
-            : `<p class="st-card-sub">Files will appear here as Chump creates your project.</p>`
-        }
-      </div>
-      ${
-        m && !m.is_running && m.status !== 'running'
-          ? `
-            <div class="st-changes-card">
-              <h3 class="st-card-title">Plan Controls</h3>
-              <div>
-                <button type="button" class="st-secondary-btn" id="st-archive-msn-btn">
-                  Start Fresh Plan
-                </button>
-              </div>
+                .join('')}</div>
             </div>
           `
           : ''
       }
     `;
-    changesBody.querySelector('#st-archive-msn-btn')?.addEventListener('click', async () => {
-      if (!m) return;
-      await fetch(`/api/missions/${encodeURIComponent(m.id)}`, {
-        method: 'DELETE',
-        headers: { 'X-CSRF-Token': 'pwa' },
-      }).catch(() => {});
-      await this.#refreshSimple();
-    });
 
-    // Avoid reloading an active iframe unless completed_steps, preview URL, or status changed!
     const completedSteps = m?.completed_steps || 0;
     const mStatus = m?.status || 'idle';
     const sig = `${liveUrl}|${completedSteps}|${Boolean(info.has_dev_script)}|${mStatus}|${this.#previewBust}`;
@@ -3320,20 +2846,14 @@ class ChumpViewCockpit extends HTMLElement {
     if (info.has_dev_script) {
       previewBody.innerHTML = `
         <div class="st-placeholder">
-          <span class="st-pulse-orb" aria-hidden="true">▶</span>
-          <h3 class="st-placeholder-title">Live App Server Available</h3>
-          <p class="st-placeholder-desc">
-            Start this project’s local web server to interact with the live app right inside Studio.
-          </p>
-          <button type="button" class="st-primary-btn" id="st-start-dev-btn">
-            ▶ Start Live Preview
-          </button>
+          <h3 class="st-placeholder-title">Live preview ready</h3>
+          <button type="button" class="st-primary-btn" id="st-start-dev-btn">Start Preview</button>
         </div>
       `;
       previewBody.querySelector('#st-start-dev-btn')?.addEventListener('click', async (e) => {
         const btn = e.currentTarget;
         btn.disabled = true;
-        btn.textContent = 'Starting live preview…';
+        btn.textContent = 'Starting…';
         try {
           const res = await fetch('/api/missions/preview-dev', {
             method: 'POST',
@@ -3346,11 +2866,11 @@ class ChumpViewCockpit extends HTMLElement {
             this.#lastPreviewSig = '';
             this.#renderStudioRightPane(true);
           } else {
-            btn.textContent = data.error || 'Could not start preview';
+            btn.textContent = 'Start Preview';
             btn.disabled = false;
           }
         } catch {
-          btn.textContent = 'Could not start preview';
+          btn.textContent = 'Start Preview';
           btn.disabled = false;
         }
       });
@@ -3361,18 +2881,12 @@ class ChumpViewCockpit extends HTMLElement {
       const isDraft = m.status === 'draft';
       previewBody.innerHTML = `
         <div class="st-placeholder">
-          <span class="st-pulse-orb" aria-hidden="true">✦</span>
-          <h3 class="st-placeholder-title">
-            ${isDraft ? 'Ready to build your live preview' : 'Crafting your live app…'}
-          </h3>
+          <h3 class="st-placeholder-title">${isDraft ? 'Preview' : 'Building preview…'}</h3>
           <p class="st-placeholder-desc">
             ${
               isDraft
-                ? 'Click "Start Building" on the left — your interactive app preview will appear right here as soon as Step 1 finishes.'
-                : this.#escape(
-                    m.live_activity ||
-                      'Building Step 1 now — your live preview will light up here automatically.'
-                  )
+                ? 'Your live app will appear here once building starts.'
+                : this.#escape(m.live_activity || 'Working on your app…')
             }
           </p>
         </div>
@@ -3381,24 +2895,17 @@ class ChumpViewCockpit extends HTMLElement {
     }
 
     const title = humanizeProjectName(this.#studioProjectPath);
-    const excerpt = String(info.readme_excerpt || '').trim();
     previewBody.innerHTML = `
       <div class="st-placeholder">
-        <span class="st-pulse-orb" aria-hidden="true">${this.#escape((title[0] || 'P').toUpperCase())}</span>
         <h3 class="st-placeholder-title">${this.#escape(title)}</h3>
-        <p class="st-placeholder-desc">
-          This project doesn’t have a visual web interface yet — you can add one in a single click or ask for any feature on the left.
-        </p>
-        ${excerpt ? `<div class="st-readme-box">${this.#escape(excerpt)}</div>` : ''}
-        <button type="button" class="st-primary-btn" id="st-build-ui-cta">
-          ✨ Build an Interactive Web UI
-        </button>
+        <p class="st-placeholder-desc">No visual interface yet.</p>
+        <button type="button" class="st-primary-btn" id="st-build-ui-cta">Create Web UI</button>
       </div>
     `;
     previewBody.querySelector('#st-build-ui-cta')?.addEventListener('click', async (e) => {
       const btn = e.currentTarget;
       btn.disabled = true;
-      btn.textContent = 'Designing web UI plan…';
+      btn.textContent = 'Planning…';
       await this.#submitStudioPrompt(
         `Create a clean, modern interactive web UI (index.html, styles, and JavaScript) for ${title} so it can be used visually right in the browser.`,
         false
