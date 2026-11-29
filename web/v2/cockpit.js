@@ -1299,6 +1299,28 @@ const CSS = `
     font-size: 13.5px;
     line-height: 1.45;
   }
+  .st-bubble-user.pending {
+    opacity: 0.78;
+  }
+  .st-turn-ai {
+    margin: 0;
+    font-size: 13.5px;
+    line-height: 1.48;
+    color: var(--text-secondary);
+  }
+  .st-pending-note {
+    font-size: 12.5px;
+    color: var(--text-secondary);
+    padding: 2px 0;
+  }
+  .st-error-note {
+    font-size: 12.5px;
+    color: var(--error);
+    padding: 8px 11px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--error);
+    background: var(--bg-elevated);
+  }
   .st-msg-ai {
     display: flex;
     flex-direction: column;
@@ -1752,9 +1774,13 @@ class ChumpViewCockpit extends HTMLElement {
   #modeListener = null;
   #repoListener = null;
   #homeListener = null;
+  #popstateListener = null;
+  #navSeq = 0;
 
   // Minimal Builder Home & Studio state
   #studioProjectPath = null;
+  #pendingUserMsg = '';
+  #studioError = '';
   #projectSearch = '';
   #showAllProjects = false;
   #studioRightTab = 'auto';
@@ -1795,12 +1821,25 @@ class ChumpViewCockpit extends HTMLElement {
     };
     this.#homeListener = () => {
       if (this.#currentUiMode() === 'simple' && this.#studioProjectPath !== null) {
-        this.#closeStudio();
+        this.#closeStudio({ pushHistory: true });
+      }
+    };
+    this.#popstateListener = () => {
+      if (this.#currentUiMode() !== 'simple') return;
+      let p = null;
+      try {
+        p = new URLSearchParams(location.search).get('project');
+      } catch {}
+      if (p && p !== this.#studioProjectPath) {
+        this.#openStudio(p, { pushHistory: false });
+      } else if (!p && this.#studioProjectPath !== null) {
+        this.#closeStudio({ pushHistory: false });
       }
     };
     document.addEventListener('chump:ui-mode-changed', this.#modeListener);
     document.addEventListener('chump:repo-changed', this.#repoListener);
     document.addEventListener('chump:studio-home', this.#homeListener);
+    window.addEventListener('popstate', this.#popstateListener);
   }
 
   disconnectedCallback() {
@@ -1808,6 +1847,7 @@ class ChumpViewCockpit extends HTMLElement {
     if (this.#modeListener) document.removeEventListener('chump:ui-mode-changed', this.#modeListener);
     if (this.#repoListener) document.removeEventListener('chump:repo-changed', this.#repoListener);
     if (this.#homeListener) document.removeEventListener('chump:studio-home', this.#homeListener);
+    if (this.#popstateListener) window.removeEventListener('popstate', this.#popstateListener);
   }
 
   #bootCurrentMode() {
@@ -1831,9 +1871,12 @@ class ChumpViewCockpit extends HTMLElement {
     this.#pollTimer = setInterval(() => this.#refreshSimple(), intervalMs);
   }
 
-  #openStudio(repoPath) {
+  #openStudio(repoPath, { pushHistory = true } = {}) {
     if (!repoPath) return;
+    this.#navSeq++;
     this.#studioProjectPath = repoPath;
+    this.#pendingUserMsg = '';
+    this.#studioError = '';
     this.#studioRightTab = 'auto';
     this.#mobilePane = 'chat';
     this.#projectInfo = null;
@@ -1842,22 +1885,35 @@ class ChumpViewCockpit extends HTMLElement {
     this.#previewBust = Date.now();
     try {
       const u = new URL(location.href);
+      const prevProj = u.searchParams.get('project');
       u.searchParams.set('project', repoPath);
-      history.replaceState(null, '', u.toString());
+      if (pushHistory && prevProj !== repoPath) {
+        history.pushState({ chumpStudio: repoPath }, '', u.toString());
+      } else {
+        history.replaceState({ chumpStudio: repoPath }, '', u.toString());
+      }
     } catch {}
     this.#renderSimpleCurrentScreen();
     this.#refreshSimple();
   }
 
-  #closeStudio() {
+  #closeStudio({ pushHistory = true } = {}) {
+    this.#navSeq++;
     this.#studioProjectPath = null;
+    this.#pendingUserMsg = '';
+    this.#studioError = '';
     this.#projectInfo = null;
     this.#devPreviewUrl = '';
     this.#lastPreviewSig = '';
     try {
       const u = new URL(location.href);
+      const hadProj = u.searchParams.has('project');
       u.searchParams.delete('project');
-      history.replaceState(null, '', u.toString());
+      if (pushHistory && hadProj) {
+        history.pushState({ chumpStudio: null }, '', u.toString());
+      } else {
+        history.replaceState({ chumpStudio: null }, '', u.toString());
+      }
     } catch {}
     this.#renderSimpleCurrentScreen();
     this.#refreshSimple();
@@ -1930,7 +1986,7 @@ class ChumpViewCockpit extends HTMLElement {
     });
 
     promptEl?.addEventListener('keydown', (e) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+      if (e.key === 'Enter' && (!e.shiftKey || e.metaKey || e.ctrlKey)) {
         e.preventDefault();
         form?.requestSubmit();
       }
@@ -2051,7 +2107,13 @@ class ChumpViewCockpit extends HTMLElement {
       </div>
     `;
 
-    this.#shadow.getElementById('st-back-btn')?.addEventListener('click', () => this.#closeStudio());
+    this.#shadow.getElementById('st-back-btn')?.addEventListener('click', () => {
+      if (history.state && history.state.chumpStudio && history.length > 1) {
+        history.back();
+      } else {
+        this.#closeStudio({ pushHistory: true });
+      }
+    });
 
     this.#shadow.getElementById('st-auto-btn')?.addEventListener('click', async (e) => {
       this.#autopilotContinuous = !this.#autopilotContinuous;
@@ -2128,13 +2190,20 @@ class ChumpViewCockpit extends HTMLElement {
 
     if (sendBtn) sendBtn.disabled = true;
     const origPlaceholder = chatInput?.placeholder || '';
+    this.#studioError = '';
+    this.#pendingUserMsg = prompt;
+    if (chatInput) {
+      chatInput.value = '';
+      chatInput.placeholder = currentMsn?.status === 'draft' ? 'Updating blueprint…' : 'Applying instruction…';
+    }
+    this.#lastFeedHtml = '';
+    this.#renderStudioLeftFeed();
+    const feedEl = this.#shadow.getElementById('st-feed');
+    if (feedEl) feedEl.scrollTop = feedEl.scrollHeight;
+
     try {
       if (currentMsn) {
         const isDraftRefine = currentMsn.status === 'draft';
-        if (isDraftRefine && chatInput) {
-          chatInput.value = '';
-          chatInput.placeholder = 'Updating blueprint…';
-        }
         const res = await fetch(`/api/missions/${encodeURIComponent(currentMsn.id)}/followup`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': 'pwa' },
@@ -2145,33 +2214,54 @@ class ChumpViewCockpit extends HTMLElement {
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
-        if (isDraftRefine) {
-          this.#lastPreviewSig = '';
-          this.#previewBust = Date.now();
+        if (data.mission) {
+          this.#missions = [data.mission, ...this.#missions.filter((m) => m.id !== data.mission.id)];
         }
+        this.#lastPreviewSig = '';
+        this.#previewBust = Date.now();
       } else {
         const maxWaves = this.#autopilotContinuous ? nextWaveNum + 2 : nextWaveNum;
+        const normPath = String(this.#studioProjectPath || '').replace(/\/+$/, '');
+        const isKnownExistingRepo = this.#discoveredRepos.some(
+          (r) => String(r.path || '').replace(/\/+$/, '') === normPath
+        );
+        const slug = normPath.split('/').filter(Boolean).pop() || 'new-project';
         const res = await fetch('/api/missions/architect', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': 'pwa' },
           body: JSON.stringify({
             vision: prompt,
-            repo_mode: 'existing',
+            repo_mode: isKnownExistingRepo ? 'existing' : 'new',
             repo_path: this.#studioProjectPath,
+            new_repo_name: isKnownExistingRepo ? undefined : slug,
             runner: 'auto',
             max_waves: maxWaves,
           }),
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+        if (data.mission) {
+          this.#missions = [data.mission, ...this.#missions.filter((m) => m.id !== data.mission.id)];
+        }
+        this.#lastPreviewSig = '';
+        this.#previewBust = Date.now();
       }
-      if (chatInput) chatInput.value = '';
+      this.#pendingUserMsg = '';
       await this.#refreshSimple();
-    } catch {} finally {
-      if (chatInput && chatInput.placeholder === 'Updating blueprint…') {
+      this.#renderStudioRightPane(true);
+    } catch (err) {
+      this.#studioError = err?.message || 'Could not apply instruction — please try again.';
+      if (chatInput && !chatInput.value) chatInput.value = prompt;
+    } finally {
+      this.#pendingUserMsg = '';
+      if (chatInput && (chatInput.placeholder === 'Updating blueprint…' || chatInput.placeholder === 'Applying instruction…')) {
         chatInput.placeholder = origPlaceholder;
       }
       if (sendBtn) sendBtn.disabled = false;
+      this.#lastFeedHtml = '';
+      this.#renderStudioLeftFeed();
+      const feedAfter = this.#shadow.getElementById('st-feed');
+      if (feedAfter) feedAfter.scrollTop = feedAfter.scrollHeight;
     }
   }
 
@@ -2210,6 +2300,7 @@ class ChumpViewCockpit extends HTMLElement {
   }
 
   async #refreshSimple() {
+    const seq = this.#navSeq;
     const requests = [
       fetch('/api/missions'),
       fetch('/api/repo/context'),
@@ -2221,7 +2312,7 @@ class ChumpViewCockpit extends HTMLElement {
     }
 
     const settled = await Promise.allSettled(requests);
-    if (!this.isConnected || this.#currentUiMode() !== 'simple') return;
+    if (!this.isConnected || this.#currentUiMode() !== 'simple' || seq !== this.#navSeq) return;
 
     const jsonOr = async (s, fallback) => {
       try {
@@ -2232,6 +2323,7 @@ class ChumpViewCockpit extends HTMLElement {
 
     const missionsDoc = await jsonOr(settled[0], {});
     const repo = await jsonOr(settled[1], {});
+    if (seq !== this.#navSeq) return;
     this.#repoCtx = repo;
     if (Array.isArray(missionsDoc.repos) && missionsDoc.repos.length > 0) {
       this.#discoveredRepos = missionsDoc.repos;
@@ -2516,7 +2608,7 @@ class ChumpViewCockpit extends HTMLElement {
     if (activeEl && activeEl.matches && activeEl.matches('[data-decision-input]')) {
       return;
     }
-    if (feed.querySelector('details.st-past[open]')) {
+    if (!this.#pendingUserMsg && !this.#studioError && feed.querySelector('details.st-past[open]')) {
       return;
     }
 
@@ -2545,9 +2637,19 @@ class ChumpViewCockpit extends HTMLElement {
       `
       : '';
 
+    const pendingHtml = this.#pendingUserMsg
+      ? `
+        <div class="st-bubble-user pending">${this.#escape(this.#pendingUserMsg)}</div>
+        <div class="st-pending-note">Updating blueprint &amp; plan…</div>
+      `
+      : '';
+    const errHtml = this.#studioError
+      ? `<div class="st-error-note">${this.#escape(this.#studioError)}</div>`
+      : '';
+
     const chatInputEl = this.#shadow.getElementById('msg-input');
     if (!openWave) {
-      if (chatInputEl && this.#shadow.activeElement !== chatInputEl) {
+      if (chatInputEl && this.#shadow.activeElement !== chatInputEl && !this.#pendingUserMsg) {
         chatInputEl.placeholder = 'Ask Chump to build or change anything…';
       }
       const nextIdleHtml = `
@@ -2560,18 +2662,26 @@ class ChumpViewCockpit extends HTMLElement {
                 : `Ready to work on ${this.#escape(title)}. Describe what you want below, or pick a starting point:`
             }
           </p>
-          <div class="st-chip-stack">
-            <button type="button" class="st-chip-btn" id="st-scout-btn">
-              ${completedWaves.length ? 'Suggest next improvements' : 'Suggest a Build Plan'}
-            </button>
-            <button type="button" class="st-chip-btn" data-horizon-prompt="Inspect what is built so far and ship the highest-value next user-facing feature end-to-end with UI and tests.">
-              Add the next key feature
-            </button>
-            <button type="button" class="st-chip-btn" data-horizon-prompt="Polish the design, layout, responsiveness, and interactions to feel clean and effortless.">
-              Polish design &amp; UX
-            </button>
-          </div>
+          ${
+            this.#pendingUserMsg
+              ? ''
+              : `
+                <div class="st-chip-stack">
+                  <button type="button" class="st-chip-btn" id="st-scout-btn">
+                    ${completedWaves.length ? 'Suggest next improvements' : 'Suggest a Build Plan'}
+                  </button>
+                  <button type="button" class="st-chip-btn" data-horizon-prompt="Inspect what is built so far and ship the highest-value next user-facing feature end-to-end with UI and tests.">
+                    Add the next key feature
+                  </button>
+                  <button type="button" class="st-chip-btn" data-horizon-prompt="Polish the design, layout, responsiveness, and interactions to feel clean and effortless.">
+                    Polish design &amp; UX
+                  </button>
+                </div>
+              `
+          }
         </div>
+        ${pendingHtml}
+        ${errHtml}
       `;
       if (nextIdleHtml !== this.#lastFeedHtml) {
         this.#lastFeedHtml = nextIdleHtml;
@@ -2589,7 +2699,7 @@ class ChumpViewCockpit extends HTMLElement {
     const wNum = m.wave_number || nextWaveNum;
     const steps = Array.isArray(m.steps) ? m.steps : [];
 
-    if (chatInputEl && this.#shadow.activeElement !== chatInputEl) {
+    if (chatInputEl && this.#shadow.activeElement !== chatInputEl && !this.#pendingUserMsg) {
       chatInputEl.placeholder = isDraft
         ? 'Tweak the blueprint, or click Start Building…'
         : 'Ask Chump to build or change anything…';
@@ -2653,11 +2763,31 @@ class ChumpViewCockpit extends HTMLElement {
       `
       : '';
 
+    const rawThread = Array.isArray(m.thread) ? m.thread : [];
+    const lastTurn = rawThread.length ? rawThread[rawThread.length - 1] : null;
+    const priorTurns =
+      lastTurn && lastTurn.role === 'assistant' ? rawThread.slice(0, -1) : rawThread;
+    const threadHistoryHtml = rawThread.length
+      ? priorTurns
+          .map((t) =>
+            t.role === 'user'
+              ? `<div class="st-bubble-user">${this.#escape(t.text)}</div>`
+              : `<p class="st-turn-ai">${this.#escape(t.text)}</p>`
+          )
+          .join('')
+      : m.vision
+      ? `<div class="st-bubble-user">${this.#escape(m.vision)}</div>`
+      : '';
+    const leadText =
+      lastTurn && lastTurn.role === 'assistant' && lastTurn.text
+        ? lastTurn.text
+        : m.summary || m.title;
+
     const nextActiveHtml = `
       ${pastHtml}
-      ${m.vision ? `<div class="st-bubble-user">${this.#escape(m.vision)}</div>` : ''}
+      ${threadHistoryHtml}
       <div class="st-msg-ai">
-        <p class="st-ai-lead">${this.#escape(m.summary || m.title)}</p>
+        <p class="st-ai-lead">${this.#escape(leadText)}</p>
         ${decisionHtml}
         <div class="st-checklist">${checklistHtml}</div>
         <div class="st-actions-inline">
@@ -2688,6 +2818,8 @@ class ChumpViewCockpit extends HTMLElement {
           }
         </div>
       </div>
+      ${pendingHtml}
+      ${errHtml}
     `;
 
     if (nextActiveHtml !== this.#lastFeedHtml) {
@@ -2702,28 +2834,43 @@ class ChumpViewCockpit extends HTMLElement {
       const btn = e.currentTarget;
       btn.disabled = true;
       btn.textContent = 'Thinking…';
+      this.#studioError = '';
       const maxWaves = this.#autopilotContinuous ? baseWaveNum + 2 : baseWaveNum;
+      const normPath = String(this.#studioProjectPath || '').replace(/\/+$/, '');
+      const isKnownExistingRepo = this.#discoveredRepos.some(
+        (r) => String(r.path || '').replace(/\/+$/, '') === normPath
+      );
+      const slug = normPath.split('/').filter(Boolean).pop() || 'new-project';
       try {
         const res = await fetch('/api/missions/architect', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': 'pwa' },
           body: JSON.stringify({
             vision: '',
-            repo_mode: 'existing',
+            repo_mode: isKnownExistingRepo ? 'existing' : 'new',
             repo_path: this.#studioProjectPath,
+            new_repo_name: isKnownExistingRepo ? undefined : slug,
             runner: 'auto',
             max_waves: maxWaves,
           }),
         });
         const data = await res.json().catch(() => ({}));
-        if (this.#autopilotContinuous && res.ok && data.ok && data.mission?.id) {
+        if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+        if (data.mission) {
+          this.#missions = [data.mission, ...this.#missions.filter((m) => m.id !== data.mission.id)];
+        }
+        if (this.#autopilotContinuous && data.mission?.id) {
           await fetch(`/api/missions/${encodeURIComponent(data.mission.id)}/launch`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': 'pwa' },
             body: JSON.stringify({ max_waves: maxWaves }),
           }).catch(() => {});
         }
-      } catch {}
+        this.#lastPreviewSig = '';
+        this.#previewBust = Date.now();
+      } catch (err) {
+        this.#studioError = err?.message || 'Could not generate plan — please try again.';
+      }
       await this.#refreshSimple();
     });
 
@@ -2733,29 +2880,7 @@ class ChumpViewCockpit extends HTMLElement {
         if (!prompt) return;
         btn.disabled = true;
         btn.textContent = 'Thinking…';
-        const maxWaves = this.#autopilotContinuous ? baseWaveNum + 2 : baseWaveNum;
-        try {
-          const res = await fetch('/api/missions/architect', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': 'pwa' },
-            body: JSON.stringify({
-              vision: prompt,
-              repo_mode: 'existing',
-              repo_path: this.#studioProjectPath,
-              runner: 'auto',
-              max_waves: maxWaves,
-            }),
-          });
-          const data = await res.json().catch(() => ({}));
-          if (this.#autopilotContinuous && res.ok && data.ok && data.mission?.id) {
-            await fetch(`/api/missions/${encodeURIComponent(data.mission.id)}/launch`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': 'pwa' },
-              body: JSON.stringify({ max_waves: maxWaves }),
-            }).catch(() => {});
-          }
-        } catch {}
-        await this.#refreshSimple();
+        await this.#submitStudioPrompt(prompt);
       });
     });
 

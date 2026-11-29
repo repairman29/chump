@@ -7183,48 +7183,55 @@ async fn handle_fleet_status(headers: HeaderMap) -> Result<Json<serde_json::Valu
         (num, state, ci)
     }
 
-    let pr_futures: Vec<_> = lease_infos
-        .iter()
-        .map(|info| {
-            let branch = info.branch.clone();
-            let timeout_dur = std::time::Duration::from_secs(gh_timeout_secs);
-            async move {
-                let cmd = tokio::process::Command::new("gh")
-                    .kill_on_drop(true)
-                    .args([
-                        "pr",
-                        "list",
-                        "--head",
-                        &branch,
-                        "--json",
-                        "number,state,statusCheckRollup",
-                        "--limit",
-                        "1",
-                        "--state",
-                        "all",
-                    ])
-                    .output();
-                match tokio::time::timeout(timeout_dur, cmd).await {
-                    Ok(Ok(o)) if o.status.success() => parse_gh_pr_list(&o.stdout),
-                    Ok(Ok(_)) | Ok(Err(_)) => (None, None, None),
-                    Err(_) => {
-                        // Timeout: gh call exceeded per-call deadline. INFRA-1464.
-                        tracing::warn!(
-                            target: "infra_1464",
-                            branch = %branch,
-                            timeout_s = gh_timeout_secs,
-                            "fleet_status_gh_timeout: gh pr list timed out"
-                        );
-                        (None, None, None)
+    // Guard against fork-bombing `gh` when hundreds of lease files exist or when
+    // `CHUMP_FLEET_STATUS_GH_TIMEOUT_S=0` disables live per-branch `gh` probes.
+    let pr_results: Vec<(Option<u64>, Option<String>, Option<String>)> =
+        if gh_timeout_secs == 0 || lease_infos.len() > 12 {
+            vec![(None, None, None); lease_infos.len()]
+        } else {
+            let pr_futures: Vec<_> = lease_infos
+                .iter()
+                .map(|info| {
+                    let branch = info.branch.clone();
+                    let timeout_dur = std::time::Duration::from_secs(gh_timeout_secs);
+                    async move {
+                        let cmd = tokio::process::Command::new("gh")
+                            .kill_on_drop(true)
+                            .args([
+                                "pr",
+                                "list",
+                                "--head",
+                                &branch,
+                                "--json",
+                                "number,state,statusCheckRollup",
+                                "--limit",
+                                "1",
+                                "--state",
+                                "all",
+                            ])
+                            .output();
+                        match tokio::time::timeout(timeout_dur, cmd).await {
+                            Ok(Ok(o)) if o.status.success() => parse_gh_pr_list(&o.stdout),
+                            Ok(Ok(_)) | Ok(Err(_)) => (None, None, None),
+                            Err(_) => {
+                                // Timeout: gh call exceeded per-call deadline. INFRA-1464.
+                                tracing::warn!(
+                                    target: "infra_1464",
+                                    branch = %branch,
+                                    timeout_s = gh_timeout_secs,
+                                    "fleet_status_gh_timeout: gh pr list timed out"
+                                );
+                                (None, None, None)
+                            }
+                        }
                     }
-                }
-            }
-        })
-        .collect();
+                })
+                .collect();
 
-    // Fan-out: all gh calls fire simultaneously. Total wall-clock ≈ max(individual
-    // timeouts) instead of sum — 25 × 2s sequential → 2s parallel. INFRA-1464.
-    let pr_results = futures_util::future::join_all(pr_futures).await;
+            // Fan-out: all gh calls fire simultaneously. Total wall-clock ≈ max(individual
+            // timeouts) instead of sum — 25 × 2s sequential → 2s parallel. INFRA-1464.
+            futures_util::future::join_all(pr_futures).await
+        };
 
     let mut sessions: Vec<serde_json::Value> = lease_infos
         .into_iter()

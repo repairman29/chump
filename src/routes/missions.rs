@@ -166,6 +166,14 @@ fn default_one_u32() -> u32 {
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct MissionTurn {
+    pub role: String,
+    pub text: String,
+    #[serde(default)]
+    pub ts: String,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct MissionMeta {
     pub id: String,
     pub title: String,
@@ -194,6 +202,8 @@ pub struct MissionMeta {
     pub blueprint_updated_at: Option<String>,
     #[serde(default)]
     pub contract_notes: Vec<String>,
+    #[serde(default)]
+    pub thread: Vec<MissionTurn>,
     #[serde(default)]
     pub shipped_remote_url: Option<String>,
     #[serde(default)]
@@ -496,6 +506,7 @@ fn format_mission_view(pm: &PersistentMission, meta: &MissionMeta) -> serde_json
         "has_blueprint": meta.has_blueprint,
         "blueprint_url": blueprint_url,
         "contract_notes": meta.contract_notes,
+        "thread": meta.thread,
         "shipped_remote_url": meta.shipped_remote_url,
         "pushed_at": meta.pushed_at,
         "completed_steps": completed_count,
@@ -745,15 +756,19 @@ pub fn extract_html_document(raw: &str) -> Option<String> {
         .find("<!doctype html")
         .or_else(|| lower.find("<html"))?;
     let end_tag = "</html>";
-    let end = lower.rfind(end_tag)?;
-    if end <= start {
-        return None;
+    if let Some(end) = lower.rfind(end_tag) {
+        if end > start {
+            let doc = trimmed[start..end + end_tag.len()].trim().to_string();
+            if doc.len() >= 80 {
+                return Some(doc);
+            }
+        }
     }
-    let doc = trimmed[start..end + end_tag.len()].trim().to_string();
-    if doc.len() < 80 {
-        return None;
+    let slice = trimmed[start..].trim().trim_end_matches("```").trim();
+    if slice.len() > 400 && slice.to_ascii_lowercase().contains("<body") {
+        return Some(format!("{slice}\n</body>\n</html>"));
     }
-    Some(doc)
+    None
 }
 
 fn escape_html(raw: &str) -> String {
@@ -1200,40 +1215,55 @@ async fn generate_llm_blueprint_html(
     vision: &str,
     artifact_kind: &str,
     scan: Option<&RepoScanSnapshot>,
+    prior_blueprint_html: Option<&str>,
+    latest_instruction: Option<&str>,
 ) -> Option<String> {
     let system = if artifact_kind == "system_spec" {
         "You are an elite staff systems architect. Generate a SINGLE self-contained HTML5 document \
-(`<!DOCTYPE html>...</html>`) that renders a clean, calm, interactive **Engineering & Contract Blueprint** \
+(`<!DOCTYPE html>...</html>`) that renders a clean, interactive **Engineering & Contract Blueprint** \
 for a CLI, library, backend, or systems repository.\n\
 Rules:\n\
 1. Output ONLY the HTML5 document — no markdown explanation outside HTML.\n\
-2. Use a calm Warm-Stone light palette (`#f5f4f0` background, `#ffffff` cards, `#161816` text, `#22402f` forest accent, subtle `#e2dfd7` borders, clean system sans + monospace).\n\
-3. Do NOT invent a fake web-app dashboard for a CLI/backend project! Instead render:\n\
-   - Clean header with title & 1-sentence purpose\n\
-   - Interactive CLI / API Contract Playground (tabs or clickable sample commands/requests showing exact input -> expected output)\n\
-   - Architecture flow (3-5 clean connected boxes in HTML/CSS)\n\
-   - Key files & automated test invariants.\n\
-4. Zero external CDN scripts or images; keep total HTML concise (<140 lines) so it generates fast."
+2. Honor ALL user instructions (theme, structure, flags, endpoints, changes) literally and visibly. If no theme is specified, default to Warm-Stone (`#f5f4f0` bg, `#ffffff` cards, `#161816` text, `#22402f` accent).\n\
+3. Render: header with title & purpose, interactive CLI/API Contract Playground (tabs or clickable commands showing input -> output), architecture flow boxes, and test invariants.\n\
+4. Zero external CDN scripts or images; keep total HTML under 140 lines."
     } else {
         "You are a world-class product designer & frontend prototyper. Generate a SINGLE self-contained HTML5 \
 document (`<!DOCTYPE html>...</html>`) that renders a clickable, realistic **Interactive UI Wireframe** of \
-the user's requested app or feature so they can visually evaluate and steer the layout BEFORE backend bricks are laid.\n\
+the user's requested app or feature.\n\
 Rules:\n\
 1. Output ONLY the HTML5 document — no markdown explanation outside HTML.\n\
-2. Use a clean, spacious modern aesthetic (`#f5f4f0` warm-stone canvas, `#ffffff` surfaces, `#161816` ink, `#22402f` forest accent, subtle borders, generous whitespace — NO cluttered admin walls).\n\
-3. Include working vanilla-JS in-memory interactions (e.g. adding/checking items, switching tabs, filtering, live counters) with realistic sample items so clicking around feels alive immediately.\n\
-4. Zero external CDN dependencies or external images; keep total HTML concise (<170 lines) so it streams fast."
+2. Honor EVERY user instruction (layout changes, dark/light/color theme, added/removed sections, specific copy or features) literally and prominently! If no theme is requested, default to clean Warm-Stone (`#f5f4f0` canvas, `#ffffff` surfaces, `#161816` ink, `#22402f` accent).\n\
+3. Include working vanilla-JS in-memory interactions (adding/checking/filtering items, tabs, live counters) tailored specifically to the user's app.\n\
+4. Zero external CDN dependencies or external images; keep total HTML under 165 lines."
     };
 
     let repo_ctx = scan
         .map(|s| {
-            let brief: String = s.evidence_digest.chars().take(1200).collect();
+            let brief: String = s.evidence_digest.chars().take(1000).collect();
             format!("\nExisting Repo Context:\n{brief}")
         })
         .unwrap_or_default();
 
+    let latest_block = latest_instruction
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(|inst| {
+            format!(
+                "CRITICAL LATEST USER INSTRUCTION (MUST APPLY VISIBLY TO THE BLUEPRINT NOW):\n{inst}\n\n"
+            )
+        })
+        .unwrap_or_default();
+
+    let prior_bp_block = prior_blueprint_html
+        .map(|h| {
+            let excerpt: String = h.chars().take(4800).collect();
+            format!("\nCurrent Blueprint HTML to Update (apply the Latest User Instruction directly to this):\n{excerpt}\n")
+        })
+        .unwrap_or_default();
+
     let user_msg = format!(
-        "Project: {repo_name} ({repo_mode})\nVision / Request:\n{}\n{repo_ctx}",
+        "{latest_block}Project: {repo_name} ({repo_mode})\nFull Vision & History:\n{}\n{prior_bp_block}{repo_ctx}",
         if vision.trim().is_empty() {
             "Inspect the repository and design the highest-leverage next product improvement."
         } else {
@@ -1247,9 +1277,10 @@ Rules:\n\
         content: user_msg,
     }];
 
+    // Use generous max_tokens (8192) so reasoning models (e.g. gpt-oss-120b) never truncate HTML after thinking tokens!
     let call = tokio::time::timeout(
-        Duration::from_secs(25),
-        provider.complete(messages, None, Some(2800), Some(system.to_string())),
+        Duration::from_secs(35),
+        provider.complete(messages, None, Some(8192), Some(system.to_string())),
     )
     .await;
 
@@ -1400,7 +1431,7 @@ Founder Vision / Dream Spec:\n{}",
 
     let call = tokio::time::timeout(
         Duration::from_secs(35),
-        provider.complete(messages, None, Some(3072), Some(system.to_string())),
+        provider.complete(messages, None, Some(6144), Some(system.to_string())),
     )
     .await;
 
@@ -1499,6 +1530,7 @@ Founder Vision / Dream Spec:\n{}",
     build_fallback_plan(repo_name, vision, repo_mode, scan, default_artifact_kind)
 }
 
+#[allow(clippy::too_many_arguments)]
 async fn synthesize_plan_and_blueprint(
     repo_name: &str,
     repo_mode: &str,
@@ -1506,6 +1538,8 @@ async fn synthesize_plan_and_blueprint(
     repo_has_ui: bool,
     scan: Option<&RepoScanSnapshot>,
     prior_waves: Option<&str>,
+    prior_blueprint_html: Option<&str>,
+    latest_instruction: Option<&str>,
 ) -> (SynthesizedPlan, String) {
     let default_kind = infer_artifact_kind(repo_mode, vision, repo_has_ui);
     let (plan, llm_html_opt) = tokio::join!(
@@ -1517,7 +1551,15 @@ async fn synthesize_plan_and_blueprint(
             prior_waves,
             default_kind,
         ),
-        generate_llm_blueprint_html(repo_name, repo_mode, vision, default_kind, scan),
+        generate_llm_blueprint_html(
+            repo_name,
+            repo_mode,
+            vision,
+            default_kind,
+            scan,
+            prior_blueprint_html,
+            latest_instruction,
+        ),
     );
     let html = llm_html_opt.unwrap_or_else(|| {
         build_fallback_blueprint_html(
@@ -1665,64 +1707,101 @@ pub async fn handle_missions_architect(
         return Err(api_err(StatusCode::FORBIDDEN, "missing CSRF token"));
     }
 
-    let repo_mode = if body.repo_mode.trim().eq_ignore_ascii_case("new") {
+    let requested_mode = if body.repo_mode.trim().eq_ignore_ascii_case("new") {
         "new"
     } else {
         "existing"
     };
 
-    let (repo_path_str, repo_name, remote_owner_repo, scan_opt) = if repo_mode == "new" {
-        if body.vision.trim().is_empty() {
-            return Err(api_err(
-                StatusCode::UNPROCESSABLE_ENTITY,
-                "Describe what you want to build so Chump can plan your project.",
-            ));
-        }
-        let projects_dir = chump_pal::user_home().join("Projects");
-        let provided_slug = body.new_repo_name.as_deref().unwrap_or("").trim();
-        let slug = if provided_slug.is_empty() {
-            derive_slug_from_vision(&body.vision, &projects_dir)
+    // If Studio sends `existing` for an uncreated ~/Projects/<slug> folder (e.g. after canceling
+    // a greenfield draft and typing a fresh instruction), seamlessly promote it to `new`!
+    let projects_dir = chump_pal::user_home().join("Projects");
+    let (repo_mode, repo_path_str, repo_name, remote_owner_repo, scan_opt) =
+        if requested_mode == "new" {
+            if body.vision.trim().is_empty() {
+                return Err(api_err(
+                    StatusCode::UNPROCESSABLE_ENTITY,
+                    "Describe what you want to build so Chump can plan your project.",
+                ));
+            }
+            let provided_slug = body.new_repo_name.as_deref().unwrap_or("").trim();
+            let slug = if provided_slug.is_empty() {
+                derive_slug_from_vision(&body.vision, &projects_dir)
+            } else {
+                validate_new_repo_slug(provided_slug)
+                    .map_err(|e| api_err(StatusCode::UNPROCESSABLE_ENTITY, e))?
+            };
+            let target_dir = projects_dir.join(&slug);
+            if target_dir.exists() {
+                return Err(api_err(
+                    StatusCode::CONFLICT,
+                    format!("Project `{slug}` already exists — select it from your projects list."),
+                ));
+            }
+            ("new", target_dir.display().to_string(), slug, None, None)
         } else {
-            validate_new_repo_slug(provided_slug)
-                .map_err(|e| api_err(StatusCode::UNPROCESSABLE_ENTITY, e))?
+            let raw_path = body
+                .repo_path
+                .as_deref()
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .map(PathBuf::from)
+                .unwrap_or_else(repo_path::repo_root);
+            if !raw_path.exists() {
+                let maybe_slug = raw_path
+                    .file_name()
+                    .and_then(|s| s.to_str())
+                    .and_then(|s| validate_new_repo_slug(s).ok());
+                let under_projects = raw_path
+                    .parent()
+                    .and_then(|p| p.canonicalize().ok())
+                    .zip(projects_dir.canonicalize().ok())
+                    .is_some_and(|(a, b)| a == b);
+                if under_projects {
+                    if let Some(slug) = maybe_slug {
+                        let target_dir = projects_dir.join(&slug);
+                        ("new", target_dir.display().to_string(), slug, None, None)
+                    } else {
+                        return Err(api_err(
+                            StatusCode::BAD_REQUEST,
+                            format!("Repository path not found: {}", raw_path.display()),
+                        ));
+                    }
+                } else {
+                    return Err(api_err(
+                        StatusCode::BAD_REQUEST,
+                        format!("Repository path not found: {}", raw_path.display()),
+                    ));
+                }
+            } else {
+                let canon = raw_path.canonicalize().map_err(|_| {
+                    api_err(
+                        StatusCode::BAD_REQUEST,
+                        format!("Repository path not found: {}", raw_path.display()),
+                    )
+                })?;
+                if !canon.join(".git").exists() {
+                    return Err(api_err(
+                        StatusCode::UNPROCESSABLE_ENTITY,
+                        format!("{} is not a git repository (.git missing)", canon.display()),
+                    ));
+                }
+                let name = canon
+                    .file_name()
+                    .and_then(|s| s.to_str())
+                    .unwrap_or("repo")
+                    .to_string();
+                let owner_repo = parse_github_owner_repo(&canon);
+                let scan = scan_existing_repo(&canon);
+                (
+                    "existing",
+                    canon.display().to_string(),
+                    name,
+                    owner_repo,
+                    Some(scan),
+                )
+            }
         };
-        let target_dir = projects_dir.join(&slug);
-        if target_dir.exists() {
-            return Err(api_err(
-                StatusCode::CONFLICT,
-                format!("Project `{slug}` already exists — select it from your projects list."),
-            ));
-        }
-        (target_dir.display().to_string(), slug, None, None)
-    } else {
-        let raw_path = body
-            .repo_path
-            .as_deref()
-            .map(str::trim)
-            .filter(|s| !s.is_empty())
-            .map(PathBuf::from)
-            .unwrap_or_else(repo_path::repo_root);
-        let canon = raw_path.canonicalize().map_err(|_| {
-            api_err(
-                StatusCode::BAD_REQUEST,
-                format!("Repository path not found: {}", raw_path.display()),
-            )
-        })?;
-        if !canon.join(".git").exists() {
-            return Err(api_err(
-                StatusCode::UNPROCESSABLE_ENTITY,
-                format!("{} is not a git repository (.git missing)", canon.display()),
-            ));
-        }
-        let name = canon
-            .file_name()
-            .and_then(|s| s.to_str())
-            .unwrap_or("repo")
-            .to_string();
-        let owner_repo = parse_github_owner_repo(&canon);
-        let scan = scan_existing_repo(&canon);
-        (canon.display().to_string(), name, owner_repo, Some(scan))
-    };
 
     let root = missions_root_dir();
     let (wave_number, prior_waves) = if repo_mode == "existing" {
@@ -1745,6 +1824,12 @@ pub async fn handle_missions_architect(
         repo_has_ui,
         scan_opt.as_ref(),
         prior_waves.as_deref(),
+        None,
+        if body.vision.trim().is_empty() {
+            None
+        } else {
+            Some(body.vision.trim())
+        },
     )
     .await;
 
@@ -1756,6 +1841,7 @@ pub async fn handle_missions_architect(
         .collect();
     let mission_id = format!("msn-{short_uuid}");
     let ts = now_iso();
+    let bp_rev = chrono::Utc::now().timestamp_millis().to_string();
 
     let has_blueprint = save_blueprint_html(&root, &mission_id, &blueprint_html).is_ok();
 
@@ -1773,6 +1859,20 @@ pub async fn handle_missions_architect(
         .unwrap_or(wave_number)
         .clamp(wave_number, wave_number + 9);
 
+    let mut initial_thread: Vec<MissionTurn> = Vec::new();
+    if !body.vision.trim().is_empty() {
+        initial_thread.push(MissionTurn {
+            role: "user".to_string(),
+            text: body.vision.trim().to_string(),
+            ts: ts.clone(),
+        });
+    }
+    initial_thread.push(MissionTurn {
+        role: "assistant".to_string(),
+        text: plan.summary.clone(),
+        ts: ts.clone(),
+    });
+
     let meta = MissionMeta {
         id: mission_id.clone(),
         title: plan.title,
@@ -1785,15 +1885,16 @@ pub async fn handle_missions_architect(
         runner,
         status: "draft".to_string(),
         created_at: ts.clone(),
-        updated_at: ts.clone(),
+        updated_at: ts,
         l1_passed,
         l1_total,
         wave_number,
         max_waves,
         artifact_kind: plan.artifact_kind,
         has_blueprint,
-        blueprint_updated_at: if has_blueprint { Some(ts) } else { None },
+        blueprint_updated_at: if has_blueprint { Some(bp_rev) } else { None },
         contract_notes: plan.contract_notes,
+        thread: initial_thread,
         shipped_remote_url: None,
         pushed_at: None,
         active_step_id: None,
@@ -2491,6 +2592,8 @@ async fn chain_next_autopilot_wave(prev_meta: MissionMeta) -> anyhow::Result<()>
         repo_has_ui,
         Some(&scan),
         prior_waves.as_deref(),
+        None,
+        None,
     )
     .await;
 
@@ -2525,6 +2628,7 @@ async fn chain_next_autopilot_wave(prev_meta: MissionMeta) -> anyhow::Result<()>
         has_blueprint,
         blueprint_updated_at: if has_blueprint { Some(ts) } else { None },
         contract_notes: plan.contract_notes,
+        thread: Vec::new(),
         shipped_remote_url: None,
         pushed_at: None,
         active_step_id: None,
@@ -3861,6 +3965,31 @@ pub struct FollowupRequest {
     pub auto_run: Option<bool>,
 }
 
+fn is_launch_intent(msg: &str) -> bool {
+    let norm: String = msg
+        .trim()
+        .to_ascii_lowercase()
+        .chars()
+        .filter(|c| c.is_ascii_alphanumeric() || c.is_ascii_whitespace())
+        .collect();
+    matches!(
+        norm.trim(),
+        "build"
+            | "build it"
+            | "start"
+            | "start building"
+            | "ship it"
+            | "go"
+            | "go ahead"
+            | "looks good"
+            | "looks good build it"
+            | "lets build"
+            | "lets build it"
+            | "lgtm"
+            | "approve"
+    )
+}
+
 /// POST /api/missions/{id}/followup — append a conversational follow-up request & run it.
 pub async fn handle_mission_followup(
     AxumPath(id): AxumPath<String>,
@@ -3888,7 +4017,40 @@ pub async fn handle_mission_followup(
     let (mut pm, mut meta) =
         load_mission_pair(&root, &id).map_err(|_| api_err(StatusCode::NOT_FOUND, "not found"))?;
 
-    // Fast Draft Refinement Loop (~8-10s, zero git churn):
+    // Natural-language launch trigger when user types "build it" / "start building" on a draft!
+    if meta.status == "draft" && is_launch_intent(msg) {
+        let ts = now_iso();
+        let repo_dir = PathBuf::from(&meta.repo_path);
+        if meta.repo_mode == "new" {
+            ensure_greenfield_repo_initialized(&repo_dir, &meta)
+                .map_err(|e| api_err(StatusCode::INTERNAL_SERVER_ERROR, e))?;
+        }
+        if let Ok(mut p) = paused_missions().lock() {
+            p.remove(&id);
+        }
+        meta.thread.push(MissionTurn {
+            role: "user".to_string(),
+            text: msg.to_string(),
+            ts: ts.clone(),
+        });
+        meta.thread.push(MissionTurn {
+            role: "assistant".to_string(),
+            text: "Starting the build now — laying the Steel Thread first, then parallel bricks."
+                .to_string(),
+            ts: ts.clone(),
+        });
+        meta.status = "running".to_string();
+        meta.updated_at = ts;
+        save_mission_pair(&root, &pm, &meta)
+            .map_err(|e| api_err(StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
+        spawn_mission_runner_if_idle(id.clone());
+        return Ok(Json(serde_json::json!({
+            "ok": true,
+            "mission": format_mission_view(&pm, &meta),
+        })));
+    }
+
+    // Fast Draft Refinement Loop (~4-6s, zero git churn):
     // While in `draft` (before Start Building), chat messages iterate on the Blueprint & Plan!
     if meta.status == "draft" && body.auto_run != Some(true) {
         let combined_vision = if meta.vision.trim().is_empty() {
@@ -3911,6 +4073,7 @@ pub async fn handle_mission_followup(
         } else {
             (1, None)
         };
+        let existing_bp = fs::read_to_string(blueprint_path_for(&root, &id)).ok();
 
         let (plan, blueprint_html) = synthesize_plan_and_blueprint(
             &meta.repo_name,
@@ -3919,18 +4082,38 @@ pub async fn handle_mission_followup(
             repo_has_ui,
             scan_opt.as_ref(),
             prior_waves.as_deref(),
+            existing_bp.as_deref(),
+            Some(msg),
         )
         .await;
 
         let ts = now_iso();
+        let bp_rev = chrono::Utc::now().timestamp_millis().to_string();
         let has_bp = save_blueprint_html(&root, &id, &blueprint_html).is_ok();
+        if meta.thread.is_empty() && !meta.vision.trim().is_empty() {
+            meta.thread.push(MissionTurn {
+                role: "user".to_string(),
+                text: meta.vision.trim().to_string(),
+                ts: meta.created_at.clone(),
+            });
+        }
+        meta.thread.push(MissionTurn {
+            role: "user".to_string(),
+            text: msg.to_string(),
+            ts: ts.clone(),
+        });
+        meta.thread.push(MissionTurn {
+            role: "assistant".to_string(),
+            text: format!("Updated blueprint & plan: {}", plan.summary),
+            ts: ts.clone(),
+        });
         meta.title = plan.title;
         meta.vision = combined_vision;
         meta.summary = plan.summary;
         meta.artifact_kind = plan.artifact_kind;
         if has_bp {
             meta.has_blueprint = true;
-            meta.blueprint_updated_at = Some(ts.clone());
+            meta.blueprint_updated_at = Some(bp_rev);
         }
         meta.contract_notes = plan.contract_notes;
         meta.steps = plan.steps;
@@ -3977,7 +4160,7 @@ pub async fn handle_mission_followup(
 
     pm.mission.objectives.push(Objective {
         id: step_id,
-        description: short_title,
+        description: short_title.clone(),
         resource_cost: 12_000,
         duration_secs: 600,
         target: None,
@@ -3985,6 +4168,17 @@ pub async fn handle_mission_followup(
     });
     pm.mission.version += 1;
     meta.steps.push(step_meta);
+    let ts_turn = now_iso();
+    meta.thread.push(MissionTurn {
+        role: "user".to_string(),
+        text: msg.to_string(),
+        ts: ts_turn.clone(),
+    });
+    meta.thread.push(MissionTurn {
+        role: "assistant".to_string(),
+        text: format!("Added step {next_seq}: {short_title}"),
+        ts: ts_turn,
+    });
 
     let should_run = body.auto_run.unwrap_or(meta.status != "draft");
     if should_run {
@@ -4771,6 +4965,7 @@ mod tests {
             has_blueprint: true,
             blueprint_updated_at: Some("2026-11-28T00:00:00Z".to_string()),
             contract_notes: plan.contract_notes,
+            thread: Vec::new(),
             shipped_remote_url: None,
             pushed_at: None,
             active_step_id: None,
