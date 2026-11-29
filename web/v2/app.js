@@ -461,10 +461,10 @@ class ChumpNav extends HTMLElement {
     const modeParam = url.get('mode');
     const cadenceFromUrl = url.get('cadence');
     const viewFromUrl = url.get('view');
-    const storedMode = window.chumpPrefs?.get('ui_mode', null);
-    this.#uiMode = (modeParam === 'advanced' || modeParam === 'simple')
-      ? modeParam
-      : (cadenceFromUrl ? 'advanced' : (storedMode === 'advanced' ? 'advanced' : 'simple'));
+    this.#uiMode = (modeParam === 'advanced' || Boolean(cadenceFromUrl)) ? 'advanced' : 'simple';
+    if (this.#uiMode === 'simple') {
+      window.chumpPrefs?.set('ui_mode', 'simple');
+    }
     document.documentElement.setAttribute('data-ui-mode', this.#uiMode);
 
     const storedCadence = window.chumpPrefs?.get('last_cadence', null);
@@ -6005,13 +6005,16 @@ ensureSimpleModeChromeSync();
 
 // ── Boot ──────────────────────────────────────────────────────────────────────
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('sw.js?v=383', { scope: './' })
+  navigator.serviceWorker.getRegistrations?.()
+    .then((regs) => regs.forEach((r) => r.update().catch(() => {})))
+    .catch(() => {});
+  navigator.serviceWorker.register('sw.js?v=384', { scope: './' })
     .then((reg) => reg?.update().catch(() => {}))
     .catch(() => {});
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     try {
-      if (!sessionStorage.getItem('chump.sw_refreshed_383')) {
-        sessionStorage.setItem('chump.sw_refreshed_383', '1');
+      if (!sessionStorage.getItem('chump.sw_refreshed_384')) {
+        sessionStorage.setItem('chump.sw_refreshed_384', '1');
         location.reload();
       }
     } catch {}
