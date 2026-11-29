@@ -771,6 +771,51 @@ pub fn extract_html_document(raw: &str) -> Option<String> {
     None
 }
 
+pub fn condense_vision_for_blueprint(vision: &str) -> String {
+    let trimmed = vision.trim();
+    if trimmed.is_empty() {
+        return "Inspect the repository and design the highest-leverage next product improvement."
+            .to_string();
+    }
+    let total_chars = trimmed.chars().count();
+    if total_chars <= 3800 {
+        return trimmed.to_string();
+    }
+    let head: String = trimmed.chars().take(2600).collect();
+    let tail_src: String = trimmed.chars().skip(2600).collect();
+    let mut highlights = Vec::new();
+    let mut extra_chars = 0usize;
+    for line in tail_src.lines() {
+        let l = line.trim();
+        if l.is_empty() {
+            continue;
+        }
+        let is_heading_or_bullet = l.starts_with('#')
+            || l.starts_with('•')
+            || l.starts_with("- ")
+            || l.starts_with("* ")
+            || (l.len() < 95
+                && l.chars().next().is_some_and(|c| c.is_ascii_digit())
+                && (l.contains(". ") || l.contains(") ")));
+        if is_heading_or_bullet {
+            let clipped: String = l.chars().take(160).collect();
+            extra_chars += clipped.len() + 1;
+            highlights.push(clipped);
+            if extra_chars >= 1400 {
+                break;
+            }
+        }
+    }
+    if highlights.is_empty() {
+        head
+    } else {
+        format!(
+            "{head}\n\n[Additional Specification Highlights]\n{}",
+            highlights.join("\n")
+        )
+    }
+}
+
 fn escape_html(raw: &str) -> String {
     let mut out = String::with_capacity(raw.len());
     for ch in raw.chars() {
@@ -1262,13 +1307,9 @@ Rules:\n\
         })
         .unwrap_or_default();
 
+    let condensed_vision = condense_vision_for_blueprint(vision);
     let user_msg = format!(
-        "{latest_block}Project: {repo_name} ({repo_mode})\nFull Vision & History:\n{}\n{prior_bp_block}{repo_ctx}",
-        if vision.trim().is_empty() {
-            "Inspect the repository and design the highest-leverage next product improvement."
-        } else {
-            vision.trim()
-        }
+        "{latest_block}Project: {repo_name} ({repo_mode})\nFull Vision & History:\n{condensed_vision}\n{prior_bp_block}{repo_ctx}",
     );
 
     let provider = crate::provider_cascade::build_provider();
@@ -1561,15 +1602,43 @@ async fn synthesize_plan_and_blueprint(
             latest_instruction,
         ),
     );
-    let html = llm_html_opt.unwrap_or_else(|| {
-        build_fallback_blueprint_html(
-            &plan.title,
-            &plan.summary,
-            &plan.artifact_kind,
-            &plan.contract_notes,
-            &plan.steps,
-        )
-    });
+    let html = match llm_html_opt {
+        Some(h) => h,
+        None => {
+            // Plan-guided compact retry: if simultaneous plan+blueprint hit a TPM burst limit
+            // on a huge PRD, retry once using the concise synthesized plan (<600 input tokens).
+            let compact_brief = format!(
+                "{}\n{}\nContracts:\n{}\nMilestones:\n{}",
+                plan.title,
+                plan.summary,
+                plan.contract_notes.join("\n"),
+                plan.steps
+                    .iter()
+                    .map(|s| format!("- {}: {}", s.title, s.description))
+                    .collect::<Vec<_>>()
+                    .join("\n")
+            );
+            generate_llm_blueprint_html(
+                repo_name,
+                repo_mode,
+                &compact_brief,
+                &plan.artifact_kind,
+                scan,
+                prior_blueprint_html,
+                latest_instruction,
+            )
+            .await
+            .unwrap_or_else(|| {
+                build_fallback_blueprint_html(
+                    &plan.title,
+                    &plan.summary,
+                    &plan.artifact_kind,
+                    &plan.contract_notes,
+                    &plan.steps,
+                )
+            })
+        }
+    };
     (plan, html)
 }
 
@@ -1657,19 +1726,73 @@ pub fn derive_slug_from_vision(vision: &str, projects_dir: &Path) -> String {
         "simple",
         "clean",
         "modern",
+        "minimal",
+        "minimalist",
+        "comprehensive",
+        "blueprint",
+        "specification",
+        "executive",
+        "summary",
+        "overview",
+        "living",
+        "platform",
+        "system",
     ];
-    let mut words: Vec<String> = Vec::new();
-    for raw_w in vision
-        .split(|c: char| !c.is_ascii_alphanumeric())
-        .filter(|s| !s.is_empty())
-    {
-        let lower = raw_w.to_lowercase();
-        if lower.len() < 2 || stop_words.contains(&lower.as_str()) {
-            continue;
+    let allowed_two_char = [
+        "ai", "ui", "ux", "os", "db", "go", "js", "ts", "ml", "3d", "2d", "vr", "ar", "ci", "qa",
+    ];
+    let is_good_token = |w: &str| -> bool {
+        let lower = w.to_ascii_lowercase();
+        if stop_words.contains(&lower.as_str()) {
+            return false;
         }
-        words.push(lower);
-        if words.len() >= 3 {
-            break;
+        lower.len() >= 3 || allowed_two_char.contains(&lower.as_str())
+    };
+
+    let mut words: Vec<String> = Vec::new();
+
+    // 1. Prefer an explicit quoted product name on the opening title line (e.g. `"Vibe & Crowd" Radar`).
+    if let Some(first_line) = vision.lines().map(str::trim).find(|l| !l.is_empty()) {
+        let header_part = first_line.split(':').next().unwrap_or(first_line);
+        let normalized_quotes: String = header_part
+            .chars()
+            .map(|c| if matches!(c, '“' | '”') { '"' } else { c })
+            .collect();
+        if let Some(q1) = normalized_quotes.find('"') {
+            let after_q1 = &normalized_quotes[q1 + 1..];
+            if let Some(q2) = after_q1.find('"') {
+                let quoted_and_suffix = &after_q1[..after_q1.len().min(q2 + 24)];
+                for raw_w in quoted_and_suffix
+                    .split(|c: char| !c.is_ascii_alphanumeric())
+                    .filter(|s| !s.is_empty())
+                {
+                    if is_good_token(raw_w) {
+                        words.push(raw_w.to_ascii_lowercase());
+                        if words.len() >= 3 {
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // 2. General fallback: take the first 3 meaningful product words (>=3 chars or valid 2-char tech acronym).
+    if words.len() < 2 {
+        words.clear();
+        for raw_w in vision
+            .split(|c: char| !c.is_ascii_alphanumeric())
+            .filter(|s| !s.is_empty())
+        {
+            if is_good_token(raw_w) {
+                let lower = raw_w.to_ascii_lowercase();
+                if !words.contains(&lower) {
+                    words.push(lower);
+                }
+                if words.len() >= 3 {
+                    break;
+                }
+            }
         }
     }
     let base = if words.is_empty() {
@@ -3723,6 +3846,16 @@ async fn integrate_prepared_branch(
         });
     }
 
+    // Hydrate gitignored Node dependencies in `repo_dir` after merging an isolated worktree
+    // so parallel combined-tree verification (`npm test`) and Live App Preview work out of the box.
+    {
+        let hydrate_dir = repo_dir.to_path_buf();
+        let _ = tokio::task::spawn_blocking(move || {
+            ensure_node_dependencies_hydrated(&hydrate_dir);
+        })
+        .await;
+    }
+
     if verify_combined_tree {
         set_step_live_activity(
             mission_id,
@@ -4207,14 +4340,77 @@ pub async fn handle_mission_followup(
     })))
 }
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RunnableWebCommand {
+    pub script: String,
+    pub pass_vite_flags: bool,
+    pub is_hmr_dev: bool,
+}
+
 struct RunningDevServer {
     port: u16,
+    head_sha: String,
+    is_hmr_dev: bool,
     child: std::process::Child,
 }
 
 fn dev_servers() -> &'static Mutex<HashMap<String, RunningDevServer>> {
     static MAP: OnceLock<Mutex<HashMap<String, RunningDevServer>>> = OnceLock::new();
     MAP.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+fn current_repo_head_sha(repo_dir: &Path) -> String {
+    std::process::Command::new("git")
+        .args(["rev-parse", "--short=10", "HEAD"])
+        .current_dir(repo_dir)
+        .output()
+        .ok()
+        .filter(|o| o.status.success())
+        .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
+        .unwrap_or_default()
+}
+
+fn package_json_has_external_deps(v: &serde_json::Value) -> bool {
+    let has_nonempty_obj = |key: &str| {
+        v.get(key)
+            .and_then(|o| o.as_object())
+            .is_some_and(|m| !m.is_empty())
+    };
+    has_nonempty_obj("dependencies") || has_nonempty_obj("devDependencies")
+}
+
+fn ensure_node_dependencies_hydrated(repo_dir: &Path) {
+    let pkg = repo_dir.join("package.json");
+    if !pkg.is_file() || repo_dir.join("node_modules").is_dir() {
+        return;
+    }
+    let Ok(raw) = fs::read_to_string(&pkg) else {
+        return;
+    };
+    let Ok(v) = serde_json::from_str::<serde_json::Value>(&raw) else {
+        return;
+    };
+    if !package_json_has_external_deps(&v) {
+        return;
+    }
+    let path_env = expanded_path_env();
+    let has_lock = repo_dir.join("package-lock.json").is_file();
+    if has_lock {
+        let ci_ok = std::process::Command::new("npm")
+            .args(["ci", "--prefer-offline", "--no-audit", "--no-fund"])
+            .env("PATH", &path_env)
+            .current_dir(repo_dir)
+            .output()
+            .is_ok_and(|o| o.status.success());
+        if ci_ok && repo_dir.join("node_modules").is_dir() {
+            return;
+        }
+    }
+    let _ = std::process::Command::new("npm")
+        .args(["install", "--prefer-offline", "--no-audit", "--no-fund"])
+        .env("PATH", &path_env)
+        .current_dir(repo_dir)
+        .output();
 }
 
 fn resolve_allowed_project_dir(repo_name_or_path: &str) -> Option<PathBuf> {
@@ -4266,18 +4462,177 @@ fn detect_static_web_root(repo_dir: &Path) -> Option<(PathBuf, String)> {
     None
 }
 
-fn has_npm_dev_script(repo_dir: &Path) -> bool {
+pub fn detect_runnable_web_command(repo_dir: &Path) -> Option<RunnableWebCommand> {
     let pkg = repo_dir.join("package.json");
-    let Ok(raw) = fs::read_to_string(pkg) else {
-        return false;
-    };
-    let Ok(v) = serde_json::from_str::<serde_json::Value>(&raw) else {
-        return false;
-    };
-    v.get("scripts")
-        .and_then(|s| s.get("dev").or_else(|| s.get("start")))
+    let raw = fs::read_to_string(pkg).ok()?;
+    let v = serde_json::from_str::<serde_json::Value>(&raw).ok()?;
+    let scripts = v.get("scripts")?.as_object()?;
+
+    if let Some(dev_cmd) = scripts
+        .get("dev")
         .and_then(|s| s.as_str())
-        .is_some()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
+        let lower = dev_cmd.to_ascii_lowercase();
+        let pass_vite_flags =
+            lower.contains("vite") || lower.contains("astro") || lower.contains("svelte-kit");
+        let is_hmr_dev = pass_vite_flags
+            || lower.contains("next")
+            || lower.contains("nodemon")
+            || lower.contains("--watch")
+            || lower.contains("tsx watch");
+        return Some(RunnableWebCommand {
+            script: "dev".to_string(),
+            pass_vite_flags,
+            is_hmr_dev,
+        });
+    }
+
+    if let Some(start_cmd) = scripts
+        .get("start")
+        .and_then(|s| s.as_str())
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
+        let web_server_deps = [
+            "express",
+            "fastify",
+            "koa",
+            "hono",
+            "next",
+            "vite",
+            "react",
+            "vue",
+            "svelte",
+            "ws",
+            "socket.io",
+            "polka",
+            "micro",
+        ];
+        let has_web_dep = ["dependencies", "devDependencies"].iter().any(|sec| {
+            v.get(*sec)
+                .and_then(|o| o.as_object())
+                .is_some_and(|m| web_server_deps.iter().any(|d| m.contains_key(*d)))
+        });
+        let lower = start_cmd.to_ascii_lowercase();
+        let has_server_entry = repo_dir.join("server.js").is_file()
+            || repo_dir.join("src/server.js").is_file()
+            || repo_dir.join("src/server.ts").is_file()
+            || lower.contains("server")
+            || lower.contains("http");
+        if detect_static_web_root(repo_dir).is_some() || has_web_dep || has_server_entry {
+            return Some(RunnableWebCommand {
+                script: "start".to_string(),
+                pass_vite_flags: false,
+                is_hmr_dev: lower.contains("--watch") || lower.contains("nodemon"),
+            });
+        }
+    }
+
+    None
+}
+
+fn has_npm_dev_script(repo_dir: &Path) -> bool {
+    detect_runnable_web_command(repo_dir).is_some()
+}
+
+fn wait_for_local_port(port: u16, max_wait_ms: u64) -> bool {
+    use std::net::{SocketAddr, TcpStream};
+    let addr = SocketAddr::from(([127, 0, 0, 1], port));
+    let step = Duration::from_millis(75);
+    let mut elapsed = 0u64;
+    while elapsed < max_wait_ms {
+        if TcpStream::connect_timeout(&addr, Duration::from_millis(60)).is_ok() {
+            return true;
+        }
+        std::thread::sleep(step);
+        elapsed += 75;
+    }
+    TcpStream::connect_timeout(&addr, Duration::from_millis(60)).is_ok()
+}
+
+fn ensure_dev_server_running(canon: &Path) -> Result<Option<String>, String> {
+    let Some(cmd_spec) = detect_runnable_web_command(canon) else {
+        return Ok(None);
+    };
+
+    ensure_node_dependencies_hydrated(canon);
+    let head_sha = current_repo_head_sha(canon);
+    let key = canon.display().to_string();
+
+    let mut reuse_port: Option<u16> = None;
+    if let Ok(mut map) = dev_servers().lock() {
+        if let Some(srv) = map.get_mut(&key) {
+            let alive = matches!(srv.child.try_wait(), Ok(None));
+            let needs_reload = !srv.is_hmr_dev && !head_sha.is_empty() && srv.head_sha != head_sha;
+            if alive && !needs_reload {
+                return Ok(Some(format!("http://127.0.0.1:{}/", srv.port)));
+            }
+            reuse_port = Some(srv.port);
+            if let Some(mut old) = map.remove(&key) {
+                let _ = old.child.kill();
+                let _ = old.child.wait();
+            }
+        }
+    }
+
+    let mut chosen_port =
+        reuse_port.filter(|&p| std::net::TcpListener::bind(("127.0.0.1", p)).is_ok());
+    if chosen_port.is_none() {
+        for p in 18510u16..=18590 {
+            if std::net::TcpListener::bind(("127.0.0.1", p)).is_ok() {
+                chosen_port = Some(p);
+                break;
+            }
+        }
+    }
+    let Some(port) = chosen_port else {
+        return Err("No free preview port available".to_string());
+    };
+
+    let path_env = expanded_path_env();
+    let port_str = port.to_string();
+    let mut cmd = std::process::Command::new("npm");
+    if cmd_spec.script == "start" {
+        cmd.arg("start");
+    } else {
+        cmd.args(["run", &cmd_spec.script]);
+        if cmd_spec.pass_vite_flags {
+            cmd.args(["--", "--port", &port_str, "--host", "127.0.0.1"]);
+        }
+    }
+    let mut child = cmd
+        .env("PATH", &path_env)
+        .env("PORT", &port_str)
+        .env("HOST", "127.0.0.1")
+        .current_dir(canon)
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .spawn()
+        .map_err(|e| format!("npm {} failed: {e}", cmd_spec.script))?;
+
+    let ready = wait_for_local_port(port, 2000);
+    if !ready && !matches!(child.try_wait(), Ok(None)) {
+        return Err(format!(
+            "App preview server (`npm {}`) exited before binding port {port}",
+            cmd_spec.script
+        ));
+    }
+
+    if let Ok(mut map) = dev_servers().lock() {
+        map.insert(
+            key,
+            RunningDevServer {
+                port,
+                head_sha,
+                is_hmr_dev: cmd_spec.is_hmr_dev,
+                child,
+            },
+        );
+    }
+
+    Ok(Some(format!("http://127.0.0.1:{port}/")))
 }
 
 #[derive(Debug, Deserialize)]
@@ -4330,16 +4685,16 @@ pub async fn handle_project_info(
         .as_ref()
         .map(|(_, entry)| format!("/api/missions/preview-static/{repo_name}/{entry}"));
 
-    let dev_url = dev_servers().lock().ok().and_then(|mut map| {
-        let key = canon.display().to_string();
-        if let Some(srv) = map.get_mut(&key) {
-            if matches!(srv.child.try_wait(), Ok(None)) {
-                return Some(format!("http://127.0.0.1:{}/", srv.port));
-            }
-            map.remove(&key);
-        }
+    let has_dev = has_npm_dev_script(&canon);
+    let dev_url = if has_dev {
+        let canon_bg = canon.clone();
+        tokio::task::spawn_blocking(move || ensure_dev_server_running(&canon_bg).ok().flatten())
+            .await
+            .ok()
+            .flatten()
+    } else {
         None
-    });
+    };
 
     let readme_excerpt = ["README.md", "readme.md"]
         .iter()
@@ -4390,7 +4745,7 @@ pub async fn handle_project_info(
         "name": repo_name,
         "has_web_preview": preview_url.is_some() || dev_url.is_some(),
         "preview_url": dev_url.clone().or(preview_url),
-        "has_dev_script": has_npm_dev_script(&canon),
+        "has_dev_script": has_dev,
         "dev_server_url": dev_url,
         "readme_excerpt": readme_excerpt,
         "files": files,
@@ -4700,70 +5055,25 @@ pub async fn handle_preview_dev(
         if let Ok(mut map) = dev_servers().lock() {
             if let Some(mut srv) = map.remove(&key) {
                 let _ = srv.child.kill();
+                let _ = srv.child.wait();
             }
         }
         return Ok(Json(serde_json::json!({ "ok": true, "url": null })));
     }
 
-    if let Ok(mut map) = dev_servers().lock() {
-        if let Some(srv) = map.get_mut(&key) {
-            if matches!(srv.child.try_wait(), Ok(None)) {
-                return Ok(Json(serde_json::json!({
-                    "ok": true,
-                    "url": format!("http://127.0.0.1:{}/", srv.port),
-                })));
-            }
-            map.remove(&key);
-        }
+    let canon_bg = canon.clone();
+    let url_res = tokio::task::spawn_blocking(move || ensure_dev_server_running(&canon_bg))
+        .await
+        .map_err(|e| api_err(StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
+
+    match url_res {
+        Ok(Some(url)) => Ok(Json(serde_json::json!({ "ok": true, "url": url }))),
+        Ok(None) => Err(api_err(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "No runnable web server script (`dev` or `start`) found in package.json",
+        )),
+        Err(err) => Err(api_err(StatusCode::INTERNAL_SERVER_ERROR, err)),
     }
-
-    // Pick a free loopback port in 18510..18590.
-    let mut chosen_port = None;
-    for p in 18510u16..=18590 {
-        if std::net::TcpListener::bind(("127.0.0.1", p)).is_ok() {
-            chosen_port = Some(p);
-            break;
-        }
-    }
-    let Some(port) = chosen_port else {
-        return Err(api_err(
-            StatusCode::SERVICE_UNAVAILABLE,
-            "No free preview port available",
-        ));
-    };
-
-    let child = std::process::Command::new("npm")
-        .args([
-            "run",
-            "dev",
-            "--",
-            "--port",
-            &port.to_string(),
-            "--host",
-            "127.0.0.1",
-        ])
-        .env("PORT", port.to_string())
-        .current_dir(&canon)
-        .stdout(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null())
-        .spawn()
-        .map_err(|e| {
-            api_err(
-                StatusCode::INTERNAL_SERVER_ERROR,
-                format!("npm run dev failed: {e}"),
-            )
-        })?;
-
-    if let Ok(mut map) = dev_servers().lock() {
-        map.insert(key, RunningDevServer { port, child });
-    }
-
-    tokio::time::sleep(Duration::from_millis(1200)).await;
-
-    Ok(Json(serde_json::json!({
-        "ok": true,
-        "url": format!("http://127.0.0.1:{port}/"),
-    })))
 }
 
 /// GET /api/missions/blueprint/{id} — serve the ephemeral HTML5 Blueprint (wireframe or system spec) inside Studio iframe.
@@ -5007,5 +5317,71 @@ mod tests {
             .unwrap_or("")
             .starts_with("/api/missions/blueprint/msn-test01"));
         assert!(view["progress_pct"].as_u64().unwrap_or(0) > 0);
+    }
+
+    #[test]
+    fn derive_slug_prefers_quoted_product_name_and_skips_clipped_fragments() {
+        let tmp = tempfile::tempdir().expect("invariant: tempdir");
+        let prd = "he Real-Time \"Vibe & Crowd\" Radar: A Comprehensive Blueprint for Living Local Intelligence\n\n1. Executive Summary";
+        assert_eq!(derive_slug_from_vision(prd, tmp.path()), "vibe-crowd-radar");
+    }
+
+    #[test]
+    fn detect_runnable_web_command_handles_express_start_vite_dev_and_cli_ignore() {
+        let express_dir = tempfile::tempdir().expect("invariant: tempdir");
+        std::fs::write(
+            express_dir.path().join("package.json"),
+            r#"{"name":"vibe-radar","scripts":{"start":"node server.js"},"dependencies":{"express":"^5.0.0"}}"#,
+        )
+        .expect("invariant: write express package.json");
+        assert_eq!(
+            detect_runnable_web_command(express_dir.path()),
+            Some(RunnableWebCommand {
+                script: "start".to_string(),
+                pass_vite_flags: false,
+                is_hmr_dev: false,
+            })
+        );
+
+        let vite_dir = tempfile::tempdir().expect("invariant: tempdir");
+        std::fs::write(
+            vite_dir.path().join("package.json"),
+            r#"{"name":"ui-app","scripts":{"dev":"vite","start":"node dist/index.js"}}"#,
+        )
+        .expect("invariant: write vite package.json");
+        assert_eq!(
+            detect_runnable_web_command(vite_dir.path()),
+            Some(RunnableWebCommand {
+                script: "dev".to_string(),
+                pass_vite_flags: true,
+                is_hmr_dev: true,
+            })
+        );
+
+        let cli_dir = tempfile::tempdir().expect("invariant: tempdir");
+        std::fs::write(
+            cli_dir.path().join("package.json"),
+            r#"{"name":"pure-cli","scripts":{"start":"node bin/cli.js"}}"#,
+        )
+        .expect("invariant: write cli package.json");
+        assert_eq!(detect_runnable_web_command(cli_dir.path()), None);
+    }
+
+    #[test]
+    fn condense_vision_for_blueprint_caps_large_prd_while_preserving_headings() {
+        let mut huge = String::from("# Vibe & Crowd Radar\nCore vision paragraph.\n");
+        for i in 1..=200 {
+            huge.push_str(&format!(
+                "Paragraph {i}: Detailed background prose explaining market context and history at length.\n"
+            ));
+        }
+        huge.push_str(
+            "\n## 4. Core Features\n- Three-tap anonymous check-in\n- Passive decibel sampling\n",
+        );
+        assert!(huge.chars().count() > 12_000);
+        let condensed = condense_vision_for_blueprint(&huge);
+        assert!(condensed.chars().count() <= 4_400);
+        assert!(condensed.contains("## 4. Core Features"));
+        assert!(condensed.contains("Three-tap anonymous check-in"));
     }
 }
