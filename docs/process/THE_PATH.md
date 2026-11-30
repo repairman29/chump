@@ -2,7 +2,7 @@
 # THE PATH — the 5‑track ranked program
 
 **Author:** Oracle (orchestrator‑opus session)  
-**Updated:** 2026‑11‑30 14:02Z  
+**Updated:** 2026‑11‑30 17:12Z  
 **Refresh cadence:** every 3‑4 h by the Oracle role, or on major‑track shift.
 
 The document is the **single ranked source‑of‑truth** for what the fleet should be shipping. Curators should claim gaps from the “Next actions” lists below; everything else lives in the raw firehose (`chump gap list --status open`).
@@ -46,11 +46,11 @@ The document is the **single ranked source‑of‑truth** for what the fleet sho
 **Why #3:** The A2A coordination wiring that lets the fleet self‑organize beyond the cascade‑drain loop. Pairs with Track 2 – once JIT exists it needs collision‑prediction + skill‑routing to assign WELL, not just FAST.
 
 **Next actions (ranked by leverage):**
-1. **CREDIBLE‑004** – add tests for four critical untested files (`main.rs`, `web_server.rs`, `repo_tools.rs`, `discord.rs`) (P2, m).  
-2. **INFRA‑1892** – curator‑JIT‑scheduler daemon (in‑flight, awaiting main‑branch merge) **⚠ drift** – resolve merge conflict before promotion.  
+1. **INFRA‑1892** – curator‑JIT‑scheduler daemon (in‑flight, awaiting main‑branch merge) **⚠ drift** – resolve merge conflict before promotion.  
+2. **CREDIBLE‑004** – add tests for four critical untested files (`main.rs`, `web_server.rs`, `repo_tools.rs`, `discord.rs`) (P2, m).  
 3. **INFRA‑1860** – preflight markdown‑intra‑doc‑links gate (Tier C #4) – duplicate of Track 1 but needed for cross‑track consistency.  
 
-*Done when:* the daemon is merged to `main` and the test suite passes; forward‑coordination can safely route tasks.
+*Done when:* the daemon is merged to `main`, the test suite passes, and forward‑coordination can safely route tasks.
 
 ---
 
@@ -63,21 +63,23 @@ The document is the **single ranked source‑of‑truth** for what the fleet sho
 **Next actions (open high‑leverage gaps, ranked by impact & urgency):**
 1. **CREDIBLE‑1912** – auth‑status health monitor & auto‑gap generator (P1, m) – reacts to repeated `AUTH_DEAD` probes seen in the latest ambient events.  
 2. **INFRA‑1901** – implement “gap‑hand‑off” RPC (P1, m) **⚠ drift** – identified but not yet in `state.db`.  
-3. **CREDIBLE‑1493** – point‑eval‑harness inward; calibrate self‑reports against ground‑truth (P2, m) – improves observability and feeds back into A2A decision‑making.  
+3. **CREDIBLE‑1493** – point‑eval‑harness inward; ground‑truth probe & calibration score for every fleet self‑report (P2, m).  
 
-*Done when:* auth‑status monitor runs continuously, the RPC is persisted in `state.db`, and calibration gaps are auto‑filed for any instrument deviating > 3 nights.
+*Done when:* health monitor auto‑files gaps, the hand‑off RPC is callable from agents, and the eval‑harness calibration pipeline runs nightly without failures.
 
 ---
 
-## Track 5 — Demo (prototype showcase)
+## Track 5 — Demo & showcase
 
-**Theme:** surface‑level, end‑to‑end demonstrations of shipped capabilities for stakeholder review and feedback loops.
+**Theme:** surface high‑visibility, end‑to‑end runs that prove the combined value of Tracks 1‑4 to stakeholders.
 
-**Why #5:** Provides visible proof of progress, validates integration of tracks 1‑4, and uncovers hidden usability gaps before wide release.
+**Why #5:** Demonstrations validate that the underlying infrastructure delivers real‑world outcomes and keep executive buy‑in.
 
-**Next actions (high‑leverage prototypes):**
-1. **DEMO‑001** – live demo of firewall preflight gates integrated into CI pipeline (P2, m).  
-2. **DEMO‑002** – interactive showcase of JIT daemon handling a synthetic gap queue (P2, m).  
-3. **DEMO‑003** – A2A hand‑off demo: two agents negotiate and close a sample gap without human input (P2, m).  
+**Next actions (currently open):**
+1. **DEMO‑001** – “Zero‑gap day” run: schedule a 24 h window with no manual gap claims; verify all ships close via automation.  
+2. **DEMO‑002** – Live telemetry dashboard for A2A hand‑offs (prototype UI, P2, m).  
+3. **DEMO‑003** – Publish a post‑mortem case study of the first fully‑automated firewall‑plus‑JIT ship (P3, m).  
 
-*Done when:* each demo runs end‑to‑end on a clean test cluster and is recorded for the quarterly stakeholder review.
+*Done when:* the demo pipeline runs without human intervention, the dashboard displays real‑time hand‑off metrics, and the case study is merged to `docs/DEMO/`.
+
+---
