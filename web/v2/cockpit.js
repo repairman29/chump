@@ -1229,7 +1229,7 @@ const CSS = `
     position: absolute;
     right: 0;
     top: calc(100% + 6px);
-    min-width: 185px;
+    min-width: 228px;
     padding: 6px;
     border-radius: var(--radius);
     background: var(--bg-surface);
@@ -1238,7 +1238,19 @@ const CSS = `
     display: flex;
     flex-direction: column;
     gap: 2px;
-    z-index: 30;
+    z-index: 40;
+  }
+  .st-pub-sep {
+    height: 1px;
+    background: var(--border);
+    margin: 4px 2px;
+  }
+  .st-pub-sub {
+    display: block;
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--text-secondary);
+    margin-top: 1px;
   }
   .st-pub-item {
     width: 100%;
@@ -1249,6 +1261,7 @@ const CSS = `
     background: transparent;
     color: var(--text);
     font-size: 12.5px;
+    font-weight: 500;
     text-decoration: none;
     cursor: pointer;
     display: block;
@@ -2109,6 +2122,13 @@ class ChumpViewCockpit extends HTMLElement {
       </div>
     `;
 
+    this.#shadow.getElementById('st-shell')?.addEventListener('click', (e) => {
+      const openMenu = this.#shadow.querySelector('details.st-pub-menu[open]');
+      if (openMenu && !openMenu.contains(e.target)) {
+        openMenu.removeAttribute('open');
+      }
+    });
+
     this.#shadow.getElementById('st-back-btn')?.addEventListener('click', () => {
       if (history.state && history.state.chumpStudio && history.length > 1) {
         history.back();
@@ -2543,60 +2563,184 @@ class ChumpViewCockpit extends HTMLElement {
     // Don't re-render while user has the Publish menu open.
     if (slot.querySelector('details[open]')) return;
 
-    const latest = this.#activeMissionForPath(this.#studioProjectPath);
-    const gitSync = this.#projectInfo?.git_sync || {};
-    if (!latest || !gitSync.can_push) {
+    const projPath = String(this.#studioProjectPath || '').trim();
+    if (!projPath) {
       slot.innerHTML = '';
+      slot.dataset.sig = '';
       return;
     }
 
+    const slug = projPath.replace(/\/+$/, '').split('/').filter(Boolean).pop() || 'project';
+    const info = this.#projectInfo;
+    const gitSync = info?.git_sync || {};
+    const latest = this.#activeMissionForPath(projPath);
+
+    let itemsHtml = '';
+    let stageKey = '';
+
+    if (!info || !info.exists) {
+      if (latest?.has_blueprint && latest?.blueprint_url) {
+        stageKey = `proto:${latest.blueprint_url}`;
+        itemsHtml = `
+          <a class="st-pub-item" href="${this.#escape(latest.blueprint_url)}" download="${this.#escape(slug)}-prototype.html">
+            Download Prototype (.html)
+            <span class="st-pub-sub">Single-file interactive preview</span>
+          </a>
+          <a class="st-pub-item" href="${this.#escape(latest.blueprint_url)}" target="_blank" rel="noopener">
+            Open Prototype in New Tab ↗
+          </a>
+        `;
+      } else {
+        slot.innerHTML = '';
+        slot.dataset.sig = '';
+        return;
+      }
+    } else if (!gitSync.can_push) {
+      stageKey = `local:${projPath}`;
+      itemsHtml = `
+        <button type="button" class="st-pub-item" data-pub-mode="github_private">
+          Create Private GitHub Repo
+          <span class="st-pub-sub">Private repo + push main</span>
+        </button>
+        <button type="button" class="st-pub-item" data-pub-mode="github_public">
+          Create Public GitHub Repo
+          <span class="st-pub-sub">Public repo + push main</span>
+        </button>
+        <div class="st-pub-sep" role="separator"></div>
+        <a class="st-pub-item" href="/api/missions/export-zip?path=${encodeURIComponent(projPath)}" download="${this.#escape(slug)}.zip">
+          Download .zip Archive
+        </a>
+        <button type="button" class="st-pub-item" data-copy-path="${this.#escape(projPath)}">
+          Copy Local Path
+        </button>
+      `;
+    } else {
+      const ghUrl = latest?.shipped_remote_url || gitSync.github_repo_url || '';
+      const ahead = Number(gitSync.ahead_commits || 0);
+      const nextTag = gitSync.next_release_tag || 'v0.1.0';
+      stageKey = `remote:${projPath}:${ghUrl}:${ahead}:${nextTag}:${latest?.id || ''}`;
+      itemsHtml = `
+        ${
+          ghUrl
+            ? `<a class="st-pub-item" href="${this.#escape(ghUrl)}" target="_blank" rel="noopener">View on GitHub ↗</a>`
+            : ''
+        }
+        <button type="button" class="st-pub-item" data-pub-mode="push">
+          Push to GitHub${ahead > 0 ? ` (${ahead} ahead)` : ''}
+        </button>
+        <button type="button" class="st-pub-item" data-pub-mode="pr">
+          Open Pull Request
+        </button>
+        <button type="button" class="st-pub-item" data-pub-mode="release">
+          Publish Release (${this.#escape(nextTag)})
+        </button>
+        <div class="st-pub-sep" role="separator"></div>
+        <a class="st-pub-item" href="/api/missions/export-zip?path=${encodeURIComponent(projPath)}" download="${this.#escape(slug)}.zip">
+          Download .zip Archive
+        </a>
+        <button type="button" class="st-pub-item" data-copy-path="${this.#escape(projPath)}">
+          Copy Local Path
+        </button>
+      `;
+    }
+
     const summaryText = this.#shipFlashLabel || 'Publish ▾';
+    const nextSig = `${summaryText}|${stageKey}`;
+    if (slot.dataset.sig === nextSig) return;
+    slot.dataset.sig = nextSig;
+
     slot.innerHTML = `
       <details class="st-pub-menu">
         <summary>${this.#escape(summaryText)}</summary>
         <div class="st-pub-popover">
-          ${
-            latest.shipped_remote_url
-              ? `<a class="st-pub-item" href="${this.#escape(latest.shipped_remote_url)}" target="_blank" rel="noopener">View on GitHub ↗</a>`
-              : ''
-          }
-          <button type="button" class="st-pub-item" data-ship-id="${this.#escape(latest.id)}" data-ship-mode="pr">Open Pull Request</button>
-          <button type="button" class="st-pub-item" data-ship-id="${this.#escape(latest.id)}" data-ship-mode="push">Push to GitHub</button>
+          ${itemsHtml}
         </div>
       </details>
     `;
 
-    slot.querySelectorAll('[data-ship-id]').forEach((btn) => {
+    slot.querySelectorAll('[data-pub-mode]').forEach((btn) => {
       btn.addEventListener('click', async () => {
-        const msnId = btn.dataset.shipId;
-        const mode = btn.dataset.shipMode || 'pr';
-        if (!msnId) return;
-        btn.disabled = true;
-        btn.textContent = mode === 'pr' ? 'Opening PR…' : 'Pushing…';
+        const mode = btn.dataset.pubMode || 'push';
+        slot.querySelectorAll('button.st-pub-item').forEach((b) => {
+          b.disabled = true;
+        });
+        const busyLabels = {
+          github_private: 'Creating private repo…',
+          github_public: 'Creating public repo…',
+          pr: 'Opening PR…',
+          release: 'Publishing release…',
+          push: 'Pushing…',
+        };
+        btn.textContent = busyLabels[mode] || 'Publishing…';
         try {
-          const res = await fetch(`/api/missions/${encodeURIComponent(msnId)}/ship`, {
+          const res = await fetch('/api/missions/publish', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': 'pwa' },
-            body: JSON.stringify({ mode }),
+            body: JSON.stringify({
+              path: projPath,
+              mode,
+              mission_id: latest?.id || null,
+            }),
           });
           const data = await res.json().catch(() => ({}));
           if (res.ok && data.ok) {
+            this.#studioError = '';
             this.#shipFlashLabel = 'Published ✓';
+            if (data.git_sync && this.#projectInfo) {
+              this.#projectInfo = { ...this.#projectInfo, git_sync: data.git_sync };
+            }
             if (data.url && data.url.startsWith('http')) {
               window.open(data.url, '_blank', 'noopener');
             }
           } else {
             this.#shipFlashLabel = 'Publish failed';
+            this.#studioError = data.error || 'Publish failed — check GitHub CLI auth.';
+            this.#lastFeedHtml = '';
+            this.#renderStudioLeftFeed();
           }
-        } catch {
+        } catch (err) {
           this.#shipFlashLabel = 'Publish failed';
+          this.#studioError = err?.message || 'Publish failed — network error.';
+          this.#lastFeedHtml = '';
+          this.#renderStudioLeftFeed();
         }
+        slot.querySelector('details')?.removeAttribute('open');
+        slot.dataset.sig = '';
+        this.#renderStudioPublishMenu();
         setTimeout(() => {
           this.#shipFlashLabel = '';
+          slot.dataset.sig = '';
           this.#renderStudioPublishMenu();
-        }, 2800);
-        slot.querySelector('details')?.removeAttribute('open');
+        }, 3000);
         await this.#refreshSimple();
+      });
+    });
+
+    slot.querySelectorAll('[data-copy-path]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const p = btn.dataset.copyPath || projPath;
+        try {
+          await navigator.clipboard?.writeText(p);
+          this.#shipFlashLabel = 'Copied path ✓';
+        } catch {
+          this.#shipFlashLabel = 'Copied ✓';
+        }
+        slot.querySelector('details')?.removeAttribute('open');
+        slot.dataset.sig = '';
+        this.#renderStudioPublishMenu();
+        setTimeout(() => {
+          this.#shipFlashLabel = '';
+          slot.dataset.sig = '';
+          this.#renderStudioPublishMenu();
+        }, 2400);
+      });
+    });
+
+    slot.querySelectorAll('a.st-pub-item').forEach((link) => {
+      link.addEventListener('click', () => {
+        setTimeout(() => {
+          slot.querySelector('details')?.removeAttribute('open');
+        }, 80);
       });
     });
   }

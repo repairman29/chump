@@ -10029,6 +10029,14 @@ fn build_api_router() -> Router {
             post(routes::missions::handle_mission_ship),
         )
         .route(
+            "/api/missions/publish",
+            post(routes::missions::handle_project_publish),
+        )
+        .route(
+            "/api/missions/export-zip",
+            get(routes::missions::handle_export_zip),
+        )
+        .route(
             "/api/missions/project-info",
             get(routes::missions::handle_project_info),
         )

@@ -257,6 +257,19 @@ pub struct LaunchMissionRequest {
 pub struct ShipMissionRequest {
     #[serde(default = "default_ship_mode")]
     pub mode: String,
+    #[serde(default)]
+    pub repo_name: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct PublishProjectRequest {
+    pub path: String,
+    #[serde(default = "default_ship_mode")]
+    pub mode: String,
+    #[serde(default)]
+    pub mission_id: Option<String>,
+    #[serde(default)]
+    pub repo_name: Option<String>,
 }
 
 fn default_ship_mode() -> String {
@@ -4998,6 +5011,79 @@ pub async fn handle_project_info(
     })))
 }
 
+pub fn next_release_semver_tag(tags: &[String]) -> String {
+    let mut best: Option<(u32, u32, u32)> = None;
+    for raw in tags {
+        let t = raw.trim().trim_start_matches('v').trim_start_matches('V');
+        let core = t.split('-').next().unwrap_or(t);
+        let mut parts = core.split('.');
+        if let (Some(ma), Some(mi), Some(pa), None) = (
+            parts.next().and_then(|s| s.parse::<u32>().ok()),
+            parts.next().and_then(|s| s.parse::<u32>().ok()),
+            parts.next().and_then(|s| s.parse::<u32>().ok()),
+            parts.next(),
+        ) {
+            let tup = (ma, mi, pa);
+            if best.is_none_or(|cur| tup > cur) {
+                best = Some(tup);
+            }
+        }
+    }
+    match best {
+        Some((ma, mi, pa)) => format!("v{ma}.{mi}.{}", pa.saturating_add(1)),
+        None => "v0.1.0".to_string(),
+    }
+}
+
+fn list_git_tags(repo_dir: &Path) -> Vec<String> {
+    std::process::Command::new("git")
+        .arg("tag")
+        .current_dir(repo_dir)
+        .output()
+        .ok()
+        .filter(|o| o.status.success())
+        .map(|o| {
+            String::from_utf8_lossy(&o.stdout)
+                .lines()
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .map(ToString::to_string)
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+pub fn build_git_archive_zip_bytes(repo_dir: &Path, repo_name: &str) -> Result<Vec<u8>, String> {
+    let safe_prefix: String = repo_name
+        .chars()
+        .filter(|c| c.is_ascii_alphanumeric() || *c == '-' || *c == '_')
+        .take(64)
+        .collect();
+    let prefix = if safe_prefix.is_empty() {
+        "project/".to_string()
+    } else {
+        format!("{safe_prefix}/")
+    };
+    let out = std::process::Command::new("git")
+        .args([
+            "archive",
+            "--format=zip",
+            &format!("--prefix={prefix}"),
+            "HEAD",
+        ])
+        .current_dir(repo_dir)
+        .output()
+        .map_err(|e| format!("git archive failed: {e}"))?;
+    if !out.status.success() {
+        let stderr = String::from_utf8_lossy(&out.stderr).trim().to_string();
+        return Err(format!("git archive failed: {stderr}"));
+    }
+    if out.stdout.len() < 4 || &out.stdout[..2] != b"PK" {
+        return Err("git archive returned an empty or invalid zip payload".to_string());
+    }
+    Ok(out.stdout)
+}
+
 fn parse_github_slug_from_url(url: &str) -> Option<String> {
     let idx = url.find("github.com")?;
     let after = &url[idx + "github.com".len()..];
@@ -5089,38 +5175,31 @@ fn inspect_git_sync_status(repo_dir: &Path) -> serde_json::Value {
         })
         .unwrap_or(0);
 
+    let github_repo_url = owner_repo
+        .as_ref()
+        .map(|s| format!("https://github.com/{s}"));
+    let next_release_tag = next_release_semver_tag(&list_git_tags(repo_dir));
+
     serde_json::json!({
         "branch": branch,
         "remote_name": remote_name,
         "remote_owner_repo": owner_repo,
+        "github_repo_url": github_repo_url,
         "ahead_commits": ahead_commits,
         "can_push": remote_name.is_some(),
         "has_gh_cli": find_executable(&["gh"]).is_some(),
+        "next_release_tag": next_release_tag,
     })
 }
 
-/// POST /api/missions/{id}/ship — explicitly push completed wave commits or open a GitHub PR.
-pub async fn handle_mission_ship(
-    AxumPath(id): AxumPath<String>,
-    headers: HeaderMap,
-    Json(body): Json<ShipMissionRequest>,
-) -> Result<Json<serde_json::Value>, ApiErr> {
+async fn execute_project_publish(
+    repo_dir: &Path,
+    raw_mode: &str,
+    repo_name_override: Option<&str>,
+    mission_ctx: Option<&(PersistentMission, MissionMeta)>,
+) -> Result<(String, String, Option<String>), ApiErr> {
     use tokio::process::Command as TokioCommand;
 
-    if !check_auth(&headers) {
-        return Err(api_err(StatusCode::UNAUTHORIZED, "unauthorized"));
-    }
-    if !check_csrf_header(&headers) {
-        return Err(api_err(StatusCode::FORBIDDEN, "missing CSRF token"));
-    }
-    if !validate_mission_id(&id) {
-        return Err(api_err(StatusCode::BAD_REQUEST, "invalid mission id"));
-    }
-
-    let root = missions_root_dir();
-    let (pm, mut meta) =
-        load_mission_pair(&root, &id).map_err(|_| api_err(StatusCode::NOT_FOUND, "not found"))?;
-    let repo_dir = PathBuf::from(&meta.repo_path);
     if !repo_dir.join(".git").exists() {
         return Err(api_err(
             StatusCode::BAD_REQUEST,
@@ -5128,22 +5207,150 @@ pub async fn handle_mission_ship(
         ));
     }
 
-    let sync = inspect_git_sync_status(&repo_dir);
+    let mode = raw_mode.trim().to_ascii_lowercase();
+    let path_env = expanded_path_env();
+    let default_repo_name = repo_dir
+        .file_name()
+        .and_then(|s| s.to_str())
+        .unwrap_or("chump-project")
+        .to_string();
+
+    // 1. Create a brand-new Private or Public GitHub repository via `gh repo create` and push!
+    if mode == "github_private" || mode == "github_public" {
+        let sync_before = inspect_git_sync_status(repo_dir);
+        let cur_branch = sync_before["branch"].as_str().unwrap_or("main").to_string();
+
+        if let Some(existing_remote) = sync_before["remote_name"].as_str() {
+            // Idempotent: if origin is already wired, push the current branch cleanly.
+            let push_out = TokioCommand::new("git")
+                .args(["push", "-u", existing_remote, &cur_branch])
+                .current_dir(repo_dir)
+                .env("PATH", &path_env)
+                .output()
+                .await
+                .map_err(|e| {
+                    api_err(
+                        StatusCode::INTERNAL_SERVER_ERROR,
+                        format!("git push failed: {e}"),
+                    )
+                })?;
+            if !push_out.status.success() {
+                let stderr = String::from_utf8_lossy(&push_out.stderr).trim().to_string();
+                return Err(api_err(
+                    StatusCode::UNPROCESSABLE_ENTITY,
+                    format!("git push rejected: {stderr}"),
+                ));
+            }
+            let owner_repo = sync_before["remote_owner_repo"]
+                .as_str()
+                .map(ToString::to_string);
+            let url = owner_repo
+                .as_ref()
+                .map(|slug| format!("https://github.com/{slug}"))
+                .unwrap_or_else(|| format!("{existing_remote}/{cur_branch}"));
+            return Ok((url, cur_branch, owner_repo));
+        }
+
+        let Some(gh_bin) = find_executable(&["gh"]) else {
+            return Err(api_err(
+                StatusCode::UNPROCESSABLE_ENTITY,
+                "GitHub CLI (`gh`) is not installed on this machine — install `gh` and run `gh auth login`, or use Download .zip Archive.",
+            ));
+        };
+
+        let target_slug = match repo_name_override.map(str::trim).filter(|s| !s.is_empty()) {
+            Some(custom) => validate_new_repo_slug(custom)
+                .map_err(|e| api_err(StatusCode::UNPROCESSABLE_ENTITY, e))?,
+            None => validate_new_repo_slug(&default_repo_name)
+                .unwrap_or_else(|_| "chump-app".to_string()),
+        };
+
+        let visibility_flag = if mode == "github_public" {
+            "--public"
+        } else {
+            "--private"
+        };
+
+        let desc_clean: String = mission_ctx
+            .map(|(_, m)| m.summary.as_str())
+            .unwrap_or("")
+            .lines()
+            .next()
+            .unwrap_or("")
+            .trim()
+            .chars()
+            .take(140)
+            .collect();
+
+        let mut gh_cmd = TokioCommand::new(gh_bin);
+        gh_cmd.args([
+            "repo",
+            "create",
+            &target_slug,
+            visibility_flag,
+            "--source=.",
+            "--remote=origin",
+            "--push",
+        ]);
+        if !desc_clean.is_empty() {
+            gh_cmd.args(["--description", &desc_clean]);
+        }
+        let out = gh_cmd
+            .current_dir(repo_dir)
+            .env("PATH", &path_env)
+            .output()
+            .await
+            .map_err(|e| {
+                api_err(
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    format!("gh repo create failed: {e}"),
+                )
+            })?;
+
+        if !out.status.success() {
+            let stderr = String::from_utf8_lossy(&out.stderr).trim().to_string();
+            let stdout = String::from_utf8_lossy(&out.stdout).trim().to_string();
+            let detail = if !stderr.is_empty() { stderr } else { stdout };
+            return Err(api_err(
+                StatusCode::UNPROCESSABLE_ENTITY,
+                format!("Could not create GitHub repository `{target_slug}`: {detail}"),
+            ));
+        }
+
+        let sync_after = inspect_git_sync_status(repo_dir);
+        let owner_repo = sync_after["remote_owner_repo"]
+            .as_str()
+            .map(ToString::to_string);
+        let stdout_url = String::from_utf8_lossy(&out.stdout)
+            .lines()
+            .map(str::trim)
+            .find(|l| l.starts_with("https://github.com/"))
+            .map(ToString::to_string);
+        let url = stdout_url
+            .or_else(|| {
+                owner_repo
+                    .as_ref()
+                    .map(|s| format!("https://github.com/{s}"))
+            })
+            .unwrap_or_else(|| format!("https://github.com/{target_slug}"));
+        return Ok((url, cur_branch, owner_repo));
+    }
+
+    // 2. Modes requiring an existing git remote (`push`, `pr`, `release`):
+    let sync = inspect_git_sync_status(repo_dir);
     let Some(remote_name) = sync["remote_name"].as_str().map(ToString::to_string) else {
         return Err(api_err(
             StatusCode::UNPROCESSABLE_ENTITY,
-            "No git remote configured on this repository yet (add a GitHub remote first).",
+            "No git remote configured yet — choose Create Private/Public GitHub Repo first.",
         ));
     };
     let cur_branch = sync["branch"].as_str().unwrap_or("main").to_string();
     let owner_repo = sync["remote_owner_repo"].as_str().map(ToString::to_string);
-    let mode = body.mode.trim().to_lowercase();
-    let path_env = expanded_path_env();
 
-    let (shipped_url, target_branch) = if mode == "push" {
+    if mode == "push" {
         let push_out = TokioCommand::new("git")
             .args(["push", "-u", &remote_name, &cur_branch])
-            .current_dir(&repo_dir)
+            .current_dir(repo_dir)
             .env("PATH", &path_env)
             .output()
             .await
@@ -5164,37 +5371,150 @@ pub async fn handle_mission_ship(
             .as_ref()
             .map(|slug| format!("https://github.com/{slug}/tree/{cur_branch}"))
             .unwrap_or_else(|| format!("{remote_name}/{cur_branch}"));
-        (url, cur_branch)
-    } else {
-        let short_id = id.trim_start_matches("msn-");
-        let pr_branch = format!("chump/wave-{}-{short_id}", meta.wave_number.max(1));
-        let push_out = TokioCommand::new("git")
+        return Ok((url, cur_branch, owner_repo));
+    }
+
+    if mode == "release" {
+        let tag = next_release_semver_tag(&list_git_tags(repo_dir));
+        let title_prefix = mission_ctx
+            .map(|(_, m)| m.title.as_str())
+            .unwrap_or(&default_repo_name);
+        let release_title = format!("{title_prefix} {tag}");
+
+        let tag_out = TokioCommand::new("git")
             .args([
-                "push",
-                "-u",
-                "--force-with-lease",
-                &remote_name,
-                &format!("HEAD:refs/heads/{pr_branch}"),
+                "-c",
+                "user.name=Chump Studio",
+                "-c",
+                "user.email=chump@local",
+                "tag",
+                "-a",
+                &tag,
+                "-m",
+                &release_title,
             ])
-            .current_dir(&repo_dir)
+            .current_dir(repo_dir)
             .env("PATH", &path_env)
             .output()
             .await
             .map_err(|e| {
                 api_err(
                     StatusCode::INTERNAL_SERVER_ERROR,
-                    format!("git push failed: {e}"),
+                    format!("git tag failed: {e}"),
                 )
             })?;
-        if !push_out.status.success() {
-            let stderr = String::from_utf8_lossy(&push_out.stderr).trim().to_string();
+        if !tag_out.status.success() {
+            let stderr = String::from_utf8_lossy(&tag_out.stderr).trim().to_string();
             return Err(api_err(
                 StatusCode::UNPROCESSABLE_ENTITY,
-                format!("Failed to push PR branch `{pr_branch}`: {stderr}"),
+                format!("Failed to create tag `{tag}`: {stderr}"),
             ));
         }
 
-        let step_bullets: String = meta
+        let _ = TokioCommand::new("git")
+            .args(["push", "-u", &remote_name, &cur_branch])
+            .current_dir(repo_dir)
+            .env("PATH", &path_env)
+            .output()
+            .await;
+
+        let push_tag = TokioCommand::new("git")
+            .args(["push", &remote_name, &tag])
+            .current_dir(repo_dir)
+            .env("PATH", &path_env)
+            .output()
+            .await
+            .map_err(|e| {
+                api_err(
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    format!("git push tag failed: {e}"),
+                )
+            })?;
+        if !push_tag.status.success() {
+            let stderr = String::from_utf8_lossy(&push_tag.stderr).trim().to_string();
+            return Err(api_err(
+                StatusCode::UNPROCESSABLE_ENTITY,
+                format!("Failed to push tag `{tag}`: {stderr}"),
+            ));
+        }
+
+        let mut rel_url: Option<String> = None;
+        if let Some(gh_bin) = find_executable(&["gh"]) {
+            let mut gh_cmd = TokioCommand::new(gh_bin);
+            gh_cmd.args([
+                "release",
+                "create",
+                &tag,
+                "--title",
+                &release_title,
+                "--generate-notes",
+            ]);
+            if let Some(ref slug) = owner_repo {
+                gh_cmd.args(["--repo", slug]);
+            }
+            if let Ok(out) = gh_cmd
+                .current_dir(repo_dir)
+                .env("PATH", &path_env)
+                .output()
+                .await
+            {
+                let stdout = String::from_utf8_lossy(&out.stdout).trim().to_string();
+                if out.status.success() && stdout.starts_with("http") {
+                    rel_url = stdout.lines().last().map(ToString::to_string);
+                }
+            }
+        }
+        let url = rel_url.unwrap_or_else(|| {
+            owner_repo
+                .as_ref()
+                .map(|slug| format!("https://github.com/{slug}/releases/tag/{tag}"))
+                .unwrap_or_else(|| format!("{remote_name}/tags/{tag}"))
+        });
+        return Ok((url, tag, owner_repo));
+    }
+
+    // Default (`pr`): push feature branch and open (or locate) a GitHub Pull Request.
+    let head_short = current_repo_head_sha(repo_dir);
+    let pr_branch = if let Some((_, m)) = mission_ctx {
+        let short_id = m.id.trim_start_matches("msn-");
+        format!("chump/wave-{}-{short_id}", m.wave_number.max(1))
+    } else {
+        let sfx = if head_short.is_empty() {
+            "update"
+        } else {
+            &head_short[..head_short.len().min(7)]
+        };
+        format!("chump/publish-{sfx}")
+    };
+
+    let push_out = TokioCommand::new("git")
+        .args([
+            "push",
+            "-u",
+            "--force-with-lease",
+            &remote_name,
+            &format!("HEAD:refs/heads/{pr_branch}"),
+        ])
+        .current_dir(repo_dir)
+        .env("PATH", &path_env)
+        .output()
+        .await
+        .map_err(|e| {
+            api_err(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                format!("git push failed: {e}"),
+            )
+        })?;
+    if !push_out.status.success() {
+        let stderr = String::from_utf8_lossy(&push_out.stderr).trim().to_string();
+        return Err(api_err(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            format!("Failed to push PR branch `{pr_branch}`: {stderr}"),
+        ));
+    }
+
+    let (pr_title, pr_body) = if let Some((pm, m)) = mission_ctx {
+        let step_bullets: String = m
             .steps
             .iter()
             .filter(|s| pm.current_state(&s.id) == Some(ObjectiveState::Completed))
@@ -5204,60 +5524,133 @@ pub async fn handle_mission_ship(
             })
             .collect::<Vec<_>>()
             .join("\n");
-        let pr_body = format!(
-            "## {} (Wave {})\n\n{}\n\n### Shipped Milestones\n{}\n",
-            meta.title,
-            meta.wave_number.max(1),
-            meta.summary,
-            if step_bullets.is_empty() {
-                "- Completed wave verification".to_string()
-            } else {
-                step_bullets
-            }
-        );
+        (
+            m.title.clone(),
+            format!(
+                "## {} (Wave {})\n\n{}\n\n### Shipped Milestones\n{}\n",
+                m.title,
+                m.wave_number.max(1),
+                m.summary,
+                if step_bullets.is_empty() {
+                    "- Completed wave verification".to_string()
+                } else {
+                    step_bullets
+                }
+            ),
+        )
+    } else {
+        (
+            format!("{default_repo_name}: Studio updates"),
+            format!("Published from Chump Studio (`{pr_branch}`).\n"),
+        )
+    };
 
-        let mut pr_url_opt: Option<String> = None;
-        if let Some(gh_bin) = find_executable(&["gh"]) {
-            let mut gh_cmd = TokioCommand::new(gh_bin);
-            gh_cmd.args([
-                "pr",
-                "create",
-                "--head",
-                &pr_branch,
-                "--title",
-                &meta.title,
-                "--body",
-                &pr_body,
-            ]);
-            if let Some(ref slug) = owner_repo {
-                gh_cmd.args(["--repo", slug]);
-            }
-            if let Ok(out) = gh_cmd
-                .current_dir(&repo_dir)
-                .env("PATH", &path_env)
-                .output()
-                .await
-            {
-                let stdout = String::from_utf8_lossy(&out.stdout).trim().to_string();
-                if out.status.success() && stdout.starts_with("http") {
-                    pr_url_opt = stdout.lines().last().map(ToString::to_string);
+    let mut pr_url_opt: Option<String> = None;
+    if let Some(gh_bin) = find_executable(&["gh"]) {
+        let mut gh_cmd = TokioCommand::new(&gh_bin);
+        gh_cmd.args([
+            "pr", "create", "--head", &pr_branch, "--title", &pr_title, "--body", &pr_body,
+        ]);
+        if let Some(ref slug) = owner_repo {
+            gh_cmd.args(["--repo", slug]);
+        }
+        if let Ok(out) = gh_cmd
+            .current_dir(repo_dir)
+            .env("PATH", &path_env)
+            .output()
+            .await
+        {
+            let stdout = String::from_utf8_lossy(&out.stdout).trim().to_string();
+            if out.status.success() && stdout.starts_with("http") {
+                pr_url_opt = stdout.lines().last().map(ToString::to_string);
+            } else {
+                // If an open PR for this branch already exists, fetch its URL cleanly.
+                let mut view_cmd = TokioCommand::new(&gh_bin);
+                view_cmd.args(["pr", "view", &pr_branch, "--json", "url", "-q", ".url"]);
+                if let Some(ref slug) = owner_repo {
+                    view_cmd.args(["--repo", slug]);
+                }
+                if let Ok(vout) = view_cmd
+                    .current_dir(repo_dir)
+                    .env("PATH", &path_env)
+                    .output()
+                    .await
+                {
+                    let vurl = String::from_utf8_lossy(&vout.stdout).trim().to_string();
+                    if vout.status.success() && vurl.starts_with("http") {
+                        pr_url_opt = Some(vurl);
+                    }
                 }
             }
         }
+    }
 
-        let url = pr_url_opt.unwrap_or_else(|| {
-            owner_repo
-                .as_ref()
-                .map(|slug| format!("https://github.com/{slug}/compare/{pr_branch}?expand=1"))
-                .unwrap_or_else(|| format!("{remote_name}/{pr_branch}"))
-        });
-        (url, pr_branch)
-    };
+    let url = pr_url_opt.unwrap_or_else(|| {
+        owner_repo
+            .as_ref()
+            .map(|slug| format!("https://github.com/{slug}/compare/{pr_branch}?expand=1"))
+            .unwrap_or_else(|| format!("{remote_name}/{pr_branch}"))
+    });
+    Ok((url, pr_branch, owner_repo))
+}
 
-    meta.shipped_remote_url = Some(shipped_url.clone());
-    meta.pushed_at = Some(now_iso());
-    meta.updated_at = now_iso();
-    let _ = save_mission_pair(&root, &pm, &meta);
+fn record_publish_receipt_for_repo(
+    root: &Path,
+    repo_dir: &Path,
+    shipped_url: &str,
+    resolved_owner_repo: Option<&str>,
+) {
+    let norm = repo_dir.display().to_string();
+    let norm_trimmed = norm.trim_end_matches('/');
+    if let Ok(ids) = FileBackedMissionStore::new(root).list() {
+        for mid in ids {
+            if let Ok((pm, mut m)) = load_mission_pair(root, &mid) {
+                if m.repo_path.trim_end_matches('/') == norm_trimmed {
+                    m.shipped_remote_url = Some(shipped_url.to_string());
+                    if let Some(slug) = resolved_owner_repo {
+                        m.remote_owner_repo = Some(slug.to_string());
+                    }
+                    m.pushed_at = Some(now_iso());
+                    m.updated_at = now_iso();
+                    let _ = save_mission_pair(root, &pm, &m);
+                }
+            }
+        }
+    }
+}
+
+/// POST /api/missions/{id}/ship — publish/push/PR/release/create-GitHub-repo for a mission.
+pub async fn handle_mission_ship(
+    AxumPath(id): AxumPath<String>,
+    headers: HeaderMap,
+    Json(body): Json<ShipMissionRequest>,
+) -> Result<Json<serde_json::Value>, ApiErr> {
+    if !check_auth(&headers) {
+        return Err(api_err(StatusCode::UNAUTHORIZED, "unauthorized"));
+    }
+    if !check_csrf_header(&headers) {
+        return Err(api_err(StatusCode::FORBIDDEN, "missing CSRF token"));
+    }
+    if !validate_mission_id(&id) {
+        return Err(api_err(StatusCode::BAD_REQUEST, "invalid mission id"));
+    }
+
+    let root = missions_root_dir();
+    let pair =
+        load_mission_pair(&root, &id).map_err(|_| api_err(StatusCode::NOT_FOUND, "not found"))?;
+    let repo_dir = PathBuf::from(&pair.1.repo_path);
+    let mode = body.mode.trim().to_ascii_lowercase();
+
+    let (shipped_url, target_branch, resolved_owner_repo) =
+        execute_project_publish(&repo_dir, &mode, body.repo_name.as_deref(), Some(&pair)).await?;
+
+    record_publish_receipt_for_repo(
+        &root,
+        &repo_dir,
+        &shipped_url,
+        resolved_owner_repo.as_deref(),
+    );
+    let (pm, meta) = load_mission_pair(&root, &id).unwrap_or(pair);
 
     Ok(Json(serde_json::json!({
         "ok": true,
@@ -5266,6 +5659,105 @@ pub async fn handle_mission_ship(
         "url": shipped_url,
         "mission": format_mission_view(&pm, &meta),
     })))
+}
+
+/// POST /api/missions/publish — publish any Studio project (with or without an active mission ID).
+pub async fn handle_project_publish(
+    headers: HeaderMap,
+    Json(body): Json<PublishProjectRequest>,
+) -> Result<Json<serde_json::Value>, ApiErr> {
+    if !check_auth(&headers) {
+        return Err(api_err(StatusCode::UNAUTHORIZED, "unauthorized"));
+    }
+    if !check_csrf_header(&headers) {
+        return Err(api_err(StatusCode::FORBIDDEN, "missing CSRF token"));
+    }
+    let Some(canon) = resolve_allowed_project_dir(&body.path) else {
+        return Err(api_err(
+            StatusCode::FORBIDDEN,
+            "Project path outside ~/Projects",
+        ));
+    };
+
+    let root = missions_root_dir();
+    let mission_pair = body
+        .mission_id
+        .as_deref()
+        .filter(|s| validate_mission_id(s))
+        .and_then(|mid| load_mission_pair(&root, mid).ok());
+    let mode = body.mode.trim().to_ascii_lowercase();
+
+    let (shipped_url, target_branch, resolved_owner_repo) = execute_project_publish(
+        &canon,
+        &mode,
+        body.repo_name.as_deref(),
+        mission_pair.as_ref(),
+    )
+    .await?;
+
+    record_publish_receipt_for_repo(&root, &canon, &shipped_url, resolved_owner_repo.as_deref());
+
+    Ok(Json(serde_json::json!({
+        "ok": true,
+        "mode": mode,
+        "branch": target_branch,
+        "url": shipped_url,
+        "git_sync": inspect_git_sync_status(&canon),
+    })))
+}
+
+/// GET /api/missions/export-zip?path=... — download a clean git-archive `.zip` bundle of the project.
+pub async fn handle_export_zip(
+    headers: HeaderMap,
+    axum::extract::Query(q): axum::extract::Query<ProjectInfoQuery>,
+) -> axum::response::Response {
+    use axum::http::header;
+    use axum::response::IntoResponse;
+
+    if !check_auth(&headers) {
+        return (StatusCode::UNAUTHORIZED, "unauthorized").into_response();
+    }
+    let Some(canon) = resolve_allowed_project_dir(&q.path) else {
+        return (StatusCode::FORBIDDEN, "Project outside ~/Projects").into_response();
+    };
+    let repo_name = canon
+        .file_name()
+        .and_then(|s| s.to_str())
+        .unwrap_or("project")
+        .to_string();
+
+    let canon_bg = canon.clone();
+    let name_bg = repo_name.clone();
+    let zip_res =
+        tokio::task::spawn_blocking(move || build_git_archive_zip_bytes(&canon_bg, &name_bg)).await;
+
+    match zip_res {
+        Ok(Ok(bytes)) => {
+            let safe_file: String = repo_name
+                .chars()
+                .filter(|c| c.is_ascii_alphanumeric() || *c == '-' || *c == '_')
+                .take(64)
+                .collect();
+            let dl_name = if safe_file.is_empty() {
+                "project.zip".to_string()
+            } else {
+                format!("{safe_file}.zip")
+            };
+            let disposition = format!("attachment; filename=\"{dl_name}\"");
+            let mut resp = (StatusCode::OK, bytes).into_response();
+            let h = resp.headers_mut();
+            h.insert(
+                header::CONTENT_TYPE,
+                header::HeaderValue::from_static("application/zip"),
+            );
+            if let Ok(cd) = header::HeaderValue::from_str(&disposition) {
+                h.insert(header::CONTENT_DISPOSITION, cd);
+            }
+            resp
+        }
+        Ok(Err(err)) => (StatusCode::UNPROCESSABLE_ENTITY, err).into_response(),
+        Err(err) => (StatusCode::INTERNAL_SERVER_ERROR, err.to_string()).into_response(),
+    }
 }
 
 #[derive(Debug, Deserialize)]
@@ -5691,5 +6183,61 @@ mod tests {
         let rich_excerpt = format_blueprint_contract_from_dir(tmp.path(), "msn-proto01", &meta);
         assert!(rich_excerpt.contains("--bg:#0b0d11"));
         assert!(rich_excerpt.contains("<svg"));
+    }
+
+    #[test]
+    fn next_release_semver_tag_and_git_archive_zip_work_cleanly() {
+        assert_eq!(next_release_semver_tag(&[]), "v0.1.0");
+        assert_eq!(
+            next_release_semver_tag(&[
+                "v0.1.0".to_string(),
+                "v0.2.3".to_string(),
+                "0.2.1".to_string()
+            ]),
+            "v0.2.4"
+        );
+
+        let tmp = tempfile::tempdir().expect("invariant: tempdir");
+        let repo = tmp.path().join("demo-app");
+        let meta = MissionMeta {
+            id: "msn-zip01".to_string(),
+            title: "Demo App".to_string(),
+            vision: "Vision".to_string(),
+            summary: "Summary".to_string(),
+            repo_mode: "new".to_string(),
+            repo_path: repo.display().to_string(),
+            repo_name: "demo-app".to_string(),
+            remote_owner_repo: None,
+            runner: "auto".to_string(),
+            status: "completed".to_string(),
+            created_at: "2026-11-30T00:00:00Z".to_string(),
+            updated_at: "2026-11-30T00:00:00Z".to_string(),
+            l1_passed: 5,
+            l1_total: 5,
+            wave_number: 1,
+            max_waves: 1,
+            artifact_kind: "ui_wireframe".to_string(),
+            has_blueprint: false,
+            prototype_generating: false,
+            blueprint_updated_at: None,
+            contract_notes: Vec::new(),
+            thread: Vec::new(),
+            shipped_remote_url: None,
+            pushed_at: None,
+            active_step_id: None,
+            steps: Vec::new(),
+        };
+        ensure_greenfield_repo_initialized(&repo, &meta).expect("invariant: git init");
+        // Write an untracked `.env` secret and verify `git archive` never includes it!
+        std::fs::write(repo.join(".env"), "SECRET_TOKEN=never_leak\n")
+            .expect("invariant: write .env");
+
+        let zip_bytes =
+            build_git_archive_zip_bytes(&repo, "demo-app").expect("invariant: zip archive");
+        assert_eq!(&zip_bytes[..4], b"PK\x03\x04");
+        let raw_ascii = String::from_utf8_lossy(&zip_bytes);
+        assert!(raw_ascii.contains("demo-app/README.md"));
+        assert!(!raw_ascii.contains("SECRET_TOKEN"));
+        assert!(!raw_ascii.contains(".env\x55\x54"));
     }
 }
