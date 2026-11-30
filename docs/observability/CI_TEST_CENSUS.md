@@ -1,6 +1,6 @@
 ---
 doc_tag: log
-last_audited: 2026-11-29
+last_audited: 2026-11-30
 ---
 
 # scripts/ci test census
@@ -13,24 +13,24 @@ Rule: a new scripts/ci test is wired or it is deleted. The shrink-only gate
 (`scripts/ci/test-census-shrink-only.sh`) fails any PR that adds an unwired
 test or grows the red count. See docs/process/CI_GATES_INVENTORY.md.
 
-- Run date: 2026-11-29 (generated 2026-11-29T13:50:29Z)
-- Mode: full on linux; tests run this time: 480
+- Run date: 2026-11-30 (generated 2026-11-30T16:09:04Z)
+- Mode: full on linux; tests run this time: 481
 - Per-test timeout: 240s; jobs: 6
 
 | total | wired | unwired | red | pass | fail | timeout | skip | not run |
 |---|---|---|---|---|---|---|---|---|
-| 480 | 480 | 0 | 11 | 469 | 11 | 0 | 0 | 0 |
+| 481 | 481 | 0 | 11 | 470 | 10 | 1 | 0 | 0 |
 
 | | green | red |
 |---|---|---|
-| wired | 469 | 11 |
+| wired | 470 | 11 |
 | unwired | 0 | 0 |
 
 ## wired-red (11)
 
 - `test-bot-merge-watchdog.sh` (fail, exit 1, run:linux)
 - `test-capabilities-registry.sh` (fail, exit 1, run:linux)
-- `test-cli-aliases.sh` (fail, exit 1, run:linux)
+- `test-cargo-target-reaper-class-d-open-idle.sh` (timeout, exit 124, run:linux)
 - `test-docs-delta-commit-msg.sh` (fail, exit 1, run:linux)
 - `test-error-path-coverage.sh` (fail, exit 1, run:linux)
 - `test-fleet-kill-switch.sh` (fail, exit 1, run:linux)
@@ -44,7 +44,7 @@ test or grows the red count. See docs/process/CI_GATES_INVENTORY.md.
 
 (none)
 
-## wired-green (469)
+## wired-green (470)
 
 - `test-a2a-rpc-observability.sh`
 - `test-acp-real-clients.sh`
@@ -113,7 +113,6 @@ test or grows the red count. See docs/process/CI_GATES_INVENTORY.md.
 - `test-cache-mergestatestatus.sh`
 - `test-cargo-mutex-isolation.sh`
 - `test-cargo-target-no-worktree-default.sh`
-- `test-cargo-target-reaper-class-d-open-idle.sh`
 - `test-cargo-target-reaper-class-d.sh`
 - `test-cargo-target-reaper.sh`
 - `test-cascade-cancellation-status-description.sh`
@@ -144,6 +143,7 @@ test or grows the red count. See docs/process/CI_GATES_INVENTORY.md.
 - `test-claim-import-similarity-nonfatal.sh`
 - `test-claim-mode.sh`
 - `test-claude-reaper.sh`
+- `test-cli-aliases.sh`
 - `test-cli-arg-validation.sh`
 - `test-cli-exit-codes.sh`
 - `test-cli-fleet-coord.sh`
@@ -418,6 +418,7 @@ test or grows the red count. See docs/process/CI_GATES_INVENTORY.md.
 - `test-prepush-wrapper-discovery-no-config.sh`
 - `test-prereg-content-guard.sh`
 - `test-private-topology-guard.sh`
+- `test-product-378-mission-studio.sh`
 - `test-provision-no-host-literals.sh`
 - `test-public-doc-privacy.sh`
 - `test-publish-guard-report-only.sh`
