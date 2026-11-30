@@ -2554,9 +2554,12 @@ pub fn ensure_greenfield_repo_initialized(
         .map_err(|e| format!("Failed to write README.md: {e}"))?;
     fs::write(
         repo_dir.join(".gitignore"),
-        "/target\n/node_modules\n/.venv\n.DS_Store\n.env\n",
+        "/target\n/node_modules\n/.venv\n.DS_Store\n.env\n.vercel\n.chump-locks\n",
     )
     .map_err(|e| format!("Failed to write .gitignore: {e}"))?;
+
+    let noreply = resolve_github_noreply_email();
+    configure_privacy_safe_git_identity(repo_dir, &noreply);
 
     let _ = std::process::Command::new("git")
         .args(["add", "README.md", ".gitignore"])
@@ -2568,7 +2571,7 @@ pub fn ensure_greenfield_repo_initialized(
             "-c",
             "user.name=Chump Mission Factory",
             "-c",
-            "user.email=chump@local",
+            &format!("user.email={noreply}"),
             "commit",
             "-m",
             "chore: initialize repository from Chump Mission Vision",
@@ -3786,6 +3789,8 @@ async fn develop_step_in_worktree(
 
     let (base_sha, target_branch) = {
         let _guard = git_repo_op_lock().lock().ok();
+        let noreply = resolve_github_noreply_email();
+        configure_privacy_safe_git_identity(&repo_dir, &noreply);
 
         let head_out = std::process::Command::new("git")
             .args(["rev-parse", "HEAD"])
@@ -3887,6 +3892,7 @@ async fn develop_step_in_worktree(
 - **Populated First-Paint Composition (Never an Empty Canvas):** Render a rich, balanced split or bento workspace on initial load where BOTH the visual centerpiece (e.g., detailed multi-layer `<svg>` street grid / radar / chart — never a blank div with placeholder text like `'Map'`) AND the visible list of cards + active detail/action controls are visible immediately (never hide all cards inside a collapsed off-screen drawer on first load).\n\
 - **Custom Inline `<svg>` & Visual Signature:** Use crisp inline `<svg>` icons (`stroke-width=\"1.75\"`) and domain-tailored visual indicators (status badges, density/progress meters, live counters, empty/loading/toast states) — NEVER unstyled browser inputs, garish primary `#ff0000`/`#00ff00` blocks, or raw JSON debug dumps.\n\
 - **Alive on First Paint (5–6 Realistic Seeded Records):** Initialize the real persistent backend store with 5–6 believable, domain-authentic seed items (real-sounding names, neighborhoods/categories, realistic metrics & timestamps — NEVER `'Sample item 1'` or a lonely single test record) while ensuring all API mutations persist cleanly.\n\
+- **Serverless & Local Dual-Mode Entrypoint (Vercel Ready):** Whenever building a Node/Express server (`server.js`), export a synchronous `express()` `app` instance (`module.exports = app`), gate `.listen(PORT)` behind `if (require.main === module && !process.env.VERCEL)`, fall back any local data directory to `os.tmpdir()` when `process.env.VERCEL` is set, and close SSE handshake responses cleanly under `process.env.VERCEL` so 1-click `@vercel/express` deploys never fail with `EROFS` or `FUNCTION_INVOCATION_FAILED`.\n\
 - **Zero Internal Chump Meta-Leakage:** NEVER render internal planning labels (`'Planned UI & Backend Contract'`, `'Steel Thread'`, `'Parallel Brick'`, `'Wireframe'`) anywhere in user-facing HTML!\n"
     };
 
@@ -5240,6 +5246,241 @@ pub fn read_saved_live_deploy_url(repo_dir: &Path) -> Option<String> {
     }
 }
 
+/// Locate the real `gh` binary (preferring `/opt/homebrew/bin/gh` and `/usr/local/bin/gh`
+/// over `~/.local/bin/gh` so Studio never triggers Chump's fleet `gh-shim` `.chump-locks/`
+/// side effects inside user project directories).
+fn find_real_gh_executable() -> Option<PathBuf> {
+    for candidate in ["/opt/homebrew/bin/gh", "/usr/local/bin/gh", "/usr/bin/gh"] {
+        let p = PathBuf::from(candidate);
+        if p.is_file() {
+            return Some(p);
+        }
+    }
+    find_executable(&["gh"])
+}
+
+fn resolve_github_noreply_email() -> String {
+    static CACHED_NOREPLY: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    CACHED_NOREPLY
+        .get_or_init(|| {
+            if let Some(gh_bin) = find_real_gh_executable() {
+                if let Ok(out) = std::process::Command::new(gh_bin)
+                    .args([
+                        "api",
+                        "user",
+                        "--jq",
+                        r#""\(.id)+\(.login)@users.noreply.github.com""#,
+                    ])
+                    .stdin(std::process::Stdio::null())
+                    .output()
+                {
+                    if out.status.success() {
+                        let s = String::from_utf8_lossy(&out.stdout)
+                            .trim()
+                            .trim_matches('"')
+                            .to_string();
+                        if s.ends_with("@users.noreply.github.com") && !s.starts_with('+') {
+                            return s;
+                        }
+                    }
+                }
+            }
+            "chump-studio@users.noreply.github.com".to_string()
+        })
+        .clone()
+}
+
+pub fn configure_privacy_safe_git_identity(repo_dir: &Path, noreply_email: &str) {
+    let cur_email = std::process::Command::new("git")
+        .args(["config", "--local", "--get", "user.email"])
+        .current_dir(repo_dir)
+        .output()
+        .ok()
+        .filter(|o| o.status.success())
+        .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
+        .unwrap_or_default();
+
+    if !cur_email.ends_with("@users.noreply.github.com") {
+        let _ = std::process::Command::new("git")
+            .args(["config", "--local", "user.email", noreply_email])
+            .current_dir(repo_dir)
+            .output();
+    }
+
+    let cur_name = std::process::Command::new("git")
+        .args(["config", "--local", "--get", "user.name"])
+        .current_dir(repo_dir)
+        .output()
+        .ok()
+        .filter(|o| o.status.success())
+        .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
+        .unwrap_or_default();
+    if cur_name.is_empty() {
+        let _ = std::process::Command::new("git")
+            .args(["config", "--local", "user.name", "Chump Studio"])
+            .current_dir(repo_dir)
+            .output();
+    }
+}
+
+/// Rewrite unpushed local commits so private personal emails never trigger GitHub `GH007` push rejections.
+pub fn rewrite_unpushed_commits_to_noreply(
+    repo_dir: &Path,
+    remote_name: &str,
+    branch: &str,
+    noreply_email: &str,
+) -> Result<(), String> {
+    let remote_ref = format!("refs/remotes/{remote_name}/{branch}");
+    let has_remote_branch = std::process::Command::new("git")
+        .args(["rev-parse", "--verify", &remote_ref])
+        .current_dir(repo_dir)
+        .output()
+        .is_ok_and(|o| o.status.success());
+
+    let rev_arg = if has_remote_branch {
+        format!("{remote_name}/{branch}..HEAD")
+    } else {
+        "--all".to_string()
+    };
+
+    let safe_email: String = noreply_email
+        .chars()
+        .filter(|c| c.is_ascii_alphanumeric() || matches!(c, '+' | '-' | '_' | '.' | '@'))
+        .collect();
+    if safe_email.is_empty() {
+        return Err("invalid noreply email".to_string());
+    }
+
+    let env_filter = format!(
+        "case \"$GIT_AUTHOR_EMAIL\" in *@users.noreply.github.com) ;; *) export GIT_AUTHOR_EMAIL=\"{safe_email}\" ;; esac; \
+         case \"$GIT_COMMITTER_EMAIL\" in *@users.noreply.github.com) ;; *) export GIT_COMMITTER_EMAIL=\"{safe_email}\" ;; esac"
+    );
+
+    let out = std::process::Command::new("git")
+        .args([
+            "filter-branch",
+            "-f",
+            "--env-filter",
+            &env_filter,
+            "--",
+            &rev_arg,
+        ])
+        .current_dir(repo_dir)
+        .env("FILTER_BRANCH_SQUELCH_WARNING", "1")
+        .output()
+        .map_err(|e| format!("git filter-branch failed: {e}"))?;
+
+    // Clean up `refs/original/*` backup refs left by `git filter-branch`.
+    if let Ok(refs_out) = std::process::Command::new("git")
+        .args(["for-each-ref", "--format=%(refname)", "refs/original/"])
+        .current_dir(repo_dir)
+        .output()
+    {
+        for r in String::from_utf8_lossy(&refs_out.stdout)
+            .lines()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+        {
+            let _ = std::process::Command::new("git")
+                .args(["update-ref", "-d", r])
+                .current_dir(repo_dir)
+                .output();
+        }
+    }
+
+    if !out.status.success() {
+        let stderr = String::from_utf8_lossy(&out.stderr).trim().to_string();
+        return Err(format!("Failed to rewrite private commit email: {stderr}"));
+    }
+    Ok(())
+}
+
+async fn push_with_gh007_auto_heal(
+    repo_dir: &Path,
+    remote_name: &str,
+    branch_for_range: &str,
+    refspec: &str,
+    force_with_lease: bool,
+    path_env: &str,
+) -> Result<(), ApiErr> {
+    use tokio::process::Command as TokioCommand;
+
+    let mut args: Vec<String> = vec!["push".to_string(), "-u".to_string()];
+    if force_with_lease {
+        args.push("--force-with-lease".to_string());
+    }
+    args.push(remote_name.to_string());
+    args.push(refspec.to_string());
+
+    let push_out = TokioCommand::new("git")
+        .args(&args)
+        .current_dir(repo_dir)
+        .env("PATH", path_env)
+        .output()
+        .await
+        .map_err(|e| {
+            api_err(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                format!("git push failed: {e}"),
+            )
+        })?;
+
+    if push_out.status.success() {
+        return Ok(());
+    }
+
+    let stderr = String::from_utf8_lossy(&push_out.stderr).trim().to_string();
+    let lower = stderr.to_ascii_lowercase();
+    if lower.contains("gh007")
+        || lower.contains("email privacy")
+        || lower.contains("private email address")
+    {
+        let noreply = resolve_github_noreply_email();
+        configure_privacy_safe_git_identity(repo_dir, &noreply);
+        let repo_cl = repo_dir.to_path_buf();
+        let rem_cl = remote_name.to_string();
+        let br_cl = branch_for_range.to_string();
+        let nr_cl = noreply.clone();
+        let rewrite_res = tokio::task::spawn_blocking(move || {
+            rewrite_unpushed_commits_to_noreply(&repo_cl, &rem_cl, &br_cl, &nr_cl)
+        })
+        .await
+        .map_err(|e| api_err(StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
+
+        if let Err(e) = rewrite_res {
+            return Err(api_err(StatusCode::UNPROCESSABLE_ENTITY, e));
+        }
+
+        let retry_out = TokioCommand::new("git")
+            .args(&args)
+            .current_dir(repo_dir)
+            .env("PATH", path_env)
+            .output()
+            .await
+            .map_err(|e| {
+                api_err(
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    format!("git push retry failed: {e}"),
+                )
+            })?;
+        if retry_out.status.success() {
+            return Ok(());
+        }
+        let retry_err = String::from_utf8_lossy(&retry_out.stderr)
+            .trim()
+            .to_string();
+        return Err(api_err(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            format!("git push rejected after GH007 email auto-heal: {retry_err}"),
+        ));
+    }
+
+    Err(api_err(
+        StatusCode::UNPROCESSABLE_ENTITY,
+        format!("git push rejected: {stderr}"),
+    ))
+}
+
 fn inspect_git_sync_status(repo_dir: &Path) -> serde_json::Value {
     let branch = std::process::Command::new("git")
         .args(["rev-parse", "--abbrev-ref", "HEAD"])
@@ -5372,11 +5613,10 @@ async fn execute_project_publish(
         ensure_git_info_exclude(repo_dir, &[".vercel", ".vercel/", ".chump-live-url"]);
 
         let mut cmd = TokioCommand::new(vercel_bin);
-        cmd.arg("deploy").arg("--yes");
-        if mode == "vercel_prod" {
-            cmd.arg("--prod");
-        }
-        cmd.current_dir(repo_dir)
+        // Deploy with `--prod --yes` so the clean, public `https://<project>.vercel.app` alias
+        // is updated and reachable without hitting Vercel SSO preview walls.
+        cmd.args(["deploy", "--prod", "--yes"])
+            .current_dir(repo_dir)
             .env("PATH", &path_env)
             .env("CI", "1")
             .env("NO_UPDATE_NOTIFIER", "1")
@@ -5411,7 +5651,7 @@ async fn execute_project_publish(
             ));
         }
 
-        let deploy_url = stdout
+        let raw_deploy_url = stdout
             .split_whitespace()
             .chain(stderr.split_whitespace())
             .rfind(|tok| tok.starts_with("https://"))
@@ -5423,12 +5663,47 @@ async fn execute_project_publish(
                 )
             })?;
 
-        // Best-effort post-deploy reachability check (use-vercel Rule 8).
-        let _ = TokioCommand::new("curl")
-            .args(["-sSIL", "--max-time", "8", &deploy_url])
+        // Prefer the clean project alias `https://<projectName>.vercel.app` when linked.
+        let alias_candidate = fs::read_to_string(repo_dir.join(".vercel").join("project.json"))
+            .ok()
+            .and_then(|s| serde_json::from_str::<serde_json::Value>(&s).ok())
+            .and_then(|v| {
+                v.get("projectName")
+                    .and_then(|p| p.as_str())
+                    .map(|p| format!("https://{p}.vercel.app"))
+            });
+        let deploy_url = alias_candidate.unwrap_or(raw_deploy_url);
+
+        // Verify post-deploy HTTP status (use-vercel Rule 8) — never report success on HTTP 500!
+        let probe_out = TokioCommand::new("curl")
+            .args([
+                "-sSL",
+                "-o",
+                "/dev/null",
+                "-w",
+                "%{http_code}",
+                "--max-time",
+                "12",
+                &deploy_url,
+            ])
             .stdin(std::process::Stdio::null())
             .output()
             .await;
+
+        if let Ok(po) = probe_out {
+            let code_num = String::from_utf8_lossy(&po.stdout)
+                .trim()
+                .parse::<u16>()
+                .unwrap_or(0);
+            if code_num >= 500 || code_num == 404 {
+                return Err(api_err(
+                    StatusCode::UNPROCESSABLE_ENTITY,
+                    format!(
+                        "Vercel deployed {deploy_url}, but the live endpoint returned HTTP {code_num} — ensure any Node/Express server exports a synchronous `express()` instance (`module.exports = app`) and writes runtime files under `os.tmpdir()` when `process.env.VERCEL` is set."
+                    ),
+                ));
+            }
+        }
 
         let _ = fs::write(repo_dir.join(".chump-live-url"), format!("{deploy_url}\n"));
         let sync_now = inspect_git_sync_status(repo_dir);
@@ -5449,26 +5724,16 @@ async fn execute_project_publish(
         let cur_branch = sync_before["branch"].as_str().unwrap_or("main").to_string();
 
         if let Some(existing_remote) = sync_before["remote_name"].as_str() {
-            // Idempotent: if origin is already wired, push the current branch cleanly.
-            let push_out = TokioCommand::new("git")
-                .args(["push", "-u", existing_remote, &cur_branch])
-                .current_dir(repo_dir)
-                .env("PATH", &path_env)
-                .output()
-                .await
-                .map_err(|e| {
-                    api_err(
-                        StatusCode::INTERNAL_SERVER_ERROR,
-                        format!("git push failed: {e}"),
-                    )
-                })?;
-            if !push_out.status.success() {
-                let stderr = String::from_utf8_lossy(&push_out.stderr).trim().to_string();
-                return Err(api_err(
-                    StatusCode::UNPROCESSABLE_ENTITY,
-                    format!("git push rejected: {stderr}"),
-                ));
-            }
+            // Idempotent: if origin is already wired, push the current branch cleanly (with GH007 auto-heal).
+            push_with_gh007_auto_heal(
+                repo_dir,
+                existing_remote,
+                &cur_branch,
+                &cur_branch,
+                false,
+                &path_env,
+            )
+            .await?;
             let owner_repo = sync_before["remote_owner_repo"]
                 .as_str()
                 .map(ToString::to_string);
@@ -5479,7 +5744,7 @@ async fn execute_project_publish(
             return Ok((url, cur_branch, owner_repo));
         }
 
-        let Some(gh_bin) = find_executable(&["gh"]) else {
+        let Some(gh_bin) = find_real_gh_executable() else {
             return Err(api_err(
                 StatusCode::UNPROCESSABLE_ENTITY,
                 "GitHub CLI (`gh`) is not installed on this machine — install `gh` and run `gh auth login`, or use Download .zip Archive.",
@@ -5507,10 +5772,13 @@ async fn execute_project_publish(
             .unwrap_or("")
             .trim()
             .chars()
+            .filter(|c| !c.is_control())
             .take(140)
             .collect();
 
-        let mut gh_cmd = TokioCommand::new(gh_bin);
+        // Step 1a: Create the repository + configure `origin` (without `--push` so GH007 email
+        // healing can run cleanly on the push step if needed).
+        let mut gh_cmd = TokioCommand::new(&gh_bin);
         gh_cmd.args([
             "repo",
             "create",
@@ -5518,7 +5786,6 @@ async fn execute_project_publish(
             visibility_flag,
             "--source=.",
             "--remote=origin",
-            "--push",
         ]);
         if !desc_clean.is_empty() {
             gh_cmd.args(["--description", &desc_clean]);
@@ -5526,6 +5793,7 @@ async fn execute_project_publish(
         let out = gh_cmd
             .current_dir(repo_dir)
             .env("PATH", &path_env)
+            .stdin(std::process::Stdio::null())
             .output()
             .await
             .map_err(|e| {
@@ -5544,6 +5812,17 @@ async fn execute_project_publish(
                 format!("Could not create GitHub repository `{target_slug}`: {detail}"),
             ));
         }
+
+        // Step 1b: Push current branch to `origin` with automatic GH007 private-email healing!
+        push_with_gh007_auto_heal(
+            repo_dir,
+            "origin",
+            &cur_branch,
+            &cur_branch,
+            false,
+            &path_env,
+        )
+        .await?;
 
         let sync_after = inspect_git_sync_status(repo_dir);
         let owner_repo = sync_after["remote_owner_repo"]
@@ -5576,25 +5855,15 @@ async fn execute_project_publish(
     let owner_repo = sync["remote_owner_repo"].as_str().map(ToString::to_string);
 
     if mode == "push" {
-        let push_out = TokioCommand::new("git")
-            .args(["push", "-u", &remote_name, &cur_branch])
-            .current_dir(repo_dir)
-            .env("PATH", &path_env)
-            .output()
-            .await
-            .map_err(|e| {
-                api_err(
-                    StatusCode::INTERNAL_SERVER_ERROR,
-                    format!("git push failed: {e}"),
-                )
-            })?;
-        if !push_out.status.success() {
-            let stderr = String::from_utf8_lossy(&push_out.stderr).trim().to_string();
-            return Err(api_err(
-                StatusCode::UNPROCESSABLE_ENTITY,
-                format!("git push rejected: {stderr}"),
-            ));
-        }
+        push_with_gh007_auto_heal(
+            repo_dir,
+            &remote_name,
+            &cur_branch,
+            &cur_branch,
+            false,
+            &path_env,
+        )
+        .await?;
         let url = owner_repo
             .as_ref()
             .map(|slug| format!("https://github.com/{slug}/tree/{cur_branch}"))
@@ -5608,13 +5877,14 @@ async fn execute_project_publish(
             .map(|(_, m)| m.title.as_str())
             .unwrap_or(&default_repo_name);
         let release_title = format!("{title_prefix} {tag}");
+        let noreply = resolve_github_noreply_email();
 
         let tag_out = TokioCommand::new("git")
             .args([
                 "-c",
                 "user.name=Chump Studio",
                 "-c",
-                "user.email=chump@local",
+                &format!("user.email={noreply}"),
                 "tag",
                 "-a",
                 &tag,
@@ -5639,12 +5909,15 @@ async fn execute_project_publish(
             ));
         }
 
-        let _ = TokioCommand::new("git")
-            .args(["push", "-u", &remote_name, &cur_branch])
-            .current_dir(repo_dir)
-            .env("PATH", &path_env)
-            .output()
-            .await;
+        let _ = push_with_gh007_auto_heal(
+            repo_dir,
+            &remote_name,
+            &cur_branch,
+            &cur_branch,
+            false,
+            &path_env,
+        )
+        .await;
 
         let push_tag = TokioCommand::new("git")
             .args(["push", &remote_name, &tag])
@@ -5667,7 +5940,7 @@ async fn execute_project_publish(
         }
 
         let mut rel_url: Option<String> = None;
-        if let Some(gh_bin) = find_executable(&["gh"]) {
+        if let Some(gh_bin) = find_real_gh_executable() {
             let mut gh_cmd = TokioCommand::new(gh_bin);
             gh_cmd.args([
                 "release",
@@ -5683,6 +5956,7 @@ async fn execute_project_publish(
             if let Ok(out) = gh_cmd
                 .current_dir(repo_dir)
                 .env("PATH", &path_env)
+                .stdin(std::process::Stdio::null())
                 .output()
                 .await
             {
@@ -5715,31 +5989,15 @@ async fn execute_project_publish(
         format!("chump/publish-{sfx}")
     };
 
-    let push_out = TokioCommand::new("git")
-        .args([
-            "push",
-            "-u",
-            "--force-with-lease",
-            &remote_name,
-            &format!("HEAD:refs/heads/{pr_branch}"),
-        ])
-        .current_dir(repo_dir)
-        .env("PATH", &path_env)
-        .output()
-        .await
-        .map_err(|e| {
-            api_err(
-                StatusCode::INTERNAL_SERVER_ERROR,
-                format!("git push failed: {e}"),
-            )
-        })?;
-    if !push_out.status.success() {
-        let stderr = String::from_utf8_lossy(&push_out.stderr).trim().to_string();
-        return Err(api_err(
-            StatusCode::UNPROCESSABLE_ENTITY,
-            format!("Failed to push PR branch `{pr_branch}`: {stderr}"),
-        ));
-    }
+    push_with_gh007_auto_heal(
+        repo_dir,
+        &remote_name,
+        &cur_branch,
+        &format!("HEAD:refs/heads/{pr_branch}"),
+        true,
+        &path_env,
+    )
+    .await?;
 
     let (pr_title, pr_body) = if let Some((pm, m)) = mission_ctx {
         let step_bullets: String = m
@@ -5774,7 +6032,7 @@ async fn execute_project_publish(
     };
 
     let mut pr_url_opt: Option<String> = None;
-    if let Some(gh_bin) = find_executable(&["gh"]) {
+    if let Some(gh_bin) = find_real_gh_executable() {
         let mut gh_cmd = TokioCommand::new(&gh_bin);
         gh_cmd.args([
             "pr", "create", "--head", &pr_branch, "--title", &pr_title, "--body", &pr_body,
@@ -5785,6 +6043,7 @@ async fn execute_project_publish(
         if let Ok(out) = gh_cmd
             .current_dir(repo_dir)
             .env("PATH", &path_env)
+            .stdin(std::process::Stdio::null())
             .output()
             .await
         {
@@ -5801,6 +6060,7 @@ async fn execute_project_publish(
                 if let Ok(vout) = view_cmd
                     .current_dir(repo_dir)
                     .env("PATH", &path_env)
+                    .stdin(std::process::Stdio::null())
                     .output()
                     .await
                 {
@@ -5872,12 +6132,14 @@ pub async fn handle_mission_ship(
     let (shipped_url, target_branch, resolved_owner_repo) =
         execute_project_publish(&repo_dir, &mode, body.repo_name.as_deref(), Some(&pair)).await?;
 
-    record_publish_receipt_for_repo(
-        &root,
-        &repo_dir,
-        &shipped_url,
-        resolved_owner_repo.as_deref(),
-    );
+    if !mode.starts_with("vercel") {
+        record_publish_receipt_for_repo(
+            &root,
+            &repo_dir,
+            &shipped_url,
+            resolved_owner_repo.as_deref(),
+        );
+    }
     let (pm, meta) = load_mission_pair(&root, &id).unwrap_or(pair);
 
     Ok(Json(serde_json::json!({
@@ -5923,7 +6185,14 @@ pub async fn handle_project_publish(
     )
     .await?;
 
-    record_publish_receipt_for_repo(&root, &canon, &shipped_url, resolved_owner_repo.as_deref());
+    if !mode.starts_with("vercel") {
+        record_publish_receipt_for_repo(
+            &root,
+            &canon,
+            &shipped_url,
+            resolved_owner_repo.as_deref(),
+        );
+    }
 
     Ok(Json(serde_json::json!({
         "ok": true,
@@ -6589,5 +6858,86 @@ mod tests {
             .output()
             .expect("invariant: git status");
         assert_eq!(String::from_utf8_lossy(&st.stdout).trim(), "");
+    }
+
+    #[test]
+    fn gh007_private_email_rewrite_converts_local_commits_to_noreply() {
+        let tmp = tempfile::tempdir().expect("invariant: tempdir");
+        let repo = tmp.path().join("gh007-demo");
+        let meta = MissionMeta {
+            id: "msn-gh007".to_string(),
+            title: "GH007 Demo".to_string(),
+            vision: "Vision".to_string(),
+            summary: "Summary".to_string(),
+            repo_mode: "new".to_string(),
+            repo_path: repo.display().to_string(),
+            repo_name: "gh007-demo".to_string(),
+            remote_owner_repo: None,
+            runner: "auto".to_string(),
+            status: "completed".to_string(),
+            created_at: "2026-11-30T00:00:00Z".to_string(),
+            updated_at: "2026-11-30T00:00:00Z".to_string(),
+            l1_passed: 5,
+            l1_total: 5,
+            wave_number: 1,
+            max_waves: 1,
+            artifact_kind: "ui_wireframe".to_string(),
+            has_blueprint: false,
+            prototype_generating: false,
+            blueprint_updated_at: None,
+            contract_notes: Vec::new(),
+            thread: Vec::new(),
+            shipped_remote_url: None,
+            pushed_at: None,
+            active_step_id: None,
+            steps: Vec::new(),
+        };
+        ensure_greenfield_repo_initialized(&repo, &meta).expect("invariant: git init");
+
+        // Simulate a worktree agent overriding -c user.email with a private personal address.
+        std::fs::write(repo.join("app.js"), "console.log('ok');\n").expect("invariant: write");
+        let _ = std::process::Command::new("git")
+            .args(["add", "app.js"])
+            .current_dir(&repo)
+            .output();
+        let c_out = std::process::Command::new("git")
+            .args([
+                "-c",
+                "user.name=Private Dev",
+                "-c",
+                "user.email=private.personal@example.com",
+                "commit",
+                "-m",
+                "feat: add app",
+            ])
+            .current_dir(&repo)
+            .output()
+            .expect("invariant: commit");
+        assert!(c_out.status.success());
+
+        rewrite_unpushed_commits_to_noreply(
+            &repo,
+            "origin",
+            "main",
+            "12345+demo@users.noreply.github.com",
+        )
+        .expect("invariant: rewrite commits");
+
+        let log_out = std::process::Command::new("git")
+            .args(["log", "--format=%ae|%ce"])
+            .current_dir(&repo)
+            .output()
+            .expect("invariant: git log");
+        let log_txt = String::from_utf8_lossy(&log_out.stdout);
+        assert!(!log_txt.contains("private.personal@example.com"));
+        assert!(log_txt.contains("@users.noreply.github.com"));
+
+        // Verify refs/original/* backup refs were cleaned up.
+        let orig_refs = std::process::Command::new("git")
+            .args(["for-each-ref", "refs/original/"])
+            .current_dir(&repo)
+            .output()
+            .expect("invariant: refs/original");
+        assert_eq!(String::from_utf8_lossy(&orig_refs.stdout).trim(), "");
     }
 }

@@ -1334,6 +1334,36 @@ const CSS = `
     border: 1px solid var(--error);
     background: var(--bg-elevated);
   }
+  .st-pub-banner {
+    font-size: 12.5px;
+    color: var(--text);
+    padding: 9px 11px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--success);
+    background: var(--bg-elevated);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .st-pub-banner-link {
+    color: var(--success);
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .st-pub-banner-link:hover {
+    text-decoration: underline;
+  }
+  .st-pub-banner-close {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    cursor: pointer;
+    font-size: 14px;
+    line-height: 1;
+    padding: 2px 4px;
+  }
   .st-msg-ai {
     display: flex;
     flex-direction: column;
@@ -1794,6 +1824,7 @@ class ChumpViewCockpit extends HTMLElement {
   #studioProjectPath = null;
   #pendingUserMsg = '';
   #studioError = '';
+  #studioPublishedBanner = null;
   #projectSearch = '';
   #showAllProjects = false;
   #studioRightTab = 'auto';
@@ -1892,6 +1923,7 @@ class ChumpViewCockpit extends HTMLElement {
     this.#studioProjectPath = repoPath;
     this.#pendingUserMsg = '';
     this.#studioError = '';
+    this.#studioPublishedBanner = null;
     this.#studioRightTab = 'auto';
     this.#mobilePane = 'chat';
     this.#projectInfo = null;
@@ -1917,6 +1949,7 @@ class ChumpViewCockpit extends HTMLElement {
     this.#studioProjectPath = null;
     this.#pendingUserMsg = '';
     this.#studioError = '';
+    this.#studioPublishedBanner = null;
     this.#projectInfo = null;
     this.#devPreviewUrl = '';
     this.#lastPreviewSig = '';
@@ -2630,7 +2663,11 @@ class ChumpViewCockpit extends HTMLElement {
         </button>
       `;
     } else {
-      const ghUrl = latest?.shipped_remote_url || gitSync.github_repo_url || '';
+      const ghUrl =
+        gitSync.github_repo_url ||
+        (latest?.shipped_remote_url && latest.shipped_remote_url.includes('github.com')
+          ? latest.shipped_remote_url
+          : '');
       const liveUrl = gitSync.live_deploy_url || '';
       const hasVercel = Boolean(gitSync.has_vercel_cli);
       const ahead = Number(gitSync.ahead_commits || 0);
@@ -2722,7 +2759,19 @@ class ChumpViewCockpit extends HTMLElement {
               this.#projectInfo = { ...this.#projectInfo, git_sync: data.git_sync };
             }
             if (data.url && data.url.startsWith('http')) {
-              window.open(data.url, '_blank', 'noopener');
+              const bannerTitle = mode.startsWith('vercel')
+                ? '✓ Live on Vercel'
+                : mode === 'release'
+                  ? '✓ Release published'
+                  : mode === 'pr'
+                    ? '✓ Pull request ready'
+                    : '✓ Published to GitHub';
+              this.#studioPublishedBanner = { title: bannerTitle, url: data.url };
+              this.#lastFeedHtml = '';
+              this.#renderStudioLeftFeed();
+              try {
+                window.open(data.url, '_blank', 'noopener');
+              } catch {}
             }
           } else {
             this.#shipFlashLabel = 'Publish failed';
@@ -2824,6 +2873,17 @@ class ChumpViewCockpit extends HTMLElement {
     const errHtml = this.#studioError
       ? `<div class="st-error-note">${this.#escape(this.#studioError)}</div>`
       : '';
+    const pubBannerHtml = this.#studioPublishedBanner?.url
+      ? `
+        <div class="st-pub-banner">
+          <span>${this.#escape(this.#studioPublishedBanner.title || '✓ Published')}</span>
+          <span style="display:inline-flex;align-items:center;gap:8px;">
+            <a class="st-pub-banner-link" href="${this.#escape(this.#studioPublishedBanner.url)}" target="_blank" rel="noopener">Open ↗</a>
+            <button type="button" class="st-pub-banner-close" id="st-pub-banner-dismiss" aria-label="Dismiss">×</button>
+          </span>
+        </div>
+      `
+      : '';
 
     const chatInputEl = this.#shadow.getElementById('msg-input');
     if (!openWave) {
@@ -2831,6 +2891,7 @@ class ChumpViewCockpit extends HTMLElement {
         chatInputEl.placeholder = 'Ask Chump to build or change anything…';
       }
       const nextIdleHtml = `
+        ${pubBannerHtml}
         ${pastHtml}
         <div class="st-msg-ai">
           <p class="st-ai-lead">
@@ -2996,6 +3057,7 @@ class ChumpViewCockpit extends HTMLElement {
           }
         </div>
       </div>
+      ${pubBannerHtml}
       ${pendingHtml}
       ${errHtml}
     `;
@@ -3008,6 +3070,11 @@ class ChumpViewCockpit extends HTMLElement {
   }
 
   #wireStudioFeedActions(feed, baseWaveNum = 1) {
+    feed.querySelector('#st-pub-banner-dismiss')?.addEventListener('click', () => {
+      this.#studioPublishedBanner = null;
+      this.#lastFeedHtml = '';
+      this.#renderStudioLeftFeed();
+    });
     feed.querySelector('#st-scout-btn')?.addEventListener('click', async (e) => {
       const btn = e.currentTarget;
       btn.disabled = true;
