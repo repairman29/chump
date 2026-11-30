@@ -2596,8 +2596,23 @@ class ChumpViewCockpit extends HTMLElement {
         return;
       }
     } else if (!gitSync.can_push) {
-      stageKey = `local:${projPath}`;
+      const liveUrl = gitSync.live_deploy_url || '';
+      const hasVercel = Boolean(gitSync.has_vercel_cli);
+      stageKey = `local:${projPath}:${liveUrl}:${hasVercel}`;
       itemsHtml = `
+        ${
+          liveUrl
+            ? `<a class="st-pub-item" href="${this.#escape(liveUrl)}" target="_blank" rel="noopener">Open Live Preview ↗</a>`
+            : ''
+        }
+        ${
+          hasVercel
+            ? `<button type="button" class="st-pub-item" data-pub-mode="vercel_preview">
+                Deploy Live Preview (Vercel)
+                <span class="st-pub-sub">Shareable https://*.vercel.app URL</span>
+              </button>`
+            : ''
+        }
         <button type="button" class="st-pub-item" data-pub-mode="github_private">
           Create Private GitHub Repo
           <span class="st-pub-sub">Private repo + push main</span>
@@ -2616,13 +2631,28 @@ class ChumpViewCockpit extends HTMLElement {
       `;
     } else {
       const ghUrl = latest?.shipped_remote_url || gitSync.github_repo_url || '';
+      const liveUrl = gitSync.live_deploy_url || '';
+      const hasVercel = Boolean(gitSync.has_vercel_cli);
       const ahead = Number(gitSync.ahead_commits || 0);
       const nextTag = gitSync.next_release_tag || 'v0.1.0';
-      stageKey = `remote:${projPath}:${ghUrl}:${ahead}:${nextTag}:${latest?.id || ''}`;
+      stageKey = `remote:${projPath}:${ghUrl}:${liveUrl}:${hasVercel}:${ahead}:${nextTag}:${latest?.id || ''}`;
       itemsHtml = `
+        ${
+          liveUrl
+            ? `<a class="st-pub-item" href="${this.#escape(liveUrl)}" target="_blank" rel="noopener">Open Live Preview ↗</a>`
+            : ''
+        }
         ${
           ghUrl
             ? `<a class="st-pub-item" href="${this.#escape(ghUrl)}" target="_blank" rel="noopener">View on GitHub ↗</a>`
+            : ''
+        }
+        ${
+          hasVercel
+            ? `<button type="button" class="st-pub-item" data-pub-mode="vercel_preview">
+                Deploy Live Preview (Vercel)
+                <span class="st-pub-sub">Shareable https://*.vercel.app URL</span>
+              </button>`
             : ''
         }
         <button type="button" class="st-pub-item" data-pub-mode="push">
@@ -2665,6 +2695,8 @@ class ChumpViewCockpit extends HTMLElement {
           b.disabled = true;
         });
         const busyLabels = {
+          vercel_preview: 'Deploying to Vercel…',
+          vercel_prod: 'Deploying prod…',
           github_private: 'Creating private repo…',
           github_public: 'Creating public repo…',
           pr: 'Opening PR…',

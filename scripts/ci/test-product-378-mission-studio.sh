@@ -39,6 +39,8 @@ grep -q '"/api/missions/publish"' "$WEB_SERVER"        || fail "missing /api/mis
 grep -q '"/api/missions/export-zip"' "$WEB_SERVER"     || fail "missing /api/missions/export-zip route"
 grep -Fq '"/api/missions/preview-static/{repo}/{*rest}"' "$WEB_SERVER" || fail "missing /api/missions/preview-static route"
 grep -q "synthesize_plan_and_blueprint" "$MISSIONS_RS" || fail "missions.rs missing concurrent Blueprint + Steel-Thread synthesis"
+grep -q "ensure_l3_design_critic_step" "$MISSIONS_RS"  || fail "missions.rs missing automatic L3 Design Critic pass (EFFECTIVE-358)"
+grep -q "vercel_preview" "$MISSIONS_RS"                || fail "missions.rs missing Vercel preview cloud publish mode"
 grep -q "develop_step_in_worktree" "$MISSIONS_RS"      || fail "missions.rs missing parallel worktree brick builder"
 ok "all /api/missions Studio, Blueprint, Steel-Thread & Live Preview routes registered"
 
@@ -48,10 +50,30 @@ grep -q "Suggest a Build Plan" "$COCKPIT_JS"       || fail "cockpit.js missing S
 grep -q "st-preview-iframe" "$COCKPIT_JS"          || fail "cockpit.js missing Live App Preview iframe"
 grep -q "Interactive Blueprint" "$COCKPIT_JS"      || fail "cockpit.js missing ephemeral Blueprint iframe"
 grep -q "Create Private GitHub Repo" "$COCKPIT_JS" || fail "cockpit.js missing GitHub repo creation publish option"
+grep -q "Deploy Live Preview (Vercel)" "$COCKPIT_JS" || fail "cockpit.js missing Vercel cloud preview publish option"
 grep -q "Publish Release" "$COCKPIT_JS"            || fail "cockpit.js missing semver Release publish option"
 ok "cockpit.js wires Lovable Builder Home, Blueprint -> Steel Thread, Live App Preview, and lifecycle Publish menu"
 
 node --check "$COCKPIT_JS"
 ok "cockpit.js passes node --check"
+
+python3 - "$REPO_ROOT" <<'PY'
+import json, pathlib, sys
+root = pathlib.Path(sys.argv[1])
+required = {"first_paint", "tokens_contrast", "typography", "interactions", "responsive", "a11y"}
+for p in root.glob("**/.chump-design-review.json"):
+    if ".git" in p.parts or "node_modules" in p.parts or "target" in p.parts:
+        continue
+    data = json.loads(p.read_text())
+    if data.get("schema") != "chumpos.l3_design_review.v1":
+        sys.exit(f"FAIL {p}: unexpected schema {data.get('schema')}")
+    crit = data.get("criteria") or {}
+    missing = required - set(crit.keys())
+    if missing:
+        sys.exit(f"FAIL {p}: missing criteria {sorted(missing)}")
+    if not data.get("passed") or not all(bool(crit[k]) for k in required):
+        sys.exit(f"FAIL {p}: L3 design review did not pass all 6 criteria")
+PY
+ok "L3 design-review receipt validator green (EFFECTIVE-358)"
 
 echo "[test-product-378-mission-studio] All checks passed."

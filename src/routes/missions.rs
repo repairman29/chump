@@ -929,6 +929,94 @@ fn normalize_effort(raw: &str) -> String {
     }
 }
 
+pub fn ensure_l3_design_critic_step(
+    steps: &mut Vec<MissionStepMeta>,
+    repo_name: &str,
+    artifact_kind: &str,
+) {
+    if artifact_kind == "system_spec" || steps.is_empty() {
+        return;
+    }
+
+    let max_brick_group = steps
+        .iter()
+        .filter(|s| s.phase_role != "design_critic")
+        .map(|s| s.parallel_group)
+        .max()
+        .unwrap_or(1);
+    let critic_group = (max_brick_group + 1).max(2);
+
+    let existing_idx = steps.iter().position(|s| {
+        if s.phase_role == "design_critic" {
+            return true;
+        }
+        let tl = s.title.to_ascii_lowercase();
+        s.sequence > 1
+            && (tl.contains("design critic")
+                || tl.contains("ui/ux polish")
+                || tl.contains("visual polish")
+                || tl.contains("l3 design"))
+    });
+
+    if let Some(idx) = existing_idx {
+        steps[idx].phase_role = "design_critic".to_string();
+        steps[idx].layer = "L3".to_string();
+        steps[idx].parallel_group = critic_group;
+        if !steps[idx]
+            .done_criterion
+            .contains(".chump-design-review.json")
+        {
+            steps[idx].done_criterion = format!(
+                "{} Writes .chump-design-review.json with all 6 L3 design criteria passing.",
+                steps[idx].done_criterion.trim_end_matches('.')
+            ) + ".";
+        }
+        // Keep the critic step at the very end of the wave sequence.
+        if idx + 1 < steps.len() {
+            let critic = steps.remove(idx);
+            steps.push(critic);
+        }
+        for (i, st) in steps.iter_mut().enumerate() {
+            let seq = (i + 1) as u32;
+            st.sequence = seq;
+            st.id = format!("step-{seq:02}");
+        }
+        return;
+    }
+
+    let seq = (steps.len() + 1) as u32;
+    steps.push(MissionStepMeta {
+        id: format!("step-{seq:02}"),
+        sequence: seq,
+        enabled: true,
+        title: format!("L3 Design Critic & Flagship UI/UX Polish for {repo_name}"),
+        layer: "L3".to_string(),
+        effort: "s".to_string(),
+        phase_role: "design_critic".to_string(),
+        parallel_group: critic_group,
+        description: "Audit the integrated UI against the 6-point ChumpOS L3 Design Checklist \
+            (populated first-paint composition, cohesive :root CSS token palette & WCAG AA contrast, \
+            clamp() display typography + tabular numerics, tactile 160ms micro-interactions & \
+            focus/empty/toast states, responsive desktop + <=640px mobile layout with zero horizontal \
+            overflow, and semantic HTML/ARIA accessibility), elevate any sparse or basic surfaces \
+            in-place, write .chump-design-review.json, and verify all tests stay green."
+            .to_string(),
+        done_criterion: "All 6 L3 Design Checklist criteria pass with upgraded CSS/DOM craft, \
+            .chump-design-review.json receipt written, and full test suite green."
+            .to_string(),
+        decision_question: None,
+        decision_answer: None,
+        gap_id: None,
+        commit_sha: None,
+        pr_url: None,
+        diff_stat: None,
+        error: None,
+        started_at: None,
+        completed_at: None,
+        log_tail: Vec::new(),
+    });
+}
+
 fn build_fallback_plan(
     repo_name: &str,
     vision: &str,
@@ -1086,6 +1174,8 @@ fn build_fallback_plan(
         seq += 1;
     }
 
+    ensure_l3_design_critic_step(&mut steps, repo_name, default_artifact_kind);
+
     let summary = match scan {
         Some(s) => format!(
             "Designed a steel-thread + {}-brick plan for {repo_name} ({}/{} foundation checks passing).",
@@ -1138,6 +1228,8 @@ pub fn build_fallback_blueprint_html(
         .map(|s| {
             let badge = if s.sequence == 1 || s.phase_role == "steel_thread" {
                 "<span class=\"tag steel\">Steel Thread</span>"
+            } else if s.phase_role == "design_critic" {
+                "<span class=\"tag brick\">L3 Design Critic</span>"
             } else if s.parallel_group > 0 {
                 "<span class=\"tag brick\">Parallel Brick</span>"
             } else {
@@ -1587,7 +1679,7 @@ Founder Vision / Dream Spec:\n{}",
         let raw = resp.text.unwrap_or_default();
         if let Some(json_slice) = extract_json_object(&raw) {
             if let Ok(parsed) = serde_json::from_str::<LlmPlanPayload>(json_slice) {
-                let valid_steps: Vec<MissionStepMeta> = parsed
+                let mut valid_steps: Vec<MissionStepMeta> = parsed
                     .steps
                     .into_iter()
                     .filter(|s| !s.title.trim().is_empty())
@@ -1641,6 +1733,9 @@ Founder Vision / Dream Spec:\n{}",
                     .collect();
 
                 if valid_steps.len() >= 2 {
+                    let artifact_kind =
+                        normalize_artifact_kind(&parsed.artifact_kind, default_artifact_kind);
+                    ensure_l3_design_critic_step(&mut valid_steps, repo_name, &artifact_kind);
                     let final_title = if parsed.mission_title.trim().is_empty() {
                         format!("{repo_name}: Mission Arc")
                     } else {
@@ -1654,8 +1749,6 @@ Founder Vision / Dream Spec:\n{}",
                     } else {
                         parsed.summary.trim().to_string()
                     };
-                    let artifact_kind =
-                        normalize_artifact_kind(&parsed.artifact_kind, default_artifact_kind);
                     let contract_notes: Vec<String> = parsed
                         .contract_notes
                         .into_iter()
@@ -3771,6 +3864,17 @@ async fn develop_step_in_worktree(
     let contract_block = load_blueprint_contract_excerpt(mission_id, meta);
     let role_guidance = if step.sequence == 1 || step.phase_role == "steel_thread" {
         "Role: FLAGSHIP STEEL THREAD (Step 1) — Deliver a 100%-REAL end-to-end vertical slice WITH shippable, modern 2026 visual & UX craft out of the box. Wire real backend/state persistence and automated tests; NEVER leave static mock arrays, fake stubs, or basic developer-test layouts."
+    } else if step.phase_role == "design_critic" {
+        "Role: PRINCIPAL L3 DESIGN CRITIC & UI/UX POLISH DIRECTOR (EFFECTIVE-358) — \
+         Audit the entire integrated application UI as a discerning first-time user, then directly \
+         upgrade CSS, layout composition, inline SVGs, micro-interactions, contrast, responsive \
+         breakpoints, and ARIA semantics so nothing looks sparse, dated, or developer-basic:\n\
+         1. Populated First-Paint & Visual Signature (`first_paint`): Ensure the centerpiece visualization (multi-layer `<svg>` radar/map/chart/canvas) + card list + primary controls feel alive and balanced on initial load.\n\
+         2. Cohesive `:root` Design Tokens & Contrast (`tokens_contrast`): Consolidate hardcoded colors into semantic `:root` custom properties with WCAG AA contrast across light/dark themes.\n\
+         3. Expressive Typography & Tabular Numerics (`typography`): Fluid `clamp()` display headings (`-0.025em` tracking), crisp uppercase kickers, and `font-variant-numeric: tabular-nums` on live metrics/timestamps.\n\
+         4. Tactile Micro-Interactions & States (`interactions`): Smooth `160ms` hover/active transitions, visible `:focus-visible` rings, clear active filter/toggle states, and non-blocking inline feedback.\n\
+         5. Responsive Desktop + Mobile (`responsive`): Zero horizontal overflow at `<= 640px` and `>= 1024px`, `>= 40px` touch targets, adaptive grid columns.\n\
+         6. Accessibility & Receipt (`a11y`): Semantic `<button>`/`<label>`/`aria-live` controls, then write `.chump-design-review.json` at the repo root (`{\"schema\":\"chumpos.l3_design_review.v1\",\"passed\":true,\"criteria\":{\"first_paint\":true,\"tokens_contrast\":true,\"typography\":true,\"interactions\":true,\"responsive\":true,\"a11y\":true},\"improvements\":[...]}`) and re-run all tests to prove zero regressions."
     } else {
         "Role: ENGINEERING BRICK — Build real production functionality, tactile UI polish, and automated tests cleanly on top of the existing Steel Thread spine."
     };
@@ -5099,6 +5203,43 @@ fn parse_github_slug_from_url(url: &str) -> Option<String> {
     }
 }
 
+pub fn ensure_git_info_exclude(repo_dir: &Path, entries: &[&str]) {
+    let info_dir = repo_dir.join(".git").join("info");
+    if !info_dir.exists() && fs::create_dir_all(&info_dir).is_err() {
+        return;
+    }
+    let exclude_path = info_dir.join("exclude");
+    let existing = fs::read_to_string(&exclude_path).unwrap_or_default();
+    let mut lines_to_add: Vec<&str> = Vec::new();
+    for entry in entries {
+        if !existing.lines().any(|l| l.trim() == *entry) {
+            lines_to_add.push(*entry);
+        }
+    }
+    if lines_to_add.is_empty() {
+        return;
+    }
+    let mut updated = existing;
+    if !updated.is_empty() && !updated.ends_with('\n') {
+        updated.push('\n');
+    }
+    for e in lines_to_add {
+        updated.push_str(e);
+        updated.push('\n');
+    }
+    let _ = fs::write(&exclude_path, updated);
+}
+
+pub fn read_saved_live_deploy_url(repo_dir: &Path) -> Option<String> {
+    let raw = fs::read_to_string(repo_dir.join(".chump-live-url")).ok()?;
+    let trimmed = raw.lines().next()?.trim();
+    if trimmed.starts_with("https://") || trimmed.starts_with("http://") {
+        Some(trimmed.to_string())
+    } else {
+        None
+    }
+}
+
 fn inspect_git_sync_status(repo_dir: &Path) -> serde_json::Value {
     let branch = std::process::Command::new("git")
         .args(["rev-parse", "--abbrev-ref", "HEAD"])
@@ -5179,6 +5320,7 @@ fn inspect_git_sync_status(repo_dir: &Path) -> serde_json::Value {
         .as_ref()
         .map(|s| format!("https://github.com/{s}"));
     let next_release_tag = next_release_semver_tag(&list_git_tags(repo_dir));
+    let live_deploy_url = read_saved_live_deploy_url(repo_dir);
 
     serde_json::json!({
         "branch": branch,
@@ -5188,6 +5330,9 @@ fn inspect_git_sync_status(repo_dir: &Path) -> serde_json::Value {
         "ahead_commits": ahead_commits,
         "can_push": remote_name.is_some(),
         "has_gh_cli": find_executable(&["gh"]).is_some(),
+        "has_vercel_cli": find_executable(&["vercel"]).is_some(),
+        "has_wrangler_cli": find_executable(&["wrangler"]).is_some(),
+        "live_deploy_url": live_deploy_url,
         "next_release_tag": next_release_tag,
     })
 }
@@ -5214,6 +5359,89 @@ async fn execute_project_publish(
         .and_then(|s| s.to_str())
         .unwrap_or("chump-project")
         .to_string();
+
+    // 0. 1-Click Cloud Live Preview Deploy via Vercel (`use-vercel` preview-first doctrine, #5831).
+    if mode == "vercel_preview" || mode == "vercel_prod" {
+        let Some(vercel_bin) = find_executable(&["vercel"]) else {
+            return Err(api_err(
+                StatusCode::UNPROCESSABLE_ENTITY,
+                "Vercel CLI (`vercel`) not found in PATH — install with `npm i -g vercel` or `brew install vercel-cli`.",
+            ));
+        };
+        // Keep `.vercel/` link metadata and `.chump-live-url` out of git status cleanly.
+        ensure_git_info_exclude(repo_dir, &[".vercel", ".vercel/", ".chump-live-url"]);
+
+        let mut cmd = TokioCommand::new(vercel_bin);
+        cmd.arg("deploy").arg("--yes");
+        if mode == "vercel_prod" {
+            cmd.arg("--prod");
+        }
+        cmd.current_dir(repo_dir)
+            .env("PATH", &path_env)
+            .env("CI", "1")
+            .env("NO_UPDATE_NOTIFIER", "1")
+            .stdin(std::process::Stdio::null());
+
+        let out = tokio::time::timeout(std::time::Duration::from_secs(180), cmd.output())
+            .await
+            .map_err(|_| {
+                api_err(
+                    StatusCode::GATEWAY_TIMEOUT,
+                    "Vercel deployment timed out after 180s.",
+                )
+            })?
+            .map_err(|e| {
+                api_err(
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    format!("Failed to execute `vercel deploy`: {e}"),
+                )
+            })?;
+
+        let stdout = String::from_utf8_lossy(&out.stdout).to_string();
+        let stderr = String::from_utf8_lossy(&out.stderr).to_string();
+        if !out.status.success() {
+            let detail = if stderr.trim().is_empty() {
+                stdout.trim()
+            } else {
+                stderr.trim()
+            };
+            return Err(api_err(
+                StatusCode::UNPROCESSABLE_ENTITY,
+                format!("Vercel deploy failed: {detail}"),
+            ));
+        }
+
+        let deploy_url = stdout
+            .split_whitespace()
+            .chain(stderr.split_whitespace())
+            .rfind(|tok| tok.starts_with("https://"))
+            .map(|tok| tok.trim_end_matches(['.', ',', ')']).to_string())
+            .ok_or_else(|| {
+                api_err(
+                    StatusCode::UNPROCESSABLE_ENTITY,
+                    "Vercel deploy succeeded but returned no https:// deployment URL.",
+                )
+            })?;
+
+        // Best-effort post-deploy reachability check (use-vercel Rule 8).
+        let _ = TokioCommand::new("curl")
+            .args(["-sSIL", "--max-time", "8", &deploy_url])
+            .stdin(std::process::Stdio::null())
+            .output()
+            .await;
+
+        let _ = fs::write(repo_dir.join(".chump-live-url"), format!("{deploy_url}\n"));
+        let sync_now = inspect_git_sync_status(repo_dir);
+        let owner_repo = sync_now["remote_owner_repo"]
+            .as_str()
+            .map(ToString::to_string);
+        let target_label = if mode == "vercel_prod" {
+            "vercel-prod".to_string()
+        } else {
+            "vercel-preview".to_string()
+        };
+        return Ok((deploy_url, target_label, owner_repo));
+    }
 
     // 1. Create a brand-new Private or Public GitHub repository via `gh repo create` and push!
     if mode == "github_private" || mode == "github_public" {
@@ -6239,5 +6467,127 @@ mod tests {
         assert!(raw_ascii.contains("demo-app/README.md"));
         assert!(!raw_ascii.contains("SECRET_TOKEN"));
         assert!(!raw_ascii.contains(".env\x55\x54"));
+    }
+
+    #[test]
+    fn l3_design_critic_step_appended_after_parallel_bricks_for_ui_waves_only() {
+        let mut ui_steps = vec![
+            MissionStepMeta {
+                id: "step-01".to_string(),
+                sequence: 1,
+                enabled: true,
+                title: "Ship steel thread".to_string(),
+                layer: "L1".to_string(),
+                effort: "m".to_string(),
+                phase_role: "steel_thread".to_string(),
+                parallel_group: 0,
+                description: "Core vertical slice".to_string(),
+                done_criterion: "Smoke test passes.".to_string(),
+                decision_question: None,
+                decision_answer: None,
+                gap_id: None,
+                commit_sha: None,
+                pr_url: None,
+                diff_stat: None,
+                error: None,
+                started_at: None,
+                completed_at: None,
+                log_tail: Vec::new(),
+            },
+            MissionStepMeta {
+                id: "step-02".to_string(),
+                sequence: 2,
+                enabled: true,
+                title: "Add live check-in filters".to_string(),
+                layer: "L2".to_string(),
+                effort: "m".to_string(),
+                phase_role: "brick".to_string(),
+                parallel_group: 1,
+                description: "Filter controls".to_string(),
+                done_criterion: "Filter tests pass.".to_string(),
+                decision_question: None,
+                decision_answer: None,
+                gap_id: None,
+                commit_sha: None,
+                pr_url: None,
+                diff_stat: None,
+                error: None,
+                started_at: None,
+                completed_at: None,
+                log_tail: Vec::new(),
+            },
+        ];
+
+        ensure_l3_design_critic_step(&mut ui_steps, "vibe-radar", "ui_wireframe");
+        assert_eq!(ui_steps.len(), 3);
+        let last = ui_steps.last().expect("invariant: critic step");
+        assert_eq!(last.phase_role, "design_critic");
+        assert_eq!(last.layer, "L3");
+        assert_eq!(last.parallel_group, 2);
+        assert!(last.done_criterion.contains(".chump-design-review.json"));
+
+        // Idempotent when called a second time!
+        ensure_l3_design_critic_step(&mut ui_steps, "vibe-radar", "ui_wireframe");
+        assert_eq!(ui_steps.len(), 3);
+
+        // Systems / CLI specs (`system_spec`) do NOT get a UI design critic appended.
+        let mut sys_steps = ui_steps[..2].to_vec();
+        ensure_l3_design_critic_step(&mut sys_steps, "rust-cli", "system_spec");
+        assert_eq!(sys_steps.len(), 2);
+    }
+
+    #[test]
+    fn git_info_exclude_and_live_deploy_url_roundtrip_keep_working_tree_clean() {
+        let tmp = tempfile::tempdir().expect("invariant: tempdir");
+        let repo = tmp.path().join("cloud-demo");
+        let meta = MissionMeta {
+            id: "msn-cloud1".to_string(),
+            title: "Cloud Demo".to_string(),
+            vision: "Vision".to_string(),
+            summary: "Summary".to_string(),
+            repo_mode: "new".to_string(),
+            repo_path: repo.display().to_string(),
+            repo_name: "cloud-demo".to_string(),
+            remote_owner_repo: None,
+            runner: "auto".to_string(),
+            status: "completed".to_string(),
+            created_at: "2026-11-30T00:00:00Z".to_string(),
+            updated_at: "2026-11-30T00:00:00Z".to_string(),
+            l1_passed: 5,
+            l1_total: 5,
+            wave_number: 1,
+            max_waves: 1,
+            artifact_kind: "ui_wireframe".to_string(),
+            has_blueprint: false,
+            prototype_generating: false,
+            blueprint_updated_at: None,
+            contract_notes: Vec::new(),
+            thread: Vec::new(),
+            shipped_remote_url: None,
+            pushed_at: None,
+            active_step_id: None,
+            steps: Vec::new(),
+        };
+        ensure_greenfield_repo_initialized(&repo, &meta).expect("invariant: git init");
+        ensure_git_info_exclude(&repo, &[".vercel", ".vercel/", ".chump-live-url"]);
+        std::fs::write(
+            repo.join(".chump-live-url"),
+            "https://cloud-demo-preview.vercel.app\n",
+        )
+        .expect("invariant: write live url");
+        std::fs::create_dir_all(repo.join(".vercel")).expect("invariant: .vercel dir");
+        std::fs::write(repo.join(".vercel/project.json"), "{}").expect("invariant: project.json");
+
+        assert_eq!(
+            read_saved_live_deploy_url(&repo).as_deref(),
+            Some("https://cloud-demo-preview.vercel.app")
+        );
+
+        let st = std::process::Command::new("git")
+            .args(["status", "--porcelain"])
+            .current_dir(&repo)
+            .output()
+            .expect("invariant: git status");
+        assert_eq!(String::from_utf8_lossy(&st.stdout).trim(), "");
     }
 }
