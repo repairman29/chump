@@ -213,9 +213,25 @@ class ChumpQuickActions extends HTMLElement {
   #bindKeys() {
     const keyMap = Object.fromEntries(ACTIONS.map((a) => [a.key.toLowerCase(), a]));
     this.#keyListener = (e) => {
-      const tag = document.activeElement?.tagName ?? '';
-      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag)) return;
-      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      // Only active in Advanced Operator Console (hidden in Simple Builder Mode).
+      if (document.documentElement.getAttribute('data-ui-mode') !== 'advanced') return;
+      if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+
+      // Pierce open Shadow DOMs + composedPath() so typing inside ANY shadow-root
+      // <textarea>, <input>, <select>, or [contenteditable] never triggers shortcuts!
+      const path = typeof e.composedPath === 'function' ? e.composedPath() : [e.target];
+      for (const node of path) {
+        if (node && node.matches && node.matches('input, textarea, select, [contenteditable]')) {
+          return;
+        }
+      }
+      let cur = document.activeElement;
+      while (cur) {
+        const tag = cur.tagName ?? '';
+        if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag) || cur.isContentEditable) return;
+        cur = cur.shadowRoot?.activeElement || null;
+      }
+
       const action = keyMap[e.key.toLowerCase()] ?? (e.key === '?' ? keyMap['?'] : null);
       if (action) {
         e.preventDefault();

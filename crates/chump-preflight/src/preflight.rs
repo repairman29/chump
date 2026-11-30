@@ -304,6 +304,10 @@ const CLI_OBSERVABILITY_MISC_SCRIPTS: &[(&str, &str)] = &[
         "pr-unstick-observability",
         "scripts/ci/test-pr-unstick-observability.sh",
     ),
+    (
+        "product-378-mission-studio",
+        "scripts/ci/test-product-378-mission-studio.sh",
+    ),
     ("pwa-cost-ceiling", "scripts/ci/test-pwa-cost-ceiling.sh"),
     (
         "pwa-version-compat",

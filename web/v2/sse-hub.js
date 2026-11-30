@@ -27,9 +27,35 @@
     '/api/repo/context',
     '/api/slots',
   ]);
+  // Operator-only telemetry endpoints that hidden background HUD elements
+  // (<chump-status-footer>, <chump-heartbeat>, <chump-notification-center>, etc.)
+  // poll on timers. Short-circuiting them in Simple Builder Mode prevents
+  // /api/fleet-status (which spawns per-session gh subprocesses on large fleet
+  // repos) from starving Studio requests.
+  const ADVANCED_ONLY_GET_PATHS = new Set([
+    '/api/fleet-status',
+    '/api/stack-status',
+    '/api/health/pillars',
+    '/api/health/doctor',
+    '/api/gap-queue',
+    '/api/dashboard-summary',
+    '/api/dashboard',
+    '/api/telemetry/cost',
+    '/api/slots',
+    '/api/daemons',
+  ]);
+  const isAdvancedMode = () =>
+    typeof document !== 'undefined' &&
+    document.documentElement?.getAttribute('data-ui-mode') === 'advanced';
   const DEDUP_TTL_MS = 3500;
   const inFlight = new Map();
   const recentCache = new Map();
+
+  if (typeof document !== 'undefined') {
+    document.addEventListener('chump:ui-mode-changed', () => {
+      recentCache.clear();
+    });
+  }
 
   if (typeof window.fetch === 'function') {
     const baseFetch = window.fetch.bind(window);
@@ -47,6 +73,12 @@
         parsedUrl = new URL(input, window.location.origin);
       } catch {
         return baseFetch(input, init);
+      }
+      if (parsedUrl.origin === window.location.origin && !isAdvancedMode() && ADVANCED_ONLY_GET_PATHS.has(parsedUrl.pathname)) {
+        return new Response('{}', {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
       }
       if (parsedUrl.origin !== window.location.origin || !COALESCE_PATHS.has(parsedUrl.pathname)) {
         return baseFetch(input, init);
@@ -161,6 +193,7 @@
   }
 
   function ensureUpstream() {
+    if (!isAdvancedMode()) return;
     if (sharedUpstream || subscribers.size === 0) return;
     sharedReadyState = 0;
     const es = trackNative(new NativeEventSource('/api/ambient/stream'));
@@ -198,12 +231,22 @@
   }
 
   function maybeCloseUpstream() {
-    if (subscribers.size > 0 || !sharedUpstream) return;
+    if ((isAdvancedMode() && subscribers.size > 0) || !sharedUpstream) return;
     try {
       sharedUpstream.close();
     } catch {}
     sharedUpstream = null;
     sharedReadyState = 2;
+  }
+
+  if (typeof document !== 'undefined') {
+    document.addEventListener('chump:ui-mode-changed', () => {
+      if (isAdvancedMode()) {
+        ensureUpstream();
+      } else {
+        maybeCloseUpstream();
+      }
+    });
   }
 
   class VirtualAmbientEventSource {

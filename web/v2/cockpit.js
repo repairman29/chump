@@ -872,450 +872,908 @@ const CSS = `
     margin-bottom: 6px;
   }
 
-  /* ── PRODUCT-377: Focus Workspace (Default Simple Mode) ─────────────── */
-  .ws-shell {
-    max-width: 960px;
+  /* ── PRODUCT-378: Calm, Minimal Lovable Builder & Studio ─────────────── */
+  .lb-home {
+    max-width: 660px;
     margin: 0 auto;
-    padding: 28px 24px 48px;
+    padding: 12vh 24px 64px;
     display: flex;
     flex-direction: column;
-    gap: 20px;
+    gap: 28px;
   }
-  .ws-hero {
+  .lb-hero-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 34px;
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    line-height: 1.15;
+    text-align: center;
+    color: var(--text);
+  }
+
+  .lb-composer-wrap {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 12px;
   }
-  .ws-hero-top {
+  .lb-composer-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-elevated);
+    padding: 16px 16px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    transition: border-color 0.15s;
+  }
+  .lb-composer-card:focus-within {
+    border-color: var(--accent);
+  }
+  .lb-prompt-input {
+    width: 100%;
+    min-height: 76px;
+    max-height: 200px;
+    resize: none;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 15.5px;
+    line-height: 1.5;
+    padding: 0;
+  }
+  .lb-prompt-input::placeholder {
+    color: var(--text-secondary);
+  }
+  .lb-composer-bar {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 10px;
-    flex-wrap: wrap;
   }
-  .ws-eyebrow {
-    font-family: var(--font-mono);
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--bronze);
-  }
-  .ws-ready-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 4px 10px;
+  .lb-target-select {
+    max-width: 220px;
+    padding: 5px 10px;
     border-radius: 999px;
-    background: var(--tone-ok-bg);
-    border: 1px solid var(--tone-ok-border);
-    color: var(--success);
-    font-family: var(--font-mono);
-    font-size: 11px;
-    font-weight: 600;
-  }
-  .ws-ready-pill.warn {
-    background: var(--tone-warn-bg);
-    border-color: var(--tone-warn-border);
-    color: var(--warn);
-  }
-  .ws-title {
-    margin: 0;
-    font-family: var(--font-display);
-    font-size: 28px;
-    font-weight: 600;
-    letter-spacing: -0.025em;
-    line-height: 1.18;
-    color: var(--text);
-  }
-  .ws-subtitle {
-    margin: 0;
-    font-size: 14px;
-    line-height: 1.55;
-    color: var(--text-secondary);
-    max-width: 760px;
-  }
-  .ws-steps-row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
-    margin-top: 4px;
-  }
-  .ws-step-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 4px 10px;
-    border-radius: var(--radius-sm);
-    background: var(--bg-surface);
     border: 1px solid var(--border);
-    font-size: 12px;
+    background: var(--bg-elevated);
     color: var(--text-secondary);
+    font-family: var(--font-sans);
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+    outline: none;
   }
-  .ws-step-num {
-    font-family: var(--font-mono);
-    font-size: 10.5px;
-    font-weight: 600;
-    color: var(--accent);
-    background: var(--accent-dim);
-    padding: 1px 6px;
-    border-radius: 999px;
+  .lb-target-select:hover,
+  .lb-target-select:focus {
+    color: var(--text);
+    border-color: var(--border-strong);
   }
-
-  .ws-composer-card {
-    background: var(--bg-surface);
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius);
-    box-shadow: var(--shadow-card);
-    padding: 18px 20px;
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-  }
-  .ws-repo-row {
-    display: flex;
+  .lb-composer-right {
+    display: inline-flex;
     align-items: center;
     gap: 10px;
-    flex-wrap: wrap;
-    padding-bottom: 12px;
-    border-bottom: 1px solid var(--border);
+    margin-left: auto;
   }
-  .ws-field-label {
-    font-family: var(--font-mono);
-    font-size: 11px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
+  .lb-feedback {
+    font-size: 12.5px;
     color: var(--text-secondary);
   }
-  .ws-repo-select {
-    padding: 6px 11px;
-    border-radius: var(--radius-sm);
-    border: 1px solid var(--border-strong);
-    background: var(--bg);
-    color: var(--text);
-    font-family: var(--font-sans);
-    font-size: 13px;
-    font-weight: 600;
-    min-width: 180px;
-    cursor: pointer;
+  .lb-feedback.err {
+    color: var(--error);
   }
-  .ws-repo-path {
-    font-family: var(--font-mono);
-    font-size: 11.5px;
-    color: var(--text-secondary);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    max-width: 460px;
-  }
-  .ws-custom-repo {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
-    padding: 10px 12px;
-    border-radius: var(--radius-sm);
-    background: var(--bg);
-    border: 1px solid var(--border);
-  }
-  .ws-custom-repo[hidden] { display: none; }
-  .ws-custom-repo input {
-    flex: 1 1 260px;
-    padding: 7px 10px;
-    border-radius: var(--radius-sm);
-    border: 1px solid var(--border);
-    background: var(--bg-surface);
-    color: var(--text);
-    font-family: var(--font-mono);
-    font-size: 12px;
-  }
-
-  .ws-textarea {
-    width: 100%;
-    min-height: 92px;
-    max-height: 240px;
-    resize: vertical;
-    padding: 12px 14px;
-    border-radius: var(--radius-sm);
-    border: 1px solid var(--border);
-    background: var(--bg);
-    color: var(--text);
-    font-family: var(--font-sans);
-    font-size: 14px;
-    line-height: 1.5;
-  }
-  .ws-textarea:focus {
-    outline: 2px solid var(--accent);
-    outline-offset: 1px;
-    border-color: var(--accent);
-  }
-
-  .ws-starters {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    flex-wrap: wrap;
-  }
-  .ws-starter-label {
-    font-family: var(--font-mono);
-    font-size: 10.5px;
-    color: var(--text-secondary);
-    margin-right: 2px;
-  }
-  .ws-starter-chip {
-    border: 1px solid var(--border);
-    background: var(--bg);
-    color: var(--text-secondary);
+  .lb-build-btn {
+    min-height: 40px;
+    padding: 0 18px;
     border-radius: 999px;
-    padding: 4px 10px;
-    font-size: 11.5px;
+    border: 1px solid var(--accent);
+    background: var(--accent);
+    color: var(--on-accent);
+    font-family: var(--font-sans);
+    font-size: 13.5px;
+    font-weight: 600;
     cursor: pointer;
-    transition: background 0.14s, color 0.14s, border-color 0.14s;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
   }
-  .ws-starter-chip:hover {
-    background: var(--accent-dim);
-    color: var(--accent);
-    border-color: var(--accent);
+  .lb-build-btn:hover:not(:disabled) {
+    opacity: 0.92;
+  }
+  .lb-build-btn:disabled {
+    opacity: 0.5;
+    cursor: wait;
   }
 
-  .ws-launch-bar {
+  .lb-ideas-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .lb-idea-pill {
+    padding: 5px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 12.5px;
+    cursor: pointer;
+    transition: color 0.14s, background 0.14s, border-color 0.14s;
+  }
+  .lb-idea-pill:hover {
+    color: var(--text);
+    background: var(--bg-surface);
+    border-color: var(--border-strong);
+  }
+
+  .lb-recent-sec {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-top: 8px;
+  }
+  .lb-sec-label {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    padding: 0 4px;
+  }
+  .lb-recent-list {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--bg-surface);
+    overflow: hidden;
+  }
+  .lb-recent-row {
+    width: 100%;
+    padding: 11px 14px;
+    border: none;
+    border-bottom: 1px solid var(--border);
+    background: transparent;
+    color: var(--text);
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    flex-wrap: wrap;
-    padding-top: 8px;
-    border-top: 1px solid var(--border);
-  }
-  .ws-runners {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    flex-wrap: wrap;
-  }
-  .ws-runner-pill {
-    border: 1px solid var(--border);
-    background: var(--bg);
-    color: var(--text-secondary);
-    border-radius: var(--radius-sm);
-    padding: 5px 10px;
-    font-size: 12px;
-    font-weight: 500;
     cursor: pointer;
-    transition: background 0.14s, color 0.14s, border-color 0.14s;
+    text-align: left;
+    font-size: 13.5px;
+    transition: background 0.12s;
   }
-  .ws-runner-pill:hover {
-    color: var(--text);
+  .lb-recent-row:last-child {
+    border-bottom: none;
+  }
+  .lb-recent-row:hover {
     background: var(--bg-elevated);
   }
-  .ws-runner-pill.active {
-    background: var(--accent-dim);
-    color: var(--accent);
-    border-color: var(--accent);
-    font-weight: 600;
+  .lb-recent-name {
+    font-weight: 500;
+    color: var(--text);
   }
-  .ws-cta-group {
+  .lb-recent-meta {
+    font-size: 12px;
+    color: var(--text-secondary);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .lb-dot-live {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--success);
+    display: inline-block;
+  }
+
+  .lb-all-toggle-row {
+    display: flex;
+    justify-content: center;
+    padding-top: 4px;
+  }
+  .lb-quiet-btn {
+    background: none;
+    border: none;
+    padding: 6px 10px;
+    color: var(--text-secondary);
+    font-size: 12.5px;
+    cursor: pointer;
+  }
+  .lb-quiet-btn:hover {
+    color: var(--text);
+  }
+  .lb-all-drawer {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .lb-search-input {
+    width: 100%;
+    padding: 8px 12px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--bg-surface);
+    color: var(--text);
+    font-size: 13px;
+    outline: none;
+  }
+  .lb-search-input:focus {
+    border-color: var(--accent);
+  }
+  .lb-compact-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 8px;
+    max-height: 280px;
+    overflow-y: auto;
+    padding: 2px;
+  }
+  .lb-compact-item {
+    padding: 9px 12px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--bg-surface);
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .lb-compact-item:hover {
+    border-color: var(--accent);
+    background: var(--bg-elevated);
+  }
+
+  /* ── Screen 2: Calm Split Studio (Conversation Left | App Right) ────── */
+  .st-shell {
+    height: calc(100dvh - var(--header-h));
+    display: grid;
+    grid-template-columns: 350px 1fr;
+    background: var(--bg);
+    overflow: hidden;
+  }
+  .st-mobile-tabs {
+    display: none;
+    padding: 8px 12px;
+    gap: 6px;
+    background: var(--bg-surface);
+    border-bottom: 1px solid var(--border);
+  }
+  .st-mob-tab {
+    flex: 1;
+    padding: 6px 10px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--bg-elevated);
+    color: var(--text-secondary);
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .st-mob-tab.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--on-accent);
+  }
+
+  .st-left {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    background: var(--bg-surface);
+    border-right: 1px solid var(--border);
+  }
+  .st-left-hdr {
+    height: 46px;
+    padding: 0 12px;
+    border-bottom: 1px solid var(--border);
     display: flex;
     align-items: center;
     gap: 8px;
-    margin-left: auto;
+    flex-shrink: 0;
   }
-  .ws-run-btn {
-    min-height: 42px;
-    padding: 9px 18px;
-    font-size: 13.5px;
-    font-weight: 600;
-  }
-  .ws-chat-btn {
-    min-height: 42px;
-    padding: 9px 14px;
-    font-size: 13px;
-  }
-  .ws-feedback {
-    padding: 9px 12px;
+  .st-back-btn {
+    background: none;
+    border: none;
+    padding: 4px 6px;
     border-radius: var(--radius-sm);
-    font-size: 12.5px;
-    background: var(--bg);
+    color: var(--text-secondary);
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .st-back-btn:hover {
+    color: var(--text);
+    background: var(--bg-elevated);
+  }
+  .st-proj-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 14.5px;
+    font-weight: 600;
+    color: var(--text);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    flex: 1;
+  }
+
+  .st-pub-menu {
+    position: relative;
+  }
+  .st-pub-menu > summary {
+    list-style: none;
+    padding: 4px 10px;
+    border-radius: var(--radius-sm);
     border: 1px solid var(--border);
+    background: var(--bg-elevated);
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    user-select: none;
+  }
+  .st-pub-menu > summary::-webkit-details-marker {
+    display: none;
+  }
+  .st-pub-popover {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 6px);
+    min-width: 228px;
+    padding: 6px;
+    border-radius: var(--radius);
+    background: var(--bg-surface);
+    border: 1px solid var(--border-strong);
+    box-shadow: var(--shadow-elevated);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    z-index: 40;
+  }
+  .st-pub-sep {
+    height: 1px;
+    background: var(--border);
+    margin: 4px 2px;
+  }
+  .st-pub-sub {
+    display: block;
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--text-secondary);
+    margin-top: 1px;
+  }
+  .st-pub-item {
+    width: 100%;
+    text-align: left;
+    padding: 7px 10px;
+    border: none;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--text);
+    font-size: 12.5px;
+    font-weight: 500;
+    text-decoration: none;
+    cursor: pointer;
+    display: block;
+  }
+  .st-pub-item:hover:not(:disabled) {
+    background: var(--bg-elevated);
+  }
+  .st-pub-item:disabled {
+    opacity: 0.5;
+    cursor: wait;
+  }
+
+  .st-feed {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 18px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .st-past {
+    font-size: 12px;
     color: var(--text-secondary);
   }
-  .ws-feedback[hidden] { display: none; }
-  .ws-feedback.ok {
+  .st-past summary {
+    cursor: pointer;
+    user-select: none;
+  }
+  .st-past-list {
+    margin-top: 8px;
+    padding-left: 12px;
+    border-left: 2px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+
+  .st-bubble-user {
+    align-self: flex-end;
+    max-width: 88%;
+    padding: 9px 13px;
+    border-radius: var(--radius);
+    background: var(--bg-elevated);
+    color: var(--text);
+    font-size: 13.5px;
+    line-height: 1.45;
+  }
+  .st-bubble-user.pending {
+    opacity: 0.78;
+  }
+  .st-turn-ai {
+    margin: 0;
+    font-size: 13.5px;
+    line-height: 1.48;
+    color: var(--text-secondary);
+  }
+  .st-pending-note {
+    font-size: 12.5px;
+    color: var(--text-secondary);
+    padding: 2px 0;
+  }
+  .st-error-note {
+    font-size: 12.5px;
+    color: var(--error);
+    padding: 8px 11px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--error);
+    background: var(--bg-elevated);
+  }
+  .st-msg-ai {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .st-ai-lead {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--text);
+  }
+  .st-ai-sub {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--text-secondary);
+  }
+
+  .st-chip-stack {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 7px;
+  }
+  .st-chip-btn {
+    padding: 7px 13px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: border-color 0.14s, background 0.14s;
+  }
+  .st-chip-btn:hover:not(:disabled) {
+    border-color: var(--accent);
+    background: var(--bg-elevated);
+  }
+  .st-chip-btn:disabled {
+    opacity: 0.5;
+    cursor: wait;
+  }
+
+  .st-checklist {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .st-cl-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--text);
+  }
+  .st-cl-row.done {
+    color: var(--text-secondary);
+  }
+  .st-cl-row.pending {
+    color: var(--text-secondary);
+  }
+  .st-cl-mark {
+    width: 16px;
+    flex-shrink: 0;
+    text-align: center;
+    font-size: 12px;
+    margin-top: 1px;
+  }
+  .st-cl-mark.done {
+    color: var(--success);
+  }
+  .st-cl-mark.active {
+    color: var(--accent);
+  }
+  .st-cl-mark.failed {
+    color: var(--error);
+  }
+  .st-cl-body {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .st-cl-live {
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+  .st-cl-err {
+    font-size: 12px;
+    color: var(--error);
+    margin-top: 2px;
+  }
+  .st-step-check {
+    width: 15px;
+    height: 15px;
+    margin-top: 2px;
+    accent-color: var(--accent);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .st-actions-inline {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-top: 4px;
+  }
+  .st-primary-btn {
+    min-height: 36px;
+    padding: 0 16px;
+    border-radius: 999px;
+    border: 1px solid var(--accent);
+    background: var(--accent);
+    color: var(--on-accent);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .st-primary-btn:hover:not(:disabled) {
+    opacity: 0.92;
+  }
+  .st-primary-btn:disabled {
+    opacity: 0.5;
+    cursor: wait;
+  }
+  .st-text-link {
+    background: none;
+    border: none;
+    padding: 4px 6px;
+    color: var(--text-secondary);
+    font-size: 12.5px;
+    cursor: pointer;
+  }
+  .st-text-link:hover {
+    color: var(--text);
+  }
+
+  .st-question-box {
+    padding: 12px;
+    border-radius: var(--radius-sm);
+    background: var(--tone-warn-bg);
+    border: 1px solid var(--tone-warn-border);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .st-question-input {
+    width: 100%;
+    padding: 7px 10px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-strong);
+    background: var(--bg-surface);
+    color: var(--text);
+    font-size: 13px;
+  }
+
+  .st-composer {
+    padding: 12px;
+    border-top: 1px solid var(--border);
+    background: var(--bg-surface);
+    flex-shrink: 0;
+  }
+  .st-chat-box {
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    background: var(--bg);
+    padding: 10px 10px 8px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .st-chat-box:focus-within {
+    border-color: var(--accent);
+  }
+  .st-chat-input {
+    width: 100%;
+    min-height: 38px;
+    max-height: 120px;
+    resize: none;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 13.5px;
+    line-height: 1.45;
+  }
+  .st-chat-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .st-auto-toggle {
+    padding: 3px 9px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 11.5px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .st-auto-toggle.on {
+    background: var(--accent-dim);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .st-send-btn {
+    width: 32px;
+    height: 32px;
+    min-height: 32px;
+    border-radius: 999px;
+    border: 1px solid var(--accent);
+    background: var(--accent);
+    color: var(--on-accent);
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .st-send-btn:disabled {
+    opacity: 0.45;
+    cursor: wait;
+  }
+
+  /* ── Right Pane: Clean Full-Bleed Preview ───────────────────────────── */
+  .st-right {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    background: var(--bg);
+  }
+  .st-right-hdr {
+    height: 46px;
+    padding: 0 14px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-surface);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+  .st-tabs-min {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .st-tab-btn {
+    padding: 5px 10px;
+    border: none;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .st-tab-btn.active {
+    background: var(--bg-elevated);
+    color: var(--text);
+    font-weight: 600;
+  }
+  .st-stage-pill {
+    margin-left: 6px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 500;
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+    background: var(--bg);
+    white-space: nowrap;
+  }
+  .st-stage-pill.live {
     background: var(--tone-ok-bg);
     border-color: var(--tone-ok-border);
     color: var(--success);
   }
-  .ws-feedback.err {
-    background: var(--tone-err-bg);
-    border-color: var(--tone-err-border);
-    color: var(--error);
+  .st-role-hint {
+    color: var(--text-secondary);
+    font-size: 11.5px;
+    font-weight: 400;
+    margin-left: 4px;
+  }
+  .st-right-tools {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .st-icon-btn {
+    padding: 4px 8px;
+    border-radius: var(--radius-sm);
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 12.5px;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .st-icon-btn:hover,
+  .st-icon-btn.active {
+    color: var(--text);
+    background: var(--bg-elevated);
   }
 
-  .ws-lower-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 16px;
-    align-items: start;
+  .st-canvas {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    align-items: stretch;
+    justify-content: center;
+    padding: 12px;
+    overflow: auto;
   }
-  @media (max-width: 820px) {
-    .ws-shell { padding: 18px 14px 36px; }
-    .ws-title { font-size: 22px; }
-    .ws-lower-grid { grid-template-columns: 1fr; }
-    .ws-cta-group { width: 100%; justify-content: flex-end; }
-  }
-
-  .ws-section-card {
-    background: var(--bg-surface);
-    border: 1px solid var(--border);
+  .st-frame-wrap {
+    width: 100%;
+    height: 100%;
     border-radius: var(--radius);
-    box-shadow: var(--shadow-card);
+    border: 1px solid var(--border);
+    background: var(--bg-surface);
+    overflow: hidden;
     display: flex;
     flex-direction: column;
-    overflow: hidden;
+    transition: max-width 0.2s ease;
   }
-  .ws-section-head {
-    padding: 13px 16px;
-    border-bottom: 1px solid var(--border);
+  .st-frame-wrap.mobile {
+    max-width: 390px;
+    margin: 0 auto;
+  }
+  .st-preview-iframe {
+    width: 100%;
+    height: 100%;
+    flex: 1;
+    border: none;
+    background: var(--bg-surface);
+  }
+
+  .st-placeholder {
+    max-width: 400px;
+    margin: auto;
+    padding: 28px 24px;
+    text-align: center;
     display: flex;
+    flex-direction: column;
     align-items: center;
-    justify-content: space-between;
-    gap: 8px;
+    gap: 12px;
   }
-  .ws-section-title {
+  .st-placeholder-title {
+    margin: 0;
     font-family: var(--font-display);
-    font-size: 15px;
+    font-size: 17px;
     font-weight: 600;
     color: var(--text);
   }
-  .ws-section-count {
-    font-family: var(--font-mono);
-    font-size: 11px;
-    padding: 2px 8px;
-    border-radius: 999px;
-    background: var(--bg-elevated);
-    color: var(--text-secondary);
-  }
-  .ws-section-body {
-    padding: 14px 16px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-  .ws-empty {
-    padding: 20px 14px;
-    text-align: center;
+  .st-placeholder-desc {
+    margin: 0;
     font-size: 13px;
     line-height: 1.5;
     color: var(--text-secondary);
-    background: var(--bg);
-    border: 1px dashed var(--border);
-    border-radius: var(--radius-sm);
   }
-  .ws-run-item, .ws-pr-item {
-    padding: 12px 14px;
-    border-radius: var(--radius-sm);
-    background: var(--bg);
-    border: 1px solid var(--border);
+
+  .st-changes-pane {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 20px 24px;
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 20px;
   }
-  .ws-item-top {
+  .st-file-chips {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
     flex-wrap: wrap;
-  }
-  .ws-item-id {
-    font-family: var(--font-mono);
-    font-size: 11.5px;
-    font-weight: 600;
-    color: var(--accent);
-  }
-  .ws-item-badges {
-    display: inline-flex;
-    align-items: center;
     gap: 6px;
   }
-  .ws-badge {
-    font-family: var(--font-mono);
-    font-size: 10.5px;
-    padding: 2px 7px;
+  .st-file-chip {
+    padding: 4px 10px;
     border-radius: 999px;
-    background: var(--bg-elevated);
-    color: var(--text-secondary);
-  }
-  .ws-badge.ok { background: var(--tone-ok-bg); color: var(--success); }
-  .ws-badge.warn { background: var(--tone-warn-bg); color: var(--warn); }
-  .ws-item-title {
-    font-size: 13px;
-    font-weight: 500;
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
     color: var(--text);
-    line-height: 1.4;
   }
-  .ws-item-actions {
+  .st-commit-list {
     display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 8px;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 12.5px;
+    color: var(--text-secondary);
   }
 
-  .ws-footer-strip {
-    padding-top: 8px;
-    border-top: 1px solid var(--border);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    flex-wrap: wrap;
-    font-size: 12.5px;
-    color: var(--text-secondary);
+  @media (max-width: 860px) {
+    .lb-home { padding: 36px 16px 48px; }
+    .lb-hero-title { font-size: 28px; }
+    .st-shell {
+      display: flex;
+      flex-direction: column;
+      height: calc(100dvh - var(--header-h));
+    }
+    .st-mobile-tabs { display: flex; }
+    .st-left { flex: 1; border-right: none; }
+    .st-right { flex: 1; }
+    .st-shell[data-mob-pane="preview"] .st-left { display: none; }
+    .st-shell[data-mob-pane="chat"] .st-right { display: none; }
   }
-  .ws-text-btn {
-    background: none;
-    border: none;
-    padding: 0;
-    color: var(--accent);
-    font-size: 12.5px;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  .ws-text-btn:hover { text-decoration: underline; }
 `;
 
-const STARTER_PROMPTS = [
+const STARTER_IDEAS = [
   {
-    chip: 'Fix a bug & add test',
-    prompt: 'Investigate the failing behavior in ',
-    suffix: ', implement a clean root-cause fix, and add a unit test that prevents regression.',
+    chip: 'Habit tracker',
+    vision:
+      'Build a clean daily habit tracker web app with streak counters, one-click daily check-ins, and a weekly completion chart.',
   },
   {
-    chip: 'Add unit tests',
-    prompt: 'Find under-tested edge cases in ',
-    suffix: ' and add focused unit tests covering error handling and boundary inputs.',
+    chip: 'Personal budget',
+    vision:
+      'Build a calm personal budget and expense tracker web app with category cards, monthly progress bars, and quick expense entry.',
   },
   {
-    chip: 'Refactor & pass lints',
-    prompt: 'Clean up duplicated logic in ',
-    suffix: ' while keeping behavior identical and ensuring all tests and lints pass.',
-  },
-  {
-    chip: 'Sync docs with CLI',
-    prompt: 'Audit README and CLI usage docs in ',
-    suffix: ' against the current implementation and fix any stale flags or examples.',
+    chip: 'Focus timer',
+    vision:
+      'Build a minimalist Pomodoro focus timer and session log web app with customizable intervals and daily focus history.',
   },
 ];
 
-const RUNNER_OPTIONS = [
-  { id: 'auto',    label: 'Auto (Best)' },
-  { id: 'claude',  label: 'Claude Ultra' },
-  { id: 'agy',     label: 'Gemini 4 (agy)' },
-  { id: 'cascade', label: 'Cloud Cascade' },
-  { id: 'ollama',  label: 'Local Offline' },
-];
+function humanizeProjectName(raw) {
+  const base = String(raw || '').split('/').filter(Boolean).pop() || 'Project';
+  return base
+    .replace(/[-_]+/g, ' ')
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+}
 
 class ChumpViewCockpit extends HTMLElement {
   #shadow;
@@ -1328,60 +1786,90 @@ class ChumpViewCockpit extends HTMLElement {
   #pollTimer = null;
   #modeListener = null;
   #repoListener = null;
-  #selectedRunner = 'auto';
-  #recentRuns = [];
+  #homeListener = null;
+  #popstateListener = null;
+  #navSeq = 0;
+
+  // Minimal Builder Home & Studio state
+  #studioProjectPath = null;
+  #pendingUserMsg = '';
+  #studioError = '';
+  #projectSearch = '';
+  #showAllProjects = false;
+  #studioRightTab = 'auto';
+  #previewViewport = 'desktop';
+  #mobilePane = 'chat';
+  #autopilotContinuous = false;
+  #shipFlashLabel = '';
+  #projectInfo = null;
+  #devPreviewUrl = '';
+  #lastPreviewSig = '';
+  #lastFeedHtml = '';
+  #lastHomeProjectsHtml = '';
+  #lastTargetOptsHtml = '';
+  #previewBust = Date.now();
+  #discoveredRepos = [];
+  #missions = [];
   #repoCtx = null;
 
   constructor() {
     super();
     this.#shadow = this.attachShadow({ mode: 'open' });
-    this.#loadRecentRuns();
   }
 
   #currentUiMode() {
     return document.documentElement.getAttribute('data-ui-mode') === 'advanced' ? 'advanced' : 'simple';
   }
 
-  #loadRecentRuns() {
-    try {
-      const raw = localStorage.getItem('chump.workspace.recent_runs');
-      const parsed = raw ? JSON.parse(raw) : [];
-      this.#recentRuns = Array.isArray(parsed) ? parsed.slice(0, 8) : [];
-    } catch {
-      this.#recentRuns = [];
-    }
-  }
-
-  #saveRecentRuns() {
-    try {
-      localStorage.setItem('chump.workspace.recent_runs', JSON.stringify(this.#recentRuns.slice(0, 8)));
-    } catch {}
-  }
-
   connectedCallback() {
+    try {
+      const p = new URLSearchParams(location.search).get('project');
+      if (p) this.#studioProjectPath = p;
+    } catch {}
     this.#bootCurrentMode();
     this.#modeListener = () => this.#bootCurrentMode();
     this.#repoListener = () => {
       if (this.#currentUiMode() === 'simple') this.#refreshSimple();
       else this.#refreshAll();
     };
+    this.#homeListener = () => {
+      if (this.#currentUiMode() === 'simple' && this.#studioProjectPath !== null) {
+        this.#closeStudio({ pushHistory: true });
+      }
+    };
+    this.#popstateListener = () => {
+      if (this.#currentUiMode() !== 'simple') return;
+      let p = null;
+      try {
+        p = new URLSearchParams(location.search).get('project');
+      } catch {}
+      if (p && p !== this.#studioProjectPath) {
+        this.#openStudio(p, { pushHistory: false });
+      } else if (!p && this.#studioProjectPath !== null) {
+        this.#closeStudio({ pushHistory: false });
+      }
+    };
     document.addEventListener('chump:ui-mode-changed', this.#modeListener);
     document.addEventListener('chump:repo-changed', this.#repoListener);
+    document.addEventListener('chump:studio-home', this.#homeListener);
+    window.addEventListener('popstate', this.#popstateListener);
   }
 
   disconnectedCallback() {
     if (this.#pollTimer) clearInterval(this.#pollTimer);
     if (this.#modeListener) document.removeEventListener('chump:ui-mode-changed', this.#modeListener);
     if (this.#repoListener) document.removeEventListener('chump:repo-changed', this.#repoListener);
+    if (this.#homeListener) document.removeEventListener('chump:studio-home', this.#homeListener);
+    if (this.#popstateListener) window.removeEventListener('popstate', this.#popstateListener);
   }
 
   #bootCurrentMode() {
     if (this.#pollTimer) clearInterval(this.#pollTimer);
     this.#ambientMounted = false;
     if (this.#currentUiMode() === 'simple') {
-      this.#renderSimpleShell();
+      this.#renderSimpleCurrentScreen();
       this.#refreshSimple();
-      this.#pollTimer = setInterval(() => this.#refreshSimple(), 20_000);
+      this.#scheduleSimplePoll();
     } else {
       this.#renderShell();
       this.#refreshAll();
@@ -1389,537 +1877,1473 @@ class ChumpViewCockpit extends HTMLElement {
     }
   }
 
-  #renderSimpleShell() {
+  #scheduleSimplePoll() {
+    if (this.#pollTimer) clearInterval(this.#pollTimer);
+    const anyActive = this.#missions.some(
+      (m) => m.is_running || m.status === 'running' || m.prototype_generating
+    );
+    const intervalMs = anyActive ? 2_500 : 12_000;
+    this.#pollTimer = setInterval(() => this.#refreshSimple(), intervalMs);
+  }
+
+  #openStudio(repoPath, { pushHistory = true } = {}) {
+    if (!repoPath) return;
+    this.#navSeq++;
+    this.#studioProjectPath = repoPath;
+    this.#pendingUserMsg = '';
+    this.#studioError = '';
+    this.#studioRightTab = 'auto';
+    this.#mobilePane = 'chat';
+    this.#projectInfo = null;
+    this.#devPreviewUrl = '';
+    this.#lastPreviewSig = '';
+    this.#previewBust = Date.now();
+    try {
+      const u = new URL(location.href);
+      const prevProj = u.searchParams.get('project');
+      u.searchParams.set('project', repoPath);
+      if (pushHistory && prevProj !== repoPath) {
+        history.pushState({ chumpStudio: repoPath }, '', u.toString());
+      } else {
+        history.replaceState({ chumpStudio: repoPath }, '', u.toString());
+      }
+    } catch {}
+    this.#renderSimpleCurrentScreen();
+    this.#refreshSimple();
+  }
+
+  #closeStudio({ pushHistory = true } = {}) {
+    this.#navSeq++;
+    this.#studioProjectPath = null;
+    this.#pendingUserMsg = '';
+    this.#studioError = '';
+    this.#projectInfo = null;
+    this.#devPreviewUrl = '';
+    this.#lastPreviewSig = '';
+    try {
+      const u = new URL(location.href);
+      const hadProj = u.searchParams.has('project');
+      u.searchParams.delete('project');
+      if (pushHistory && hadProj) {
+        history.pushState({ chumpStudio: null }, '', u.toString());
+      } else {
+        history.replaceState({ chumpStudio: null }, '', u.toString());
+      }
+    } catch {}
+    this.#renderSimpleCurrentScreen();
+    this.#refreshSimple();
+  }
+
+  #renderSimpleCurrentScreen() {
+    this.#lastFeedHtml = '';
+    this.#lastHomeProjectsHtml = '';
+    this.#lastTargetOptsHtml = '';
+    if (this.#studioProjectPath) {
+      this.#renderStudioShell();
+    } else {
+      this.#renderHomeShell();
+    }
+  }
+
+  /* ── Screen 1: Calm Minimal Home ────────────────────────────────────── */
+  #renderHomeShell() {
     this.#shadow.innerHTML = `
       <style>${CSS}</style>
-      <div class="ws-shell" role="region" aria-label="Chump Coding Workspace">
-        <header class="ws-hero">
-          <div class="ws-hero-top">
-            <span class="ws-eyebrow">Parallel Coding Workspace</span>
-            <span class="ws-ready-pill" id="ws-ready-pill">
-              <span class="status-dot"></span>
-              <span id="ws-ready-text">Checking models…</span>
-            </span>
-          </div>
-          <h1 class="ws-title">Tell Chump what to build or fix.</h1>
-          <p class="ws-subtitle">
-            Each task runs in its own isolated git worktree with automatic file locks—so multiple coding agents can work on your repository in parallel and open clean pull requests without overwriting each other.
-          </p>
-          <div class="ws-steps-row" aria-label="How Chump works">
-            <span class="ws-step-chip"><span class="ws-step-num">1</span> Pick repo &amp; describe task</span>
-            <span class="ws-step-chip"><span class="ws-step-num">2</span> Agent codes &amp; tests in isolated worktree</span>
-            <span class="ws-step-chip"><span class="ws-step-num">3</span> Review &amp; merge PR</span>
-          </div>
-        </header>
+      <div class="lb-home" data-screen="home" role="region" aria-label="Builder Home">
+        <h1 class="lb-hero-title">What do you want to build?</h1>
 
-        <section class="ws-composer-card" aria-label="Start a coding task">
-          <div class="ws-repo-row">
-            <label class="ws-field-label" for="ws-repo-select">Repository</label>
-            <select class="ws-repo-select" id="ws-repo-select" aria-label="Target repository">
-              <option value="">Detecting repository…</option>
-            </select>
-            <span class="ws-repo-path" id="ws-repo-path"></span>
-          </div>
+        <section class="lb-composer-wrap">
+          <form class="lb-composer-card" id="lb-home-form">
+            <textarea
+              id="msg-input"
+              class="lb-prompt-input"
+              rows="3"
+              placeholder="Describe an app idea, or pick a project below…"
+              aria-label="What do you want to build?"></textarea>
+            <div class="lb-composer-bar">
+              <select id="lb-target-select" class="lb-target-select" aria-label="Project">
+                <option value="__new__">✦ New app</option>
+              </select>
+              <div class="lb-composer-right">
+                <span class="lb-feedback" id="lb-home-feedback" aria-live="polite"></span>
+                <button type="submit" class="lb-build-btn" id="send-btn">Build ↑</button>
+              </div>
+            </div>
+          </form>
 
-          <div class="ws-custom-repo" id="ws-custom-repo" hidden>
-            <input type="text" id="ws-custom-repo-input" placeholder="/Users/you/Projects/your-git-repo" aria-label="Local git repository path">
-            <button type="button" class="btn btn-primary btn-xs" id="ws-custom-repo-save">Switch Repo</button>
-            <button type="button" class="btn btn-xs" id="ws-custom-repo-cancel">Cancel</button>
-          </div>
-
-          <textarea id="msg-input" class="ws-textarea" rows="3"
-                    aria-label="Describe a coding task"
-                    placeholder="What should Chump build, fix, or test? e.g. &quot;Add a --json flag to the status command and write a unit test&quot;"></textarea>
-
-          <div class="ws-starters" aria-label="Example task templates">
-            <span class="ws-starter-label">Examples:</span>
-            ${STARTER_PROMPTS.map((s, idx) => `
-              <button type="button" class="ws-starter-chip" data-starter-idx="${idx}">${this.#escape(s.chip)}</button>
+          <div class="lb-ideas-row">
+            ${STARTER_IDEAS.map((item, idx) => `
+              <button type="button" class="lb-idea-pill" data-idea-idx="${idx}">
+                ${this.#escape(item.chip)}
+              </button>
             `).join('')}
           </div>
-
-          <div class="ws-launch-bar">
-            <div class="ws-runners" role="radiogroup" aria-label="Agent model runner">
-              ${RUNNER_OPTIONS.map((r) => `
-                <button type="button" class="ws-runner-pill ${r.id === this.#selectedRunner ? 'active' : ''}"
-                        data-runner="${r.id}"
-                        role="radio"
-                        aria-checked="${r.id === this.#selectedRunner}">
-                  ${this.#escape(r.label)}
-                </button>
-              `).join('')}
-            </div>
-
-            <div class="ws-cta-group">
-              <button type="button" class="btn ws-chat-btn" id="ws-ask-chat-btn" title="Open interactive streaming chat">
-                Ask in Chat →
-              </button>
-              <button type="button" class="btn btn-primary ws-run-btn" id="send-btn" aria-label="Run Task">
-                Run Task → Open PR
-              </button>
-            </div>
-          </div>
-
-          <div class="ws-feedback" id="ws-feedback" hidden></div>
         </section>
 
-        <div class="ws-lower-grid">
-          <section class="ws-section-card" aria-label="Active runs and file locks">
-            <div class="ws-section-head">
-              <span class="ws-section-title">Active Runs &amp; File Locks</span>
-              <span class="ws-section-count" id="ws-runs-count">0 active</span>
-            </div>
-            <div class="ws-section-body" id="ws-runs-body">
-              <div class="ws-empty">No agents running right now. Enter a task above and click <strong>Run Task → Open PR</strong> to launch an isolated worktree.</div>
-            </div>
-          </section>
-
-          <section class="ws-section-card" aria-label="Pull requests">
-            <div class="ws-section-head">
-              <span class="ws-section-title">Pull Requests</span>
-              <span class="ws-section-count" id="ws-prs-count">0 open</span>
-            </div>
-            <div class="ws-section-body" id="ws-prs-body">
-              <div class="ws-empty">Checking repository pull requests…</div>
-            </div>
-          </section>
-        </div>
-
-        <footer class="ws-footer-strip">
-          <span>
-            Managing a larger backlog?
-            <button type="button" class="ws-text-btn" id="ws-browse-queue">Browse queued tasks →</button>
-          </span>
-          <button type="button" class="ws-text-btn" id="ws-open-advanced">
-            Open Advanced Fleet Telemetry →
-          </button>
-        </footer>
+        <section class="lb-recent-sec" id="lb-projects-area"></section>
       </div>
     `;
 
-    this.#wireSimpleInteractions();
-  }
+    const form = this.#shadow.getElementById('lb-home-form');
+    const promptEl = this.#shadow.getElementById('msg-input');
+    const targetSel = this.#shadow.getElementById('lb-target-select');
+    const sendBtn = this.#shadow.getElementById('send-btn');
+    const fb = this.#shadow.getElementById('lb-home-feedback');
 
-  #wireSimpleInteractions() {
-    const input = this.#shadow.getElementById('msg-input');
-    const runBtn = this.#shadow.getElementById('send-btn');
-    const chatBtn = this.#shadow.getElementById('ws-ask-chat-btn');
-    const repoSelect = this.#shadow.getElementById('ws-repo-select');
-    const customRow = this.#shadow.getElementById('ws-custom-repo');
-    const customInput = this.#shadow.getElementById('ws-custom-repo-input');
-
-    // Starter prompt chips.
-    this.#shadow.querySelectorAll('[data-starter-idx]').forEach((chip) => {
+    this.#shadow.querySelectorAll('[data-idea-idx]').forEach((chip) => {
       chip.addEventListener('click', () => {
-        const idx = Number(chip.dataset.starterIdx);
-        const tpl = STARTER_PROMPTS[idx];
-        if (!tpl || !input) return;
-        const repoName = (this.#repoCtx?.effective_root || '').split('/').filter(Boolean).pop() || 'this repository';
-        input.value = `${tpl.prompt}${repoName}${tpl.suffix}`;
-        input.focus();
+        const idea = STARTER_IDEAS[Number(chip.dataset.ideaIdx)];
+        if (!idea || !promptEl) return;
+        promptEl.value = idea.vision;
+        if (targetSel) targetSel.value = '__new__';
+        promptEl.focus();
       });
     });
 
-    // Runner pills.
-    this.#shadow.querySelectorAll('[data-runner]').forEach((pill) => {
-      pill.addEventListener('click', () => {
-        this.#selectedRunner = pill.dataset.runner || 'auto';
-        this.#shadow.querySelectorAll('[data-runner]').forEach((p) => {
-          const isAct = p === pill;
-          p.classList.toggle('active', isAct);
-          p.setAttribute('aria-checked', String(isAct));
+    promptEl?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && (!e.shiftKey || e.metaKey || e.ctrlKey)) {
+        e.preventDefault();
+        form?.requestSubmit();
+      }
+    });
+
+    form?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const vision = (promptEl?.value || '').trim();
+      const targetVal = targetSel?.value || '__new__';
+      if (!vision && targetVal !== '__new__') {
+        this.#openStudio(targetVal);
+        return;
+      }
+      if (!vision) {
+        promptEl?.focus();
+        return;
+      }
+      const isNew = targetVal === '__new__';
+      if (sendBtn) sendBtn.disabled = true;
+      if (fb) {
+        fb.classList.remove('err');
+        fb.textContent = 'Planning…';
+      }
+      try {
+        const res = await fetch('/api/missions/architect', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': 'pwa' },
+          body: JSON.stringify({
+            vision,
+            repo_mode: isNew ? 'new' : 'existing',
+            repo_path: isNew ? null : targetVal,
+            runner: 'auto',
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+        const createdRepoPath = data.mission?.repo_path || (!isNew ? targetVal : '');
+        if (promptEl) promptEl.value = '';
+        if (fb) fb.textContent = '';
+        if (data.mission) {
+          this.#missions = [data.mission, ...this.#missions.filter((m) => m.id !== data.mission.id)];
+        }
+        if (createdRepoPath) {
+          this.#openStudio(createdRepoPath);
+        } else {
+          await this.#refreshSimple();
+        }
+      } catch (err) {
+        if (fb) {
+          fb.classList.add('err');
+          fb.textContent = err.message || 'Could not create plan';
+        }
+      } finally {
+        if (sendBtn) sendBtn.disabled = false;
+      }
+    });
+  }
+
+  /* ── Screen 2: Calm Split Studio ────────────────────────────────────── */
+  #renderStudioShell() {
+    const title = humanizeProjectName(this.#studioProjectPath);
+    this.#shadow.innerHTML = `
+      <style>${CSS}</style>
+      <div class="st-shell" id="st-shell" data-screen="studio" data-mob-pane="${this.#escape(this.#mobilePane)}" role="region" aria-label="Project Studio">
+        <div class="st-mobile-tabs">
+          <button type="button" class="st-mob-tab ${this.#mobilePane === 'chat' ? 'active' : ''}" data-mob-switch="chat">Chat</button>
+          <button type="button" class="st-mob-tab ${this.#mobilePane === 'preview' ? 'active' : ''}" data-mob-switch="preview">Preview</button>
+        </div>
+
+        <aside class="st-left" aria-label="Chat">
+          <header class="st-left-hdr">
+            <button type="button" class="st-back-btn" id="st-back-btn" title="Back to Home">←</button>
+            <h1 class="st-proj-title" id="st-proj-title">${this.#escape(title)}</h1>
+            <div id="st-publish-slot"></div>
+          </header>
+
+          <div class="st-feed" id="st-feed" aria-live="polite"></div>
+
+          <form class="st-composer" id="st-chat-form">
+            <div class="st-chat-box">
+              <textarea
+                id="msg-input"
+                class="st-chat-input"
+                rows="2"
+                placeholder="Ask Chump to build or change anything…"
+                aria-label="Message Chump"></textarea>
+              <div class="st-chat-bar">
+                <button type="button"
+                        class="st-auto-toggle ${this.#autopilotContinuous ? 'on' : ''}"
+                        id="st-auto-btn"
+                        title="When On, Chump keeps improving across multiple waves automatically">
+                  ${this.#autopilotContinuous ? '⚡ Auto: On' : 'Auto: Off'}
+                </button>
+                <button type="submit" class="st-send-btn" id="send-btn" title="Send">↑</button>
+              </div>
+            </div>
+          </form>
+        </aside>
+
+        <section class="st-right" aria-label="Preview">
+          <header class="st-right-hdr">
+            <div class="st-tabs-min" id="st-right-tabs" role="tablist">
+              <button type="button" class="st-tab-btn active" data-right-tab="preview">Preview</button>
+              <button type="button" class="st-tab-btn" data-right-tab="changes">Files</button>
+            </div>
+            <div class="st-right-tools">
+              <button type="button"
+                      class="st-icon-btn ${this.#previewViewport === 'mobile' ? 'active' : ''}"
+                      id="st-vp-btn"
+                      title="Toggle mobile preview">Mobile</button>
+              <button type="button" class="st-icon-btn" id="st-refresh-preview" title="Refresh preview">↻</button>
+              <a class="st-icon-btn" id="st-open-external" href="#" target="_blank" rel="noopener" title="Open in new tab" hidden>↗</a>
+            </div>
+          </header>
+          <div class="st-canvas" id="st-preview-body"></div>
+          <div class="st-changes-pane" id="st-changes-body" hidden></div>
+        </section>
+      </div>
+    `;
+
+    this.#shadow.getElementById('st-shell')?.addEventListener('click', (e) => {
+      const openMenu = this.#shadow.querySelector('details.st-pub-menu[open]');
+      if (openMenu && !openMenu.contains(e.target)) {
+        openMenu.removeAttribute('open');
+      }
+    });
+
+    this.#shadow.getElementById('st-back-btn')?.addEventListener('click', () => {
+      if (history.state && history.state.chumpStudio && history.length > 1) {
+        history.back();
+      } else {
+        this.#closeStudio({ pushHistory: true });
+      }
+    });
+
+    this.#shadow.getElementById('st-auto-btn')?.addEventListener('click', async (e) => {
+      this.#autopilotContinuous = !this.#autopilotContinuous;
+      const btn = e.currentTarget;
+      btn.classList.toggle('on', this.#autopilotContinuous);
+      btn.textContent = this.#autopilotContinuous ? '⚡ Auto: On' : 'Auto: Off';
+      const openWave = this.#currentOpenWaveForPath(this.#studioProjectPath);
+      if (openWave) {
+        const w = openWave.wave_number || 1;
+        const targetMax = this.#autopilotContinuous ? w + 2 : w;
+        await fetch(`/api/missions/${encodeURIComponent(openWave.id)}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': 'pwa' },
+          body: JSON.stringify({ max_waves: targetMax }),
+        }).catch(() => {});
+      }
+    });
+
+    this.#shadow.querySelectorAll('[data-mob-switch]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.#mobilePane = btn.dataset.mobSwitch || 'chat';
+        const sh = this.#shadow.getElementById('st-shell');
+        if (sh) sh.dataset.mobPane = this.#mobilePane;
+        this.#shadow.querySelectorAll('[data-mob-switch]').forEach((b) => {
+          b.classList.toggle('active', b.dataset.mobSwitch === this.#mobilePane);
         });
       });
     });
 
-    // Repo selector + custom path switcher.
-    repoSelect?.addEventListener('change', async () => {
-      const val = repoSelect.value;
-      if (val === '__custom__') {
-        customRow?.removeAttribute('hidden');
-        customInput?.focus();
-        return;
-      }
-      customRow?.setAttribute('hidden', '');
-      if (!val) return;
-      if (val.startsWith('profile:')) {
-        await this.#switchWorkingRepo({ profile: val.slice('profile:'.length) });
-      } else if (val.startsWith('path:')) {
-        await this.#switchWorkingRepo({ path: val.slice('path:'.length) });
-      }
+    this.#shadow.getElementById('st-right-tabs')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-right-tab]');
+      if (!btn) return;
+      this.#studioRightTab = btn.dataset.rightTab || 'auto';
+      this.#lastPreviewSig = '';
+      this.#renderStudioRightPane(true);
     });
 
-    this.#shadow.getElementById('ws-custom-repo-cancel')?.addEventListener('click', () => {
-      customRow?.setAttribute('hidden', '');
-      this.#renderSimpleRepoBar(this.#repoCtx || {});
+    this.#shadow.getElementById('st-vp-btn')?.addEventListener('click', (e) => {
+      this.#previewViewport = this.#previewViewport === 'mobile' ? 'desktop' : 'mobile';
+      e.currentTarget.classList.toggle('active', this.#previewViewport === 'mobile');
+      const wrap = this.#shadow.querySelector('.st-frame-wrap');
+      if (wrap) wrap.classList.toggle('mobile', this.#previewViewport === 'mobile');
     });
 
-    this.#shadow.getElementById('ws-custom-repo-save')?.addEventListener('click', async () => {
-      const raw = (customInput?.value || '').trim();
-      if (!raw) return;
-      await this.#switchWorkingRepo({ path: raw });
+    this.#shadow.getElementById('st-refresh-preview')?.addEventListener('click', () => {
+      this.#previewBust = Date.now();
+      this.#lastPreviewSig = '';
+      this.#refreshSimple();
     });
 
-    // Ask in Chat button -> carries prompt to Chat tab.
-    chatBtn?.addEventListener('click', () => {
-      const text = (input?.value || '').trim();
-      if (text) {
-        try { sessionStorage.setItem('chump.pending_chat_prompt', text); } catch {}
-      }
-      document.dispatchEvent(new CustomEvent('chump:navigate', { detail: 'chat' }));
-    });
-
-    // Primary Run Task -> Open PR button + Cmd/Ctrl+Enter shortcut.
-    runBtn?.addEventListener('click', () => this.#submitWorkspaceTask());
-    input?.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+    const chatForm = this.#shadow.getElementById('st-chat-form');
+    const chatInput = this.#shadow.getElementById('msg-input');
+    chatInput?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
         e.preventDefault();
-        this.#submitWorkspaceTask();
+        chatForm?.requestSubmit();
       }
     });
 
-    // Footer links.
-    this.#shadow.getElementById('ws-browse-queue')?.addEventListener('click', () => {
-      document.dispatchEvent(new CustomEvent('chump:navigate', { detail: 'agent' }));
-    });
-    this.#shadow.getElementById('ws-open-advanced')?.addEventListener('click', () => {
-      document.dispatchEvent(new CustomEvent('chump:set-ui-mode', { detail: 'advanced' }));
+    chatForm?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const prompt = (chatInput?.value || '').trim();
+      if (!prompt || !this.#studioProjectPath) return;
+      await this.#submitStudioPrompt(prompt);
     });
   }
 
-  async #switchWorkingRepo(payload) {
-    const fb = this.#shadow.getElementById('ws-feedback');
-    if (fb) {
-      fb.removeAttribute('hidden');
-      fb.className = 'ws-feedback';
-      fb.textContent = 'Switching active repository…';
-    }
-    try {
-      const r = await fetch('/api/repo/working', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-      const d = await r.json().catch(() => ({}));
-      if (!r.ok || d.ok === false) {
-        throw new Error(d.error || `HTTP ${r.status}`);
-      }
-      this.#shadow.getElementById('ws-custom-repo')?.setAttribute('hidden', '');
-      if (fb) {
-        fb.className = 'ws-feedback ok';
-        fb.textContent = '✓ Switched active repository.';
-        setTimeout(() => fb?.setAttribute('hidden', ''), 2500);
-      }
-      document.dispatchEvent(new CustomEvent('chump:repo-changed'));
-    } catch (err) {
-      if (fb) {
-        fb.className = 'ws-feedback err';
-        fb.textContent = `Could not switch repository: ${err.message || err}`;
-      }
-      this.#renderSimpleRepoBar(this.#repoCtx || {});
-    }
-  }
+  async #submitStudioPrompt(prompt, autoLaunchFollowup = true) {
+    const chatInput = this.#shadow.getElementById('msg-input');
+    const sendBtn = this.#shadow.getElementById('send-btn');
+    const currentMsn = this.#currentOpenWaveForPath(this.#studioProjectPath);
+    const completedWaves = this.#completedWavesForPath(this.#studioProjectPath);
+    const nextWaveNum = completedWaves.length + 1;
 
-  async #submitWorkspaceTask() {
-    const input = this.#shadow.getElementById('msg-input');
-    const runBtn = this.#shadow.getElementById('send-btn');
-    const fb = this.#shadow.getElementById('ws-feedback');
-    const rawText = (input?.value || '').trim();
-    if (!rawText) {
-      input?.focus();
-      return;
+    if (sendBtn) sendBtn.disabled = true;
+    const origPlaceholder = chatInput?.placeholder || '';
+    this.#studioError = '';
+    this.#pendingUserMsg = prompt;
+    if (chatInput) {
+      chatInput.value = '';
+      chatInput.placeholder = currentMsn?.status === 'draft' ? 'Updating blueprint…' : 'Applying instruction…';
     }
-
-    const cleanPrompt = rawText.startsWith('/task ') ? rawText.slice(6).trim() : rawText;
-    const firstLine = cleanPrompt.split('\n')[0].trim();
-    const title = firstLine.length > 180 ? `${firstLine.slice(0, 177)}…` : firstLine;
-
-    if (runBtn) {
-      runBtn.disabled = true;
-      runBtn.textContent = 'Starting Worktree…';
-    }
-    if (fb) {
-      fb.removeAttribute('hidden');
-      fb.className = 'ws-feedback';
-      fb.textContent = 'Reserving task & launching isolated git worktree…';
-    }
+    this.#lastFeedHtml = '';
+    this.#renderStudioLeftFeed();
+    const feedEl = this.#shadow.getElementById('st-feed');
+    if (feedEl) feedEl.scrollTop = feedEl.scrollHeight;
 
     try {
-      const effRoot = String(this.#repoCtx?.effective_root || '');
-      const chumpEnv = String(this.#repoCtx?.chump_repo_env || '');
-      const repoName = effRoot.split('/').filter(Boolean).pop() || 'workspace';
-      const payload = {
-        domain: 'PRODUCT',
-        title,
-        priority: 'P2',
-        effort: 'm',
-        description: cleanPrompt,
-      };
-      if (effRoot && chumpEnv && effRoot !== chumpEnv) {
-        payload.external_repo = effRoot;
-      }
-
-      const createRes = await fetch('/api/gap', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': 'pwa' },
-        body: JSON.stringify(payload),
-      });
-      const created = await createRes.json().catch(() => ({}));
-      if (!createRes.ok || created.error) {
-        throw new Error(created.error || `HTTP ${createRes.status}`);
-      }
-      const gapId = created.id || created.gap_id;
-      if (!gapId) throw new Error('Task reservation returned no ID');
-
-      if (this.#selectedRunner && this.#selectedRunner !== 'auto') {
-        await fetch(`/api/gap/${encodeURIComponent(gapId)}`, {
-          method: 'PATCH',
+      if (currentMsn) {
+        const isDraftRefine = currentMsn.status === 'draft';
+        const res = await fetch(`/api/missions/${encodeURIComponent(currentMsn.id)}/followup`, {
+          method: 'POST',
           headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': 'pwa' },
-          body: JSON.stringify({ preferred_backend: this.#selectedRunner }),
-        }).catch(() => {});
+          body: JSON.stringify({
+            message: prompt,
+            auto_run: isDraftRefine ? false : autoLaunchFollowup,
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+        if (data.mission) {
+          this.#missions = [data.mission, ...this.#missions.filter((m) => m.id !== data.mission.id)];
+        }
+        this.#lastPreviewSig = '';
+        this.#previewBust = Date.now();
+      } else {
+        const maxWaves = this.#autopilotContinuous ? nextWaveNum + 2 : nextWaveNum;
+        const normPath = String(this.#studioProjectPath || '').replace(/\/+$/, '');
+        const isKnownExistingRepo = this.#discoveredRepos.some(
+          (r) => String(r.path || '').replace(/\/+$/, '') === normPath
+        );
+        const slug = normPath.split('/').filter(Boolean).pop() || 'new-project';
+        const res = await fetch('/api/missions/architect', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': 'pwa' },
+          body: JSON.stringify({
+            vision: prompt,
+            repo_mode: isKnownExistingRepo ? 'existing' : 'new',
+            repo_path: this.#studioProjectPath,
+            new_repo_name: isKnownExistingRepo ? undefined : slug,
+            runner: 'auto',
+            max_waves: maxWaves,
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+        if (data.mission) {
+          this.#missions = [data.mission, ...this.#missions.filter((m) => m.id !== data.mission.id)];
+        }
+        this.#lastPreviewSig = '';
+        this.#previewBust = Date.now();
       }
-
-      const workRes = await fetch(`/api/gap/work/${encodeURIComponent(gapId)}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': 'pwa' },
-      });
-      if (!workRes.ok) {
-        throw new Error(`Dispatch failed (HTTP ${workRes.status})`);
-      }
-
-      const runnerLabel = RUNNER_OPTIONS.find((r) => r.id === this.#selectedRunner)?.label || 'Auto';
-      this.#recentRuns = [
-        { id: gapId, title, repo: repoName, runner: runnerLabel, startedAt: Date.now() },
-        ...this.#recentRuns.filter((r) => r.id !== gapId),
-      ].slice(0, 8);
-      this.#saveRecentRuns();
-
-      if (input) input.value = '';
-      if (fb) {
-        fb.className = 'ws-feedback ok';
-        fb.textContent = `✓ Started ${gapId} on ${repoName} (${runnerLabel}) — watch live progress below.`;
-      }
+      this.#pendingUserMsg = '';
       await this.#refreshSimple();
+      this.#renderStudioRightPane(true);
     } catch (err) {
-      if (fb) {
-        fb.className = 'ws-feedback err';
-        fb.textContent = `Could not start task: ${err.message || err}`;
-      }
+      this.#studioError = err?.message || 'Could not apply instruction — please try again.';
+      if (chatInput && !chatInput.value) chatInput.value = prompt;
     } finally {
-      if (runBtn) {
-        runBtn.disabled = false;
-        runBtn.textContent = 'Run Task → Open PR';
+      this.#pendingUserMsg = '';
+      if (chatInput && (chatInput.placeholder === 'Updating blueprint…' || chatInput.placeholder === 'Applying instruction…')) {
+        chatInput.placeholder = origPlaceholder;
       }
+      if (sendBtn) sendBtn.disabled = false;
+      this.#lastFeedHtml = '';
+      this.#renderStudioLeftFeed();
+      const feedAfter = this.#shadow.getElementById('st-feed');
+      if (feedAfter) feedAfter.scrollTop = feedAfter.scrollHeight;
     }
+  }
+
+  #missionsForPath(repoPath) {
+    if (!repoPath) return [];
+    const norm = String(repoPath).replace(/\/+$/, '');
+    return this.#missions
+      .filter((m) => String(m.repo_path || '').replace(/\/+$/, '') === norm)
+      .sort((a, b) => {
+        const wa = a.wave_number || 1;
+        const wb = b.wave_number || 1;
+        if (wa !== wb) return wa - wb;
+        return String(a.created_at || '').localeCompare(String(b.created_at || ''));
+      });
+  }
+
+  #completedWavesForPath(repoPath) {
+    return this.#missionsForPath(repoPath).filter((m) => m.status === 'completed');
+  }
+
+  #currentOpenWaveForPath(repoPath) {
+    const all = this.#missionsForPath(repoPath).filter((m) => m.status !== 'completed');
+    if (!all.length) return null;
+    return (
+      all.find((m) => m.is_running || m.status === 'running' || m.status === 'needs_decision') ||
+      all.find((m) => m.status === 'draft') ||
+      all[all.length - 1]
+    );
+  }
+
+  #activeMissionForPath(repoPath) {
+    const open = this.#currentOpenWaveForPath(repoPath);
+    if (open) return open;
+    const done = this.#completedWavesForPath(repoPath);
+    return done.length ? done[done.length - 1] : null;
   }
 
   async #refreshSimple() {
-    const [repoR, slotsR, summaryR, queueR] = await Promise.allSettled([
+    const seq = this.#navSeq;
+    const requests = [
+      fetch('/api/missions'),
       fetch('/api/repo/context'),
-      fetch('/api/slots'),
-      fetch('/api/dashboard-summary'),
-      fetch('/api/gap-queue'),
-    ]);
+    ];
+    if (this.#studioProjectPath) {
+      requests.push(
+        fetch(`/api/missions/project-info?path=${encodeURIComponent(this.#studioProjectPath)}`)
+      );
+    }
 
-    const jsonOr = async (settled, fallback) => {
+    const settled = await Promise.allSettled(requests);
+    if (!this.isConnected || this.#currentUiMode() !== 'simple' || seq !== this.#navSeq) return;
+
+    const jsonOr = async (s, fallback) => {
       try {
-        if (settled.status === 'fulfilled' && settled.value.ok) {
-          return await settled.value.json();
-        }
+        if (s && s.status === 'fulfilled' && s.value.ok) return await s.value.json();
       } catch {}
       return fallback;
     };
 
-    const repo = await jsonOr(repoR, {});
-    const slotsDoc = await jsonOr(slotsR, {});
-    const summary = await jsonOr(summaryR, {});
-    const queueDoc = await jsonOr(queueR, {});
-
+    const missionsDoc = await jsonOr(settled[0], {});
+    const repo = await jsonOr(settled[1], {});
+    if (seq !== this.#navSeq) return;
     this.#repoCtx = repo;
-    this.#renderSimpleRepoBar(repo);
-    this.#renderSimpleReadiness(Array.isArray(slotsDoc.slots) ? slotsDoc.slots : [], null);
-    this.#renderSimpleRuns(summary);
+    if (Array.isArray(missionsDoc.repos) && missionsDoc.repos.length > 0) {
+      this.#discoveredRepos = missionsDoc.repos;
+    }
+    this.#missions = Array.isArray(missionsDoc.missions) ? missionsDoc.missions : [];
 
-    const browseBtn = this.#shadow.getElementById('ws-browse-queue');
-    const openCount = Array.isArray(queueDoc.gaps)
-      ? queueDoc.gaps.filter((g) => (g.status || 'open') === 'open').length
-      : 0;
-    if (browseBtn) {
-      browseBtn.textContent = openCount > 0 ? `Browse queued tasks (${openCount}) →` : 'Browse task queue →';
+    if (this.#studioProjectPath && settled[2]) {
+      const info = await jsonOr(settled[2], null);
+      if (info && typeof info === 'object') this.#projectInfo = info;
     }
 
-    // Slow non-blocking enrich: stack-status + PR list.
-    Promise.allSettled([fetch('/api/stack-status'), fetch('/api/prs')]).then(async ([stackR, prsR]) => {
-      if (!this.isConnected || this.#currentUiMode() !== 'simple') return;
-      const stack = await jsonOr(stackR, null);
-      const prs = await jsonOr(prsR, null);
-      if (stack) {
-        this.#renderSimpleReadiness(Array.isArray(slotsDoc.slots) ? slotsDoc.slots : [], stack);
+    if (this.#studioProjectPath) {
+      if (!this.#shadow.querySelector('[data-screen="studio"]')) {
+        this.#renderStudioShell();
       }
-      this.#renderSimplePrs(prs);
-    }).catch(() => {});
+      this.#renderStudioPublishMenu();
+      this.#renderStudioLeftFeed();
+      this.#renderStudioRightPane(false);
+    } else {
+      if (!this.#shadow.querySelector('[data-screen="home"]')) {
+        this.#renderHomeShell();
+      }
+      this.#renderHomeTargetSelect();
+      this.#renderHomeProjects();
+    }
+
+    this.#scheduleSimplePoll();
   }
 
-  #renderSimpleReadiness(slots, stack) {
-    const pill = this.#shadow.getElementById('ws-ready-pill');
-    const text = this.#shadow.getElementById('ws-ready-text');
-    if (!pill || !text) return;
-    const infOk = stack?.inference?.configured && stack?.inference?.models_reachable !== false;
-    if (slots.length > 0) {
-      const hasLocal = slots.some((s) => /ollama|local/i.test(String(s.name || '')));
-      pill.classList.remove('warn');
-      text.textContent = hasLocal
-        ? `${slots.length} model slots ready · Cloud + Offline`
-        : `${slots.length} model slot${slots.length === 1 ? '' : 's'} ready`;
-    } else if (infOk || stack?.primary_backend) {
-      pill.classList.remove('warn');
-      text.textContent = `Model ready · ${stack.primary_backend || 'configured'}`;
-    } else if (stack) {
-      pill.classList.add('warn');
-      text.textContent = 'Configure a model in Settings';
+  #mergedProjectEntries() {
+    const byPath = new Map();
+    for (const r of this.#discoveredRepos) {
+      if (!r?.path) continue;
+      const p = String(r.path).replace(/\/+$/, '');
+      byPath.set(p, {
+        path: p,
+        rawName: r.name || p.split('/').pop() || 'project',
+        title: humanizeProjectName(r.name || p),
+        mission: null,
+      });
     }
+    for (const m of this.#missions) {
+      if (!m?.repo_path) continue;
+      const p = String(m.repo_path).replace(/\/+$/, '');
+      const active = this.#activeMissionForPath(p) || m;
+      if (!byPath.has(p)) {
+        byPath.set(p, {
+          path: p,
+          rawName: m.repo_name || p.split('/').pop() || 'project',
+          title: humanizeProjectName(m.repo_name || p),
+          mission: active,
+        });
+      } else {
+        byPath.get(p).mission = active;
+      }
+    }
+    const list = Array.from(byPath.values());
+    const rank = (entry) => {
+      const m = entry.mission;
+      if (!m) return 5;
+      if (m.is_running || m.status === 'running') return 0;
+      if (m.status === 'needs_decision') return 1;
+      if (m.status === 'draft') return 2;
+      if (m.status === 'paused' || m.status === 'failed') return 3;
+      return 4;
+    };
+    list.sort((a, b) => {
+      const rDiff = rank(a) - rank(b);
+      if (rDiff !== 0) return rDiff;
+      if (a.mission && b.mission) {
+        return String(b.mission.updated_at || '').localeCompare(String(a.mission.updated_at || ''));
+      }
+      return a.title.localeCompare(b.title);
+    });
+    return list;
   }
 
-  #renderSimpleRepoBar(repo) {
-    const select = this.#shadow.getElementById('ws-repo-select');
-    const pathEl = this.#shadow.getElementById('ws-repo-path');
-    if (!select) return;
-
-    const current = String(repo.effective_root || '');
-    const currentName = current.split('/').filter(Boolean).pop() || 'current workspace';
-    const profiles = Array.isArray(repo.profiles) ? repo.profiles : [];
-    const activeProfile = repo.active_profile || null;
-
-    const opts = [];
-    let matchedCurrent = false;
-    for (const p of profiles) {
-      const selected = p.name === activeProfile || p.path === current;
-      if (selected) matchedCurrent = true;
-      opts.push(`<option value="profile:${this.#escape(p.name)}" ${selected ? 'selected' : ''}>${this.#escape(p.name)}</option>`);
-    }
-    if (current && !matchedCurrent) {
-      opts.unshift(`<option value="path:${this.#escape(current)}" selected>${this.#escape(currentName)}</option>`);
-    }
-    if (repo.multi_repo_enabled) {
-      opts.push(`<option value="__custom__">+ Switch to another local git repo…</option>`);
-    }
-    select.innerHTML = opts.join('') || `<option value="">${this.#escape(currentName)}</option>`;
-    if (pathEl) {
-      pathEl.textContent = current;
-      pathEl.title = current;
-    }
+  #renderHomeTargetSelect() {
+    const sel = this.#shadow.getElementById('lb-target-select');
+    if (!sel || this.#shadow.activeElement === sel) return;
+    const prev = sel.value || '__new__';
+    const entries = this.#mergedProjectEntries();
+    const nextHtml = [
+      `<option value="__new__">✦ New app</option>`,
+      ...entries.map(
+        (e) => `<option value="${this.#escape(e.path)}">${this.#escape(e.title)}</option>`
+      ),
+    ].join('');
+    if (nextHtml === this.#lastTargetOptsHtml) return;
+    this.#lastTargetOptsHtml = nextHtml;
+    sel.innerHTML = nextHtml;
+    sel.value = [...sel.options].some((o) => o.value === prev) ? prev : '__new__';
   }
 
-  #renderSimpleRuns(summary) {
-    const body = this.#shadow.getElementById('ws-runs-body');
-    const countEl = this.#shadow.getElementById('ws-runs-count');
-    if (!body) return;
+  #renderHomeProjects() {
+    const area = this.#shadow.getElementById('lb-projects-area');
+    if (!area) return;
 
-    const leases = Array.isArray(summary?.active_leases) ? summary.active_leases : [];
-    const recentIds = new Set(this.#recentRuns.map((r) => r.id));
-    const extraLeases = leases.filter((l) => l.gap && !recentIds.has(l.gap));
-    const total = this.#recentRuns.length + extraLeases.length;
+    // Don't clobber search input while typing in the All Projects drawer.
+    const activeEl = this.#shadow.activeElement;
+    if (activeEl && activeEl.id === 'lb-proj-search') return;
 
-    if (countEl) {
-      countEl.textContent = `${total} active`;
-    }
+    const all = this.#mergedProjectEntries();
+    const activeOrRecent = all.filter((e) => e.mission !== null).slice(0, 4);
 
-    if (total === 0) {
-      body.innerHTML = `<div class="ws-empty">No agents running right now. Describe a task above and click <strong>Run Task → Open PR</strong> to launch an isolated worktree.</div>`;
-      return;
-    }
-
-    const recentHtml = this.#recentRuns.map((r) => `
-      <article class="ws-run-item" data-run-id="${this.#escape(r.id)}">
-        <div class="ws-item-top">
-          <span class="ws-item-id">${this.#escape(r.id)}</span>
-          <span class="ws-item-badges">
-            ${r.repo ? `<span class="ws-badge">${this.#escape(r.repo)}</span>` : ''}
-            ${r.runner ? `<span class="ws-badge ok">${this.#escape(r.runner)}</span>` : ''}
-            <button type="button" class="btn btn-xs" data-dismiss-run="${this.#escape(r.id)}" title="Hide from this list">Dismiss</button>
-          </span>
+    const recentHtml = activeOrRecent.length
+      ? `
+        <div class="lb-sec-label">Recent</div>
+        <div class="lb-recent-list">
+          ${activeOrRecent
+            .map((e) => {
+              const open = this.#currentOpenWaveForPath(e.path);
+              const running = open && (open.is_running || open.status === 'running');
+              const rightLabel = running
+                ? `<span class="lb-dot-live"></span><span>Building…</span>`
+                : open?.status === 'draft'
+                ? `<span>Plan ready →</span>`
+                : `<span>Open →</span>`;
+              return `
+                <button type="button" class="lb-recent-row" data-open-project="${this.#escape(e.path)}">
+                  <span class="lb-recent-name">${this.#escape(e.title)}</span>
+                  <span class="lb-recent-meta">${rightLabel}</span>
+                </button>
+              `;
+            })
+            .join('')}
         </div>
-        <div class="ws-item-title">${this.#escape(r.title)}</div>
-        <chump-workflow-timeline gap-id="${this.#escape(r.id)}"></chump-workflow-timeline>
-      </article>
-    `).join('');
+      `
+      : '';
 
-    const leaseHtml = extraLeases.map((l) => {
-      const exp = l.expires_at ? this.#until(new Date(l.expires_at)) : 'locked';
-      return `
-        <article class="ws-run-item">
-          <div class="ws-item-top">
-            <span class="ws-item-id">${this.#escape(l.gap)}</span>
-            <span class="ws-item-badges">
-              <span class="ws-badge ok">file lock · ${this.#escape(exp)}</span>
-            </span>
+    const q = this.#projectSearch.trim().toLowerCase();
+    const filtered = q
+      ? all.filter(
+          (e) =>
+            e.title.toLowerCase().includes(q) ||
+            e.rawName.toLowerCase().includes(q)
+        )
+      : all;
+
+    const drawerHtml = this.#showAllProjects
+      ? `
+        <div class="lb-all-drawer">
+          <input
+            type="search"
+            id="lb-proj-search"
+            class="lb-search-input"
+            placeholder="Find a project…"
+            aria-label="Find a project"
+            value="${this.#escape(this.#projectSearch)}" />
+          <div class="lb-compact-grid" id="lb-compact-grid">
+            ${filtered
+              .map(
+                (e) => `
+                  <button type="button" class="lb-compact-item" data-open-project="${this.#escape(e.path)}">
+                    ${this.#escape(e.title)}
+                  </button>
+                `
+              )
+              .join('')}
           </div>
-          <div class="ws-item-title">Active worktree session: <code>${this.#escape(l.session_id || l.holder || 'agent')}</code></div>
-        </article>
-      `;
-    }).join('');
+        </div>
+      `
+      : '';
 
-    body.innerHTML = recentHtml + leaseHtml;
-    body.querySelectorAll('[data-dismiss-run]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const id = btn.dataset.dismissRun;
-        this.#recentRuns = this.#recentRuns.filter((r) => r.id !== id);
-        this.#saveRecentRuns();
-        this.#renderSimpleRuns(summary);
+    const nextAreaHtml = `
+      ${recentHtml}
+      <div class="lb-all-toggle-row">
+        <button type="button" class="lb-quiet-btn" id="lb-toggle-all-btn">
+          ${this.#showAllProjects ? 'Hide projects ▴' : `Browse all projects (${all.length}) ▾`}
+        </button>
+      </div>
+      ${drawerHtml}
+    `;
+    if (nextAreaHtml === this.#lastHomeProjectsHtml) return;
+    this.#lastHomeProjectsHtml = nextAreaHtml;
+    area.innerHTML = nextAreaHtml;
+
+    area.querySelectorAll('[data-open-project]').forEach((btn) => {
+      btn.addEventListener('click', () => this.#openStudio(btn.dataset.openProject));
+    });
+
+    area.querySelector('#lb-toggle-all-btn')?.addEventListener('click', () => {
+      this.#showAllProjects = !this.#showAllProjects;
+      if (!this.#showAllProjects) this.#projectSearch = '';
+      this.#renderHomeProjects();
+    });
+
+    const searchEl = area.querySelector('#lb-proj-search');
+    searchEl?.addEventListener('input', (e) => {
+      this.#projectSearch = e.target.value || '';
+      const grid = area.querySelector('#lb-compact-grid');
+      if (!grid) return;
+      const sq = this.#projectSearch.trim().toLowerCase();
+      const hits = sq
+        ? all.filter((x) => x.title.toLowerCase().includes(sq) || x.rawName.toLowerCase().includes(sq))
+        : all;
+      grid.innerHTML = hits
+        .map(
+          (x) => `
+            <button type="button" class="lb-compact-item" data-open-project="${this.#escape(x.path)}">
+              ${this.#escape(x.title)}
+            </button>
+          `
+        )
+        .join('');
+      grid.querySelectorAll('[data-open-project]').forEach((b) => {
+        b.addEventListener('click', () => this.#openStudio(b.dataset.openProject));
       });
     });
   }
 
-  #renderSimplePrs(prsDoc) {
-    const body = this.#shadow.getElementById('ws-prs-body');
-    const countEl = this.#shadow.getElementById('ws-prs-count');
-    if (!body) return;
+  #renderStudioPublishMenu() {
+    const slot = this.#shadow.getElementById('st-publish-slot');
+    if (!slot) return;
+    // Don't re-render while user has the Publish menu open.
+    if (slot.querySelector('details[open]')) return;
 
-    if (!prsDoc) {
-      if (countEl) countEl.textContent = '—';
-      body.innerHTML = `<div class="ws-empty">Pull request status unavailable right now. Open the <strong>Pull Requests</strong> tab to inspect branches.</div>`;
+    const projPath = String(this.#studioProjectPath || '').trim();
+    if (!projPath) {
+      slot.innerHTML = '';
+      slot.dataset.sig = '';
       return;
     }
 
-    const open = Array.isArray(prsDoc.open) ? prsDoc.open : [];
-    const merged = Array.isArray(prsDoc.just_merged) ? prsDoc.just_merged.slice(0, 3) : [];
-    if (countEl) countEl.textContent = `${open.length} open`;
+    const slug = projPath.replace(/\/+$/, '').split('/').filter(Boolean).pop() || 'project';
+    const info = this.#projectInfo;
+    const gitSync = info?.git_sync || {};
+    const latest = this.#activeMissionForPath(projPath);
 
-    if (open.length === 0 && merged.length === 0) {
-      body.innerHTML = `<div class="ws-empty">No open pull requests waiting for review. Completed agent runs will open PRs here automatically.</div>`;
-      return;
-    }
+    let itemsHtml = '';
+    let stageKey = '';
 
-    const renderRow = (pr, isMerged) => {
-      const ciBadge = isMerged
-        ? `<span class="ws-badge ok">Merged</span>`
-        : (pr.ci_ok === true
-          ? `<span class="ws-badge ok">Checks passing</span>`
-          : (pr.ci_ok === false ? `<span class="ws-badge warn">Checks failing</span>` : `<span class="ws-badge">Checks running</span>`));
-      return `
-        <article class="ws-pr-item">
-          <div class="ws-item-top">
-            <span class="ws-item-id">#${this.#escape(String(pr.number || ''))}</span>
-            <span class="ws-item-badges">${ciBadge}</span>
-          </div>
-          <div class="ws-item-title">${this.#escape(pr.title || 'Pull request')}</div>
-          <div class="ws-item-actions">
-            <button type="button" class="btn btn-xs" data-open-prs-tab="${this.#escape(String(pr.number || ''))}">View PRs</button>
-            ${pr.url ? `<a class="btn btn-primary btn-xs" href="${this.#escape(pr.url)}" target="_blank" rel="noopener">GitHub ↗</a>` : ''}
-          </div>
-        </article>
+    if (!info || !info.exists) {
+      if (latest?.has_blueprint && latest?.blueprint_url) {
+        stageKey = `proto:${latest.blueprint_url}`;
+        itemsHtml = `
+          <a class="st-pub-item" href="${this.#escape(latest.blueprint_url)}" download="${this.#escape(slug)}-prototype.html">
+            Download Prototype (.html)
+            <span class="st-pub-sub">Single-file interactive preview</span>
+          </a>
+          <a class="st-pub-item" href="${this.#escape(latest.blueprint_url)}" target="_blank" rel="noopener">
+            Open Prototype in New Tab ↗
+          </a>
+        `;
+      } else {
+        slot.innerHTML = '';
+        slot.dataset.sig = '';
+        return;
+      }
+    } else if (!gitSync.can_push) {
+      const liveUrl = gitSync.live_deploy_url || '';
+      const hasVercel = Boolean(gitSync.has_vercel_cli);
+      stageKey = `local:${projPath}:${liveUrl}:${hasVercel}`;
+      itemsHtml = `
+        ${
+          liveUrl
+            ? `<a class="st-pub-item" href="${this.#escape(liveUrl)}" target="_blank" rel="noopener">Open Live Preview ↗</a>`
+            : ''
+        }
+        ${
+          hasVercel
+            ? `<button type="button" class="st-pub-item" data-pub-mode="vercel_preview">
+                Deploy Live Preview (Vercel)
+                <span class="st-pub-sub">Shareable https://*.vercel.app URL</span>
+              </button>`
+            : ''
+        }
+        <button type="button" class="st-pub-item" data-pub-mode="github_private">
+          Create Private GitHub Repo
+          <span class="st-pub-sub">Private repo + push main</span>
+        </button>
+        <button type="button" class="st-pub-item" data-pub-mode="github_public">
+          Create Public GitHub Repo
+          <span class="st-pub-sub">Public repo + push main</span>
+        </button>
+        <div class="st-pub-sep" role="separator"></div>
+        <a class="st-pub-item" href="/api/missions/export-zip?path=${encodeURIComponent(projPath)}" download="${this.#escape(slug)}.zip">
+          Download .zip Archive
+        </a>
+        <button type="button" class="st-pub-item" data-copy-path="${this.#escape(projPath)}">
+          Copy Local Path
+        </button>
       `;
-    };
-
-    let html = open.slice(0, 5).map((pr) => renderRow(pr, false)).join('');
-    if (open.length === 0 && merged.length > 0) {
-      html = `<div class="ws-starter-label">No open PRs · Recently merged:</div>` + merged.map((pr) => renderRow(pr, true)).join('');
+    } else {
+      const ghUrl = latest?.shipped_remote_url || gitSync.github_repo_url || '';
+      const liveUrl = gitSync.live_deploy_url || '';
+      const hasVercel = Boolean(gitSync.has_vercel_cli);
+      const ahead = Number(gitSync.ahead_commits || 0);
+      const nextTag = gitSync.next_release_tag || 'v0.1.0';
+      stageKey = `remote:${projPath}:${ghUrl}:${liveUrl}:${hasVercel}:${ahead}:${nextTag}:${latest?.id || ''}`;
+      itemsHtml = `
+        ${
+          liveUrl
+            ? `<a class="st-pub-item" href="${this.#escape(liveUrl)}" target="_blank" rel="noopener">Open Live Preview ↗</a>`
+            : ''
+        }
+        ${
+          ghUrl
+            ? `<a class="st-pub-item" href="${this.#escape(ghUrl)}" target="_blank" rel="noopener">View on GitHub ↗</a>`
+            : ''
+        }
+        ${
+          hasVercel
+            ? `<button type="button" class="st-pub-item" data-pub-mode="vercel_preview">
+                Deploy Live Preview (Vercel)
+                <span class="st-pub-sub">Shareable https://*.vercel.app URL</span>
+              </button>`
+            : ''
+        }
+        <button type="button" class="st-pub-item" data-pub-mode="push">
+          Push to GitHub${ahead > 0 ? ` (${ahead} ahead)` : ''}
+        </button>
+        <button type="button" class="st-pub-item" data-pub-mode="pr">
+          Open Pull Request
+        </button>
+        <button type="button" class="st-pub-item" data-pub-mode="release">
+          Publish Release (${this.#escape(nextTag)})
+        </button>
+        <div class="st-pub-sep" role="separator"></div>
+        <a class="st-pub-item" href="/api/missions/export-zip?path=${encodeURIComponent(projPath)}" download="${this.#escape(slug)}.zip">
+          Download .zip Archive
+        </a>
+        <button type="button" class="st-pub-item" data-copy-path="${this.#escape(projPath)}">
+          Copy Local Path
+        </button>
+      `;
     }
-    body.innerHTML = html;
-    body.querySelectorAll('[data-open-prs-tab]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        document.dispatchEvent(new CustomEvent('chump:navigate', { detail: 'prs' }));
+
+    const summaryText = this.#shipFlashLabel || 'Publish ▾';
+    const nextSig = `${summaryText}|${stageKey}`;
+    if (slot.dataset.sig === nextSig) return;
+    slot.dataset.sig = nextSig;
+
+    slot.innerHTML = `
+      <details class="st-pub-menu">
+        <summary>${this.#escape(summaryText)}</summary>
+        <div class="st-pub-popover">
+          ${itemsHtml}
+        </div>
+      </details>
+    `;
+
+    slot.querySelectorAll('[data-pub-mode]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const mode = btn.dataset.pubMode || 'push';
+        slot.querySelectorAll('button.st-pub-item').forEach((b) => {
+          b.disabled = true;
+        });
+        const busyLabels = {
+          vercel_preview: 'Deploying to Vercel…',
+          vercel_prod: 'Deploying prod…',
+          github_private: 'Creating private repo…',
+          github_public: 'Creating public repo…',
+          pr: 'Opening PR…',
+          release: 'Publishing release…',
+          push: 'Pushing…',
+        };
+        btn.textContent = busyLabels[mode] || 'Publishing…';
+        try {
+          const res = await fetch('/api/missions/publish', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': 'pwa' },
+            body: JSON.stringify({
+              path: projPath,
+              mode,
+              mission_id: latest?.id || null,
+            }),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (res.ok && data.ok) {
+            this.#studioError = '';
+            this.#shipFlashLabel = 'Published ✓';
+            if (data.git_sync && this.#projectInfo) {
+              this.#projectInfo = { ...this.#projectInfo, git_sync: data.git_sync };
+            }
+            if (data.url && data.url.startsWith('http')) {
+              window.open(data.url, '_blank', 'noopener');
+            }
+          } else {
+            this.#shipFlashLabel = 'Publish failed';
+            this.#studioError = data.error || 'Publish failed — check GitHub CLI auth.';
+            this.#lastFeedHtml = '';
+            this.#renderStudioLeftFeed();
+          }
+        } catch (err) {
+          this.#shipFlashLabel = 'Publish failed';
+          this.#studioError = err?.message || 'Publish failed — network error.';
+          this.#lastFeedHtml = '';
+          this.#renderStudioLeftFeed();
+        }
+        slot.querySelector('details')?.removeAttribute('open');
+        slot.dataset.sig = '';
+        this.#renderStudioPublishMenu();
+        setTimeout(() => {
+          this.#shipFlashLabel = '';
+          slot.dataset.sig = '';
+          this.#renderStudioPublishMenu();
+        }, 3000);
+        await this.#refreshSimple();
       });
+    });
+
+    slot.querySelectorAll('[data-copy-path]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const p = btn.dataset.copyPath || projPath;
+        try {
+          await navigator.clipboard?.writeText(p);
+          this.#shipFlashLabel = 'Copied path ✓';
+        } catch {
+          this.#shipFlashLabel = 'Copied ✓';
+        }
+        slot.querySelector('details')?.removeAttribute('open');
+        slot.dataset.sig = '';
+        this.#renderStudioPublishMenu();
+        setTimeout(() => {
+          this.#shipFlashLabel = '';
+          slot.dataset.sig = '';
+          this.#renderStudioPublishMenu();
+        }, 2400);
+      });
+    });
+
+    slot.querySelectorAll('a.st-pub-item').forEach((link) => {
+      link.addEventListener('click', () => {
+        setTimeout(() => {
+          slot.querySelector('details')?.removeAttribute('open');
+        }, 80);
+      });
+    });
+  }
+
+  #renderStudioLeftFeed() {
+    const feed = this.#shadow.getElementById('st-feed');
+    const projTitleEl = this.#shadow.getElementById('st-proj-title');
+    if (!feed) return;
+
+    const activeEl = this.#shadow.activeElement;
+    if (activeEl && activeEl.matches && activeEl.matches('[data-decision-input]')) {
+      return;
+    }
+    if (!this.#pendingUserMsg && !this.#studioError && feed.querySelector('details.st-past[open]')) {
+      return;
+    }
+
+    const title = humanizeProjectName(this.#studioProjectPath);
+    if (projTitleEl) projTitleEl.textContent = title;
+
+    const completedWaves = this.#completedWavesForPath(this.#studioProjectPath);
+    const openWave = this.#currentOpenWaveForPath(this.#studioProjectPath);
+    const nextWaveNum = completedWaves.length + 1;
+
+    const totalDoneSteps = completedWaves.reduce(
+      (acc, w) => acc + (Array.isArray(w.steps) ? w.steps.length : 0),
+      0
+    );
+    const pastHtml = completedWaves.length
+      ? `
+        <details class="st-past">
+          <summary>✓ ${totalDoneSteps} updates completed</summary>
+          <div class="st-past-list">
+            ${completedWaves
+              .flatMap((w) => (Array.isArray(w.steps) ? w.steps : []))
+              .map((s) => `<div>✓ ${this.#escape(s.title)}</div>`)
+              .join('')}
+          </div>
+        </details>
+      `
+      : '';
+
+    const pendingHtml = this.#pendingUserMsg
+      ? `
+        <div class="st-bubble-user pending">${this.#escape(this.#pendingUserMsg)}</div>
+        <div class="st-pending-note">Updating blueprint &amp; plan…</div>
+      `
+      : '';
+    const errHtml = this.#studioError
+      ? `<div class="st-error-note">${this.#escape(this.#studioError)}</div>`
+      : '';
+
+    const chatInputEl = this.#shadow.getElementById('msg-input');
+    if (!openWave) {
+      if (chatInputEl && this.#shadow.activeElement !== chatInputEl && !this.#pendingUserMsg) {
+        chatInputEl.placeholder = 'Ask Chump to build or change anything…';
+      }
+      const nextIdleHtml = `
+        ${pastHtml}
+        <div class="st-msg-ai">
+          <p class="st-ai-lead">
+            ${
+              completedWaves.length
+                ? 'All caught up. What would you like to build or improve next?'
+                : `Ready to work on ${this.#escape(title)}. Describe what you want below, or pick a starting point:`
+            }
+          </p>
+          ${
+            this.#pendingUserMsg
+              ? ''
+              : `
+                <div class="st-chip-stack">
+                  <button type="button" class="st-chip-btn" id="st-scout-btn">
+                    ${completedWaves.length ? 'Suggest next improvements' : 'Suggest a Build Plan'}
+                  </button>
+                  <button type="button" class="st-chip-btn" data-horizon-prompt="Inspect what is built so far and ship the highest-value next user-facing feature end-to-end with UI and tests.">
+                    Add the next key feature
+                  </button>
+                  <button type="button" class="st-chip-btn" data-horizon-prompt="Polish the design, layout, responsiveness, and interactions to feel clean and effortless.">
+                    Polish design &amp; UX
+                  </button>
+                </div>
+              `
+          }
+        </div>
+        ${pendingHtml}
+        ${errHtml}
+      `;
+      if (nextIdleHtml !== this.#lastFeedHtml) {
+        this.#lastFeedHtml = nextIdleHtml;
+        feed.innerHTML = nextIdleHtml;
+        this.#wireStudioFeedActions(feed, nextWaveNum);
+      }
+      return;
+    }
+
+    const m = openWave;
+    const isDraft = m.status === 'draft';
+    const isRunning = m.is_running || m.status === 'running';
+    const isFailed = m.status === 'failed';
+    const isPaused = m.status === 'paused';
+    const wNum = m.wave_number || nextWaveNum;
+    const steps = Array.isArray(m.steps) ? m.steps : [];
+
+    if (chatInputEl && this.#shadow.activeElement !== chatInputEl && !this.#pendingUserMsg) {
+      chatInputEl.placeholder = isDraft
+        ? 'Refine the design or features, or click Start Building…'
+        : 'Ask Chump to build or change anything…';
+    }
+
+    const checklistHtml = steps
+      .map((s, idx) => {
+        const st = s.state || 'pending';
+        const enabled = s.enabled !== false;
+        const isSteel = idx === 0 || s.phase_role === 'steel_thread';
+        const roleTag = isSteel ? `<span class="st-role-hint">· Steel thread</span>` : '';
+        if (isDraft) {
+          return `
+            <label class="st-cl-row ${enabled ? '' : 'pending'}">
+              <input type="checkbox" class="st-step-check"
+                     data-step-toggle="${this.#escape(s.id)}"
+                     data-msn-id="${this.#escape(m.id)}"
+                     ${enabled ? 'checked' : ''} />
+              <span class="st-cl-body"><span>${idx + 1}. ${this.#escape(s.title)}${roleTag}</span></span>
+            </label>
+          `;
+        }
+        const markCls =
+          st === 'completed' ? 'done' : st === 'in_progress' ? 'active' : st === 'failed' ? 'failed' : '';
+        const markChar =
+          st === 'completed' ? '✓' : st === 'in_progress' ? '●' : st === 'failed' ? '!' : '○';
+        const stepLive = s.live_activity || (st === 'in_progress' ? m.live_activity : '');
+        return `
+          <div class="st-cl-row ${st === 'completed' ? 'done' : st === 'pending' ? 'pending' : ''}">
+            <span class="st-cl-mark ${markCls}">${markChar}</span>
+            <div class="st-cl-body">
+              <span>${this.#escape(s.title)}${roleTag}</span>
+              ${
+                st === 'in_progress' && stepLive
+                  ? `<span class="st-cl-live">${this.#escape(stepLive)}</span>`
+                  : ''
+              }
+              ${s.error ? `<span class="st-cl-err">${this.#escape(s.error)}</span>` : ''}
+            </div>
+          </div>
+        `;
+      })
+      .join('');
+
+    const decisionHtml = m.pending_decision
+      ? `
+        <div class="st-question-box">
+          <div class="st-ai-lead">${this.#escape(m.pending_decision.question)}</div>
+          <input type="text" class="st-question-input"
+                 data-decision-input="${this.#escape(m.id)}"
+                 placeholder="Your answer…" />
+          <div>
+            <button type="button" class="st-primary-btn"
+                    data-msn-action="resolve_decision"
+                    data-msn-id="${this.#escape(m.id)}"
+                    data-step-id="${this.#escape(m.pending_decision.step_id)}">
+              Continue
+            </button>
+          </div>
+        </div>
+      `
+      : '';
+
+    const rawThread = Array.isArray(m.thread) ? m.thread : [];
+    const lastTurn = rawThread.length ? rawThread[rawThread.length - 1] : null;
+    const priorTurns =
+      lastTurn && lastTurn.role === 'assistant' ? rawThread.slice(0, -1) : rawThread;
+    const threadHistoryHtml = rawThread.length
+      ? priorTurns
+          .map((t) =>
+            t.role === 'user'
+              ? `<div class="st-bubble-user">${this.#escape(t.text)}</div>`
+              : `<p class="st-turn-ai">${this.#escape(t.text)}</p>`
+          )
+          .join('')
+      : m.vision
+      ? `<div class="st-bubble-user">${this.#escape(m.vision)}</div>`
+      : '';
+    const leadText =
+      lastTurn && lastTurn.role === 'assistant' && lastTurn.text
+        ? lastTurn.text
+        : m.summary || m.title;
+
+    const nextActiveHtml = `
+      ${pastHtml}
+      ${threadHistoryHtml}
+      <div class="st-msg-ai">
+        <p class="st-ai-lead">${this.#escape(leadText)}</p>
+        ${decisionHtml}
+        <div class="st-checklist">${checklistHtml}</div>
+        <div class="st-actions-inline">
+          ${
+            isDraft
+              ? `
+                <button type="button" class="st-primary-btn" data-launch-id="${this.#escape(m.id)}" data-wave-num="${wNum}">
+                  Start Building
+                </button>
+                <button type="button" class="st-text-link" data-discard-id="${this.#escape(m.id)}">Cancel</button>
+              `
+              : ''
+          }
+          ${
+            isRunning
+              ? `<button type="button" class="st-text-link" data-msn-action="pause" data-msn-id="${this.#escape(m.id)}">Pause</button>`
+              : ''
+          }
+          ${
+            isPaused || isFailed
+              ? `
+                <button type="button" class="st-primary-btn" data-msn-action="resume" data-msn-id="${this.#escape(m.id)}">
+                  Continue Building
+                </button>
+                <button type="button" class="st-text-link" data-discard-id="${this.#escape(m.id)}">Dismiss</button>
+              `
+              : ''
+          }
+        </div>
+      </div>
+      ${pendingHtml}
+      ${errHtml}
+    `;
+
+    if (nextActiveHtml !== this.#lastFeedHtml) {
+      this.#lastFeedHtml = nextActiveHtml;
+      feed.innerHTML = nextActiveHtml;
+      this.#wireStudioFeedActions(feed, wNum);
+    }
+  }
+
+  #wireStudioFeedActions(feed, baseWaveNum = 1) {
+    feed.querySelector('#st-scout-btn')?.addEventListener('click', async (e) => {
+      const btn = e.currentTarget;
+      btn.disabled = true;
+      btn.textContent = 'Thinking…';
+      this.#studioError = '';
+      const maxWaves = this.#autopilotContinuous ? baseWaveNum + 2 : baseWaveNum;
+      const normPath = String(this.#studioProjectPath || '').replace(/\/+$/, '');
+      const isKnownExistingRepo = this.#discoveredRepos.some(
+        (r) => String(r.path || '').replace(/\/+$/, '') === normPath
+      );
+      const slug = normPath.split('/').filter(Boolean).pop() || 'new-project';
+      try {
+        const res = await fetch('/api/missions/architect', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': 'pwa' },
+          body: JSON.stringify({
+            vision: '',
+            repo_mode: isKnownExistingRepo ? 'existing' : 'new',
+            repo_path: this.#studioProjectPath,
+            new_repo_name: isKnownExistingRepo ? undefined : slug,
+            runner: 'auto',
+            max_waves: maxWaves,
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+        if (data.mission) {
+          this.#missions = [data.mission, ...this.#missions.filter((m) => m.id !== data.mission.id)];
+        }
+        if (this.#autopilotContinuous && data.mission?.id) {
+          await fetch(`/api/missions/${encodeURIComponent(data.mission.id)}/launch`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': 'pwa' },
+            body: JSON.stringify({ max_waves: maxWaves }),
+          }).catch(() => {});
+        }
+        this.#lastPreviewSig = '';
+        this.#previewBust = Date.now();
+      } catch (err) {
+        this.#studioError = err?.message || 'Could not generate plan — please try again.';
+      }
+      await this.#refreshSimple();
+    });
+
+    feed.querySelectorAll('[data-horizon-prompt]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const prompt = btn.dataset.horizonPrompt || '';
+        if (!prompt) return;
+        btn.disabled = true;
+        btn.textContent = 'Thinking…';
+        await this.#submitStudioPrompt(prompt);
+      });
+    });
+
+    feed.querySelectorAll('[data-step-toggle]').forEach((cb) => {
+      cb.addEventListener('change', async () => {
+        const msnId = cb.dataset.msnId;
+        const stepId = cb.dataset.stepToggle;
+        if (!msnId || !stepId) return;
+        await fetch(`/api/missions/${encodeURIComponent(msnId)}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': 'pwa' },
+          body: JSON.stringify({ step_toggles: [{ id: stepId, enabled: cb.checked }] }),
+        }).catch(() => {});
+        await this.#refreshSimple();
+      });
+    });
+
+    feed.querySelectorAll('[data-launch-id]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const msnId = btn.dataset.launchId;
+        const wNum = Number(btn.dataset.waveNum) || 1;
+        if (!msnId) return;
+        const maxWaves = this.#autopilotContinuous ? wNum + 2 : wNum;
+        btn.disabled = true;
+        btn.textContent = 'Starting…';
+        await fetch(`/api/missions/${encodeURIComponent(msnId)}/launch`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': 'pwa' },
+          body: JSON.stringify({ max_waves: maxWaves }),
+        }).catch(() => {});
+        await this.#refreshSimple();
+      });
+    });
+
+    feed.querySelectorAll('[data-discard-id]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const msnId = btn.dataset.discardId;
+        if (!msnId) return;
+        btn.disabled = true;
+        await fetch(`/api/missions/${encodeURIComponent(msnId)}`, {
+          method: 'DELETE',
+          headers: { 'X-CSRF-Token': 'pwa' },
+        }).catch(() => {});
+        await this.#refreshSimple();
+      });
+    });
+
+    feed.querySelectorAll('[data-msn-action]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const msnId = btn.dataset.msnId;
+        const action = btn.dataset.msnAction;
+        const stepId = btn.dataset.stepId || null;
+        if (!msnId || !action) return;
+        let decision_answer = null;
+        if (action === 'resolve_decision') {
+          const inp = feed.querySelector(`[data-decision-input="${msnId}"]`);
+          decision_answer = (inp?.value || '').trim();
+          if (!decision_answer) {
+            inp?.focus();
+            return;
+          }
+        }
+        btn.disabled = true;
+        await fetch(`/api/missions/${encodeURIComponent(msnId)}/control`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': 'pwa' },
+          body: JSON.stringify({ action, step_id: stepId, decision_answer }),
+        }).catch(() => {});
+        await this.#refreshSimple();
+      });
+    });
+  }
+
+  #renderStudioRightPane(forceRender) {
+    const previewBody = this.#shadow.getElementById('st-preview-body');
+    const changesBody = this.#shadow.getElementById('st-changes-body');
+    const tabsSlot = this.#shadow.getElementById('st-right-tabs');
+    const vpBtn = this.#shadow.getElementById('st-vp-btn');
+    const openExt = this.#shadow.getElementById('st-open-external');
+    if (!previewBody || !changesBody) return;
+
+    const info = this.#projectInfo || {};
+    const m = this.#activeMissionForPath(this.#studioProjectPath);
+    const liveUrl = this.#devPreviewUrl || (info.has_web_preview && info.preview_url ? info.preview_url : '');
+    const blueprintUrl = m?.has_blueprint && m?.blueprint_url ? m.blueprint_url : '';
+    const isProtoGenerating = Boolean(m?.prototype_generating);
+
+    // Smart tab resolution: show real Preview as soon as a live app exists; otherwise show Prototype!
+    let effectiveTab = this.#studioRightTab;
+    if (effectiveTab === 'auto') {
+      effectiveTab = liveUrl ? 'preview' : (blueprintUrl || isProtoGenerating) ? 'blueprint' : 'preview';
+    } else if (effectiveTab === 'blueprint' && !blueprintUrl && !isProtoGenerating) {
+      effectiveTab = 'preview';
+    }
+
+    if (tabsSlot) {
+      const stagePill =
+        effectiveTab === 'blueprint' && isProtoGenerating
+          ? `<span class="st-stage-pill">${blueprintUrl ? 'Updating prototype…' : 'Designing prototype…'}</span>`
+          : effectiveTab === 'blueprint' && blueprintUrl
+          ? `<span class="st-stage-pill">${m?.status === 'draft' ? 'Interactive Prototype · Ready to build' : 'Prototype'}</span>`
+          : effectiveTab === 'preview' && liveUrl
+          ? `<span class="st-stage-pill live">Live · Verified ✓</span>`
+          : '';
+      tabsSlot.innerHTML = `
+        ${
+          liveUrl || (!blueprintUrl && !isProtoGenerating)
+            ? `<button type="button" class="st-tab-btn ${effectiveTab === 'preview' ? 'active' : ''}" data-right-tab="preview">Preview</button>`
+            : ''
+        }
+        ${
+          blueprintUrl || isProtoGenerating
+            ? `<button type="button" class="st-tab-btn ${effectiveTab === 'blueprint' ? 'active' : ''}" data-right-tab="blueprint">Prototype</button>`
+            : ''
+        }
+        <button type="button" class="st-tab-btn ${effectiveTab === 'changes' ? 'active' : ''}" data-right-tab="changes">Files</button>
+        ${stagePill}
+      `;
+    }
+
+    const isChanges = effectiveTab === 'changes';
+    previewBody.hidden = isChanges;
+    changesBody.hidden = !isChanges;
+    if (vpBtn) vpBtn.hidden = isChanges;
+
+    const activeFrameUrl = effectiveTab === 'blueprint' ? blueprintUrl : liveUrl;
+    if (openExt) {
+      if (activeFrameUrl) {
+        openExt.href = activeFrameUrl;
+        openExt.hidden = false;
+      } else {
+        openExt.hidden = true;
+      }
+    }
+
+    const files = Array.isArray(info.files) ? info.files : [];
+    const commits = Array.isArray(info.recent_commits) ? info.recent_commits : [];
+    changesBody.innerHTML = `
+      <div>
+        <div class="lb-sec-label">Files</div>
+        ${
+          files.length
+            ? `<div class="st-file-chips">${files
+                .map((f) => `<span class="st-file-chip">${this.#escape(f)}</span>`)
+                .join('')}</div>`
+            : `<p class="st-ai-sub">No files yet.</p>`
+        }
+      </div>
+      ${
+        commits.length
+          ? `
+            <div>
+              <div class="lb-sec-label">Recent changes</div>
+              <div class="st-commit-list">${commits
+                .slice(0, 6)
+                .map((c) => {
+                  const text =
+                    typeof c === 'string'
+                      ? c
+                      : `${c.subject || 'Update'}${c.rel_time ? ` · ${c.rel_time}` : ''}`;
+                  return `<div>• ${this.#escape(text)}</div>`;
+                })
+                .join('')}</div>
+            </div>
+          `
+          : ''
+      }
+    `;
+
+    const completedSteps = m?.completed_steps || 0;
+    const mStatus = m?.status || 'idle';
+    const sig = `${effectiveTab}|${activeFrameUrl}|${completedSteps}|${Boolean(info.has_dev_script)}|${mStatus}|${isProtoGenerating}|${this.#previewBust}`;
+    if (!forceRender && sig === this.#lastPreviewSig) {
+      return;
+    }
+    if (
+      activeFrameUrl &&
+      this.#lastPreviewSig &&
+      !this.#lastPreviewSig.startsWith(`${effectiveTab}|${activeFrameUrl}|${completedSteps}|`)
+    ) {
+      this.#previewBust = Date.now();
+    }
+    this.#lastPreviewSig = sig;
+
+    if (effectiveTab === 'blueprint' && isProtoGenerating && !blueprintUrl) {
+      previewBody.innerHTML = `
+        <div class="st-placeholder">
+          <h3 class="st-placeholder-title">Designing interactive prototype…</h3>
+          <p class="st-placeholder-desc">
+            Crafting bespoke layout, typography, custom SVG visuals, realistic seeded data, and interactive states. Your prototype will appear automatically in a few moments — or click Start Building anytime.
+          </p>
+        </div>
+      `;
+      return;
+    }
+
+    if (effectiveTab === 'blueprint' && blueprintUrl) {
+      const sep = blueprintUrl.includes('?') ? '&' : '?';
+      const bustedBp = `${blueprintUrl}${sep}b=${this.#previewBust}`;
+      previewBody.innerHTML = `
+        <div class="st-frame-wrap ${this.#previewViewport === 'mobile' ? 'mobile' : ''}">
+          <iframe class="st-preview-iframe" src="${this.#escape(bustedBp)}" title="Interactive Blueprint"></iframe>
+        </div>
+      `;
+      return;
+    }
+
+    if (liveUrl) {
+      const sep = liveUrl.includes('?') ? '&' : '?';
+      const busted = `${liveUrl}${sep}v=${this.#previewBust}`;
+      previewBody.innerHTML = `
+        <div class="st-frame-wrap ${this.#previewViewport === 'mobile' ? 'mobile' : ''}">
+          <iframe class="st-preview-iframe" src="${this.#escape(busted)}" title="Live App Preview"></iframe>
+        </div>
+      `;
+      return;
+    }
+
+    if (info.has_dev_script) {
+      previewBody.innerHTML = `
+        <div class="st-placeholder">
+          <h3 class="st-placeholder-title">Live preview ready</h3>
+          <button type="button" class="st-primary-btn" id="st-start-dev-btn">Start Preview</button>
+        </div>
+      `;
+      previewBody.querySelector('#st-start-dev-btn')?.addEventListener('click', async (e) => {
+        const btn = e.currentTarget;
+        btn.disabled = true;
+        btn.textContent = 'Starting…';
+        try {
+          const res = await fetch('/api/missions/preview-dev', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': 'pwa' },
+            body: JSON.stringify({ path: this.#studioProjectPath }),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (res.ok && data.ok && data.url) {
+            this.#devPreviewUrl = data.url;
+            this.#lastPreviewSig = '';
+            this.#renderStudioRightPane(true);
+          } else {
+            btn.textContent = 'Start Preview';
+            btn.disabled = false;
+          }
+        } catch {
+          btn.textContent = 'Start Preview';
+          btn.disabled = false;
+        }
+      });
+      return;
+    }
+
+    if (m && (m.is_running || m.status === 'running' || m.status === 'draft')) {
+      const isDraft = m.status === 'draft';
+      previewBody.innerHTML = `
+        <div class="st-placeholder">
+          <h3 class="st-placeholder-title">${isDraft ? 'Preview' : 'Building preview…'}</h3>
+          <p class="st-placeholder-desc">
+            ${
+              isDraft
+                ? 'Your live app will appear here once building starts.'
+                : this.#escape(m.live_activity || 'Working on your app…')
+            }
+          </p>
+        </div>
+      `;
+      return;
+    }
+
+    const title = humanizeProjectName(this.#studioProjectPath);
+    previewBody.innerHTML = `
+      <div class="st-placeholder">
+        <h3 class="st-placeholder-title">${this.#escape(title)}</h3>
+        <p class="st-placeholder-desc">No visual interface yet.</p>
+        <button type="button" class="st-primary-btn" id="st-build-ui-cta">Create Web UI</button>
+      </div>
+    `;
+    previewBody.querySelector('#st-build-ui-cta')?.addEventListener('click', async (e) => {
+      const btn = e.currentTarget;
+      btn.disabled = true;
+      btn.textContent = 'Planning…';
+      await this.#submitStudioPrompt(
+        `Create a clean, modern interactive web UI (index.html, styles, and JavaScript) for ${title} so it can be used visually right in the browser.`,
+        false
+      );
     });
   }
 
@@ -1937,7 +3361,7 @@ class ChumpViewCockpit extends HTMLElement {
             </div>
           </div>
           <div class="cmd-controls">
-            <button type="button" class="btn" id="cmd-simple-mode-btn" title="Return to simple coding workspace">← Simple Workspace</button>
+            <button type="button" class="btn" id="cmd-simple-mode-btn" title="Return to simple coding workspace">← Builder Mode</button>
             <span class="autopilot-pill" id="cmd-autopilot-pill">
               <span class="status-dot"></span>
               <span id="cmd-autopilot-label">Autopilot: Parked</span>

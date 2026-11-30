@@ -289,11 +289,18 @@ async fn gap_security_headers_middleware(
     req: axum::extract::Request,
     next: axum::middleware::Next,
 ) -> axum::response::Response {
+    let req_path = req.uri().path();
+    let is_studio_preview = req_path.starts_with("/api/missions/preview-static/")
+        || req_path.starts_with("/api/missions/blueprint/");
     let mut response = next.run(req).await;
     let headers = response.headers_mut();
     headers.insert(
         axum::http::header::HeaderName::from_static("x-frame-options"),
-        axum::http::HeaderValue::from_static("DENY"),
+        axum::http::HeaderValue::from_static(if is_studio_preview {
+            "SAMEORIGIN"
+        } else {
+            "DENY"
+        }),
     );
     headers.insert(
         axum::http::header::HeaderName::from_static("x-content-type-options"),
@@ -301,7 +308,11 @@ async fn gap_security_headers_middleware(
     );
     headers.insert(
         axum::http::header::HeaderName::from_static("content-security-policy"),
-        axum::http::HeaderValue::from_static("default-src 'self'"),
+        axum::http::HeaderValue::from_static(if is_studio_preview {
+            "frame-ancestors 'self'"
+        } else {
+            "default-src 'self'"
+        }),
     );
     response
 }
@@ -7172,48 +7183,55 @@ async fn handle_fleet_status(headers: HeaderMap) -> Result<Json<serde_json::Valu
         (num, state, ci)
     }
 
-    let pr_futures: Vec<_> = lease_infos
-        .iter()
-        .map(|info| {
-            let branch = info.branch.clone();
-            let timeout_dur = std::time::Duration::from_secs(gh_timeout_secs);
-            async move {
-                let cmd = tokio::process::Command::new("gh")
-                    .kill_on_drop(true)
-                    .args([
-                        "pr",
-                        "list",
-                        "--head",
-                        &branch,
-                        "--json",
-                        "number,state,statusCheckRollup",
-                        "--limit",
-                        "1",
-                        "--state",
-                        "all",
-                    ])
-                    .output();
-                match tokio::time::timeout(timeout_dur, cmd).await {
-                    Ok(Ok(o)) if o.status.success() => parse_gh_pr_list(&o.stdout),
-                    Ok(Ok(_)) | Ok(Err(_)) => (None, None, None),
-                    Err(_) => {
-                        // Timeout: gh call exceeded per-call deadline. INFRA-1464.
-                        tracing::warn!(
-                            target: "infra_1464",
-                            branch = %branch,
-                            timeout_s = gh_timeout_secs,
-                            "fleet_status_gh_timeout: gh pr list timed out"
-                        );
-                        (None, None, None)
+    // Guard against fork-bombing `gh` when hundreds of lease files exist or when
+    // `CHUMP_FLEET_STATUS_GH_TIMEOUT_S=0` disables live per-branch `gh` probes.
+    let pr_results: Vec<(Option<u64>, Option<String>, Option<String>)> =
+        if gh_timeout_secs == 0 || lease_infos.len() > 12 {
+            vec![(None, None, None); lease_infos.len()]
+        } else {
+            let pr_futures: Vec<_> = lease_infos
+                .iter()
+                .map(|info| {
+                    let branch = info.branch.clone();
+                    let timeout_dur = std::time::Duration::from_secs(gh_timeout_secs);
+                    async move {
+                        let cmd = tokio::process::Command::new("gh")
+                            .kill_on_drop(true)
+                            .args([
+                                "pr",
+                                "list",
+                                "--head",
+                                &branch,
+                                "--json",
+                                "number,state,statusCheckRollup",
+                                "--limit",
+                                "1",
+                                "--state",
+                                "all",
+                            ])
+                            .output();
+                        match tokio::time::timeout(timeout_dur, cmd).await {
+                            Ok(Ok(o)) if o.status.success() => parse_gh_pr_list(&o.stdout),
+                            Ok(Ok(_)) | Ok(Err(_)) => (None, None, None),
+                            Err(_) => {
+                                // Timeout: gh call exceeded per-call deadline. INFRA-1464.
+                                tracing::warn!(
+                                    target: "infra_1464",
+                                    branch = %branch,
+                                    timeout_s = gh_timeout_secs,
+                                    "fleet_status_gh_timeout: gh pr list timed out"
+                                );
+                                (None, None, None)
+                            }
+                        }
                     }
-                }
-            }
-        })
-        .collect();
+                })
+                .collect();
 
-    // Fan-out: all gh calls fire simultaneously. Total wall-clock ≈ max(individual
-    // timeouts) instead of sum — 25 × 2s sequential → 2s parallel. INFRA-1464.
-    let pr_results = futures_util::future::join_all(pr_futures).await;
+            // Fan-out: all gh calls fire simultaneously. Total wall-clock ≈ max(individual
+            // timeouts) instead of sum — 25 × 2s sequential → 2s parallel. INFRA-1464.
+            futures_util::future::join_all(pr_futures).await
+        };
 
     let mut sessions: Vec<serde_json::Value> = lease_infos
         .into_iter()
@@ -9392,6 +9410,8 @@ async fn spawn_gap_workflow_inner(
         let mut cmd = Command::new(&chump_bin);
         cmd.arg("claim")
             .arg(gap_id)
+            .arg("--role")
+            .arg("worker")
             .current_dir(&repo_root)
             .env("CHUMP_REPO", repo_root.to_string_lossy().to_string());
         configure_agent_credentials(&mut cmd);
@@ -9981,6 +10001,57 @@ fn build_api_router() -> Router {
         // INFRA-1338: server-side ROADMAP.md parser + 60s cache (replaces
         // INFRA-1207 client-side fallback).
         .route("/api/roadmap", get(routes::roadmap::handle_roadmap))
+        // PRODUCT-378: Dream -> Mission Architect -> 1-Click Autonomous Factory API.
+        .route("/api/missions", get(routes::missions::handle_missions_list))
+        .route(
+            "/api/missions/architect",
+            post(routes::missions::handle_missions_architect),
+        )
+        .route(
+            "/api/missions/{id}",
+            patch(routes::missions::handle_mission_patch)
+                .delete(routes::missions::handle_mission_delete),
+        )
+        .route(
+            "/api/missions/{id}/launch",
+            post(routes::missions::handle_mission_launch),
+        )
+        .route(
+            "/api/missions/{id}/control",
+            post(routes::missions::handle_mission_control),
+        )
+        .route(
+            "/api/missions/{id}/followup",
+            post(routes::missions::handle_mission_followup),
+        )
+        .route(
+            "/api/missions/{id}/ship",
+            post(routes::missions::handle_mission_ship),
+        )
+        .route(
+            "/api/missions/publish",
+            post(routes::missions::handle_project_publish),
+        )
+        .route(
+            "/api/missions/export-zip",
+            get(routes::missions::handle_export_zip),
+        )
+        .route(
+            "/api/missions/project-info",
+            get(routes::missions::handle_project_info),
+        )
+        .route(
+            "/api/missions/preview-dev",
+            post(routes::missions::handle_preview_dev),
+        )
+        .route(
+            "/api/missions/blueprint/{id}",
+            get(routes::missions::handle_mission_blueprint),
+        )
+        .route(
+            "/api/missions/preview-static/{repo}/{*rest}",
+            get(routes::missions::handle_preview_static),
+        )
         // INFRA-1563: operator-decision queue (sibling to /api/roadmap).
         .route(
             "/api/decisions",

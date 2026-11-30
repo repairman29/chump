@@ -1,14 +1,10 @@
 name: Design pass
 
-# EFFECTIVE-1159 (EFFECTIVE-358 slice): a design-pass stage for user-facing
-# (web/**) changes. Today this is a stub — it does not yet have a design-spec
-# artifact contract to check against (no producer exists yet), so it always
-# reports success and logs that it is waiting on one. A later EFFECTIVE-358
-# slice wires in the real spec-diff check once a design-spec artifact format
-# is chosen.
-#
-# Triggered independently of ci.yml: runs on its own on push/pull_request for
-# web/** paths, and can be fired standalone via workflow_dispatch.
+# EFFECTIVE-358: Factory L3 design-pass gate for user-facing (web/**) changes.
+# Verifies:
+#   1. CSS token-discipline fixture & rule suite (scripts/ci/test-css-token-discipline.sh)
+#   2. PWA Web-Component JS syntax gate (scripts/ci/test-pwa-parse-gate.sh)
+#   3. Mission Studio, L3 Design Critic & .chump-design-review.json receipt gate
 
 on:
   push:
@@ -32,8 +28,19 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Design-pass check
-        run: |
-          echo "design-pass: stage active for user-facing (web/**) changes"
-          echo "design-pass: awaiting design spec artifact — no producer wired up yet (EFFECTIVE-358)"
-          echo "design-pass: stub check — reporting success until a design-spec artifact contract exists"
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js for PWA parse gate
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: CSS token-discipline suite (INFRA-1590)
+        run: bash scripts/ci/test-css-token-discipline.sh
+
+      - name: PWA JS syntax parse gate (INFRA-1621)
+        run: bash scripts/ci/test-pwa-parse-gate.sh
+
+      - name: Mission Studio, L3 Design Critic & Publish gate (PRODUCT-378 / EFFECTIVE-358)
+        run: bash scripts/ci/test-product-378-mission-studio.sh

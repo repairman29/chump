@@ -461,10 +461,10 @@ class ChumpNav extends HTMLElement {
     const modeParam = url.get('mode');
     const cadenceFromUrl = url.get('cadence');
     const viewFromUrl = url.get('view');
-    const storedMode = window.chumpPrefs?.get('ui_mode', null);
-    this.#uiMode = (modeParam === 'advanced' || modeParam === 'simple')
-      ? modeParam
-      : (cadenceFromUrl ? 'advanced' : (storedMode === 'advanced' ? 'advanced' : 'simple'));
+    this.#uiMode = (modeParam === 'advanced' || Boolean(cadenceFromUrl)) ? 'advanced' : 'simple';
+    if (this.#uiMode === 'simple') {
+      window.chumpPrefs?.set('ui_mode', 'simple');
+    }
     document.documentElement.setAttribute('data-ui-mode', this.#uiMode);
 
     const storedCadence = window.chumpPrefs?.get('last_cadence', null);
@@ -501,29 +501,45 @@ class ChumpNav extends HTMLElement {
     });
 
     document.addEventListener('chump:set-ui-mode', (e) => {
-      const next = e.detail === 'advanced' ? 'advanced' : 'simple';
-      this.#setUiMode(next);
+      const raw = typeof e.detail === 'object' && e.detail ? e.detail.mode : e.detail;
+      const pushHistory = typeof e.detail === 'object' && e.detail && 'pushHistory' in e.detail
+        ? Boolean(e.detail.pushHistory)
+        : true;
+      const next = raw === 'advanced' ? 'advanced' : 'simple';
+      this.#setUiMode(next, { pushHistory });
     });
   }
 
-  #setUiMode(next) {
+  #setUiMode(next, { pushHistory = true } = {}) {
     if (next !== 'simple' && next !== 'advanced') return;
+    const prevMode = this.#uiMode;
     this.#uiMode = next;
     document.documentElement.setAttribute('data-ui-mode', next);
     window.chumpPrefs?.set('ui_mode', next);
     try {
       const url = new URL(location.href);
+      const wasAdv = url.searchParams.get('mode') === 'advanced';
       if (next === 'advanced') {
         url.searchParams.set('mode', 'advanced');
       } else {
         url.searchParams.delete('mode');
         url.searchParams.delete('cadence');
       }
-      history.replaceState(null, '', url.toString());
+      if (pushHistory && wasAdv !== (next === 'advanced')) {
+        history.pushState({ chumpMode: next }, '', url.toString());
+      } else {
+        history.replaceState({ chumpMode: next }, '', url.toString());
+      }
     } catch {}
-    const keepView = this.#activeView || 'cockpit';
+    if (prevMode === next) return;
+    const keepView = next === 'simple' ? 'cockpit' : (this.#activeView || 'cockpit');
     const keepCadence = CHUMP_VIEW_TO_CADENCE[keepView] || this.#activeCadence || 'now';
-    this.#renderForMode(keepCadence, keepView);
+    window.__chumpSuppressRoutePush = true;
+    try {
+      this.#renderForMode(keepCadence, keepView);
+    } finally {
+      window.__chumpSuppressRoutePush = false;
+    }
     document.dispatchEvent(new CustomEvent('chump:ui-mode-changed', { detail: next }));
   }
 
@@ -578,8 +594,8 @@ class ChumpNav extends HTMLElement {
       <div class="nav-divider" aria-hidden="true"></div>
       <div class="nav-subtabs" role="tablist" aria-label="Sub-view" id="chump-nav-subtabs"></div>
       <button type="button" class="nav-mode-btn is-advanced" id="ui-mode-toggle"
-              title="Return to clean single-repo coding workspace">
-        ← Simple Workspace
+              title="Return to clean Builder Studio">
+        ← Builder Mode
       </button>
     `;
   }
@@ -1546,16 +1562,26 @@ class ChumpStatusFooter extends HTMLElement {
     `;
     this.#shadow.addEventListener('click', (e) => this.#onSlotClick(e));
 
-    this.#startPoller(60_000, () => this.#pollStackStatus());
-    this.#startPoller(30_000, () => this.#pollCost());
-    this.#startPoller(15_000, () => this.#pollFleet());
-    this.#startPoller(45_000, () => this.#pollPillars());
+    const isAdv = () => document.documentElement.getAttribute('data-ui-mode') === 'advanced';
+    this.#startPoller(60_000, () => { if (isAdv()) this.#pollStackStatus(); });
+    this.#startPoller(30_000, () => { if (isAdv()) this.#pollCost(); });
+    this.#startPoller(15_000, () => { if (isAdv()) this.#pollFleet(); });
+    this.#startPoller(45_000, () => { if (isAdv()) this.#pollPillars(); });
 
-    // First paint immediately.
-    this.#pollStackStatus();
-    this.#pollCost();
-    this.#pollFleet();
-    this.#pollPillars();
+    if (isAdv()) {
+      this.#pollStackStatus();
+      this.#pollCost();
+      this.#pollFleet();
+      this.#pollPillars();
+    }
+    document.addEventListener('chump:ui-mode-changed', (e) => {
+      if (e.detail === 'advanced') {
+        this.#pollStackStatus();
+        this.#pollCost();
+        this.#pollFleet();
+        this.#pollPillars();
+      }
+    });
   }
 
   disconnectedCallback() {
@@ -5927,10 +5953,35 @@ const VIEWS = {
   brief:         () => document.createElement('chump-view-brief'),           // PRODUCT-078
 };
 
-function mountRouteView(rawViewId) {
+const SIMPLE_ALLOWED_VIEWS = new Set(['cockpit', 'chat', 'settings']);
+
+function mountRouteView(rawViewId, { fromPopstate = false } = {}) {
   const main = document.getElementById('main-content');
   if (!main) return;
-  const viewId = VIEWS[rawViewId] ? rawViewId : 'cockpit';
+  const isSimple = document.documentElement.getAttribute('data-ui-mode') !== 'advanced';
+  let viewId = VIEWS[rawViewId] ? rawViewId : 'cockpit';
+  if (isSimple && !SIMPLE_ALLOWED_VIEWS.has(viewId)) {
+    viewId = 'cockpit';
+  }
+  if (!fromPopstate) {
+    try {
+      const u = new URL(location.href);
+      const curView = u.searchParams.get('view') || 'cockpit';
+      if (isSimple && viewId === 'cockpit') {
+        u.searchParams.delete('view');
+      } else {
+        u.searchParams.set('view', viewId);
+      }
+      if (!window.__chumpSuppressRoutePush && curView !== viewId && document.body.dataset.activeView) {
+        history.pushState({ chumpView: viewId }, '', u.toString());
+      } else {
+        history.replaceState({ chumpView: viewId }, '', u.toString());
+      }
+    } catch {}
+  }
+  if (document.body.dataset.activeView === viewId && main.children.length > 0) {
+    return;
+  }
   const factory = VIEWS[viewId] ?? VIEWS.cockpit;
   document.body.dataset.activeView = viewId;
   main.innerHTML = '';
@@ -5942,8 +5993,8 @@ document.addEventListener('chump:navigate', (e) => {
   mountRouteView(e.detail);
 });
 
-// PRODUCT-377: Ensure Simple Mode chrome rules + header brand apply even before
-// a previously installed Service Worker finishes refreshing cached index.html.
+// PRODUCT-377 / PRODUCT-378: Ensure Simple Builder Mode chrome rules apply immediately,
+// even before a previously installed Service Worker finishes refreshing cached index.html.
 function ensureSimpleModeChromeSync() {
   if (!document.getElementById('chump-simple-mode-runtime-css')) {
     const st = document.createElement('style');
@@ -5951,8 +6002,27 @@ function ensureSimpleModeChromeSync() {
     st.textContent = `
       html[data-ui-mode="simple"] > body > chump-doctor-banner,
       html[data-ui-mode="simple"] > body > chump-quick-actions,
-      html[data-ui-mode="simple"] > body > chump-status-footer { display: none !important; }
+      html[data-ui-mode="simple"] > body > chump-status-footer,
+      html[data-ui-mode="simple"] #app-body > chump-nav,
+      html[data-ui-mode="simple"] #app-header > chump-repo-switcher,
+      html[data-ui-mode="simple"] #app-header > chump-heartbeat,
+      html[data-ui-mode="simple"] #app-title .brand-divider,
+      html[data-ui-mode="simple"] #app-title .brand-sub,
+      html[data-ui-mode="simple"] .header-utilities > .hdr-btn { display: none !important; }
+      html[data-ui-mode="advanced"] #header-dev-mode-btn,
+      html[data-ui-mode="advanced"] #header-simple-tabs,
+      html[data-ui-mode="advanced"] #header-more-menu { display: none !important; }
       html[data-ui-mode="simple"]:not([data-welcome-force="1"]) > body > chump-first-run-wizard { display: none !important; }
+      .hdr-mode-seg { display: inline-flex; align-items: center; padding: 2px; gap: 2px; border-radius: var(--radius-sm); background: var(--bg-elevated); border: 1px solid var(--border); margin-right: 4px; }
+      .hdr-seg-btn { padding: 4px 12px; border: none; border-radius: 4px; background: transparent; color: var(--text-secondary); font-size: 12.5px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+      .hdr-seg-btn.active { background: var(--bg-surface); color: var(--text); box-shadow: var(--shadow-card); }
+      .hdr-more { position: relative; }
+      .hdr-more > summary { list-style: none; width: 30px; height: 30px; border-radius: var(--radius-sm); border: 1px solid transparent; color: var(--text-secondary); display: inline-flex; align-items: center; justify-content: center; font-size: 16px; cursor: pointer; user-select: none; }
+      .hdr-more > summary::-webkit-details-marker { display: none; }
+      .hdr-more > summary:hover, .hdr-more[open] > summary { background: var(--bg-elevated); color: var(--text); }
+      .hdr-more-pop { position: absolute; right: 0; top: calc(100% + 6px); min-width: 175px; padding: 6px; border-radius: var(--radius); background: var(--bg-surface); border: 1px solid var(--border-strong); box-shadow: var(--shadow-elevated); display: flex; flex-direction: column; gap: 2px; z-index: 60; }
+      .hdr-more-item { width: 100%; text-align: left; padding: 7px 10px; border: none; border-radius: var(--radius-sm); background: transparent; color: var(--text); font-size: 12.5px; cursor: pointer; }
+      .hdr-more-item:hover { background: var(--bg-elevated); }
       chump-nav .nav-simple-bar { display: flex; align-items: center; gap: 6px; flex: 1; width: 100%; min-width: 0; }
       chump-nav .nav-mode-spacer { flex: 1; min-width: 8px; }
       chump-nav .nav-mode-btn { margin-left: auto; border: 1px solid var(--border); background: var(--bg-elevated); color: var(--text-secondary); border-radius: 999px; padding: 4px 11px; font-family: var(--font-mono); font-size: 11px; font-weight: 500; cursor: pointer; white-space: nowrap; flex-shrink: 0; }
@@ -5973,17 +6043,12 @@ ensureSimpleModeChromeSync();
 
 // ── Boot ──────────────────────────────────────────────────────────────────────
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('sw.js?v=375', { scope: './' })
+  navigator.serviceWorker.getRegistrations?.()
+    .then((regs) => regs.forEach((r) => r.update().catch(() => {})))
+    .catch(() => {});
+  navigator.serviceWorker.register('sw.js?v=392', { scope: './' })
     .then((reg) => reg?.update().catch(() => {}))
     .catch(() => {});
-  navigator.serviceWorker.addEventListener('controllerchange', () => {
-    try {
-      if (!sessionStorage.getItem('chump.sw_refreshed_375')) {
-        sessionStorage.setItem('chump.sw_refreshed_375', '1');
-        location.reload();
-      }
-    } catch {}
-  });
 }
 
 // Reconcile initial route: <chump-nav> runs connectedCallback earlier in app.js
@@ -5995,9 +6060,26 @@ function reconcileInitialRoute() {
   const target = urlView || navActive || 'cockpit';
   const main = document.getElementById('main-content');
   if (main && (main.children.length === 0 || document.body.dataset.activeView !== target)) {
-    mountRouteView(target);
+    mountRouteView(target, { fromPopstate: true });
   }
 }
+
+window.addEventListener('popstate', () => {
+  try {
+    const params = new URLSearchParams(location.search);
+    const urlMode = params.get('mode') === 'advanced' ? 'advanced' : 'simple';
+    const curMode = document.documentElement.getAttribute('data-ui-mode') === 'advanced' ? 'advanced' : 'simple';
+    if (urlMode !== curMode) {
+      document.dispatchEvent(
+        new CustomEvent('chump:set-ui-mode', { detail: { mode: urlMode, pushHistory: false } })
+      );
+    }
+    const urlView = params.get('view') || 'cockpit';
+    if (document.body.dataset.activeView !== urlView) {
+      mountRouteView(urlView, { fromPopstate: true });
+    }
+  } catch {}
+});
 if (document.readyState === 'loading') {
   window.addEventListener('DOMContentLoaded', reconcileInitialRoute);
 } else {

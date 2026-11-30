@@ -80,3 +80,43 @@ bash scripts/lint/css-token-discipline.sh --all
 # Custom index.html (token source):
 bash scripts/lint/css-token-discipline.sh --index path/to/index.html
 ```
+
+---
+
+## Factory L3 Design Pass & Heuristic Checklist (`EFFECTIVE-358`)
+
+While `css-token-discipline.sh` prevents raw color-literal drift, ChumpOS also enforces an active **Factory L3 Design Critic & Polish Pass** (`phase_role = "design_critic"` in `src/routes/missions.rs`) as the final sequential step of every user-facing UI wave (`artifact_kind != "system_spec"`).
+
+Every UI wave evaluates and upgrades the integrated application against six written heuristics before marking the wave complete:
+
+| # | Criterion | Pass Bar |
+|---|-----------|----------|
+| **1. Populated First-Paint Composition** | `first_paint` | Balanced split or bento workspace on initial load; visual centerpiece (inline `<svg>` radar/map/chart/canvas) + card list + primary controls visible immediately with 5–6 domain-authentic seeded records. |
+| **2. Cohesive `:root` Token Palette & Contrast** | `tokens_contrast` | Domain-appropriate semantic `:root` custom properties (`--bg`, `--surface`, `--text`, `--accent`, `--border`); WCAG AA contrast across light/dark surfaces; zero garish raw `#ff0000`/`#00ff00` blocks. |
+| **3. Expressive Typography & Tabular Numerics** | `typography` | Fluid `clamp()` display headings (`-0.025em` tracking), uppercase eyebrow kickers, comfortable body line-height (`1.5`), and `font-variant-numeric: tabular-nums` on live counters/timestamps. |
+| **4. Tactile Micro-Interactions & States** | `interactions` | `160ms` hover/active transitions, visible `:focus-visible` rings, clear active filter/toggle pills, and non-blocking inline confirmation/empty/error states (no `window.alert()`). |
+| **5. Responsive Desktop + Mobile Layout** | `responsive` | Zero horizontal scroll overflow at `<= 640px` and `>= 1024px`; `>= 40px` touch targets; adaptive grid columns. |
+| **6. Semantic HTML & ARIA Accessibility** | `a11y` | Native `<button>`, `<label>`, `aria-live` status regions, keyboard-operable controls, and zero internal Chump planning jargon leaked into user-facing DOM. |
+
+### Structured Design Review Receipt (`.chump-design-review.json`)
+
+The L3 Design Critic writes `.chump-design-review.json` at the target project root (validated in `.github/workflows/design-pass.yml` whenever present):
+
+```json
+{
+  "schema": "chumpos.l3_design_review.v1",
+  "passed": true,
+  "criteria": {
+    "first_paint": true,
+    "tokens_contrast": true,
+    "typography": true,
+    "interactions": true,
+    "responsive": true,
+    "a11y": true
+  },
+  "improvements": [
+    "Consolidated inline card colors into :root semantic tokens",
+    "Added tabular-nums and <=640px single-column responsive breakpoint"
+  ]
+}
+```
