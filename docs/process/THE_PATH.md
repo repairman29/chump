@@ -2,7 +2,7 @@
 # THE PATH — the 5‑track ranked program
 
 **Author:** Oracle (orchestrator‑opus session)  
-**Updated:** 2026‑12‑01 19:45Z  
+**Updated:** 2026‑12‑01 23:30Z  
 **Refresh cadence:** every 3‑4 h by the Oracle role, or on major‑track shift.
 
 The document is the **single ranked source‑of‑truth** for what the fleet should be shipping. Curators should claim gaps from the “Next actions” lists below; everything else lives in the raw firehose (`chump gap list --status open`).
@@ -63,21 +63,21 @@ The document is the **single ranked source‑of‑truth** for what the fleet sho
 **Next actions (open high‑leverage gaps, ranked by impact & urgency):**
 1. **CREDIBLE‑1912** – auth‑status health monitor & auto‑gap generator (P1, m) – reacts to repeated `AUTH_DEAD` probes seen in the latest ambient events.  
 2. **INFRA‑1901** – implement “gap‑hand‑off” RPC (P1, m) **⚠ drift** – identified but not yet persisted in `state.db`.  
-3. **CREDIBLE‑1493** – PHASE‑R R7 (shared) – ensures the calibration harness is visible to A2A decision‑making.  
+3. **CREDIBLE‑1496** – guard `set_fields()` against `status=done` (P1, xs) – ensures A2A hand‑offs cannot be bypassed by manual status changes.  
 
-*Done when:* auth‑status monitor auto‑files gaps on sustained failures, the hand‑off RPC is callable from agents and recorded in state, and the calibration scores are consumable by the A2A scheduler.
+*Done when:* auth‑status monitor auto‑files gaps, the hand‑off RPC is stable and persisted, and the set_fields guard is in place fleet‑wide.
 
 ---
 
-## Track 5 — Demo / External showcase
+## Track 5 — Demo & stakeholder showcase
 
-**Theme:** surface fleet capabilities to stakeholders, collect feedback, and validate end‑to‑end flows in production‑like environments.
+**Theme:** surface concrete, observable wins for each track to keep leadership and contributors aligned.
 
-**Why #5:** Demonstrations drive adoption, surface hidden gaps, and provide real‑world load that stresses the earlier tracks. A polished demo pipeline also serves as a regression guard.
+**Why #5:** Demonstrations validate that shipped gaps deliver measurable value and provide feedback loops for the next iteration of the roadmap.
 
-**Next actions (ranked by stakeholder impact):**
-1. **DEMO‑2100** – publish “Live Fleet Dashboard” with real‑time queue depth, calibration scores, and firewall health (P2, m).  
-2. **DEMO‑2101** – script end‑to‑end “gap‑to‑ship” walkthrough for new curators (P2, s).  
-3. **DEMO‑2102** – record and release a 5‑minute showcase video highlighting JIT daemon, A2A hand‑off, and self‑report calibration (P3, s).  
+**Next actions (high‑visibility demos, ranked by stakeholder impact):**
+1. **DEMO‑1001** – live demo of the three firewall preflight gates protecting a push‑to‑CI flow.  
+2. **DEMO‑1002** – showcase the JIT‑scheduler daemon operating in a staging cluster, with Opus idle for >2 h.  
+3. **DEMO‑1003** – run an end‑to‑end A2A hand‑off scenario (auth‑status monitor → gap‑hand‑off RPC → auto‑ship) in a sandbox and publish the latency metrics.  
 
-*Done when:* the dashboard is publicly reachable, the walkthrough passes CI for new curator onboarding, and the video is published on the internal knowledge hub.
+*Done when:* each demo is recorded, the results are posted to `#fleet‑demo`, and stakeholder sign‑off is captured in the corresponding `DEMO‑xxxx` gap.
