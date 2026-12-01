@@ -2,7 +2,7 @@
 # THE PATH — the 5‑track ranked program
 
 **Author:** Oracle (orchestrator‑opus session)  
-**Updated:** 2026‑11‑30 21:45Z  
+**Updated:** 2026‑12‑01 03:12Z  
 **Refresh cadence:** every 3‑4 h by the Oracle role, or on major‑track shift.
 
 The document is the **single ranked source‑of‑truth** for what the fleet should be shipping. Curators should claim gaps from the “Next actions” lists below; everything else lives in the raw firehose (`chump gap list --status open`).
@@ -47,10 +47,10 @@ The document is the **single ranked source‑of‑truth** for what the fleet sho
 
 **Next actions (ranked by leverage):**
 1. **INFRA‑1892** – curator‑JIT‑scheduler daemon (in‑flight, awaiting main‑branch merge) **⚠ drift** – resolve merge conflict before promotion.  
-2. **CREDIBLE‑004** – add tests for four critical untested files (`main.rs`, `web_server.rs`, `repo_tools.rs`, `discord.rs`) (P2, m).  
-3. **INFRA‑1860** – preflight markdown‑intra‑doc‑links gate (Tier C #4) – duplicate of Track 1; kept only to ensure cross‑track consistency.  
+2. **CREDIBLE‑1493** – PHASE‑R R7: point the eval harness inward (P2, m) – adds ground‑truth probes & calibration scores to all self‑reports.  
+3. **CREDIBLE‑004** – add tests for four critical untested files (`main.rs`, `web_server.rs`, `repo_tools.rs`, `discord.rs`) (P2, m).  
 
-*Done when:* the daemon is merged to `main`, the test suite passes, and forward‑coordination can safely route tasks.
+*Done when:* the daemon is merged to `main`, the calibration job runs nightly and publishes scores, and the test suite passes.
 
 ---
 
@@ -63,21 +63,21 @@ The document is the **single ranked source‑of‑truth** for what the fleet sho
 **Next actions (open high‑leverage gaps, ranked by impact & urgency):**
 1. **CREDIBLE‑1912** – auth‑status health monitor & auto‑gap generator (P1, m) – reacts to repeated `AUTH_DEAD` probes seen in the latest ambient events.  
 2. **INFRA‑1901** – implement “gap‑hand‑off” RPC (P1, m) **⚠ drift** – identified but not yet in `state.db`.  
-3. **CREDIBLE‑1493** – PHASE‑R R7: point the eval harness inward (P2, m) – calibrates self‑reports against ground‑truth probes.  
+3. **CREDIBLE‑1493** – PHASE‑R R7 calibration (P2, m) – provides the ground‑truth feedback loop that A2A agents can consume for self‑healing decisions.  
 
-*Done when:* health monitor auto‑files gaps, the RPC is callable from any agent, and the eval‑harness calibration job runs nightly without failures.
+*Done when:* health monitor emits auto‑gaps for dead auth, the RPC is callable from any agent, and calibration scores are consumable by the A2A dispatcher.
 
 ---
 
-## Track 5 — Demo & stakeholder showcase
+## Track 5 — Demo & showcase
 
-**Theme:** produce repeatable, end‑to‑end demos that prove the shipped capabilities to external stakeholders and internal reviewers.
+**Theme:** surface fleet capabilities to stakeholders, validate end‑to‑end flows, and capture feedback.
 
-**Why #5:** Demonstrations close the feedback loop, surface hidden integration gaps, and provide concrete evidence for funding and roadmap decisions.
+**Why #5:** Demonstrations drive funding, align expectations, and expose hidden integration gaps that surface‑only testing misses.
 
-**Next actions (ranked by visibility & leverage):**
-1. **DEMO‑2100** – end‑to‑end demo CI pipeline (Tier C #5) – automates build, deploy, and verification of the public demo environment.  
-2. **DEMO‑2102** – interactive “Mission Architect” walkthrough (Tier B #3) – scripts a live demo of the 1‑Click Autonomous Factory loop shipped in PR 5932.  
-3. **DEMO‑2104** – automated metrics report for demo runs (Tier C #6) – captures latency, success‑rate, and resource usage for each demo execution.  
+**Next actions (high‑leverage demo work):**
+1. **DEMO‑001** – build reproducible demo CI pipeline (P2, m) – ensures every showcase runs from a clean checkout.  
+2. **DEMO‑002** – integrate real‑time telemetry into demo UI (P2, m) – lets observers see live KPI trends.  
+3. **DEMO‑003** – produce and publish a 2‑minute showcase video (P3, s) – for external outreach and internal onboarding.  
 
-*Done when:* the demo pipeline can be triggered with a single `chump demo run` command, produces a shareable video and metrics report, and is used in the next stakeholder review.
+*Done when:* the demo pipeline passes on every merge, telemetry appears on the demo dashboard, and the video is live on the internal knowledge hub.
