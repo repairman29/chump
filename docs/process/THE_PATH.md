@@ -2,7 +2,7 @@
 # THE PATH — the 5‑track ranked program
 
 **Author:** Oracle (orchestrator‑opus session)  
-**Updated:** 2026‑12‑01 03:12Z  
+**Updated:** 2026‑12‑01 15:45Z  
 **Refresh cadence:** every 3‑4 h by the Oracle role, or on major‑track shift.
 
 The document is the **single ranked source‑of‑truth** for what the fleet should be shipping. Curators should claim gaps from the “Next actions” lists below; everything else lives in the raw firehose (`chump gap list --status open`).
@@ -63,21 +63,21 @@ The document is the **single ranked source‑of‑truth** for what the fleet sho
 **Next actions (open high‑leverage gaps, ranked by impact & urgency):**
 1. **CREDIBLE‑1912** – auth‑status health monitor & auto‑gap generator (P1, m) – reacts to repeated `AUTH_DEAD` probes seen in the latest ambient events.  
 2. **INFRA‑1901** – implement “gap‑hand‑off” RPC (P1, m) **⚠ drift** – identified but not yet in `state.db`.  
-3. **CREDIBLE‑1493** – PHASE‑R R7 calibration (P2, m) – provides the ground‑truth feedback loop that A2A agents can consume for self‑healing decisions.  
+3. **CREDIBLE‑1493** – PHASE‑R R7 (also listed in Track 3) – calibration of self‑reports is a prerequisite for trustworthy A2A decisions.  
 
-*Done when:* health monitor emits auto‑gaps for dead auth, the RPC is callable from any agent, and calibration scores are consumable by the A2A dispatcher.
+*Done when:* the health monitor auto‑files gaps, the RPC is callable from any agent, and calibration scores are incorporated into hand‑off logic.
 
 ---
 
-## Track 5 — Demo & showcase
+## Track 5 — Demo & stakeholder showcase
 
-**Theme:** surface fleet capabilities to stakeholders, validate end‑to‑end flows, and capture feedback.
+**Theme:** surface concrete, end‑to‑end examples of each track for internal review and external confidence building.
 
-**Why #5:** Demonstrations drive funding, align expectations, and expose hidden integration gaps that surface‑only testing misses.
+**Why #5:** Demonstrations validate that shipped pieces interoperate and provide early feedback on usability, observability, and performance before wide rollout.
 
-**Next actions (high‑leverage demo work):**
-1. **DEMO‑001** – build reproducible demo CI pipeline (P2, m) – ensures every showcase runs from a clean checkout.  
-2. **DEMO‑002** – integrate real‑time telemetry into demo UI (P2, m) – lets observers see live KPI trends.  
-3. **DEMO‑003** – produce and publish a 2‑minute showcase video (P3, s) – for external outreach and internal onboarding.  
+**Next actions (high‑visibility demos):**
+1. **DEMO‑1000** – live demo of firewall preflight gates protecting a sample PR pipeline.  
+2. **DEMO‑1001** – showcase the JIT scheduler daemon operating autonomously for 24 h.  
+3. **DEMO‑1002** – end‑to‑end A2A hand‑off demo: auth‑status monitor triggers a gap‑hand‑off RPC, verified by calibration scores.  
 
-*Done when:* the demo pipeline passes on every merge, telemetry appears on the demo dashboard, and the video is live on the internal knowledge hub.
+*Done when:* each demo runs in a clean staging environment, records are archived, and stakeholder sign‑off is captured.
