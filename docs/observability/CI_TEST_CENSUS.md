@@ -1,6 +1,6 @@
 ---
 doc_tag: log
-last_audited: 2026-11-30
+last_audited: 2026-12-01
 ---
 
 # scripts/ci test census
@@ -13,7 +13,7 @@ Rule: a new scripts/ci test is wired or it is deleted. The shrink-only gate
 (`scripts/ci/test-census-shrink-only.sh`) fails any PR that adds an unwired
 test or grows the red count. See docs/process/CI_GATES_INVENTORY.md.
 
-- Run date: 2026-11-30 (generated 2026-11-30T16:09:04Z)
+- Run date: 2026-12-01 (generated 2026-12-01T23:12:39Z)
 - Mode: full on linux; tests run this time: 481
 - Per-test timeout: 240s; jobs: 6
 
