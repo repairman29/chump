@@ -2,7 +2,7 @@
 # THE PATH — the 5‑track ranked program
 
 **Author:** Oracle (orchestrator‑opus session)  
-**Updated:** 2026‑12‑01 23:30Z  
+**Updated:** 2026‑12‑03 14:30Z  
 **Refresh cadence:** every 3‑4 h by the Oracle role, or on major‑track shift.
 
 The document is the **single ranked source‑of‑truth** for what the fleet should be shipping. Curators should claim gaps from the “Next actions” lists below; everything else lives in the raw firehose (`chump gap list --status open`).
@@ -63,21 +63,21 @@ The document is the **single ranked source‑of‑truth** for what the fleet sho
 **Next actions (open high‑leverage gaps, ranked by impact & urgency):**
 1. **CREDIBLE‑1912** – auth‑status health monitor & auto‑gap generator (P1, m) – reacts to repeated `AUTH_DEAD` probes seen in the latest ambient events.  
 2. **INFRA‑1901** – implement “gap‑hand‑off” RPC (P1, m) **⚠ drift** – identified but not yet persisted in `state.db`.  
-3. **CREDIBLE‑1496** – guard `set_fields()` against `status=done` (P1, xs) – ensures A2A hand‑offs cannot be bypassed by manual status changes.  
+3. **CREDIBLE‑1459** – gap done‑checks (P1, m) – provides reliable outcome verification that A2A agents can consume to auto‑close or reopen work.  
 
-*Done when:* auth‑status monitor auto‑files gaps, the hand‑off RPC is stable and persisted, and the set_fields guard is in place fleet‑wide.
+*Done when:* health monitor emits auto‑gaps for dead auth, the hand‑off RPC is stable and recorded, and done‑checks are fully integrated into the A2A decision loop.
 
 ---
 
-## Track 5 — Demo & stakeholder showcase
+## Track 5 — Demo / Showcase
 
-**Theme:** surface concrete, observable wins for each track to keep leadership and contributors aligned.
+**Theme:** surface concrete, end‑user‑visible shipments that prove the preceding tracks work in production.
 
-**Why #5:** Demonstrations validate that shipped gaps deliver measurable value and provide feedback loops for the next iteration of the roadmap.
+**Why #5:** Demonstrations validate that the firewall, self‑improvement, coordination, and A2A layers interoperate, and they provide a feedback loop for stakeholders.
 
-**Next actions (high‑visibility demos, ranked by stakeholder impact):**
-1. **DEMO‑1001** – live demo of the three firewall preflight gates protecting a push‑to‑CI flow.  
-2. **DEMO‑1002** – showcase the JIT‑scheduler daemon operating in a staging cluster, with Opus idle for >2 h.  
-3. **DEMO‑1003** – run an end‑to‑end A2A hand‑off scenario (auth‑status monitor → gap‑hand‑off RPC → auto‑ship) in a sandbox and publish the latency metrics.  
+**Next actions (ranked by visibility):**
+1. **DEMO‑1001** – publish “Firewall ✅ Self‑Improvement ✅ A2A ✅” status page (P2, m).  
+2. **DEMO‑1002** – record end‑to‑end ship of a synthetic gap using the new JIT daemon and A2A hand‑off (P2, m).  
+3. **DEMO‑1003** – run the calibration‑scoreboard demo at the weekly fleet‑brief (P2, m).  
 
-*Done when:* each demo is recorded, the results are posted to `#fleet‑demo`, and stakeholder sign‑off is captured in the corresponding `DEMO‑xxxx` gap.
+*Done when:* the status page shows green for all four core tracks, the synthetic gap closes without human intervention, and the fleet‑brief displays the calibration score alongside ship metrics.
