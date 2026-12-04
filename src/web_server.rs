@@ -10128,6 +10128,23 @@ fn build_api_router() -> Router {
             post(routes::missions::handle_project_rollback),
         )
         .route(
+            "/api/missions/secrets",
+            get(routes::missions::handle_project_secrets_list)
+                .post(routes::missions::handle_project_secrets_upsert),
+        )
+        .route(
+            "/api/missions/qa-run",
+            post(routes::missions::handle_project_qa_run),
+        )
+        .route(
+            "/api/missions/artifact/{repo}/{file}",
+            get(routes::missions::handle_project_artifact),
+        )
+        .route(
+            "/api/missions/feedback",
+            get(routes::missions::handle_project_feedback),
+        )
+        .route(
             "/api/missions/preview-dev",
             post(routes::missions::handle_preview_dev),
         )
