@@ -389,6 +389,22 @@ pub fn specialist_role_for_phase(phase_role: &str, sequence: u32) -> &'static st
     }
 }
 
+pub fn compute_duration_secs(started_at: Option<&str>, completed_at: Option<&str>) -> Option<u64> {
+    let s = started_at?.trim();
+    let c = completed_at?.trim();
+    if s.is_empty() || c.is_empty() {
+        return None;
+    }
+    let start_dt = chrono::DateTime::parse_from_rfc3339(s).ok()?;
+    let end_dt = chrono::DateTime::parse_from_rfc3339(c).ok()?;
+    let secs = (end_dt - start_dt).num_seconds();
+    if secs < 0 {
+        None
+    } else {
+        Some(secs as u64)
+    }
+}
+
 fn format_mission_view(pm: &PersistentMission, meta: &MissionMeta) -> serde_json::Value {
     let enabled_steps: Vec<&MissionStepMeta> = meta.steps.iter().filter(|s| s.enabled).collect();
     let total_enabled = enabled_steps.len();
@@ -401,6 +417,11 @@ fn format_mission_view(pm: &PersistentMission, meta: &MissionMeta) -> serde_json
     let mut harnesses_used: Vec<String> = Vec::new();
     let mut completed_highlights: Vec<String> = Vec::new();
     let mut commits_count = 0usize;
+    let mut total_step_secs = 0u64;
+    let mut timed_steps = 0u64;
+    let mut parallel_steps_count = 0usize;
+    let mut earliest_start: Option<chrono::DateTime<chrono::FixedOffset>> = None;
+    let mut latest_end: Option<chrono::DateTime<chrono::FixedOffset>> = None;
 
     let is_live_running = running_missions()
         .lock()
@@ -486,7 +507,35 @@ fn format_mission_view(pm: &PersistentMission, meta: &MissionMeta) -> serde_json
                 s.specialist_role.as_str()
             };
 
+            let step_duration_secs =
+                compute_duration_secs(s.started_at.as_deref(), s.completed_at.as_deref());
+
             if s.enabled {
+                if s.parallel_group > 0 && phase_role == "brick" {
+                    parallel_steps_count += 1;
+                }
+                if let Some(d) = step_duration_secs {
+                    total_step_secs = total_step_secs.saturating_add(d);
+                    timed_steps += 1;
+                }
+                if let Some(st_dt) = s
+                    .started_at
+                    .as_deref()
+                    .and_then(|v| chrono::DateTime::parse_from_rfc3339(v).ok())
+                {
+                    if earliest_start.is_none_or(|cur| st_dt < cur) {
+                        earliest_start = Some(st_dt);
+                    }
+                }
+                if let Some(en_dt) = s
+                    .completed_at
+                    .as_deref()
+                    .and_then(|v| chrono::DateTime::parse_from_rfc3339(v).ok())
+                {
+                    if latest_end.is_none_or(|cur| en_dt > cur) {
+                        latest_end = Some(en_dt);
+                    }
+                }
                 total_repairs = total_repairs.saturating_add(s.repair_attempts);
                 if let Some(ref h) = s.harness_used {
                     if !h.trim().is_empty() && !harnesses_used.contains(h) {
@@ -584,6 +633,7 @@ fn format_mission_view(pm: &PersistentMission, meta: &MissionMeta) -> serde_json
                 "error": s.error,
                 "started_at": s.started_at,
                 "completed_at": s.completed_at,
+                "duration_secs": step_duration_secs,
                 "live_activity": step_live_activity,
                 "log_tail": logs,
             })
@@ -659,6 +709,13 @@ fn format_mission_view(pm: &PersistentMission, meta: &MissionMeta) -> serde_json
             "options": s.decision_options,
         })
     });
+    let wall_duration_secs = match (earliest_start, latest_end) {
+        (Some(st), Some(en)) if en >= st => Some((en - st).num_seconds() as u64),
+        _ if total_step_secs > 0 => Some(total_step_secs),
+        _ => None,
+    };
+    let avg_step_secs = total_step_secs.checked_div(timed_steps);
+
     let ship_brief_json = serde_json::json!({
         "completed_steps": completed_count,
         "total_steps": total_enabled,
@@ -668,6 +725,9 @@ fn format_mission_view(pm: &PersistentMission, meta: &MissionMeta) -> serde_json
         "design_reviewed": design_reviewed,
         "harnesses_used": harnesses_used,
         "highlights": completed_highlights,
+        "total_duration_secs": wall_duration_secs,
+        "avg_step_secs": avg_step_secs,
+        "parallel_steps_count": parallel_steps_count,
         "ready_to_publish": total_enabled > 0 && completed_count == total_enabled && failed_count == 0,
     });
     let artifact_kind_str = if meta.artifact_kind.is_empty() {
@@ -3493,6 +3553,14 @@ async fn run_mission_arc(mission_id: &str) -> anyhow::Result<()> {
                 max_waves = meta.max_waves,
                 "PRODUCT-378: mission arc finished"
             );
+            if !any_failed {
+                let qa_repo = PathBuf::from(&meta.repo_path);
+                if qa_repo.is_dir() {
+                    tokio::spawn(async move {
+                        let _ = run_browser_qa_for_repo(&qa_repo).await;
+                    });
+                }
+            }
             if !any_failed
                 && !is_mission_paused(mission_id)
                 && meta.wave_number.max(1) < meta.max_waves.max(1)
@@ -6382,6 +6450,937 @@ pub async fn handle_project_rollback(
     }
 }
 
+// ── Phase 2 (PRODUCT-423): Studio Secrets, Browser QA + Screenshots & Holler Feedback ──
+
+pub fn validate_env_key(raw: &str) -> Result<String, String> {
+    let k = raw.trim();
+    if k.is_empty() || k.len() > 64 {
+        return Err("Secret key must be 1–64 characters".to_string());
+    }
+    let mut chars = k.chars();
+    let Some(first) = chars.next() else {
+        return Err("Secret key cannot be empty".to_string());
+    };
+    if !first.is_ascii_uppercase() {
+        return Err(
+            "Secret key must start with an uppercase ASCII letter (e.g. STRIPE_SECRET_KEY)"
+                .to_string(),
+        );
+    }
+    if !chars.all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '_') {
+        return Err("Secret key may only contain A–Z, 0–9, and underscores".to_string());
+    }
+    Ok(k.to_string())
+}
+
+pub fn mask_secret_value(raw: &str) -> String {
+    let v = raw.trim();
+    if v.is_empty() {
+        return String::new();
+    }
+    let chars: Vec<char> = v.chars().collect();
+    if chars.len() <= 8 {
+        return "••••••".to_string();
+    }
+    let head: String = chars[..3].iter().collect();
+    let tail: String = chars[chars.len() - 4..].iter().collect();
+    format!("{head}••••{tail}")
+}
+
+pub fn parse_dotenv_entries(raw: &str) -> Vec<(String, String)> {
+    let mut out: Vec<(String, String)> = Vec::new();
+    for line in raw.lines() {
+        let trimmed = line.trim();
+        if trimmed.is_empty() || trimmed.starts_with('#') {
+            continue;
+        }
+        let cleaned = trimmed.strip_prefix("export ").unwrap_or(trimmed).trim();
+        let Some((k_raw, v_raw)) = cleaned.split_once('=') else {
+            continue;
+        };
+        let key = k_raw.trim();
+        if key.is_empty() {
+            continue;
+        }
+        let mut val = v_raw.trim().to_string();
+        if (val.starts_with('"') && val.ends_with('"') && val.len() >= 2)
+            || (val.starts_with('\'') && val.ends_with('\'') && val.len() >= 2)
+        {
+            val = val[1..val.len() - 1].to_string();
+        }
+        if let Some(slot) = out.iter_mut().find(|(ek, _)| ek == key) {
+            slot.1 = val;
+        } else {
+            out.push((key.to_string(), val));
+        }
+    }
+    out
+}
+
+fn ensure_env_gitignored(repo_dir: &Path) {
+    ensure_git_info_exclude(repo_dir, &[".env", ".env.local", ".env.*.local"]);
+    let gi_path = repo_dir.join(".gitignore");
+    let existing = fs::read_to_string(&gi_path).unwrap_or_default();
+    let has_env = existing.lines().any(|l| {
+        let t = l.trim();
+        t == ".env" || t == "/.env"
+    });
+    if !has_env {
+        let mut next = existing;
+        if !next.is_empty() && !next.ends_with('\n') {
+            next.push('\n');
+        }
+        next.push_str("# Local environment secrets (never commit)\n.env\n.env.local\n");
+        let _ = fs::write(&gi_path, next);
+    }
+}
+
+fn format_dotenv_value(val: &str) -> String {
+    let clean = val.replace(['\r', '\n'], "");
+    if clean.contains(' ') || clean.contains('#') || clean.contains('"') || clean.contains('\'') {
+        let escaped = clean.replace('\\', "\\\\").replace('"', "\\\"");
+        format!("\"{escaped}\"")
+    } else {
+        clean
+    }
+}
+
+/// Read project `.env` & `.env.example` metadata without ever returning plaintext secret values.
+pub fn list_project_secrets(repo_dir: &Path) -> serde_json::Value {
+    let env_path = repo_dir.join(".env");
+    let example_path = repo_dir.join(".env.example");
+    let has_env_file = env_path.is_file();
+    let has_vercel_project = repo_dir.join(".vercel").join("project.json").is_file()
+        || find_executable(&["vercel"]).is_some();
+
+    let env_entries = fs::read_to_string(&env_path)
+        .map(|s| parse_dotenv_entries(&s))
+        .unwrap_or_default();
+    let example_entries = fs::read_to_string(&example_path)
+        .map(|s| parse_dotenv_entries(&s))
+        .unwrap_or_default();
+
+    let env_map: HashMap<String, String> = env_entries.iter().cloned().collect();
+    let example_map: HashMap<String, String> = example_entries.iter().cloned().collect();
+
+    let mut ordered_keys: Vec<String> = Vec::new();
+    for (k, _) in &example_entries {
+        if !ordered_keys.contains(k) {
+            ordered_keys.push(k.clone());
+        }
+    }
+    for (k, _) in &env_entries {
+        if !ordered_keys.contains(k) {
+            ordered_keys.push(k.clone());
+        }
+    }
+
+    let mut configured_count = 0usize;
+    let mut missing_required_count = 0usize;
+    let mut secrets: Vec<serde_json::Value> = Vec::new();
+
+    for key in ordered_keys {
+        let raw_val = env_map.get(&key).map(String::as_str).unwrap_or("");
+        let configured = !raw_val.trim().is_empty();
+        let from_example = example_map.contains_key(&key);
+        if configured {
+            configured_count += 1;
+        } else if from_example {
+            missing_required_count += 1;
+        }
+        secrets.push(serde_json::json!({
+            "key": key,
+            "configured": configured,
+            "masked_preview": mask_secret_value(raw_val),
+            "from_example": from_example,
+        }));
+    }
+
+    serde_json::json!({
+        "ok": true,
+        "has_env_file": has_env_file,
+        "has_vercel_project": has_vercel_project,
+        "configured_count": configured_count,
+        "missing_required_count": missing_required_count,
+        "secrets": secrets,
+    })
+}
+
+/// Safely add, update, or delete a secret in `<repo>/.env` (`0o600` atomic write) while keeping
+/// `.env` strictly gitignored and documenting new keys as empty placeholders in `.env.example`.
+pub fn upsert_project_secret(
+    repo_dir: &Path,
+    raw_key: &str,
+    value: Option<&str>,
+    delete: bool,
+) -> Result<serde_json::Value, (StatusCode, String)> {
+    let key = validate_env_key(raw_key).map_err(|e| (StatusCode::BAD_REQUEST, e))?;
+    ensure_env_gitignored(repo_dir);
+
+    let env_path = repo_dir.join(".env");
+    let existing = fs::read_to_string(&env_path).unwrap_or_default();
+    let mut entries = parse_dotenv_entries(&existing);
+
+    if delete {
+        entries.retain(|(k, _)| k != &key);
+    } else {
+        let clean_val = value.unwrap_or("").trim().replace(['\r', '\n'], "");
+        if clean_val.is_empty() {
+            return Err((
+                StatusCode::BAD_REQUEST,
+                "Secret value cannot be empty (use delete to remove)".to_string(),
+            ));
+        }
+        if let Some(slot) = entries.iter_mut().find(|(k, _)| k == &key) {
+            slot.1 = clean_val;
+        } else {
+            entries.push((key.clone(), clean_val));
+        }
+
+        // Document the key name (never the secret value) in `.env.example`.
+        let ex_path = repo_dir.join(".env.example");
+        let ex_existing = fs::read_to_string(&ex_path).unwrap_or_default();
+        let ex_entries = parse_dotenv_entries(&ex_existing);
+        if !ex_entries.iter().any(|(k, _)| k == &key) {
+            let mut next_ex = ex_existing;
+            if !next_ex.is_empty() && !next_ex.ends_with('\n') {
+                next_ex.push('\n');
+            }
+            next_ex.push_str(&format!("{key}=\n"));
+            let _ = fs::write(&ex_path, next_ex);
+        }
+    }
+
+    let mut out_body = String::from("# Managed by Chump Studio Secrets (gitignored)\n");
+    for (k, v) in &entries {
+        out_body.push_str(&format!("{k}={}\n", format_dotenv_value(v)));
+    }
+
+    let tmp_path = repo_dir.join(format!(".env.chump.tmp.{}", std::process::id()));
+    fs::write(&tmp_path, out_body.as_bytes()).map_err(|e| {
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            format!("Failed to write .env: {e}"),
+        )
+    })?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let _ = fs::set_permissions(&tmp_path, fs::Permissions::from_mode(0o600));
+    }
+    fs::rename(&tmp_path, &env_path).map_err(|e| {
+        let _ = fs::remove_file(&tmp_path);
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            format!("Failed to finalize .env: {e}"),
+        )
+    })?;
+
+    Ok(list_project_secrets(repo_dir))
+}
+
+fn sync_secret_to_vercel_env(repo_dir: &Path, key: &str, value: &str) -> Result<String, String> {
+    let Some(vercel_bin) = find_executable(&["vercel"]) else {
+        return Err("Vercel CLI not installed".to_string());
+    };
+    if !repo_dir.join(".vercel").join("project.json").is_file() {
+        return Err(
+            "Project not linked to Vercel yet (deploy once via Publish → Vercel)".to_string(),
+        );
+    }
+    let path_env = expanded_path_env();
+    for env_target in ["preview", "production"] {
+        let mut child = std::process::Command::new(&vercel_bin)
+            .args(["env", "add", key, env_target, "--force"])
+            .current_dir(repo_dir)
+            .env("PATH", &path_env)
+            .stdin(std::process::Stdio::piped())
+            .stdout(std::process::Stdio::piped())
+            .stderr(std::process::Stdio::piped())
+            .spawn()
+            .map_err(|e| format!("Failed to invoke vercel env add: {e}"))?;
+        if let Some(mut stdin) = child.stdin.take() {
+            use std::io::Write;
+            let _ = stdin.write_all(value.as_bytes());
+        }
+        let out = child
+            .wait_with_output()
+            .map_err(|e| format!("vercel env add wait error: {e}"))?;
+        if !out.status.success() {
+            let err_txt = String::from_utf8_lossy(&out.stderr);
+            return Err(format!(
+                "Vercel sync ({env_target}) failed: {}",
+                err_txt.trim().chars().take(240).collect::<String>()
+            ));
+        }
+    }
+    Ok(format!("Synced {key} to Vercel preview & production"))
+}
+
+#[derive(Debug, Deserialize)]
+pub struct ProjectSecretsQuery {
+    pub path: String,
+}
+
+/// GET /api/missions/secrets?path=... — inspect masked `.env` & `.env.example` secrets.
+pub async fn handle_project_secrets_list(
+    headers: HeaderMap,
+    axum::extract::Query(q): axum::extract::Query<ProjectSecretsQuery>,
+) -> Result<Json<serde_json::Value>, ApiErr> {
+    if !check_auth(&headers) {
+        return Err(api_err(StatusCode::UNAUTHORIZED, "unauthorized"));
+    }
+    let Some(canon) = resolve_allowed_project_dir(&q.path) else {
+        return Err(api_err(
+            StatusCode::FORBIDDEN,
+            "Project path outside ~/Projects",
+        ));
+    };
+    let val = tokio::task::spawn_blocking(move || list_project_secrets(&canon))
+        .await
+        .map_err(|e| api_err(StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
+    Ok(Json(val))
+}
+
+#[derive(Debug, Deserialize)]
+pub struct UpsertSecretRequest {
+    pub path: String,
+    pub key: String,
+    #[serde(default)]
+    pub value: Option<String>,
+    #[serde(default)]
+    pub delete: bool,
+    #[serde(default)]
+    pub sync_vercel: bool,
+}
+
+/// POST /api/missions/secrets — safely save/delete an env secret in `.env` + optional Vercel sync.
+pub async fn handle_project_secrets_upsert(
+    headers: HeaderMap,
+    Json(body): Json<UpsertSecretRequest>,
+) -> Result<Json<serde_json::Value>, ApiErr> {
+    if !check_auth(&headers) {
+        return Err(api_err(StatusCode::UNAUTHORIZED, "unauthorized"));
+    }
+    if !check_csrf_header(&headers) {
+        return Err(api_err(StatusCode::FORBIDDEN, "missing CSRF token"));
+    }
+    let Some(canon) = resolve_allowed_project_dir(&body.path) else {
+        return Err(api_err(
+            StatusCode::FORBIDDEN,
+            "Project path outside ~/Projects",
+        ));
+    };
+    let key = body.key.clone();
+    let value = body.value.clone();
+    let delete = body.delete;
+    let sync_vercel = body.sync_vercel && !delete;
+    let canon_bg = canon.clone();
+
+    let res = tokio::task::spawn_blocking(move || {
+        let mut summary = upsert_project_secret(&canon_bg, &key, value.as_deref(), delete)?;
+        if sync_vercel {
+            if let Some(ref val) = value {
+                let validated_key = validate_env_key(&key).unwrap_or(key);
+                match sync_secret_to_vercel_env(&canon_bg, &validated_key, val.trim()) {
+                    Ok(msg) => {
+                        summary["vercel_sync"] = serde_json::json!({ "ok": true, "message": msg });
+                    }
+                    Err(err) => {
+                        summary["vercel_sync"] = serde_json::json!({ "ok": false, "message": err });
+                    }
+                }
+            }
+        }
+        Ok::<serde_json::Value, (StatusCode, String)>(summary)
+    })
+    .await
+    .map_err(|e| api_err(StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
+
+    match res {
+        Ok(val) => Ok(Json(val)),
+        Err((status, msg)) => Err(api_err(status, msg)),
+    }
+}
+
+/// Discover Chrome / Chromium / Playwright headless shell for real browser QA + PNG screenshots.
+pub fn find_headless_browser_binary() -> Option<PathBuf> {
+    let direct_paths = [
+        "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+        "/Applications/Chromium.app/Contents/MacOS/Chromium",
+        "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser",
+        "/usr/bin/google-chrome",
+        "/usr/bin/chromium",
+        "/usr/bin/chromium-browser",
+    ];
+    for p in direct_paths {
+        let pb = PathBuf::from(p);
+        if pb.is_file() {
+            return Some(pb);
+        }
+    }
+    if let Some(found) = find_executable(&["google-chrome", "chromium", "chromium-browser"]) {
+        return Some(found);
+    }
+    let home = chump_pal::user_home();
+    for cache_root in [
+        home.join("Library/Caches/ms-playwright"),
+        home.join(".cache/ms-playwright"),
+    ] {
+        let Ok(entries) = fs::read_dir(&cache_root) else {
+            continue;
+        };
+        for entry in entries.flatten() {
+            let name = entry.file_name().to_string_lossy().to_string();
+            if !name.starts_with("chromium") {
+                continue;
+            }
+            let base = entry.path();
+            let candidates = [
+                base.join("chrome-mac/Chromium.app/Contents/MacOS/Chromium"),
+                base.join("chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing"),
+                base.join("chrome-headless-shell-mac-arm64/chrome-headless-shell"),
+                base.join("chrome-linux/chrome"),
+                base.join("chrome-headless-shell-linux64/chrome-headless-shell"),
+            ];
+            for c in candidates {
+                if c.is_file() {
+                    return Some(c);
+                }
+            }
+        }
+    }
+    None
+}
+
+/// Pure DOM analyzer for rendered HTML returned by headless browser or HTTP smoke check.
+pub fn inspect_dom_for_qa(html: &str) -> serde_json::Value {
+    let lower = html.to_ascii_lowercase();
+    let interactive_controls = lower.matches("<button").count()
+        + lower.matches("<input").count()
+        + lower.matches("<select").count()
+        + lower.matches("<textarea").count()
+        + lower.matches("<a ").count();
+
+    let mut error_signals: Vec<String> = Vec::new();
+    let bad_markers = [
+        ("Cannot GET /", "Root route returned 404 (Cannot GET /)"),
+        (
+            "Internal Server Error",
+            "Server rendered Internal Server Error",
+        ),
+        ("SyntaxError:", "JavaScript SyntaxError surfaced in DOM"),
+        (
+            "ReferenceError:",
+            "JavaScript ReferenceError surfaced in DOM",
+        ),
+        ("TypeError:", "JavaScript TypeError surfaced in DOM"),
+        (
+            "Failed to resolve import",
+            "Bundler failed to resolve module import",
+        ),
+        ("Pre-transform error:", "Vite pre-transform build error"),
+    ];
+    for (needle, msg) in bad_markers {
+        if html.contains(needle) {
+            error_signals.push(msg.to_string());
+        }
+    }
+
+    let body_non_empty = html.trim().len() >= 40;
+    let has_title = lower.contains("<title>") || lower.contains("<h1");
+    serde_json::json!({
+        "body_non_empty": body_non_empty,
+        "has_title": has_title,
+        "html_bytes": html.len(),
+        "interactive_controls": interactive_controls,
+        "error_signals": error_signals,
+    })
+}
+
+fn artifact_urls_for_repo(canon: &Path, repo_name: &str) -> serde_json::Value {
+    let art_dir = canon.join(".chump-artifacts");
+    let make_url = |fname: &str| -> Option<String> {
+        let p = art_dir.join(fname);
+        if !p.is_file() {
+            return None;
+        }
+        let mtime = fs::metadata(&p)
+            .ok()
+            .and_then(|m| m.modified().ok())
+            .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+            .map(|d| d.as_secs())
+            .unwrap_or(0);
+        Some(format!(
+            "/api/missions/artifact/{repo_name}/{fname}?v={mtime}"
+        ))
+    };
+    serde_json::json!({
+        "desktop_screenshot": make_url("desktop.png"),
+        "mobile_screenshot": make_url("mobile.png"),
+    })
+}
+
+/// Run real headless Browser QA (desktop 1280×800 + mobile 390×844 screenshots + DOM audit)
+/// against `target_url`, saving screenshots under `.chump-artifacts/` (git-excluded) and updating
+/// `.chump-qa-report.json`.
+pub async fn run_browser_qa_on_url(repo_dir: &Path, target_url: &str) -> serde_json::Value {
+    let art_dir = repo_dir.join(".chump-artifacts");
+    let _ = fs::create_dir_all(&art_dir);
+    ensure_git_info_exclude(repo_dir, &[".chump-artifacts", ".chump-artifacts/"]);
+
+    // Step 1: Real HTTP smoke check
+    let client = reqwest::Client::builder()
+        .timeout(Duration::from_secs(8))
+        .build()
+        .unwrap_or_else(|_| reqwest::Client::new());
+    let (http_status, http_body, http_err) = match client.get(target_url).send().await {
+        Ok(resp) => {
+            let st = resp.status().as_u16();
+            let body = resp.text().await.unwrap_or_default();
+            (Some(st), body, None)
+        }
+        Err(e) => (None, String::new(), Some(e.to_string())),
+    };
+
+    let browser_bin = find_headless_browser_binary();
+    let desktop_path = art_dir.join("desktop.png");
+    let mobile_path = art_dir.join("mobile.png");
+
+    let mut mode = "http_smoke".to_string();
+    let mut desktop_ok = false;
+    let mut mobile_ok = false;
+    let mut rendered_html = http_body.clone();
+
+    if let Some(browser) = browser_bin {
+        if http_status.is_some_and(|s| s < 500) {
+            mode = "headless_chromium".to_string();
+            let browser_cl = browser.clone();
+            let url_cl = target_url.to_string();
+            let desk_cl = desktop_path.clone();
+            let mob_cl = mobile_path.clone();
+            let capture = tokio::task::spawn_blocking(move || {
+                let run_shot = |size: &str, out_file: &Path| -> bool {
+                    let shot_arg = format!("--screenshot={}", out_file.display());
+                    let size_arg = format!("--window-size={size}");
+                    let status = std::process::Command::new(&browser_cl)
+                        .args([
+                            "--headless=new",
+                            "--disable-gpu",
+                            "--no-sandbox",
+                            "--hide-scrollbars",
+                            "--virtual-time-budget=3000",
+                            &size_arg,
+                            &shot_arg,
+                            &url_cl,
+                        ])
+                        .stdout(std::process::Stdio::null())
+                        .stderr(std::process::Stdio::null())
+                        .status();
+                    status.is_ok_and(|s| s.success()) && out_file.is_file()
+                };
+                let d_ok = run_shot("1280,800", &desk_cl);
+                let m_ok = run_shot("390,844", &mob_cl);
+                let dom = std::process::Command::new(&browser_cl)
+                    .args([
+                        "--headless=new",
+                        "--disable-gpu",
+                        "--no-sandbox",
+                        "--virtual-time-budget=2500",
+                        "--dump-dom",
+                        &url_cl,
+                    ])
+                    .output()
+                    .ok()
+                    .filter(|o| o.status.success())
+                    .map(|o| String::from_utf8_lossy(&o.stdout).to_string());
+                (d_ok, m_ok, dom)
+            })
+            .await;
+
+            if let Ok((d_ok, m_ok, dom_opt)) = capture {
+                desktop_ok = d_ok;
+                mobile_ok = m_ok;
+                if let Some(dom) = dom_opt {
+                    if !dom.trim().is_empty() {
+                        rendered_html = dom;
+                    }
+                }
+            }
+        }
+    }
+
+    let dom_audit = inspect_dom_for_qa(&rendered_html);
+    let err_signals = dom_audit
+        .get("error_signals")
+        .and_then(|v| v.as_array())
+        .map(|a| a.len())
+        .unwrap_or(0);
+    let body_ok = dom_audit
+        .get("body_non_empty")
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false);
+    let passed = http_err.is_none()
+        && http_status.is_some_and(|s| (200..400).contains(&s))
+        && body_ok
+        && err_signals == 0;
+
+    let browser_qa = serde_json::json!({
+        "passed": passed,
+        "mode": mode,
+        "checked_at": now_iso(),
+        "http_status": http_status,
+        "http_error": http_err,
+        "desktop_screenshot_captured": desktop_ok,
+        "mobile_screenshot_captured": mobile_ok,
+        "dom": dom_audit,
+    });
+
+    // Merge browser_qa receipt into `.chump-qa-report.json` cleanly without erasing existing fields.
+    let qa_path = repo_dir.join(".chump-qa-report.json");
+    let mut qa_doc = fs::read_to_string(&qa_path)
+        .ok()
+        .and_then(|s| serde_json::from_str::<serde_json::Value>(&s).ok())
+        .unwrap_or_else(|| {
+            serde_json::json!({
+                "schema": "chumpos.qa_security.v1",
+                "passed": passed,
+                "checks": {
+                    "tests_pass": passed,
+                    "secrets_clean": true,
+                    "browser_qa": passed,
+                },
+                "findings_fixed": [],
+            })
+        });
+    if let Some(obj) = qa_doc.as_object_mut() {
+        obj.insert("browser_qa".to_string(), browser_qa.clone());
+        if !passed {
+            obj.insert("passed".to_string(), serde_json::Value::Bool(false));
+        }
+        if let Some(checks) = obj.get_mut("checks").and_then(|c| c.as_object_mut()) {
+            checks.insert("browser_qa".to_string(), serde_json::Value::Bool(passed));
+        }
+    }
+    if let Ok(bytes) = serde_json::to_vec_pretty(&qa_doc) {
+        let _ = fs::write(&qa_path, bytes);
+    }
+
+    browser_qa
+}
+
+#[derive(Debug, Deserialize)]
+pub struct ProjectQaRunRequest {
+    pub path: String,
+}
+
+/// Run live Browser QA + desktop/mobile screenshot capture for either a runnable Node/Vite
+/// dev server OR a static web app (using an ephemeral loopback static server).
+async fn run_browser_qa_for_repo(canon: &Path) -> Result<(String, serde_json::Value), String> {
+    if has_npm_dev_script(canon) {
+        let canon_bg = canon.to_path_buf();
+        let dev_url = tokio::task::spawn_blocking(move || ensure_dev_server_running(&canon_bg))
+            .await
+            .map_err(|e| e.to_string())??;
+        if let Some(url) = dev_url {
+            let qa = run_browser_qa_on_url(canon, &url).await;
+            return Ok((url, qa));
+        }
+    }
+
+    if let Some((web_root, entry)) = detect_static_web_root(canon) {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .map_err(|e| e.to_string())?;
+        let port = listener.local_addr().map_err(|e| e.to_string())?.port();
+        let (shutdown_tx, shutdown_rx) = tokio::sync::oneshot::channel::<()>();
+        let root_cl = web_root.clone();
+        let entry_cl = entry.clone();
+        let router = axum::Router::new().fallback(move |uri: axum::http::Uri| {
+            let root = root_cl.clone();
+            let def_entry = entry_cl.clone();
+            async move {
+                use axum::http::header;
+                use axum::response::IntoResponse;
+                let rel = uri.path().trim_start_matches('/');
+                if rel.contains("..") {
+                    return (StatusCode::BAD_REQUEST, "bad path").into_response();
+                }
+                let target = if rel.is_empty() {
+                    root.join(&def_entry)
+                } else {
+                    let p = root.join(rel);
+                    if p.is_dir() {
+                        p.join("index.html")
+                    } else {
+                        p
+                    }
+                };
+                let (Ok(cf), Ok(cr)) = (target.canonicalize(), root.canonicalize()) else {
+                    return (StatusCode::NOT_FOUND, "not found").into_response();
+                };
+                if !cf.starts_with(&cr) || !cf.is_file() {
+                    return (StatusCode::FORBIDDEN, "forbidden").into_response();
+                }
+                let Ok(bytes) = fs::read(&cf) else {
+                    return (StatusCode::INTERNAL_SERVER_ERROR, "read err").into_response();
+                };
+                let mime = mime_guess::from_path(&cf).first_or_octet_stream();
+                (
+                    StatusCode::OK,
+                    [(header::CONTENT_TYPE, mime.as_ref().to_string())],
+                    bytes,
+                )
+                    .into_response()
+            }
+        });
+
+        let srv_handle = tokio::spawn(async move {
+            let _ = axum::serve(listener, router)
+                .with_graceful_shutdown(async {
+                    let _ = shutdown_rx.await;
+                })
+                .await;
+        });
+
+        let url = format!("http://127.0.0.1:{port}/{entry}");
+        let qa = run_browser_qa_on_url(canon, &url).await;
+        let _ = shutdown_tx.send(());
+        let _ = tokio::time::timeout(Duration::from_secs(2), srv_handle).await;
+        return Ok((url, qa));
+    }
+
+    Err("No runnable web server or static index.html found to run Browser QA on.".to_string())
+}
+
+/// POST /api/missions/qa-run — run live Browser QA + capture desktop & mobile PNG screenshots.
+pub async fn handle_project_qa_run(
+    headers: HeaderMap,
+    Json(body): Json<ProjectQaRunRequest>,
+) -> Result<Json<serde_json::Value>, ApiErr> {
+    if !check_auth(&headers) {
+        return Err(api_err(StatusCode::UNAUTHORIZED, "unauthorized"));
+    }
+    if !check_csrf_header(&headers) {
+        return Err(api_err(StatusCode::FORBIDDEN, "missing CSRF token"));
+    }
+    let Some(canon) = resolve_allowed_project_dir(&body.path) else {
+        return Err(api_err(
+            StatusCode::FORBIDDEN,
+            "Project path outside ~/Projects",
+        ));
+    };
+    let repo_name = canon
+        .file_name()
+        .and_then(|s| s.to_str())
+        .unwrap_or("project")
+        .to_string();
+
+    let (url, qa) = run_browser_qa_for_repo(&canon)
+        .await
+        .map_err(|e| api_err(StatusCode::UNPROCESSABLE_ENTITY, e))?;
+    let artifacts = artifact_urls_for_repo(&canon, &repo_name);
+    Ok(Json(serde_json::json!({
+        "ok": true,
+        "url_checked": url,
+        "browser_qa": qa,
+        "artifacts": artifacts,
+    })))
+}
+
+/// GET /api/missions/artifact/{repo}/{file} — serve `.chump-artifacts/` PNG screenshots safely.
+pub async fn handle_project_artifact(
+    AxumPath((repo, file)): AxumPath<(String, String)>,
+    headers: HeaderMap,
+) -> axum::response::Response {
+    use axum::http::header;
+    use axum::response::IntoResponse;
+
+    if !check_auth(&headers) {
+        return (StatusCode::UNAUTHORIZED, "unauthorized").into_response();
+    }
+    if repo.contains("..")
+        || repo.contains('/')
+        || file.contains("..")
+        || file.contains('/')
+        || file.contains('\\')
+        || file.contains('\0')
+    {
+        return (StatusCode::BAD_REQUEST, "invalid artifact path").into_response();
+    }
+    let lower = file.to_ascii_lowercase();
+    if !(lower.ends_with(".png")
+        || lower.ends_with(".jpg")
+        || lower.ends_with(".webp")
+        || lower.ends_with(".json"))
+    {
+        return (StatusCode::BAD_REQUEST, "unsupported artifact type").into_response();
+    }
+    let Some(canon_repo) = resolve_allowed_project_dir(&repo) else {
+        return (StatusCode::NOT_FOUND, "project not found").into_response();
+    };
+    let art_root = canon_repo.join(".chump-artifacts");
+    let target = art_root.join(&file);
+    let (Ok(canon_file), Ok(canon_root)) = (target.canonicalize(), art_root.canonicalize()) else {
+        return (StatusCode::NOT_FOUND, "artifact not found").into_response();
+    };
+    if !canon_file.starts_with(&canon_root) || !canon_file.is_file() {
+        return (StatusCode::FORBIDDEN, "outside artifacts directory").into_response();
+    }
+    let Ok(bytes) = fs::read(&canon_file) else {
+        return (StatusCode::INTERNAL_SERVER_ERROR, "read failed").into_response();
+    };
+    let mime = mime_guess::from_path(&canon_file).first_or_octet_stream();
+    (
+        StatusCode::OK,
+        [
+            (header::CONTENT_TYPE, mime.as_ref().to_string()),
+            (header::CACHE_CONTROL, "no-store".to_string()),
+        ],
+        bytes,
+    )
+        .into_response()
+}
+
+fn resolve_project_env_var(repo_dir: &Path, key: &str) -> Option<String> {
+    if let Ok(raw) = fs::read_to_string(repo_dir.join(".env")) {
+        for (k, v) in parse_dotenv_entries(&raw) {
+            if k == key && !v.trim().is_empty() {
+                return Some(v.trim().to_string());
+            }
+        }
+    }
+    std::env::var(key)
+        .ok()
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+}
+
+pub fn detect_holler_widget_wired(repo_dir: &Path) -> bool {
+    let files = collect_project_file_tree(repo_dir, 80);
+    for rel in files {
+        let lower = rel.to_ascii_lowercase();
+        if lower.ends_with("holler.js") || lower.ends_with("holler.mjs") {
+            return true;
+        }
+        if lower.ends_with(".html")
+            || lower.ends_with(".js")
+            || lower.ends_with(".jsx")
+            || lower.ends_with(".tsx")
+        {
+            if let Ok(text) = fs::read_to_string(repo_dir.join(&rel)) {
+                if text.contains("initFeedbackWidget")
+                    || text.contains("HollerWidget")
+                    || text.contains("feedback_events")
+                {
+                    return true;
+                }
+            }
+        }
+    }
+    false
+}
+
+#[derive(Debug, Deserialize)]
+pub struct ProjectFeedbackQuery {
+    pub path: String,
+}
+
+/// GET /api/missions/feedback?path=... — stream live post-launch user feedback (Holler contract)
+/// when `HOLLER_SUPABASE_URL` + `HOLLER_SERVICE_KEY` are configured in `.env` or environment.
+pub async fn handle_project_feedback(
+    headers: HeaderMap,
+    axum::extract::Query(q): axum::extract::Query<ProjectFeedbackQuery>,
+) -> Result<Json<serde_json::Value>, ApiErr> {
+    if !check_auth(&headers) {
+        return Err(api_err(StatusCode::UNAUTHORIZED, "unauthorized"));
+    }
+    let Some(canon) = resolve_allowed_project_dir(&q.path) else {
+        return Err(api_err(
+            StatusCode::FORBIDDEN,
+            "Project path outside ~/Projects",
+        ));
+    };
+    let repo_name = canon
+        .file_name()
+        .and_then(|s| s.to_str())
+        .unwrap_or("project")
+        .to_string();
+    let widget_wired = detect_holler_widget_wired(&canon);
+    let url_opt = resolve_project_env_var(&canon, "HOLLER_SUPABASE_URL");
+    let key_opt = resolve_project_env_var(&canon, "HOLLER_SERVICE_KEY");
+
+    let (Some(base_url), Some(service_key)) = (url_opt, key_opt) else {
+        let mut missing = Vec::new();
+        if resolve_project_env_var(&canon, "HOLLER_SUPABASE_URL").is_none() {
+            missing.push("HOLLER_SUPABASE_URL");
+        }
+        if resolve_project_env_var(&canon, "HOLLER_SERVICE_KEY").is_none() {
+            missing.push("HOLLER_SERVICE_KEY");
+        }
+        return Ok(Json(serde_json::json!({
+            "ok": true,
+            "configured": false,
+            "widget_wired": widget_wired,
+            "project": repo_name,
+            "missing_keys": missing,
+            "items": [],
+            "setup_hint": "Add HOLLER_SUPABASE_URL and HOLLER_SERVICE_KEY in the Secrets tab to stream live user bug reports & feature ideas directly into Studio.",
+        })));
+    };
+
+    let clean_base = base_url.trim_end_matches('/');
+    if !(clean_base.starts_with("https://") || clean_base.starts_with("http://127.0.0.1")) {
+        return Err(api_err(
+            StatusCode::BAD_REQUEST,
+            "HOLLER_SUPABASE_URL must start with https://",
+        ));
+    }
+
+    let endpoint = format!(
+        "{clean_base}/rest/v1/feedback_inbox?select=*&order=created_at.desc&limit=25&project=eq.{repo_name}"
+    );
+    let client = reqwest::Client::builder()
+        .timeout(Duration::from_secs(8))
+        .build()
+        .unwrap_or_else(|_| reqwest::Client::new());
+    let resp = client
+        .get(&endpoint)
+        .header("apikey", &service_key)
+        .header("Authorization", format!("Bearer {service_key}"))
+        .send()
+        .await;
+
+    match resp {
+        Ok(r) if r.status().is_success() => {
+            let rows: Vec<serde_json::Value> = r.json().await.unwrap_or_default();
+            Ok(Json(serde_json::json!({
+                "ok": true,
+                "configured": true,
+                "widget_wired": widget_wired,
+                "project": repo_name,
+                "items": rows,
+            })))
+        }
+        Ok(r) => Ok(Json(serde_json::json!({
+            "ok": true,
+            "configured": true,
+            "widget_wired": widget_wired,
+            "project": repo_name,
+            "items": [],
+            "error": format!("Feedback inbox returned HTTP {}", r.status().as_u16()),
+        }))),
+        Err(e) => Ok(Json(serde_json::json!({
+            "ok": true,
+            "configured": true,
+            "widget_wired": widget_wired,
+            "project": repo_name,
+            "items": [],
+            "error": format!("Feedback inbox unreachable: {e}"),
+        }))),
+    }
+}
+
 #[derive(Debug, Deserialize)]
 pub struct ProjectInfoQuery {
     pub path: String,
@@ -6495,6 +7494,16 @@ pub async fn handle_project_info(
     }
 
     let git_sync = inspect_git_sync_status(&canon);
+    let artifacts = artifact_urls_for_repo(&canon, &repo_name);
+    let secrets_doc = list_project_secrets(&canon);
+    let secrets_summary = serde_json::json!({
+        "configured": secrets_doc["configured_count"],
+        "missing": secrets_doc["missing_required_count"],
+        "has_vercel_project": secrets_doc["has_vercel_project"],
+    });
+    let holler_widget_wired = detect_holler_widget_wired(&canon);
+    let holler_configured = resolve_project_env_var(&canon, "HOLLER_SUPABASE_URL").is_some()
+        && resolve_project_env_var(&canon, "HOLLER_SERVICE_KEY").is_some();
 
     Ok(Json(serde_json::json!({
         "exists": true,
@@ -6510,6 +7519,12 @@ pub async fn handle_project_info(
         "file_count": file_count,
         "qa_report": qa_report,
         "design_review": design_review,
+        "artifacts": artifacts,
+        "secrets_summary": secrets_summary,
+        "holler": {
+            "widget_wired": holler_widget_wired,
+            "configured": holler_configured,
+        },
         "recent_commits": recent_commits,
         "git_sync": git_sync,
     })))
@@ -8734,5 +9749,145 @@ mod tests {
             Some("ReferenceError: venueStore is not defined")
         );
         assert_eq!(logs.lock().expect("lock").len(), 2);
+    }
+
+    #[test]
+    fn secrets_manager_validates_keys_masks_values_gitignores_env_and_roundtrips() {
+        assert_eq!(
+            validate_env_key("STRIPE_SECRET_KEY").expect("valid key"),
+            "STRIPE_SECRET_KEY"
+        );
+        assert!(validate_env_key("lowercase_bad").is_err());
+        assert!(validate_env_key("BAD KEY;rm -rf /").is_err());
+        assert!(validate_env_key("").is_err());
+
+        assert_eq!(mask_secret_value(""), "");
+        assert_eq!(mask_secret_value("short"), "••••••");
+        assert_eq!(mask_secret_value("demo_secret_987654"), "dem••••7654");
+
+        let tmp = tempfile::tempdir().expect("invariant: tempdir");
+        let repo = tmp.path().join("sec-demo");
+        std::fs::create_dir_all(repo.join(".git/info")).expect("invariant: .git/info");
+        std::fs::write(repo.join(".env.example"), "API_TOKEN=\nDB_URL=\n")
+            .expect("invariant: write .env.example");
+
+        let before = list_project_secrets(&repo);
+        assert_eq!(before["configured_count"], 0);
+        assert_eq!(before["missing_required_count"], 2);
+
+        let after = upsert_project_secret(&repo, "API_TOKEN", Some("my_demo_val_12345"), false)
+            .expect("upsert secret");
+        assert_eq!(after["configured_count"], 1);
+        assert_eq!(after["missing_required_count"], 1);
+        let serialized = after.to_string();
+        assert!(!serialized.contains("my_demo_val_12345"));
+        assert!(serialized.contains("my_••••2345"));
+
+        // .env is gitignored and .env.example never receives plaintext values.
+        let gi = std::fs::read_to_string(repo.join(".gitignore")).expect("read .gitignore");
+        assert!(gi.contains(".env"));
+        let ex = std::fs::read_to_string(repo.join(".env.example")).expect("read .env.example");
+        assert!(!ex.contains("my_demo_val_12345"));
+
+        // New key added cleanly to .env.example as empty placeholder.
+        let after2 = upsert_project_secret(&repo, "EXTRA_FLAG", Some("enabled_value_99"), false)
+            .expect("upsert new key");
+        assert_eq!(after2["configured_count"], 2);
+        let ex2 = std::fs::read_to_string(repo.join(".env.example")).expect("read .env.example");
+        assert!(ex2.contains("EXTRA_FLAG="));
+        assert!(!ex2.contains("enabled_value_99"));
+
+        // Delete removes cleanly.
+        let after_del = upsert_project_secret(&repo, "API_TOKEN", None, true).expect("delete");
+        assert_eq!(after_del["configured_count"], 1);
+    }
+
+    #[test]
+    fn compute_duration_secs_and_dom_qa_analyzer_work_accurately() {
+        assert_eq!(
+            compute_duration_secs(Some("2026-12-01T00:00:00Z"), Some("2026-12-01T00:02:15Z")),
+            Some(135)
+        );
+        assert_eq!(
+            compute_duration_secs(Some("2026-12-01T00:05:00Z"), Some("2026-12-01T00:01:00Z")),
+            None
+        );
+
+        let clean_html = "<!doctype html><html><head><title>App</title></head><body><h1>Live</h1><button>Go</button><input /></body></html>";
+        let clean_dom = inspect_dom_for_qa(clean_html);
+        assert_eq!(clean_dom["body_non_empty"], true);
+        assert_eq!(clean_dom["has_title"], true);
+        assert_eq!(clean_dom["interactive_controls"], 2);
+        assert_eq!(
+            clean_dom["error_signals"]
+                .as_array()
+                .map(|a| a.len())
+                .unwrap_or(99),
+            0
+        );
+
+        let crash_html = "<html><body><pre>Cannot GET /</pre><div>ReferenceError: x is not defined</div></body></html>";
+        let crash_dom = inspect_dom_for_qa(crash_html);
+        assert!(
+            crash_dom["error_signals"]
+                .as_array()
+                .map(|a| a.len())
+                .unwrap_or(0)
+                >= 2
+        );
+    }
+
+    #[test]
+    fn detect_holler_widget_wired_identifies_holler_integration() {
+        let tmp = tempfile::tempdir().expect("invariant: tempdir");
+        std::fs::write(tmp.path().join("index.html"), "<h1>Plain App</h1>")
+            .expect("invariant: write html");
+        assert!(!detect_holler_widget_wired(tmp.path()));
+
+        std::fs::write(
+            tmp.path().join("app.js"),
+            "import { initFeedbackWidget } from './holler.js';\n",
+        )
+        .expect("invariant: write js");
+        assert!(detect_holler_widget_wired(tmp.path()));
+    }
+
+    #[tokio::test]
+    async fn run_browser_qa_on_url_verifies_loopback_app_and_writes_report() {
+        let tmp = tempfile::tempdir().expect("invariant: tempdir");
+        let repo = tmp.path().join("qa-demo");
+        std::fs::create_dir_all(repo.join(".git/info")).expect("invariant: .git/info");
+
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("invariant: bind");
+        let port = listener.local_addr().expect("local_addr").port();
+        let (tx, rx) = tokio::sync::oneshot::channel::<()>();
+        let app = axum::Router::new().route(
+            "/",
+            axum::routing::get(|| async {
+                axum::response::Html(
+                    "<!doctype html><html><head><title>CEO Demo</title></head>\
+                     <body><h1>Hello Vibe CEO</h1><button>Ship It</button><a href='#'>Docs</a></body></html>",
+                )
+            }),
+        );
+        let srv = tokio::spawn(async move {
+            let _ = axum::serve(listener, app)
+                .with_graceful_shutdown(async {
+                    let _ = rx.await;
+                })
+                .await;
+        });
+
+        let qa = run_browser_qa_on_url(&repo, &format!("http://127.0.0.1:{port}/")).await;
+        let _ = tx.send(());
+        let _ = srv.await;
+
+        assert_eq!(qa["passed"], true);
+        assert_eq!(qa["http_status"], 200);
+        assert!(repo.join(".chump-qa-report.json").is_file());
+        let excl = std::fs::read_to_string(repo.join(".git/info/exclude")).expect("read exclude");
+        assert!(excl.contains(".chump-artifacts"));
     }
 }

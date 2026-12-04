@@ -2255,6 +2255,148 @@ const CSS = `
     font-size: 12px;
   }
 
+  /* ── PRODUCT-423 Phase 2: Screenshots, Secrets, Telemetry & Feedback ──── */
+  .st-tab-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-left: 5px;
+    padding: 0 6px;
+    min-width: 16px;
+    height: 16px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 600;
+    background: var(--bg-elevated);
+    color: var(--text-secondary);
+    border: 1px solid var(--border);
+  }
+  .st-tab-badge.warn {
+    background: var(--tone-warn-bg);
+    border-color: var(--tone-warn-border);
+    color: var(--warn);
+  }
+  .st-shots-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 8px;
+    margin-top: 2px;
+  }
+  .st-shot-card {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 6px;
+    border-radius: var(--radius-sm);
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    text-decoration: none;
+    color: var(--text-secondary);
+    font-size: 10.5px;
+  }
+  .st-shot-card:hover {
+    border-color: var(--accent);
+    color: var(--text);
+  }
+  .st-shot-img {
+    width: 100%;
+    height: 112px;
+    object-fit: cover;
+    object-position: top;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--bg);
+  }
+  .st-secret-form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px;
+    border-radius: var(--radius);
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+  }
+  .st-secret-inputs {
+    display: grid;
+    grid-template-columns: 1fr 1.2fr;
+    gap: 8px;
+  }
+  .st-secret-input {
+    width: 100%;
+    padding: 7px 10px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-strong);
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 12px;
+  }
+  .st-secret-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .st-secret-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--text-secondary);
+    cursor: pointer;
+  }
+  .st-secret-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 9px 12px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--bg-surface);
+    flex-wrap: wrap;
+  }
+  .st-secret-key {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .st-secret-mask {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--text-secondary);
+  }
+  .st-fb-card {
+    padding: 12px 14px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    background: var(--bg-surface);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .st-fb-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .st-fb-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .st-fb-body {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--text-secondary);
+    white-space: pre-wrap;
+  }
+
   @media (max-width: 860px) {
     .lb-home { padding: 36px 16px 48px; }
     .lb-hero-title { font-size: 28px; }
@@ -2347,6 +2489,19 @@ class ChumpViewCockpit extends HTMLElement {
   #rollbackNotice = '';
   #lastChangesSig = '';
   #expandedStepLogs = new Set();
+
+  // Phase 2 (PRODUCT-423): Secrets, Browser QA & Holler Feedback state
+  #secretsData = null;
+  #secretsLoading = false;
+  #secretsNotice = '';
+  #secretsError = '';
+  #secretKeyDraft = '';
+  #feedbackData = null;
+  #feedbackLoading = false;
+  #qaRunBusy = false;
+  #qaRunNotice = '';
+  #lastSecretsSig = '';
+  #lastFeedbackSig = '';
 
   constructor() {
     super();
@@ -2447,6 +2602,15 @@ class ChumpViewCockpit extends HTMLElement {
     this.#rollbackBusySha = '';
     this.#rollbackNotice = '';
     this.#expandedStepLogs.clear();
+    this.#secretsData = null;
+    this.#secretsNotice = '';
+    this.#secretsError = '';
+    this.#secretKeyDraft = '';
+    this.#feedbackData = null;
+    this.#qaRunBusy = false;
+    this.#qaRunNotice = '';
+    this.#lastSecretsSig = '';
+    this.#lastFeedbackSig = '';
     this.#previewBust = Date.now();
     try {
       const u = new URL(location.href);
@@ -2686,6 +2850,8 @@ class ChumpViewCockpit extends HTMLElement {
           </header>
           <div class="st-canvas" id="st-preview-body"></div>
           <div class="st-changes-pane" id="st-changes-body" hidden></div>
+          <div class="st-changes-pane" id="st-secrets-body" hidden></div>
+          <div class="st-changes-pane" id="st-feedback-body" hidden></div>
         </section>
       </div>
     `;
@@ -3421,11 +3587,21 @@ class ChumpViewCockpit extends HTMLElement {
     }
   }
 
+  #formatDuration(secs) {
+    const n = Number(secs);
+    if (!Number.isFinite(n) || n < 0) return '';
+    if (n < 60) return `${Math.round(n)}s`;
+    const mins = Math.floor(n / 60);
+    const rem = Math.round(n % 60);
+    return rem > 0 ? `${mins}m ${rem}s` : `${mins}m`;
+  }
+
   #renderShipBriefCard(latestCompleted, info) {
     if (!latestCompleted) return '';
     const brief = latestCompleted.ship_brief || {};
     const qaPassed = Boolean(brief.qa_audited || info?.qa_report?.passed);
     const designPassed = Boolean(brief.design_reviewed || info?.design_review?.passed);
+    const browserQaPassed = Boolean(info?.qa_report?.browser_qa?.passed);
     const repairs = Number(brief.self_healed_count || 0);
     const harnesses = Array.isArray(brief.harnesses_used) ? brief.harnesses_used : [];
     const highlights = Array.isArray(brief.highlights)
@@ -3436,18 +3612,51 @@ class ChumpViewCockpit extends HTMLElement {
           .slice(0, 5);
     const waveNum = latestCompleted.wave_number || 1;
     const stepCount = brief.completed_steps || highlights.length || 0;
+    const durLabel =
+      brief.total_duration_secs != null ? this.#formatDuration(brief.total_duration_secs) : '';
+    const parallelCount = Number(brief.parallel_steps_count || 0);
+    const deskShot = info?.artifacts?.desktop_screenshot || '';
+    const mobShot = info?.artifacts?.mobile_screenshot || '';
+    const shotsHtml =
+      deskShot || mobShot
+        ? `
+          <div class="st-shots-grid">
+            ${
+              deskShot
+                ? `<a class="st-shot-card" href="${this.#escape(deskShot)}" target="_blank" rel="noopener">
+                    <img class="st-shot-img" src="${this.#escape(deskShot)}" alt="Desktop live preview screenshot (1280x800)" loading="lazy" />
+                    <span>Desktop 1280×800 ↗</span>
+                  </a>`
+                : ''
+            }
+            ${
+              mobShot
+                ? `<a class="st-shot-card" href="${this.#escape(mobShot)}" target="_blank" rel="noopener">
+                    <img class="st-shot-img" src="${this.#escape(mobShot)}" alt="Mobile live preview screenshot (390x844)" loading="lazy" />
+                    <span>Mobile 390×844 ↗</span>
+                  </a>`
+                : ''
+            }
+          </div>
+        `
+        : '';
     return `
       <div class="st-ship-brief">
         <div class="st-ship-brief-hdr">
           <span>✓ Wave ${waveNum} Shipped · ${stepCount} verified updates</span>
+          ${durLabel ? `<span class="st-step-badge">⏱ ${this.#escape(durLabel)}</span>` : ''}
         </div>
         <div class="st-ship-brief-badges">
           <span class="st-step-badge">Tests Green ✓</span>
           ${qaPassed ? `<span class="st-step-badge qa">QA &amp; Security ✓</span>` : ''}
+          ${browserQaPassed ? `<span class="st-step-badge qa">Browser Verified ✓</span>` : ''}
           ${designPassed ? `<span class="st-step-badge design">Design Polish ✓</span>` : ''}
+          ${parallelCount > 1 ? `<span class="st-step-badge">${parallelCount} Parallel Bricks</span>` : ''}
           ${repairs > 0 ? `<span class="st-step-badge heal">Self-healed ×${repairs}</span>` : ''}
           ${harnesses.map((h) => `<span class="st-step-badge">${this.#escape(h)}</span>`).join('')}
         </div>
+        ${shotsHtml}
+        ${this.#qaRunNotice ? `<div class="st-cl-live">${this.#escape(this.#qaRunNotice)}</div>` : ''}
         ${
           highlights.length
             ? `<ul class="st-ship-brief-list">${highlights
@@ -3457,6 +3666,9 @@ class ChumpViewCockpit extends HTMLElement {
             : ''
         }
         <div class="st-ship-brief-actions">
+          <button type="button" class="st-step-action-btn" id="st-brief-qa-btn" ${this.#qaRunBusy ? 'disabled' : ''}>
+            ${this.#qaRunBusy ? 'Running Browser QA…' : deskShot ? 'Re-run Browser QA' : 'Run Browser QA'}
+          </button>
           <button type="button" class="st-step-action-btn" id="st-brief-files-btn">Inspect Code &amp; Diffs</button>
           <button type="button" class="st-step-action-btn" id="st-brief-publish-btn">Publish / Deploy ↗</button>
         </div>
@@ -3666,6 +3878,7 @@ class ChumpViewCockpit extends HTMLElement {
               <div class="st-step-meta-row">
                 ${roleTag}
                 ${s.harness_used ? `<span class="st-step-badge">${this.#escape(s.harness_used)}</span>` : ''}
+                ${s.duration_secs != null ? `<span class="st-step-badge">⏱ ${this.#escape(this.#formatDuration(s.duration_secs))}</span>` : ''}
                 ${repairCount > 0 ? `<span class="st-step-badge heal">Self-healed ×${repairCount}</span>` : ''}
                 ${
                   shortSha
@@ -3818,6 +4031,9 @@ class ChumpViewCockpit extends HTMLElement {
       this.#studioPublishedBanner = null;
       this.#lastFeedHtml = '';
       this.#renderStudioLeftFeed();
+    });
+    feed.querySelector('#st-brief-qa-btn')?.addEventListener('click', () => {
+      this.#runBrowserQa();
     });
     feed.querySelector('#st-brief-files-btn')?.addEventListener('click', () => {
       this.#studioRightTab = 'changes';
@@ -3998,6 +4214,8 @@ class ChumpViewCockpit extends HTMLElement {
   #renderStudioRightPane(forceRender) {
     const previewBody = this.#shadow.getElementById('st-preview-body');
     const changesBody = this.#shadow.getElementById('st-changes-body');
+    const secretsBody = this.#shadow.getElementById('st-secrets-body');
+    const feedbackBody = this.#shadow.getElementById('st-feedback-body');
     const tabsSlot = this.#shadow.getElementById('st-right-tabs');
     const vpBtn = this.#shadow.getElementById('st-vp-btn');
     const openExt = this.#shadow.getElementById('st-open-external');
@@ -4017,6 +4235,12 @@ class ChumpViewCockpit extends HTMLElement {
       effectiveTab = 'preview';
     }
 
+    const missingSecrets = Number(info?.secrets_summary?.missing || 0);
+    const configuredSecrets = Number(info?.secrets_summary?.configured || 0);
+    const feedbackCount = Array.isArray(this.#feedbackData?.items)
+      ? this.#feedbackData.items.length
+      : 0;
+
     if (tabsSlot) {
       const stagePill =
         effectiveTab === 'blueprint' && isProtoGenerating
@@ -4026,6 +4250,14 @@ class ChumpViewCockpit extends HTMLElement {
           : effectiveTab === 'preview' && liveUrl
           ? `<span class="st-stage-pill live">Live · Verified ✓</span>`
           : '';
+      const secBadge =
+        missingSecrets > 0
+          ? `<span class="st-tab-badge warn">${missingSecrets}</span>`
+          : configuredSecrets > 0
+            ? `<span class="st-tab-badge">${configuredSecrets}</span>`
+            : '';
+      const fbBadge =
+        feedbackCount > 0 ? `<span class="st-tab-badge">${feedbackCount}</span>` : '';
       tabsSlot.innerHTML = `
         ${
           liveUrl || (!blueprintUrl && !isProtoGenerating)
@@ -4038,18 +4270,25 @@ class ChumpViewCockpit extends HTMLElement {
             : ''
         }
         <button type="button" class="st-tab-btn ${effectiveTab === 'changes' ? 'active' : ''}" data-right-tab="changes">Files</button>
+        <button type="button" class="st-tab-btn ${effectiveTab === 'secrets' ? 'active' : ''}" data-right-tab="secrets">Secrets${secBadge}</button>
+        <button type="button" class="st-tab-btn ${effectiveTab === 'feedback' ? 'active' : ''}" data-right-tab="feedback">Feedback${fbBadge}</button>
         ${stagePill}
       `;
     }
 
     const isChanges = effectiveTab === 'changes';
-    previewBody.hidden = isChanges;
+    const isSecrets = effectiveTab === 'secrets';
+    const isFeedback = effectiveTab === 'feedback';
+    const isInspectorTab = isChanges || isSecrets || isFeedback;
+    previewBody.hidden = isInspectorTab;
     changesBody.hidden = !isChanges;
-    if (vpBtn) vpBtn.hidden = isChanges;
+    if (secretsBody) secretsBody.hidden = !isSecrets;
+    if (feedbackBody) feedbackBody.hidden = !isFeedback;
+    if (vpBtn) vpBtn.hidden = isInspectorTab;
 
     const activeFrameUrl = effectiveTab === 'blueprint' ? blueprintUrl : liveUrl;
     if (openExt) {
-      if (activeFrameUrl) {
+      if (activeFrameUrl && !isInspectorTab) {
         openExt.href = activeFrameUrl;
         openExt.hidden = false;
       } else {
@@ -4058,6 +4297,18 @@ class ChumpViewCockpit extends HTMLElement {
     }
 
     this.#renderStudioChangesPane(changesBody, info, forceRender);
+    if (isSecrets && secretsBody) {
+      if (!this.#secretsData && !this.#secretsLoading) {
+        this.#loadProjectSecrets();
+      }
+      this.#renderStudioSecretsPane(secretsBody, forceRender);
+    }
+    if (isFeedback && feedbackBody) {
+      if (!this.#feedbackData && !this.#feedbackLoading) {
+        this.#loadProjectFeedback();
+      }
+      this.#renderStudioFeedbackPane(feedbackBody, info, forceRender);
+    }
 
     const completedSteps = m?.completed_steps || 0;
     const mStatus = m?.status || 'idle';
@@ -4574,6 +4825,378 @@ class ChumpViewCockpit extends HTMLElement {
       this.#rollbackBusySha = '';
       this.#renderStudioChangesPane(this.#shadow.getElementById('st-changes-body'), this.#projectInfo || {}, true);
     }
+  }
+
+  async #runBrowserQa() {
+    if (!this.#studioProjectPath || this.#qaRunBusy) return;
+    this.#qaRunBusy = true;
+    this.#qaRunNotice = 'Booting headless browser for Desktop & Mobile QA…';
+    this.#lastFeedHtml = '';
+    this.#renderStudioLeftFeed();
+    try {
+      const res = await fetch('/api/missions/qa-run', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': 'pwa' },
+        body: JSON.stringify({ path: this.#studioProjectPath }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+      const qa = data.browser_qa || {};
+      const controls = qa.dom?.interactive_controls ?? 0;
+      const mode = qa.mode === 'headless_chromium' ? 'Headless Chromium' : 'HTTP Smoke';
+      this.#qaRunNotice = qa.passed
+        ? `✓ ${mode} QA passed · ${controls} interactive controls verified`
+        : `⚠ ${mode} QA spotted an issue (HTTP ${qa.http_status || 'err'})`;
+      await this.#refreshSimple();
+    } catch (err) {
+      this.#qaRunNotice = err?.message || 'Browser QA check could not run';
+    } finally {
+      this.#qaRunBusy = false;
+      this.#lastFeedHtml = '';
+      this.#renderStudioLeftFeed();
+    }
+  }
+
+  async #loadProjectSecrets() {
+    if (!this.#studioProjectPath) return;
+    this.#secretsLoading = true;
+    this.#secretsError = '';
+    const el = this.#shadow.getElementById('st-secrets-body');
+    if (el) this.#renderStudioSecretsPane(el, true);
+    try {
+      const res = await fetch(`/api/missions/secrets?path=${encodeURIComponent(this.#studioProjectPath)}`);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+      this.#secretsData = data;
+    } catch (err) {
+      this.#secretsError = err?.message || 'Could not load project secrets';
+    } finally {
+      this.#secretsLoading = false;
+      const el2 = this.#shadow.getElementById('st-secrets-body');
+      if (el2) this.#renderStudioSecretsPane(el2, true);
+    }
+  }
+
+  #renderStudioSecretsPane(container, forceRender) {
+    if (!container) return;
+    const active = this.#shadow.activeElement;
+    if (active && container.contains(active) && (active.tagName === 'INPUT') && !forceRender) {
+      return;
+    }
+    const data = this.#secretsData;
+    const items = Array.isArray(data?.secrets) ? data.secrets : [];
+    const hasVercel = Boolean(data?.has_vercel_project);
+    const sig = JSON.stringify({
+      loading: this.#secretsLoading,
+      notice: this.#secretsNotice,
+      err: this.#secretsError,
+      draft: this.#secretKeyDraft,
+      count: items.length,
+      cfg: data?.configured_count || 0,
+      miss: data?.missing_required_count || 0,
+    });
+    if (!forceRender && sig === this.#lastSecretsSig) return;
+    this.#lastSecretsSig = sig;
+
+    container.innerHTML = `
+      <div class="st-inspector-grid">
+        <div>
+          <div class="lb-sec-label">Studio Secrets (.env · gitignored · 0600 permissions)</div>
+          <p class="st-ai-sub" style="margin:0 0 10px;">
+            Store API keys locally without ever committing them to Git. New keys are automatically documented as empty placeholders in <code>.env.example</code>.
+          </p>
+          ${this.#secretsNotice ? `<div class="st-rollback-notice" style="margin-bottom:10px;">${this.#escape(this.#secretsNotice)}</div>` : ''}
+          ${this.#secretsError ? `<div class="st-error-note" style="margin-bottom:10px;">${this.#escape(this.#secretsError)}</div>` : ''}
+          <form class="st-secret-form" id="st-secret-form">
+            <div class="st-secret-inputs">
+              <input type="text" class="st-secret-input" id="st-secret-key"
+                     placeholder="KEY_NAME (e.g. STRIPE_SECRET_KEY)"
+                     value="${this.#escape(this.#secretKeyDraft)}"
+                     autocomplete="off" required />
+              <input type="password" class="st-secret-input" id="st-secret-val"
+                     placeholder="Paste secret value…"
+                     autocomplete="new-password" required />
+            </div>
+            <div class="st-secret-foot">
+              ${
+                hasVercel
+                  ? `<label class="st-secret-check">
+                      <input type="checkbox" id="st-secret-vercel" />
+                      <span>Also sync to Vercel preview &amp; prod</span>
+                    </label>`
+                  : `<span class="st-viewer-meta">Stored locally in .env (excluded from Git)</span>`
+              }
+              <button type="submit" class="st-primary-btn" id="st-secret-save-btn">Save Secret</button>
+            </div>
+          </form>
+        </div>
+
+        <div>
+          <div class="lb-sec-label">Configured &amp; Required Keys (${items.length})</div>
+          ${
+            this.#secretsLoading
+              ? `<p class="st-ai-sub">Loading secrets…</p>`
+              : items.length
+                ? `<div class="st-commit-list">${items
+                    .map(
+                      (s) => `
+                        <div class="st-secret-row">
+                          <div>
+                            <span class="st-secret-key">${this.#escape(s.key)}</span>
+                            ${
+                              s.configured
+                                ? `<span class="st-step-badge">Configured</span> <span class="st-secret-mask">${this.#escape(s.masked_preview || '••••••')}</span>`
+                                : `<span class="st-step-badge heal">Missing (.env.example)</span>`
+                            }
+                          </div>
+                          <div class="st-commit-actions">
+                            <button type="button" class="st-step-action-btn" data-prefill-secret="${this.#escape(s.key)}">
+                              ${s.configured ? 'Update' : 'Set'}
+                            </button>
+                            ${
+                              s.configured
+                                ? `<button type="button" class="st-restore-btn" data-delete-secret="${this.#escape(s.key)}">Remove</button>`
+                                : ''
+                            }
+                          </div>
+                        </div>
+                      `
+                    )
+                    .join('')}</div>`
+                : `<p class="st-ai-sub">No secrets configured yet. Add any API key above when your app needs external services.</p>`
+          }
+        </div>
+      </div>
+    `;
+
+    container.querySelector('#st-secret-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const keyInp = container.querySelector('#st-secret-key');
+      const valInp = container.querySelector('#st-secret-val');
+      const vcInp = container.querySelector('#st-secret-vercel');
+      const saveBtn = container.querySelector('#st-secret-save-btn');
+      const key = (keyInp?.value || '').trim().toUpperCase().replace(/[^A-Z0-9_]/g, '_');
+      const value = (valInp?.value || '').trim();
+      if (!key || !value) return;
+      if (saveBtn) {
+        saveBtn.disabled = true;
+        saveBtn.textContent = 'Saving…';
+      }
+      this.#secretsError = '';
+      this.#secretsNotice = '';
+      try {
+        const res = await fetch('/api/missions/secrets', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': 'pwa' },
+          body: JSON.stringify({
+            path: this.#studioProjectPath,
+            key,
+            value,
+            delete: false,
+            sync_vercel: Boolean(vcInp?.checked),
+          }),
+        });
+        const resData = await res.json().catch(() => ({}));
+        if (!res.ok || !resData.ok) throw new Error(resData.error || `HTTP ${res.status}`);
+        this.#secretsData = resData;
+        this.#secretKeyDraft = '';
+        const vcMsg = resData.vercel_sync?.message ? ` · ${resData.vercel_sync.message}` : '';
+        this.#secretsNotice = `✓ Saved ${key} securely to .env${vcMsg}`;
+        await this.#refreshSimple();
+      } catch (err) {
+        this.#secretsError = err?.message || 'Failed to save secret';
+      } finally {
+        this.#renderStudioSecretsPane(container, true);
+      }
+    });
+
+    container.querySelectorAll('[data-prefill-secret]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.#secretKeyDraft = btn.dataset.prefillSecret || '';
+        this.#renderStudioSecretsPane(container, true);
+        container.querySelector('#st-secret-val')?.focus();
+      });
+    });
+
+    container.querySelectorAll('[data-delete-secret]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const key = btn.dataset.deleteSecret;
+        if (!key) return;
+        btn.disabled = true;
+        this.#secretsError = '';
+        this.#secretsNotice = '';
+        try {
+          const res = await fetch('/api/missions/secrets', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': 'pwa' },
+            body: JSON.stringify({ path: this.#studioProjectPath, key, delete: true }),
+          });
+          const resData = await res.json().catch(() => ({}));
+          if (!res.ok || !resData.ok) throw new Error(resData.error || `HTTP ${res.status}`);
+          this.#secretsData = resData;
+          this.#secretsNotice = `Removed ${key} from .env`;
+          await this.#refreshSimple();
+        } catch (err) {
+          this.#secretsError = err?.message || 'Failed to remove secret';
+        } finally {
+          this.#renderStudioSecretsPane(container, true);
+        }
+      });
+    });
+  }
+
+  async #loadProjectFeedback() {
+    if (!this.#studioProjectPath) return;
+    this.#feedbackLoading = true;
+    const el = this.#shadow.getElementById('st-feedback-body');
+    if (el) this.#renderStudioFeedbackPane(el, this.#projectInfo || {}, true);
+    try {
+      const res = await fetch(`/api/missions/feedback?path=${encodeURIComponent(this.#studioProjectPath)}`);
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.ok) {
+        this.#feedbackData = data;
+      }
+    } catch {}
+    this.#feedbackLoading = false;
+    const el2 = this.#shadow.getElementById('st-feedback-body');
+    if (el2) this.#renderStudioFeedbackPane(el2, this.#projectInfo || {}, true);
+  }
+
+  #renderStudioFeedbackPane(container, info, forceRender) {
+    if (!container) return;
+    const data = this.#feedbackData;
+    const items = Array.isArray(data?.items) ? data.items : [];
+    const configured = Boolean(data?.configured ?? info?.holler?.configured);
+    const widgetWired = Boolean(data?.widget_wired ?? info?.holler?.widget_wired);
+    const sig = JSON.stringify({
+      loading: this.#feedbackLoading,
+      configured,
+      widgetWired,
+      count: items.length,
+      err: data?.error || '',
+    });
+    if (!forceRender && sig === this.#lastFeedbackSig) return;
+    this.#lastFeedbackSig = sig;
+
+    const wireWidgetCta = !widgetWired
+      ? `
+        <div class="st-fb-card">
+          <div class="st-fb-head">
+            <span class="st-fb-title">Drop-in Post-Launch Feedback &amp; Crash Widget (Holler)</span>
+            <button type="button" class="st-primary-btn" id="st-wire-holler-btn">Wire Feedback Widget</button>
+          </div>
+          <p class="st-fb-body">
+            Adds a lightweight feedback tab and automatic uncaught-error reporter to your app (compatible with the Holler feedback_events POST contract) so live user bug reports flow straight back here.
+          </p>
+        </div>
+      `
+      : `<div class="st-rollback-notice">✓ Feedback widget detected in this project.</div>`;
+
+    let inboxHtml = '';
+    if (this.#feedbackLoading) {
+      inboxHtml = `<p class="st-ai-sub">Checking live feedback inbox…</p>`;
+    } else if (!configured) {
+      inboxHtml = `
+        <div class="st-fb-card">
+          <div class="st-fb-head">
+            <span class="st-fb-title">Connect Live Feedback Inbox</span>
+            <button type="button" class="st-step-action-btn" id="st-setup-holler-keys-btn">Configure Holler Keys →</button>
+          </div>
+          <p class="st-fb-body">
+            ${this.#escape(
+              data?.setup_hint ||
+                'Add HOLLER_SUPABASE_URL and HOLLER_SERVICE_KEY in the Secrets tab to stream live user bug reports & ideas directly into Studio.'
+            )}
+          </p>
+        </div>
+      `;
+    } else if (data?.error) {
+      inboxHtml = `<div class="st-error-note">${this.#escape(data.error)}</div>`;
+    } else if (!items.length) {
+      inboxHtml = `
+        <div class="st-fb-card">
+          <div class="st-fb-head">
+            <span class="st-fb-title">Inbox clear — 0 open user reports</span>
+            <button type="button" class="st-step-action-btn" id="st-refresh-fb-btn">↻ Refresh</button>
+          </div>
+          <p class="st-fb-body">Live bug reports, uncaught crashes, and user feature suggestions for this project will appear here automatically.</p>
+        </div>
+      `;
+    } else {
+      inboxHtml = `
+        <div class="st-file-toolbar">
+          <div class="lb-sec-label" style="margin:0;">Live User Reports (${items.length})</div>
+          <button type="button" class="st-step-action-btn" id="st-refresh-fb-btn">↻ Refresh</button>
+        </div>
+        <div class="st-commit-list">
+          ${items
+            .map((item, idx) => {
+              const kind = String(item.kind || 'feedback');
+              const title = String(item.title || 'User report');
+              const body = String(item.body || '');
+              const dupes = Number(item.hash_count || 1);
+              const badgeCls = kind === 'bug' || kind === 'error' ? 'heal' : 'qa';
+              return `
+                <div class="st-fb-card">
+                  <div class="st-fb-head">
+                    <div>
+                      <span class="st-step-badge ${badgeCls}">${this.#escape(kind.toUpperCase())}${dupes > 1 ? ` ×${dupes}` : ''}</span>
+                      <span class="st-fb-title" style="margin-left:6px;">${this.#escape(title)}</span>
+                    </div>
+                    <button type="button" class="st-primary-btn" data-fix-feedback-idx="${idx}">Fix with Dev Team</button>
+                  </div>
+                  ${body ? `<p class="st-fb-body">${this.#escape(body.slice(0, 420))}</p>` : ''}
+                </div>
+              `;
+            })
+            .join('')}
+        </div>
+      `;
+    }
+
+    container.innerHTML = `
+      <div class="st-inspector-grid">
+        ${wireWidgetCta}
+        ${inboxHtml}
+      </div>
+    `;
+
+    container.querySelector('#st-wire-holler-btn')?.addEventListener('click', async (e) => {
+      const btn = e.currentTarget;
+      btn.disabled = true;
+      btn.textContent = 'Dispatching team…';
+      const slug = String(this.#studioProjectPath || '').replace(/\/+$/, '').split('/').pop() || 'app';
+      await this.#submitStudioPrompt(
+        `Wire a lightweight Holler-compatible feedback tab and automatic uncaught-error reporter into ${slug} (reading optional HOLLER_SUPABASE_URL / HOLLER_ANON_KEY from env, queuing offline submissions cleanly in localStorage, and posting to the feedback_events contract) plus a unit test verifying error capture and form submission.`,
+        true
+      );
+    });
+
+    container.querySelector('#st-setup-holler-keys-btn')?.addEventListener('click', () => {
+      this.#secretKeyDraft = 'HOLLER_SUPABASE_URL';
+      this.#studioRightTab = 'secrets';
+      this.#lastSecretsSig = '';
+      this.#renderStudioRightPane(true);
+    });
+
+    container.querySelector('#st-refresh-fb-btn')?.addEventListener('click', () => {
+      this.#loadProjectFeedback();
+    });
+
+    container.querySelectorAll('[data-fix-feedback-idx]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const item = items[Number(btn.dataset.fixFeedbackIdx)];
+        if (!item) return;
+        btn.disabled = true;
+        btn.textContent = 'Dispatching…';
+        const prompt =
+          `Fix this live user ${item.kind || 'feedback'} report:\n` +
+          `Title: ${item.title || '(no title)'}\n` +
+          (item.body ? `Details:\n${item.body}\n` : '') +
+          `\nReproduce the root cause, implement a clean fix, add an automated regression test, and verify all tests pass.`;
+        await this.#submitStudioPrompt(prompt, true);
+      });
+    });
   }
 
   #renderShell() {
