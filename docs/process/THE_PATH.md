@@ -63,21 +63,21 @@ The document is the **single ranked source‑of‑truth** for what the fleet sho
 **Next actions (open high‑leverage gaps, ranked by impact & urgency):**
 1. **CREDIBLE‑1912** – auth‑status health monitor & auto‑gap generator (P1, m) – reacts to repeated `AUTH_DEAD` probes seen in the latest ambient events.  
 2. **INFRA‑1901** – implement “gap‑hand‑off” RPC (P1, m) **⚠ drift** – identified but not yet persisted in `state.db`.  
-3. **CREDIBLE‑1496** – guard `set_fields()` against `status=done` (P1, xs) – ensures A2A hand‑offs cannot be forced into a terminal state without proper shipping.  
+3. **CREDIBLE‑1496** – guard `set_fields()` against `status=done` (P1, xs) – also blocks erroneous hand‑off state changes.  
 
-*Done when:* health monitor auto‑files gaps for dead auth services, the RPC persists state and is callable by agents, and the guard is live across all gap‑mutation paths.
+*Done when:* auth‑status monitor auto‑files gaps, the hand‑off RPC is stable in production, and the `set_fields` guard is live across all agents.
 
 ---
 
-## Track 5 — Demo / showcase
+## Track 5 — Demo & stakeholder showcase
 
-**Theme:** surface concrete, high‑visibility shipments that prove the preceding tracks work end‑to‑end for stakeholders.
+**Theme:** surface concrete, end‑to‑end runs for leadership and external partners; validate that shipped capabilities meet real‑world expectations.
 
-**Why #5:** Demonstrations cement confidence, attract resources, and provide live telemetry for the calibration loop in Track 3.
+**Why #5:** Demonstrations provide the feedback loop that drives prioritisation across the other tracks and secures continued investment.
 
 **Next actions (ranked by stakeholder impact):**
-1. **DEMO‑2101** – “Firewall‑to‑A2A” end‑to‑end demo (P2, m) – ship a minimal fleet that passes all three preflight gates, schedules a JIT job, and hands off a gap via the new RPC.  
-2. **DEMO‑2102** – self‑report calibration visualizer (P2, s) – integrate the nightly calibration scores into a live dashboard shown in the demo.  
-3. **DEMO‑2103** – public “ship‑count” leaderboard (P3, s) – expose the current shipped‑gap metric to the org‑wide status page.  
+1. **DEMO‑001** – ship a “full‑stack autonomous dev‑team” demo using PRODUCT‑422 (shipped 2026‑12‑04) – collect stakeholder feedback and publish a post‑mortem.  
+2. **DEMO‑002** – create a reproducible “firewall‑gate” showcase that runs the three preflight gates end‑to‑end (pending INFRA‑1790/1792/1793).  
+3. **DEMO‑003** – publish a live calibration‑score dashboard from PHASE‑R R7 (pending CREDIBLE‑1493) for executive review.  
 
-*Done when:* the demo repo is merged to `main`, the dashboard is reachable at `demo.chump.io`, and the leaderboard updates automatically after each ship.
+*Done when:* each demo has a recorded run, a written lessons‑learned doc, and sign‑off from the product steering committee.
