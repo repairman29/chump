@@ -10145,6 +10145,11 @@ fn build_api_router() -> Router {
             get(routes::missions::handle_project_feedback),
         )
         .route(
+            "/api/missions/ask",
+            post(routes::missions::handle_project_ask)
+                .delete(routes::missions::handle_project_ask_clear),
+        )
+        .route(
             "/api/missions/preview-dev",
             post(routes::missions::handle_preview_dev),
         )

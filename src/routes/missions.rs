@@ -7381,6 +7381,637 @@ pub async fn handle_project_feedback(
     }
 }
 
+// ── Studio Ask Mode (PRODUCT-424): Read-Only Grounded Project Q&A ────────────
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct ProjectQaTurn {
+    pub role: String,
+    pub text: String,
+    #[serde(default)]
+    pub cited_files: Vec<String>,
+    #[serde(default)]
+    pub ts: String,
+}
+
+fn qa_thread_path_for(root: &Path, canon_repo: &Path) -> PathBuf {
+    use std::collections::hash_map::DefaultHasher;
+    use std::hash::{Hash, Hasher};
+    let slug = canon_repo
+        .file_name()
+        .and_then(|s| s.to_str())
+        .unwrap_or("project")
+        .chars()
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || c == '-' || c == '_' {
+                c
+            } else {
+                '_'
+            }
+        })
+        .take(40)
+        .collect::<String>();
+    let mut hasher = DefaultHasher::new();
+    canon_repo.to_string_lossy().hash(&mut hasher);
+    let h = hasher.finish();
+    root.join("qa").join(format!("{slug}-{h:08x}.json"))
+}
+
+fn load_project_qa_thread(root: &Path, canon_repo: &Path) -> Vec<ProjectQaTurn> {
+    let p = qa_thread_path_for(root, canon_repo);
+    fs::read_to_string(&p)
+        .ok()
+        .and_then(|s| serde_json::from_str::<Vec<ProjectQaTurn>>(&s).ok())
+        .unwrap_or_default()
+}
+
+fn save_project_qa_thread(
+    root: &Path,
+    canon_repo: &Path,
+    turns: &[ProjectQaTurn],
+) -> anyhow::Result<()> {
+    let dir = root.join("qa");
+    fs::create_dir_all(&dir)?;
+    let trimmed = if turns.len() > 30 {
+        &turns[turns.len() - 30..]
+    } else {
+        turns
+    };
+    let bytes = serde_json::to_vec_pretty(trimmed)?;
+    fs::write(qa_thread_path_for(root, canon_repo), bytes)?;
+    Ok(())
+}
+
+/// Detect pure read-only project questions vs build/mutation instructions so CEOs asking
+/// "how does auth work?" or "what's in this repo?" get an instant CTO answer instead of
+/// accidentally spawning code edits or a new build wave.
+pub fn is_project_question_intent(raw: &str) -> bool {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return false;
+    }
+    let lower = trimmed.to_ascii_lowercase();
+
+    // Explicit build / mutation imperatives ALWAYS stay in Build mode.
+    let mutation_prefixes = [
+        "build ",
+        "create ",
+        "make ",
+        "add ",
+        "fix ",
+        "change ",
+        "update ",
+        "implement ",
+        "refactor ",
+        "remove ",
+        "delete ",
+        "wire ",
+        "polish ",
+        "deploy ",
+        "ship ",
+        "edit ",
+        "modify ",
+        "replace ",
+        "upgrade ",
+        "rewrite ",
+        "install ",
+        "scaffold ",
+        "generate ",
+        "design and build",
+        "start building",
+        "please build",
+        "please add",
+        "please fix",
+        "please create",
+        "please change",
+        "please update",
+        "can you build",
+        "can you add",
+        "can you fix",
+        "can you create",
+        "can you change",
+        "can you update",
+        "can you implement",
+        "can you refactor",
+        "can you remove",
+        "can you wire",
+        "could you build",
+        "could you add",
+        "could you fix",
+        "could you create",
+        "could you update",
+        "let's build",
+        "lets build",
+        "let's add",
+        "lets add",
+        "let's fix",
+        "lets fix",
+    ];
+    if mutation_prefixes.iter().any(|p| lower.starts_with(p)) {
+        return false;
+    }
+
+    let question_prefixes = [
+        "what ",
+        "what's ",
+        "whats ",
+        "how ",
+        "how's ",
+        "why ",
+        "where ",
+        "which ",
+        "who ",
+        "when ",
+        "is ",
+        "are ",
+        "does ",
+        "do ",
+        "did ",
+        "has ",
+        "have ",
+        "explain ",
+        "describe ",
+        "summarize ",
+        "summary ",
+        "tell me ",
+        "walk me through",
+        "can you explain",
+        "can you tell me",
+        "can you describe",
+        "can you summarize",
+        "could you explain",
+        "show me ",
+        "list ",
+        "audit ",
+        "review ",
+    ];
+    if question_prefixes.iter().any(|p| lower.starts_with(p)) {
+        return true;
+    }
+
+    trimmed.ends_with('?')
+}
+
+fn extract_question_keywords(question: &str) -> Vec<String> {
+    let stop = [
+        "what", "where", "when", "which", "that", "this", "with", "from", "have", "does", "about",
+        "into", "your", "there", "their", "would", "could", "should", "please", "explain", "tell",
+        "show", "work", "works", "working", "project", "repo", "code", "codebase", "file", "files",
+        "app", "using", "used", "being", "some", "more", "most", "much", "many", "just", "like",
+    ];
+    let mut out: Vec<String> = Vec::new();
+    for tok in question
+        .split(|c: char| !c.is_ascii_alphanumeric() && c != '_' && c != '-')
+        .filter(|s| s.len() >= 3)
+    {
+        let low = tok.to_ascii_lowercase();
+        if !stop.contains(&low.as_str()) && !out.contains(&low) {
+            out.push(low);
+            if out.len() >= 10 {
+                break;
+            }
+        }
+    }
+    out
+}
+
+/// Assemble a compact, strictly read-only context packet from the actual repo files, commits,
+/// QA/design reports, server logs, masked secrets summary, and mission history.
+pub fn gather_project_qa_context(repo_dir: &Path, question: &str) -> (String, Vec<String>) {
+    let repo_name = repo_dir
+        .file_name()
+        .and_then(|s| s.to_str())
+        .unwrap_or("project");
+    let scan = scan_existing_repo(repo_dir);
+    let tree = collect_project_file_tree(repo_dir, 140);
+    let keywords = extract_question_keywords(question);
+
+    let mut scored: Vec<(usize, String)> = Vec::new();
+    let core_files = [
+        "README.md",
+        "readme.md",
+        "package.json",
+        "Cargo.toml",
+        "pyproject.toml",
+        "go.mod",
+        "server.js",
+        "src/server.js",
+        "src/main.rs",
+        "src/app.js",
+        "index.html",
+        "public/index.html",
+        "web/index.html",
+    ];
+
+    for rel in &tree {
+        let lower = rel.to_ascii_lowercase();
+        if lower.ends_with(".lock")
+            || lower.ends_with(".png")
+            || lower.ends_with(".jpg")
+            || lower.ends_with(".ico")
+            || lower.ends_with(".woff2")
+            || lower.ends_with(".svg")
+        {
+            continue;
+        }
+        let mut score = 0usize;
+        for kw in &keywords {
+            if lower.contains(kw) {
+                score += 10;
+            }
+        }
+        if core_files.iter().any(|c| c.eq_ignore_ascii_case(rel)) {
+            score += 4;
+        }
+        if score > 0 {
+            scored.push((score, rel.clone()));
+        }
+    }
+
+    // If few path-level matches were found, inspect small source files for content matches.
+    let path_hits = scored.iter().filter(|(sc, _)| *sc >= 10).count();
+    if path_hits < 3 && !keywords.is_empty() {
+        let mut scanned = 0usize;
+        for rel in &tree {
+            if scanned >= 60 {
+                break;
+            }
+            let lower = rel.to_ascii_lowercase();
+            if !(lower.ends_with(".rs")
+                || lower.ends_with(".js")
+                || lower.ends_with(".mjs")
+                || lower.ends_with(".ts")
+                || lower.ends_with(".tsx")
+                || lower.ends_with(".jsx")
+                || lower.ends_with(".py")
+                || lower.ends_with(".go")
+                || lower.ends_with(".html")
+                || lower.ends_with(".css")
+                || lower.ends_with(".json")
+                || lower.ends_with(".toml")
+                || lower.ends_with(".md"))
+            {
+                continue;
+            }
+            if scored.iter().any(|(sc, r)| *sc >= 10 && r == rel) {
+                continue;
+            }
+            let full = repo_dir.join(rel);
+            let Ok(meta) = fs::metadata(&full) else {
+                continue;
+            };
+            if meta.len() > 36_000 {
+                continue;
+            }
+            scanned += 1;
+            let Ok(content) = fs::read_to_string(&full) else {
+                continue;
+            };
+            let content_low = content.to_ascii_lowercase();
+            let hits: usize = keywords
+                .iter()
+                .filter(|kw| content_low.contains(kw.as_str()))
+                .count();
+            if hits > 0 {
+                scored.push((hits * 6, rel.clone()));
+            }
+        }
+    }
+
+    scored.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
+    let mut selected_files: Vec<String> = Vec::new();
+    let mut excerpts = String::new();
+    const MAX_EXCERPT_BUDGET: usize = 16_000;
+
+    for (_, rel) in scored {
+        if selected_files.contains(&rel) || excerpts.len() >= MAX_EXCERPT_BUDGET {
+            continue;
+        }
+        let full = repo_dir.join(&rel);
+        let Ok(raw) = fs::read_to_string(&full) else {
+            continue;
+        };
+        let remaining = MAX_EXCERPT_BUDGET.saturating_sub(excerpts.len());
+        if remaining < 300 {
+            break;
+        }
+        let take_chars = remaining.min(3200);
+        let snippet: String = raw.chars().take(take_chars).collect();
+        excerpts.push_str(&format!("\n--- FILE: {rel} ---\n{snippet}\n"));
+        selected_files.push(rel);
+        if selected_files.len() >= 8 {
+            break;
+        }
+    }
+
+    let commits = std::process::Command::new("git")
+        .args(["log", "-n", "10", "--pretty=format:%h %s (%cr)"])
+        .current_dir(repo_dir)
+        .output()
+        .ok()
+        .filter(|o| o.status.success())
+        .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
+        .unwrap_or_default();
+
+    let diag = snapshot_dev_server_diagnostics(&repo_dir.display().to_string());
+    let secrets = list_project_secrets(repo_dir);
+    let secret_keys: Vec<String> = secrets["secrets"]
+        .as_array()
+        .map(|arr| {
+            arr.iter()
+                .filter_map(|item| {
+                    let k = item["key"].as_str()?;
+                    let cfg = item["configured"].as_bool().unwrap_or(false);
+                    Some(format!("{k} ({})", if cfg { "set" } else { "missing" }))
+                })
+                .take(20)
+                .collect()
+        })
+        .unwrap_or_default();
+
+    let qa_summary = fs::read_to_string(repo_dir.join(".chump-qa-report.json"))
+        .ok()
+        .map(|s| s.chars().take(1200).collect::<String>())
+        .unwrap_or_default();
+    let design_summary = fs::read_to_string(repo_dir.join(".chump-design-review.json"))
+        .ok()
+        .map(|s| s.chars().take(1000).collect::<String>())
+        .unwrap_or_default();
+
+    let mut ctx = format!(
+        "Project: {repo_name} ({})\n\
+         L1 Foundation Checks: {}/{} passing\n\
+         Files ({} total): {}\n",
+        repo_dir.display(),
+        scan.l1_passed,
+        scan.l1_total,
+        tree.len(),
+        tree.iter().take(80).cloned().collect::<Vec<_>>().join(", ")
+    );
+    if !scan.unmet_l1.is_empty() {
+        let unmet = scan
+            .unmet_l1
+            .iter()
+            .map(|(t, why, _)| format!("- {t}: {why}"))
+            .collect::<Vec<_>>()
+            .join("\n");
+        ctx.push_str(&format!("\nUnmet L1 Checks:\n{unmet}\n"));
+    }
+    if !commits.is_empty() {
+        ctx.push_str(&format!("\nRecent Commits:\n{commits}\n"));
+    }
+    if !secret_keys.is_empty() {
+        ctx.push_str(&format!(
+            "\nEnvironment Keys (names/status only, never values): {}\n",
+            secret_keys.join(", ")
+        ));
+    }
+    if let Some(ref err) = diag.error {
+        ctx.push_str(&format!("\nLive Preview Server Error:\n{err}\n"));
+    } else if !diag.logs.is_empty() {
+        let tail = diag
+            .logs
+            .iter()
+            .rev()
+            .take(10)
+            .cloned()
+            .collect::<Vec<_>>()
+            .into_iter()
+            .rev()
+            .collect::<Vec<_>>()
+            .join("\n");
+        ctx.push_str(&format!("\nLive Preview Server Recent Logs:\n{tail}\n"));
+    }
+    if !qa_summary.is_empty() {
+        ctx.push_str(&format!("\nQA & Security Report:\n{qa_summary}\n"));
+    }
+    if !design_summary.is_empty() {
+        ctx.push_str(&format!("\nDesign Review Report:\n{design_summary}\n"));
+    }
+    if !excerpts.is_empty() {
+        ctx.push_str(&format!("\nRelevant File Excerpts:{excerpts}\n"));
+    }
+
+    (ctx, selected_files)
+}
+
+fn build_offline_qa_fallback(repo_dir: &Path, question: &str, cited_files: &[String]) -> String {
+    let repo_name = repo_dir
+        .file_name()
+        .and_then(|s| s.to_str())
+        .unwrap_or("project");
+    let scan = scan_existing_repo(repo_dir);
+    let tree = collect_project_file_tree(repo_dir, 40);
+    let files_preview = if cited_files.is_empty() {
+        tree.iter().take(10).cloned().collect::<Vec<_>>().join(", ")
+    } else {
+        cited_files.join(", ")
+    };
+    let unmet = if scan.unmet_l1.is_empty() {
+        "All L1 foundation checks are passing.".to_string()
+    } else {
+        format!(
+            "Unmet checks: {}.",
+            scan.unmet_l1
+                .iter()
+                .map(|(t, _, _)| t.as_str())
+                .collect::<Vec<_>>()
+                .join("; ")
+        )
+    };
+    format!(
+        "Read-only snapshot for `{repo_name}` (LLM provider unavailable right now, answering from local repo scan for \"{question}\"):\n\
+         - Foundation status: {}/{} checks passing. {unmet}\n\
+         - Most relevant files to inspect: {files_preview}\n\
+         - Tip: Click any file chip below to inspect its exact source code, or switch to Build mode if you want the team to make changes.",
+        scan.l1_passed, scan.l1_total
+    )
+}
+
+#[derive(Debug, Deserialize)]
+pub struct ProjectAskRequest {
+    pub path: String,
+    pub question: String,
+    #[serde(default)]
+    pub mission_id: Option<String>,
+}
+
+/// POST /api/missions/ask — read-only CTO Q&A grounded in actual repo files, commits, QA & logs.
+/// NEVER edits files, NEVER creates build steps, NEVER creates new mission waves.
+pub async fn handle_project_ask(
+    headers: HeaderMap,
+    Json(body): Json<ProjectAskRequest>,
+) -> Result<Json<serde_json::Value>, ApiErr> {
+    if !check_auth(&headers) {
+        return Err(api_err(StatusCode::UNAUTHORIZED, "unauthorized"));
+    }
+    if !check_csrf_header(&headers) {
+        return Err(api_err(StatusCode::FORBIDDEN, "missing CSRF token"));
+    }
+    let question = body.question.trim();
+    if question.is_empty() {
+        return Err(api_err(StatusCode::BAD_REQUEST, "Question cannot be empty"));
+    }
+    let Some(canon) = resolve_allowed_project_dir(&body.path) else {
+        return Err(api_err(
+            StatusCode::FORBIDDEN,
+            "Project path outside ~/Projects",
+        ));
+    };
+
+    let root = missions_root_dir();
+    let canon_cl = canon.clone();
+    let q_cl = question.to_string();
+    let (mut ctx, cited_files) =
+        tokio::task::spawn_blocking(move || gather_project_qa_context(&canon_cl, &q_cl))
+            .await
+            .map_err(|e| api_err(StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
+
+    // Include active/recent mission wave status if this project has missions.
+    let norm_canon = canon.display().to_string();
+    let store = FileBackedMissionStore::new(&root);
+    let mut wave_lines: Vec<String> = Vec::new();
+    for id in store.list().unwrap_or_default() {
+        if let Ok((pm, meta)) = load_mission_pair(&root, &id) {
+            if meta.repo_path.trim_end_matches('/') == norm_canon.trim_end_matches('/')
+                || body.mission_id.as_deref() == Some(id.as_str())
+            {
+                let step_states = meta
+                    .steps
+                    .iter()
+                    .map(|s| {
+                        let st = pm.current_state(&s.id).unwrap_or(ObjectiveState::Pending);
+                        let err_s = s
+                            .error
+                            .as_deref()
+                            .map(|e| {
+                                format!(" (error: {})", e.chars().take(120).collect::<String>())
+                            })
+                            .unwrap_or_default();
+                        format!("  - Step {} [{:?}] {}{}", s.sequence, st, s.title, err_s)
+                    })
+                    .collect::<Vec<_>>()
+                    .join("\n");
+                wave_lines.push(format!(
+                    "Wave {} ({}) — {}:\n{}",
+                    meta.wave_number, meta.status, meta.title, step_states
+                ));
+                if wave_lines.len() >= 2 {
+                    break;
+                }
+            }
+        }
+    }
+    if !wave_lines.is_empty() {
+        ctx.push_str(&format!(
+            "\nRecent Studio Mission Waves:\n{}\n",
+            wave_lines.join("\n")
+        ));
+    }
+
+    let mut history = load_project_qa_thread(&root, &canon);
+    let system = "You are Chump's Principal CTO & Staff Engineer advisor in READ-ONLY Ask mode. \
+        The founder/CEO is asking a question about their project — do NOT claim you modified any \
+        files or ran any builds. Answer clearly, directly, and concisely in plain English grounded \
+        strictly in the provided repository files, commits, QA/design reports, server logs, and \
+        mission status. Cite exact file paths (e.g. `src/server.js`) when referencing code. If the \
+        needed detail isn't in the provided excerpts, say so plainly. Keep answers scannable with \
+        short paragraphs or crisp bullets, and if a follow-up code change would help, end with a \
+        1-line suggestion the CEO can optionally build.";
+
+    let mut messages: Vec<Message> = Vec::new();
+    messages.push(Message {
+        role: "user".to_string(),
+        content: format!("Repository Ground-Truth Context:\n{ctx}"),
+    });
+    messages.push(Message {
+        role: "assistant".to_string(),
+        content: "Got it — I have inspected the repository files, commits, diagnostics, and mission status. What would you like to know?".to_string(),
+    });
+    for turn in history.iter().rev().take(6).rev() {
+        messages.push(Message {
+            role: if turn.role == "user" {
+                "user".to_string()
+            } else {
+                "assistant".to_string()
+            },
+            content: turn.text.chars().take(1500).collect(),
+        });
+    }
+    messages.push(Message {
+        role: "user".to_string(),
+        content: question.to_string(),
+    });
+
+    let provider = crate::provider_cascade::build_provider();
+    let call = tokio::time::timeout(
+        Duration::from_secs(35),
+        provider.complete(messages, None, Some(2048), Some(system.to_string())),
+    )
+    .await;
+
+    let answer = match call {
+        Ok(Ok(resp)) => {
+            let txt = resp.text.unwrap_or_default().trim().to_string();
+            if txt.is_empty() {
+                build_offline_qa_fallback(&canon, question, &cited_files)
+            } else {
+                txt
+            }
+        }
+        _ => build_offline_qa_fallback(&canon, question, &cited_files),
+    };
+
+    let ts = now_iso();
+    history.push(ProjectQaTurn {
+        role: "user".to_string(),
+        text: question.to_string(),
+        cited_files: Vec::new(),
+        ts: ts.clone(),
+    });
+    history.push(ProjectQaTurn {
+        role: "assistant".to_string(),
+        text: answer.clone(),
+        cited_files: cited_files.clone(),
+        ts,
+    });
+    let _ = save_project_qa_thread(&root, &canon, &history);
+
+    Ok(Json(serde_json::json!({
+        "ok": true,
+        "mode": "ask",
+        "answer": answer,
+        "cited_files": cited_files,
+        "qa_thread": history,
+    })))
+}
+
+#[derive(Debug, Deserialize)]
+pub struct ProjectAskClearQuery {
+    pub path: String,
+}
+
+/// DELETE /api/missions/ask?path=... — clear persisted read-only Q&A chat history for a project.
+pub async fn handle_project_ask_clear(
+    headers: HeaderMap,
+    axum::extract::Query(q): axum::extract::Query<ProjectAskClearQuery>,
+) -> Result<Json<serde_json::Value>, ApiErr> {
+    if !check_auth(&headers) {
+        return Err(api_err(StatusCode::UNAUTHORIZED, "unauthorized"));
+    }
+    if !check_csrf_header(&headers) {
+        return Err(api_err(StatusCode::FORBIDDEN, "missing CSRF token"));
+    }
+    let Some(canon) = resolve_allowed_project_dir(&q.path) else {
+        return Err(api_err(
+            StatusCode::FORBIDDEN,
+            "Project path outside ~/Projects",
+        ));
+    };
+    let p = qa_thread_path_for(&missions_root_dir(), &canon);
+    let _ = fs::remove_file(p);
+    Ok(Json(serde_json::json!({ "ok": true, "qa_thread": [] })))
+}
+
 #[derive(Debug, Deserialize)]
 pub struct ProjectInfoQuery {
     pub path: String,
@@ -7504,6 +8135,7 @@ pub async fn handle_project_info(
     let holler_widget_wired = detect_holler_widget_wired(&canon);
     let holler_configured = resolve_project_env_var(&canon, "HOLLER_SUPABASE_URL").is_some()
         && resolve_project_env_var(&canon, "HOLLER_SERVICE_KEY").is_some();
+    let qa_thread = load_project_qa_thread(&missions_root_dir(), &canon);
 
     Ok(Json(serde_json::json!({
         "exists": true,
@@ -7525,6 +8157,7 @@ pub async fn handle_project_info(
             "widget_wired": holler_widget_wired,
             "configured": holler_configured,
         },
+        "qa_thread": qa_thread,
         "recent_commits": recent_commits,
         "git_sync": git_sync,
     })))
@@ -9889,5 +10522,47 @@ mod tests {
         assert!(repo.join(".chump-qa-report.json").is_file());
         let excl = std::fs::read_to_string(repo.join(".git/info/exclude")).expect("read exclude");
         assert!(excl.contains(".chump-artifacts"));
+    }
+
+    #[test]
+    fn is_project_question_intent_separates_read_only_questions_from_build_requests() {
+        assert!(is_project_question_intent(
+            "how does auth work in this repo?"
+        ));
+        assert!(is_project_question_intent("what stack does this use"));
+        assert!(is_project_question_intent("explain the architecture"));
+        assert!(is_project_question_intent("why is the preview failing?"));
+        assert!(is_project_question_intent("where are the routes defined?"));
+
+        assert!(!is_project_question_intent("build a habit tracker app"));
+        assert!(!is_project_question_intent("add dark mode toggle?"));
+        assert!(!is_project_question_intent("can you fix the login crash?"));
+        assert!(!is_project_question_intent(
+            "refactor server.js to use express"
+        ));
+        assert!(!is_project_question_intent(""));
+    }
+
+    #[test]
+    fn gather_project_qa_context_finds_keyword_matched_files_without_leaking_secrets() {
+        let tmp = tempfile::tempdir().expect("invariant: tempdir");
+        let repo = tmp.path().join("qa-ctx-demo");
+        std::fs::create_dir_all(repo.join("src")).expect("invariant: src dir");
+        std::fs::write(
+            repo.join("src/billing.js"),
+            "export function calculateInvoice(items) { return items.length * 10; }\n",
+        )
+        .expect("invariant: write billing.js");
+        std::fs::write(
+            repo.join(".env"),
+            "STRIPE_SECRET_KEY=super_secret_never_leak_999\n",
+        )
+        .expect("invariant: write .env");
+
+        let (ctx, cited) = gather_project_qa_context(&repo, "how does calculateInvoice work?");
+        assert!(cited.iter().any(|f| f == "src/billing.js"));
+        assert!(ctx.contains("calculateInvoice"));
+        assert!(ctx.contains("STRIPE_SECRET_KEY (set)"));
+        assert!(!ctx.contains("super_secret_never_leak_999"));
     }
 }

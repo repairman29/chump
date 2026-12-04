@@ -2397,6 +2397,88 @@ const CSS = `
     white-space: pre-wrap;
   }
 
+  /* ── PRODUCT-424: Studio Ask Mode (Read-Only CTO Q&A) ────────────────── */
+  .st-mode-seg {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--bg-surface);
+    gap: 2px;
+  }
+  .st-mode-btn {
+    border: none;
+    border-radius: 999px;
+    padding: 3px 9px;
+    font-size: 11.5px;
+    font-weight: 500;
+    background: transparent;
+    color: var(--text-secondary);
+    cursor: pointer;
+  }
+  .st-mode-btn:hover {
+    color: var(--text);
+  }
+  .st-mode-btn.active {
+    background: var(--accent-dim);
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .st-mode-btn.ask.active {
+    background: var(--tone-info-bg);
+    color: var(--tone-info-fg);
+  }
+  .st-qa-thread {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .st-qa-card {
+    padding: 12px 14px;
+    border-radius: var(--radius);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .st-qa-hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .st-qa-body {
+    font-size: 13px;
+    line-height: 1.55;
+    color: var(--text);
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .st-qa-body code {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    padding: 1px 5px;
+    border-radius: var(--radius-sm);
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+  }
+  .st-qa-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding-top: 4px;
+    border-top: 1px solid var(--border);
+  }
+  .st-qa-files {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
   @media (max-width: 860px) {
     .lb-home { padding: 36px 16px 48px; }
     .lb-hero-title { font-size: 28px; }
@@ -2502,6 +2584,11 @@ class ChumpViewCockpit extends HTMLElement {
   #qaRunNotice = '';
   #lastSecretsSig = '';
   #lastFeedbackSig = '';
+
+  // Studio Ask Mode (PRODUCT-424): Read-only CTO Q&A state
+  #studioChatMode = 'build'; // 'ask' | 'build'
+  #pendingAskQuestion = '';
+  #qaThread = [];
 
   constructor() {
     super();
@@ -2611,6 +2698,8 @@ class ChumpViewCockpit extends HTMLElement {
     this.#qaRunNotice = '';
     this.#lastSecretsSig = '';
     this.#lastFeedbackSig = '';
+    this.#pendingAskQuestion = '';
+    this.#qaThread = [];
     this.#previewBust = Date.now();
     try {
       const u = new URL(location.href);
@@ -2747,6 +2836,13 @@ class ChumpViewCockpit extends HTMLElement {
         return;
       }
       const isNew = targetVal === '__new__';
+      if (!isNew && this.#isProjectQuestionIntent(vision)) {
+        if (promptEl) promptEl.value = '';
+        this.#studioChatMode = 'ask';
+        this.#openStudio(targetVal);
+        await this.#submitStudioAsk(vision);
+        return;
+      }
       if (sendBtn) sendBtn.disabled = true;
       if (fb) {
         fb.classList.remove('err');
@@ -2817,6 +2913,20 @@ class ChumpViewCockpit extends HTMLElement {
                 aria-label="Message Chump"></textarea>
               <div class="st-chat-bar">
                 <div class="st-chat-bar-left">
+                  <div class="st-mode-seg" role="group" aria-label="Chat mode">
+                    <button type="button"
+                            class="st-mode-btn ask ${this.#studioChatMode === 'ask' ? 'active' : ''}"
+                            id="st-mode-ask"
+                            title="Ask questions about this project (read-only — never edits files or starts builds)">
+                      Ask
+                    </button>
+                    <button type="button"
+                            class="st-mode-btn ${this.#studioChatMode !== 'ask' ? 'active' : ''}"
+                            id="st-mode-build"
+                            title="Build features, fix bugs, and ship verified code">
+                      Build
+                    </button>
+                  </div>
                   <button type="button"
                           class="st-auto-toggle ${this.#autopilotContinuous ? 'on' : ''}"
                           id="st-auto-btn"
@@ -2869,6 +2979,15 @@ class ChumpViewCockpit extends HTMLElement {
       } else {
         this.#closeStudio({ pushHistory: true });
       }
+    });
+
+    this.#shadow.getElementById('st-mode-ask')?.addEventListener('click', () => {
+      this.#setStudioChatMode('ask');
+      this.#shadow.getElementById('msg-input')?.focus();
+    });
+    this.#shadow.getElementById('st-mode-build')?.addEventListener('click', () => {
+      this.#setStudioChatMode('build');
+      this.#shadow.getElementById('msg-input')?.focus();
     });
 
     const stRunnerSel = this.#shadow.getElementById('st-runner-select');
@@ -2948,8 +3067,114 @@ class ChumpViewCockpit extends HTMLElement {
       e.preventDefault();
       const prompt = (chatInput?.value || '').trim();
       if (!prompt || !this.#studioProjectPath) return;
-      await this.#submitStudioPrompt(prompt);
+      if (this.#studioChatMode === 'ask' || this.#isProjectQuestionIntent(prompt)) {
+        await this.#submitStudioAsk(prompt);
+      } else {
+        await this.#submitStudioPrompt(prompt);
+      }
     });
+  }
+
+  #setStudioChatMode(mode) {
+    this.#studioChatMode = mode === 'ask' ? 'ask' : 'build';
+    const askBtn = this.#shadow.getElementById('st-mode-ask');
+    const buildBtn = this.#shadow.getElementById('st-mode-build');
+    const inp = this.#shadow.getElementById('msg-input');
+    const sendBtn = this.#shadow.getElementById('send-btn');
+    if (askBtn) askBtn.classList.toggle('active', this.#studioChatMode === 'ask');
+    if (buildBtn) buildBtn.classList.toggle('active', this.#studioChatMode !== 'ask');
+    if (inp && !this.#pendingUserMsg && !this.#pendingAskQuestion) {
+      inp.placeholder =
+        this.#studioChatMode === 'ask'
+          ? "Ask anything about this project (read-only — won't edit files)…"
+          : 'Ask a question or tell Chump what to build…';
+    }
+    if (sendBtn) {
+      sendBtn.title = this.#studioChatMode === 'ask' ? 'Ask about project (read-only)' : 'Build / send';
+    }
+  }
+
+  #isProjectQuestionIntent(raw) {
+    const t = String(raw || '').trim();
+    if (!t) return false;
+    const low = t.toLowerCase();
+    const buildPrefixes = [
+      'build ', 'create ', 'make ', 'add ', 'fix ', 'change ', 'update ',
+      'implement ', 'refactor ', 'remove ', 'delete ', 'wire ', 'polish ',
+      'deploy ', 'ship ', 'edit ', 'modify ', 'replace ', 'upgrade ',
+      'rewrite ', 'install ', 'scaffold ', 'generate ', 'start building',
+      'please build', 'please add', 'please fix', 'please create',
+      'please change', 'please update', 'can you build', 'can you add',
+      'can you fix', 'can you create', 'can you change', 'can you update',
+      'can you implement', 'can you refactor', 'can you remove', 'can you wire',
+      'could you build', 'could you add', 'could you fix', 'could you create',
+      'could you update', "let's build", 'lets build', "let's add", 'lets add',
+      "let's fix", 'lets fix',
+    ];
+    if (buildPrefixes.some((p) => low.startsWith(p))) return false;
+    const qPrefixes = [
+      'what ', "what's ", 'whats ', 'how ', "how's ", 'why ', 'where ',
+      'which ', 'who ', 'when ', 'is ', 'are ', 'does ', 'do ', 'did ',
+      'has ', 'have ', 'explain ', 'describe ', 'summarize ', 'summary ',
+      'tell me ', 'walk me through', 'can you explain', 'can you tell me',
+      'can you describe', 'can you summarize', 'could you explain',
+      'show me ', 'list ', 'audit ', 'review ',
+    ];
+    return qPrefixes.some((p) => low.startsWith(p)) || t.endsWith('?');
+  }
+
+  #formatQaText(raw) {
+    const escaped = this.#escape(String(raw || ''));
+    return escaped.replace(/`([^`\n]+)`/g, '<code>$1</code>');
+  }
+
+  async #submitStudioAsk(question) {
+    const chatInput = this.#shadow.getElementById('msg-input');
+    const sendBtn = this.#shadow.getElementById('send-btn');
+    const activeMsn = this.#activeMissionForPath(this.#studioProjectPath);
+
+    if (sendBtn) sendBtn.disabled = true;
+    this.#studioError = '';
+    this.#pendingAskQuestion = question;
+    if (chatInput) {
+      chatInput.value = '';
+      chatInput.placeholder = 'Inspecting project files to answer…';
+    }
+    this.#lastFeedHtml = '';
+    this.#renderStudioLeftFeed();
+    const feedEl = this.#shadow.getElementById('st-feed');
+    if (feedEl) feedEl.scrollTop = feedEl.scrollHeight;
+
+    try {
+      const res = await fetch('/api/missions/ask', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': 'pwa' },
+        body: JSON.stringify({
+          path: this.#studioProjectPath,
+          question,
+          mission_id: activeMsn?.id || null,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+      if (Array.isArray(data.qa_thread)) {
+        this.#qaThread = data.qa_thread;
+        if (this.#projectInfo) {
+          this.#projectInfo = { ...this.#projectInfo, qa_thread: data.qa_thread };
+        }
+      }
+    } catch (err) {
+      this.#studioError = err?.message || 'Could not answer project question — please try again.';
+      if (chatInput && !chatInput.value) chatInput.value = question;
+    } finally {
+      this.#pendingAskQuestion = '';
+      if (sendBtn) sendBtn.disabled = false;
+      this.#setStudioChatMode(this.#studioChatMode);
+      this.#lastFeedHtml = '';
+      this.#renderStudioLeftFeed();
+      const feedAfter = this.#shadow.getElementById('st-feed');
+      if (feedAfter) feedAfter.scrollTop = feedAfter.scrollHeight;
+    }
   }
 
   async #submitStudioPrompt(prompt, autoLaunchFollowup = true) {
@@ -3106,7 +3331,12 @@ class ChumpViewCockpit extends HTMLElement {
 
     if (this.#studioProjectPath && settled[2]) {
       const info = await jsonOr(settled[2], null);
-      if (info && typeof info === 'object') this.#projectInfo = info;
+      if (info && typeof info === 'object') {
+        this.#projectInfo = info;
+        if (Array.isArray(info.qa_thread)) {
+          this.#qaThread = info.qa_thread;
+        }
+      }
     }
 
     if (this.#studioProjectPath) {
@@ -3676,6 +3906,69 @@ class ChumpViewCockpit extends HTMLElement {
     `;
   }
 
+  #renderQaThreadHtml() {
+    const turns = Array.isArray(this.#qaThread) ? this.#qaThread : [];
+    const pendingAskHtml = this.#pendingAskQuestion
+      ? `
+        <div class="st-bubble-user pending">${this.#escape(this.#pendingAskQuestion)}</div>
+        <div class="st-pending-note">Inspecting project files &amp; git history (read-only)…</div>
+      `
+      : '';
+    if (!turns.length && !pendingAskHtml) return '';
+
+    const lastAssistantIdx = (() => {
+      for (let i = turns.length - 1; i >= 0; i--) {
+        if (turns[i]?.role === 'assistant') return i;
+      }
+      return -1;
+    })();
+
+    const renderedTurns = turns
+      .map((t, idx) => {
+        if (t.role === 'user') {
+          return `<div class="st-bubble-user">${this.#escape(t.text)}</div>`;
+        }
+        const cited = Array.isArray(t.cited_files) ? t.cited_files.filter(Boolean) : [];
+        const prevUserQ = idx > 0 && turns[idx - 1]?.role === 'user' ? turns[idx - 1].text : '';
+        const isLast = idx === lastAssistantIdx;
+        return `
+          <div class="st-qa-card">
+            <div class="st-qa-hdr">
+              <span class="st-step-badge qa">Ask · Read-only</span>
+              ${
+                isLast
+                  ? `<button type="button" class="st-text-link" id="st-clear-qa-btn">Clear Q&amp;A</button>`
+                  : ''
+              }
+            </div>
+            <div class="st-qa-body">${this.#formatQaText(t.text)}</div>
+            <div class="st-qa-foot">
+              <div class="st-qa-files">
+                ${cited
+                  .slice(0, 5)
+                  .map(
+                    (f) =>
+                      `<button type="button" class="st-step-diff-btn" data-qa-open-file="${this.#escape(f)}" title="Open in Code Inspector">${this.#escape(f)}</button>`
+                  )
+                  .join('')}
+              </div>
+              <button type="button" class="st-step-action-btn"
+                      data-qa-build-prompt="${this.#escape(
+                        prevUserQ
+                          ? `Based on our discussion about "${prevUserQ}", implement the recommended improvement cleanly with tests.`
+                          : 'Implement the improvement we just discussed cleanly with tests.'
+                      )}">
+                Build this →
+              </button>
+            </div>
+          </div>
+        `;
+      })
+      .join('');
+
+    return `<div class="st-qa-thread">${renderedTurns}${pendingAskHtml}</div>`;
+  }
+
   #renderStudioLeftFeed() {
     const feed = this.#shadow.getElementById('st-feed');
     const projTitleEl = this.#shadow.getElementById('st-proj-title');
@@ -3720,6 +4013,7 @@ class ChumpViewCockpit extends HTMLElement {
         <div class="st-pending-note">Updating blueprint &amp; plan…</div>
       `
       : '';
+    const qaThreadHtml = this.#renderQaThreadHtml();
     const errHtml = this.#studioError
       ? `<div class="st-error-note">${this.#escape(this.#studioError)}</div>`
       : '';
@@ -3737,8 +4031,11 @@ class ChumpViewCockpit extends HTMLElement {
 
     const chatInputEl = this.#shadow.getElementById('msg-input');
     if (!openWave) {
-      if (chatInputEl && this.#shadow.activeElement !== chatInputEl && !this.#pendingUserMsg) {
-        chatInputEl.placeholder = 'Ask Chump to build or change anything…';
+      if (chatInputEl && this.#shadow.activeElement !== chatInputEl && !this.#pendingUserMsg && !this.#pendingAskQuestion) {
+        chatInputEl.placeholder =
+          this.#studioChatMode === 'ask'
+            ? "Ask anything about this project (read-only — won't edit files)…"
+            : 'Ask a question or tell Chump what to build…';
       }
       const latestCompleted = completedWaves.length
         ? completedWaves[completedWaves.length - 1]
@@ -3752,15 +4049,18 @@ class ChumpViewCockpit extends HTMLElement {
           <p class="st-ai-lead">
             ${
               completedWaves.length
-                ? 'All caught up. What would you like your team to build or improve next?'
-                : `Ready to work on ${this.#escape(title)}. Describe what you want below, or pick a starting point:`
+                ? 'All caught up. Ask a question about this project or tell your team what to build next:'
+                : `Ready to work on ${this.#escape(title)}. Ask anything about the codebase (read-only) or start building:`
             }
           </p>
           ${
-            this.#pendingUserMsg
+            this.#pendingUserMsg || this.#pendingAskQuestion
               ? ''
               : `
                 <div class="st-chip-stack">
+                  <button type="button" class="st-chip-btn" id="st-ask-starter-btn">
+                    💬 Ask a question about this project
+                  </button>
                   <button type="button" class="st-chip-btn" id="st-scout-btn">
                     ${completedWaves.length ? 'Suggest next improvements' : 'Suggest a Build Plan'}
                   </button>
@@ -3777,6 +4077,7 @@ class ChumpViewCockpit extends HTMLElement {
               `
           }
         </div>
+        ${qaThreadHtml}
         ${pendingHtml}
         ${errHtml}
       `;
@@ -3797,10 +4098,13 @@ class ChumpViewCockpit extends HTMLElement {
     const steps = Array.isArray(m.steps) ? m.steps : [];
     const roster = Array.isArray(m.team_roster) ? m.team_roster : [];
 
-    if (chatInputEl && this.#shadow.activeElement !== chatInputEl && !this.#pendingUserMsg) {
-      chatInputEl.placeholder = isDraft
-        ? 'Refine the design or features, or click Start Building…'
-        : 'Ask Chump to build or change anything…';
+    if (chatInputEl && this.#shadow.activeElement !== chatInputEl && !this.#pendingUserMsg && !this.#pendingAskQuestion) {
+      chatInputEl.placeholder =
+        this.#studioChatMode === 'ask'
+          ? "Ask anything about this project (read-only — won't edit files)…"
+          : isDraft
+            ? 'Ask a question, refine the plan, or click Start Building…'
+            : 'Ask a question or tell Chump what to build…';
     }
 
     const teamRosterHtml = roster.length
@@ -4014,6 +4318,7 @@ class ChumpViewCockpit extends HTMLElement {
           }
         </div>
       </div>
+      ${qaThreadHtml}
       ${pubBannerHtml}
       ${pendingHtml}
       ${errHtml}
@@ -4027,6 +4332,45 @@ class ChumpViewCockpit extends HTMLElement {
   }
 
   #wireStudioFeedActions(feed, baseWaveNum = 1) {
+    feed.querySelector('#st-ask-starter-btn')?.addEventListener('click', () => {
+      this.#setStudioChatMode('ask');
+      this.#shadow.getElementById('msg-input')?.focus();
+    });
+    feed.querySelector('#st-clear-qa-btn')?.addEventListener('click', async () => {
+      if (!this.#studioProjectPath) return;
+      await fetch(`/api/missions/ask?path=${encodeURIComponent(this.#studioProjectPath)}`, {
+        method: 'DELETE',
+        headers: { 'X-CSRF-Token': 'pwa' },
+      }).catch(() => {});
+      this.#qaThread = [];
+      if (this.#projectInfo) {
+        this.#projectInfo = { ...this.#projectInfo, qa_thread: [] };
+      }
+      this.#lastFeedHtml = '';
+      this.#renderStudioLeftFeed();
+    });
+    feed.querySelectorAll('[data-qa-open-file]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const file = btn.dataset.qaOpenFile;
+        if (!file) return;
+        this.#studioRightTab = 'changes';
+        this.#mobilePane = 'preview';
+        const sh = this.#shadow.getElementById('st-shell');
+        if (sh) sh.dataset.mobPane = 'preview';
+        this.#lastPreviewSig = '';
+        this.#renderStudioRightPane(true);
+        await this.#openProjectFile(file);
+      });
+    });
+    feed.querySelectorAll('[data-qa-build-prompt]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const prompt = btn.dataset.qaBuildPrompt;
+        if (!prompt) return;
+        btn.disabled = true;
+        this.#setStudioChatMode('build');
+        await this.#submitStudioPrompt(prompt, false);
+      });
+    });
     feed.querySelector('#st-pub-banner-dismiss')?.addEventListener('click', () => {
       this.#studioPublishedBanner = null;
       this.#lastFeedHtml = '';
