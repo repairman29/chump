@@ -241,7 +241,7 @@ jobs:
         id: apt-cached
         continue-on-error: true
         timeout-minutes: 15
-        uses: awalsh128/cache-apt-pkgs-action@v1.6.3
+        uses: awalsh128/cache-apt-pkgs-action@v2.0.0
         with:
           packages: webkit2gtk-4.1 libwebkit2gtk-4.1-dev libayatana-appindicator3-dev build-essential pkg-config libssl-dev libgtk-3-dev librsvg2-dev util-linux
           version: audit-shard-v1
