@@ -155,11 +155,156 @@ impl CliTool {
 
     fn allowed(&self, base: &str) -> bool {
         let b = base.to_lowercase();
-        if self.blocklist.contains(&b) {
+        let exec_name = std::path::Path::new(&b)
+            .file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or(&b);
+        if self.blocklist.contains(&b) || self.blocklist.contains(&exec_name.to_string()) {
             return false;
         }
         self.allowlist.is_empty() || self.allowlist.contains(&b)
     }
+
+    fn command_allowed(&self, cmd: &str) -> Result<(), String> {
+        if self.allowlist.is_empty() && self.blocklist.is_empty() {
+            return Ok(());
+        }
+        if cmd.contains('\n') || cmd.contains('\r') {
+            return Err("multiline commands not allowed when allowlist/blocklist is active".into());
+        }
+        let segments = split_shell_segments(cmd)?;
+        if segments.is_empty() {
+            return Err("empty command".into());
+        }
+        for seg in segments {
+            let base = extract_segment_executable(&seg).ok_or_else(|| {
+                format!("could not determine executable for command segment: {seg}")
+            })?;
+            if !self.allowed(&base) {
+                return Err(format!(
+                    "command not allowed: {} (blocklisted or not in allowlist)",
+                    base
+                ));
+            }
+        }
+        Ok(())
+    }
+}
+
+/// Split a shell command into pipeline/chained segments while respecting single/double quotes
+/// and rejecting command substitution (backticks, `$(...)`) or subshells when policy is active.
+fn split_shell_segments(cmd: &str) -> Result<Vec<String>, String> {
+    let chars: Vec<char> = cmd.chars().collect();
+    let mut segments = Vec::new();
+    let mut cur = String::new();
+    let mut in_single = false;
+    let mut in_double = false;
+    let mut escaped = false;
+    let mut i = 0;
+
+    while i < chars.len() {
+        let ch = chars[i];
+        if escaped {
+            cur.push(ch);
+            escaped = false;
+            i += 1;
+            continue;
+        }
+        if !in_single && ch == '\\' {
+            cur.push(ch);
+            escaped = true;
+            i += 1;
+            continue;
+        }
+        if !in_double && ch == '\'' {
+            in_single = !in_single;
+            cur.push(ch);
+            i += 1;
+            continue;
+        }
+        if !in_single && ch == '"' {
+            in_double = !in_double;
+            cur.push(ch);
+            i += 1;
+            continue;
+        }
+        if !in_single && (ch == '`' || (ch == '$' && chars.get(i + 1) == Some(&'('))) {
+            return Err(
+                "command substitution not allowed when allowlist/blocklist is active".into(),
+            );
+        }
+        if !in_single && !in_double {
+            if ch == '(' || ch == ')' {
+                return Err("subshells not allowed when allowlist/blocklist is active".into());
+            }
+            if ch == ';' {
+                if !cur.trim().is_empty() {
+                    segments.push(cur.trim().to_string());
+                }
+                cur.clear();
+                i += 1;
+                continue;
+            }
+            if ch == '|' {
+                if !cur.trim().is_empty() {
+                    segments.push(cur.trim().to_string());
+                }
+                cur.clear();
+                if chars.get(i + 1) == Some(&'|') {
+                    i += 2;
+                } else {
+                    i += 1;
+                }
+                continue;
+            }
+            if ch == '&' {
+                // Allow fd duplication like `2>&1` or `<&0` inside the same segment.
+                let prev = if i > 0 {
+                    chars.get(i - 1).copied()
+                } else {
+                    None
+                };
+                if matches!(prev, Some('>') | Some('<')) {
+                    cur.push(ch);
+                    i += 1;
+                    continue;
+                }
+                if !cur.trim().is_empty() {
+                    segments.push(cur.trim().to_string());
+                }
+                cur.clear();
+                if chars.get(i + 1) == Some(&'&') {
+                    i += 2;
+                } else {
+                    i += 1;
+                }
+                continue;
+            }
+        }
+        cur.push(ch);
+        i += 1;
+    }
+
+    if !cur.trim().is_empty() {
+        segments.push(cur.trim().to_string());
+    }
+    Ok(segments)
+}
+
+fn extract_segment_executable(seg: &str) -> Option<String> {
+    for tok in seg.split_ascii_whitespace() {
+        // Skip leading `ENV=val` assignments.
+        if let Some((k, _)) = tok.split_once('=') {
+            if !k.is_empty() && k.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') {
+                continue;
+            }
+        }
+        let cleaned = tok.trim_matches(|c| c == '"' || c == '\'');
+        if !cleaned.is_empty() {
+            return Some(cleaned.to_string());
+        }
+    }
+    None
 }
 
 /// True when CHUMP_EXECUTIVE_MODE=1 or "true". Full exec: no allowlist/blocklist, higher timeout/cap. Audit in chump.log.
@@ -313,12 +458,8 @@ impl CliTool {
         let executive = executive_mode();
         // Allowlist/blocklist: skip when executive (full host authority for testing/self-improve).
         if !executive {
-            let base = cmd.split_ascii_whitespace().next().unwrap_or(&cmd);
-            if !self.allowed(base) {
-                return Err(anyhow!(
-                    "command not allowed: {} (blocklisted or not in allowlist)",
-                    base
-                ));
+            if let Err(msg) = self.command_allowed(&cmd) {
+                return Err(anyhow!("{}", msg));
             }
         }
 
@@ -613,5 +754,44 @@ mod tests {
             err.contains("not allowed") && err.contains("rm"),
             "expected allowlist rejection for rm, got: {err}"
         );
+    }
+
+    #[tokio::test]
+    async fn run_allowlist_blocks_chained_and_substituted_commands() {
+        let tool = CliTool::with_allowlist_blocklist(vec!["echo".into()], vec![]);
+        assert!(tool
+            .run(json!({ "command": "echo ok && rm -rf /nonexistent" }))
+            .await
+            .is_err());
+        assert!(tool
+            .run(json!({ "command": "echo ok; cat /etc/passwd" }))
+            .await
+            .is_err());
+        assert!(tool
+            .run(json!({ "command": "echo ok | sh" }))
+            .await
+            .is_err());
+        assert!(tool
+            .run(json!({ "command": "echo $(whoami)" }))
+            .await
+            .is_err());
+        assert!(tool
+            .run(json!({ "command": "echo `whoami`" }))
+            .await
+            .is_err());
+        assert!(tool
+            .run(json!({ "command": "echo ok\nrm -rf /nonexistent" }))
+            .await
+            .is_err());
+        assert!(tool
+            .run(json!({ "command": "FOO=1 echo ok 2>&1" }))
+            .await
+            .is_ok());
+
+        let block_tool = CliTool::with_allowlist_blocklist(vec![], vec!["rm".into()]);
+        assert!(block_tool
+            .run(json!({ "command": "/bin/rm -rf /nonexistent" }))
+            .await
+            .is_err());
     }
 }

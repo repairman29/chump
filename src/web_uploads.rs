@@ -34,6 +34,9 @@ pub fn save_upload(
     mime_type: Option<&str>,
     data: &[u8],
 ) -> Result<(String, u64)> {
+    if !crate::web_sessions_db::is_valid_session_id(session_id) {
+        anyhow::bail!("invalid session_id");
+    }
     if data.len() > MAX_FILE_BYTES {
         anyhow::bail!("file too large (max {} bytes)", MAX_FILE_BYTES);
     }
@@ -41,12 +44,24 @@ pub fn save_upload(
     let safe_name = if filename.is_empty() {
         "file".to_string()
     } else {
-        sanitize_filename(filename)
+        let s = sanitize_filename(filename);
+        if s.is_empty() {
+            "file".to_string()
+        } else {
+            s
+        }
     };
     let storage_path = format!("{}/{}-{}", session_id, file_id, safe_name);
-    let full_path = uploads_base().join(&storage_path);
+    let base = uploads_base();
+    std::fs::create_dir_all(&base)?;
+    let base_canon = base.canonicalize()?;
+    let full_path = base_canon.join(&storage_path);
     if let Some(dir) = full_path.parent() {
         std::fs::create_dir_all(dir)?;
+        let dir_canon = dir.canonicalize()?;
+        if !dir_canon.starts_with(&base_canon) {
+            anyhow::bail!("upload path escapes uploads directory");
+        }
     }
     std::fs::write(&full_path, data)?;
     let size_bytes = data.len() as u64;
@@ -66,11 +81,16 @@ pub fn get_upload(file_id: &str) -> Result<(std::path::PathBuf, String, Option<S
         params![file_id],
         |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
     )?;
-    let full_path = uploads_base().join(Path::new(&storage_path));
+    let base_canon = uploads_base().canonicalize()?;
+    let full_path = base_canon.join(Path::new(&storage_path));
     if !full_path.exists() {
         anyhow::bail!("upload file missing on disk");
     }
-    Ok((full_path, filename, mime_type))
+    let full_canon = full_path.canonicalize()?;
+    if !full_canon.starts_with(&base_canon) {
+        anyhow::bail!("upload path escapes uploads directory");
+    }
+    Ok((full_canon, filename, mime_type))
 }
 
 /// Read file contents as text if it looks like text; otherwise None (for images/binary).

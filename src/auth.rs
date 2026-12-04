@@ -880,53 +880,74 @@ pub(crate) fn write_config_kv(section: &str, key: &str, value: &str) -> std::io:
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent)?;
     }
-    let existing = std::fs::read_to_string(&path).unwrap_or_default();
-    let target_section = format!("[{}]", section);
+    let existing = match std::fs::read_to_string(&path) {
+        Ok(s) => s,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => String::new(),
+        Err(e) => return Err(e),
+    };
+    let mut doc: toml::Table = if existing.trim().is_empty() {
+        toml::Table::new()
+    } else {
+        toml::from_str(&existing).map_err(|e| {
+            std::io::Error::new(
+                std::io::ErrorKind::InvalidData,
+                format!("invalid TOML in {}: {e}", path.display()),
+            )
+        })?
+    };
 
-    let mut out = String::new();
-    let mut in_section = false;
-    let mut written = false;
-    let mut section_seen = false;
+    let section_entry = doc
+        .entry(section.to_string())
+        .or_insert_with(|| toml::Value::Table(toml::Table::new()));
+    let Some(table) = section_entry.as_table_mut() else {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidData,
+            format!("TOML entry [{section}] is not a table"),
+        ));
+    };
+    table.insert(key.to_string(), toml::Value::String(value.to_string()));
 
-    for line in existing.lines() {
-        let trimmed = line.trim();
-        if trimmed.starts_with('[') {
-            if in_section && !written {
-                out.push_str(&format!("{} = \"{}\"\n", key, value));
-                written = true;
-            }
-            in_section = trimmed == target_section;
-            if in_section {
-                section_seen = true;
-            }
-            out.push_str(line);
-            out.push('\n');
-            continue;
-        }
-        if in_section && !written {
-            if let Some((k, _)) = parse_toml_kv(trimmed) {
-                if k == key {
-                    out.push_str(&format!("{} = \"{}\"\n", key, value));
-                    written = true;
-                    continue;
-                }
-            }
-        }
-        out.push_str(line);
-        out.push('\n');
+    let out = toml::to_string_pretty(&doc).map_err(|e| {
+        std::io::Error::new(
+            std::io::ErrorKind::InvalidData,
+            format!("failed to serialize TOML: {e}"),
+        )
+    })?;
+
+    // Write atomically via a private temp sibling so secrets never touch disk
+    // with permissive default modes or leave partial files behind.
+    use std::io::Write as _;
+    let unique = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    let file_name = path
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or("config.toml");
+    let tmp_path = path.with_file_name(format!(".{file_name}.tmp.{}.{unique}", std::process::id()));
+
+    let mut opts = std::fs::OpenOptions::new();
+    opts.write(true).create_new(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        opts.mode(0o600);
     }
-
-    if !written {
-        if !section_seen {
-            if !out.is_empty() && !out.ends_with('\n') {
-                out.push('\n');
-            }
-            out.push_str(&format!("\n{}\n", target_section));
-        }
-        out.push_str(&format!("{} = \"{}\"\n", key, value));
+    let write_res = (|| -> std::io::Result<()> {
+        let mut f = opts.open(&tmp_path)?;
+        f.write_all(out.as_bytes())?;
+        f.sync_all()?;
+        Ok(())
+    })();
+    if let Err(e) = write_res {
+        let _ = std::fs::remove_file(&tmp_path);
+        return Err(e);
     }
-
-    std::fs::write(&path, out)?;
+    if let Err(e) = std::fs::rename(&tmp_path, &path) {
+        let _ = std::fs::remove_file(&tmp_path);
+        return Err(e);
+    }
     chump_pal::restrict_file_permissions(&path)?;
 
     Ok(())
@@ -1783,6 +1804,42 @@ mod tests {
         match saved_val_cache {
             Some(v) => std::env::set_var("CHUMP_AUTH_VALIDATION_CACHE", v),
             None => std::env::remove_var("CHUMP_AUTH_VALIDATION_CACHE"),
+        }
+    }
+
+    #[test]
+    #[serial_test::serial]
+    fn write_config_kv_escapes_toml_and_preserves_other_sections() {
+        let dir = tempfile::tempdir().unwrap();
+        let saved_ch = std::env::var("CHUMP_HOME").ok();
+        let chump_dir = dir.path().join(".chump");
+        std::fs::create_dir_all(&chump_dir).unwrap();
+        let cfg_path = chump_dir.join("config.toml");
+        std::fs::write(&cfg_path, "[fleet]\nmode = \"grind\"\n").unwrap();
+        std::env::set_var("CHUMP_HOME", &chump_dir);
+
+        write_config_kv("settings", "test_key", "val\\\"with\nnewline").unwrap();
+        let raw = std::fs::read_to_string(&cfg_path).unwrap();
+        let parsed: toml::Table = toml::from_str(&raw).unwrap();
+        assert_eq!(
+            parsed["fleet"]["mode"].as_str(),
+            Some("grind"),
+            "existing sections must be preserved"
+        );
+        assert_eq!(
+            parsed["settings"]["test_key"].as_str(),
+            Some("val\\\"with\nnewline")
+        );
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mode = std::fs::metadata(&cfg_path).unwrap().permissions().mode() & 0o777;
+            assert_eq!(mode, 0o600);
+        }
+
+        match saved_ch {
+            Some(v) => std::env::set_var("CHUMP_HOME", v),
+            None => std::env::remove_var("CHUMP_HOME"),
         }
     }
 }
