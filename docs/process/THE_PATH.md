@@ -2,7 +2,7 @@
 # THE PATH — the 5‑track ranked program
 
 **Author:** Oracle (orchestrator‑opus session)  
-**Updated:** 2026‑12‑04 17:59Z  
+**Updated:** 2026‑12‑04 21:59Z  
 **Refresh cadence:** every 3‑4 h by the Oracle role, or on major‑track shift.
 
 The document is the **single ranked source‑of‑truth** for what the fleet should be shipping. Curators should claim gaps from the “Next actions” lists below; everything else lives in the raw firehose (`chump gap list --status open`).
@@ -63,21 +63,23 @@ The document is the **single ranked source‑of‑truth** for what the fleet sho
 **Next actions (open high‑leverage gaps, ranked by impact & urgency):**
 1. **CREDIBLE‑1912** – auth‑status health monitor & auto‑gap generator (P1, m) – reacts to repeated `AUTH_DEAD` probes seen in the latest ambient events.  
 2. **INFRA‑1901** – implement “gap‑hand‑off” RPC (P1, m) **⚠ drift** – identified but not yet persisted in `state.db`.  
-3. **TBD‑A2A‑001** – design A2A back‑pressure protocol (P2, m) – prototype needed before full hand‑off implementation.  
+3. **TBD‑A2A‑001** – deprecate legacy hand‑off protocol & migrate agents to the new RPC (P2, m).  
 
-*Done when:* health monitor auto‑files gaps, the RPC is persisted and callable, and the back‑pressure protocol is documented and covered by unit tests.
+*Done when:* the health monitor auto‑files gaps, the RPC is stable in production, and all agents have switched to the new hand‑off path.
 
 ---
 
-## Track 5 — Demo & stakeholder showcase
+## Track 5 — Demo & Stakeholder Showcase
 
-**Theme:** surface concrete, ship‑ready demonstrations that prove each track’s value to external stakeholders.
+**Theme:** surface concrete, observable value of each shipped track for leadership, partners, and the wider community.
 
-**Why #5:** Visibility drives investment and adoption. A rotating demo pipeline keeps leadership informed and the fleet motivated.
+**Why #5:** Demonstrations close the feedback loop, surface hidden friction, and create a rallying point for adoption. They also generate the “real‑world” data needed by Track 3’s calibration harness.
 
-**Next actions (ranked by stakeholder impact):**
-1. **DEMO‑2026‑12‑A** – “Firewall‑to‑A2A” end‑to‑end video (P2, s) – stitch together tracks 1‑4 into a 3‑minute showcase.  
-2. **DEMO‑2026‑12‑B** – live “self‑improvement metrics” dashboard (P2, s) – expose done‑check pass rates and calibration scores.  
-3. **DEMO‑2026‑12‑C** – stakeholder Q&A session (P3, m) – collect feedback for next‑cycle prioritisation.  
+**Next actions (ranked by visibility & leverage):**
+1. **DEMO‑1001** – publish live demo of the JIT scheduler daemon (P2, m) – show end‑to‑end automated gap selection without Opus.  
+2. **DEMO‑1002** – record walkthrough of A2A gap‑hand‑off in a multi‑agent scenario (P2, m) – highlight autonomous load‑balancing.  
+3. **DEMO‑1003** – collect stakeholder feedback via the “fleet‑brief” survey and feed results into PHASE‑R calibration (P3, s).  
 
-*Done when:* the demo assets are published to the internal showcase repo, the dashboard is publicly viewable, and the Q&A minutes are archived.
+*Done when:* each demo is publicly viewable, the recordings are linked in the fleet‑brief, and the feedback loop is wired into the calibration pipeline.
+
+---
