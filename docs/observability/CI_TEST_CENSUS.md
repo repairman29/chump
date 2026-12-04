@@ -1,6 +1,6 @@
 ---
 doc_tag: log
-last_audited: 2026-12-03
+last_audited: 2026-12-04
 ---
 
 # scripts/ci test census
@@ -13,20 +13,20 @@ Rule: a new scripts/ci test is wired or it is deleted. The shrink-only gate
 (`scripts/ci/test-census-shrink-only.sh`) fails any PR that adds an unwired
 test or grows the red count. See docs/process/CI_GATES_INVENTORY.md.
 
-- Run date: 2026-12-03 (generated 2026-12-03T04:21:32Z)
+- Run date: 2026-12-04 (generated 2026-12-04T05:39:47Z)
 - Mode: full on linux; tests run this time: 481
 - Per-test timeout: 240s; jobs: 6
 
 | total | wired | unwired | red | pass | fail | timeout | skip | not run |
 |---|---|---|---|---|---|---|---|---|
-| 481 | 481 | 0 | 13 | 468 | 12 | 1 | 0 | 0 |
+| 481 | 481 | 0 | 11 | 470 | 10 | 1 | 0 | 0 |
 
 | | green | red |
 |---|---|---|
-| wired | 468 | 13 |
+| wired | 470 | 11 |
 | unwired | 0 | 0 |
 
-## wired-red (13)
+## wired-red (11)
 
 - `test-bot-merge-watchdog.sh` (fail, exit 1, run:linux)
 - `test-capabilities-registry.sh` (fail, exit 1, run:linux)
@@ -34,19 +34,17 @@ test or grows the red count. See docs/process/CI_GATES_INVENTORY.md.
 - `test-docs-delta-commit-msg.sh` (fail, exit 1, run:linux)
 - `test-error-path-coverage.sh` (fail, exit 1, run:linux)
 - `test-fleet-kill-switch.sh` (fail, exit 1, run:linux)
-- `test-gap-closed-pr-cli.sh` (fail, exit 1, run:linux)
 - `test-mock-services-integration.sh` (fail, exit 125, run:linux)
 - `test-mock-services.sh` (fail, exit 125, run:linux)
 - `test-pr-stuck-auto-respawn.sh` (fail, exit 1, run:linux)
 - `test-pre-push-rebase-allow.sh` (fail, exit 1, run:linux)
 - `test-run-fleet-cross-repo.sh` (fail, exit 1, run:linux)
-- `test-urgent-inbox-poll-loop-lifetime.sh` (fail, exit 1, run:linux)
 
 ## unwired-red (0)
 
 (none)
 
-## wired-green (468)
+## wired-green (470)
 
 - `test-a2a-rpc-observability.sh`
 - `test-acp-real-clients.sh`
@@ -230,6 +228,7 @@ test or grows the red count. See docs/process/CI_GATES_INVENTORY.md.
 - `test-gap-add-note.sh`
 - `test-gap-audit-ac-open.sh`
 - `test-gap-close-decomposed-integration.sh`
+- `test-gap-closed-pr-cli.sh`
 - `test-gap-closure-consistency-fixture.sh`
 - `test-gap-consolidate.sh`
 - `test-gap-decompose-claude-backend.sh`
@@ -496,6 +495,7 @@ test or grows the red count. See docs/process/CI_GATES_INVENTORY.md.
 - `test-triage-test-failure.sh`
 - `test-trunk-recovery-reviver.sh`
 - `test-unresolved-deps-resolution.sh`
+- `test-urgent-inbox-poll-loop-lifetime.sh`
 - `test-uuid-gap-id-compat.sh`
 - `test-velocity-trending.sh`
 - `test-verified-wait.sh`
