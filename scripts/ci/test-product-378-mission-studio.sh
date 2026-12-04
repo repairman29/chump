@@ -41,6 +41,7 @@ grep -q '"/api/missions/secrets"' "$WEB_SERVER"       || fail "missing /api/miss
 grep -q '"/api/missions/qa-run"' "$WEB_SERVER"        || fail "missing /api/missions/qa-run route (PRODUCT-423)"
 grep -q '"/api/missions/artifact/{repo}/{file}"' "$WEB_SERVER" || fail "missing /api/missions/artifact route (PRODUCT-423)"
 grep -q '"/api/missions/feedback"' "$WEB_SERVER"      || fail "missing /api/missions/feedback route (PRODUCT-423)"
+grep -q '"/api/missions/ask"' "$WEB_SERVER"           || fail "missing /api/missions/ask route (PRODUCT-424)"
 grep -q '"/api/missions/blueprint/{id}"' "$WEB_SERVER" || fail "missing /api/missions/blueprint/{id} route"
 grep -q '"/api/missions/publish"' "$WEB_SERVER"        || fail "missing /api/missions/publish route"
 grep -q '"/api/missions/export-zip"' "$WEB_SERVER"     || fail "missing /api/missions/export-zip route"
@@ -71,7 +72,9 @@ grep -q "Confirm Restore?" "$COCKPIT_JS"           || fail "cockpit.js missing i
 grep -q "Run Browser QA" "$COCKPIT_JS"             || fail "cockpit.js missing Browser QA + Screenshots trigger (PRODUCT-423)"
 grep -q "Save Secret" "$COCKPIT_JS"                || fail "cockpit.js missing Studio Secrets .env manager (PRODUCT-423)"
 grep -q "Wire Feedback Widget" "$COCKPIT_JS"       || fail "cockpit.js missing Holler Post-Launch Feedback loop (PRODUCT-423)"
-ok "cockpit.js wires Lovable Builder Home, Autonomous Team Roster, Ship Brief, Browser QA, Secrets, Holler Feedback, Crash Auto-Fix, Safe Checkpoint Restore, and Publish menu"
+grep -q "st-mode-ask" "$COCKPIT_JS"                || fail "cockpit.js missing Studio Ask/Build composer mode toggle (PRODUCT-424)"
+grep -q "Ask · Read-only" "$COCKPIT_JS"            || fail "cockpit.js missing Read-only CTO Q&A answer card (PRODUCT-424)"
+ok "cockpit.js wires Lovable Builder Home, Ask/Build CTO Q&A, Autonomous Team Roster, Ship Brief, Browser QA, Secrets, Holler Feedback, Crash Auto-Fix, Safe Checkpoint Restore, and Publish menu"
 
 node --check "$COCKPIT_JS"
 ok "cockpit.js passes node --check"
