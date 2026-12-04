@@ -194,11 +194,25 @@ pub fn message_append_assistant(
     Ok(())
 }
 
+/// Validate a caller-supplied session_id so it is safe for DB keys and filesystem subdirectories.
+pub fn is_valid_session_id(s: &str) -> bool {
+    !s.is_empty()
+        && s.len() <= 128
+        && s != "."
+        && s != ".."
+        && !s.contains("..")
+        && s.chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_' || c == '.')
+}
+
 /// Resolve session id for chat: if empty or "default", create a new session; otherwise ensure a row exists for that id (INSERT OR IGNORE).
 pub fn session_ensure(session_id: &str, bot: &str) -> Result<String> {
     let s = session_id.trim();
     if s.is_empty() || s.eq_ignore_ascii_case("default") {
         return session_create(bot);
+    }
+    if !is_valid_session_id(s) {
+        anyhow::bail!("invalid session_id");
     }
     let conn = db_pool::get()?;
     conn.execute(

@@ -366,6 +366,16 @@ const MAIN_THREAD_STACK_BYTES: usize = 32 * 1024 * 1024;
 const WORKER_THREAD_STACK_BYTES: usize = 16 * 1024 * 1024;
 
 fn main() -> anyhow::Result<()> {
+    // CREDIBLE-019: configure RUST_LOG for --verbose/-v/--debug while the process
+    // is still single-threaded, before spawning worker threads or the Tokio runtime.
+    let raw_args: Vec<String> = std::env::args().collect();
+    let flag_verbose = raw_args.iter().any(|a| a == "--verbose" || a == "-v");
+    let flag_debug = raw_args.iter().any(|a| a == "--debug");
+    if (flag_verbose || flag_debug) && std::env::var_os("RUST_LOG").is_none() {
+        // Safety: single-threaded; called before spawning `chump-main` or Tokio workers.
+        unsafe { std::env::set_var("RUST_LOG", "debug") };
+    }
+
     let handle = std::thread::Builder::new()
         .name("chump-main".to_string())
         .stack_size(MAIN_THREAD_STACK_BYTES)

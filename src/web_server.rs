@@ -17,7 +17,7 @@ use std::path::PathBuf;
 use std::time::Duration;
 use tokio_stream::wrappers::UnboundedReceiverStream;
 use tokio_stream::StreamExt;
-use tower_http::cors::{Any, CorsLayer};
+use tower_http::cors::{AllowOrigin, CorsLayer};
 use tower_http::limit::RequestBodyLimitLayer;
 use tower_http::services::ServeDir;
 use tower_http::trace::TraceLayer;
@@ -351,6 +351,19 @@ pub(crate) fn resolve_web_bind_ip(
     Ok(ip)
 }
 
+fn constant_time_token_eq(a: &str, b: &str) -> bool {
+    let ab = a.as_bytes();
+    let bb = b.as_bytes();
+    if ab.len() != bb.len() {
+        return false;
+    }
+    let mut diff: u8 = 0;
+    for (&x, &y) in ab.iter().zip(bb.iter()) {
+        diff |= x ^ y;
+    }
+    diff == 0
+}
+
 fn check_auth(headers: &HeaderMap) -> bool {
     let required = match std::env::var("CHUMP_WEB_TOKEN") {
         Ok(t) if !t.trim().is_empty() => t.trim().to_string(),
@@ -360,7 +373,7 @@ fn check_auth(headers: &HeaderMap) -> bool {
         .get("authorization")
         .and_then(|v| v.to_str().ok())
         .and_then(|v| v.strip_prefix("Bearer "))
-        .map(|t| t.trim() == required)
+        .map(|t| constant_time_token_eq(t.trim(), &required))
         .unwrap_or(false)
 }
 
@@ -416,7 +429,10 @@ pub(crate) async fn auth_middleware(
         .and_then(|v| v.strip_prefix("Bearer "))
         .map(|t| t.trim().to_string());
 
-    if presented.as_deref() == Some(required.as_str()) {
+    if presented
+        .as_deref()
+        .is_some_and(|p| constant_time_token_eq(p, &required))
+    {
         return next.run(req).await;
     }
 
@@ -490,7 +506,9 @@ async fn handle_auth_check(
         .and_then(|v| v.as_str())
         .map(|s| s.trim().to_string());
 
-    let valid = presented.as_deref() == Some(req_token.as_str());
+    let valid = presented
+        .as_deref()
+        .is_some_and(|p| constant_time_token_eq(p, &req_token));
     Ok(Json(serde_json::json!({
         "valid": valid,
         "required": true,
@@ -1615,8 +1633,13 @@ async fn handle_upload(
         let content_type = field.content_type().map(|c| c.to_string());
         let data = field.bytes().await.map_err(|_| StatusCode::BAD_REQUEST)?;
         let session_id_str = session_id.as_deref().unwrap_or("default");
-        let sid = web_sessions_db::session_ensure(session_id_str, "chump")
-            .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+        let sid = web_sessions_db::session_ensure(session_id_str, "chump").map_err(|e| {
+            if e.to_string().contains("invalid session_id") {
+                StatusCode::BAD_REQUEST
+            } else {
+                StatusCode::INTERNAL_SERVER_ERROR
+            }
+        })?;
         match web_uploads::save_upload(&sid, &filename, content_type.as_deref(), &data) {
             Ok((file_id, size_bytes)) => {
                 uploaded.push(serde_json::json!({
@@ -3342,19 +3365,66 @@ fn resolve_setting(key: &str) -> (String, &'static str) {
     (settings_default(key).to_string(), "default")
 }
 
-/// Reject requests whose Origin header is set and not localhost. Absent
-/// Origin (same-origin / non-browser) is allowed — CSRF + auth still apply.
+/// Strict origin allowlist check for loopback browsers and Tauri webview clients.
+/// Rejects prefix spoofing like `http://localhost.evil.com` by verifying the host
+/// boundary (end-of-string or `:port`).
+pub(crate) fn is_allowed_web_origin(origin: &str) -> bool {
+    let lower = origin.trim().to_ascii_lowercase();
+    let rest = if let Some(r) = lower.strip_prefix("http://") {
+        r
+    } else if let Some(r) = lower.strip_prefix("https://") {
+        r
+    } else if let Some(r) = lower.strip_prefix("tauri://") {
+        // macOS/Linux Tauri uses `tauri://localhost` (no port).
+        return r == "localhost";
+    } else {
+        return false;
+    };
+    let (host, port_opt) = if let Some(after_bracket) = rest.strip_prefix("[::1]") {
+        ("[::1]", after_bracket)
+    } else {
+        match rest.split_once(':') {
+            Some((h, p)) => (h, p),
+            None => (rest, ""),
+        }
+    };
+    let host_ok = matches!(
+        host,
+        "localhost" | "127.0.0.1" | "[::1]" | "tauri.localhost"
+    );
+    if host_ok {
+        if port_opt.is_empty() {
+            return true;
+        }
+        let port_digits = port_opt.strip_prefix(':').unwrap_or(port_opt);
+        return !port_digits.is_empty() && port_digits.chars().all(|c| c.is_ascii_digit());
+    }
+    false
+}
+
+/// Reject requests whose Origin header is set and not an allowed local/Tauri origin.
+/// Absent Origin (same-origin / non-browser) is allowed — CSRF + auth still apply.
 fn check_origin_localhost(headers: &HeaderMap) -> bool {
     let Some(origin) = headers.get("origin").and_then(|v| v.to_str().ok()) else {
         return true;
     };
-    let lower = origin.to_lowercase();
-    lower.starts_with("http://localhost")
-        || lower.starts_with("https://localhost")
-        || lower.starts_with("http://127.0.0.1")
-        || lower.starts_with("https://127.0.0.1")
-        || lower.starts_with("http://[::1]")
-        || lower.starts_with("https://[::1]")
+    is_allowed_web_origin(origin)
+}
+
+/// Reject cross-origin browser mutations (POST/PUT/PATCH/DELETE) when an Origin
+/// header is present and not in the local/Tauri allowlist.
+async fn origin_guard_middleware(
+    req: axum::extract::Request,
+    next: axum::middleware::Next,
+) -> axum::response::Response {
+    if matches!(
+        *req.method(),
+        Method::POST | Method::PUT | Method::PATCH | Method::DELETE
+    ) && !check_origin_localhost(req.headers())
+    {
+        return StatusCode::FORBIDDEN.into_response();
+    }
+    next.run(req).await
 }
 
 /// Per-key value validation. Conservative — reject anything that doesn't match
@@ -4317,8 +4387,13 @@ async fn handle_chat(
         return Err(StatusCode::BAD_REQUEST);
     }
     let raw_session_id = body.session_id.as_deref().unwrap_or("default").trim();
-    let session_id = web_sessions_db::session_ensure(raw_session_id, "chump")
-        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    let session_id = web_sessions_db::session_ensure(raw_session_id, "chump").map_err(|e| {
+        if e.to_string().contains("invalid session_id") {
+            StatusCode::BAD_REQUEST
+        } else {
+            StatusCode::INTERNAL_SERVER_ERROR
+        }
+    })?;
 
     if let Some(po) = body.policy_override {
         if crate::policy_override::policy_override_api_enabled() {
@@ -10287,8 +10362,10 @@ fn build_api_router() -> Router {
         // INFRA-1303: serve repo docs/ directory as /docs/* — markdown files
         // readable in browser and linkable from within the PWA.
         .route("/docs/{*path}", get(handle_docs_file))
-        // CREDIBLE-023: secure response headers for all /api/gap/* routes
+        // CREDIBLE-023: secure response headers for all /api/* routes
         .layer(axum::middleware::from_fn(gap_security_headers_middleware))
+        // Reject untrusted cross-origin browser mutations across all /api/* routes
+        .layer(axum::middleware::from_fn(origin_guard_middleware))
 }
 
 /// GET /skills/index.json (also /.well-known/skills/index.json) — COMP-006 skills index.
@@ -10522,30 +10599,44 @@ pub async fn start_web_server(port: u16) -> Result<()> {
         api
     };
 
-    // INFRA-1014: startup warning. The server binds 0.0.0.0 by default, so an
-    // unset CHUMP_WEB_TOKEN means anyone on the LAN can call /api/*. Operator
-    // gets one loud line per boot.
+    let bind_ip = resolve_web_bind_ip(
+        std::env::var("CHUMP_WEB_HOST").ok().as_deref(),
+        std::env::var("CHUMP_WEB_TOKEN").ok().as_deref(),
+    )?;
+
     match std::env::var("CHUMP_WEB_TOKEN") {
         Ok(t) if !t.trim().is_empty() => {
             eprintln!("[web] CHUMP_WEB_TOKEN set — /api/* requires Bearer auth (INFRA-1014).");
         }
         _ => {
-            eprintln!("[web] WARNING: CHUMP_WEB_TOKEN unset. Server binds 0.0.0.0 — anyone on the local network can reach /api/*. Set CHUMP_WEB_TOKEN before exposing this PWA over a tunnel or shared Wi-Fi. (INFRA-1014)");
+            eprintln!(
+                "[web] CHUMP_WEB_TOKEN unset; bound to loopback {} (set CHUMP_WEB_TOKEN before exposing over LAN/tunnel).",
+                bind_ip
+            );
         }
     }
     // Tauri loads the PWA from tauri.localhost but calls the sidecar on 127.0.0.1 — browsers treat
-    // that as cross-origin; without CORS headers the fetch succeeds opaquely and SSE body is empty.
+    // that as cross-origin; restrict CORS to explicit localhost and Tauri origins so arbitrary web
+    // tabs cannot pass preflight or read responses.
     let cors = CorsLayer::new()
-        .allow_origin(Any)
+        .allow_origin(AllowOrigin::predicate(|origin, _| {
+            origin.to_str().is_ok_and(is_allowed_web_origin)
+        }))
         .allow_methods([
             Method::GET,
             Method::POST,
             Method::PUT,
             Method::DELETE,
+            Method::PATCH,
             Method::OPTIONS,
             Method::HEAD,
         ])
-        .allow_headers(Any);
+        .allow_headers([
+            header::AUTHORIZATION,
+            header::CONTENT_TYPE,
+            header::HeaderName::from_static("x-csrf-token"),
+            header::HeaderName::from_static("x-session-id"),
+        ]);
     // INFRA-254: route browser users at / to the modern v2 PWA shell.
     // The legacy v1 PWA at web/index.html is still served (the Tauri desktop
     // shell loads it via its bundled frontendDist + a Tauri-only OOTB wizard
@@ -10559,11 +10650,6 @@ pub async fn start_web_server(port: u16) -> Result<()> {
         .route("/site", get(|| async { Redirect::permanent("/site/") }))
         .fallback_service(ServeDir::new(&static_dir).append_index_html_on_directories(true))
         .layer(cors);
-
-    let bind_ip = resolve_web_bind_ip(
-        std::env::var("CHUMP_WEB_HOST").ok().as_deref(),
-        std::env::var("CHUMP_WEB_TOKEN").ok().as_deref(),
-    )?;
     let requested_port = port;
     let mut listener: Option<tokio::net::TcpListener> = None;
     let mut bound_port: u16 = port;
@@ -12474,5 +12560,87 @@ mod repo_init_tests {
             resolve_web_bind_ip(Some("0.0.0.0"), Some("secret-token")).unwrap(),
             std::net::IpAddr::V4(std::net::Ipv4Addr::UNSPECIFIED)
         );
+    }
+
+    #[test]
+    fn allowed_web_origin_rejects_spoofed_subdomains() {
+        use super::is_allowed_web_origin;
+        assert!(is_allowed_web_origin("http://localhost:3000"));
+        assert!(is_allowed_web_origin("https://127.0.0.1:8080"));
+        assert!(is_allowed_web_origin("http://[::1]:8080"));
+        assert!(is_allowed_web_origin("tauri://localhost"));
+        assert!(is_allowed_web_origin("https://tauri.localhost"));
+        assert!(!is_allowed_web_origin("https://evil.com"));
+        assert!(!is_allowed_web_origin("http://localhost.evil.com"));
+        assert!(!is_allowed_web_origin("http://127.0.0.1.evil.com"));
+        assert!(!is_allowed_web_origin("tauri://evil.com"));
+    }
+
+    #[tokio::test]
+    #[serial_test::serial]
+    async fn mutating_api_routes_reject_cross_origin_requests() {
+        use axum::{
+            body::Body,
+            http::{Request, StatusCode},
+        };
+        use tower::Service;
+
+        let mut app = super::build_api_router();
+        for (uri, body) in [
+            ("/api/chat", r#"{"message":"hi"}"#),
+            ("/api/autopilot/start", r#"{}"#),
+            ("/api/approve", r#"{"request_id":"r1","allowed":true}"#),
+        ] {
+            let req = Request::builder()
+                .method("POST")
+                .uri(uri)
+                .header("content-type", "application/json")
+                .header("origin", "https://evil.example")
+                .body(Body::from(body))
+                .unwrap();
+            let res = Service::call(&mut app, req).await.unwrap();
+            assert_eq!(
+                res.status(),
+                StatusCode::FORBIDDEN,
+                "expected 403 for cross-origin POST {uri}"
+            );
+        }
+    }
+
+    #[tokio::test]
+    #[serial_test::serial]
+    async fn api_chat_rejects_traversal_session_id() {
+        use axum::{
+            body::Body,
+            http::{Request, StatusCode},
+        };
+        use tower::Service;
+
+        let dir = tempfile::tempdir().unwrap();
+        let prev_repo = std::env::var("CHUMP_REPO").ok();
+        let prev_tok = std::env::var("CHUMP_WEB_TOKEN").ok();
+        std::env::set_var("CHUMP_REPO", dir.path());
+        std::env::remove_var("CHUMP_WEB_TOKEN");
+
+        let mut app = super::build_api_router();
+        let req = Request::builder()
+            .method("POST")
+            .uri("/api/chat")
+            .header("content-type", "application/json")
+            .body(Body::from(
+                r#"{"message":"hi","session_id":"../../escape"}"#,
+            ))
+            .unwrap();
+        let res = Service::call(&mut app, req).await.unwrap();
+        assert_eq!(res.status(), StatusCode::BAD_REQUEST);
+
+        match prev_repo {
+            Some(v) => std::env::set_var("CHUMP_REPO", v),
+            None => std::env::remove_var("CHUMP_REPO"),
+        }
+        match prev_tok {
+            Some(v) => std::env::set_var("CHUMP_WEB_TOKEN", v),
+            None => std::env::remove_var("CHUMP_WEB_TOKEN"),
+        }
     }
 }

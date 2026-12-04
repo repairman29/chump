@@ -483,7 +483,8 @@ pub fn resolve_under_root(path: &str) -> Result<PathBuf, String> {
     Ok(canonical)
 }
 
-/// Resolve path for write: file may not exist yet. Same guard (under root, no ..).
+/// Resolve path for write: file may not exist yet. Same guard (under root, no ..,
+/// and no symlink traversal outside repo root via existing ancestors or target symlinks).
 pub fn resolve_under_root_for_write(path: &str) -> Result<PathBuf, String> {
     let path = path.trim();
     if path.is_empty() {
@@ -498,7 +499,51 @@ pub fn resolve_under_root_for_write(path: &str) -> Result<PathBuf, String> {
     if !full.starts_with(&root_canonical) {
         return Err("path must be under repo root".to_string());
     }
-    Ok(full)
+
+    // If the target already exists (including as a symlink, even a broken one),
+    // canonicalize it so symlinks escaping `root_canonical` are rejected.
+    if let Ok(meta) = std::fs::symlink_metadata(&full) {
+        let canonical = full.canonicalize().map_err(|e| {
+            if meta.file_type().is_symlink() {
+                format!("refusing to write through unresolvable symlink: {}", e)
+            } else {
+                format!("path not accessible: {}", e)
+            }
+        })?;
+        if !canonical.starts_with(&root_canonical) {
+            return Err("path must be under repo root".to_string());
+        }
+        return Ok(canonical);
+    }
+
+    // Walk up to the deepest existing ancestor (even if an unresolvable symlink)
+    // and canonicalize it to prevent writing through a symlinked directory outside root.
+    let mut missing_suffix: Vec<std::ffi::OsString> = Vec::new();
+    let mut cur: &Path = &full;
+    while std::fs::symlink_metadata(cur).is_err() {
+        let Some(name) = cur.file_name() else {
+            return Err("path must be under repo root".to_string());
+        };
+        missing_suffix.push(name.to_os_string());
+        let Some(parent) = cur.parent() else {
+            return Err("path must be under repo root".to_string());
+        };
+        cur = parent;
+    }
+    let ancestor_canon = cur
+        .canonicalize()
+        .map_err(|e| format!("parent path not accessible: {}", e))?;
+    if !ancestor_canon.starts_with(&root_canonical) {
+        return Err("path must be under repo root".to_string());
+    }
+    let mut resolved = ancestor_canon;
+    for comp in missing_suffix.into_iter().rev() {
+        resolved.push(comp);
+    }
+    if !resolved.starts_with(&root_canonical) {
+        return Err("path must be under repo root".to_string());
+    }
+    Ok(resolved)
 }
 
 /// True when CHUMP_REPO or CHUMP_HOME is set (writes allowed only in that case).
@@ -891,5 +936,47 @@ mod tests {
         let _ = std::fs::remove_dir_all(&wt_a);
         let _ = std::fs::remove_dir_all(&wt_b);
         let _ = std::fs::remove_dir_all(&main_repo);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    #[serial_test::serial]
+    fn resolve_under_root_for_write_blocks_symlink_escape() {
+        use std::os::unix::fs::symlink;
+
+        let root_dir = tempfile::tempdir().unwrap();
+        let outside_dir = tempfile::tempdir().unwrap();
+        let outside_file = outside_dir.path().join("secret.txt");
+        std::fs::write(&outside_file, "secret").unwrap();
+
+        symlink(outside_dir.path(), root_dir.path().join("link_dir")).unwrap();
+        symlink(&outside_file, root_dir.path().join("link_file.txt")).unwrap();
+        symlink(
+            outside_dir.path().join("nonexistent.txt"),
+            root_dir.path().join("dangling.txt"),
+        )
+        .unwrap();
+
+        let prev_repo = std::env::var("CHUMP_REPO").ok();
+        let prev_home = std::env::var("CHUMP_HOME").ok();
+        std::env::set_var("CHUMP_REPO", root_dir.path());
+        std::env::remove_var("CHUMP_HOME");
+
+        assert!(resolve_under_root_for_write("link_dir/new_file.txt").is_err());
+        assert!(resolve_under_root_for_write("link_dir/sub/new_file.txt").is_err());
+        assert!(resolve_under_root_for_write("link_file.txt").is_err());
+        assert!(resolve_under_root_for_write("dangling.txt").is_err());
+
+        let valid = resolve_under_root_for_write("nested/new/ok.txt").unwrap();
+        assert!(valid.starts_with(root_dir.path().canonicalize().unwrap()));
+
+        match prev_repo {
+            Some(ref s) => std::env::set_var("CHUMP_REPO", s),
+            None => std::env::remove_var("CHUMP_REPO"),
+        }
+        match prev_home {
+            Some(ref s) => std::env::set_var("CHUMP_HOME", s),
+            None => std::env::remove_var("CHUMP_HOME"),
+        }
     }
 }

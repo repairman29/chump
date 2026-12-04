@@ -134,6 +134,12 @@ impl FleetStore {
         })
     }
 
+    fn lock_conn(&self) -> Result<std::sync::MutexGuard<'_, Connection>> {
+        self.conn
+            .lock()
+            .map_err(|e| anyhow::anyhow!("fleet db mutex poisoned: {e}"))
+    }
+
     // ── events queries ────────────────────────────────────────────────────────
 
     /// Return events in [from_ms, to_ms] ordered by ts_ms ASC.
@@ -146,7 +152,7 @@ impl FleetStore {
         offset: i64,
     ) -> Result<Vec<EventRow>> {
         let limit = limit.min(50_000).max(1);
-        let conn = self.conn.lock().unwrap();
+        let conn = self.lock_conn()?;
         let mut stmt = conn.prepare(
             "SELECT id, ts, ts_ms, source, subject, event_kind, session_id, gap_id, payload
                FROM events
@@ -162,7 +168,7 @@ impl FleetStore {
 
     /// Return the maximum event id currently in the table (for WS live-tail).
     pub fn max_event_id(&self) -> Result<i64> {
-        let conn = self.conn.lock().unwrap();
+        let conn = self.lock_conn()?;
         let id: i64 = conn
             .query_row("SELECT COALESCE(MAX(id), 0) FROM events", [], |r| r.get(0))
             .context("max event id")?;
@@ -171,7 +177,7 @@ impl FleetStore {
 
     /// Return events with id > `since_id`, ordered by id ASC (for WS polling).
     pub fn events_since(&self, since_id: i64) -> Result<Vec<EventRow>> {
-        let conn = self.conn.lock().unwrap();
+        let conn = self.lock_conn()?;
         let mut stmt = conn.prepare(
             "SELECT id, ts, ts_ms, source, subject, event_kind, session_id, gap_id, payload
                FROM events
@@ -188,7 +194,7 @@ impl FleetStore {
     // ── segments queries ──────────────────────────────────────────────────────
 
     pub fn query_segments(&self, from_ms: i64, to_ms: i64) -> Result<Vec<AgentSegment>> {
-        let conn = self.conn.lock().unwrap();
+        let conn = self.lock_conn()?;
         let mut stmt = conn.prepare(
             "SELECT id, session_id, start_ts_ms, end_ts_ms, activity, gap_id, event_count
                FROM agent_segments
@@ -207,7 +213,7 @@ impl FleetStore {
     /// Return distinct session_ids that have at least one event in the last 5 min.
     pub fn active_sessions(&self) -> Result<Vec<String>> {
         let since_ms = now_ms() - 5 * 60 * 1000;
-        let conn = self.conn.lock().unwrap();
+        let conn = self.lock_conn()?;
         let mut stmt = conn.prepare(
             "SELECT DISTINCT session_id
                FROM events
@@ -236,7 +242,7 @@ impl FleetStore {
         // Two patterns: "pr 123" or "#123" in payload.
         let like_pr_space = format!("%pr {}%", pr_str);
         let like_pr_hash = format!("%#{}%", pr_str);
-        let conn = self.conn.lock().unwrap();
+        let conn = self.lock_conn()?;
         let mut stmt = conn.prepare(
             "SELECT DISTINCT id, ts, ts_ms, source, subject, event_kind, session_id, gap_id, payload
                FROM events
@@ -263,7 +269,7 @@ impl FleetStore {
         gap_id: Option<&str>,
         event_count: i64,
     ) -> Result<()> {
-        let conn = self.conn.lock().unwrap();
+        let conn = self.lock_conn()?;
         conn.execute(
             "INSERT INTO agent_segments
                  (session_id, start_ts_ms, end_ts_ms, activity, gap_id, event_count)
@@ -287,7 +293,7 @@ impl FleetStore {
     /// Return all events for a given session_id, ordered by ts_ms ASC.
     /// Used by the segmenter to derive segments.
     pub fn events_for_session(&self, session_id: &str) -> Result<Vec<EventRow>> {
-        let conn = self.conn.lock().unwrap();
+        let conn = self.lock_conn()?;
         let mut stmt = conn.prepare(
             "SELECT id, ts, ts_ms, source, subject, event_kind, session_id, gap_id, payload
                FROM events
@@ -310,7 +316,7 @@ impl FleetStore {
         received_ms: i64,
         payload: &str,
     ) -> Result<()> {
-        let conn = self.conn.lock().unwrap();
+        let conn = self.lock_conn()?;
         conn.execute(
             "INSERT INTO node_heartbeats (node, epoch, received_ms, payload)
              VALUES (?1, ?2, ?3, ?4)
@@ -325,7 +331,7 @@ impl FleetStore {
 
     /// Return every node's latest heartbeat, ordered by node name.
     pub fn list_node_heartbeats(&self) -> Result<Vec<NodeHeartbeat>> {
-        let conn = self.conn.lock().unwrap();
+        let conn = self.lock_conn()?;
         let mut stmt = conn.prepare(
             "SELECT node, epoch, received_ms, payload
                FROM node_heartbeats
@@ -346,7 +352,7 @@ impl FleetStore {
 
     /// Return all distinct session_ids that have events.
     pub fn all_session_ids(&self) -> Result<Vec<String>> {
-        let conn = self.conn.lock().unwrap();
+        let conn = self.lock_conn()?;
         let mut stmt =
             conn.prepare("SELECT DISTINCT session_id FROM events WHERE session_id != ''")?;
         let rows = stmt

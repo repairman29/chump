@@ -51,16 +51,9 @@ pub async fn run() -> Result<()> {
     // table, kept out of the crate to avoid promoting the pricing subsystem.
     kpi_report::set_cost_fn(session_ledger::cost_usd_from_tokens);
 
-    // CREDIBLE-019: --verbose / --debug global flags (processed first so they
-    // take effect even alongside --version or --help).
-    // --verbose: escalate RUST_LOG to debug (human stderr).
-    // --debug: same as --verbose + emit a startup header with version, args, timestamp.
-    let flag_verbose = args.iter().any(|a| a == "--verbose" || a == "-v");
+    // CREDIBLE-019: --verbose / --debug global flags (RUST_LOG is configured
+    // in `main()` before worker threads start; here we emit the debug header).
     let flag_debug = args.iter().any(|a| a == "--debug");
-    if (flag_verbose || flag_debug) && std::env::var("RUST_LOG").is_err() {
-        // Safety: single-threaded; no async tasks spawned yet.
-        unsafe { std::env::set_var("RUST_LOG", "debug") };
-    }
     if flag_debug {
         let ts = chrono::Utc::now().format("%H:%M:%S%.3f");
         eprintln!(
