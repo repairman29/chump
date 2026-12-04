@@ -5967,18 +5967,40 @@ fn ensure_dev_server_running(canon: &Path) -> Result<Option<String>, String> {
     Ok(Some(format!("http://127.0.0.1:{port}/")))
 }
 
-/// Collect a clean, sorted recursive list of relative file paths inside a project repo,
-/// skipping build artifacts, dependencies, and hidden VCS internals.
+/// Collect a clean, sorted recursive list of relative file paths inside a project repo
+/// using breadth-first traversal so root docs and every sibling product directory are always
+/// discovered before diving deep into any single large subfolder (e.g. monorepos).
 pub fn collect_project_file_tree(repo_dir: &Path, max_files: usize) -> Vec<String> {
-    fn walk(base: &Path, dir: &Path, out: &mut Vec<String>, max_files: usize, depth: usize) {
+    use std::collections::VecDeque;
+
+    let mut out: Vec<String> = Vec::new();
+    let mut queue: VecDeque<(PathBuf, usize)> = VecDeque::new();
+    queue.push_back((repo_dir.to_path_buf(), 0));
+
+    while let Some((dir, depth)) = queue.pop_front() {
         if out.len() >= max_files || depth > 6 {
-            return;
+            continue;
         }
-        let Ok(entries) = fs::read_dir(dir) else {
-            return;
+        let Ok(entries) = fs::read_dir(&dir) else {
+            continue;
         };
         let mut sorted: Vec<fs::DirEntry> = entries.flatten().collect();
-        sorted.sort_by_key(|e| e.file_name());
+        sorted.sort_by(|a, b| {
+            a.file_name()
+                .to_string_lossy()
+                .to_ascii_lowercase()
+                .cmp(&b.file_name().to_string_lossy().to_ascii_lowercase())
+        });
+
+        let mut files_in_dir = 0usize;
+        let per_dir_cap = if depth == 0 {
+            max_files
+        } else if depth == 1 {
+            12
+        } else {
+            8
+        };
+
         for entry in sorted {
             if out.len() >= max_files {
                 break;
@@ -6006,7 +6028,9 @@ pub fn collect_project_file_tree(repo_dir: &Path, max_files: usize) -> Vec<Strin
                 if name.starts_with('.') && name != ".github" {
                     continue;
                 }
-                walk(base, &path, out, max_files, depth + 1);
+                if depth < 6 {
+                    queue.push_back((path, depth + 1));
+                }
             } else if path.is_file() {
                 if name.starts_with('.')
                     && name != ".env.example"
@@ -6016,16 +6040,18 @@ pub fn collect_project_file_tree(repo_dir: &Path, max_files: usize) -> Vec<Strin
                 {
                     continue;
                 }
-                if let Ok(rel) = path.strip_prefix(base) {
+                if files_in_dir >= per_dir_cap {
+                    continue;
+                }
+                if let Ok(rel) = path.strip_prefix(repo_dir) {
                     let s = rel.to_string_lossy().replace('\\', "/");
                     out.push(s);
+                    files_in_dir += 1;
                 }
             }
         }
     }
 
-    let mut out = Vec::new();
-    walk(repo_dir, repo_dir, &mut out, max_files, 0);
     out.sort();
     out
 }
@@ -7574,25 +7600,148 @@ fn extract_question_keywords(question: &str) -> Vec<String> {
     out
 }
 
-/// Assemble a compact, strictly read-only context packet from the actual repo files, commits,
-/// QA/design reports, server logs, masked secrets summary, and mission history.
+fn one_line_summary_for_dir(dir: &Path) -> Option<String> {
+    if let Ok(raw) = fs::read_to_string(dir.join("package.json")) {
+        if let Ok(v) = serde_json::from_str::<serde_json::Value>(&raw) {
+            if let Some(desc) = v
+                .get("description")
+                .and_then(|d| d.as_str())
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+            {
+                return Some(desc.chars().take(80).collect());
+            }
+        }
+    }
+    if let Ok(raw) = fs::read_to_string(dir.join("Cargo.toml")) {
+        for line in raw.lines() {
+            let t = line.trim();
+            if let Some(rest) = t.strip_prefix("description") {
+                if let Some((_, val)) = rest.split_once('=') {
+                    let clean = val.trim().trim_matches('"').trim_matches('\'').trim();
+                    if !clean.is_empty() {
+                        return Some(clean.chars().take(80).collect());
+                    }
+                }
+            }
+        }
+    }
+    for readme in ["README.md", "readme.md", "SKILL.md"] {
+        if let Ok(raw) = fs::read_to_string(dir.join(readme)) {
+            let mut heading = String::new();
+            for line in raw.lines() {
+                let t = line.trim();
+                if t.is_empty()
+                    || t.starts_with("![")
+                    || t.starts_with("---")
+                    || t.starts_with("```")
+                {
+                    continue;
+                }
+                let cleaned = t.trim_start_matches('#').trim();
+                if cleaned.is_empty() {
+                    continue;
+                }
+                if heading.is_empty() {
+                    heading = cleaned.to_string();
+                } else {
+                    return Some(format!("{heading} — {cleaned}").chars().take(88).collect());
+                }
+            }
+            if !heading.is_empty() {
+                return Some(heading.chars().take(80).collect());
+            }
+        }
+    }
+    None
+}
+
+/// Inventory all top-level non-hidden subdirectories (products, tools, services, crates) so
+/// Ask Mode sees the full breadth of monorepos & multi-product workspaces like Froogle.
+pub fn summarize_top_level_subprojects(repo_dir: &Path) -> Vec<String> {
+    let Ok(entries) = fs::read_dir(repo_dir) else {
+        return Vec::new();
+    };
+    let mut dirs: Vec<(String, PathBuf)> = Vec::new();
+    for entry in entries.flatten() {
+        let Ok(name) = entry.file_name().into_string() else {
+            continue;
+        };
+        if name.starts_with('.')
+            || name == "node_modules"
+            || name == "target"
+            || name == "dist"
+            || name == "build"
+            || name == "__pycache__"
+            || name == ".venv"
+        {
+            continue;
+        }
+        let path = entry.path();
+        if path.is_dir() && !path.is_symlink() {
+            dirs.push((name, path));
+        }
+    }
+    dirs.sort_by_key(|a| a.0.to_ascii_lowercase());
+
+    dirs.into_iter()
+        .take(120)
+        .map(|(name, path)| {
+            let mut tags: Vec<&'static str> = Vec::new();
+            if path.join("package.json").is_file() {
+                tags.push("Node/JS");
+            }
+            if path.join("Cargo.toml").is_file() {
+                tags.push("Rust");
+            }
+            if path.join("pyproject.toml").is_file() || path.join("requirements.txt").is_file() {
+                tags.push("Python");
+            }
+            if path.join("go.mod").is_file() {
+                tags.push("Go");
+            }
+            if path.join("SKILL.md").is_file() {
+                tags.push("Skill");
+            }
+            let tag_str = if tags.is_empty() {
+                String::new()
+            } else {
+                format!(" [{}]", tags.join(", "))
+            };
+            match one_line_summary_for_dir(&path) {
+                Some(desc) => format!("- `{name}/`{tag_str}: {desc}"),
+                None => format!("- `{name}/`{tag_str}"),
+            }
+        })
+        .collect()
+}
+
+/// Assemble a compact, strictly read-only context packet from the actual repo files,
+/// top-level product/sub-project inventory, commits, QA/design reports, server logs,
+/// masked secrets summary, and mission history.
 pub fn gather_project_qa_context(repo_dir: &Path, question: &str) -> (String, Vec<String>) {
     let repo_name = repo_dir
         .file_name()
         .and_then(|s| s.to_str())
         .unwrap_or("project");
     let scan = scan_existing_repo(repo_dir);
-    let tree = collect_project_file_tree(repo_dir, 140);
+    let subprojects = summarize_top_level_subprojects(repo_dir);
+    let tree = collect_project_file_tree(repo_dir, 180);
     let keywords = extract_question_keywords(question);
 
     let mut scored: Vec<(usize, String)> = Vec::new();
-    let core_files = [
+    let root_priority_files = [
         "README.md",
         "readme.md",
+        "ROADMAP-TOOLS.md",
+        "ROADMAP.md",
+        "tools.json",
+        "PROJECTS.md",
         "package.json",
         "Cargo.toml",
         "pyproject.toml",
         "go.mod",
+        "AGENTS.md",
         "server.js",
         "src/server.js",
         "src/main.rs",
@@ -7601,6 +7750,30 @@ pub fn gather_project_qa_context(repo_dir: &Path, question: &str) -> (String, Ve
         "public/index.html",
         "web/index.html",
     ];
+
+    // Always seed existing root overview/manifest files directly even in huge monorepos.
+    // Deduplicate case-insensitively so macOS APFS does not load both `README.md` and `readme.md`.
+    for rf in root_priority_files {
+        let rf_low = rf.to_ascii_lowercase();
+        if scored
+            .iter()
+            .any(|(_, existing)| existing.to_ascii_lowercase() == rf_low)
+        {
+            continue;
+        }
+        if repo_dir.join(rf).is_file() {
+            let base_score = if rf.eq_ignore_ascii_case("README.md")
+                || rf == "ROADMAP-TOOLS.md"
+                || rf == "tools.json"
+                || rf == "ROADMAP.md"
+            {
+                24
+            } else {
+                12
+            };
+            scored.push((base_score, rf.to_string()));
+        }
+    }
 
     for rel in &tree {
         let lower = rel.to_ascii_lowercase();
@@ -7619,16 +7792,20 @@ pub fn gather_project_qa_context(repo_dir: &Path, question: &str) -> (String, Ve
                 score += 10;
             }
         }
-        if core_files.iter().any(|c| c.eq_ignore_ascii_case(rel)) {
-            score += 4;
-        }
-        if score > 0 {
+        if score > 0
+            && !scored
+                .iter()
+                .any(|(_, existing)| existing.to_ascii_lowercase() == lower)
+        {
             scored.push((score, rel.clone()));
         }
     }
 
     // If few path-level matches were found, inspect small source files for content matches.
-    let path_hits = scored.iter().filter(|(sc, _)| *sc >= 10).count();
+    let path_hits = scored
+        .iter()
+        .filter(|(sc, r)| *sc >= 10 && !root_priority_files.contains(&r.as_str()))
+        .count();
     if path_hits < 3 && !keywords.is_empty() {
         let mut scanned = 0usize;
         for rel in &tree {
@@ -7652,7 +7829,7 @@ pub fn gather_project_qa_context(repo_dir: &Path, question: &str) -> (String, Ve
             {
                 continue;
             }
-            if scored.iter().any(|(sc, r)| *sc >= 10 && r == rel) {
+            if scored.iter().any(|(_, r)| r.to_ascii_lowercase() == lower) {
                 continue;
             }
             let full = repo_dir.join(rel);
@@ -7680,10 +7857,17 @@ pub fn gather_project_qa_context(repo_dir: &Path, question: &str) -> (String, Ve
     scored.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
     let mut selected_files: Vec<String> = Vec::new();
     let mut excerpts = String::new();
-    const MAX_EXCERPT_BUDGET: usize = 16_000;
+    // Stay well inside 8192-token local models (e.g., Ollama num_ctx) while still giving
+    // cloud models rich excerpts alongside the full monorepo sub-project inventory.
+    const MAX_EXCERPT_BUDGET: usize = 11_000;
 
     for (_, rel) in scored {
-        if selected_files.contains(&rel) || excerpts.len() >= MAX_EXCERPT_BUDGET {
+        let rel_low = rel.to_ascii_lowercase();
+        if selected_files
+            .iter()
+            .any(|s| s.to_ascii_lowercase() == rel_low)
+            || excerpts.len() >= MAX_EXCERPT_BUDGET
+        {
             continue;
         }
         let full = repo_dir.join(&rel);
@@ -7694,7 +7878,15 @@ pub fn gather_project_qa_context(repo_dir: &Path, question: &str) -> (String, Ve
         if remaining < 300 {
             break;
         }
-        let take_chars = remaining.min(3200);
+        let cap_for_file = if rel.eq_ignore_ascii_case("README.md")
+            || rel == "ROADMAP-TOOLS.md"
+            || rel == "tools.json"
+        {
+            3200
+        } else {
+            1800
+        };
+        let take_chars = remaining.min(cap_for_file);
         let snippet: String = raw.chars().take(take_chars).collect();
         excerpts.push_str(&format!("\n--- FILE: {rel} ---\n{snippet}\n"));
         selected_files.push(rel);
@@ -7740,13 +7932,20 @@ pub fn gather_project_qa_context(repo_dir: &Path, question: &str) -> (String, Ve
     let mut ctx = format!(
         "Project: {repo_name} ({})\n\
          L1 Foundation Checks: {}/{} passing\n\
-         Files ({} total): {}\n",
+         Sampled Files ({} breadth-first): {}\n",
         repo_dir.display(),
         scan.l1_passed,
         scan.l1_total,
         tree.len(),
-        tree.iter().take(80).cloned().collect::<Vec<_>>().join(", ")
+        tree.iter().take(60).cloned().collect::<Vec<_>>().join(", ")
     );
+    if !subprojects.is_empty() {
+        ctx.push_str(&format!(
+            "\nTop-Level Sub-Projects & Directories ({} total):\n{}\n",
+            subprojects.len(),
+            subprojects.join("\n")
+        ));
+    }
     if !scan.unmet_l1.is_empty() {
         let unmet = scan
             .unmet_l1
@@ -7800,6 +7999,7 @@ fn build_offline_qa_fallback(repo_dir: &Path, question: &str, cited_files: &[Str
         .and_then(|s| s.to_str())
         .unwrap_or("project");
     let scan = scan_existing_repo(repo_dir);
+    let subprojects = summarize_top_level_subprojects(repo_dir);
     let tree = collect_project_file_tree(repo_dir, 40);
     let files_preview = if cited_files.is_empty() {
         tree.iter().take(10).cloned().collect::<Vec<_>>().join(", ")
@@ -7818,9 +8018,18 @@ fn build_offline_qa_fallback(repo_dir: &Path, question: &str, cited_files: &[Str
                 .join("; ")
         )
     };
+    let sub_block = if subprojects.is_empty() {
+        String::new()
+    } else {
+        format!(
+            "\n- Top-level directories & sub-projects ({} total):\n{}\n",
+            subprojects.len(),
+            subprojects.join("\n")
+        )
+    };
     format!(
         "Read-only snapshot for `{repo_name}` (LLM provider unavailable right now, answering from local repo scan for \"{question}\"):\n\
-         - Foundation status: {}/{} checks passing. {unmet}\n\
+         - Foundation status: {}/{} checks passing. {unmet}{sub_block}\n\
          - Most relevant files to inspect: {files_preview}\n\
          - Tip: Click any file chip below to inspect its exact source code, or switch to Build mode if you want the team to make changes.",
         scan.l1_passed, scan.l1_total
@@ -7943,9 +8152,10 @@ pub async fn handle_project_ask(
     });
 
     let provider = crate::provider_cascade::build_provider();
+    // Give ProviderCascade enough room for a 60s primary slot timeout + fast cloud failover.
     let call = tokio::time::timeout(
-        Duration::from_secs(35),
-        provider.complete(messages, None, Some(2048), Some(system.to_string())),
+        Duration::from_secs(90),
+        provider.complete(messages, None, Some(3072), Some(system.to_string())),
     )
     .await;
 
@@ -10564,5 +10774,46 @@ mod tests {
         assert!(ctx.contains("calculateInvoice"));
         assert!(ctx.contains("STRIPE_SECRET_KEY (set)"));
         assert!(!ctx.contains("super_secret_never_leak_999"));
+    }
+
+    #[test]
+    fn collect_project_file_tree_bfs_and_subproject_inventory_cover_monorepos() {
+        let tmp = tempfile::tempdir().expect("invariant: tempdir");
+        let repo = tmp.path().join("mega-monorepo");
+        // Put 40 nested files inside an uppercase-A giant directory to simulate ComfyUI/ starving DFS.
+        let giant = repo.join("AlphaGiant/deep/nested");
+        std::fs::create_dir_all(&giant).expect("invariant: giant dir");
+        for i in 0..40 {
+            std::fs::write(giant.join(format!("file_{i:02}.py")), "x = 1\n")
+                .expect("invariant: write giant file");
+        }
+        std::fs::write(
+            repo.join("README.md"),
+            "# Mega Suite\nAll 80 creative tools.\n",
+        )
+        .expect("invariant: write root readme");
+        std::fs::create_dir_all(repo.join("zebra-app")).expect("invariant: zebra dir");
+        std::fs::write(
+            repo.join("zebra-app/package.json"),
+            r#"{"name":"zebra-app","description":"Fast vector studio"}"#,
+        )
+        .expect("invariant: write zebra pkg");
+
+        // Even with a tight 30-file cap, BFS MUST discover root README.md AND zebra-app/package.json!
+        let tree = collect_project_file_tree(&repo, 30);
+        assert!(tree.iter().any(|f| f == "README.md"));
+        assert!(tree.iter().any(|f| f == "zebra-app/package.json"));
+
+        let (ctx, cited) = gather_project_qa_context(&repo, "list all products in this repo");
+        assert_eq!(
+            cited
+                .iter()
+                .filter(|f| f.eq_ignore_ascii_case("README.md"))
+                .count(),
+            1
+        );
+        assert!(ctx.contains("zebra-app/"));
+        assert!(ctx.contains("Fast vector studio"));
+        assert!(ctx.contains("AlphaGiant/"));
     }
 }
