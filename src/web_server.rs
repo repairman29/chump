@@ -10041,6 +10041,18 @@ fn build_api_router() -> Router {
             get(routes::missions::handle_project_info),
         )
         .route(
+            "/api/missions/file",
+            get(routes::missions::handle_project_file),
+        )
+        .route(
+            "/api/missions/diff",
+            get(routes::missions::handle_project_diff),
+        )
+        .route(
+            "/api/missions/rollback",
+            post(routes::missions::handle_project_rollback),
+        )
+        .route(
             "/api/missions/preview-dev",
             post(routes::missions::handle_preview_dev),
         )
