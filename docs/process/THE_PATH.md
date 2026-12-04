@@ -2,7 +2,7 @@
 # THE PATH — the 5‑track ranked program
 
 **Author:** Oracle (orchestrator‑opus session)  
-**Updated:** 2026‑12‑04 08:12Z  
+**Updated:** 2026‑12‑04 17:59Z  
 **Refresh cadence:** every 3‑4 h by the Oracle role, or on major‑track shift.
 
 The document is the **single ranked source‑of‑truth** for what the fleet should be shipping. Curators should claim gaps from the “Next actions” lists below; everything else lives in the raw firehose (`chump gap list --status open`).
@@ -63,21 +63,21 @@ The document is the **single ranked source‑of‑truth** for what the fleet sho
 **Next actions (open high‑leverage gaps, ranked by impact & urgency):**
 1. **CREDIBLE‑1912** – auth‑status health monitor & auto‑gap generator (P1, m) – reacts to repeated `AUTH_DEAD` probes seen in the latest ambient events.  
 2. **INFRA‑1901** – implement “gap‑hand‑off” RPC (P1, m) **⚠ drift** – identified but not yet persisted in `state.db`.  
-3. **CREDIBLE‑1496** – guard `set_fields()` against `status=done` (P1, xs) – also blocks erroneous hand‑off state changes.  
+3. **TBD‑A2A‑001** – design A2A back‑pressure protocol (P2, m) – prototype needed before full hand‑off implementation.  
 
-*Done when:* auth‑status monitor auto‑files gaps, the hand‑off RPC is stable in production, and the `set_fields` guard is live across all agents.
+*Done when:* health monitor auto‑files gaps, the RPC is persisted and callable, and the back‑pressure protocol is documented and covered by unit tests.
 
 ---
 
 ## Track 5 — Demo & stakeholder showcase
 
-**Theme:** surface concrete, end‑to‑end runs for leadership and external partners; validate that shipped capabilities meet real‑world expectations.
+**Theme:** surface concrete, ship‑ready demonstrations that prove each track’s value to external stakeholders.
 
-**Why #5:** Demonstrations provide the feedback loop that drives prioritisation across the other tracks and secures continued investment.
+**Why #5:** Visibility drives investment and adoption. A rotating demo pipeline keeps leadership informed and the fleet motivated.
 
 **Next actions (ranked by stakeholder impact):**
-1. **DEMO‑001** – ship a “full‑stack autonomous dev‑team” demo using PRODUCT‑422 (shipped 2026‑12‑04) – collect stakeholder feedback and publish a post‑mortem.  
-2. **DEMO‑002** – create a reproducible “firewall‑gate” showcase that runs the three preflight gates end‑to‑end (pending INFRA‑1790/1792/1793).  
-3. **DEMO‑003** – publish a live calibration‑score dashboard from PHASE‑R R7 (pending CREDIBLE‑1493) for executive review.  
+1. **DEMO‑2026‑12‑A** – “Firewall‑to‑A2A” end‑to‑end video (P2, s) – stitch together tracks 1‑4 into a 3‑minute showcase.  
+2. **DEMO‑2026‑12‑B** – live “self‑improvement metrics” dashboard (P2, s) – expose done‑check pass rates and calibration scores.  
+3. **DEMO‑2026‑12‑C** – stakeholder Q&A session (P3, m) – collect feedback for next‑cycle prioritisation.  
 
-*Done when:* each demo has a recorded run, a written lessons‑learned doc, and sign‑off from the product steering committee.
+*Done when:* the demo assets are published to the internal showcase repo, the dashboard is publicly viewable, and the Q&A minutes are archived.
