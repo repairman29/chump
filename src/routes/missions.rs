@@ -18,7 +18,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::{Mutex, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
 
 use super::shared::check_auth;
@@ -138,9 +138,13 @@ pub struct MissionStepMeta {
     #[serde(default)]
     pub phase_role: String,
     #[serde(default)]
+    pub specialist_role: String,
+    #[serde(default)]
     pub parallel_group: u32,
     #[serde(default)]
     pub decision_question: Option<String>,
+    #[serde(default)]
+    pub decision_options: Vec<String>,
     #[serde(default)]
     pub decision_answer: Option<String>,
     #[serde(default)]
@@ -151,6 +155,10 @@ pub struct MissionStepMeta {
     pub pr_url: Option<String>,
     #[serde(default)]
     pub diff_stat: Option<String>,
+    #[serde(default)]
+    pub harness_used: Option<String>,
+    #[serde(default)]
+    pub repair_attempts: u32,
     #[serde(default)]
     pub error: Option<String>,
     #[serde(default)]
@@ -370,12 +378,29 @@ pub fn validate_new_repo_slug(name: &str) -> Result<String, String> {
     Ok(trimmed.to_string())
 }
 
+pub fn specialist_role_for_phase(phase_role: &str, sequence: u32) -> &'static str {
+    match phase_role {
+        "steel_thread" => "Lead Architect",
+        "qa_security" => "QA & Security Auditor",
+        "design_critic" => "Principal Design Director",
+        "brick" => "Staff Full-Stack Engineer",
+        _ if sequence == 1 => "Lead Architect",
+        _ => "Staff Full-Stack Engineer",
+    }
+}
+
 fn format_mission_view(pm: &PersistentMission, meta: &MissionMeta) -> serde_json::Value {
     let enabled_steps: Vec<&MissionStepMeta> = meta.steps.iter().filter(|s| s.enabled).collect();
     let total_enabled = enabled_steps.len();
     let mut completed_count = 0usize;
     let mut in_progress_count = 0usize;
     let mut failed_count = 0usize;
+    let mut total_repairs = 0u32;
+    let mut qa_audited = false;
+    let mut design_reviewed = false;
+    let mut harnesses_used: Vec<String> = Vec::new();
+    let mut completed_highlights: Vec<String> = Vec::new();
+    let mut commits_count = 0usize;
 
     let is_live_running = running_missions()
         .lock()
@@ -385,6 +410,54 @@ fn format_mission_view(pm: &PersistentMission, meta: &MissionMeta) -> serde_json
         .lock()
         .ok()
         .and_then(|g| g.get(&meta.id).cloned());
+
+    struct RoleBucket {
+        id: &'static str,
+        label: &'static str,
+        active: usize,
+        done: usize,
+        failed: usize,
+        queued: usize,
+        harness: Option<String>,
+    }
+    let mut roster = [
+        RoleBucket {
+            id: "steel_thread",
+            label: "Lead Architect",
+            active: 0,
+            done: 0,
+            failed: 0,
+            queued: 0,
+            harness: None,
+        },
+        RoleBucket {
+            id: "brick",
+            label: "Full-Stack Engineers",
+            active: 0,
+            done: 0,
+            failed: 0,
+            queued: 0,
+            harness: None,
+        },
+        RoleBucket {
+            id: "qa_security",
+            label: "QA & Security",
+            active: 0,
+            done: 0,
+            failed: 0,
+            queued: 0,
+            harness: None,
+        },
+        RoleBucket {
+            id: "design_critic",
+            label: "Design Director",
+            active: 0,
+            done: 0,
+            failed: 0,
+            queued: 0,
+            harness: None,
+        },
+    ];
 
     let steps_json: Vec<serde_json::Value> = meta
         .steps
@@ -398,15 +471,73 @@ fn format_mission_view(pm: &PersistentMission, meta: &MissionMeta) -> serde_json
                 ObjectiveState::Failed => "failed",
                 ObjectiveState::Skipped => "skipped",
             };
+            let phase_role = if s.phase_role.trim().is_empty() {
+                if s.sequence == 1 {
+                    "steel_thread"
+                } else {
+                    "brick"
+                }
+            } else {
+                s.phase_role.as_str()
+            };
+            let specialist_role = if s.specialist_role.trim().is_empty() {
+                specialist_role_for_phase(phase_role, s.sequence)
+            } else {
+                s.specialist_role.as_str()
+            };
+
             if s.enabled {
+                total_repairs = total_repairs.saturating_add(s.repair_attempts);
+                if let Some(ref h) = s.harness_used {
+                    if !h.trim().is_empty() && !harnesses_used.contains(h) {
+                        harnesses_used.push(h.clone());
+                    }
+                }
+                let bucket_idx = match phase_role {
+                    "steel_thread" => 0,
+                    "qa_security" => 2,
+                    "design_critic" => 3,
+                    _ => 1,
+                };
+                if let Some(ref h) = s.harness_used {
+                    if !h.trim().is_empty() {
+                        roster[bucket_idx].harness = Some(h.clone());
+                    }
+                }
                 match state {
-                    ObjectiveState::Completed => completed_count += 1,
-                    ObjectiveState::InProgress => in_progress_count += 1,
-                    ObjectiveState::Failed => failed_count += 1,
-                    _ => {}
+                    ObjectiveState::Completed => {
+                        completed_count += 1;
+                        roster[bucket_idx].done += 1;
+                        if s.commit_sha.as_deref().is_some_and(|c| !c.is_empty()) {
+                            commits_count += 1;
+                        }
+                        if phase_role == "qa_security" {
+                            qa_audited = true;
+                        }
+                        if phase_role == "design_critic" {
+                            design_reviewed = true;
+                        }
+                        if completed_highlights.len() < 6 {
+                            completed_highlights.push(s.title.clone());
+                        }
+                    }
+                    ObjectiveState::InProgress => {
+                        in_progress_count += 1;
+                        roster[bucket_idx].active += 1;
+                    }
+                    ObjectiveState::Failed => {
+                        failed_count += 1;
+                        roster[bucket_idx].failed += 1;
+                    }
+                    ObjectiveState::Pending => {
+                        roster[bucket_idx].queued += 1;
+                    }
+                    ObjectiveState::Skipped => {}
                 }
             }
-            let logs = if meta.active_step_id.as_deref() == Some(s.id.as_str()) {
+            let logs = if meta.active_step_id.as_deref() == Some(s.id.as_str())
+                || state == ObjectiveState::InProgress
+            {
                 if let Some(ref ls) = live_snap {
                     if !ls.log_lines.is_empty() {
                         ls.log_lines.clone()
@@ -427,15 +558,6 @@ fn format_mission_view(pm: &PersistentMission, meta: &MissionMeta) -> serde_json
             } else {
                 None
             };
-            let phase_role = if s.phase_role.trim().is_empty() {
-                if s.sequence == 1 {
-                    "steel_thread"
-                } else {
-                    "brick"
-                }
-            } else {
-                s.phase_role.as_str()
-            };
 
             serde_json::json!({
                 "id": s.id,
@@ -446,20 +568,50 @@ fn format_mission_view(pm: &PersistentMission, meta: &MissionMeta) -> serde_json
                 "layer": s.layer,
                 "effort": s.effort,
                 "phase_role": phase_role,
+                "specialist_role": specialist_role,
                 "parallel_group": s.parallel_group,
                 "description": s.description,
                 "done_criterion": s.done_criterion,
                 "decision_question": s.decision_question,
+                "decision_options": s.decision_options,
                 "decision_answer": s.decision_answer,
                 "gap_id": s.gap_id,
                 "commit_sha": s.commit_sha,
                 "pr_url": s.pr_url,
                 "diff_stat": s.diff_stat,
+                "harness_used": s.harness_used,
+                "repair_attempts": s.repair_attempts,
                 "error": s.error,
                 "started_at": s.started_at,
                 "completed_at": s.completed_at,
                 "live_activity": step_live_activity,
                 "log_tail": logs,
+            })
+        })
+        .collect();
+
+    let team_roster_json: Vec<serde_json::Value> = roster
+        .iter()
+        .filter(|b| b.active + b.done + b.failed + b.queued > 0)
+        .map(|b| {
+            let status = if b.active > 0 {
+                "working"
+            } else if b.failed > 0 {
+                "failed"
+            } else if b.queued == 0 && b.done > 0 {
+                "done"
+            } else {
+                "queued"
+            };
+            serde_json::json!({
+                "id": b.id,
+                "label": b.label,
+                "status": status,
+                "active": b.active,
+                "done": b.done,
+                "failed": b.failed,
+                "queued": b.queued,
+                "harness": b.harness,
             })
         })
         .collect();
@@ -499,6 +651,31 @@ fn format_mission_view(pm: &PersistentMission, meta: &MissionMeta) -> serde_json
         None
     };
 
+    let pending_decision_json = pending_decision.map(|s| {
+        serde_json::json!({
+            "step_id": s.id,
+            "step_title": s.title,
+            "question": s.decision_question,
+            "options": s.decision_options,
+        })
+    });
+    let ship_brief_json = serde_json::json!({
+        "completed_steps": completed_count,
+        "total_steps": total_enabled,
+        "commits_count": commits_count,
+        "self_healed_count": total_repairs,
+        "qa_audited": qa_audited,
+        "design_reviewed": design_reviewed,
+        "harnesses_used": harnesses_used,
+        "highlights": completed_highlights,
+        "ready_to_publish": total_enabled > 0 && completed_count == total_enabled && failed_count == 0,
+    });
+    let artifact_kind_str = if meta.artifact_kind.is_empty() {
+        "ui_wireframe"
+    } else {
+        meta.artifact_kind.as_str()
+    };
+
     serde_json::json!({
         "id": meta.id,
         "title": meta.title,
@@ -517,7 +694,7 @@ fn format_mission_view(pm: &PersistentMission, meta: &MissionMeta) -> serde_json
         "l1_total": meta.l1_total,
         "wave_number": meta.wave_number.max(1),
         "max_waves": meta.max_waves.max(1),
-        "artifact_kind": if meta.artifact_kind.is_empty() { "ui_wireframe" } else { meta.artifact_kind.as_str() },
+        "artifact_kind": artifact_kind_str,
         "has_blueprint": meta.has_blueprint,
         "prototype_generating": meta.prototype_generating,
         "blueprint_url": blueprint_url,
@@ -532,11 +709,9 @@ fn format_mission_view(pm: &PersistentMission, meta: &MissionMeta) -> serde_json
         "progress_pct": progress_pct,
         "active_step_id": meta.active_step_id,
         "live_activity": live_snap.map(|l| l.activity),
-        "pending_decision": pending_decision.map(|s| serde_json::json!({
-            "step_id": s.id,
-            "step_title": s.title,
-            "question": s.decision_question,
-        })),
+        "pending_decision": pending_decision_json,
+        "team_roster": team_roster_json,
+        "ship_brief": ship_brief_json,
         "steps": steps_json,
     })
 }
@@ -745,6 +920,8 @@ struct LlmStepItem {
     done_criterion: String,
     #[serde(default)]
     decision_question: Option<String>,
+    #[serde(default)]
+    decision_options: Vec<String>,
 }
 
 struct SynthesizedPlan {
@@ -929,6 +1106,100 @@ fn normalize_effort(raw: &str) -> String {
     }
 }
 
+pub fn ensure_qa_security_audit_step(steps: &mut Vec<MissionStepMeta>, repo_name: &str) {
+    if steps.is_empty() {
+        return;
+    }
+
+    let max_brick_group = steps
+        .iter()
+        .filter(|s| s.phase_role != "design_critic" && s.phase_role != "qa_security")
+        .map(|s| s.parallel_group)
+        .max()
+        .unwrap_or(1);
+    let qa_group = (max_brick_group + 1).max(2);
+
+    let existing_idx = steps.iter().position(|s| {
+        if s.phase_role == "qa_security" {
+            return true;
+        }
+        let tl = s.title.to_ascii_lowercase();
+        s.sequence > 1
+            && (tl.contains("qa & security")
+                || tl.contains("security audit")
+                || tl.contains("e2e & security"))
+    });
+
+    if let Some(idx) = existing_idx {
+        steps[idx].phase_role = "qa_security".to_string();
+        steps[idx].specialist_role = "QA & Security Auditor".to_string();
+        steps[idx].layer = "L2".to_string();
+        steps[idx].parallel_group = qa_group;
+        if !steps[idx].done_criterion.contains(".chump-qa-report.json") {
+            steps[idx].done_criterion = format!(
+                "{} Writes .chump-qa-report.json with all QA and security checks passing.",
+                steps[idx].done_criterion.trim_end_matches('.')
+            );
+        }
+        let qa_step = steps.remove(idx);
+        let insert_at = steps
+            .iter()
+            .position(|s| s.phase_role == "design_critic")
+            .unwrap_or(steps.len());
+        steps.insert(insert_at, qa_step);
+    } else {
+        let insert_at = steps
+            .iter()
+            .position(|s| s.phase_role == "design_critic")
+            .unwrap_or(steps.len());
+        let seq = (insert_at + 1) as u32;
+        steps.insert(
+            insert_at,
+            MissionStepMeta {
+                id: format!("step-{seq:02}"),
+                sequence: seq,
+                enabled: true,
+                title: format!("QA, Edge-Case & Security Audit for {repo_name}"),
+                layer: "L2".to_string(),
+                effort: "s".to_string(),
+                phase_role: "qa_security".to_string(),
+                specialist_role: "QA & Security Auditor".to_string(),
+                parallel_group: qa_group,
+                description: "Act as Principal QA & Security Auditor: inspect every route, \
+                    handler, state mutation, and input boundary for edge-case bugs, unhandled \
+                    errors, XSS/injection/path-traversal flaws, or hardcoded secrets; add missing \
+                    negative-case/integration tests, fix any real defects in place, write \
+                    .chump-qa-report.json at repo root, and confirm the full build and test suite \
+                    pass cleanly."
+                    .to_string(),
+                done_criterion: "Full build and test suite pass including negative/edge-case \
+                    tests, zero hardcoded secrets or security issues remain, and \
+                    .chump-qa-report.json receipt is written."
+                    .to_string(),
+                decision_question: None,
+                decision_options: Vec::new(),
+                decision_answer: None,
+                gap_id: None,
+                commit_sha: None,
+                pr_url: None,
+                diff_stat: None,
+                harness_used: None,
+                repair_attempts: 0,
+                error: None,
+                started_at: None,
+                completed_at: None,
+                log_tail: Vec::new(),
+            },
+        );
+    }
+
+    for (i, st) in steps.iter_mut().enumerate() {
+        let seq = (i + 1) as u32;
+        st.sequence = seq;
+        st.id = format!("step-{seq:02}");
+    }
+}
+
 pub fn ensure_l3_design_critic_step(
     steps: &mut Vec<MissionStepMeta>,
     repo_name: &str,
@@ -960,6 +1231,7 @@ pub fn ensure_l3_design_critic_step(
 
     if let Some(idx) = existing_idx {
         steps[idx].phase_role = "design_critic".to_string();
+        steps[idx].specialist_role = "Principal Design Director".to_string();
         steps[idx].layer = "L3".to_string();
         steps[idx].parallel_group = critic_group;
         if !steps[idx]
@@ -993,6 +1265,7 @@ pub fn ensure_l3_design_critic_step(
         layer: "L3".to_string(),
         effort: "s".to_string(),
         phase_role: "design_critic".to_string(),
+        specialist_role: "Principal Design Director".to_string(),
         parallel_group: critic_group,
         description: "Audit the integrated UI against the 6-point ChumpOS L3 Design Checklist \
             (populated first-paint composition, cohesive :root CSS token palette & WCAG AA contrast, \
@@ -1005,11 +1278,14 @@ pub fn ensure_l3_design_critic_step(
             .chump-design-review.json receipt written, and full test suite green."
             .to_string(),
         decision_question: None,
+        decision_options: Vec::new(),
         decision_answer: None,
         gap_id: None,
         commit_sha: None,
         pr_url: None,
         diff_stat: None,
+        harness_used: None,
+        repair_attempts: 0,
         error: None,
         started_at: None,
         completed_at: None,
@@ -1069,15 +1345,19 @@ fn build_fallback_plan(
         layer: "L1".to_string(),
         effort: "m".to_string(),
         phase_role: "steel_thread".to_string(),
+        specialist_role: "Lead Architect".to_string(),
         parallel_group: 0,
         description: st_desc,
         done_criterion: st_done,
         decision_question: None,
+        decision_options: Vec::new(),
         decision_answer: None,
         gap_id: None,
         commit_sha: None,
         pr_url: None,
         diff_stat: None,
+        harness_used: None,
+        repair_attempts: 0,
         error: None,
         started_at: None,
         completed_at: None,
@@ -1096,15 +1376,19 @@ fn build_fallback_plan(
                     layer: "L1".to_string(),
                     effort: "s".to_string(),
                     phase_role: "brick".to_string(),
+                    specialist_role: "Staff Full-Stack Engineer".to_string(),
                     parallel_group: 1,
                     description: format!("Resolve L1 foundation gap: {why}"),
                     done_criterion: done.clone(),
                     decision_question: None,
+                    decision_options: Vec::new(),
                     decision_answer: None,
                     gap_id: None,
                     commit_sha: None,
                     pr_url: None,
                     diff_stat: None,
+                    harness_used: None,
+                    repair_attempts: 0,
                     error: None,
                     started_at: None,
                     completed_at: None,
@@ -1157,15 +1441,19 @@ fn build_fallback_plan(
             layer: layer.to_string(),
             effort: effort.to_string(),
             phase_role: "brick".to_string(),
+            specialist_role: "Staff Full-Stack Engineer".to_string(),
             parallel_group: pgroup,
             description: desc,
             done_criterion: done,
             decision_question: None,
+            decision_options: Vec::new(),
             decision_answer: None,
             gap_id: None,
             commit_sha: None,
             pr_url: None,
             diff_stat: None,
+            harness_used: None,
+            repair_attempts: 0,
             error: None,
             started_at: None,
             completed_at: None,
@@ -1174,6 +1462,7 @@ fn build_fallback_plan(
         seq += 1;
     }
 
+    ensure_qa_security_audit_step(&mut steps, repo_name);
     ensure_l3_design_critic_step(&mut steps, repo_name, default_artifact_kind);
 
     let summary = match scan {
@@ -1604,7 +1893,8 @@ Rules:\n\
       \"parallel_group\": 0,\n\
       \"description\": \"Clear description of the real user-visible behavior and production code to implement\",\n\
       \"done_criterion\": \"Concrete automated test or verification check proving this step works\",\n\
-      \"decision_question\": null\n\
+      \"decision_question\": null,\n\
+      \"decision_options\": []\n\
     }\n\
   ]\n\
 }\n\
@@ -1703,6 +1993,15 @@ Founder Vision / Dream Spec:\n{}",
                         } else {
                             "brick".to_string()
                         };
+                        let specialist_role =
+                            specialist_role_for_phase(&phase_role, seq).to_string();
+                        let decision_options: Vec<String> = s
+                            .decision_options
+                            .into_iter()
+                            .map(|opt| opt.trim().to_string())
+                            .filter(|opt| !opt.is_empty())
+                            .take(4)
+                            .collect();
                         let parallel_group = if seq == 1 { 0 } else { s.parallel_group.min(5) };
                         MissionStepMeta {
                             id: format!("step-{seq:02}"),
@@ -1712,6 +2011,7 @@ Founder Vision / Dream Spec:\n{}",
                             layer: normalize_layer(&s.layer),
                             effort: normalize_effort(&s.effort),
                             phase_role,
+                            specialist_role,
                             parallel_group,
                             description: desc,
                             done_criterion: done,
@@ -1719,11 +2019,14 @@ Founder Vision / Dream Spec:\n{}",
                                 .decision_question
                                 .map(|q| q.trim().to_string())
                                 .filter(|q| !q.is_empty()),
+                            decision_options,
                             decision_answer: None,
                             gap_id: None,
                             commit_sha: None,
                             pr_url: None,
                             diff_stat: None,
+                            harness_used: None,
+                            repair_attempts: 0,
                             error: None,
                             started_at: None,
                             completed_at: None,
@@ -1735,6 +2038,7 @@ Founder Vision / Dream Spec:\n{}",
                 if valid_steps.len() >= 2 {
                     let artifact_kind =
                         normalize_artifact_kind(&parsed.artifact_kind, default_artifact_kind);
+                    ensure_qa_security_audit_step(&mut valid_steps, repo_name);
                     ensure_l3_design_critic_step(&mut valid_steps, repo_name, &artifact_kind);
                     let final_title = if parsed.mission_title.trim().is_empty() {
                         format!("{repo_name}: Mission Arc")
@@ -1983,10 +2287,12 @@ pub async fn handle_missions_list(headers: HeaderMap) -> Result<Json<serde_json:
     items.sort_by(|a, b| b.0.cmp(&a.0));
     let missions: Vec<serde_json::Value> = items.into_iter().map(|(_, v)| v).collect();
     let repos = discover_local_repos();
+    let available_harnesses = detect_available_harnesses();
 
     Ok(Json(serde_json::json!({
         "missions": missions,
         "repos": repos,
+        "available_harnesses": available_harnesses,
     })))
 }
 
@@ -2423,6 +2729,7 @@ pub async fn handle_mission_patch(
                 layer: normalize_layer(new_step.layer.as_deref().unwrap_or("L2")),
                 effort: normalize_effort(new_step.effort.as_deref().unwrap_or("m")),
                 phase_role: "brick".to_string(),
+                specialist_role: "Staff Full-Stack Engineer".to_string(),
                 parallel_group: 0,
                 description: new_step
                     .description
@@ -2439,11 +2746,14 @@ pub async fn handle_mission_patch(
                     .unwrap_or("Automated tests and build pass with zero regressions.")
                     .to_string(),
                 decision_question: None,
+                decision_options: Vec::new(),
                 decision_answer: None,
                 gap_id: None,
                 commit_sha: None,
                 pr_url: None,
                 diff_stat: None,
+                harness_used: None,
+                repair_attempts: 0,
                 error: None,
                 started_at: None,
                 completed_at: None,
@@ -3278,6 +3588,10 @@ async fn run_mission_arc(mission_id: &str) -> anyhow::Result<()> {
                     {
                         s.commit_sha = Some(receipt.commit_sha);
                         s.diff_stat = Some(receipt.diff_stat);
+                        if !receipt.harness_used.is_empty() {
+                            s.harness_used = Some(receipt.harness_used);
+                        }
+                        s.repair_attempts = receipt.repair_attempts;
                         s.completed_at = Some(ts_end);
                         s.error = None;
                         s.log_tail = live_tail;
@@ -3368,6 +3682,8 @@ async fn run_mission_arc(mission_id: &str) -> anyhow::Result<()> {
                         wt_branch,
                         wt_sha,
                         diff_stat,
+                        harness_used,
+                        repair_attempts,
                     }) => {
                         match integrate_prepared_branch(
                             mission_id,
@@ -3379,6 +3695,8 @@ async fn run_mission_arc(mission_id: &str) -> anyhow::Result<()> {
                             &wt_branch,
                             &wt_sha,
                             &diff_stat,
+                            &harness_used,
+                            repair_attempts,
                             idx_in_batch > 0,
                         )
                         .await
@@ -3428,6 +3746,10 @@ async fn run_mission_arc(mission_id: &str) -> anyhow::Result<()> {
                         {
                             s.commit_sha = Some(receipt.commit_sha);
                             s.diff_stat = Some(receipt.diff_stat);
+                            if !receipt.harness_used.is_empty() {
+                                s.harness_used = Some(receipt.harness_used);
+                            }
+                            s.repair_attempts = receipt.repair_attempts;
                             s.completed_at = Some(ts_end);
                             s.error = None;
                             s.log_tail = live_tail;
@@ -3466,6 +3788,151 @@ async fn run_mission_arc(mission_id: &str) -> anyhow::Result<()> {
 struct StepReceipt {
     commit_sha: String,
     diff_stat: String,
+    harness_used: String,
+    repair_attempts: u32,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum HarnessKind {
+    Claude,
+    Agy,
+    Codex,
+    OpenCode,
+    Cascade,
+    Ollama,
+}
+
+impl HarnessKind {
+    pub fn id(self) -> &'static str {
+        match self {
+            HarnessKind::Claude => "claude",
+            HarnessKind::Agy => "agy",
+            HarnessKind::Codex => "codex",
+            HarnessKind::OpenCode => "opencode",
+            HarnessKind::Cascade => "cascade",
+            HarnessKind::Ollama => "ollama",
+        }
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            HarnessKind::Claude => "Claude Ultra",
+            HarnessKind::Agy => "Gemini (agy)",
+            HarnessKind::Codex => "Codex CLI",
+            HarnessKind::OpenCode => "OpenCode",
+            HarnessKind::Cascade => "Chump Cascade",
+            HarnessKind::Ollama => "Local Offline (Ollama)",
+        }
+    }
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct HarnessDescriptor {
+    pub id: String,
+    pub label: String,
+    pub installed: bool,
+    pub role_hint: String,
+}
+
+pub fn detect_available_harnesses() -> Vec<HarnessDescriptor> {
+    let claude_ok = find_executable(&["claude"]).is_some();
+    let agy_ok = find_executable(&["agy"]).is_some();
+    let codex_ok = find_executable(&["codex"]).is_some();
+    let opencode_ok = find_executable(&["opencode"]).is_some();
+    vec![
+        HarnessDescriptor {
+            id: "auto".to_string(),
+            label: "Auto Team (Failover)".to_string(),
+            installed: true,
+            role_hint:
+                "Automatically rotates across installed AI engineers on rate limits or errors"
+                    .to_string(),
+        },
+        HarnessDescriptor {
+            id: "claude".to_string(),
+            label: "Claude Ultra".to_string(),
+            installed: claude_ok,
+            role_hint: "Primary full-stack & architecture CLI".to_string(),
+        },
+        HarnessDescriptor {
+            id: "agy".to_string(),
+            label: "Gemini (agy)".to_string(),
+            installed: agy_ok,
+            role_hint: "Multimodal UI, design & rapid parallel builder".to_string(),
+        },
+        HarnessDescriptor {
+            id: "codex".to_string(),
+            label: "Codex CLI".to_string(),
+            installed: codex_ok,
+            role_hint: "Autonomous code & verification agent".to_string(),
+        },
+        HarnessDescriptor {
+            id: "opencode".to_string(),
+            label: "OpenCode".to_string(),
+            installed: opencode_ok,
+            role_hint: "Multi-provider coding CLI".to_string(),
+        },
+        HarnessDescriptor {
+            id: "cascade".to_string(),
+            label: "Chump Cascade".to_string(),
+            installed: true,
+            role_hint: "Built-in multi-provider API fallback".to_string(),
+        },
+        HarnessDescriptor {
+            id: "ollama".to_string(),
+            label: "Local Offline (Ollama)".to_string(),
+            installed: true,
+            role_hint: "100% local private model execution (no cloud failover)".to_string(),
+        },
+    ]
+}
+
+/// Pure failover ladder resolution so an autonomous CEO build never stalls on a single
+/// provider's rate limit, quota exhaustion, or auth expiry.
+pub fn resolve_harness_ladder(
+    runner_pref: &str,
+    claude_installed: bool,
+    agy_installed: bool,
+    codex_installed: bool,
+    opencode_installed: bool,
+) -> Vec<HarnessKind> {
+    let pref = runner_pref.trim().to_ascii_lowercase();
+    if pref == "ollama" {
+        // Explicit offline/local privacy mode: never fail over to cloud harnesses.
+        return vec![HarnessKind::Ollama];
+    }
+
+    let mut installed: Vec<HarnessKind> = Vec::new();
+    if claude_installed {
+        installed.push(HarnessKind::Claude);
+    }
+    if agy_installed {
+        installed.push(HarnessKind::Agy);
+    }
+    if codex_installed {
+        installed.push(HarnessKind::Codex);
+    }
+    if opencode_installed {
+        installed.push(HarnessKind::OpenCode);
+    }
+    installed.push(HarnessKind::Cascade);
+
+    let preferred = match pref.as_str() {
+        "claude" => Some(HarnessKind::Claude),
+        "agy" | "gemini" => Some(HarnessKind::Agy),
+        "codex" => Some(HarnessKind::Codex),
+        "opencode" => Some(HarnessKind::OpenCode),
+        "cascade" => Some(HarnessKind::Cascade),
+        _ => None,
+    };
+
+    if let Some(first) = preferred {
+        if let Some(pos) = installed.iter().position(|&k| k == first) {
+            let item = installed.remove(pos);
+            installed.insert(0, item);
+        }
+    }
+    installed
 }
 
 fn expanded_path_env() -> String {
@@ -3524,72 +3991,78 @@ fn load_claude_oauth_token_if_needed() -> Option<String> {
         .map(ToString::to_string)
 }
 
-async fn run_coding_harness_once(
+async fn run_single_harness_attempt(
     mission_id: &str,
     meta: &MissionMeta,
     step_seq: u32,
     wt_dir: &Path,
     prompt: &str,
     activity_suffix: &str,
-) -> Result<(), String> {
+    kind: HarnessKind,
+) -> Result<&'static str, String> {
     use tokio::io::{AsyncBufReadExt, BufReader};
     use tokio::process::Command as TokioCommand;
 
-    let runner_pref = meta.runner.as_str();
-    let claude_bin = find_executable(&["claude"]);
-    let agy_bin = find_executable(&["agy"]);
     let exe_bin = std::env::current_exe().unwrap_or_else(|_| PathBuf::from("chump"));
+    let harness_label = kind.label();
 
-    let (harness_label, mut cmd) = if runner_pref == "agy"
-        || (runner_pref == "auto" && claude_bin.is_none() && agy_bin.is_some())
-    {
-        if let Some(agy) = agy_bin {
+    let mut cmd = match kind {
+        HarnessKind::Claude => {
+            let claude = find_executable(&["claude"]).unwrap_or_else(|| PathBuf::from("claude"));
+            let mut c = TokioCommand::new(claude);
+            c.args([
+                "-p",
+                "--dangerously-skip-permissions",
+                "--setting-sources",
+                "project,local",
+                "--strict-mcp-config",
+                "--settings",
+                r#"{"disableAllHooks":true}"#,
+                "--output-format",
+                "stream-json",
+                "--verbose",
+                prompt,
+            ]);
+            if let Some(tok) = load_claude_oauth_token_if_needed() {
+                c.env("CLAUDE_CODE_OAUTH_TOKEN", tok);
+            }
+            c
+        }
+        HarnessKind::Agy => {
+            let agy = find_executable(&["agy"]).unwrap_or_else(|| PathBuf::from("agy"));
             let mut c = TokioCommand::new(agy);
             c.args(["--mode", "agent", "--yolo", "-p", prompt]);
-            ("Gemini 4 (agy)", c)
-        } else {
+            c
+        }
+        HarnessKind::Codex => {
+            let codex = find_executable(&["codex"]).unwrap_or_else(|| PathBuf::from("codex"));
+            let mut c = TokioCommand::new(codex);
+            c.args(["exec", "--dangerously-bypass-approvals-and-sandbox", prompt]);
+            c
+        }
+        HarnessKind::OpenCode => {
+            let opencode =
+                find_executable(&["opencode"]).unwrap_or_else(|| PathBuf::from("opencode"));
+            let mut c = TokioCommand::new(opencode);
+            c.args(["run", prompt]);
+            c
+        }
+        HarnessKind::Ollama => {
+            let mut c = TokioCommand::new(&exe_bin);
+            c.env("CHUMP_LOCAL_ONLY", "1");
+            c.args(["gen", prompt]);
+            c
+        }
+        HarnessKind::Cascade => {
             let mut c = TokioCommand::new(&exe_bin);
             c.args(["gen", prompt]);
-            ("Chump Cascade", c)
+            c
         }
-    } else if (runner_pref == "claude" || runner_pref == "auto") && claude_bin.is_some() {
-        let claude = claude_bin.unwrap_or_else(|| PathBuf::from("claude"));
-        let mut c = TokioCommand::new(claude);
-        c.args([
-            "-p",
-            "--dangerously-skip-permissions",
-            "--setting-sources",
-            "project,local",
-            "--strict-mcp-config",
-            "--settings",
-            r#"{"disableAllHooks":true}"#,
-            "--output-format",
-            "stream-json",
-            "--verbose",
-            prompt,
-        ]);
-        if let Some(tok) = load_claude_oauth_token_if_needed() {
-            c.env("CLAUDE_CODE_OAUTH_TOKEN", tok);
-        }
-        ("Claude Ultra", c)
-    } else {
-        let mut c = TokioCommand::new(&exe_bin);
-        if runner_pref == "ollama" {
-            c.env("CHUMP_LOCAL_ONLY", "1");
-        }
-        c.args(["gen", prompt]);
-        (
-            if runner_pref == "ollama" {
-                "Local Offline (Ollama)"
-            } else {
-                "Chump Cascade"
-            },
-            c,
-        )
     };
 
-    set_live_activity(
+    set_step_live_activity(
         mission_id,
+        step_seq,
         format!("Step {step_seq}: {harness_label} {activity_suffix}"),
     );
     push_live_log(mission_id, format!("▶ Invoking {harness_label} agent…"));
@@ -3645,8 +4118,60 @@ async fn run_coding_harness_once(
         Ok(Ok(status)) if !status.success() => {
             Err(format!("{harness_label} exited with status {status}"))
         }
-        Ok(Ok(_)) => Ok(()),
+        Ok(Ok(_)) => Ok(harness_label),
     }
+}
+
+async fn run_coding_harness_once(
+    mission_id: &str,
+    meta: &MissionMeta,
+    step_seq: u32,
+    wt_dir: &Path,
+    prompt: &str,
+    activity_suffix: &str,
+) -> Result<String, String> {
+    let ladder = resolve_harness_ladder(
+        &meta.runner,
+        find_executable(&["claude"]).is_some(),
+        find_executable(&["agy"]).is_some(),
+        find_executable(&["codex"]).is_some(),
+        find_executable(&["opencode"]).is_some(),
+    );
+
+    let mut errors: Vec<String> = Vec::new();
+    for (idx, kind) in ladder.iter().copied().enumerate() {
+        if idx > 0 {
+            push_live_log(
+                mission_id,
+                format!(
+                    "↻ Automatic harness failover: switching Step {step_seq} to {}…",
+                    kind.label()
+                ),
+            );
+        }
+        match run_single_harness_attempt(
+            mission_id,
+            meta,
+            step_seq,
+            wt_dir,
+            prompt,
+            activity_suffix,
+            kind,
+        )
+        .await
+        {
+            Ok(label) => return Ok(label.to_string()),
+            Err(err) => {
+                push_live_log(mission_id, format!("⚠ {} failed: {err}", kind.label()));
+                errors.push(err);
+            }
+        }
+    }
+
+    Err(errors
+        .last()
+        .cloned()
+        .unwrap_or_else(|| "All configured coding harnesses failed".to_string()))
 }
 
 fn stage_and_commit_if_dirty(wt_dir: &Path, layer: &str, title: &str) -> Result<(), String> {
@@ -3664,12 +4189,13 @@ fn stage_and_commit_if_dirty(wt_dir: &Path, layer: &str, title: &str) -> Result<
             .current_dir(wt_dir)
             .output();
         let commit_msg = format!("feat({}): {}", layer.to_lowercase(), title);
+        let email_cfg = format!("user.email={}", resolve_github_noreply_email());
         let _ = std::process::Command::new("git")
             .args([
                 "-c",
                 "user.name=Chump Mission Factory",
                 "-c",
-                "user.email=chump@local",
+                &email_cfg,
                 "commit",
                 "-m",
                 &commit_msg,
@@ -3752,6 +4278,8 @@ enum PreparedStepBranch {
         wt_branch: String,
         wt_sha: String,
         diff_stat: String,
+        harness_used: String,
+        repair_attempts: u32,
     },
 }
 
@@ -3868,7 +4396,21 @@ async fn develop_step_in_worktree(
     };
     let contract_block = load_blueprint_contract_excerpt(mission_id, meta);
     let role_guidance = if step.sequence == 1 || step.phase_role == "steel_thread" {
-        "Role: FLAGSHIP STEEL THREAD (Step 1) — Deliver a 100%-REAL end-to-end vertical slice WITH shippable, modern 2026 visual & UX craft out of the box. Wire real backend/state persistence and automated tests; NEVER leave static mock arrays, fake stubs, or basic developer-test layouts."
+        "Role: LEAD ARCHITECT & FLAGSHIP STEEL THREAD (Step 1) — Deliver a 100%-REAL end-to-end vertical slice WITH shippable, modern 2026 visual & UX craft out of the box. Wire real backend/state persistence and automated tests; NEVER leave static mock arrays, fake stubs, or basic developer-test layouts."
+    } else if step.phase_role == "qa_security" {
+        "Role: PRINCIPAL QA & SECURITY AUDITOR — Audit the integrated codebase like a skeptical \
+         staff engineer & security reviewer before shipping to real users:\n\
+         1. Run the full build and test suite, then inspect every route, handler, state mutation, \
+            and form/API input for edge-case crashes, null/empty inputs, XSS (`innerHTML` with \
+            unsanitized user text), SQL/command injection, path traversal, or unhandled promise rejections.\n\
+         2. Verify zero hardcoded API keys, tokens, or secrets exist anywhere in tracked files \
+            (use environment variables and `.env.example` instead).\n\
+         3. Add missing negative-case / boundary / integration tests covering the most critical user \
+            flows and fix every real defect you discover in place.\n\
+         4. Write `.chump-qa-report.json` at the repo root (`{\"schema\":\"chumpos.qa_security.v1\",\
+            \"passed\":true,\"checks\":{\"tests_pass\":true,\"edge_cases_covered\":true,\
+            \"secrets_clean\":true,\"api_validation\":true,\"error_handling\":true},\
+            \"findings_fixed\":[...]}`) and re-run all tests to prove 100% green."
     } else if step.phase_role == "design_critic" {
         "Role: PRINCIPAL L3 DESIGN CRITIC & UI/UX POLISH DIRECTOR (EFFECTIVE-358) — \
          Audit the entire integrated application UI as a discerning first-time user, then directly \
@@ -3933,7 +4475,7 @@ Execution Rules:\n\
             step.sequence
         ),
     );
-    let harness_err = run_coding_harness_once(
+    let harness_res = run_coding_harness_once(
         mission_id,
         meta,
         step.sequence,
@@ -3941,8 +4483,9 @@ Execution Rules:\n\
         &agent_prompt,
         "coding & testing in isolated worktree…",
     )
-    .await
-    .err();
+    .await;
+    let mut harness_used = harness_res.as_ref().cloned().unwrap_or_default();
+    let harness_err = harness_res.err();
 
     let _ = stage_and_commit_if_dirty(&wt_dir, &step.layer, &step.title);
 
@@ -3984,6 +4527,8 @@ Execution Rules:\n\
                     .diff_stat
                     .clone()
                     .unwrap_or_else(|| "already satisfied on HEAD".to_string()),
+                harness_used,
+                repair_attempts: 0,
             }));
         }
         cleanup_mission_worktree(&repo_dir, &wt_dir, &wt_branch, true);
@@ -4000,59 +4545,74 @@ Execution Rules:\n\
             step.sequence
         ),
     );
-    if let Err(first_verify_err) =
-        run_repo_verification_gate(mission_id, &meta.repo_name, &wt_dir).await
-    {
+    const MAX_AUTO_REPAIR_PASSES: u32 = 2;
+    let mut repair_attempts: u32 = 0;
+    let mut verify_res = run_repo_verification_gate(mission_id, &meta.repo_name, &wt_dir).await;
+    while let Err(verify_err) = verify_res {
+        if repair_attempts >= MAX_AUTO_REPAIR_PASSES {
+            cleanup_mission_worktree(&repo_dir, &wt_dir, &wt_branch, false);
+            return Err(verify_err);
+        }
+        repair_attempts += 1;
         push_live_log(
             mission_id,
             format!(
-                "↻ Step {} verification spotted an issue — running automatic repair pass…",
-                step.sequence
+                "↻ Step {} verification spotted an issue — running self-healing pass {}/{}…",
+                step.sequence, repair_attempts, MAX_AUTO_REPAIR_PASSES
             ),
         );
         let repair_prompt = format!(
             "Step {} (\"{}\") in `{}` produced repository changes, \
-             but the automated verification check failed with:\n\n{}\n\n\
-             Inspect the failure in this worktree, fix the root cause (code, test, or manifest), \
-             verify tests pass locally, and commit your fix cleanly to the current git branch.",
-            step.sequence, step.title, meta.repo_name, first_verify_err
+             but the automated verification check failed (self-healing attempt {}/{}) with:\n\n{}\n\n\
+             Inspect the exact failure in this worktree, fix the root cause (code, syntax, build, \
+             secret leak, or test), run the build & test commands locally to confirm green, \
+             and commit your fix cleanly to the current git branch.",
+            step.sequence,
+            step.title,
+            meta.repo_name,
+            repair_attempts,
+            MAX_AUTO_REPAIR_PASSES,
+            verify_err
         );
-        if run_coding_harness_once(
+        match run_coding_harness_once(
             mission_id,
             meta,
             step.sequence,
             &wt_dir,
             &repair_prompt,
-            "auto-fixing verification issue…",
+            &format!("self-healing pass {repair_attempts}/{MAX_AUTO_REPAIR_PASSES}…"),
         )
         .await
-        .is_ok()
         {
-            let _ = stage_and_commit_if_dirty(&wt_dir, &step.layer, &step.title);
-            if let Ok(h2) = std::process::Command::new("git")
-                .args(["rev-parse", "HEAD"])
-                .current_dir(&wt_dir)
-                .output()
-            {
-                let sha2 = String::from_utf8_lossy(&h2.stdout).trim().to_string();
-                if !sha2.is_empty() {
-                    wt_sha = sha2;
+            Ok(label) => {
+                if !label.is_empty() {
+                    harness_used = label;
                 }
+                let _ = stage_and_commit_if_dirty(&wt_dir, &step.layer, &step.title);
+                if let Ok(h2) = std::process::Command::new("git")
+                    .args(["rev-parse", "HEAD"])
+                    .current_dir(&wt_dir)
+                    .output()
+                {
+                    let sha2 = String::from_utf8_lossy(&h2.stdout).trim().to_string();
+                    if !sha2.is_empty() {
+                        wt_sha = sha2;
+                    }
+                }
+                set_step_live_activity(
+                    mission_id,
+                    step.sequence,
+                    format!(
+                        "Step {}: Re-verifying after self-heal pass {}…",
+                        step.sequence, repair_attempts
+                    ),
+                );
+                verify_res = run_repo_verification_gate(mission_id, &meta.repo_name, &wt_dir).await;
             }
-            set_step_live_activity(
-                mission_id,
-                step.sequence,
-                format!("Step {}: Re-verifying after auto-fix…", step.sequence),
-            );
-            if let Err(second_err) =
-                run_repo_verification_gate(mission_id, &meta.repo_name, &wt_dir).await
-            {
+            Err(_) => {
                 cleanup_mission_worktree(&repo_dir, &wt_dir, &wt_branch, false);
-                return Err(second_err);
+                return Err(verify_err);
             }
-        } else {
-            cleanup_mission_worktree(&repo_dir, &wt_dir, &wt_branch, false);
-            return Err(first_verify_err);
         }
     }
 
@@ -4085,6 +4645,8 @@ Execution Rules:\n\
         wt_branch,
         wt_sha,
         diff_stat,
+        harness_used,
+        repair_attempts,
     })
 }
 
@@ -4099,6 +4661,8 @@ async fn integrate_prepared_branch(
     wt_branch: &str,
     wt_sha: &str,
     diff_stat: &str,
+    harness_used: &str,
+    repair_attempts: u32,
     verify_combined_tree: bool,
 ) -> Result<StepReceipt, String> {
     set_step_live_activity(
@@ -4130,12 +4694,13 @@ async fn integrate_prepared_branch(
                 (true, wt_sha.chars().take(10).collect::<String>())
             }
             _ => {
+                let email_cfg = format!("user.email={}", resolve_github_noreply_email());
                 let m2 = std::process::Command::new("git")
                     .args([
                         "-c",
                         "user.name=Chump Mission Factory",
                         "-c",
-                        "user.email=chump@local",
+                        &email_cfg,
                         "merge",
                         "--no-edit",
                         "--autostash",
@@ -4181,6 +4746,8 @@ async fn integrate_prepared_branch(
         return Ok(StepReceipt {
             commit_sha: fallback_ref,
             diff_stat: diff_stat.to_string(),
+            harness_used: harness_used.to_string(),
+            repair_attempts,
         });
     }
 
@@ -4240,6 +4807,8 @@ async fn integrate_prepared_branch(
     Ok(StepReceipt {
         commit_sha: final_sha,
         diff_stat: diff_stat.to_string(),
+        harness_used: harness_used.to_string(),
+        repair_attempts,
     })
 }
 
@@ -4261,6 +4830,8 @@ async fn execute_single_mission_step(
             wt_branch,
             wt_sha,
             diff_stat,
+            harness_used,
+            repair_attempts,
         } => {
             integrate_prepared_branch(
                 mission_id,
@@ -4272,6 +4843,8 @@ async fn execute_single_mission_step(
                 &wt_branch,
                 &wt_sha,
                 &diff_stat,
+                &harness_used,
+                repair_attempts,
                 false,
             )
             .await
@@ -4316,6 +4889,98 @@ fn cleanup_mission_worktree(repo_dir: &Path, wt_dir: &Path, wt_branch: &str, del
     }
 }
 
+/// Walk tracked/source files in `repo_dir` (skipping heavy/ignored dirs) and scan for leaked
+/// secrets via `chump_git_hooks::pre_commit::SecretPatternGuard::scan_text`.
+pub fn scan_worktree_for_secrets(wt_dir: &Path) -> Result<(), String> {
+    let files = collect_project_file_tree(wt_dir, 240);
+    for rel in files {
+        let lower = rel.to_ascii_lowercase();
+        if lower.ends_with(".lock")
+            || lower.ends_with(".png")
+            || lower.ends_with(".jpg")
+            || lower.ends_with(".jpeg")
+            || lower.ends_with(".gif")
+            || lower.ends_with(".ico")
+            || lower.ends_with(".woff2")
+            || lower.ends_with(".wasm")
+            || lower.ends_with(".zip")
+            || lower.ends_with(".pdf")
+        {
+            continue;
+        }
+        let full = wt_dir.join(&rel);
+        let Ok(meta) = fs::metadata(&full) else {
+            continue;
+        };
+        if !meta.is_file() || meta.len() > 262_144 {
+            continue;
+        }
+        let Ok(content) = fs::read_to_string(&full) else {
+            continue;
+        };
+        if let Some(reason) =
+            chump_git_hooks::pre_commit::SecretPatternGuard::scan_text(&rel, &content)
+        {
+            return Err(format!(
+                "Security gate blocked merge: {reason} detected in `{rel}`. Move credentials to environment variables and `.env.example`."
+            ));
+        }
+    }
+    Ok(())
+}
+
+/// Syntax-check `.js` / `.mjs` files via `node --check` when `node` is available so static
+/// HTML/JS apps and Node servers without a test script still fail fast on syntax errors.
+pub fn check_worktree_js_syntax(wt_dir: &Path) -> Result<(), String> {
+    let Some(node_bin) = find_executable(&["node"]) else {
+        return Ok(());
+    };
+    let files = collect_project_file_tree(wt_dir, 240);
+    let mut checked = 0usize;
+    for rel in files {
+        if !(rel.ends_with(".js") || rel.ends_with(".mjs") || rel.ends_with(".cjs")) {
+            continue;
+        }
+        if rel.ends_with(".min.js") {
+            continue;
+        }
+        checked += 1;
+        if checked > 40 {
+            break;
+        }
+        let full = wt_dir.join(&rel);
+        let Ok(out) = std::process::Command::new(&node_bin)
+            .args(["--check", &full.display().to_string()])
+            .current_dir(wt_dir)
+            .output()
+        else {
+            continue;
+        };
+        if !out.status.success() {
+            let stderr = String::from_utf8_lossy(&out.stderr);
+            let tail: Vec<&str> = stderr.lines().take(20).collect();
+            return Err(format!(
+                "JavaScript syntax check (`node --check {rel}`) failed:\n{}",
+                tail.join("\n")
+            ));
+        }
+    }
+    Ok(())
+}
+
+fn package_json_has_script(wt_dir: &Path, script_name: &str) -> bool {
+    let Ok(raw) = fs::read_to_string(wt_dir.join("package.json")) else {
+        return false;
+    };
+    let Ok(v) = serde_json::from_str::<serde_json::Value>(&raw) else {
+        return false;
+    };
+    v.get("scripts")
+        .and_then(|s| s.get(script_name))
+        .and_then(|s| s.as_str())
+        .is_some_and(|s| !s.trim().is_empty())
+}
+
 async fn run_repo_verification_gate(
     mission_id: &str,
     repo_name: &str,
@@ -4323,9 +4988,76 @@ async fn run_repo_verification_gate(
 ) -> Result<(), String> {
     use tokio::process::Command as TokioCommand;
 
+    // Layer 1: Secret-leak security gate (reuses chump-git-hooks SecretPatternGuard).
+    {
+        let dir_cl = wt_dir.to_path_buf();
+        let secret_res = tokio::task::spawn_blocking(move || scan_worktree_for_secrets(&dir_cl))
+            .await
+            .map_err(|e| format!("Secret scan task failed: {e}"))?;
+        if let Err(err) = secret_res {
+            push_live_log(mission_id, format!("✗ {err}"));
+            return Err(err);
+        }
+    }
+
+    // Layer 2: JavaScript/ESM syntax verification (`node --check`).
+    {
+        let dir_cl = wt_dir.to_path_buf();
+        let syntax_res = tokio::task::spawn_blocking(move || check_worktree_js_syntax(&dir_cl))
+            .await
+            .map_err(|e| format!("JS syntax check task failed: {e}"))?;
+        if let Err(err) = syntax_res {
+            push_live_log(mission_id, format!("✗ {err}"));
+            return Err(err);
+        }
+    }
+
     let path_env = expanded_path_env();
+
+    // Layer 3: Production build verification (`npm run build`) when package.json defines `build`.
+    if wt_dir.join("package.json").exists() && package_json_has_script(wt_dir, "build") {
+        let npm_bin = find_executable(&["npm"]).unwrap_or_else(|| PathBuf::from("npm"));
+        push_live_log(mission_id, "▶ Running build gate: npm run build");
+        let mut build_cmd = TokioCommand::new(&npm_bin);
+        build_cmd
+            .args(["run", "build"])
+            .current_dir(wt_dir)
+            .env("PATH", &path_env)
+            .kill_on_drop(true);
+        match tokio::time::timeout(Duration::from_secs(240), build_cmd.output()).await {
+            Err(_) => {
+                return Err("Build gate `npm run build` timed out after 4 minutes".to_string());
+            }
+            Ok(Err(e)) => {
+                return Err(format!("Failed to execute `npm run build`: {e}"));
+            }
+            Ok(Ok(out)) if !out.status.success() => {
+                let combined = format!(
+                    "{}\n{}",
+                    String::from_utf8_lossy(&out.stdout),
+                    String::from_utf8_lossy(&out.stderr)
+                );
+                let tail: Vec<&str> = combined
+                    .lines()
+                    .rev()
+                    .take(35)
+                    .collect::<Vec<_>>()
+                    .into_iter()
+                    .rev()
+                    .collect();
+                let snippet = tail.join("\n");
+                push_live_log(mission_id, format!("✗ Build failed:\n{snippet}"));
+                return Err(format!("Build gate `npm run build` failed:\n{snippet}"));
+            }
+            Ok(Ok(_)) => {
+                push_live_log(mission_id, "✓ Build gate `npm run build` passed.");
+            }
+        }
+    }
+
     let local_venv_pytest = wt_dir.join(".venv").join("bin").join("pytest");
 
+    // Layer 4: Automated test suite execution.
     let check_cmd: Option<(PathBuf, Vec<String>, String)> = if wt_dir.join("Cargo.toml").exists() {
         Some((
             find_executable(&["cargo"]).unwrap_or_else(|| PathBuf::from("cargo")),
@@ -4390,7 +5122,7 @@ async fn run_repo_verification_gate(
     let Some((bin, args, display_label)) = check_cmd else {
         push_live_log(
             mission_id,
-            "✓ Verification check: no test runner manifest detected; git diff verified.",
+            "✓ Verification check: secrets clean, syntax checked, git diff verified.",
         );
         return Ok(());
     };
@@ -4430,7 +5162,7 @@ async fn run_repo_verification_gate(
             let tail: Vec<&str> = combined
                 .lines()
                 .rev()
-                .take(8)
+                .take(35)
                 .collect::<Vec<_>>()
                 .into_iter()
                 .rev()
@@ -4642,16 +5374,20 @@ pub async fn handle_mission_followup(
         layer: "L3".to_string(),
         effort: "m".to_string(),
         phase_role: "brick".to_string(),
+        specialist_role: "Staff Full-Stack Engineer".to_string(),
         parallel_group: 0,
         description: msg.to_string(),
         done_criterion: "Requested behavior is implemented cleanly and existing checks pass."
             .to_string(),
         decision_question: None,
+        decision_options: Vec::new(),
         decision_answer: None,
         gap_id: None,
         commit_sha: None,
         pr_url: None,
         diff_stat: None,
+        harness_used: None,
+        repair_attempts: 0,
         error: None,
         started_at: None,
         completed_at: None,
@@ -4719,11 +5455,113 @@ struct RunningDevServer {
     head_sha: String,
     is_hmr_dev: bool,
     child: std::process::Child,
+    logs: Arc<Mutex<Vec<String>>>,
+    last_error: Arc<Mutex<Option<String>>>,
+}
+
+#[derive(Clone, Debug, Default)]
+struct DevServerDiagnostics {
+    logs: Vec<String>,
+    error: Option<String>,
 }
 
 fn dev_servers() -> &'static Mutex<HashMap<String, RunningDevServer>> {
     static MAP: OnceLock<Mutex<HashMap<String, RunningDevServer>>> = OnceLock::new();
     MAP.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+fn dev_server_last_diagnostics() -> &'static Mutex<HashMap<String, DevServerDiagnostics>> {
+    static MAP: OnceLock<Mutex<HashMap<String, DevServerDiagnostics>>> = OnceLock::new();
+    MAP.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+fn looks_like_runtime_error_line(line: &str) -> bool {
+    let l = line.trim();
+    if l.is_empty() {
+        return false;
+    }
+    l.contains("SyntaxError:")
+        || l.contains("ReferenceError:")
+        || l.contains("TypeError:")
+        || l.contains("RangeError:")
+        || l.contains("Error: Cannot find module")
+        || l.contains("ERR_MODULE_NOT_FOUND")
+        || l.contains("EADDRINUSE")
+        || l.contains("UnhandledPromiseRejection")
+        || l.contains("FATAL ERROR")
+        || l.contains("Failed to resolve import")
+        || l.contains("Pre-transform error:")
+        || l.contains("Internal server error:")
+}
+
+fn push_dev_server_log_line(
+    logs: &Arc<Mutex<Vec<String>>>,
+    last_error: &Arc<Mutex<Option<String>>>,
+    prefix: &str,
+    line: String,
+) {
+    let trimmed = line.trim_end();
+    if trimmed.is_empty() {
+        return;
+    }
+    let formatted = if prefix.is_empty() {
+        trimmed.to_string()
+    } else {
+        format!("{prefix}{trimmed}")
+    };
+    if looks_like_runtime_error_line(trimmed) {
+        if let Ok(mut err_g) = last_error.lock() {
+            *err_g = Some(trimmed.chars().take(400).collect());
+        }
+    }
+    if let Ok(mut g) = logs.lock() {
+        g.push(formatted);
+        if g.len() > 60 {
+            let drain = g.len() - 60;
+            g.drain(0..drain);
+        }
+    }
+}
+
+fn stop_running_dev_server(mut srv: RunningDevServer) {
+    let pid = srv.child.id();
+    let _ = chump_pal::process::terminate_process_group(pid, false);
+    let _ = srv.child.kill();
+    let _ = srv.child.wait();
+}
+
+fn snapshot_dev_server_diagnostics(repo_key: &str) -> DevServerDiagnostics {
+    if let Ok(mut map) = dev_servers().lock() {
+        if let Some(srv) = map.get_mut(repo_key) {
+            let logs = srv.logs.lock().ok().map(|g| g.clone()).unwrap_or_default();
+            let mut err = srv.last_error.lock().ok().and_then(|g| g.clone());
+            if let Ok(Some(status)) = srv.child.try_wait() {
+                if !status.success() && err.is_none() {
+                    let tail = logs
+                        .iter()
+                        .rev()
+                        .take(5)
+                        .cloned()
+                        .collect::<Vec<_>>()
+                        .into_iter()
+                        .rev()
+                        .collect::<Vec<_>>()
+                        .join("\n");
+                    err = Some(if tail.is_empty() {
+                        format!("Preview server exited unexpectedly ({status})")
+                    } else {
+                        format!("Preview server exited ({status}):\n{tail}")
+                    });
+                }
+            }
+            return DevServerDiagnostics { logs, error: err };
+        }
+    }
+    dev_server_last_diagnostics()
+        .lock()
+        .ok()
+        .and_then(|m| m.get(repo_key).cloned())
+        .unwrap_or_default()
 }
 
 fn current_repo_head_sha(repo_dir: &Path) -> String {
@@ -4937,9 +5775,8 @@ fn ensure_dev_server_running(canon: &Path) -> Result<Option<String>, String> {
                 return Ok(Some(format!("http://127.0.0.1:{}/", srv.port)));
             }
             reuse_port = Some(srv.port);
-            if let Some(mut old) = map.remove(&key) {
-                let _ = old.child.kill();
-                let _ = old.child.wait();
+            if let Some(old) = map.remove(&key) {
+                stop_running_dev_server(old);
             }
         }
     }
@@ -4969,24 +5806,82 @@ fn ensure_dev_server_running(canon: &Path) -> Result<Option<String>, String> {
             cmd.args(["--", "--port", &port_str, "--host", "127.0.0.1"]);
         }
     }
-    let mut child = cmd
-        .env("PATH", &path_env)
+    cmd.env("PATH", &path_env)
         .env("PORT", &port_str)
         .env("HOST", "127.0.0.1")
         .current_dir(canon)
-        .stdout(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null())
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped());
+    chump_pal::process::configure_isolated_child(&mut cmd);
+
+    let mut child = cmd
         .spawn()
         .map_err(|e| format!("npm {} failed: {e}", cmd_spec.script))?;
 
-    let ready = wait_for_local_port(port, 2000);
-    if !ready && !matches!(child.try_wait(), Ok(None)) {
-        return Err(format!(
-            "App preview server (`npm {}`) exited before binding port {port}",
-            cmd_spec.script
-        ));
+    let logs = Arc::new(Mutex::new(Vec::<String>::new()));
+    let last_error = Arc::new(Mutex::new(None::<String>));
+    if let Some(stdout) = child.stdout.take() {
+        let logs_cl = Arc::clone(&logs);
+        let err_cl = Arc::clone(&last_error);
+        std::thread::spawn(move || {
+            use std::io::{BufRead, BufReader};
+            for line in BufReader::new(stdout).lines().map_while(Result::ok) {
+                push_dev_server_log_line(&logs_cl, &err_cl, "", line);
+            }
+        });
+    }
+    if let Some(stderr) = child.stderr.take() {
+        let logs_cl = Arc::clone(&logs);
+        let err_cl = Arc::clone(&last_error);
+        std::thread::spawn(move || {
+            use std::io::{BufRead, BufReader};
+            for line in BufReader::new(stderr).lines().map_while(Result::ok) {
+                push_dev_server_log_line(&logs_cl, &err_cl, "[stderr] ", line);
+            }
+        });
     }
 
+    let ready = wait_for_local_port(port, 2500);
+    if !ready && !matches!(child.try_wait(), Ok(None)) {
+        // Give stderr reader thread a brief moment to flush crash lines.
+        std::thread::sleep(Duration::from_millis(80));
+        let captured_logs = logs.lock().ok().map(|g| g.clone()).unwrap_or_default();
+        let captured_tail = captured_logs
+            .iter()
+            .rev()
+            .take(12)
+            .cloned()
+            .collect::<Vec<_>>()
+            .into_iter()
+            .rev()
+            .collect::<Vec<_>>()
+            .join("\n");
+        let err_msg = if captured_tail.is_empty() {
+            format!(
+                "App preview server (`npm {}`) exited before binding port {port}",
+                cmd_spec.script
+            )
+        } else {
+            format!(
+                "App preview server (`npm {}`) crashed before binding port {port}:\n{captured_tail}",
+                cmd_spec.script
+            )
+        };
+        if let Ok(mut diag_map) = dev_server_last_diagnostics().lock() {
+            diag_map.insert(
+                key,
+                DevServerDiagnostics {
+                    logs: captured_logs,
+                    error: Some(err_msg.clone()),
+                },
+            );
+        }
+        return Err(err_msg);
+    }
+
+    if let Ok(mut diag_map) = dev_server_last_diagnostics().lock() {
+        diag_map.remove(&key);
+    }
     if let Ok(mut map) = dev_servers().lock() {
         map.insert(
             key,
@@ -4995,11 +5890,496 @@ fn ensure_dev_server_running(canon: &Path) -> Result<Option<String>, String> {
                 head_sha,
                 is_hmr_dev: cmd_spec.is_hmr_dev,
                 child,
+                logs,
+                last_error,
             },
         );
     }
 
     Ok(Some(format!("http://127.0.0.1:{port}/")))
+}
+
+/// Collect a clean, sorted recursive list of relative file paths inside a project repo,
+/// skipping build artifacts, dependencies, and hidden VCS internals.
+pub fn collect_project_file_tree(repo_dir: &Path, max_files: usize) -> Vec<String> {
+    fn walk(base: &Path, dir: &Path, out: &mut Vec<String>, max_files: usize, depth: usize) {
+        if out.len() >= max_files || depth > 6 {
+            return;
+        }
+        let Ok(entries) = fs::read_dir(dir) else {
+            return;
+        };
+        let mut sorted: Vec<fs::DirEntry> = entries.flatten().collect();
+        sorted.sort_by_key(|e| e.file_name());
+        for entry in sorted {
+            if out.len() >= max_files {
+                break;
+            }
+            let Ok(name) = entry.file_name().into_string() else {
+                continue;
+            };
+            if name == ".git"
+                || name == "node_modules"
+                || name == "target"
+                || name == ".next"
+                || name == "dist"
+                || name == "build"
+                || name == "__pycache__"
+                || name == ".venv"
+                || name == ".DS_Store"
+            {
+                continue;
+            }
+            let path = entry.path();
+            if path.is_symlink() {
+                continue;
+            }
+            if path.is_dir() {
+                if name.starts_with('.') && name != ".github" {
+                    continue;
+                }
+                walk(base, &path, out, max_files, depth + 1);
+            } else if path.is_file() {
+                if name.starts_with('.')
+                    && name != ".env.example"
+                    && name != ".gitignore"
+                    && name != ".chump-qa-report.json"
+                    && name != ".chump-design-review.json"
+                {
+                    continue;
+                }
+                if let Ok(rel) = path.strip_prefix(base) {
+                    let s = rel.to_string_lossy().replace('\\', "/");
+                    out.push(s);
+                }
+            }
+        }
+    }
+
+    let mut out = Vec::new();
+    walk(repo_dir, repo_dir, &mut out, max_files, 0);
+    out.sort();
+    out
+}
+
+fn language_hint_for_file(rel: &str) -> &'static str {
+    let ext = Path::new(rel)
+        .extension()
+        .and_then(|e| e.to_str())
+        .unwrap_or("")
+        .to_ascii_lowercase();
+    match ext.as_str() {
+        "rs" => "rust",
+        "js" | "mjs" | "cjs" => "javascript",
+        "ts" | "tsx" => "typescript",
+        "jsx" => "jsx",
+        "html" | "htm" => "html",
+        "css" => "css",
+        "json" => "json",
+        "md" => "markdown",
+        "py" => "python",
+        "go" => "go",
+        "toml" => "toml",
+        "yaml" | "yml" => "yaml",
+        "sh" | "bash" => "bash",
+        "sql" => "sql",
+        "svg" => "svg",
+        _ => "text",
+    }
+}
+
+/// Safe canonicalized project file reader for the CEO Studio Code Inspector.
+pub fn read_project_file_safe(
+    repo_dir: &Path,
+    rel_file: &str,
+) -> Result<serde_json::Value, (StatusCode, String)> {
+    let clean = rel_file.trim().trim_start_matches("./");
+    if clean.is_empty()
+        || clean.starts_with('/')
+        || clean.contains("..")
+        || clean.contains('\0')
+        || clean == ".git"
+        || clean.starts_with(".git/")
+    {
+        return Err((StatusCode::BAD_REQUEST, "Invalid file path".to_string()));
+    }
+    let canon_repo = repo_dir.canonicalize().map_err(|_| {
+        (
+            StatusCode::NOT_FOUND,
+            "Project directory not found".to_string(),
+        )
+    })?;
+    let target = canon_repo.join(clean);
+    let canon_target = target
+        .canonicalize()
+        .map_err(|_| (StatusCode::NOT_FOUND, format!("File `{clean}` not found")))?;
+    if !canon_target.starts_with(&canon_repo) || !canon_target.is_file() {
+        return Err((
+            StatusCode::FORBIDDEN,
+            "Requested file is outside the project directory".to_string(),
+        ));
+    }
+    let bytes = fs::read(&canon_target).map_err(|e| {
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            format!("Read failed: {e}"),
+        )
+    })?;
+    let size_bytes = bytes.len();
+    let sample_len = bytes.len().min(1024);
+    let is_binary = bytes[..sample_len].contains(&0);
+    if is_binary {
+        return Ok(serde_json::json!({
+            "ok": true,
+            "file": clean,
+            "size_bytes": size_bytes,
+            "binary": true,
+            "truncated": false,
+            "language": language_hint_for_file(clean),
+            "content": null,
+        }));
+    }
+    const MAX_BYTES: usize = 128 * 1024;
+    let truncated = bytes.len() > MAX_BYTES;
+    let slice = if truncated {
+        &bytes[..MAX_BYTES]
+    } else {
+        &bytes[..]
+    };
+    let content = String::from_utf8_lossy(slice).to_string();
+    Ok(serde_json::json!({
+        "ok": true,
+        "file": clean,
+        "size_bytes": size_bytes,
+        "binary": false,
+        "truncated": truncated,
+        "language": language_hint_for_file(clean),
+        "content": content,
+    }))
+}
+
+fn validate_git_sha_or_head(sha: &str) -> Result<String, String> {
+    let trimmed = sha.trim();
+    if trimmed.eq_ignore_ascii_case("HEAD") {
+        return Ok("HEAD".to_string());
+    }
+    if trimmed.len() < 4 || trimmed.len() > 40 || !trimmed.chars().all(|c| c.is_ascii_hexdigit()) {
+        return Err("Invalid commit SHA".to_string());
+    }
+    Ok(trimmed.to_string())
+}
+
+/// Safe commit diff reader (`git show --stat --patch --no-color`) for CEO Studio Inspector.
+pub fn read_project_commit_diff(
+    repo_dir: &Path,
+    sha: &str,
+) -> Result<serde_json::Value, (StatusCode, String)> {
+    let clean_sha = validate_git_sha_or_head(sha).map_err(|e| (StatusCode::BAD_REQUEST, e))?;
+    let meta_out = std::process::Command::new("git")
+        .args(["show", "-s", "--pretty=format:%h|%H|%s|%cr", &clean_sha])
+        .current_dir(repo_dir)
+        .output()
+        .map_err(|e| {
+            (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                format!("git show failed: {e}"),
+            )
+        })?;
+    if !meta_out.status.success() {
+        return Err((
+            StatusCode::NOT_FOUND,
+            format!("Commit `{clean_sha}` not found in repository"),
+        ));
+    }
+    let meta_line = String::from_utf8_lossy(&meta_out.stdout).trim().to_string();
+    let mut parts = meta_line.splitn(4, '|');
+    let short_sha = parts.next().unwrap_or(&clean_sha).to_string();
+    let full_sha = parts.next().unwrap_or(&clean_sha).to_string();
+    let subject = parts.next().unwrap_or("").to_string();
+    let rel_time = parts.next().unwrap_or("").to_string();
+
+    let stat_out = std::process::Command::new("git")
+        .args(["show", "--stat", "--format=", &full_sha])
+        .current_dir(repo_dir)
+        .output()
+        .ok()
+        .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
+        .unwrap_or_default();
+
+    let patch_out = std::process::Command::new("git")
+        .args(["show", "--patch", "--no-color", "--format=", &full_sha])
+        .current_dir(repo_dir)
+        .output()
+        .map_err(|e| {
+            (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                format!("git diff failed: {e}"),
+            )
+        })?;
+    let raw_patch = String::from_utf8_lossy(&patch_out.stdout).to_string();
+    const MAX_PATCH_CHARS: usize = 96_000;
+    let truncated = raw_patch.len() > MAX_PATCH_CHARS;
+    let diff: String = if truncated {
+        raw_patch.chars().take(MAX_PATCH_CHARS).collect()
+    } else {
+        raw_patch
+    };
+
+    Ok(serde_json::json!({
+        "ok": true,
+        "sha": short_sha,
+        "full_sha": full_sha,
+        "subject": subject,
+        "rel_time": rel_time,
+        "stat": stat_out,
+        "diff": diff,
+        "truncated": truncated,
+    }))
+}
+
+/// Safe non-destructive 1-click checkpoint rollback:
+/// 1. Commits any dirty changes first so zero work is lost.
+/// 2. Records `refs/chump-undo/<unix_ts>` pointing to current `HEAD`.
+/// 3. Restores the exact git tree of `sha` (`git read-tree -u --reset <target>`) and commits it
+///    as a new forward commit on the current branch (preserving full history & undoability).
+pub fn rollback_project_to_sha(
+    repo_dir: &Path,
+    sha: &str,
+) -> Result<serde_json::Value, (StatusCode, String)> {
+    let clean_sha = validate_git_sha_or_head(sha).map_err(|e| (StatusCode::BAD_REQUEST, e))?;
+    if !repo_dir.join(".git").exists() {
+        return Err((
+            StatusCode::BAD_REQUEST,
+            "Repository has no git history yet".to_string(),
+        ));
+    }
+
+    let _guard = git_repo_op_lock().lock().ok();
+    let verify_out = std::process::Command::new("git")
+        .args(["rev-parse", "--verify", &format!("{clean_sha}^{{commit}}")])
+        .current_dir(repo_dir)
+        .output()
+        .map_err(|e| {
+            (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                format!("git rev-parse failed: {e}"),
+            )
+        })?;
+    if !verify_out.status.success() {
+        return Err((
+            StatusCode::NOT_FOUND,
+            format!("Checkpoint `{clean_sha}` does not exist"),
+        ));
+    }
+    let target_full = String::from_utf8_lossy(&verify_out.stdout)
+        .trim()
+        .to_string();
+    let target_short: String = target_full.chars().take(10).collect();
+
+    // Never lose uncommitted edits before restoring a checkpoint.
+    let _ = stage_and_commit_if_dirty(repo_dir, "checkpoint", "pre-restore safety snapshot");
+
+    let head_out = std::process::Command::new("git")
+        .args(["rev-parse", "HEAD"])
+        .current_dir(repo_dir)
+        .output()
+        .map_err(|e| {
+            (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                format!("git rev-parse HEAD failed: {e}"),
+            )
+        })?;
+    let prev_head = String::from_utf8_lossy(&head_out.stdout).trim().to_string();
+
+    let ts = chrono::Utc::now().timestamp();
+    let undo_ref = format!("refs/chump-undo/{ts}");
+    if !prev_head.is_empty() {
+        let _ = std::process::Command::new("git")
+            .args(["update-ref", &undo_ref, &prev_head])
+            .current_dir(repo_dir)
+            .output();
+    }
+
+    let rt_out = std::process::Command::new("git")
+        .args(["read-tree", "-u", "--reset", &target_full])
+        .current_dir(repo_dir)
+        .output()
+        .map_err(|e| {
+            (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                format!("git read-tree failed: {e}"),
+            )
+        })?;
+    if !rt_out.status.success() {
+        return Err((
+            StatusCode::INTERNAL_SERVER_ERROR,
+            format!(
+                "Failed to restore checkpoint tree: {}",
+                String::from_utf8_lossy(&rt_out.stderr).trim()
+            ),
+        ));
+    }
+
+    // Check if the tree actually differs from HEAD before committing.
+    let diff_cached = std::process::Command::new("git")
+        .args(["diff", "--cached", "--quiet"])
+        .current_dir(repo_dir)
+        .status();
+    if matches!(diff_cached, Ok(st) if st.success()) {
+        return Ok(serde_json::json!({
+            "ok": true,
+            "already_at_checkpoint": true,
+            "restored_sha": target_short,
+            "new_head_sha": prev_head.chars().take(10).collect::<String>(),
+            "undo_ref": undo_ref,
+            "message": format!("Project is already identical to checkpoint {target_short}."),
+        }));
+    }
+
+    let email_cfg = format!("user.email={}", resolve_github_noreply_email());
+    let commit_msg =
+        format!("chore(checkpoint): restore checkpoint {target_short} (backup: {undo_ref})");
+    let commit_out = std::process::Command::new("git")
+        .args([
+            "-c",
+            "user.name=Chump Mission Factory",
+            "-c",
+            &email_cfg,
+            "commit",
+            "-m",
+            &commit_msg,
+        ])
+        .current_dir(repo_dir)
+        .output()
+        .map_err(|e| {
+            (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                format!("git commit failed: {e}"),
+            )
+        })?;
+    if !commit_out.status.success() {
+        return Err((
+            StatusCode::INTERNAL_SERVER_ERROR,
+            format!(
+                "Checkpoint restore commit failed: {}",
+                String::from_utf8_lossy(&commit_out.stderr).trim()
+            ),
+        ));
+    }
+
+    let new_head = current_repo_head_sha(repo_dir);
+    Ok(serde_json::json!({
+        "ok": true,
+        "already_at_checkpoint": false,
+        "restored_sha": target_short,
+        "new_head_sha": new_head,
+        "undo_ref": undo_ref,
+        "message": format!("Restored project to checkpoint {target_short} (saved backup at {undo_ref})."),
+    }))
+}
+
+#[derive(Debug, Deserialize)]
+pub struct ProjectFileQuery {
+    pub path: String,
+    pub file: String,
+}
+
+/// GET /api/missions/file?path=...&file=... — read a single file inside ~/Projects safely.
+pub async fn handle_project_file(
+    headers: HeaderMap,
+    axum::extract::Query(q): axum::extract::Query<ProjectFileQuery>,
+) -> Result<Json<serde_json::Value>, ApiErr> {
+    if !check_auth(&headers) {
+        return Err(api_err(StatusCode::UNAUTHORIZED, "unauthorized"));
+    }
+    let Some(canon) = resolve_allowed_project_dir(&q.path) else {
+        return Err(api_err(
+            StatusCode::FORBIDDEN,
+            "Project path outside ~/Projects",
+        ));
+    };
+    let file = q.file.clone();
+    let res = tokio::task::spawn_blocking(move || read_project_file_safe(&canon, &file))
+        .await
+        .map_err(|e| api_err(StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
+    match res {
+        Ok(val) => Ok(Json(val)),
+        Err((status, msg)) => Err(api_err(status, msg)),
+    }
+}
+
+#[derive(Debug, Deserialize)]
+pub struct ProjectDiffQuery {
+    pub path: String,
+    pub sha: String,
+}
+
+/// GET /api/missions/diff?path=...&sha=... — view unified diff & stat for any commit SHA.
+pub async fn handle_project_diff(
+    headers: HeaderMap,
+    axum::extract::Query(q): axum::extract::Query<ProjectDiffQuery>,
+) -> Result<Json<serde_json::Value>, ApiErr> {
+    if !check_auth(&headers) {
+        return Err(api_err(StatusCode::UNAUTHORIZED, "unauthorized"));
+    }
+    let Some(canon) = resolve_allowed_project_dir(&q.path) else {
+        return Err(api_err(
+            StatusCode::FORBIDDEN,
+            "Project path outside ~/Projects",
+        ));
+    };
+    let sha = q.sha.clone();
+    let res = tokio::task::spawn_blocking(move || read_project_commit_diff(&canon, &sha))
+        .await
+        .map_err(|e| api_err(StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
+    match res {
+        Ok(val) => Ok(Json(val)),
+        Err((status, msg)) => Err(api_err(status, msg)),
+    }
+}
+
+#[derive(Debug, Deserialize)]
+pub struct ProjectRollbackRequest {
+    pub path: String,
+    pub sha: String,
+}
+
+/// POST /api/missions/rollback — safe 1-click checkpoint restore with automatic undo backup ref.
+pub async fn handle_project_rollback(
+    headers: HeaderMap,
+    Json(body): Json<ProjectRollbackRequest>,
+) -> Result<Json<serde_json::Value>, ApiErr> {
+    if !check_auth(&headers) {
+        return Err(api_err(StatusCode::UNAUTHORIZED, "unauthorized"));
+    }
+    if !check_csrf_header(&headers) {
+        return Err(api_err(StatusCode::FORBIDDEN, "missing CSRF token"));
+    }
+    let Some(canon) = resolve_allowed_project_dir(&body.path) else {
+        return Err(api_err(
+            StatusCode::FORBIDDEN,
+            "Project path outside ~/Projects",
+        ));
+    };
+    let key = canon.display().to_string();
+    let sha = body.sha.clone();
+    let canon_bg = canon.clone();
+    let res = tokio::task::spawn_blocking(move || rollback_project_to_sha(&canon_bg, &sha))
+        .await
+        .map_err(|e| api_err(StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
+
+    match res {
+        Ok(val) => {
+            // Stop any running preview server so the next reload boots on the restored checkpoint.
+            if let Ok(mut map) = dev_servers().lock() {
+                if let Some(old) = map.remove(&key) {
+                    stop_running_dev_server(old);
+                }
+            }
+            Ok(Json(val))
+        }
+        Err((status, msg)) => Err(api_err(status, msg)),
+    }
 }
 
 #[derive(Debug, Deserialize)]
@@ -5053,50 +6433,59 @@ pub async fn handle_project_info(
         .map(|(_, entry)| format!("/api/missions/preview-static/{repo_name}/{entry}"));
 
     let has_dev = has_npm_dev_script(&canon);
+    let mut dev_boot_err: Option<String> = None;
     let dev_url = if has_dev {
         let canon_bg = canon.clone();
-        tokio::task::spawn_blocking(move || ensure_dev_server_running(&canon_bg).ok().flatten())
-            .await
-            .ok()
-            .flatten()
+        match tokio::task::spawn_blocking(move || ensure_dev_server_running(&canon_bg)).await {
+            Ok(Ok(url)) => url,
+            Ok(Err(err)) => {
+                dev_boot_err = Some(err);
+                None
+            }
+            Err(_) => None,
+        }
     } else {
         None
     };
+
+    let diag = snapshot_dev_server_diagnostics(&canon.display().to_string());
+    let dev_server_error = dev_boot_err.or(diag.error);
+    let dev_server_logs = diag.logs;
 
     let readme_excerpt = ["README.md", "readme.md"]
         .iter()
         .find_map(|f| fs::read_to_string(canon.join(f)).ok())
         .map(|s| s.chars().take(1800).collect::<String>());
 
-    let mut files: Vec<String> = Vec::new();
-    if let Ok(entries) = fs::read_dir(&canon) {
-        for e in entries.flatten() {
-            if let Ok(name) = e.file_name().into_string() {
-                if !name.starts_with('.') && name != "node_modules" && name != "target" {
-                    let is_dir = e.path().is_dir();
-                    files.push(if is_dir { format!("{name}/") } else { name });
-                }
-            }
-        }
-        files.sort();
-        files.truncate(40);
-    }
+    let files = collect_project_file_tree(&canon, 150);
+    let file_count = files.len();
+
+    let qa_report: Option<serde_json::Value> =
+        fs::read_to_string(canon.join(".chump-qa-report.json"))
+            .ok()
+            .and_then(|s| serde_json::from_str(&s).ok());
+    let design_review: Option<serde_json::Value> =
+        fs::read_to_string(canon.join(".chump-design-review.json"))
+            .ok()
+            .and_then(|s| serde_json::from_str(&s).ok());
 
     let mut recent_commits: Vec<serde_json::Value> = Vec::new();
     if let Ok(out) = std::process::Command::new("git")
-        .args(["log", "-n", "8", "--pretty=format:%h|%s|%cr"])
+        .args(["log", "-n", "16", "--pretty=format:%h|%H|%s|%cr"])
         .current_dir(&canon)
         .output()
     {
         if out.status.success() {
             for line in String::from_utf8_lossy(&out.stdout).lines() {
-                let mut parts = line.splitn(3, '|');
+                let mut parts = line.splitn(4, '|');
                 let sha = parts.next().unwrap_or("");
+                let full_sha = parts.next().unwrap_or("");
                 let subj = parts.next().unwrap_or("");
                 let rel = parts.next().unwrap_or("");
                 if !sha.is_empty() {
                     recent_commits.push(serde_json::json!({
                         "sha": sha,
+                        "full_sha": full_sha,
                         "subject": subj,
                         "rel_time": rel,
                     }));
@@ -5114,8 +6503,13 @@ pub async fn handle_project_info(
         "preview_url": dev_url.clone().or(preview_url),
         "has_dev_script": has_dev,
         "dev_server_url": dev_url,
+        "dev_server_error": dev_server_error,
+        "dev_server_logs": dev_server_logs,
         "readme_excerpt": readme_excerpt,
         "files": files,
+        "file_count": file_count,
+        "qa_report": qa_report,
+        "design_review": design_review,
         "recent_commits": recent_commits,
         "git_sync": git_sync,
     })))
@@ -6286,9 +7680,8 @@ pub async fn handle_preview_dev(
 
     if body.action.eq_ignore_ascii_case("stop") {
         if let Ok(mut map) = dev_servers().lock() {
-            if let Some(mut srv) = map.remove(&key) {
-                let _ = srv.child.kill();
-                let _ = srv.child.wait();
+            if let Some(srv) = map.remove(&key) {
+                stop_running_dev_server(srv);
             }
         }
         return Ok(Json(serde_json::json!({ "ok": true, "url": null })));
@@ -6749,15 +8142,19 @@ mod tests {
                 layer: "L1".to_string(),
                 effort: "m".to_string(),
                 phase_role: "steel_thread".to_string(),
+                specialist_role: "Lead Architect".to_string(),
                 parallel_group: 0,
                 description: "Core vertical slice".to_string(),
                 done_criterion: "Smoke test passes.".to_string(),
                 decision_question: None,
+                decision_options: Vec::new(),
                 decision_answer: None,
                 gap_id: None,
                 commit_sha: None,
                 pr_url: None,
                 diff_stat: None,
+                harness_used: None,
+                repair_attempts: 0,
                 error: None,
                 started_at: None,
                 completed_at: None,
@@ -6771,15 +8168,19 @@ mod tests {
                 layer: "L2".to_string(),
                 effort: "m".to_string(),
                 phase_role: "brick".to_string(),
+                specialist_role: "Staff Full-Stack Engineer".to_string(),
                 parallel_group: 1,
                 description: "Filter controls".to_string(),
                 done_criterion: "Filter tests pass.".to_string(),
                 decision_question: None,
+                decision_options: Vec::new(),
                 decision_answer: None,
                 gap_id: None,
                 commit_sha: None,
                 pr_url: None,
                 diff_stat: None,
+                harness_used: None,
+                repair_attempts: 0,
                 error: None,
                 started_at: None,
                 completed_at: None,
@@ -6939,5 +8340,399 @@ mod tests {
             .output()
             .expect("invariant: refs/original");
         assert_eq!(String::from_utf8_lossy(&orig_refs.stdout).trim(), "");
+    }
+
+    #[test]
+    fn resolve_harness_ladder_supports_auto_preferred_and_offline_privacy() {
+        // Auto mode cascades through all installed CLIs and ends on Cascade.
+        assert_eq!(
+            resolve_harness_ladder("auto", true, true, false, true),
+            vec![
+                HarnessKind::Claude,
+                HarnessKind::Agy,
+                HarnessKind::OpenCode,
+                HarnessKind::Cascade,
+            ]
+        );
+        // Preferred harness goes first while preserving installed failover partners.
+        assert_eq!(
+            resolve_harness_ladder("opencode", true, true, true, true),
+            vec![
+                HarnessKind::OpenCode,
+                HarnessKind::Claude,
+                HarnessKind::Agy,
+                HarnessKind::Codex,
+                HarnessKind::Cascade,
+            ]
+        );
+        // Explicit offline/local privacy mode NEVER fails over to cloud harnesses.
+        assert_eq!(
+            resolve_harness_ladder("ollama", true, true, true, true),
+            vec![HarnessKind::Ollama]
+        );
+    }
+
+    #[test]
+    fn ensure_qa_security_audit_step_places_before_design_critic_and_is_idempotent() {
+        let mut steps = vec![
+            MissionStepMeta {
+                id: "step-01".to_string(),
+                sequence: 1,
+                enabled: true,
+                title: "Ship steel thread".to_string(),
+                layer: "L1".to_string(),
+                effort: "m".to_string(),
+                phase_role: "steel_thread".to_string(),
+                specialist_role: "Lead Architect".to_string(),
+                parallel_group: 0,
+                description: "Core vertical slice".to_string(),
+                done_criterion: "Smoke test passes.".to_string(),
+                decision_question: None,
+                decision_options: Vec::new(),
+                decision_answer: None,
+                gap_id: None,
+                commit_sha: None,
+                pr_url: None,
+                diff_stat: None,
+                harness_used: None,
+                repair_attempts: 0,
+                error: None,
+                started_at: None,
+                completed_at: None,
+                log_tail: Vec::new(),
+            },
+            MissionStepMeta {
+                id: "step-02".to_string(),
+                sequence: 2,
+                enabled: true,
+                title: "Build dashboard".to_string(),
+                layer: "L2".to_string(),
+                effort: "m".to_string(),
+                phase_role: "brick".to_string(),
+                specialist_role: "Staff Full-Stack Engineer".to_string(),
+                parallel_group: 1,
+                description: "Interactive charts".to_string(),
+                done_criterion: "Charts render.".to_string(),
+                decision_question: None,
+                decision_options: Vec::new(),
+                decision_answer: None,
+                gap_id: None,
+                commit_sha: None,
+                pr_url: None,
+                diff_stat: None,
+                harness_used: None,
+                repair_attempts: 0,
+                error: None,
+                started_at: None,
+                completed_at: None,
+                log_tail: Vec::new(),
+            },
+        ];
+
+        ensure_qa_security_audit_step(&mut steps, "ceo-app");
+        ensure_l3_design_critic_step(&mut steps, "ceo-app", "ui_wireframe");
+        assert_eq!(steps.len(), 4);
+        assert_eq!(steps[2].phase_role, "qa_security");
+        assert_eq!(steps[2].specialist_role, "QA & Security Auditor");
+        assert!(steps[2].done_criterion.contains(".chump-qa-report.json"));
+        assert_eq!(steps[3].phase_role, "design_critic");
+        assert!(steps[3].parallel_group > steps[2].parallel_group);
+
+        // Idempotent when called again even with design critic already present.
+        ensure_qa_security_audit_step(&mut steps, "ceo-app");
+        ensure_l3_design_critic_step(&mut steps, "ceo-app", "ui_wireframe");
+        assert_eq!(steps.len(), 4);
+        assert_eq!(steps[2].phase_role, "qa_security");
+        assert_eq!(steps[3].phase_role, "design_critic");
+    }
+
+    #[test]
+    fn scan_worktree_for_secrets_blocks_leaked_tokens_and_passes_clean_code() {
+        let tmp = tempfile::tempdir().expect("invariant: tempdir");
+        std::fs::write(tmp.path().join("app.js"), "export const ok = true;\n")
+            .expect("invariant: write clean file");
+        assert!(scan_worktree_for_secrets(tmp.path()).is_ok());
+
+        let fake_token = ["ghp", "_", "9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d3e2f"].concat();
+        std::fs::write(
+            tmp.path().join("config.js"),
+            format!("const TOKEN = '{fake_token}';\n"),
+        )
+        .expect("invariant: write leaked file");
+        let err = scan_worktree_for_secrets(tmp.path()).expect_err("must block leaked token");
+        assert!(err.contains("Security gate blocked merge"));
+        assert!(err.contains("config.js"));
+    }
+
+    #[test]
+    fn check_worktree_js_syntax_blocks_broken_js_and_passes_valid_js() {
+        if find_executable(&["node"]).is_none() {
+            return;
+        }
+        let tmp = tempfile::tempdir().expect("invariant: tempdir");
+        std::fs::write(
+            tmp.path().join("valid.js"),
+            "const sum = (a, b) => a + b;\n",
+        )
+        .expect("invariant: write valid js");
+        assert!(check_worktree_js_syntax(tmp.path()).is_ok());
+
+        std::fs::write(tmp.path().join("broken.js"), "const oops = {{{;\n")
+            .expect("invariant: write broken js");
+        let err = check_worktree_js_syntax(tmp.path()).expect_err("must catch syntax error");
+        assert!(err.contains("broken.js"));
+    }
+
+    #[test]
+    fn read_project_file_safe_blocks_traversal_and_git_internals_and_reads_text() {
+        let tmp = tempfile::tempdir().expect("invariant: tempdir");
+        let repo = tmp.path().join("demo");
+        std::fs::create_dir_all(repo.join("src")).expect("invariant: src dir");
+        std::fs::create_dir_all(repo.join(".git")).expect("invariant: .git dir");
+        std::fs::write(repo.join("src/index.js"), "console.log('hi');\n")
+            .expect("invariant: write index.js");
+        std::fs::write(repo.join(".git/config"), "[core]\n").expect("invariant: write git config");
+        std::fs::write(repo.join("logo.bin"), [0u8, 1, 2, 3]).expect("invariant: write bin");
+        std::fs::write(tmp.path().join("outside.txt"), "secret\n")
+            .expect("invariant: write outside");
+
+        let ok = read_project_file_safe(&repo, "src/index.js").expect("read valid file");
+        assert_eq!(ok["language"], "javascript");
+        assert_eq!(ok["binary"], false);
+        assert_eq!(ok["content"], "console.log('hi');\n");
+
+        let bin = read_project_file_safe(&repo, "logo.bin").expect("detect binary");
+        assert_eq!(bin["binary"], true);
+        assert!(bin["content"].is_null());
+
+        assert!(read_project_file_safe(&repo, "../outside.txt").is_err());
+        assert!(read_project_file_safe(&repo, "/etc/passwd").is_err());
+        assert!(read_project_file_safe(&repo, ".git/config").is_err());
+    }
+
+    #[test]
+    fn rollback_project_to_sha_restores_exact_tree_with_backup_ref_and_preserves_history() {
+        let tmp = tempfile::tempdir().expect("invariant: tempdir");
+        let repo = tmp.path().join("undo-demo");
+        let meta = MissionMeta {
+            id: "msn-undo1".to_string(),
+            title: "Undo Demo".to_string(),
+            vision: "Vision".to_string(),
+            summary: "Summary".to_string(),
+            repo_mode: "new".to_string(),
+            repo_path: repo.display().to_string(),
+            repo_name: "undo-demo".to_string(),
+            remote_owner_repo: None,
+            runner: "auto".to_string(),
+            status: "completed".to_string(),
+            created_at: "2026-12-01T00:00:00Z".to_string(),
+            updated_at: "2026-12-01T00:00:00Z".to_string(),
+            l1_passed: 5,
+            l1_total: 5,
+            wave_number: 1,
+            max_waves: 1,
+            artifact_kind: "ui_wireframe".to_string(),
+            has_blueprint: false,
+            prototype_generating: false,
+            blueprint_updated_at: None,
+            contract_notes: Vec::new(),
+            thread: Vec::new(),
+            shipped_remote_url: None,
+            pushed_at: None,
+            active_step_id: None,
+            steps: Vec::new(),
+        };
+        ensure_greenfield_repo_initialized(&repo, &meta).expect("invariant: git init");
+
+        // Commit 1: v1 app
+        std::fs::write(repo.join("index.html"), "<h1>Version 1</h1>\n")
+            .expect("invariant: write v1");
+        stage_and_commit_if_dirty(&repo, "L1", "ship v1").expect("invariant: commit v1");
+        let sha_v1 = current_repo_head_sha(&repo);
+
+        // Commit 2: v2 app + extra file
+        std::fs::write(repo.join("index.html"), "<h1>Version 2 Broken</h1>\n")
+            .expect("invariant: write v2");
+        std::fs::write(repo.join("extra.js"), "console.log('added in v2');\n")
+            .expect("invariant: write extra.js");
+        stage_and_commit_if_dirty(&repo, "L2", "ship v2").expect("invariant: commit v2");
+        let sha_v2 = current_repo_head_sha(&repo);
+        assert_ne!(sha_v1, sha_v2);
+
+        // Inspect commit diff of v2 before rolling back
+        let diff_v2 = read_project_commit_diff(&repo, &sha_v2).expect("read v2 diff");
+        assert_eq!(diff_v2["ok"], true);
+        assert!(diff_v2["diff"]
+            .as_str()
+            .unwrap_or("")
+            .contains("Version 2 Broken"));
+
+        // Safe non-destructive rollback to v1
+        let rb = rollback_project_to_sha(&repo, &sha_v1).expect("rollback to v1");
+        assert_eq!(rb["ok"], true);
+        assert_eq!(rb["already_at_checkpoint"], false);
+        let undo_ref = rb["undo_ref"].as_str().unwrap_or("");
+        assert!(undo_ref.starts_with("refs/chump-undo/"));
+
+        // Working tree matches v1 exactly (extra.js removed, index.html restored).
+        assert_eq!(
+            std::fs::read_to_string(repo.join("index.html")).expect("read index"),
+            "<h1>Version 1</h1>\n"
+        );
+        assert!(!repo.join("extra.js").exists());
+
+        // Backup ref points to v2 so even rollback is undoable.
+        let ref_out = std::process::Command::new("git")
+            .args(["rev-parse", "--short=10", undo_ref])
+            .current_dir(&repo)
+            .output()
+            .expect("invariant: verify undo ref");
+        assert!(ref_out.status.success());
+        assert_eq!(String::from_utf8_lossy(&ref_out.stdout).trim(), sha_v2);
+
+        // Rolling back to v1 a second time is an idempotent no-op.
+        let rb2 = rollback_project_to_sha(&repo, &sha_v1).expect("idempotent rollback");
+        assert_eq!(rb2["already_at_checkpoint"], true);
+    }
+
+    #[test]
+    fn format_mission_view_emits_team_roster_ship_brief_and_decision_options() {
+        let mut meta = MissionMeta {
+            id: "msn-team1".to_string(),
+            title: "CEO Demo".to_string(),
+            vision: "Build a CRM".to_string(),
+            summary: "CRM plan".to_string(),
+            repo_mode: "new".to_string(),
+            repo_path: "/tmp/ceo-crm".to_string(),
+            repo_name: "ceo-crm".to_string(),
+            remote_owner_repo: None,
+            runner: "auto".to_string(),
+            status: "completed".to_string(),
+            created_at: "2026-12-01T00:00:00Z".to_string(),
+            updated_at: "2026-12-01T00:05:00Z".to_string(),
+            l1_passed: 5,
+            l1_total: 5,
+            wave_number: 1,
+            max_waves: 1,
+            artifact_kind: "ui_wireframe".to_string(),
+            has_blueprint: false,
+            prototype_generating: false,
+            blueprint_updated_at: None,
+            contract_notes: Vec::new(),
+            thread: Vec::new(),
+            shipped_remote_url: None,
+            pushed_at: None,
+            active_step_id: None,
+            steps: vec![
+                MissionStepMeta {
+                    id: "step-01".to_string(),
+                    sequence: 1,
+                    enabled: true,
+                    title: "Ship vertical slice".to_string(),
+                    layer: "L1".to_string(),
+                    effort: "m".to_string(),
+                    phase_role: "steel_thread".to_string(),
+                    specialist_role: "Lead Architect".to_string(),
+                    parallel_group: 0,
+                    description: "Core app".to_string(),
+                    done_criterion: "Passes".to_string(),
+                    decision_question: Some("Auth mode?".to_string()),
+                    decision_options: vec!["Magic Link".to_string(), "Local Only".to_string()],
+                    decision_answer: None,
+                    gap_id: None,
+                    commit_sha: Some("abc1234".to_string()),
+                    pr_url: None,
+                    diff_stat: Some("3 files changed".to_string()),
+                    harness_used: Some("Claude Ultra".to_string()),
+                    repair_attempts: 1,
+                    error: None,
+                    started_at: None,
+                    completed_at: Some("2026-12-01T00:02:00Z".to_string()),
+                    log_tail: Vec::new(),
+                },
+                MissionStepMeta {
+                    id: "step-02".to_string(),
+                    sequence: 2,
+                    enabled: true,
+                    title: "QA & Security Audit".to_string(),
+                    layer: "L2".to_string(),
+                    effort: "s".to_string(),
+                    phase_role: "qa_security".to_string(),
+                    specialist_role: "QA & Security Auditor".to_string(),
+                    parallel_group: 2,
+                    description: "Audit".to_string(),
+                    done_criterion: "Passes".to_string(),
+                    decision_question: None,
+                    decision_options: Vec::new(),
+                    decision_answer: None,
+                    gap_id: None,
+                    commit_sha: Some("def5678".to_string()),
+                    pr_url: None,
+                    diff_stat: Some("2 files changed".to_string()),
+                    harness_used: Some("Gemini (agy)".to_string()),
+                    repair_attempts: 0,
+                    error: None,
+                    started_at: None,
+                    completed_at: Some("2026-12-01T00:04:00Z".to_string()),
+                    log_tail: Vec::new(),
+                },
+            ],
+        };
+        let mut pm = build_persistent_mission_from_meta(&meta);
+        pm.checkpoint(
+            "step-01",
+            ObjectiveState::InProgress,
+            "2026-12-01T00:01:00Z",
+        )
+        .expect("step-01 in_progress");
+        pm.checkpoint("step-01", ObjectiveState::Completed, "2026-12-01T00:02:00Z")
+            .expect("step-01 completed");
+        pm.checkpoint(
+            "step-02",
+            ObjectiveState::InProgress,
+            "2026-12-01T00:03:00Z",
+        )
+        .expect("step-02 in_progress");
+        pm.checkpoint("step-02", ObjectiveState::Completed, "2026-12-01T00:04:00Z")
+            .expect("step-02 completed");
+
+        let view = format_mission_view(&pm, &meta);
+        assert_eq!(view["ship_brief"]["qa_audited"], true);
+        assert_eq!(view["ship_brief"]["self_healed_count"], 1);
+        assert_eq!(view["ship_brief"]["ready_to_publish"], true);
+        assert_eq!(view["ship_brief"]["commits_count"], 2);
+        assert_eq!(view["pending_decision"]["options"][0], "Magic Link");
+        assert!(view["team_roster"].as_array().is_some_and(|a| a.len() == 2));
+
+        // Ensure clearing decision removes pending_decision cleanly
+        meta.steps[0].decision_answer = Some("Magic Link".to_string());
+        let view2 = format_mission_view(&pm, &meta);
+        assert!(view2["pending_decision"].is_null());
+    }
+
+    #[test]
+    fn dev_server_runtime_error_detector_flags_node_and_vite_crashes() {
+        let logs = Arc::new(Mutex::new(Vec::new()));
+        let last_err = Arc::new(Mutex::new(None));
+        push_dev_server_log_line(
+            &logs,
+            &last_err,
+            "",
+            "Listening on http://127.0.0.1:18510".to_string(),
+        );
+        assert!(last_err.lock().expect("lock").is_none());
+
+        push_dev_server_log_line(
+            &logs,
+            &last_err,
+            "[stderr] ",
+            "ReferenceError: venueStore is not defined".to_string(),
+        );
+        let captured = last_err.lock().expect("lock").clone();
+        assert_eq!(
+            captured.as_deref(),
+            Some("ReferenceError: venueStore is not defined")
+        );
+        assert_eq!(logs.lock().expect("lock").len(), 2);
     }
 }

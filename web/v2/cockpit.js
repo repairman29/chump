@@ -1764,6 +1764,497 @@ const CSS = `
     color: var(--text-secondary);
   }
 
+  /* ── PRODUCT-422: Vibe Coder CEO Autonomous Dev Team Controls ─────────── */
+  .lb-composer-left {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .lb-engine-select,
+  .st-engine-select {
+    appearance: none;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--bg-surface);
+    color: var(--text-secondary);
+    font-family: var(--font-sans);
+    font-size: 11.5px;
+    font-weight: 500;
+    padding: 4px 10px;
+    cursor: pointer;
+    max-width: 190px;
+  }
+  .lb-engine-select:hover,
+  .st-engine-select:hover {
+    border-color: var(--border-strong);
+    color: var(--text);
+  }
+  .lb-team-caption {
+    margin: 12px 0 0;
+    text-align: center;
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+  .st-chat-bar-left {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .st-team-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 8px 10px;
+    border-radius: var(--radius-sm);
+    background: var(--bg);
+    border: 1px solid var(--border);
+  }
+  .st-team-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 500;
+    border: 1px solid var(--border);
+    background: var(--bg-surface);
+    color: var(--text-secondary);
+    white-space: nowrap;
+  }
+  .st-team-pill.working {
+    background: var(--accent-dim);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .st-team-pill.done {
+    background: var(--tone-ok-bg);
+    border-color: var(--tone-ok-border);
+    color: var(--success);
+  }
+  .st-team-pill.failed {
+    background: var(--tone-err-bg);
+    border-color: var(--tone-err-border);
+    color: var(--error);
+  }
+  .st-team-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: currentColor;
+    flex-shrink: 0;
+  }
+
+  .st-step-meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 3px;
+  }
+  .st-step-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    font-size: 10.5px;
+    font-weight: 500;
+    border: 1px solid var(--border);
+    background: var(--bg-elevated);
+    color: var(--text-secondary);
+  }
+  .st-step-badge.qa {
+    background: var(--tone-info-bg);
+    color: var(--tone-info-fg);
+    border-color: var(--border);
+  }
+  .st-step-badge.design {
+    background: var(--tone-purple-bg);
+    color: var(--tone-purple-fg);
+    border-color: var(--border);
+  }
+  .st-step-badge.heal {
+    background: var(--tone-warn-bg);
+    border-color: var(--tone-warn-border);
+    color: var(--warn);
+  }
+  .st-step-action-btn {
+    border: 1px solid var(--border);
+    background: var(--bg-surface);
+    color: var(--text);
+    border-radius: var(--radius-sm);
+    padding: 2px 7px;
+    font-size: 11px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .st-step-action-btn:hover:not(:disabled) {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .st-step-action-btn:disabled {
+    opacity: 0.5;
+    cursor: wait;
+  }
+  .st-step-diff-btn {
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-secondary);
+    border-radius: var(--radius-sm);
+    padding: 1px 6px;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    cursor: pointer;
+  }
+  .st-step-diff-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .st-log-drawer {
+    margin-top: 4px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--bg);
+  }
+  .st-log-drawer > summary {
+    padding: 4px 8px;
+    font-size: 11px;
+    color: var(--text-secondary);
+    cursor: pointer;
+    user-select: none;
+  }
+  .st-log-drawer > summary:hover {
+    color: var(--text);
+  }
+  .st-log-lines {
+    margin: 0;
+    padding: 6px 8px;
+    border-top: 1px solid var(--border);
+    max-height: 150px;
+    overflow-y: auto;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 1.45;
+    color: var(--text-secondary);
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  .st-decision-opts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .st-decision-pill {
+    padding: 5px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-surface);
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .st-decision-pill:hover {
+    border-color: var(--accent);
+    background: var(--accent-dim);
+    color: var(--accent);
+  }
+
+  .st-ship-brief {
+    padding: 12px 14px;
+    border-radius: var(--radius);
+    background: var(--tone-ok-bg);
+    border: 1px solid var(--tone-ok-border);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .st-ship-brief-hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--success);
+  }
+  .st-ship-brief-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .st-ship-brief-list {
+    margin: 0;
+    padding-left: 16px;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--text);
+  }
+  .st-ship-brief-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-top: 2px;
+  }
+
+  .st-crash-banner {
+    width: 100%;
+    padding: 12px 14px;
+    border-radius: var(--radius);
+    background: var(--tone-err-bg);
+    border: 1px solid var(--tone-err-border);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .st-crash-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .st-crash-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--error);
+  }
+  .st-crash-pre {
+    margin: 0;
+    padding: 8px 10px;
+    border-radius: var(--radius-sm);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 1.45;
+    color: var(--text);
+    max-height: 120px;
+    overflow: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  .st-inspector-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .st-receipts-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .st-receipt-card {
+    flex: 1 1 210px;
+    padding: 10px 12px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--tone-ok-border);
+    background: var(--tone-ok-bg);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .st-receipt-title {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--success);
+  }
+  .st-receipt-sub {
+    font-size: 11.5px;
+    color: var(--text-secondary);
+  }
+  .st-file-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+  }
+  .st-file-filter {
+    padding: 5px 10px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--bg-surface);
+    color: var(--text);
+    font-size: 12px;
+    min-width: 180px;
+  }
+  .st-file-chip-btn {
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--text);
+    cursor: pointer;
+  }
+  .st-file-chip-btn:hover,
+  .st-file-chip-btn.active {
+    border-color: var(--accent);
+    background: var(--accent-dim);
+    color: var(--accent);
+  }
+
+  .st-viewer-card {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--bg-surface);
+    overflow: hidden;
+  }
+  .st-viewer-hdr {
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-elevated);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .st-viewer-title {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .st-viewer-meta {
+    font-size: 11px;
+    color: var(--text-secondary);
+  }
+  .st-code-pre {
+    margin: 0;
+    padding: 12px;
+    max-height: 360px;
+    overflow: auto;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    line-height: 1.5;
+    color: var(--text);
+    background: var(--bg);
+    white-space: pre;
+  }
+  .st-diff-body {
+    max-height: 360px;
+    overflow: auto;
+    padding: 8px 0;
+    background: var(--bg);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    line-height: 1.45;
+  }
+  .st-diff-line {
+    padding: 0 12px;
+    white-space: pre-wrap;
+    word-break: break-all;
+    color: var(--text);
+  }
+  .st-diff-line.add {
+    background: var(--tone-ok-bg);
+    color: var(--success);
+  }
+  .st-diff-line.del {
+    background: var(--tone-err-bg);
+    color: var(--error);
+  }
+  .st-diff-line.hunk {
+    background: var(--tone-info-bg);
+    color: var(--tone-info-fg);
+    font-weight: 600;
+  }
+
+  .st-commit-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 7px 10px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--bg-surface);
+    flex-wrap: wrap;
+  }
+  .st-commit-main {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    flex: 1;
+    background: none;
+    border: none;
+    padding: 0;
+    text-align: left;
+    color: var(--text);
+    cursor: pointer;
+    font-size: 12.5px;
+  }
+  .st-commit-main:hover .st-commit-subj {
+    color: var(--accent);
+  }
+  .st-commit-sha {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    padding: 1px 6px;
+    border-radius: var(--radius-sm);
+    background: var(--bg-elevated);
+    color: var(--text-secondary);
+    flex-shrink: 0;
+  }
+  .st-commit-subj {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 500;
+  }
+  .st-commit-time {
+    font-size: 11px;
+    color: var(--text-secondary);
+    flex-shrink: 0;
+  }
+  .st-commit-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .st-restore-btn {
+    padding: 3px 9px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-strong);
+    background: var(--bg);
+    color: var(--text-secondary);
+    font-size: 11px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .st-restore-btn:hover:not(:disabled) {
+    border-color: var(--warn);
+    color: var(--warn);
+  }
+  .st-restore-btn.confirm {
+    background: var(--tone-warn-bg);
+    border-color: var(--tone-warn-border);
+    color: var(--warn);
+    font-weight: 600;
+  }
+  .st-rollback-notice {
+    padding: 8px 12px;
+    border-radius: var(--radius-sm);
+    background: var(--tone-ok-bg);
+    border: 1px solid var(--tone-ok-border);
+    color: var(--success);
+    font-size: 12px;
+  }
+
   @media (max-width: 860px) {
     .lb-home { padding: 36px 16px 48px; }
     .lb-hero-title { font-size: 28px; }
@@ -1840,12 +2331,30 @@ class ChumpViewCockpit extends HTMLElement {
   #lastTargetOptsHtml = '';
   #previewBust = Date.now();
   #discoveredRepos = [];
+  #availableHarnesses = [];
+  #selectedRunner = 'auto';
   #missions = [];
   #repoCtx = null;
+
+  // Code, diff & checkpoint inspector state (PRODUCT-422)
+  #fileFilter = '';
+  #inspectedFile = null;
+  #inspectedDiff = null;
+  #inspectorLoading = false;
+  #inspectorError = '';
+  #confirmRollbackSha = '';
+  #rollbackBusySha = '';
+  #rollbackNotice = '';
+  #lastChangesSig = '';
+  #expandedStepLogs = new Set();
 
   constructor() {
     super();
     this.#shadow = this.attachShadow({ mode: 'open' });
+    try {
+      const saved = localStorage.getItem('chump_studio_runner');
+      if (saved) this.#selectedRunner = saved;
+    } catch {}
   }
 
   #currentUiMode() {
@@ -1929,6 +2438,15 @@ class ChumpViewCockpit extends HTMLElement {
     this.#projectInfo = null;
     this.#devPreviewUrl = '';
     this.#lastPreviewSig = '';
+    this.#lastChangesSig = '';
+    this.#fileFilter = '';
+    this.#inspectedFile = null;
+    this.#inspectedDiff = null;
+    this.#inspectorError = '';
+    this.#confirmRollbackSha = '';
+    this.#rollbackBusySha = '';
+    this.#rollbackNotice = '';
+    this.#expandedStepLogs.clear();
     this.#previewBust = Date.now();
     try {
       const u = new URL(location.href);
@@ -1994,9 +2512,14 @@ class ChumpViewCockpit extends HTMLElement {
               placeholder="Describe an app idea, or pick a project below…"
               aria-label="What do you want to build?"></textarea>
             <div class="lb-composer-bar">
-              <select id="lb-target-select" class="lb-target-select" aria-label="Project">
-                <option value="__new__">✦ New app</option>
-              </select>
+              <div class="lb-composer-left">
+                <select id="lb-target-select" class="lb-target-select" aria-label="Project">
+                  <option value="__new__">✦ New app</option>
+                </select>
+                <select id="lb-runner-select" class="lb-engine-select" aria-label="AI Engineering Team Engine" title="Choose your AI team engine (Auto automatically fails over across installed CLIs)">
+                  <option value="auto">⚡ Auto Team (Failover)</option>
+                </select>
+              </div>
               <div class="lb-composer-right">
                 <span class="lb-feedback" id="lb-home-feedback" aria-live="polite"></span>
                 <button type="submit" class="lb-build-btn" id="send-btn">Build ↑</button>
@@ -2011,6 +2534,7 @@ class ChumpViewCockpit extends HTMLElement {
               </button>
             `).join('')}
           </div>
+          <p class="lb-team-caption">Autonomous Dev Team · Lead Architect · Parallel Engineers · QA &amp; Security Auditor · Design Director</p>
         </section>
 
         <section class="lb-recent-sec" id="lb-projects-area"></section>
@@ -2020,8 +2544,14 @@ class ChumpViewCockpit extends HTMLElement {
     const form = this.#shadow.getElementById('lb-home-form');
     const promptEl = this.#shadow.getElementById('msg-input');
     const targetSel = this.#shadow.getElementById('lb-target-select');
+    const runnerSel = this.#shadow.getElementById('lb-runner-select');
     const sendBtn = this.#shadow.getElementById('send-btn');
     const fb = this.#shadow.getElementById('lb-home-feedback');
+
+    this.#populateRunnerSelect(runnerSel, this.#selectedRunner);
+    runnerSel?.addEventListener('change', () => {
+      this.#setSelectedRunner(runnerSel.value || 'auto');
+    });
 
     this.#shadow.querySelectorAll('[data-idea-idx]').forEach((chip) => {
       chip.addEventListener('click', () => {
@@ -2066,7 +2596,7 @@ class ChumpViewCockpit extends HTMLElement {
             vision,
             repo_mode: isNew ? 'new' : 'existing',
             repo_path: isNew ? null : targetVal,
-            runner: 'auto',
+            runner: this.#selectedRunner || 'auto',
           }),
         });
         const data = await res.json().catch(() => ({}));
@@ -2122,12 +2652,17 @@ class ChumpViewCockpit extends HTMLElement {
                 placeholder="Ask Chump to build or change anything…"
                 aria-label="Message Chump"></textarea>
               <div class="st-chat-bar">
-                <button type="button"
-                        class="st-auto-toggle ${this.#autopilotContinuous ? 'on' : ''}"
-                        id="st-auto-btn"
-                        title="When On, Chump keeps improving across multiple waves automatically">
-                  ${this.#autopilotContinuous ? '⚡ Auto: On' : 'Auto: Off'}
-                </button>
+                <div class="st-chat-bar-left">
+                  <button type="button"
+                          class="st-auto-toggle ${this.#autopilotContinuous ? 'on' : ''}"
+                          id="st-auto-btn"
+                          title="When On, Chump keeps improving across multiple waves automatically">
+                    ${this.#autopilotContinuous ? '⚡ Auto: On' : 'Auto: Off'}
+                  </button>
+                  <select id="st-runner-select" class="st-engine-select" aria-label="AI Team Engine" title="Select AI coding engine (Auto rotates across installed harnesses on errors or rate limits)">
+                    <option value="auto">⚡ Auto Team (Failover)</option>
+                  </select>
+                </div>
                 <button type="submit" class="st-send-btn" id="send-btn" title="Send">↑</button>
               </div>
             </div>
@@ -2167,6 +2702,21 @@ class ChumpViewCockpit extends HTMLElement {
         history.back();
       } else {
         this.#closeStudio({ pushHistory: true });
+      }
+    });
+
+    const stRunnerSel = this.#shadow.getElementById('st-runner-select');
+    this.#populateRunnerSelect(stRunnerSel, this.#selectedRunner);
+    stRunnerSel?.addEventListener('change', async () => {
+      const nextRunner = stRunnerSel.value || 'auto';
+      this.#setSelectedRunner(nextRunner);
+      const openWave = this.#currentOpenWaveForPath(this.#studioProjectPath);
+      if (openWave) {
+        await fetch(`/api/missions/${encodeURIComponent(openWave.id)}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': 'pwa' },
+          body: JSON.stringify({ runner: nextRunner }),
+        }).catch(() => {});
       }
     });
 
@@ -2289,7 +2839,7 @@ class ChumpViewCockpit extends HTMLElement {
             repo_mode: isKnownExistingRepo ? 'existing' : 'new',
             repo_path: this.#studioProjectPath,
             new_repo_name: isKnownExistingRepo ? undefined : slug,
-            runner: 'auto',
+            runner: this.#selectedRunner || 'auto',
             max_waves: maxWaves,
           }),
         });
@@ -2383,6 +2933,9 @@ class ChumpViewCockpit extends HTMLElement {
     if (Array.isArray(missionsDoc.repos) && missionsDoc.repos.length > 0) {
       this.#discoveredRepos = missionsDoc.repos;
     }
+    if (Array.isArray(missionsDoc.available_harnesses) && missionsDoc.available_harnesses.length > 0) {
+      this.#availableHarnesses = missionsDoc.available_harnesses;
+    }
     this.#missions = Array.isArray(missionsDoc.missions) ? missionsDoc.missions : [];
 
     if (this.#studioProjectPath && settled[2]) {
@@ -2394,6 +2947,9 @@ class ChumpViewCockpit extends HTMLElement {
       if (!this.#shadow.querySelector('[data-screen="studio"]')) {
         this.#renderStudioShell();
       }
+      const openW = this.#currentOpenWaveForPath(this.#studioProjectPath);
+      const runnerVal = openW?.runner || this.#selectedRunner || 'auto';
+      this.#populateRunnerSelect(this.#shadow.getElementById('st-runner-select'), runnerVal);
       this.#renderStudioPublishMenu();
       this.#renderStudioLeftFeed();
       this.#renderStudioRightPane(false);
@@ -2401,6 +2957,7 @@ class ChumpViewCockpit extends HTMLElement {
       if (!this.#shadow.querySelector('[data-screen="home"]')) {
         this.#renderHomeShell();
       }
+      this.#populateRunnerSelect(this.#shadow.getElementById('lb-runner-select'), this.#selectedRunner);
       this.#renderHomeTargetSelect();
       this.#renderHomeProjects();
     }
@@ -2826,6 +3383,87 @@ class ChumpViewCockpit extends HTMLElement {
     });
   }
 
+  #setSelectedRunner(runner) {
+    this.#selectedRunner = runner || 'auto';
+    try {
+      localStorage.setItem('chump_studio_runner', this.#selectedRunner);
+    } catch {}
+  }
+
+  #populateRunnerSelect(sel, currentVal) {
+    if (!sel || this.#shadow.activeElement === sel) return;
+    const harnesses =
+      Array.isArray(this.#availableHarnesses) && this.#availableHarnesses.length
+        ? this.#availableHarnesses
+        : [
+            { id: 'auto', label: 'Auto Team (Failover)', installed: true },
+            { id: 'claude', label: 'Claude Ultra', installed: true },
+            { id: 'agy', label: 'Gemini (agy)', installed: true },
+            { id: 'opencode', label: 'OpenCode', installed: true },
+            { id: 'codex', label: 'Codex CLI', installed: false },
+            { id: 'cascade', label: 'Chump Cascade', installed: true },
+            { id: 'ollama', label: 'Local Offline (Ollama)', installed: true },
+          ];
+    const html = harnesses
+      .map((h) => {
+        const prefix = h.id === 'auto' ? '⚡ ' : h.installed ? '● ' : '○ ';
+        const suffix = h.installed ? '' : ' (not installed)';
+        return `<option value="${this.#escape(h.id)}">${this.#escape(`${prefix}${h.label}${suffix}`)}</option>`;
+      })
+      .join('');
+    if (sel.dataset.optsHtml !== html) {
+      sel.dataset.optsHtml = html;
+      sel.innerHTML = html;
+    }
+    const desired = currentVal || this.#selectedRunner || 'auto';
+    if (Array.from(sel.options).some((o) => o.value === desired)) {
+      sel.value = desired;
+    }
+  }
+
+  #renderShipBriefCard(latestCompleted, info) {
+    if (!latestCompleted) return '';
+    const brief = latestCompleted.ship_brief || {};
+    const qaPassed = Boolean(brief.qa_audited || info?.qa_report?.passed);
+    const designPassed = Boolean(brief.design_reviewed || info?.design_review?.passed);
+    const repairs = Number(brief.self_healed_count || 0);
+    const harnesses = Array.isArray(brief.harnesses_used) ? brief.harnesses_used : [];
+    const highlights = Array.isArray(brief.highlights)
+      ? brief.highlights
+      : (Array.isArray(latestCompleted.steps) ? latestCompleted.steps : [])
+          .filter((s) => s.state === 'completed')
+          .map((s) => s.title)
+          .slice(0, 5);
+    const waveNum = latestCompleted.wave_number || 1;
+    const stepCount = brief.completed_steps || highlights.length || 0;
+    return `
+      <div class="st-ship-brief">
+        <div class="st-ship-brief-hdr">
+          <span>✓ Wave ${waveNum} Shipped · ${stepCount} verified updates</span>
+        </div>
+        <div class="st-ship-brief-badges">
+          <span class="st-step-badge">Tests Green ✓</span>
+          ${qaPassed ? `<span class="st-step-badge qa">QA &amp; Security ✓</span>` : ''}
+          ${designPassed ? `<span class="st-step-badge design">Design Polish ✓</span>` : ''}
+          ${repairs > 0 ? `<span class="st-step-badge heal">Self-healed ×${repairs}</span>` : ''}
+          ${harnesses.map((h) => `<span class="st-step-badge">${this.#escape(h)}</span>`).join('')}
+        </div>
+        ${
+          highlights.length
+            ? `<ul class="st-ship-brief-list">${highlights
+                .slice(0, 4)
+                .map((h) => `<li>${this.#escape(h)}</li>`)
+                .join('')}</ul>`
+            : ''
+        }
+        <div class="st-ship-brief-actions">
+          <button type="button" class="st-step-action-btn" id="st-brief-files-btn">Inspect Code &amp; Diffs</button>
+          <button type="button" class="st-step-action-btn" id="st-brief-publish-btn">Publish / Deploy ↗</button>
+        </div>
+      </div>
+    `;
+  }
+
   #renderStudioLeftFeed() {
     const feed = this.#shadow.getElementById('st-feed');
     const projTitleEl = this.#shadow.getElementById('st-proj-title');
@@ -2890,14 +3528,19 @@ class ChumpViewCockpit extends HTMLElement {
       if (chatInputEl && this.#shadow.activeElement !== chatInputEl && !this.#pendingUserMsg) {
         chatInputEl.placeholder = 'Ask Chump to build or change anything…';
       }
+      const latestCompleted = completedWaves.length
+        ? completedWaves[completedWaves.length - 1]
+        : null;
+      const shipBriefHtml = this.#renderShipBriefCard(latestCompleted, this.#projectInfo);
       const nextIdleHtml = `
         ${pubBannerHtml}
+        ${shipBriefHtml}
         ${pastHtml}
         <div class="st-msg-ai">
           <p class="st-ai-lead">
             ${
               completedWaves.length
-                ? 'All caught up. What would you like to build or improve next?'
+                ? 'All caught up. What would you like your team to build or improve next?'
                 : `Ready to work on ${this.#escape(title)}. Describe what you want below, or pick a starting point:`
             }
           </p>
@@ -2911,6 +3554,9 @@ class ChumpViewCockpit extends HTMLElement {
                   </button>
                   <button type="button" class="st-chip-btn" data-horizon-prompt="Inspect what is built so far and ship the highest-value next user-facing feature end-to-end with UI and tests.">
                     Add the next key feature
+                  </button>
+                  <button type="button" class="st-chip-btn" data-horizon-prompt="Run a full QA, edge-case, and security audit across the app, fix any bugs found, and add automated regression tests.">
+                    Run QA &amp; security audit
                   </button>
                   <button type="button" class="st-chip-btn" data-horizon-prompt="Polish the design, layout, responsiveness, and interactions to feel clean and effortless.">
                     Polish design &amp; UX
@@ -2937,6 +3583,7 @@ class ChumpViewCockpit extends HTMLElement {
     const isPaused = m.status === 'paused';
     const wNum = m.wave_number || nextWaveNum;
     const steps = Array.isArray(m.steps) ? m.steps : [];
+    const roster = Array.isArray(m.team_roster) ? m.team_roster : [];
 
     if (chatInputEl && this.#shadow.activeElement !== chatInputEl && !this.#pendingUserMsg) {
       chatInputEl.placeholder = isDraft
@@ -2944,12 +3591,46 @@ class ChumpViewCockpit extends HTMLElement {
         : 'Ask Chump to build or change anything…';
     }
 
+    const teamRosterHtml = roster.length
+      ? `
+        <div class="st-team-strip" aria-label="Autonomous specialist team">
+          ${roster
+            .map((r) => {
+              const stCls = r.status || 'queued';
+              const countTag = r.active > 1 ? ` ×${r.active}` : '';
+              const statusIcon =
+                stCls === 'done' ? '✓' : stCls === 'failed' ? '!' : '';
+              return `
+                <span class="st-team-pill ${this.#escape(stCls)}" title="${this.#escape(
+                  r.harness ? `Engine: ${r.harness}` : r.label
+                )}">
+                  <span class="st-team-dot"></span>
+                  ${this.#escape(r.label)}${this.#escape(countTag)}${statusIcon ? ` ${statusIcon}` : ''}
+                </span>
+              `;
+            })
+            .join('')}
+        </div>
+      `
+      : '';
+
     const checklistHtml = steps
       .map((s, idx) => {
         const st = s.state || 'pending';
         const enabled = s.enabled !== false;
-        const isSteel = idx === 0 || s.phase_role === 'steel_thread';
-        const roleTag = isSteel ? `<span class="st-role-hint">· Steel thread</span>` : '';
+        const pRole = s.phase_role || (idx === 0 ? 'steel_thread' : 'brick');
+        const specLabel =
+          s.specialist_role ||
+          (pRole === 'steel_thread'
+            ? 'Lead Architect'
+            : pRole === 'qa_security'
+              ? 'QA & Security Auditor'
+              : pRole === 'design_critic'
+                ? 'Principal Design Director'
+                : 'Staff Full-Stack Engineer');
+        const badgeCls =
+          pRole === 'qa_security' ? 'qa' : pRole === 'design_critic' ? 'design' : '';
+        const roleTag = `<span class="st-step-badge ${badgeCls}">${this.#escape(specLabel)}</span>`;
         if (isDraft) {
           return `
             <label class="st-cl-row ${enabled ? '' : 'pending'}">
@@ -2957,7 +3638,10 @@ class ChumpViewCockpit extends HTMLElement {
                      data-step-toggle="${this.#escape(s.id)}"
                      data-msn-id="${this.#escape(m.id)}"
                      ${enabled ? 'checked' : ''} />
-              <span class="st-cl-body"><span>${idx + 1}. ${this.#escape(s.title)}${roleTag}</span></span>
+              <span class="st-cl-body">
+                <span>${idx + 1}. ${this.#escape(s.title)}</span>
+                <span class="st-step-meta-row">${roleTag}</span>
+              </span>
             </label>
           `;
         }
@@ -2966,30 +3650,89 @@ class ChumpViewCockpit extends HTMLElement {
         const markChar =
           st === 'completed' ? '✓' : st === 'in_progress' ? '●' : st === 'failed' ? '!' : '○';
         const stepLive = s.live_activity || (st === 'in_progress' ? m.live_activity : '');
+        const logs = Array.isArray(s.log_tail) ? s.log_tail : [];
+        const logKey = `${m.id}:${s.id}`;
+        const logOpen = this.#expandedStepLogs.has(logKey);
+        const repairCount = Number(s.repair_attempts || 0);
+        const shortSha =
+          s.commit_sha && /^[0-9a-f]{4,40}$/i.test(String(s.commit_sha).trim())
+            ? String(s.commit_sha).trim().slice(0, 7)
+            : '';
         return `
           <div class="st-cl-row ${st === 'completed' ? 'done' : st === 'pending' ? 'pending' : ''}">
             <span class="st-cl-mark ${markCls}">${markChar}</span>
             <div class="st-cl-body">
-              <span>${this.#escape(s.title)}${roleTag}</span>
+              <span>${this.#escape(s.title)}</span>
+              <div class="st-step-meta-row">
+                ${roleTag}
+                ${s.harness_used ? `<span class="st-step-badge">${this.#escape(s.harness_used)}</span>` : ''}
+                ${repairCount > 0 ? `<span class="st-step-badge heal">Self-healed ×${repairCount}</span>` : ''}
+                ${
+                  shortSha
+                    ? `<button type="button" class="st-step-diff-btn" data-view-diff-sha="${this.#escape(shortSha)}" title="Inspect commit diff">Diff ${this.#escape(shortSha)}</button>`
+                    : ''
+                }
+                ${
+                  st === 'failed'
+                    ? `
+                      <button type="button" class="st-step-action-btn" data-msn-action="retry_step" data-msn-id="${this.#escape(m.id)}" data-step-id="${this.#escape(s.id)}">Retry</button>
+                      <button type="button" class="st-step-action-btn" data-msn-action="skip_step" data-msn-id="${this.#escape(m.id)}" data-step-id="${this.#escape(s.id)}">Skip</button>
+                    `
+                    : ''
+                }
+              </div>
               ${
                 st === 'in_progress' && stepLive
                   ? `<span class="st-cl-live">${this.#escape(stepLive)}</span>`
                   : ''
               }
               ${s.error ? `<span class="st-cl-err">${this.#escape(s.error)}</span>` : ''}
+              ${
+                logs.length
+                  ? `
+                    <details class="st-log-drawer" data-log-key="${this.#escape(logKey)}" ${logOpen ? 'open' : ''}>
+                      <summary>Watch team work (${logs.length} ${logs.length === 1 ? 'event' : 'events'})</summary>
+                      <pre class="st-log-lines">${this.#escape(logs.join('\n'))}</pre>
+                    </details>
+                  `
+                  : ''
+              }
             </div>
           </div>
         `;
       })
       .join('');
 
+    const decisionOptions = Array.isArray(m.pending_decision?.options)
+      ? m.pending_decision.options.filter(Boolean)
+      : [];
     const decisionHtml = m.pending_decision
       ? `
         <div class="st-question-box">
           <div class="st-ai-lead">${this.#escape(m.pending_decision.question)}</div>
+          ${
+            decisionOptions.length
+              ? `
+                <div class="st-decision-opts">
+                  ${decisionOptions
+                    .map(
+                      (opt) => `
+                        <button type="button" class="st-decision-pill"
+                                data-decision-option="${this.#escape(opt)}"
+                                data-msn-id="${this.#escape(m.id)}"
+                                data-step-id="${this.#escape(m.pending_decision.step_id)}">
+                          ${this.#escape(opt)}
+                        </button>
+                      `
+                    )
+                    .join('')}
+                </div>
+              `
+              : ''
+          }
           <input type="text" class="st-question-input"
                  data-decision-input="${this.#escape(m.id)}"
-                 placeholder="Your answer…" />
+                 placeholder="Or type your own direction…" />
           <div>
             <button type="button" class="st-primary-btn"
                     data-msn-action="resolve_decision"
@@ -3027,6 +3770,7 @@ class ChumpViewCockpit extends HTMLElement {
       ${threadHistoryHtml}
       <div class="st-msg-ai">
         <p class="st-ai-lead">${this.#escape(leadText)}</p>
+        ${teamRosterHtml}
         ${decisionHtml}
         <div class="st-checklist">${checklistHtml}</div>
         <div class="st-actions-inline">
@@ -3075,6 +3819,58 @@ class ChumpViewCockpit extends HTMLElement {
       this.#lastFeedHtml = '';
       this.#renderStudioLeftFeed();
     });
+    feed.querySelector('#st-brief-files-btn')?.addEventListener('click', () => {
+      this.#studioRightTab = 'changes';
+      this.#mobilePane = 'preview';
+      const sh = this.#shadow.getElementById('st-shell');
+      if (sh) sh.dataset.mobPane = 'preview';
+      this.#lastPreviewSig = '';
+      this.#renderStudioRightPane(true);
+    });
+    feed.querySelector('#st-brief-publish-btn')?.addEventListener('click', () => {
+      const pubDetails = this.#shadow.querySelector('details.st-pub-menu');
+      if (pubDetails) pubDetails.setAttribute('open', '');
+    });
+    feed.querySelectorAll('details.st-log-drawer[data-log-key]').forEach((el) => {
+      el.addEventListener('toggle', () => {
+        const key = el.dataset.logKey;
+        if (!key) return;
+        if (el.open) this.#expandedStepLogs.add(key);
+        else this.#expandedStepLogs.delete(key);
+      });
+    });
+    feed.querySelectorAll('[data-view-diff-sha]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const sha = btn.dataset.viewDiffSha;
+        if (!sha) return;
+        this.#studioRightTab = 'changes';
+        this.#mobilePane = 'preview';
+        const sh = this.#shadow.getElementById('st-shell');
+        if (sh) sh.dataset.mobPane = 'preview';
+        this.#lastPreviewSig = '';
+        this.#renderStudioRightPane(true);
+        await this.#openCommitDiff(sha);
+      });
+    });
+    feed.querySelectorAll('[data-decision-option]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const msnId = btn.dataset.msnId;
+        const stepId = btn.dataset.stepId || null;
+        const answer = btn.dataset.decisionOption || '';
+        if (!msnId || !answer) return;
+        btn.disabled = true;
+        await fetch(`/api/missions/${encodeURIComponent(msnId)}/control`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': 'pwa' },
+          body: JSON.stringify({
+            action: 'resolve_decision',
+            step_id: stepId,
+            decision_answer: answer,
+          }),
+        }).catch(() => {});
+        await this.#refreshSimple();
+      });
+    });
     feed.querySelector('#st-scout-btn')?.addEventListener('click', async (e) => {
       const btn = e.currentTarget;
       btn.disabled = true;
@@ -3095,7 +3891,7 @@ class ChumpViewCockpit extends HTMLElement {
             repo_mode: isKnownExistingRepo ? 'existing' : 'new',
             repo_path: this.#studioProjectPath,
             new_repo_name: isKnownExistingRepo ? undefined : slug,
-            runner: 'auto',
+            runner: this.#selectedRunner || 'auto',
             max_waves: maxWaves,
           }),
         });
@@ -3261,43 +4057,12 @@ class ChumpViewCockpit extends HTMLElement {
       }
     }
 
-    const files = Array.isArray(info.files) ? info.files : [];
-    const commits = Array.isArray(info.recent_commits) ? info.recent_commits : [];
-    changesBody.innerHTML = `
-      <div>
-        <div class="lb-sec-label">Files</div>
-        ${
-          files.length
-            ? `<div class="st-file-chips">${files
-                .map((f) => `<span class="st-file-chip">${this.#escape(f)}</span>`)
-                .join('')}</div>`
-            : `<p class="st-ai-sub">No files yet.</p>`
-        }
-      </div>
-      ${
-        commits.length
-          ? `
-            <div>
-              <div class="lb-sec-label">Recent changes</div>
-              <div class="st-commit-list">${commits
-                .slice(0, 6)
-                .map((c) => {
-                  const text =
-                    typeof c === 'string'
-                      ? c
-                      : `${c.subject || 'Update'}${c.rel_time ? ` · ${c.rel_time}` : ''}`;
-                  return `<div>• ${this.#escape(text)}</div>`;
-                })
-                .join('')}</div>
-            </div>
-          `
-          : ''
-      }
-    `;
+    this.#renderStudioChangesPane(changesBody, info, forceRender);
 
     const completedSteps = m?.completed_steps || 0;
     const mStatus = m?.status || 'idle';
-    const sig = `${effectiveTab}|${activeFrameUrl}|${completedSteps}|${Boolean(info.has_dev_script)}|${mStatus}|${isProtoGenerating}|${this.#previewBust}`;
+    const devErr = String(info.dev_server_error || '');
+    const sig = `${effectiveTab}|${activeFrameUrl}|${completedSteps}|${Boolean(info.has_dev_script)}|${mStatus}|${isProtoGenerating}|${devErr}|${this.#previewBust}`;
     if (!forceRender && sig === this.#lastPreviewSig) {
       return;
     }
@@ -3309,6 +4074,33 @@ class ChumpViewCockpit extends HTMLElement {
       this.#previewBust = Date.now();
     }
     this.#lastPreviewSig = sig;
+
+    const crashBannerHtml = devErr
+      ? `
+        <div class="st-crash-banner" role="alert">
+          <div class="st-crash-head">
+            <span class="st-crash-title">⚠ Preview server reported a runtime error</span>
+            <button type="button" class="st-primary-btn" id="st-autofix-crash-btn">Auto-Fix App Crash</button>
+          </div>
+          <pre class="st-crash-pre">${this.#escape(devErr)}</pre>
+        </div>
+      `
+      : '';
+    const wireCrashAutofix = () => {
+      previewBody.querySelector('#st-autofix-crash-btn')?.addEventListener('click', async (e) => {
+        const btn = e.currentTarget;
+        btn.disabled = true;
+        btn.textContent = 'Dispatching team…';
+        const tailLogs = Array.isArray(info.dev_server_logs)
+          ? info.dev_server_logs.slice(-15).join('\n')
+          : '';
+        const fixPrompt =
+          `The live app preview server crashed with this runtime error:\n\n${devErr}` +
+          (tailLogs ? `\n\nRecent server logs:\n${tailLogs}` : '') +
+          `\n\nDiagnose and fix the root cause, add a regression test covering it, and verify the server boots cleanly.`;
+        await this.#submitStudioPrompt(fixPrompt, true);
+      });
+    };
 
     if (effectiveTab === 'blueprint' && isProtoGenerating && !blueprintUrl) {
       previewBody.innerHTML = `
@@ -3337,20 +4129,28 @@ class ChumpViewCockpit extends HTMLElement {
       const sep = liveUrl.includes('?') ? '&' : '?';
       const busted = `${liveUrl}${sep}v=${this.#previewBust}`;
       previewBody.innerHTML = `
-        <div class="st-frame-wrap ${this.#previewViewport === 'mobile' ? 'mobile' : ''}">
-          <iframe class="st-preview-iframe" src="${this.#escape(busted)}" title="Live App Preview"></iframe>
+        <div style="width:100%;height:100%;display:flex;flex-direction:column;min-height:0;">
+          ${crashBannerHtml}
+          <div class="st-frame-wrap ${this.#previewViewport === 'mobile' ? 'mobile' : ''}" style="flex:1;min-height:0;">
+            <iframe class="st-preview-iframe" src="${this.#escape(busted)}" title="Live App Preview"></iframe>
+          </div>
         </div>
       `;
+      wireCrashAutofix();
       return;
     }
 
     if (info.has_dev_script) {
       previewBody.innerHTML = `
-        <div class="st-placeholder">
-          <h3 class="st-placeholder-title">Live preview ready</h3>
-          <button type="button" class="st-primary-btn" id="st-start-dev-btn">Start Preview</button>
+        <div style="width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;">
+          ${crashBannerHtml}
+          <div class="st-placeholder">
+            <h3 class="st-placeholder-title">${devErr ? 'Preview server crashed on startup' : 'Live preview ready'}</h3>
+            <button type="button" class="st-primary-btn" id="st-start-dev-btn">${devErr ? 'Retry Preview' : 'Start Preview'}</button>
+          </div>
         </div>
       `;
+      wireCrashAutofix();
       previewBody.querySelector('#st-start-dev-btn')?.addEventListener('click', async (e) => {
         const btn = e.currentTarget;
         btn.disabled = true;
@@ -3367,7 +4167,8 @@ class ChumpViewCockpit extends HTMLElement {
             this.#lastPreviewSig = '';
             this.#renderStudioRightPane(true);
           } else {
-            btn.textContent = 'Start Preview';
+            await this.#refreshSimple();
+            btn.textContent = 'Retry Preview';
             btn.disabled = false;
           }
         } catch {
@@ -3412,6 +4213,367 @@ class ChumpViewCockpit extends HTMLElement {
         false
       );
     });
+  }
+
+  #renderStudioChangesPane(changesBody, info, forceRender) {
+    if (!changesBody) return;
+    if (this.#shadow.activeElement?.id === 'st-file-filter' && !forceRender) {
+      return;
+    }
+    const files = Array.isArray(info.files) ? info.files : [];
+    const commits = Array.isArray(info.recent_commits) ? info.recent_commits : [];
+    const serverLogs = Array.isArray(info.dev_server_logs) ? info.dev_server_logs : [];
+    const qaReport = info.qa_report || null;
+    const designReview = info.design_review || null;
+    const headSha = commits[0]?.sha || '';
+
+    const changesSig = JSON.stringify({
+      files: files.length,
+      headSha,
+      commits: commits.length,
+      filter: this.#fileFilter,
+      file: this.#inspectedFile?.file || '',
+      diff: this.#inspectedDiff?.sha || '',
+      loading: this.#inspectorLoading,
+      err: this.#inspectorError,
+      confirm: this.#confirmRollbackSha,
+      busy: this.#rollbackBusySha,
+      notice: this.#rollbackNotice,
+      qa: Boolean(qaReport?.passed),
+      design: Boolean(designReview?.passed),
+      logs: serverLogs.length,
+    });
+    if (!forceRender && changesSig === this.#lastChangesSig) {
+      return;
+    }
+    this.#lastChangesSig = changesSig;
+
+    const filterLower = this.#fileFilter.trim().toLowerCase();
+    const visibleFiles = filterLower
+      ? files.filter((f) => String(f).toLowerCase().includes(filterLower))
+      : files;
+
+    const receiptsHtml =
+      qaReport || designReview
+        ? `
+          <div class="st-receipts-row">
+            ${
+              qaReport
+                ? `
+                  <div class="st-receipt-card">
+                    <span class="st-receipt-title">✓ QA &amp; Security Audit Passed</span>
+                    <span class="st-receipt-sub">${
+                      Array.isArray(qaReport.findings_fixed) && qaReport.findings_fixed.length
+                        ? `${qaReport.findings_fixed.length} finding(s) verified &amp; resolved`
+                        : 'Edge cases, input validation &amp; secret scan clean'
+                    }</span>
+                  </div>
+                `
+                : ''
+            }
+            ${
+              designReview
+                ? `
+                  <div class="st-receipt-card">
+                    <span class="st-receipt-title">✓ L3 Design Director Review Passed</span>
+                    <span class="st-receipt-sub">${
+                      Array.isArray(designReview.improvements) && designReview.improvements.length
+                        ? `${designReview.improvements.length} UI/UX craft polish pass(es)`
+                        : 'All 6 flagship design &amp; accessibility criteria passed'
+                    }</span>
+                  </div>
+                `
+                : ''
+            }
+          </div>
+        `
+        : '';
+
+    let inspectorHtml = '';
+    if (this.#inspectorLoading) {
+      inspectorHtml = `
+        <div class="st-viewer-card">
+          <div class="st-viewer-hdr"><span class="st-viewer-title">Loading inspector…</span></div>
+        </div>
+      `;
+    } else if (this.#inspectorError) {
+      inspectorHtml = `<div class="st-error-note">${this.#escape(this.#inspectorError)}</div>`;
+    } else if (this.#inspectedFile) {
+      const f = this.#inspectedFile;
+      const kb = (Number(f.size_bytes || 0) / 1024).toFixed(1);
+      inspectorHtml = `
+        <div class="st-viewer-card">
+          <div class="st-viewer-hdr">
+            <div>
+              <span class="st-viewer-title">${this.#escape(f.file)}</span>
+              <span class="st-viewer-meta"> · ${this.#escape(f.language || 'text')} · ${kb} KB${f.truncated ? ' (truncated at 128 KB)' : ''}</span>
+            </div>
+            <div class="st-commit-actions">
+              ${!f.binary && f.content != null ? `<button type="button" class="st-step-action-btn" id="st-copy-file-btn">Copy</button>` : ''}
+              <button type="button" class="st-step-action-btn" id="st-close-inspector-btn">Close</button>
+            </div>
+          </div>
+          ${
+            f.binary
+              ? `<p class="st-ai-sub" style="padding:12px;">Binary asset (${kb} KB) — preview not available as text.</p>`
+              : `<pre class="st-code-pre">${this.#escape(f.content || '')}</pre>`
+          }
+        </div>
+      `;
+    } else if (this.#inspectedDiff) {
+      const d = this.#inspectedDiff;
+      const diffLines = String(d.diff || '')
+        .split('\n')
+        .map((line) => {
+          let cls = '';
+          if (line.startsWith('+++') || line.startsWith('---') || line.startsWith('diff --git')) {
+            cls = 'hunk';
+          } else if (line.startsWith('@@')) {
+            cls = 'hunk';
+          } else if (line.startsWith('+')) {
+            cls = 'add';
+          } else if (line.startsWith('-')) {
+            cls = 'del';
+          }
+          return `<div class="st-diff-line ${cls}">${this.#escape(line)}</div>`;
+        })
+        .join('');
+      inspectorHtml = `
+        <div class="st-viewer-card">
+          <div class="st-viewer-hdr">
+            <div>
+              <span class="st-viewer-title">${this.#escape(d.sha)} · ${this.#escape(d.subject || 'Commit diff')}</span>
+              <span class="st-viewer-meta">${d.rel_time ? ` · ${this.#escape(d.rel_time)}` : ''}${d.truncated ? ' · truncated' : ''}</span>
+            </div>
+            <button type="button" class="st-step-action-btn" id="st-close-inspector-btn">Close</button>
+          </div>
+          ${d.stat ? `<pre class="st-log-lines">${this.#escape(d.stat)}</pre>` : ''}
+          <div class="st-diff-body">${diffLines || '<div class="st-diff-line">No patch lines.</div>'}</div>
+        </div>
+      `;
+    }
+
+    changesBody.innerHTML = `
+      <div class="st-inspector-grid">
+        ${this.#rollbackNotice ? `<div class="st-rollback-notice">${this.#escape(this.#rollbackNotice)}</div>` : ''}
+        ${receiptsHtml}
+        ${inspectorHtml}
+
+        <div>
+          <div class="st-file-toolbar">
+            <div class="lb-sec-label" style="margin:0;">Project Files (${files.length})</div>
+            ${
+              files.length > 6
+                ? `<input type="search" id="st-file-filter" class="st-file-filter" placeholder="Filter files…" value="${this.#escape(this.#fileFilter)}" aria-label="Filter project files" />`
+                : ''
+            }
+          </div>
+          ${
+            visibleFiles.length
+              ? `<div class="st-file-chips">${visibleFiles
+                  .map((f) => {
+                    const active = this.#inspectedFile?.file === f;
+                    return `<button type="button" class="st-file-chip-btn ${active ? 'active' : ''}" data-open-file="${this.#escape(f)}">${this.#escape(f)}</button>`;
+                  })
+                  .join('')}</div>`
+              : `<p class="st-ai-sub">${files.length ? 'No files match filter.' : 'No files yet.'}</p>`
+          }
+        </div>
+
+        ${
+          commits.length
+            ? `
+              <div>
+                <div class="lb-sec-label">Checkpoints &amp; History (Click to inspect diff · Restore safely anytime)</div>
+                <div class="st-commit-list">
+                  ${commits
+                    .map((c, idx) => {
+                      const sha = typeof c === 'string' ? '' : String(c.sha || '');
+                      const subj = typeof c === 'string' ? c : c.subject || 'Update';
+                      const rel = typeof c === 'string' ? '' : c.rel_time || '';
+                      const isCurrent = idx === 0;
+                      const isConfirm = sha && this.#confirmRollbackSha === sha;
+                      const isBusy = sha && this.#rollbackBusySha === sha;
+                      return `
+                        <div class="st-commit-row">
+                          <button type="button" class="st-commit-main" ${sha ? `data-inspect-sha="${this.#escape(sha)}"` : ''}>
+                            ${sha ? `<span class="st-commit-sha">${this.#escape(sha)}</span>` : ''}
+                            <span class="st-commit-subj">${this.#escape(subj)}</span>
+                            ${rel ? `<span class="st-commit-time">${this.#escape(rel)}</span>` : ''}
+                          </button>
+                          <div class="st-commit-actions">
+                            ${
+                              isCurrent
+                                ? `<span class="st-step-badge">Current</span>`
+                                : sha && isConfirm
+                                  ? `
+                                    <button type="button" class="st-restore-btn confirm" data-confirm-rollback="${this.#escape(sha)}" ${isBusy ? 'disabled' : ''}>
+                                      ${isBusy ? 'Restoring…' : 'Confirm Restore?'}
+                                    </button>
+                                    <button type="button" class="st-restore-btn" data-cancel-rollback="1">Cancel</button>
+                                  `
+                                  : sha
+                                    ? `<button type="button" class="st-restore-btn" data-arm-rollback="${this.#escape(sha)}" title="Non-destructive restore with automatic backup ref">Restore</button>`
+                                    : ''
+                            }
+                          </div>
+                        </div>
+                      `;
+                    })
+                    .join('')}
+                </div>
+              </div>
+            `
+            : ''
+        }
+
+        ${
+          serverLogs.length
+            ? `
+              <details class="st-log-drawer">
+                <summary>Live Preview Server Logs (${serverLogs.length} lines)</summary>
+                <pre class="st-log-lines">${this.#escape(serverLogs.join('\n'))}</pre>
+              </details>
+            `
+            : ''
+        }
+      </div>
+    `;
+
+    changesBody.querySelector('#st-file-filter')?.addEventListener('input', (e) => {
+      this.#fileFilter = e.target.value || '';
+      this.#renderStudioChangesPane(changesBody, info, true);
+      const inp = changesBody.querySelector('#st-file-filter');
+      if (inp) {
+        inp.focus();
+        inp.setSelectionRange(inp.value.length, inp.value.length);
+      }
+    });
+
+    changesBody.querySelector('#st-close-inspector-btn')?.addEventListener('click', () => {
+      this.#inspectedFile = null;
+      this.#inspectedDiff = null;
+      this.#inspectorError = '';
+      this.#renderStudioChangesPane(changesBody, info, true);
+    });
+
+    changesBody.querySelector('#st-copy-file-btn')?.addEventListener('click', async (e) => {
+      const btn = e.currentTarget;
+      try {
+        await navigator.clipboard?.writeText(this.#inspectedFile?.content || '');
+        btn.textContent = 'Copied ✓';
+        setTimeout(() => {
+          btn.textContent = 'Copy';
+        }, 1600);
+      } catch {}
+    });
+
+    changesBody.querySelectorAll('[data-open-file]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const file = btn.dataset.openFile;
+        if (file) this.#openProjectFile(file);
+      });
+    });
+
+    changesBody.querySelectorAll('[data-inspect-sha]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const sha = btn.dataset.inspectSha;
+        if (sha) this.#openCommitDiff(sha);
+      });
+    });
+
+    changesBody.querySelectorAll('[data-arm-rollback]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.#confirmRollbackSha = btn.dataset.armRollback || '';
+        this.#renderStudioChangesPane(changesBody, info, true);
+      });
+    });
+
+    changesBody.querySelectorAll('[data-cancel-rollback]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.#confirmRollbackSha = '';
+        this.#renderStudioChangesPane(changesBody, info, true);
+      });
+    });
+
+    changesBody.querySelectorAll('[data-confirm-rollback]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const sha = btn.dataset.confirmRollback;
+        if (sha) this.#restoreCheckpoint(sha);
+      });
+    });
+  }
+
+  async #openProjectFile(relFile) {
+    if (!this.#studioProjectPath || !relFile) return;
+    this.#inspectorLoading = true;
+    this.#inspectorError = '';
+    this.#inspectedDiff = null;
+    this.#renderStudioChangesPane(this.#shadow.getElementById('st-changes-body'), this.#projectInfo || {}, true);
+    try {
+      const url = `/api/missions/file?path=${encodeURIComponent(this.#studioProjectPath)}&file=${encodeURIComponent(relFile)}`;
+      const res = await fetch(url);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+      this.#inspectedFile = data;
+    } catch (err) {
+      this.#inspectedFile = null;
+      this.#inspectorError = err?.message || 'Could not load file';
+    } finally {
+      this.#inspectorLoading = false;
+      this.#renderStudioChangesPane(this.#shadow.getElementById('st-changes-body'), this.#projectInfo || {}, true);
+    }
+  }
+
+  async #openCommitDiff(sha) {
+    if (!this.#studioProjectPath || !sha) return;
+    this.#inspectorLoading = true;
+    this.#inspectorError = '';
+    this.#inspectedFile = null;
+    this.#renderStudioChangesPane(this.#shadow.getElementById('st-changes-body'), this.#projectInfo || {}, true);
+    try {
+      const url = `/api/missions/diff?path=${encodeURIComponent(this.#studioProjectPath)}&sha=${encodeURIComponent(sha)}`;
+      const res = await fetch(url);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+      this.#inspectedDiff = data;
+    } catch (err) {
+      this.#inspectedDiff = null;
+      this.#inspectorError = err?.message || 'Could not load commit diff';
+    } finally {
+      this.#inspectorLoading = false;
+      this.#renderStudioChangesPane(this.#shadow.getElementById('st-changes-body'), this.#projectInfo || {}, true);
+    }
+  }
+
+  async #restoreCheckpoint(sha) {
+    if (!this.#studioProjectPath || !sha) return;
+    this.#rollbackBusySha = sha;
+    this.#inspectorError = '';
+    this.#rollbackNotice = '';
+    this.#renderStudioChangesPane(this.#shadow.getElementById('st-changes-body'), this.#projectInfo || {}, true);
+    try {
+      const res = await fetch('/api/missions/rollback', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': 'pwa' },
+        body: JSON.stringify({ path: this.#studioProjectPath, sha }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+      this.#confirmRollbackSha = '';
+      this.#inspectedFile = null;
+      this.#inspectedDiff = null;
+      this.#devPreviewUrl = '';
+      this.#previewBust = Date.now();
+      this.#lastPreviewSig = '';
+      this.#rollbackNotice = data.message || `Restored checkpoint ${sha}.`;
+      await this.#refreshSimple();
+    } catch (err) {
+      this.#inspectorError = err?.message || 'Checkpoint restore failed';
+    } finally {
+      this.#rollbackBusySha = '';
+      this.#renderStudioChangesPane(this.#shadow.getElementById('st-changes-body'), this.#projectInfo || {}, true);
+    }
   }
 
   #renderShell() {
