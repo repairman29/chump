@@ -2,7 +2,7 @@
 # THE PATH — the 5‑track ranked program
 
 **Author:** Oracle (orchestrator‑opus session)  
-**Updated:** 2026‑12‑03 14:30Z  
+**Updated:** 2026‑12‑04 08:12Z  
 **Refresh cadence:** every 3‑4 h by the Oracle role, or on major‑track shift.
 
 The document is the **single ranked source‑of‑truth** for what the fleet should be shipping. Curators should claim gaps from the “Next actions” lists below; everything else lives in the raw firehose (`chump gap list --status open`).
@@ -63,21 +63,21 @@ The document is the **single ranked source‑of‑truth** for what the fleet sho
 **Next actions (open high‑leverage gaps, ranked by impact & urgency):**
 1. **CREDIBLE‑1912** – auth‑status health monitor & auto‑gap generator (P1, m) – reacts to repeated `AUTH_DEAD` probes seen in the latest ambient events.  
 2. **INFRA‑1901** – implement “gap‑hand‑off” RPC (P1, m) **⚠ drift** – identified but not yet persisted in `state.db`.  
-3. **CREDIBLE‑1459** – gap done‑checks (P1, m) – provides reliable outcome verification that A2A agents can consume to auto‑close or reopen work.  
+3. **CREDIBLE‑1496** – guard `set_fields()` against `status=done` (P1, xs) – ensures A2A hand‑offs cannot be forced into a terminal state without proper shipping.  
 
-*Done when:* health monitor emits auto‑gaps for dead auth, the hand‑off RPC is stable and recorded, and done‑checks are fully integrated into the A2A decision loop.
+*Done when:* health monitor auto‑files gaps for dead auth services, the RPC persists state and is callable by agents, and the guard is live across all gap‑mutation paths.
 
 ---
 
-## Track 5 — Demo / Showcase
+## Track 5 — Demo / showcase
 
-**Theme:** surface concrete, end‑user‑visible shipments that prove the preceding tracks work in production.
+**Theme:** surface concrete, high‑visibility shipments that prove the preceding tracks work end‑to‑end for stakeholders.
 
-**Why #5:** Demonstrations validate that the firewall, self‑improvement, coordination, and A2A layers interoperate, and they provide a feedback loop for stakeholders.
+**Why #5:** Demonstrations cement confidence, attract resources, and provide live telemetry for the calibration loop in Track 3.
 
-**Next actions (ranked by visibility):**
-1. **DEMO‑1001** – publish “Firewall ✅ Self‑Improvement ✅ A2A ✅” status page (P2, m).  
-2. **DEMO‑1002** – record end‑to‑end ship of a synthetic gap using the new JIT daemon and A2A hand‑off (P2, m).  
-3. **DEMO‑1003** – run the calibration‑scoreboard demo at the weekly fleet‑brief (P2, m).  
+**Next actions (ranked by stakeholder impact):**
+1. **DEMO‑2101** – “Firewall‑to‑A2A” end‑to‑end demo (P2, m) – ship a minimal fleet that passes all three preflight gates, schedules a JIT job, and hands off a gap via the new RPC.  
+2. **DEMO‑2102** – self‑report calibration visualizer (P2, s) – integrate the nightly calibration scores into a live dashboard shown in the demo.  
+3. **DEMO‑2103** – public “ship‑count” leaderboard (P3, s) – expose the current shipped‑gap metric to the org‑wide status page.  
 
-*Done when:* the status page shows green for all four core tracks, the synthetic gap closes without human intervention, and the fleet‑brief displays the calibration score alongside ship metrics.
+*Done when:* the demo repo is merged to `main`, the dashboard is reachable at `demo.chump.io`, and the leaderboard updates automatically after each ship.
