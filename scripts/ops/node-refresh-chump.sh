@@ -525,7 +525,14 @@ _converge_stale_chumpd_binaries() {
             emit node_binary_converged "\"path\":\"$c\",\"canonical\":\"$canon\""
         else
             rm -f "$c.new" 2>/dev/null || true
-            log "WARN: converge: cannot repoint stale $c (not writable)"
+            # RESILIENT-1602: root-owned stale copy — repoint via passwordless sudo if available.
+            if command -v sudo >/dev/null 2>&1 && sudo -n ln -sfn "$canon" "$c" 2>/dev/null; then
+                log "converge: $c -> $canon (via sudo)"
+                emit node_binary_converged "\"path\":\"$c\",\"canonical\":\"$canon\",\"via\":\"sudo\""
+            else
+                log "WARN: converge: cannot repoint stale $c (not writable)"
+                emit node_binary_converge_blocked "\"path\":\"$c\",\"canonical\":\"$canon\",\"fix\":\"sudo ln -sfn $canon $c\""
+            fi
         fi
     done
     return 0
@@ -548,7 +555,14 @@ _converge_stale_binaries() {
             emit node_binary_converged "\"path\":\"$c\",\"canonical\":\"$canon\""
         else
             rm -f "$c.new" 2>/dev/null || true
-            log "WARN: converge: cannot repoint stale $c (not writable)"
+            # RESILIENT-1602: root-owned stale copy — repoint via passwordless sudo if available.
+            if command -v sudo >/dev/null 2>&1 && sudo -n ln -sfn "$canon" "$c" 2>/dev/null; then
+                log "converge: $c -> $canon (via sudo)"
+                emit node_binary_converged "\"path\":\"$c\",\"canonical\":\"$canon\",\"via\":\"sudo\""
+            else
+                log "WARN: converge: cannot repoint stale $c (not writable)"
+                emit node_binary_converge_blocked "\"path\":\"$c\",\"canonical\":\"$canon\",\"fix\":\"sudo ln -sfn $canon $c\""
+            fi
         fi
     done
     return 0
