@@ -15425,3 +15425,25 @@ events:
       shipping stack never runs on a gpu-embed node.
     consumers: [fleet-brief, ops-audit]
 
+  - kind: operator_transport_failed
+    effect_metric: self
+    emitter: scripts/coord/lib/notify-operator.sh (RESILIENT-270)
+    trigger: one rung of the operator-notify transport ladder
+      (CHUMP_NOTIFY_TRANSPORTS, default discord,telegram) failed to deliver.
+      The next rung is tried; this event makes "Discord was down at 3am" visible.
+    consumers: [ambient]
+
+  - kind: operator_transport_fallback
+    effect_metric: self
+    emitter: scripts/coord/lib/notify-operator.sh (RESILIENT-270)
+    trigger: an operator message was delivered by a lower-priority transport
+      after a higher-priority one failed (delivered_via names the rung).
+    consumers: [ambient]
+
+  - kind: operator_transport_exhausted
+    effect_metric: self
+    emitter: scripts/coord/lib/notify-operator.sh (RESILIENT-270)
+    trigger: every configured operator-notify transport failed; the message was
+      NOT delivered to a human.
+    consumers: [ambient]
+
