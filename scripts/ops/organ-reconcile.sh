@@ -545,6 +545,15 @@ if [[ "$MODE" == "--check" ]]; then
       echo "DRIFT: $unit is not active"; fail=1
     fi
   done
+  # INFRA-8049: identity drift — a placed unit still pointing at an abandoned
+  # /root install on a non-root node runs stale code no deploy updates.
+  _id_user="$(organ_unit_run_user "$REPO_ROOT")"
+  for unit in "${ENABLED[@]}"; do
+    _id_reason=""
+    if organ_unit_identity_drift "$SYSTEMD_DIR/$unit" "$_id_user" _id_reason; then
+      echo "DRIFT: $unit identity drift ($_id_reason)"; fail=1
+    fi
+  done
   # RESILIENT-1600: retired organs must be ABSENT — fail loud if any is live.
   for unit in "${RETIRED[@]}"; do
     if organ_is_live "$unit"; then
@@ -620,6 +629,7 @@ if [[ "$(id -u)" != "0" && "${CHUMP_ORGAN_RECONCILE_ALLOW_NONROOT:-0}" != "1" ]]
 fi
 
 CHANGED=()
+_RESTART_AFTER_RELOAD=()
 NEED_RELOAD=0
 
 # 1) Auto-pagers → neuter (repo-declared drop-in) + stop; drop the legacy snowflake.
@@ -659,6 +669,48 @@ for unit in "${PAGING_OFF[@]}"; do
     CHANGED+=("stopped:$unit")
   fi
 done
+
+# 1b) INFRA-8049: identity-drift repair. A unit placed by an old root bring-up
+#     (User=root / HOME=/root / WorkingDirectory=/root/.chumpnode/repo) on a
+#     non-root node runs stale code the run-user's deploy never touches. Reconcile
+#     used to only enable/start, never re-place — so re-render the unit from its
+#     repo template through organ_unit_host_rewrite (the same placer install uses),
+#     then restart if it was active. Units with no repo template (node-local
+#     workers) are reported, not guessed at.
+_id_user="$(organ_unit_run_user "$REPO_ROOT")"
+_id_home="$(organ_unit_run_home "$_id_user")"
+if [[ "$_id_user" != "root" ]]; then
+  for unit in "${ENABLED[@]}"; do
+    case "$unit" in chump-organ-deploy.service|chump-organ-reconcile.service) continue;; esac
+    _id_reason=""
+    organ_unit_identity_drift "$SYSTEMD_DIR/$unit" "$_id_user" _id_reason || continue
+    _src="$REPO_ROOT/scripts/dispatch/$unit"
+    _tmp="$(mktemp)"
+    if [[ -f "$_src" ]] && organ_unit_host_rewrite "$_src" "$_tmp" "$_id_user" "$_id_home" 0 "$REPO_ROOT" \
+        && ! organ_unit_identity_drift "$_tmp" "$_id_user" _id_reason; then
+      cp -f "$_tmp" "$SYSTEMD_DIR/$unit"
+      CHANGED+=("replaced-identity:$unit")
+      NEED_RELOAD=1
+      # scanner-anchor: "kind":"organ_reconcile_identity_replaced" (INFRA-8049;
+      # fires when a /root-identity unit is re-placed under the run-user)
+      emit organ_reconcile_identity_replaced "\"unit\":\"$unit\",\"run_user\":\"$_id_user\""
+      if "$SYSTEMCTL_BIN" is-active --quiet "$unit" 2>/dev/null; then
+        _RESTART_AFTER_RELOAD+=("$unit")
+      fi
+    else
+      echo "WARN: $unit has /root identity drift ($_id_reason) and could not be re-placed from $_src" >&2
+      # scanner-anchor: "kind":"organ_reconcile_identity_drift" (INFRA-8049;
+      # unrepairable drift — a human/placer must re-place the unit)
+      emit organ_reconcile_identity_drift "\"unit\":\"$unit\",\"reason\":\"$_id_reason\""
+    fi
+    rm -f "$_tmp"
+  done
+  if [[ "$NEED_RELOAD" == 1 ]]; then
+    "$SYSTEMCTL_BIN" daemon-reload
+    for unit in "${_RESTART_AFTER_RELOAD[@]}"; do "$SYSTEMCTL_BIN" restart "$unit" 2>/dev/null || true; done
+    NEED_RELOAD=0
+  fi
+fi
 
 # 2) Enabled organs → per-node-applicable reconcile (RESILIENT-347).
 #    a. Not applicable to this node (unmet `requires=`)? Skip — silently, no
