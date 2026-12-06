@@ -820,6 +820,45 @@ except Exception:
 # the logs, no launchctl dependency). A fresh proposal still inside its grace
 # window does NOT fail (no crying wolf on in-flight votes).
 
+check_mcp_spawn() {
+    # RESILIENT-1605: "eyes configured but dark" — every enabled MCP server in
+    # chump-mcp.json must have a command that resolves to an executable, and no
+    # server env may point at the retired helsinki host (100.101.188.30).
+    local cfg="${CHUMP_MCP_CONFIG:-$REPO_ROOT/chump-mcp.json}"
+    if [[ ! -f "$cfg" ]]; then
+        register_check "mcp-spawn" "skip" "no chump-mcp.json at $cfg" ""
+        return
+    fi
+    local out
+    out="$(python3 - "$cfg" <<'PY' 2>&1
+import json, os, shutil, sys
+cfg = json.load(open(sys.argv[1]))
+bad = []
+for name, s in (cfg.get("mcpServers") or {}).items():
+    if s.get("enabled") is False:
+        continue
+    cmd = s.get("command", "")
+    for pre in ("~/", "$HOME/", "${HOME}/"):
+        if cmd.startswith(pre):
+            cmd = os.path.join(os.path.expanduser("~"), cmd[len(pre):])
+            break
+    ok = (os.access(cmd, os.X_OK) and os.path.isfile(cmd)) if "/" in cmd else bool(shutil.which(cmd))
+    if not ok:
+        bad.append(f"{name}: command not spawnable ({cmd})")
+    for k, v in (s.get("env") or {}).items():
+        if "100.101.188.30" in str(v):
+            bad.append(f"{name}: env {k} points at retired helsinki host 100.101.188.30")
+print("; ".join(bad))
+PY
+)"
+    if [[ -n "$out" ]]; then
+        register_check "mcp-spawn" "fail" "configured MCP server(s) dark: $out" \
+            "install the missing MCP binary (scripts/setup/install-almanac.sh) or fix $cfg"
+    else
+        register_check "mcp-spawn" "pass" "all enabled MCP servers in $(basename "$cfg") are spawnable" ""
+    fi
+}
+
 check_almanac_freshness() {
     # INFRA-3586 slice (a): the nervous-system latch — almanac (fleet memory)
     # must be provably alive: registry readable, refresh loop recent, and a
@@ -2676,6 +2715,7 @@ check_pillar_coverage
 check_silent_fleet_death
 check_a2a_consensus
 check_almanac_freshness
+check_mcp_spawn
 check_backlog_sync_freshness
 check_organ_roll_call_live
 check_required_status_checks
