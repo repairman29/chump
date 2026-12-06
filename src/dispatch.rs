@@ -1357,6 +1357,61 @@ fn create_repair_worktree(repo_root: &Path, worktree_path: &Path, head: &str) ->
             eprintln!("[dispatch] preserved diverged local {head} at {backup} ({local})");
         }
     }
+    // RESILIENT-2232: `worktree add -B <head>` is refused by git while <head>
+    // is checked out in ANOTHER worktree, and the worker's own
+    // .claude/worktrees/<branch> entry outlives the PR it opened. Every
+    // review-organ repair dispatch on 2026-12-06 died here ("is already used
+    // by worktree"). Reuse that worktree when it is clean (reset to the PR
+    // head); when it carries uncommitted work, remove it (a diverged local
+    // branch tip was preserved above) and fall through to a fresh `-B`.
+    if let Some(other) = worktree_holding_branch(repo_root, head) {
+        if other != worktree_path {
+            let dirty = Command::new("git")
+                .arg("-C")
+                .arg(&other)
+                .args(["status", "--porcelain", "--untracked-files=normal"])
+                .output()
+                .ok()
+                .map(|o| !o.stdout.is_empty())
+                .unwrap_or(true);
+            if !dirty {
+                let reset = Command::new("git")
+                    .arg("-C")
+                    .arg(&other)
+                    .args(["reset", "--quiet", "--hard", &remote_ref])
+                    .status()
+                    .map(|st| st.success())
+                    .unwrap_or(false);
+                if reset {
+                    set_dispatch_branch_upstream(&other, head);
+                    chump_atomic_claim::atomic_claim::nugget_prefetch::link_state_db(
+                        repo_root, &other,
+                    );
+                    write_worktree_search_ignore(&other);
+                    eprintln!(
+                        "[dispatch] RESILIENT-2232: reusing worktree {} that already holds {head} (reset to {remote_ref})",
+                        other.display()
+                    );
+                    return Ok(other);
+                }
+                eprintln!(
+                    "[dispatch] RESILIENT-2232: reset of {} to {remote_ref} failed; removing it",
+                    other.display()
+                );
+            } else {
+                eprintln!(
+                    "[dispatch] RESILIENT-2232: worktree {} holds {head} with uncommitted changes; removing it so the repair can check the branch out",
+                    other.display()
+                );
+            }
+            let _ = Command::new("git")
+                .arg("-C")
+                .arg(repo_root)
+                .args(["worktree", "remove", "--force"])
+                .arg(&other)
+                .status();
+        }
+    }
     let status = Command::new("git")
         .arg("-C")
         .arg(repo_root)
@@ -1376,6 +1431,33 @@ fn create_repair_worktree(repo_root: &Path, worktree_path: &Path, head: &str) ->
     write_worktree_search_ignore(worktree_path);
     eprintln!("[dispatch] repair worktree on PR head {head} (base {remote_ref}, not origin/main)");
     Ok(worktree_path.to_path_buf())
+}
+
+/// RESILIENT-2232: the worktree (if any) that currently has `branch` checked
+/// out, from `git worktree list --porcelain`. `None` when no worktree holds it.
+pub(crate) fn worktree_holding_branch(repo_root: &Path, branch: &str) -> Option<PathBuf> {
+    let out = Command::new("git")
+        .arg("-C")
+        .arg(repo_root)
+        .args(["worktree", "list", "--porcelain"])
+        .output()
+        .ok()
+        .filter(|o| o.status.success())?;
+    let text = String::from_utf8_lossy(&out.stdout);
+    let want = format!("refs/heads/{branch}");
+    let mut current: Option<PathBuf> = None;
+    for line in text.lines() {
+        if let Some(path) = line.strip_prefix("worktree ") {
+            current = Some(PathBuf::from(path));
+        } else if let Some(b) = line.strip_prefix("branch ") {
+            if b == want {
+                return current;
+            }
+        } else if line.is_empty() {
+            current = None;
+        }
+    }
+    None
 }
 
 /// Point `branch`'s upstream at `origin/<branch>` instead of whatever
@@ -3903,6 +3985,143 @@ mod tests {
     /// head"), plus a stale diverged local copy of that branch, and asserts
     /// the worktree is on that branch at the PR head commit and that the
     /// diverged local copy was preserved under refs/dispatch-backup/.
+    /// RESILIENT-2232 fixture: main repo + bare origin, a PR head branch
+    /// pushed to origin, and a worker worktree under .claude/worktrees/ that
+    /// still has that branch checked out (exactly what the fleet leaves behind).
+    fn resilient_2232_fixture(tmp: &Path) -> (PathBuf, PathBuf, String) {
+        let repo_root = tmp.join("main");
+        std::fs::create_dir_all(&repo_root).expect("mk repo_root");
+        let git = |dir: &Path, args: &[&str]| -> String {
+            let out = Command::new("git")
+                .args(args)
+                .current_dir(dir)
+                .output()
+                .expect("spawn git");
+            assert!(out.status.success(), "git {args:?} failed: {out:?}");
+            String::from_utf8_lossy(&out.stdout).trim().to_string()
+        };
+        git(&repo_root, &["init", "--quiet", "-b", "main"]);
+        git(&repo_root, &["config", "user.email", "test@example.com"]);
+        git(&repo_root, &["config", "user.name", "Test"]);
+        std::fs::write(repo_root.join("f.txt"), "x").unwrap();
+        git(&repo_root, &["add", "."]);
+        git(&repo_root, &["commit", "-m", "init", "--quiet"]);
+        let bare = tmp.join("origin.git");
+        assert!(Command::new("git")
+            .args(["clone", "--quiet", "--bare"])
+            .arg(&repo_root)
+            .arg(&bare)
+            .status()
+            .unwrap()
+            .success());
+        git(
+            &repo_root,
+            &["remote", "add", "origin", bare.to_str().unwrap()],
+        );
+        // Worker worktree on the PR head branch, one commit ahead, pushed.
+        let worker_wt = repo_root
+            .join(".claude")
+            .join("worktrees")
+            .join("credible-9998-fleet-1-20261206");
+        std::fs::create_dir_all(worker_wt.parent().unwrap()).unwrap();
+        git(
+            &repo_root,
+            &[
+                "worktree",
+                "add",
+                "--quiet",
+                worker_wt.to_str().unwrap(),
+                "-b",
+                "chump/credible-9998-fleet-1-20261206",
+            ],
+        );
+        std::fs::write(worker_wt.join("pr.txt"), "pr work").unwrap();
+        git(&worker_wt, &["add", "."]);
+        git(&worker_wt, &["commit", "-m", "pr work", "--quiet"]);
+        git(
+            &worker_wt,
+            &[
+                "push",
+                "--quiet",
+                "origin",
+                "chump/credible-9998-fleet-1-20261206",
+            ],
+        );
+        let pr_sha = git(&worker_wt, &["rev-parse", "HEAD"]);
+        (repo_root, worker_wt, pr_sha)
+    }
+
+    #[test]
+    fn resilient_2232_repair_reuses_clean_worktree_that_holds_the_pr_branch() {
+        let tmp = tempfile::TempDir::new().expect("create tempdir");
+        let (repo_root, worker_wt, pr_sha) = resilient_2232_fixture(tmp.path());
+        assert_eq!(
+            worktree_holding_branch(&repo_root, "chump/credible-9998-fleet-1-20261206")
+                .map(|p| p.canonicalize().unwrap()),
+            Some(worker_wt.canonicalize().unwrap()),
+            "fixture: worker worktree must hold the PR branch"
+        );
+
+        // Before RESILIENT-2232 this failed: git refuses `worktree add -B <head>`
+        // while the worker worktree has <head> checked out.
+        let wt = create_dispatch_worktree_from(
+            &repo_root,
+            "CREDIBLE-9998",
+            Some("chump/credible-9998-fleet-1-20261206"),
+        )
+        .expect("repair dispatch must not fail on a branch another worktree holds");
+        assert_eq!(
+            wt.canonicalize().unwrap(),
+            worker_wt.canonicalize().unwrap(),
+            "a clean worktree holding the PR branch is reused, not fought over"
+        );
+        let head = Command::new("git")
+            .args(["rev-parse", "HEAD"])
+            .current_dir(&wt)
+            .output()
+            .unwrap();
+        assert_eq!(
+            String::from_utf8_lossy(&head.stdout).trim(),
+            pr_sha,
+            "reused worktree sits at the PR head"
+        );
+    }
+
+    #[test]
+    fn resilient_2232_repair_removes_dirty_worktree_and_checks_out_fresh() {
+        let tmp = tempfile::TempDir::new().expect("create tempdir");
+        let (repo_root, worker_wt, pr_sha) = resilient_2232_fixture(tmp.path());
+        std::fs::write(worker_wt.join("scratch.txt"), "uncommitted").unwrap();
+
+        let wt = create_dispatch_worktree_from(
+            &repo_root,
+            "CREDIBLE-9998",
+            Some("chump/credible-9998-fleet-1-20261206"),
+        )
+        .expect("repair dispatch must not fail on a dirty worktree holding the branch");
+        assert!(
+            !worker_wt.exists(),
+            "dirty worker worktree is removed so the branch is free"
+        );
+        assert_eq!(
+            wt,
+            dispatch_paths(&repo_root, "CREDIBLE-9998").0,
+            "fresh repair worktree lands at the dispatch path"
+        );
+        let head = Command::new("git")
+            .args(["rev-parse", "HEAD"])
+            .current_dir(&wt)
+            .output()
+            .unwrap();
+        assert_eq!(String::from_utf8_lossy(&head.stdout).trim(), pr_sha);
+        assert!(
+            worktree_holding_branch(&repo_root, "chump/credible-9998-fleet-1-20261206")
+                .map(|p| p.canonicalize().unwrap())
+                == Some(wt.canonicalize().unwrap()),
+            "exactly the repair worktree now holds the PR branch"
+        );
+    }
+
     #[test]
     fn repair_worktree_is_based_on_pr_head_not_origin_main() {
         let tmp = tempfile::TempDir::new().expect("create tempdir");

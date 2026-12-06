@@ -187,6 +187,25 @@ emit() { printf '%s\n' "$1" >> "$AMBIENT" 2>/dev/null || true; }
 # scanner-anchor: "kind":"pr_disarmed_negative_verdict"
 
 REVIEWED=0; APPROVED=0; CHANGES=0; HELD_MUTANTS=0; ARMED=0; DISPATCHED=0; SKIPPED=0
+# RESILIENT-2232: separate per-tick caps for the two repair kinds so CI-red
+# repairs (walked first) no longer starve every CHANGES REQUIRED repair.
+DISPATCHED_CHANGES=0; DISPATCHED_CI_RED=0
+REPAIR_CAP_CHANGES="${CHUMP_REPAIR_CAP_CHANGES:-1}"
+REPAIR_CAP_CI_RED="${CHUMP_REPAIR_CAP_CI_RED:-1}"
+REPAIR_STAMP_DIR="${CHUMP_REPAIR_STAMP_DIR:-$CHECKOUT/.chump-locks/changes-repair-dispatched}"
+
+# run_repair_dispatch <gap> <logprefix> — RESILIENT-2232: run `chump dispatch
+# --repair`, KEEP its stderr (the old `>/dev/null 2>&1` hid every failure cause;
+# on 2026-12-06 all 16 dispatches died on a worktree collision and the journal
+# only ever said "failed"). Returns the dispatch exit code; logs the last lines.
+run_repair_dispatch() {
+    local gap="$1" prefix="$2" derr rc=0
+    derr="$(chump dispatch "$gap" --backend headless --repair 2>&1 >/dev/null)" || rc=$?
+    if (( rc != 0 )); then
+        log "WARN: ${prefix}repair dispatch for $gap failed (exit $rc): $(printf '%s\n' "$derr" | grep -v '^\s*$' | tail -n 3 | tr '\n' ' ' | cut -c1-400)"
+    fi
+    return "$rc"
+}
 # CREDIBLE-1602: set to 1 when the post-merge gap step hits a loud failure (a
 # merged PR whose gap is NOT in the canonical store the organ resolved) so the
 # oneshot exits NON-ZERO instead of log-and-continuing a silent split-brain.
@@ -454,8 +473,15 @@ dispatch_repair() {
         log "PR #$pr: CHANGES REQUIRED — repair dispatch path OFF (--disable-repair); no repair dispatched"
         return 0
     fi
-    if (( DISPATCHED >= 1 )); then
-        log "PR #$pr: CHANGES REQUIRED — repair cap (1 per tick) already reached; skipping repair dispatch"
+    if (( DISPATCHED_CHANGES >= REPAIR_CAP_CHANGES )); then
+        log "PR #$pr: CHANGES REQUIRED — repair cap ($REPAIR_CAP_CHANGES per tick) already reached; skipping repair dispatch"
+        return 0
+    fi
+    # RESILIENT-2232: idempotent per (pr, head) on SUCCESSFUL dispatch only, so
+    # a failed dispatch is retried on a later tick instead of being held forever.
+    mkdir -p "$REPAIR_STAMP_DIR" 2>/dev/null || true
+    local stamp="$REPAIR_STAMP_DIR/${pr}-${head}"
+    if [[ -f "$stamp" ]]; then
         return 0
     fi
     branch="$(CHUMP_GH_CALL_CRITICALITY=background GH pr view "$pr" ${REPO:+--repo "$REPO"} --json headRefName --jq '.headRefName' 2>/dev/null || true)"
@@ -465,10 +491,14 @@ dispatch_repair() {
         return 0
     fi
     log "PR #$pr: CHANGES REQUIRED → dispatching one repair for $gap onto the PR head branch (--repair, no auto-merge)"
-    chump dispatch "$gap" --backend headless --repair >/dev/null 2>&1 || log "WARN: repair dispatch for $gap failed"
-    emit "$(printf '{"ts":"%s","kind":"pr_repair_dispatched","pr":%s,"gap":"%s","head":"%s","reason":"changes_required","failed_check":""}' \
-        "$(ts)" "$pr" "$(json_str "$gap")" "$(json_str "$head")")"
-    DISPATCHED=$((DISPATCHED + 1))
+    local rc=0
+    run_repair_dispatch "$gap" "" || rc=$?
+    if (( rc == 0 )); then
+        printf '%s\n' "$(ts)" > "$stamp" 2>/dev/null || true
+    fi
+    emit "$(printf '{"ts":"%s","kind":"pr_repair_dispatched","pr":%s,"gap":"%s","head":"%s","reason":"changes_required","failed_check":"","ok":%s,"exit":%s}' \
+        "$(ts)" "$pr" "$(json_str "$gap")" "$(json_str "$head")" "$([[ $rc == 0 ]] && echo true || echo false)" "$rc")"
+    DISPATCHED=$((DISPATCHED + 1)); DISPATCHED_CHANGES=$((DISPATCHED_CHANGES + 1))
 }
 
 # maybe_dispatch_ci_red_repair <pr> <head> — RESILIENT-1633 (PHASE-R R6):
@@ -491,8 +521,8 @@ maybe_dispatch_ci_red_repair() {
     if [[ "$REPAIR_DISPATCH_ENABLED" != 1 ]]; then
         return 0
     fi
-    if (( DISPATCHED >= 1 )); then
-        log "PR #$pr: CI-red repair skipped — per-tick repair cap (1) already reached"
+    if (( DISPATCHED_CI_RED >= REPAIR_CAP_CI_RED )); then
+        log "PR #$pr: CI-red repair skipped — per-tick repair cap ($REPAIR_CAP_CI_RED) already reached"
         return 0
     fi
     local labels_payload blocked_lbl
@@ -586,12 +616,16 @@ sys.exit(1)
         return 0
     fi
 
-    printf '%s\n' "$failed_check" > "$stamp_file" 2>/dev/null || true
     log "PR #$pr: deterministic CI-red on required check '$failed_check' for head ${head:0:12} → dispatching repair for $gap (--repair, no auto-merge)"
-    chump dispatch "$gap" --backend headless --repair >/dev/null 2>&1 || log "WARN: CI-red repair dispatch for $gap failed"
-    emit "$(printf '{"ts":"%s","kind":"pr_repair_dispatched","pr":%s,"gap":"%s","head":"%s","reason":"ci_red","failed_check":"%s"}' \
-        "$(ts)" "$pr" "$(json_str "$gap")" "$(json_str "$head")" "$(json_str "$failed_check")")"
-    DISPATCHED=$((DISPATCHED + 1))
+    local rc=0
+    run_repair_dispatch "$gap" "CI-red " || rc=$?
+    # RESILIENT-2232: stamp only a dispatch that started; a failed one retries next tick.
+    if (( rc == 0 )); then
+        printf '%s\n' "$failed_check" > "$stamp_file" 2>/dev/null || true
+    fi
+    emit "$(printf '{"ts":"%s","kind":"pr_repair_dispatched","pr":%s,"gap":"%s","head":"%s","reason":"ci_red","failed_check":"%s","ok":%s,"exit":%s}' \
+        "$(ts)" "$pr" "$(json_str "$gap")" "$(json_str "$head")" "$(json_str "$failed_check")" "$([[ $rc == 0 ]] && echo true || echo false)" "$rc")"
+    DISPATCHED=$((DISPATCHED + 1)); DISPATCHED_CI_RED=$((DISPATCHED_CI_RED + 1))
 }
 
 # current_head_verdict <pr> <head> — prints APPROVE or CHANGES_REQUIRED when a
@@ -914,7 +948,10 @@ print(any(((l or {}).get("name") or "") == "review-held" for l in d.get("labels"
             approve_clear_holds "$pr" "$igate_rc"
             maybe_arm "$pr" "$head"
         else
-            log "PR #$pr: current-head verdict already CHANGES REQUIRED — held, no re-review/re-dispatch"
+            # RESILIENT-2232: no re-review, but a repair that never started
+            # (no success stamp for this head) is retried, capped per tick.
+            log "PR #$pr: current-head verdict already CHANGES REQUIRED — held, no re-review; repair retried unless one already started for this head"
+            dispatch_repair "$pr" "$head"
         fi
         SKIPPED=$((SKIPPED+1)); return 0
     fi
