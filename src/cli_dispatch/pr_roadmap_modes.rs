@@ -1547,6 +1547,7 @@ pub(crate) async fn dispatch_pr_roadmap(args: Vec<String>) -> Result<()> {
                 );
                 dispatch::DispatchMode::Repair {
                     head_branch: pr.head_branch.clone(),
+                    pr_number: pr.number,
                 }
             }
             None => dispatch::DispatchMode::Work,

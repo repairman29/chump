@@ -252,6 +252,32 @@ pub fn allow_duplicate_pr_from_env() -> bool {
         .unwrap_or(false)
 }
 
+/// RESILIENT-2237: the `chump gap preflight` open-PR gate's repair exemption.
+/// `open` is the open PR the gate found as `(number, head_ref)` where
+/// `head_ref` is the branch name (gh lookup) or the head sha (gap_prs row).
+/// The PR is admitted only when the caller named it as the repair target:
+/// by number (`--repair-pr`) or by head branch (`--repair-of`). Any other
+/// open PR, or no target at all, is refused exactly as before.
+pub fn repair_target_admits(
+    open: (u64, &str),
+    target_pr: Option<u64>,
+    target_branch: Option<&str>,
+) -> bool {
+    let (number, head_ref) = open;
+    if let Some(n) = target_pr {
+        if n > 0 && n == number {
+            return true;
+        }
+    }
+    if let Some(b) = target_branch {
+        let b = b.trim();
+        if !b.is_empty() && !head_ref.trim().is_empty() && b.eq_ignore_ascii_case(head_ref.trim()) {
+            return true;
+        }
+    }
+    false
+}
+
 /// The refusal printed when a dispatch hits an open PR and repair was not
 /// requested. CREDIBLE-1589: the documented way in is the explicit `--repair`
 /// CLI flag (DispatchMode::Repair onto the PR head branch). The legacy
@@ -958,5 +984,51 @@ mod tests {
         assert_eq!(v["gap_id"], "CREDIBLE-1613");
         assert_eq!(v["pr_number"], 5801);
         assert_eq!(v["head_ref"], "chump/credible-1613-reclaim-guard");
+    }
+}
+
+#[cfg(test)]
+mod resilient_2237_tests {
+    use super::repair_target_admits;
+
+    #[test]
+    fn admits_the_pr_named_by_number() {
+        assert!(repair_target_admits((6018, "a89346b4"), Some(6018), None));
+        assert!(repair_target_admits(
+            (6018, "a89346b4"),
+            Some(6018),
+            Some("chump/other-branch")
+        ));
+    }
+
+    #[test]
+    fn admits_the_pr_named_by_head_branch() {
+        let b = "chump/credible-1710-fleet-1-20261206-191816";
+        assert!(repair_target_admits((6018, b), None, Some(b)));
+        assert!(repair_target_admits(
+            (6018, b),
+            None,
+            Some(&b.to_ascii_uppercase())
+        ));
+        assert!(repair_target_admits((6018, b), Some(1), Some(b)));
+    }
+
+    #[test]
+    fn refuses_a_different_open_pr() {
+        let b = "chump/credible-1710-fleet-1-20261206-191816";
+        assert!(!repair_target_admits((6019, b), Some(6018), None));
+        assert!(!repair_target_admits(
+            (6019, "chump/credible-1710-other"),
+            Some(6018),
+            Some(b)
+        ));
+    }
+
+    #[test]
+    fn refuses_without_a_target_and_on_empty_or_zero_targets() {
+        assert!(!repair_target_admits((6018, "a89346b4"), None, None));
+        assert!(!repair_target_admits((6018, "a89346b4"), Some(0), Some("")));
+        assert!(!repair_target_admits((6018, ""), None, Some("")));
+        assert!(!repair_target_admits((6018, ""), None, Some("chump/x")));
     }
 }
