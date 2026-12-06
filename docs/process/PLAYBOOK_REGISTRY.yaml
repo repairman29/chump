@@ -28,6 +28,13 @@ signals:
     verify: "df shows free_gb recovered above CHUMP_DISK_REACTOR_PAGE_THRESHOLD_PCT"
     false_positive_class: none
 
+  - signal: fleet_health_unit_failed
+    tier: 1
+    detect: "ambient kind=fleet_health_unit_failed (chump unit failed, sentinel restart did not recover it)"
+    action: scripts/coord/unit-failed-heal.sh
+    verify: "systemctl list-units 'chump-*' --state=failed is empty; second failure files a gap (RESILIENT-1603)"
+    false_positive_class: none
+
   - signal: shared_target_bloat
     tier: 1
     detect: "shared cargo target dir exceeds cap while fleet builds into it"
