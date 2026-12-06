@@ -3817,6 +3817,13 @@ events:
     trigger: an event needs operator attention
     consumers: [discord, telegram messaging adapter]
 
+  - kind: studio_unsafe_autonomy
+    effect_metric: self
+    emitter: src/routes/missions.rs (CREDIBLE-1709)
+    trigger: Studio spawned a harness agent with bypass flags because
+      CHUMP_STUDIO_UNSAFE_AUTONOMY=1 was set
+    consumers: []
+
   - kind: operator_paged
     effect_metric: self
     emitter: scripts/coord/lib/notify-operator.sh (RESILIENT-274, RESILIENT-1094)
