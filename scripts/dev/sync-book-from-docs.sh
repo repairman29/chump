@@ -12,7 +12,7 @@ cp docs/operations/OPERATIONS.md book/src/operations.md
 cp docs/architecture/RUST_INFRASTRUCTURE.md book/src/rust-infrastructure.md
 cp docs/operations/METRICS.md book/src/metrics.md
 cp docs/strategy/CHUMP_TO_CHAMP.md book/src/chump-to-champ.md
-cp docs/strategy/ROADMAP.md book/src/roadmap.md
+cp docs/ROADMAP.md book/src/roadmap.md
 cp docs/research/consciousness-framework-paper.md book/src/research-paper.md
 cp docs/research/RESEARCH_COMMUNITY.md book/src/research-community.md
 cp docs/process/RESEARCH_INTEGRITY.md book/src/research-integrity.md

@@ -8,9 +8,19 @@ This document tells you how to run studies, how to contribute results, and where
 
 ## Why This Matters
 
-We have a small-N result suggesting cognitive-architecture scaffolding's effect on task performance depends on model size in a non-monotonic way. Specifics (magnitudes, model names, which sizes show which direction) are tracked in the private companion repo `chump-proprietary` per [RESEARCH_INTEGRITY.md](https://github.com/repairman29/chump/blob/main/docs/process/RESEARCH_INTEGRITY.md) — this is a small-N result that deserves replication, and the question of whether the pattern holds across hardware and model families is exactly what needs outside data.
+We have a small-N result suggesting cognitive-architecture scaffolding's
+effect on task performance depends on model size in a non-monotonic way.
+Specifics (magnitudes, model names, which sizes show which direction) are
+tracked in the private companion repo `chump-proprietary` per
+[RESEARCH_INTEGRITY.md](../process/RESEARCH_INTEGRITY.md) — this is a
+small-N result that deserves replication, and the question of whether the
+pattern holds across hardware and model families is exactly what needs
+outside data.
 
-If a pattern replicates across different hardware (NVIDIA vs. Apple Silicon) and different model families, that's a much stronger signal than one researcher's fixture. If it doesn't replicate, that's equally valuable — it may be an artifact of our specific setup rather than a real property.
+If a pattern replicates across different hardware (NVIDIA vs. Apple Silicon)
+and different model families, that's a much stronger signal than one
+researcher's fixture. If it doesn't replicate, that's equally valuable —
+it may be an artifact of our specific setup rather than a real property.
 
 One researcher with different hardware is worth more to this project right now than ten more runs on the same machine.
 
@@ -184,7 +194,7 @@ If you want to add a per-subsystem flag (e.g., `CHUMP_MEMORY_GRAPH_ENABLED`), op
 ## Community Norms
 
 - **Share negative results.** A model that shows no effect is as informative as one that shows benefit. The null result is the prior.
-- **Document your hardware.** "It worked" is much less useful than a full spec line: GPU/chip, RAM/VRAM, CUDA/driver version, Ollama version, model name, and your measured delta. (Post the delta in your PR's result file, not in a public doc.)
+- **Document your hardware.** "It worked" is much less useful than a full spec line: GPU/chip, RAM/VRAM, CUDA/driver version, Ollama version, model name, and your measured delta. (Post the delta in your PR's result file, not in a public doc — see Submitting Results above.)
 - **Replicate before extending.** If you want to run a new fixture, first run the standard battery so we have a baseline for your hardware.
 - **One PR per study run.** Don't aggregate multiple models into one unstructured file.
 
