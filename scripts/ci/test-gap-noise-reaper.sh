@@ -28,8 +28,8 @@ cat >"$T/state" <<'STUB'
 case "$1" in 10) echo MERGED;; 11) echo OPEN;; 12) echo CLOSED;; *) echo UNKNOWN;; esac
 STUB
 chmod +x "$T/state"
-export PATH="$T/bin:$PATH" CHUMP_STATE_DB="$T/s.db" CHUMP_NOISE_LOG="$T/log.jsonl" \
-       CHUMP_NOISE_LOCK="$T/lock.d" CHUMP_NOISE_PR_STATE_CMD="$T/state"
+export PATH="$T/bin:$PATH" CHUMP_STATE_DB="$T/s.db" NOISE_REAPER_LOG="$T/log.jsonl" \
+       NOISE_REAPER_LOCK="$T/lock.d" NOISE_REAPER_PR_STATE_CMD="$T/state"
 
 "$R" --dry-run >/dev/null
 [[ ! -f "$T/chump.calls" ]] || fail "dry-run must not call chump"

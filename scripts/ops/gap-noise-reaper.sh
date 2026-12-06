@@ -15,15 +15,15 @@
 # every close logged to a jsonl (reversible: `chump gap set <ID> --status open`).
 #
 # Usage: gap-noise-reaper.sh [--dry-run] [--max N]
-# Env:   CHUMP_STATE_DB, CHUMP_NOISE_LOG, CHUMP_NOISE_PR_STATE_CMD (test hook:
+# Env:   CHUMP_STATE_DB, NOISE_REAPER_LOG, NOISE_REAPER_PR_STATE_CMD (test hook:
 #        prints OPEN|MERGED|CLOSED for a PR number given as $1).
 set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 DB="${CHUMP_STATE_DB:-$REPO_ROOT/.chump/state.db}"
-LOG="${CHUMP_NOISE_LOG:-$HOME/.chump/gap-noise-reaper.jsonl}"
-LOCK="${CHUMP_NOISE_LOCK:-/tmp/chump-gap-noise-reaper.lock.d}"
+LOG="${NOISE_REAPER_LOG:-$HOME/.chump/gap-noise-reaper.jsonl}"
+LOCK="${NOISE_REAPER_LOCK:-/tmp/chump-gap-noise-reaper.lock.d}"
 MAX=50
 DRY=0
 while [[ $# -gt 0 ]]; do
@@ -48,8 +48,8 @@ trap 'rmdir "$LOCK" 2>/dev/null' EXIT
 
 pr_state() {
     local n="$1" out
-    if [[ -n "${CHUMP_NOISE_PR_STATE_CMD:-}" ]]; then
-        $CHUMP_NOISE_PR_STATE_CMD "$n"; return
+    if [[ -n "${NOISE_REAPER_PR_STATE_CMD:-}" ]]; then
+        $NOISE_REAPER_PR_STATE_CMD "$n"; return
     fi
     # cache-first, REST fallback (inside cache_lookup_pr)
     if [[ -f "$REPO_ROOT/scripts/coord/lib/github_cache.sh" ]]; then
