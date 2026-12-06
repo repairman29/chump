@@ -86,6 +86,8 @@
 #                        PATH and `${CARGO_HOME:-$HOME/.cargo}/bin/cargo-nextest`
 #                        on a Linux/macOS host (prevents silent fallback to
 #                        in-process threaded `cargo test`).
+#   24. mcp-servers     — RESILIENT-1605: RED when an enabled server in chump-mcp.json
+#                        has an unresolvable command or the retired helsinki host.
 #
 # Thresholds (override via env)
 #   LEASE_STALE_HOURS         default 2    — leases older than N hours are flagged
@@ -2034,6 +2036,47 @@ check_cargo_nextest() {
     fi
 }
 
+# ── Check 24 (RESILIENT-1605): every enabled MCP server in chump-mcp.json must spawn ──
+# A configured-but-unspawnable MCP server (e.g. almanac-mcp absent on a work node)
+# leaves every `claude -p` worker silently blind. RED when an enabled server's
+# command does not resolve to an executable, or when the config still carries the
+# retired helsinki host (100.101.188.30). Config: $CHUMP_MCP_CONFIG or
+# $REPO_ROOT/chump-mcp.json.
+check_mcp_servers_spawn() {
+    local cfg="${CHUMP_MCP_CONFIG:-$REPO_ROOT/chump-mcp.json}"
+    if [[ ! -f "$cfg" ]]; then
+        register_check "mcp-servers" "skip" "no MCP config at $cfg" ""
+        return
+    fi
+    local bad
+    bad="$(python3 -I - "$cfg" <<'PYEOF' 2>/dev/null
+import json, os, shutil, sys
+cfg = json.load(open(sys.argv[1]))
+bad = []
+for name, srv in (cfg.get("mcpServers") or {}).items():
+    if srv.get("enabled", True) is False:
+        continue
+    cmd = os.path.expandvars(os.path.expanduser(srv.get("command", "")))
+    ok = (os.path.isfile(cmd) and os.access(cmd, os.X_OK)) if os.sep in cmd else bool(shutil.which(cmd))
+    if not ok:
+        bad.append(f"{name}: command not found ({cmd})")
+    for k, v in (srv.get("env") or {}).items():
+        if "100.101.188.30" in str(v):
+            bad.append(f"{name}: {k} points at retired helsinki host 100.101.188.30")
+print("; ".join(bad))
+PYEOF
+)"
+    local rc=$?
+    if [[ $rc -ne 0 ]]; then
+        register_check "mcp-servers" "fail" "could not parse $cfg" "fix JSON in $cfg"
+    elif [[ -n "$bad" ]]; then
+        register_check "mcp-servers" "fail" "configured MCP servers unspawnable: $bad (RESILIENT-1605)" \
+            "install the missing binaries (scripts/setup/install-almanac.sh) or set enabled:false; use CJ MagicDNS for ALMANAC_EMBED_URL"
+    else
+        register_check "mcp-servers" "pass" "all enabled MCP servers in $cfg resolve" ""
+    fi
+}
+
 # ── Check 23 (INFRA-8589): installed systemd units carry no foreign host literals ──
 # Scans installed units in ${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user on a
 # Linux host for non-comment lines containing /home/<other-user>, /Users/<name>,
@@ -2436,6 +2479,7 @@ check_load_aware_deadman
 check_single_store
 check_cargo_storage_fixed_disk
 check_cargo_nextest
+check_mcp_servers_spawn
 check_installed_unit_host_literals
 check_organ_home_placement
 check_core_organs_not_neutered
