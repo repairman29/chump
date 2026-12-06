@@ -209,9 +209,46 @@ REPAIR_STAMP_DIR="${CHUMP_REPAIR_STAMP_DIR:-$CHECKOUT/.chump-locks/changes-repai
 # on 2026-12-06 all 16 dispatches died on a worktree collision and the journal
 # only ever said "failed"). Returns the dispatch exit code; logs the last lines.
 REPAIR_DISPATCH_ERR=""
+# RESILIENT-2235: a failed repair dispatch is backed off per (pr, head) for
+# CHUMP_REPAIR_FAIL_BACKOFF_SECS (default 3600) so a wall of PRs whose repair
+# fails deterministically (gap not in the store, bad branch name) does not eat
+# the per-tick attempt ceiling every tick and starve the repairable ones. A
+# backed-off PR does not count as an attempt. 0 disables the backoff.
+REPAIR_FAIL_BACKOFF_SECS="${CHUMP_REPAIR_FAIL_BACKOFF_SECS:-3600}"
+if [[ ! "$REPAIR_FAIL_BACKOFF_SECS" =~ ^[0-9]+$ ]]; then
+    log "WARN: CHUMP_REPAIR_FAIL_BACKOFF_SECS='$REPAIR_FAIL_BACKOFF_SECS' is not a number; using 3600"
+    REPAIR_FAIL_BACKOFF_SECS=3600
+fi
+REPAIR_FAIL_DIR="${CHUMP_REPAIR_FAIL_DIR:-$CHECKOUT/.chump-locks/repair-failed}"
+# repair_backoff_active <kind> <pr> <head> — rc 0 when a failure stamp for this
+# (kind, pr, head) is younger than the backoff window. Failure stamps live in
+# their own dir so the success-stamp dirs stay "one file == one started repair".
+repair_backoff_active() {
+    local f="$REPAIR_FAIL_DIR/${1}-${2}-${3}" mt now
+    [[ -f "$f" ]] || return 1
+    (( REPAIR_FAIL_BACKOFF_SECS > 0 )) || return 1
+    mt="$(stat -c %Y "$f" 2>/dev/null || stat -f %m "$f" 2>/dev/null || echo 0)"
+    now="$(date +%s)"
+    (( now - mt < REPAIR_FAIL_BACKOFF_SECS ))
+}
+# repair_record_result <kind> <pr> <head> <rc> — writes/clears the failure stamp.
+repair_record_result() {
+    local f="$REPAIR_FAIL_DIR/${1}-${2}-${3}"
+    if (( $4 == 0 )); then
+        rm -f "$f" 2>/dev/null || true
+    else
+        mkdir -p "$REPAIR_FAIL_DIR" 2>/dev/null || true
+        printf '%s\n' "$(ts)" > "$f" 2>/dev/null || true
+    fi
+}
 run_repair_dispatch() {
     local gap="$1" prefix="$2" derr rc=0
-    derr="$(chump dispatch "$gap" --backend headless --repair 2>&1 >/dev/null)" || rc=$?
+    # RESILIENT-2235: pin the dispatch to the canonical checkout + store, the
+    # same pin as `gap show`/`gap ship` (CREDIBLE-1604). Unpinned, `chump
+    # dispatch` resolved the store from its cwd (the node clone's stale mirror)
+    # and every repair preflight died with "<gap> not found in state.db"
+    # (#6007, #6010, #6018 on 2026-12-06) — 0 repairs started after #6021.
+    derr="$(CHUMP_REPO="$CHECKOUT" CHUMP_STATE_DB="$ORGAN_GAP_STORE" chump dispatch "$gap" --backend headless --repair 2>&1 >/dev/null)" || rc=$?
     REPAIR_DISPATCH_ERR=""
     if (( rc != 0 )); then
         REPAIR_DISPATCH_ERR="$(printf '%s\n' "$derr" | grep -v '^\s*$' | tail -n 3 | tr '\n' ' ' | cut -c1-400)"
@@ -454,8 +491,13 @@ approve_clear_holds() {
 # upper-cased (CREDIBLE-1542 review: the old `[A-Z]+` regex matched no real
 # branch). Shared by dispatch_repair (CHANGES path) and ship_merged_gap
 # (CREDIBLE-1598 merge path) so the two never drift.
+# RESILIENT-2235: two-word domains (ZERO-WASTE-159 → branch
+# chump/zero-waste-159-book-resync) used to fall through to the title/body
+# fallback, which on #6020 picked a DOC id quoted in the body. The two-word form
+# is limited to the real domain so a plain `fix-typo-12` branch still derives
+# nothing (and the ship path's loud store miss stays reserved for real gap ids).
 derive_gap_from_branch() {
-    printf '%s' "$1" | sed -nE 's#^(chump/|claude/)?([A-Za-z]+-[0-9]+).*#\2#p' | tr '[:lower:]' '[:upper:]'
+    printf '%s' "$1" | sed -nE 's#^(chump/|claude/)?((ZERO-WASTE|zero-waste|[A-Za-z]+)-[0-9]+).*#\2#p' | tr '[:lower:]' '[:upper:]'
 }
 
 derive_gap_for_pr() {
@@ -466,7 +508,7 @@ derive_gap_for_pr() {
         return 0
     fi
     meta="$(CHUMP_GH_CALL_CRITICALITY=background GH pr view "$pr" ${REPO:+--repo "$REPO"} --json title,body --jq '(.title // "") + "\n" + (.body // "")' 2>/dev/null || true)"
-    gap="$(printf '%s\n' "$meta" | grep -oE '\b(EFFECTIVE|RESILIENT|CREDIBLE|INFRA|MISSION|META|COG|DOC|EVAL|SEC|PERF|UX|OPS|TEST)-[0-9]+\b' | head -n1 || true)"
+    gap="$(printf '%s\n' "$meta" | grep -oE '\b(EFFECTIVE|RESILIENT|CREDIBLE|INFRA|MISSION|PRODUCT|ZERO-WASTE|META|COG|DOC|EVAL|SEC|PERF|UX|OPS|TEST)-[0-9]+\b' | head -n1 || true)"
     printf '%s' "$gap"
 }
 
@@ -501,6 +543,10 @@ dispatch_repair() {
     if [[ -f "$stamp" ]]; then
         return 0
     fi
+    if repair_backoff_active changes "$pr" "$head"; then
+        log "PR #$pr: CHANGES REQUIRED — last repair dispatch for head ${head:0:12} failed within ${REPAIR_FAIL_BACKOFF_SECS}s; backing off (RESILIENT-2235)"
+        return 0
+    fi
     branch="$(CHUMP_GH_CALL_CRITICALITY=background GH pr view "$pr" ${REPO:+--repo "$REPO"} --json headRefName --jq '.headRefName' 2>/dev/null || true)"
     gap="$(derive_gap_for_pr "$pr" "$branch")"
     if [[ -z "$gap" ]]; then
@@ -511,6 +557,7 @@ dispatch_repair() {
     local rc=0
     REPAIR_ATTEMPTS=$((REPAIR_ATTEMPTS + 1))
     run_repair_dispatch "$gap" "" || rc=$?
+    repair_record_result changes "$pr" "$head" "$rc"
     if (( rc == 0 )); then
         printf '%s\n' "$(ts)" > "$stamp" 2>/dev/null || true
         DISPATCHED=$((DISPATCHED + 1)); DISPATCHED_CHANGES=$((DISPATCHED_CHANGES + 1))
@@ -629,6 +676,10 @@ sys.exit(1)
         log "PR #$pr: CI-red repair already dispatched for head ${head:0:12} ($failed_check) — skipping (idempotent)"
         return 0
     fi
+    if repair_backoff_active ci-red "$pr" "$head"; then
+        log "PR #$pr: CI-red repair for head ${head:0:12} failed within ${REPAIR_FAIL_BACKOFF_SECS}s; backing off (RESILIENT-2235)"
+        return 0
+    fi
 
     local branch gap
     branch="$(CHUMP_GH_CALL_CRITICALITY=background GH pr view "$pr" ${REPO:+--repo "$REPO"} --json headRefName --jq '.headRefName' 2>/dev/null || true)"
@@ -642,8 +693,10 @@ sys.exit(1)
     local rc=0
     REPAIR_ATTEMPTS=$((REPAIR_ATTEMPTS + 1))
     run_repair_dispatch "$gap" "CI-red " || rc=$?
+    repair_record_result ci-red "$pr" "$head" "$rc"
     # RESILIENT-2232: stamp (and count against the cap) only a dispatch that
-    # started; a failed one retries next tick and does not use up the cap.
+    # started; a failed one retries next tick (after the RESILIENT-2235 backoff)
+    # and does not use up the cap.
     if (( rc == 0 )); then
         printf '%s\n' "$failed_check" > "$stamp_file" 2>/dev/null || true
         DISPATCHED=$((DISPATCHED + 1)); DISPATCHED_CI_RED=$((DISPATCHED_CI_RED + 1))
