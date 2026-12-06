@@ -377,3 +377,26 @@ fn web_server_exposes_site_redirect_route() {
         "src/web_server.rs must redirect /site to /site/"
     );
 }
+
+#[test]
+fn landing_crate_count_matches_workspace_manifest_and_unreceipted_numbers_are_gone() {
+    let root = repo_root();
+    let manifest: toml::Value =
+        toml::from_str(&std::fs::read_to_string(root.join("Cargo.toml")).unwrap()).unwrap();
+    let members = manifest["workspace"]["members"].as_array().unwrap().len();
+    // root package + workspace members
+    let expected = format!("{} crates", members + 1);
+    let html = std::fs::read_to_string(root.join("web/site/index.html")).unwrap();
+    assert!(
+        html.contains(&format!(">{expected}<")),
+        "landing page crate count must equal workspace manifest: expected `{expected}`"
+    );
+    for stale in ["5,450+", "13 Apache-2.0", "40 slots"] {
+        assert!(
+            !html.contains(stale),
+            "unreceipted number `{stale}` still on landing page"
+        );
+    }
+    let pricing = std::fs::read_to_string(root.join("web/site/pricing/index.html")).unwrap();
+    assert!(!pricing.contains("40 slots"));
+}
