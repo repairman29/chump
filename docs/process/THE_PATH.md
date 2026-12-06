@@ -2,7 +2,7 @@
 # THE PATH — the 5‑track ranked program
 
 **Author:** Oracle (orchestrator‑opus session)  
-**Updated:** 2026‑12‑06 03:12Z  
+**Updated:** 2026‑12‑06 06:45Z  
 **Refresh cadence:** every 3‑4 h by the Oracle role, or on major‑track shift.
 
 The document is the **single ranked source‑of‑truth** for what the fleet should be shipping. Curators should claim gaps from the “Next actions” lists below; everything else lives in the raw firehose (`chump gap list --status open`).
@@ -46,8 +46,8 @@ The document is the **single ranked source‑of‑truth** for what the fleet sho
 **Why #3:** The A2A coordination wiring that lets the fleet self‑organize beyond the cascade‑drain loop. Pairs with Track 2 – once JIT exists it needs collision‑prediction + skill‑routing to assign WELL, not just FAST.
 
 **Next actions (ranked by leverage):**
-1. **INFRA‑1892** – curator‑JIT‑scheduler daemon (in‑flight, awaiting main‑branch merge) **⚠ drift** – resolve merge conflict before promotion.  
-2. **CREDIBLE‑1493** – PHASE‑R R7: point the eval harness inward (P2, m) – adds ground‑truth probes & calibration scores to all self‑reports.  
+1. **CREDIBLE‑1493** – PHASE‑R R7: point the eval harness inward (P2, m) – adds ground‑truth probes & calibration scores to all self‑reports.  
+2. **INFRA‑1892** – curator‑JIT‑scheduler daemon (in‑flight) **⚠ drift** – resolve merge conflict before promotion.  
 3. **CREDIBLE‑004** – add tests for four critical untested files (`main.rs`, `web_server.rs`, `repo_tools.rs`, `discord.rs`) (P2, m).  
 
 *Done when:* the daemon is merged to `main`, the calibration job runs nightly and publishes scores, and the test suite passes.
@@ -63,23 +63,21 @@ The document is the **single ranked source‑of‑truth** for what the fleet sho
 **Next actions (open high‑leverage gaps, ranked by impact & urgency):**
 1. **CREDIBLE‑1912** – auth‑status health monitor & auto‑gap generator (P1, m) – reacts to repeated `AUTH_DEAD` probes seen in the latest ambient events.  
 2. **INFRA‑1901** – implement “gap‑hand‑off” RPC (P1, m) **⚠ drift** – identified but not yet persisted in `state.db`.  
-3. **TBD‑A2A‑002** – design & prototype “peer‑load‑balancer” daemon (P2, m) – will consume the hand‑off RPC and rebalance queued gaps across agents.  
+3. **TBD‑A2A‑002** – design A2A back‑off & retry policy (P2, m) – placeholder for the next‑generation negotiation protocol.  
 
-*Done when:* health monitor auto‑files gaps on auth failures, the hand‑off RPC is stable and stored, and the load‑balancer daemon can successfully migrate a live gap between two agents in a test run.
-
----
-
-## Track 5 — Demo / Showcase
-
-**Theme:** surface high‑visibility, end‑to‑end shipments that prove the preceding tracks work together.
-
-**Why #5:** Demonstrations give stakeholders confidence, attract resources, and expose hidden integration gaps before production scale‑out.
-
-**Next actions (ranked by stakeholder impact):**
-1. **DEMO‑1001** – end‑to‑end “firewall + JIT + A2A” demo pipeline (P2, m) – stitches tracks 1‑4 into a single CI run that ships a dummy artifact without human dispatch.  
-2. **DEMO‑1002** – public “self‑report calibration” showcase (P2, m) – runs the PHASE‑R R7 calibration job and publishes the Brier scores in the fleet‑brief.  
-3. **DEMO‑1003** – “snapshot‑recovery” live demo (P3, m) – uses the wip‑snapshot alerts to automatically restore a stalled project, proving resilience.  
-
-*Done when:* each demo pipeline runs from start to finish on a clean fleet, results are recorded in the public dashboard, and stakeholder sign‑off is captured.
+*Done when:* health monitor auto‑files gaps, the hand‑off RPC is stable and persisted, and the retry policy is codified and covered by tests.
 
 ---
+
+## Track 5 — Demo & stakeholder showcase
+
+**Theme:** produce concrete, observable artifacts that prove each track’s value to external stakeholders and internal sponsors.
+
+**Why #5:** Demonstrations cement confidence, surface hidden dependencies, and provide a feedback loop for future prioritisation.
+
+**Next actions (ranked by visibility):**
+1. **DEMO‑2101** – live “firewall gate” showcase (P2, m) – run a PR through all three preflight gates and display CI outcome.  
+2. **DEMO‑2102** – JIT daemon telemetry dashboard (P2, m) – visualise scheduler decisions and latency improvements.  
+3. **DEMO‑2103** – A2A hand‑off end‑to‑end demo (P3, m) – simulate a gap hand‑off between two agents and verify automatic closure.  
+
+*Done when:* each demo is recorded, published to the stakeholder portal, and receives a “green‑light” sign‑off from the governance board.
