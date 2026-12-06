@@ -703,6 +703,8 @@ if [[ "${1:-} ${2:-}" == "gap show" ]]; then exit "${ORG_GAP_SHOW_RC:-0}"; fi
 # must then FAIL LOUD (emit review_organ_gap_ship_failed + non-zero tick), never
 # the old WARN. Default rc 0 so the happy-path ship/link-pr assertions still pass.
 if [[ "${1:-} ${2:-}" == "gap ship" ]]; then exit "${ORG_GAP_SHIP_RC:-0}"; fi
+# RESILIENT-2232: model a repair dispatch that fails (e.g. worktree collision).
+if [[ "${1:-}" == "dispatch" ]]; then echo "fatal: stub dispatch refused" >&2; exit "${ORG_DISPATCH_RC:-0}"; fi
 exit 0
 CHUMPSTUB
 chmod +x "$D/bin/chump"
@@ -710,11 +712,20 @@ mkdir -p "$D/checkout"; git init -q "$D/checkout" >/dev/null 2>&1
 export ORGLOG="$D/org.log" ORGCMT="$D/cmt.json"
 organ_run() { # <pr> [extra args...]
     : >"$ORGLOG.merges"; : >"$ORGLOG.chump"; : >"$ORGLOG.edits"; : >"$ORGLOG.store"; : >"$ORGLOG.repo"; : >"$D/amb.jsonl"
-    rm -rf "$D/checkout/.chump-locks/ci-repair-dispatched"
+    rm -rf "$D/checkout/.chump-locks/ci-repair-dispatched" "$D/checkout/.chump-locks/changes-repair-dispatched"
     echo '{"labels":[],"comments":[]}' >"$ORGCMT"
     ( export PATH="$D/bin:$PATH" CHUMP_AMBIENT_LOG="$D/amb.jsonl"
       bash "$ORGAN" --claude-bin "$D/bin/claude" --checkout "$D/checkout" "$@" ) >/dev/null 2>&1 || true
 }
+# RESILIENT-2232: like organ_run but KEEPS the repair stamp dirs, so a sequence of
+# ticks can be asserted (failed dispatch retried; successful one not repeated).
+organ_run_keep_stamps() {
+    : >"$ORGLOG.merges"; : >"$ORGLOG.chump"; : >"$ORGLOG.edits"; : >"$ORGLOG.store"; : >"$ORGLOG.repo"; : >"$D/amb.jsonl"
+    [[ -s "$ORGCMT" ]] || echo '{"labels":[],"comments":[]}' >"$ORGCMT"
+    ( export PATH="$D/bin:$PATH" CHUMP_AMBIENT_LOG="$D/amb.jsonl"
+      bash "$ORGAN" --claude-bin "$D/bin/claude" --checkout "$D/checkout" "$@" ) >/dev/null 2>&1 || true
+}
+STAMP2232="$D/checkout/.chump-locks/changes-repair-dispatched"
 # CREDIBLE-1602: same as organ_run but returns the tick's EXIT CODE (AC4 asserts a
 # post-merge gap-store miss fails the tick non-zero). Launch cwd is a scratch
 # node-checkout dir so the run models the organ running from a node checkout.
@@ -722,6 +733,7 @@ ORGAN_RC=0
 organ_run_rc() { # <launch-cwd> <pr> [extra args...]
     local cwd="$1"; shift
     : >"$ORGLOG.merges"; : >"$ORGLOG.chump"; : >"$ORGLOG.edits"; : >"$ORGLOG.store"; : >"$ORGLOG.repo"; : >"$D/amb.jsonl"
+    rm -rf "$D/checkout/.chump-locks/ci-repair-dispatched" "$D/checkout/.chump-locks/changes-repair-dispatched"
     echo '{"labels":[],"comments":[]}' >"$ORGCMT"
     ORGAN_RC=0
     # `|| ORGAN_RC=$?` keeps the deliberately-non-zero tick from tripping set -e.
@@ -1047,6 +1059,52 @@ grep -q 'auto-merge\|--auto' "$ORGLOG.chump" && bad "organ AC4: repair dispatch 
 [[ -s "$ORGLOG.merges" ]] && bad "organ AC4: a CHANGES REQUIRED PR was merged (switch on)" || ok "organ AC4: CHANGES REQUIRED PR not merged (switch on)"
 unset ORG_ARMED_PRS
 
+# ── RESILIENT-2232: a repair that never started is retried; one that started is not
+# repeated. On 2026-12-06 all 16 repair dispatches failed (worktree collision) and the
+# organ then held every PR forever ("already CHANGES REQUIRED — no re-dispatch").
+# MUTANTS (killed here): stamp before the dispatch succeeds → case 2 shows 0;
+# drop the stamp → case 3 shows 1; swallow stderr → case 1 has no reason in the log.
+echo "[RESILIENT-2232] failed repair dispatch is retried; successful one is stamped"
+rm -rf "$STAMP2232" "$D/checkout/.chump-locks/ci-repair-dispatched"
+echo '{"labels":[],"comments":[]}' >"$ORGCMT"
+ORG_DISPATCH_RC=1 organ_run_keep_stamps --pr 204
+n1="$(grep -c 'chump dispatch' "$ORGLOG.chump" 2>/dev/null || true)"; n1="${n1:-0}"
+[[ "$n1" == 1 ]] && ok "RESILIENT-2232 case 1: failing dispatch was attempted once" \
+    || bad "RESILIENT-2232 case 1: expected 1 attempt, got $n1"
+[[ -z "$(ls -A "$STAMP2232" 2>/dev/null)" ]] && ok "RESILIENT-2232 case 1: failed dispatch left NO success stamp" \
+    || bad "RESILIENT-2232 case 1: failed dispatch was stamped as dispatched ($(ls "$STAMP2232"))"
+grep -q '"kind":"pr_repair_dispatched".*"ok":false' "$D/amb.jsonl" && ok "RESILIENT-2232 case 1: event carries ok:false" \
+    || bad "RESILIENT-2232 case 1: no ok:false pr_repair_dispatched event ($(cat "$D/amb.jsonl"))"
+grep -q '"err":"[^"]*stub dispatch refused' "$D/amb.jsonl" && ok "RESILIENT-2232 case 1: dispatch stderr tail reaches the pr_repair_dispatched event" \
+    || bad "RESILIENT-2232 case 1: dispatch failure reason not in the event ($(cat "$D/amb.jsonl"))"
+# case 2: the next tick sees the same head with its CHANGES REQUIRED verdict already
+# posted (the 'held, no re-review' path) and RETRIES the repair, once.
+cat > "$ORGCMT" <<'EOF'
+{"labels":[{"name":"review-held"}],"comments":[{"body":"VERDICT: CHANGES REQUIRED\nhead: deadbeef1234567890abcdef1234567890abcdef","author":{"login":"organbot"},"createdAt":"2026-12-06T20:00:00Z"}]}
+EOF
+organ_run_keep_stamps --pr 204
+n2="$(grep -c 'chump dispatch' "$ORGLOG.chump" 2>/dev/null || true)"; n2="${n2:-0}"
+[[ "$n2" == 1 ]] && ok "RESILIENT-2232 case 2: held PR with no started repair → repair retried exactly once (no re-review)" \
+    || bad "RESILIENT-2232 case 2: expected 1 retry on the held path, got $n2 ($(cat "$ORGLOG.chump"))"
+grep -q 'chump review\|claude' "$ORGLOG.chump" && bad "RESILIENT-2232 case 2: held path re-reviewed the head" || ok "RESILIENT-2232 case 2: held path did not re-review"
+[[ -f "$STAMP2232/204-deadbeef1234567890abcdef1234567890abcdef" ]] && ok "RESILIENT-2232 case 2: successful dispatch stamped per (pr, head)" \
+    || bad "RESILIENT-2232 case 2: success stamp missing ($(ls -A "$STAMP2232" 2>/dev/null))"
+# case 3: same head again → nothing dispatched (idempotent after a started repair).
+organ_run_keep_stamps --pr 204
+n3="$(grep -c 'chump dispatch' "$ORGLOG.chump" 2>/dev/null || true)"; n3="${n3:-0}"
+[[ "$n3" == 0 ]] && ok "RESILIENT-2232 case 3: started repair is not repeated on the next tick" \
+    || bad "RESILIENT-2232 case 3: expected 0 dispatches after a stamped success, got $n3"
+# case 4: separate per-tick caps — a CI-red repair in the same tick no longer blocks the
+# CHANGES REQUIRED repair (both default caps are 1).
+rm -rf "$STAMP2232" "$D/checkout/.chump-locks/ci-repair-dispatched"
+echo '{"labels":[],"comments":[]}' >"$ORGCMT"
+CHUMP_REPAIR_CAP_CHANGES=0 organ_run_keep_stamps --pr 204
+n4="$(grep -c 'chump dispatch' "$ORGLOG.chump" 2>/dev/null || true)"; n4="${n4:-0}"
+[[ "$n4" == 0 ]] && ok "RESILIENT-2232 case 4: CHUMP_REPAIR_CAP_CHANGES=0 caps CHANGES REQUIRED repairs" \
+    || bad "RESILIENT-2232 case 4: cap env not honoured, got $n4"
+rm -rf "$STAMP2232"
+echo '{"labels":[],"comments":[]}' >"$ORGCMT"
+
 # ── CREDIBLE-1653: armed-then-negative — a PR bot-merge already armed BEFORE
 # the organ reviewed it must be disarmed the SAME tick the organ posts CHANGES
 # REQUIRED. Receipts: #5742 (ba71ec162) and #5749 (e11079f84) merged with
@@ -1078,6 +1136,10 @@ grep -q -- '--disable-auto' "$ORGLOG.merges" \
 # head (idempotency: current_head_verdict already names this head). MUTANT
 # (killed here): drop the top-of-process_pr reconcile check → this fails.
 echo "[CREDIBLE-1653] AC3: reconcile pass disarms a review-held PR that got (re-)armed"
+# RESILIENT-2232: the reconcile-only pass skips re-dispatch because a repair already
+# STARTED for this head (success stamp); without the stamp it would retry (see the
+# RESILIENT-2232 block above).
+mkdir -p "$STAMP2232" && : >"$STAMP2232/204-deadbeef1234567890abcdef1234567890abcdef"
 cat > "$ORGCMT" <<'EOF'
 {"labels":[{"name":"review-held"}],"comments":[{"body":"VERDICT: CHANGES REQUIRED\nhead: deadbeef1234567890abcdef1234567890abcdef","author":{"login":"organbot"},"createdAt":"2026-10-28T20:52:15Z"}]}
 EOF
@@ -1540,6 +1602,9 @@ fi
 echo "[d/idempotency] a current-head ORGAN verdict short-circuits; a forged verdict does not"
 IHEAD=deadbeef1234567890abcdef1234567890abcdef
 # (i) current-head CHANGES REQUIRED → no re-review, no re-post, no re-dispatch, no merge.
+# RESILIENT-2232: "no re-dispatch" holds once a repair has STARTED for this head (success
+# stamp); a head whose repair never started is retried instead (RESILIENT-2232 block).
+mkdir -p "$STAMP2232" && : >"$STAMP2232/204-$IHEAD"
 : >"$ORGLOG.merges"; : >"$ORGLOG.chump"; : >"$ORGLOG.edits"; rm -f "$ORGLOG.cmt.204"
 python3 - "$ORGCMT" "$IHEAD" <<'PY'
 import json, sys

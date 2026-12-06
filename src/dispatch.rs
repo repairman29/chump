@@ -1399,9 +1399,38 @@ fn create_repair_worktree(repo_root: &Path, worktree_path: &Path, head: &str) ->
                     other.display()
                 );
             } else {
+                // A worker may still be mid-run there: a live claim lease for
+                // this gap means hands off (the organ retries next tick, and
+                // its log now says why). Otherwise the uncommitted work is
+                // preserved as a stash in the shared repo before the removal.
+                if let Some(lease) = live_claim_lease(repo_root, worktree_path) {
+                    bail!(
+                        "RESILIENT-2232: worktree {} holds {head} with uncommitted changes and a live claim lease ({}); not removing it — retry after the worker finishes",
+                        other.display(),
+                        lease.display()
+                    );
+                }
+                let stashed = Command::new("git")
+                    .arg("-C")
+                    .arg(&other)
+                    .args([
+                        "stash",
+                        "push",
+                        "--include-untracked",
+                        "--quiet",
+                        "-m",
+                        &format!(
+                            "RESILIENT-2232: preserved dirty worktree {} before repair of {head}",
+                            other.display()
+                        ),
+                    ])
+                    .status()
+                    .map(|st| st.success())
+                    .unwrap_or(false);
                 eprintln!(
-                    "[dispatch] RESILIENT-2232: worktree {} holds {head} with uncommitted changes; removing it so the repair can check the branch out",
-                    other.display()
+                    "[dispatch] RESILIENT-2232: worktree {} holds {head} with uncommitted changes; {} and removing it so the repair can check the branch out",
+                    other.display(),
+                    if stashed { "preserved them in `git stash list`" } else { "stash FAILED (changes lost)" }
                 );
             }
             let _ = Command::new("git")
@@ -1431,6 +1460,21 @@ fn create_repair_worktree(repo_root: &Path, worktree_path: &Path, head: &str) ->
     write_worktree_search_ignore(worktree_path);
     eprintln!("[dispatch] repair worktree on PR head {head} (base {remote_ref}, not origin/main)");
     Ok(worktree_path.to_path_buf())
+}
+
+/// RESILIENT-2232: a live `chump claim` lease for the gap whose dispatch path is
+/// `worktree_path` (`.claude/worktrees/<gap-lower>`): any
+/// `.chump-locks/claim-<gap-lower>-*.json` in `repo_root`.
+fn live_claim_lease(repo_root: &Path, worktree_path: &Path) -> Option<PathBuf> {
+    let gap_lower = worktree_path.file_name()?.to_str()?.to_lowercase();
+    let prefix = format!("claim-{gap_lower}-");
+    let dir = std::fs::read_dir(repo_root.join(".chump-locks")).ok()?;
+    dir.flatten().map(|e| e.path()).find(|p| {
+        p.file_name()
+            .and_then(|n| n.to_str())
+            .map(|n| n.starts_with(&prefix) && n.ends_with(".json"))
+            .unwrap_or(false)
+    })
 }
 
 /// RESILIENT-2232: the worktree (if any) that currently has `branch` checked
@@ -4103,6 +4147,16 @@ mod tests {
             !worker_wt.exists(),
             "dirty worker worktree is removed so the branch is free"
         );
+        let stash = Command::new("git")
+            .args(["stash", "list"])
+            .current_dir(&repo_root)
+            .output()
+            .unwrap();
+        assert!(
+            String::from_utf8_lossy(&stash.stdout)
+                .contains("RESILIENT-2232: preserved dirty worktree"),
+            "uncommitted work from the removed worktree is preserved as a stash"
+        );
         assert_eq!(
             wt,
             dispatch_paths(&repo_root, "CREDIBLE-9998").0,
@@ -4119,6 +4173,30 @@ mod tests {
                 .map(|p| p.canonicalize().unwrap())
                 == Some(wt.canonicalize().unwrap()),
             "exactly the repair worktree now holds the PR branch"
+        );
+    }
+
+    #[test]
+    fn resilient_2232_repair_refuses_dirty_worktree_with_live_lease() {
+        let tmp = tempfile::TempDir::new().expect("create tempdir");
+        let (repo_root, worker_wt, _pr_sha) = resilient_2232_fixture(tmp.path());
+        std::fs::write(worker_wt.join("scratch.txt"), "uncommitted").unwrap();
+        let locks = repo_root.join(".chump-locks");
+        std::fs::create_dir_all(&locks).unwrap();
+        std::fs::write(locks.join("claim-credible-9998-abc123.json"), "{}").unwrap();
+
+        let err = create_dispatch_worktree_from(
+            &repo_root,
+            "CREDIBLE-9998",
+            Some("chump/credible-9998-fleet-1-20261206"),
+        )
+        .err()
+        .expect("a dirty worktree with a live lease must not be touched");
+        let msg = format!("{err:#}");
+        assert!(msg.contains("live claim lease"), "clear reason: {msg}");
+        assert!(
+            worker_wt.join("scratch.txt").exists(),
+            "worker's uncommitted file untouched"
         );
     }
 

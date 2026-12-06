@@ -198,11 +198,14 @@ REPAIR_STAMP_DIR="${CHUMP_REPAIR_STAMP_DIR:-$CHECKOUT/.chump-locks/changes-repai
 # --repair`, KEEP its stderr (the old `>/dev/null 2>&1` hid every failure cause;
 # on 2026-12-06 all 16 dispatches died on a worktree collision and the journal
 # only ever said "failed"). Returns the dispatch exit code; logs the last lines.
+REPAIR_DISPATCH_ERR=""
 run_repair_dispatch() {
     local gap="$1" prefix="$2" derr rc=0
     derr="$(chump dispatch "$gap" --backend headless --repair 2>&1 >/dev/null)" || rc=$?
+    REPAIR_DISPATCH_ERR=""
     if (( rc != 0 )); then
-        log "WARN: ${prefix}repair dispatch for $gap failed (exit $rc): $(printf '%s\n' "$derr" | grep -v '^\s*$' | tail -n 3 | tr '\n' ' ' | cut -c1-400)"
+        REPAIR_DISPATCH_ERR="$(printf '%s\n' "$derr" | grep -v '^\s*$' | tail -n 3 | tr '\n' ' ' | cut -c1-400)"
+        log "WARN: ${prefix}repair dispatch for $gap failed (exit $rc): $REPAIR_DISPATCH_ERR"
     fi
     return "$rc"
 }
@@ -496,8 +499,8 @@ dispatch_repair() {
     if (( rc == 0 )); then
         printf '%s\n' "$(ts)" > "$stamp" 2>/dev/null || true
     fi
-    emit "$(printf '{"ts":"%s","kind":"pr_repair_dispatched","pr":%s,"gap":"%s","head":"%s","reason":"changes_required","failed_check":"","ok":%s,"exit":%s}' \
-        "$(ts)" "$pr" "$(json_str "$gap")" "$(json_str "$head")" "$([[ $rc == 0 ]] && echo true || echo false)" "$rc")"
+    emit "$(printf '{"ts":"%s","kind":"pr_repair_dispatched","pr":%s,"gap":"%s","head":"%s","reason":"changes_required","failed_check":"","ok":%s,"exit":%s,"err":"%s"}' \
+        "$(ts)" "$pr" "$(json_str "$gap")" "$(json_str "$head")" "$([[ $rc == 0 ]] && echo true || echo false)" "$rc" "$(json_str "$REPAIR_DISPATCH_ERR")")"
     DISPATCHED=$((DISPATCHED + 1)); DISPATCHED_CHANGES=$((DISPATCHED_CHANGES + 1))
 }
 
@@ -623,8 +626,8 @@ sys.exit(1)
     if (( rc == 0 )); then
         printf '%s\n' "$failed_check" > "$stamp_file" 2>/dev/null || true
     fi
-    emit "$(printf '{"ts":"%s","kind":"pr_repair_dispatched","pr":%s,"gap":"%s","head":"%s","reason":"ci_red","failed_check":"%s","ok":%s,"exit":%s}' \
-        "$(ts)" "$pr" "$(json_str "$gap")" "$(json_str "$head")" "$(json_str "$failed_check")" "$([[ $rc == 0 ]] && echo true || echo false)" "$rc")"
+    emit "$(printf '{"ts":"%s","kind":"pr_repair_dispatched","pr":%s,"gap":"%s","head":"%s","reason":"ci_red","failed_check":"%s","ok":%s,"exit":%s,"err":"%s"}' \
+        "$(ts)" "$pr" "$(json_str "$gap")" "$(json_str "$head")" "$(json_str "$failed_check")" "$([[ $rc == 0 ]] && echo true || echo false)" "$rc" "$(json_str "$REPAIR_DISPATCH_ERR")")"
     DISPATCHED=$((DISPATCHED + 1)); DISPATCHED_CI_RED=$((DISPATCHED_CI_RED + 1))
 }
 
