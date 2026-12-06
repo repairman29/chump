@@ -1366,14 +1366,35 @@ fn create_repair_worktree(repo_root: &Path, worktree_path: &Path, head: &str) ->
     // branch tip was preserved above) and fall through to a fresh `-B`.
     if let Some(other) = worktree_holding_branch(repo_root, head) {
         if other != worktree_path {
-            let dirty = Command::new("git")
+            // Never take over anything but a fleet worktree (the main checkout
+            // can hold the branch too; resetting it would hand an operator's
+            // checkout to a headless agent).
+            let is_fleet_wt = other
+                .components()
+                .collect::<Vec<_>>()
+                .windows(2)
+                .any(|w| w[0].as_os_str() == ".claude" && w[1].as_os_str() == "worktrees");
+            if !is_fleet_wt {
+                bail!(
+                    "RESILIENT-2232: {head} is checked out in {} which is not a .claude/worktrees/ entry; refusing to reset or remove it",
+                    other.display()
+                );
+            }
+            let status_out = Command::new("git")
                 .arg("-C")
                 .arg(&other)
                 .args(["status", "--porcelain", "--untracked-files=normal"])
                 .output()
                 .ok()
-                .map(|o| !o.stdout.is_empty())
-                .unwrap_or(true);
+                .filter(|o| o.status.success());
+            // Uncertainty refuses; it never deletes.
+            let Some(status_out) = status_out else {
+                bail!(
+                    "RESILIENT-2232: could not run git status in {} (holds {head}); refusing to touch it",
+                    other.display()
+                );
+            };
+            let dirty = !status_out.stdout.is_empty();
             if !dirty {
                 let reset = Command::new("git")
                     .arg("-C")
@@ -1394,8 +1415,8 @@ fn create_repair_worktree(repo_root: &Path, worktree_path: &Path, head: &str) ->
                     );
                     return Ok(other);
                 }
-                eprintln!(
-                    "[dispatch] RESILIENT-2232: reset of {} to {remote_ref} failed; removing it",
+                bail!(
+                    "RESILIENT-2232: reset of clean worktree {} to {remote_ref} failed; leaving it in place",
                     other.display()
                 );
             } else {
@@ -1427,10 +1448,15 @@ fn create_repair_worktree(repo_root: &Path, worktree_path: &Path, head: &str) ->
                     .status()
                     .map(|st| st.success())
                     .unwrap_or(false);
+                if !stashed {
+                    bail!(
+                        "RESILIENT-2232: worktree {} holds {head} with uncommitted changes and `git stash push` failed; refusing to remove unsaved work",
+                        other.display()
+                    );
+                }
                 eprintln!(
-                    "[dispatch] RESILIENT-2232: worktree {} holds {head} with uncommitted changes; {} and removing it so the repair can check the branch out",
-                    other.display(),
-                    if stashed { "preserved them in `git stash list`" } else { "stash FAILED (changes lost)" }
+                    "[dispatch] RESILIENT-2232: worktree {} holds {head} with uncommitted changes; preserved them in `git stash list` and removing it so the repair can check the branch out",
+                    other.display()
                 );
             }
             let _ = Command::new("git")
@@ -4023,12 +4049,6 @@ mod tests {
             .status();
     }
 
-    /// INFRA-8199 AC2: a repair dispatch's worktree must start from the open
-    /// PR's head branch, not origin/main. Builds a repo whose origin has a
-    /// `claude/credible-9999` branch one commit ahead of main (the "PR
-    /// head"), plus a stale diverged local copy of that branch, and asserts
-    /// the worktree is on that branch at the PR head commit and that the
-    /// diverged local copy was preserved under refs/dispatch-backup/.
     /// RESILIENT-2232 fixture: main repo + bare origin, a PR head branch
     /// pushed to origin, and a worker worktree under .claude/worktrees/ that
     /// still has that branch checked out (exactly what the fleet leaves behind).
@@ -4157,6 +4177,34 @@ mod tests {
                 .contains("RESILIENT-2232: preserved dirty worktree"),
             "uncommitted work from the removed worktree is preserved as a stash"
         );
+        let stashed_files = Command::new("git")
+            .args([
+                "stash",
+                "show",
+                "--include-untracked",
+                "--name-only",
+                "stash@{0}",
+            ])
+            .current_dir(&repo_root)
+            .output()
+            .unwrap();
+        assert!(
+            String::from_utf8_lossy(&stashed_files.stdout).contains("scratch.txt"),
+            "the stash holds the abandoned worktree's file, not the main checkout's state"
+        );
+        let main_status = Command::new("git")
+            .args(["status", "--porcelain"])
+            .current_dir(&repo_root)
+            .output()
+            .unwrap();
+        // The fixture's `.claude/worktrees/` dir is untracked here (gitignored
+        // in the real repo); anything else would be a touch.
+        let touched: Vec<&str> = std::str::from_utf8(&main_status.stdout)
+            .unwrap()
+            .lines()
+            .filter(|l| !l.ends_with(".claude/"))
+            .collect();
+        assert!(touched.is_empty(), "main checkout untouched: {touched:?}");
         assert_eq!(
             wt,
             dispatch_paths(&repo_root, "CREDIBLE-9998").0,
@@ -4173,6 +4221,47 @@ mod tests {
                 .map(|p| p.canonicalize().unwrap())
                 == Some(wt.canonicalize().unwrap()),
             "exactly the repair worktree now holds the PR branch"
+        );
+    }
+
+    #[test]
+    fn resilient_2232_repair_never_takes_over_the_main_checkout() {
+        let tmp = tempfile::TempDir::new().expect("create tempdir");
+        let (repo_root, worker_wt, _pr_sha) = resilient_2232_fixture(tmp.path());
+        // Move the PR branch onto the main checkout itself (clean).
+        let git = |dir: &Path, args: &[&str]| {
+            let out = Command::new("git")
+                .args(args)
+                .current_dir(dir)
+                .output()
+                .unwrap();
+            assert!(out.status.success(), "git {args:?} failed: {out:?}");
+        };
+        git(
+            &repo_root,
+            &["worktree", "remove", "--force", worker_wt.to_str().unwrap()],
+        );
+        git(
+            &repo_root,
+            &[
+                "checkout",
+                "--quiet",
+                "chump/credible-9998-fleet-1-20261206",
+            ],
+        );
+        std::fs::write(repo_root.join("operator-notes.txt"), "do not touch").unwrap();
+
+        let err = create_dispatch_worktree_from(
+            &repo_root,
+            "CREDIBLE-9998",
+            Some("chump/credible-9998-fleet-1-20261206"),
+        )
+        .err()
+        .expect("the main checkout holding the branch must be refused, not reset");
+        assert!(format!("{err:#}").contains("not a .claude/worktrees/ entry"));
+        assert!(
+            repo_root.join("operator-notes.txt").exists(),
+            "main checkout untouched"
         );
     }
 
@@ -4200,6 +4289,12 @@ mod tests {
         );
     }
 
+    /// INFRA-8199 AC2: a repair dispatch's worktree must start from the open
+    /// PR's head branch, not origin/main. Builds a repo whose origin has a
+    /// `claude/credible-9999` branch one commit ahead of main (the "PR
+    /// head"), plus a stale diverged local copy of that branch, and asserts
+    /// the worktree is on that branch at the PR head commit and that the
+    /// diverged local copy was preserved under refs/dispatch-backup/.
     #[test]
     fn repair_worktree_is_based_on_pr_head_not_origin_main() {
         let tmp = tempfile::TempDir::new().expect("create tempdir");

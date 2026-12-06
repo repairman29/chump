@@ -1102,6 +1102,20 @@ CHUMP_REPAIR_CAP_CHANGES=0 organ_run_keep_stamps --pr 204
 n4="$(grep -c 'chump dispatch' "$ORGLOG.chump" 2>/dev/null || true)"; n4="${n4:-0}"
 [[ "$n4" == 0 ]] && ok "RESILIENT-2232 case 4: CHUMP_REPAIR_CAP_CHANGES=0 caps CHANGES REQUIRED repairs" \
     || bad "RESILIENT-2232 case 4: cap env not honoured, got $n4"
+# case 5: the CI-red cap is NOT the CHANGES cap (mutant: shared cap restored → 0 here).
+rm -rf "$STAMP2232" "$D/checkout/.chump-locks/ci-repair-dispatched"
+echo '{"labels":[],"comments":[]}' >"$ORGCMT"
+CHUMP_REPAIR_CAP_CI_RED=0 organ_run_keep_stamps --pr 204
+n5="$(grep -c 'chump dispatch' "$ORGLOG.chump" 2>/dev/null || true)"; n5="${n5:-0}"
+[[ "$n5" == 1 ]] && ok "RESILIENT-2232 case 5: CHUMP_REPAIR_CAP_CI_RED=0 does not block a CHANGES REQUIRED repair (caps are separate)" \
+    || bad "RESILIENT-2232 case 5: CI-red cap gated the CHANGES repair, got $n5"
+# case 6: a non-numeric cap falls back to 1 instead of breaking arithmetic.
+rm -rf "$STAMP2232"
+echo '{"labels":[],"comments":[]}' >"$ORGCMT"
+CHUMP_REPAIR_CAP_CHANGES=banana organ_run_keep_stamps --pr 204
+n6="$(grep -c 'chump dispatch' "$ORGLOG.chump" 2>/dev/null || true)"; n6="${n6:-0}"
+[[ "$n6" == 1 ]] && ok "RESILIENT-2232 case 6: non-numeric CHUMP_REPAIR_CAP_CHANGES falls back to 1" \
+    || bad "RESILIENT-2232 case 6: non-numeric cap broke dispatch, got $n6"
 rm -rf "$STAMP2232"
 echo '{"labels":[],"comments":[]}' >"$ORGCMT"
 

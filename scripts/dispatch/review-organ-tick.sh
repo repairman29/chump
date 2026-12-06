@@ -192,6 +192,8 @@ REVIEWED=0; APPROVED=0; CHANGES=0; HELD_MUTANTS=0; ARMED=0; DISPATCHED=0; SKIPPE
 DISPATCHED_CHANGES=0; DISPATCHED_CI_RED=0
 REPAIR_CAP_CHANGES="${CHUMP_REPAIR_CAP_CHANGES:-1}"
 REPAIR_CAP_CI_RED="${CHUMP_REPAIR_CAP_CI_RED:-1}"
+[[ "$REPAIR_CAP_CHANGES" =~ ^[0-9]+$ ]] || { log "WARN: CHUMP_REPAIR_CAP_CHANGES='$REPAIR_CAP_CHANGES' is not a non-negative integer; using 1"; REPAIR_CAP_CHANGES=1; }
+[[ "$REPAIR_CAP_CI_RED" =~ ^[0-9]+$ ]] || { log "WARN: CHUMP_REPAIR_CAP_CI_RED='$REPAIR_CAP_CI_RED' is not a non-negative integer; using 1"; REPAIR_CAP_CI_RED=1; }
 REPAIR_STAMP_DIR="${CHUMP_REPAIR_STAMP_DIR:-$CHECKOUT/.chump-locks/changes-repair-dispatched}"
 
 # run_repair_dispatch <gap> <logprefix> — RESILIENT-2232: run `chump dispatch
