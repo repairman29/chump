@@ -673,6 +673,42 @@ done
 #       "enable" fine and still fail inside ExecStart). A verify failure
 #       disables the unit and starts a backoff cooldown instead of leaving it
 #       to churn identically forever.
+# INFRA-8045: /root-path drift repair. On a non-root node a unit installed from a
+# raw (un-host-rewritten) template carries /root/... paths and fails exit 127 /
+# CHDIR every tick (cuphead: conductor/paramedic/self-doctor). Re-place any
+# installed enabled unit (and its .service/.timer sibling) whose non-comment
+# lines still name /root/ from its tracked scripts/dispatch/ source through the
+# shared host-rewriter, then daemon-reload. No-op on root-run nodes.
+if declare -F organ_unit_host_rewrite >/dev/null 2>&1; then
+  _drift_user="$(organ_unit_run_user "$REPO_ROOT")"
+  _drift_home="$(organ_unit_run_home "$_drift_user")"
+  if [[ "${_drift_home%/}" != "/root" ]]; then
+    _drift_reloaded=0
+    for _du in "${ENABLED[@]}"; do
+      _stem="${_du%.*}"
+      for _f in "$_stem.service" "$_stem.timer"; do
+        _inst="$SYSTEMD_DIR/$_f"; _src="$REPO_ROOT/scripts/dispatch/$_f"
+        [[ -f "$_inst" && -f "$_src" ]] || continue
+        grep -vE '^[[:space:]]*#' "$_inst" | grep -q '/root/' || continue
+        _tmp="$(mktemp)"
+        if organ_unit_host_rewrite "$_src" "$_tmp" "$_drift_user" "$_drift_home" 0 "$REPO_ROOT" system 2>/dev/null; then
+          install -m 0644 "$_tmp" "$_inst"
+          CHANGED+=("path-drift-fixed:$_f")
+          _drift_reloaded=1
+          # scanner-anchor: "kind":"organ_reconcile_path_drift_fixed" (INFRA-8045;
+          # fires when an installed unit carrying /root paths on a non-root node
+          # is re-placed through the host-rewriter)
+          emit organ_reconcile_path_drift_fixed "\"unit\":\"$_f\",\"run_user\":\"$_drift_user\""
+        else
+          echo "WARN: $_f carries /root paths but could not be re-rewritten from $_src" >&2
+        fi
+        rm -f "$_tmp"
+      done
+    done
+    [[ "$_drift_reloaded" == 1 ]] && "$SYSTEMCTL_BIN" daemon-reload
+  fi
+fi
+
 for unit in "${ENABLED[@]}"; do
   role="${ORGAN_ROLE[$unit]:-brain}"
   requires="${ORGAN_REQUIRES[$unit]:-}"

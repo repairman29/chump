@@ -7734,6 +7734,15 @@ events:
     consumers: [fleet-brief, ops-audit]
     fields_required: [ts, kind, unit, role, reason]
 
+  - kind: organ_reconcile_path_drift_fixed
+    effect_metric: self
+    emitter: scripts/ops/organ-reconcile.sh (INFRA-8045)
+    trigger: an installed enabled organ unit on a non-root node still carries
+      /root paths (raw un-host-rewritten template -> exit 127 every tick); the
+      reconcile re-places it from scripts/dispatch/ through
+      organ_unit_host_rewrite and daemon-reloads.
+    fields_required: [ts, kind, unit, run_user]
+
   - kind: organ_reconcile_exec_missing
     effect_metric: self
     emitter: scripts/ops/organ-reconcile.sh (RESILIENT-1513)
