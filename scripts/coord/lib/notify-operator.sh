@@ -361,13 +361,79 @@ _notify_deliver() {
         return 0
     fi
 
+    _notify_deliver_ladder "$content"
+}
+
+# RESILIENT-270 — transport fallback ladder. The default is a RUNTIME config
+# choice, not a cargo feature: CHUMP_NOTIFY_TRANSPORTS (env or .env), a
+# comma-separated ordered list, default "discord,telegram". Each rung returns
+# 0=delivered, 1=failed, 2=unconfigured (skipped, not a failure). A failed rung
+# is RECORDED (operator_transport_failed in ambient) and the next is tried, so
+# "Discord was down at 3am" is visible afterwards. If a later rung delivers we
+# also emit operator_transport_fallback. If every configured rung fails -> 1.
+# Transports other than discord are UNVERIFIED until a real send is logged; see
+# docs/process/OPERATOR_NOTIFY_TRANSPORTS.md.
+_notify_send_telegram() {
+    local content="$1" token chat
+    token="$(_notify_env TELEGRAM_BOT_TOKEN)"
+    chat="$(_notify_env TELEGRAM_CHAT_ID)"
+    if [[ -z "$token" || -z "$chat" ]]; then
+        echo "[notify-operator] SKIP telegram: TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID unset" >&2
+        return 2
+    fi
+    local code
+    code="$(curl -sS --max-time 10 -o /dev/null -w '%{http_code}' \
+        -X POST "https://api.telegram.org/bot${token}/sendMessage" \
+        --data-urlencode "chat_id=${chat}" \
+        --data-urlencode "text=${content:0:4000}" 2>/dev/null)" || true
+    if [[ "$code" == "200" ]]; then
+        echo "[notify-operator] delivered via telegram" >&2; return 0
+    fi
+    echo "[notify-operator] FAIL telegram: HTTP ${code:-000}" >&2
+    return 1
+}
+
+_notify_deliver_ladder() {
+    local content="$1" order t rc tried=0 first="" fell=0 failed_any=0
+    order="$(_notify_env CHUMP_NOTIFY_TRANSPORTS)"
+    order="${order:-discord,telegram}"
+    local IFS=','
+    for t in $order; do
+        t="${t//[[:space:]]/}"
+        case "$t" in
+            discord)  _notify_send_discord "$content"; rc=$? ;;
+            telegram) _notify_send_telegram "$content"; rc=$? ;;
+            "")       continue ;;
+            *) echo "[notify-operator] unknown transport '$t' (ignored)" >&2
+               _notify_emit "operator_transport_failed" ",\"transport\":\"${t}\",\"reason\":\"unknown-transport\""
+               continue ;;
+        esac
+        [[ "$rc" == "2" ]] && continue          # unconfigured: skip silently
+        tried=$((tried + 1))
+        if [[ "$rc" == "0" ]]; then
+            if (( failed_any )); then
+                _notify_emit "operator_transport_fallback" ",\"delivered_via\":\"${t}\""
+            fi
+            return 0
+        fi
+        failed_any=1
+        _notify_emit "operator_transport_failed" ",\"transport\":\"${t}\",\"reason\":\"send-failed\""
+    done
+    # Nothing configured at all = historical silent no-op; configured-but-all-failed = error.
+    (( tried == 0 )) && return 0
+    _notify_emit "operator_transport_exhausted" ",\"tried\":${tried}"
+    return 1
+}
+
+_notify_send_discord() {
+    local content="${1:-}"
     local token uid
     token="$(_notify_env DISCORD_TOKEN)"
     uid="$(_notify_env CHUMP_READY_DM_USER_ID)"
     if [[ -z "$token" || -z "$uid" ]]; then
         # Unconfigured is not an error — same shape as send_dm_if_configured.
         echo "[notify-operator] SKIP: DISCORD_TOKEN or CHUMP_READY_DM_USER_ID unset" >&2
-        return 0
+        return 2
     fi
 
     local api="https://discord.com/api/v10"
