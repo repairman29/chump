@@ -579,7 +579,10 @@ case "$1 $2" in
       _pr_ref="${ORG_HEAD_REF:-claude/credible-9${pr}-x}"
       _pr_labels="${ORG_PR_LABELS:-[]}"
       _pr_title="${ORG_PR_TITLE:-feat: clean}"
-      echo "{\"isDraft\":false,\"isCrossRepository\":$cross,\"headRefOid\":\"deadbeef1234567890abcdef1234567890abcdef\",\"author\":{\"login\":\"$_pr_author\"},\"headRefName\":\"$_pr_ref\",\"labels\":$_pr_labels,\"title\":\"$_pr_title\",\"body\":\"\"}"; exit 0; fi
+      # RESILIENT-2232 two-PR cases: ORG_HEAD_OID_<pr> gives a PR its own head sha so
+      # two PRs in one tick do not share a verdict comment (current_head_verdict is per head).
+      _oid_var="ORG_HEAD_OID_$pr"; _pr_oid="${!_oid_var:-deadbeef1234567890abcdef1234567890abcdef}"
+      echo "{\"isDraft\":false,\"isCrossRepository\":$cross,\"headRefOid\":\"$_pr_oid\",\"author\":{\"login\":\"$_pr_author\"},\"headRefName\":\"$_pr_ref\",\"labels\":$_pr_labels,\"title\":\"$_pr_title\",\"body\":\"\"}"; exit 0; fi
     # Serves both review_hold_allows (labels,comments) and current_head_verdict (comments).
     if [[ "$a" == *comments* ]]; then cat "$ORGCMT" 2>/dev/null || echo '{"labels":[],"comments":[]}'; exit 0; fi
     # CREDIBLE-1653: disarm_if_armed's own probe. ORG_ARMED_PRS is a space-
@@ -598,7 +601,9 @@ case "$1 $2" in
     if [[ "$a" == *statusCheckRollup* ]]; then
       # Test fixture only: ORG_ROLLUP lets a case drive a specific check rollup so
       # verified_green can be pinned behaviorally. Default is all-green.
-      if [[ -n "${ORG_ROLLUP:-}" ]]; then printf '%s\n' "$ORG_ROLLUP"
+      _roll_var="ORG_ROLLUP_$pr"
+      if [[ -n "${!_roll_var:-}" ]]; then printf '%s\n' "${!_roll_var}"   # RESILIENT-2232: per-PR rollup
+      elif [[ -n "${ORG_ROLLUP:-}" ]]; then printf '%s\n' "$ORG_ROLLUP"
       else echo '{"statusCheckRollup":[{"status":"COMPLETED","conclusion":"SUCCESS","name":"verified"}],"headRefOid":"deadbeef1234567890abcdef1234567890abcdef"}'; fi
       exit 0
     fi
@@ -704,7 +709,11 @@ if [[ "${1:-} ${2:-}" == "gap show" ]]; then exit "${ORG_GAP_SHOW_RC:-0}"; fi
 # the old WARN. Default rc 0 so the happy-path ship/link-pr assertions still pass.
 if [[ "${1:-} ${2:-}" == "gap ship" ]]; then exit "${ORG_GAP_SHIP_RC:-0}"; fi
 # RESILIENT-2232: model a repair dispatch that fails (e.g. worktree collision).
-if [[ "${1:-}" == "dispatch" ]]; then echo "fatal: stub dispatch refused" >&2; exit "${ORG_DISPATCH_RC:-0}"; fi
+# ORG_DISPATCH_FAIL_GAPS: space-separated gap ids whose dispatch fails (others succeed).
+if [[ "${1:-}" == "dispatch" ]]; then
+  for _g in ${ORG_DISPATCH_FAIL_GAPS:-}; do [[ "$_g" == "${2:-}" ]] && { echo "fatal: stub dispatch refused for $_g" >&2; exit 1; }; done
+  echo "fatal: stub dispatch refused" >&2; exit "${ORG_DISPATCH_RC:-0}"
+fi
 exit 0
 CHUMPSTUB
 chmod +x "$D/bin/chump"
@@ -1116,6 +1125,77 @@ CHUMP_REPAIR_CAP_CHANGES=banana organ_run_keep_stamps --pr 204
 n6="$(grep -c 'chump dispatch' "$ORGLOG.chump" 2>/dev/null || true)"; n6="${n6:-0}"
 [[ "$n6" == 1 ]] && ok "RESILIENT-2232 case 6: non-numeric CHUMP_REPAIR_CAP_CHANGES falls back to 1" \
     || bad "RESILIENT-2232 case 6: non-numeric cap broke dispatch, got $n6"
+# case 7 (review on #6021): the starvation fix itself. In ONE tick a CI-red repair
+# fires first (PR 203: APPROVE, FAILURE rollup) and a CHANGES REQUIRED repair must
+# STILL fire for the PR walked after it (204). MUTANT: shared cap restored → 1.
+rm -rf "$STAMP2232" "$D/checkout/.chump-locks/ci-repair-dispatched"
+echo '{"labels":[],"comments":[]}' >"$ORGCMT"
+export ORG_ROLLUP_203='{"statusCheckRollup":[{"status":"COMPLETED","conclusion":"FAILURE","name":"fast-checks"},{"status":"COMPLETED","conclusion":"FAILURE","name":"verified"}],"headRefOid":"deadbeef1234567890abcdef1234567890abcdef"}'
+export ORG_HEAD_OID_204="cafe0204cafe0204cafe0204cafe0204cafe0204"
+organ_run_keep_stamps --pr 203 --pr 204
+n7="$(grep -c 'chump dispatch' "$ORGLOG.chump" 2>/dev/null || true)"; n7="${n7:-0}"
+grep -q '^chump dispatch CREDIBLE-9203 ' "$ORGLOG.chump" && grep -q '^chump dispatch CREDIBLE-9204 ' "$ORGLOG.chump" && [[ "$n7" == 2 ]] \
+    && ok "RESILIENT-2232 case 7: a CI-red repair (9203) in the same tick does not starve the CHANGES REQUIRED repair (9204)" \
+    || bad "RESILIENT-2232 case 7: expected both repairs in one tick, got $n7 ($(cat "$ORGLOG.chump"))"
+grep -q '"reason":"ci_red".*"ok":true' "$D/amb.jsonl" && grep -q '"reason":"changes_required".*"ok":true' "$D/amb.jsonl" \
+    && ok "RESILIENT-2232 case 7: both pr_repair_dispatched events carry ok:true" \
+    || bad "RESILIENT-2232 case 7: events missing ($(cat "$D/amb.jsonl"))"
+[[ -f "$D/checkout/.chump-locks/ci-repair-dispatched/203-deadbeef1234567890abcdef1234567890abcdef" && -f "$STAMP2232/204-cafe0204cafe0204cafe0204cafe0204cafe0204" ]] \
+    && ok "RESILIENT-2232 case 7: each kind stamped under its own dir and (pr, head)" \
+    || bad "RESILIENT-2232 case 7: stamps missing ($(ls -R "$D/checkout/.chump-locks" 2>/dev/null))"
+unset ORG_HEAD_OID_204
+# case 8: the CI-red stamp is written only when the dispatch STARTED (mutant: stamp
+# before dispatch → stamp present after a failure, and tick 2 dispatches 0).
+rm -rf "$STAMP2232" "$D/checkout/.chump-locks/ci-repair-dispatched"
+echo '{"labels":[],"comments":[]}' >"$ORGCMT"
+ORG_DISPATCH_RC=1 organ_run_keep_stamps --pr 203
+n8a="$(grep -c 'chump dispatch CREDIBLE-9203' "$ORGLOG.chump" 2>/dev/null || true)"; n8a="${n8a:-0}"
+[[ "$n8a" == 1 ]] && ok "RESILIENT-2232 case 8: failing CI-red dispatch attempted once" \
+    || bad "RESILIENT-2232 case 8: expected 1 CI-red attempt, got $n8a"
+[[ -z "$(ls -A "$D/checkout/.chump-locks/ci-repair-dispatched" 2>/dev/null)" ]] \
+    && ok "RESILIENT-2232 case 8: failed CI-red dispatch left NO stamp" \
+    || bad "RESILIENT-2232 case 8: failed CI-red dispatch was stamped ($(ls "$D/checkout/.chump-locks/ci-repair-dispatched"))"
+grep -q '"reason":"ci_red".*"ok":false' "$D/amb.jsonl" && ok "RESILIENT-2232 case 8: CI-red event carries ok:false" \
+    || bad "RESILIENT-2232 case 8: no ok:false ci_red event ($(cat "$D/amb.jsonl"))"
+# tick 2 on the same head (the APPROVE comment is now in ORGCMT → reconcile path): retried, then stamped.
+organ_run_keep_stamps --pr 203
+n8b="$(grep -c 'chump dispatch CREDIBLE-9203' "$ORGLOG.chump" 2>/dev/null || true)"; n8b="${n8b:-0}"
+[[ "$n8b" == 1 && -f "$D/checkout/.chump-locks/ci-repair-dispatched/203-deadbeef1234567890abcdef1234567890abcdef" ]] \
+    && ok "RESILIENT-2232 case 8: CI-red repair retried next tick and stamped on success" \
+    || bad "RESILIENT-2232 case 8: expected 1 retry + stamp, got $n8b ($(ls -A "$D/checkout/.chump-locks/ci-repair-dispatched" 2>/dev/null))"
+organ_run_keep_stamps --pr 203
+n8c="$(grep -c 'chump dispatch' "$ORGLOG.chump" 2>/dev/null || true)"; n8c="${n8c:-0}"
+[[ "$n8c" == 0 ]] && ok "RESILIENT-2232 case 8: started CI-red repair not repeated" \
+    || bad "RESILIENT-2232 case 8: CI-red repair repeated after stamp, got $n8c"
+unset ORG_ROLLUP_203
+# case 9: a PR whose repair ALWAYS fails must not starve the held PR walked after it
+# (mutant: count failures against the cap → 206 never dispatched).
+rm -rf "$STAMP2232" "$D/checkout/.chump-locks/ci-repair-dispatched"
+echo '{"labels":[],"comments":[]}' >"$ORGCMT"
+export ORG_HEAD_OID_206="beef0206beef0206beef0206beef0206beef0206"
+ORG_DISPATCH_FAIL_GAPS="CREDIBLE-9204" organ_run_keep_stamps --pr 204 --pr 206
+n9="$(grep -c 'chump dispatch' "$ORGLOG.chump" 2>/dev/null || true)"; n9="${n9:-0}"
+[[ "$n9" == 2 ]] && grep -q '^chump dispatch CREDIBLE-9206 ' "$ORGLOG.chump" \
+    && ok "RESILIENT-2232 case 9: a failing repair (9204) does not use up the cap; 9206 still dispatched" \
+    || bad "RESILIENT-2232 case 9: expected 9204 fail + 9206 dispatch, got $n9 ($(cat "$ORGLOG.chump"))"
+[[ ! -f "$STAMP2232/204-deadbeef1234567890abcdef1234567890abcdef" && -f "$STAMP2232/206-beef0206beef0206beef0206beef0206beef0206" ]] \
+    && ok "RESILIENT-2232 case 9: only the started repair (206) is stamped" \
+    || bad "RESILIENT-2232 case 9: stamps wrong ($(ls -A "$STAMP2232" 2>/dev/null))"
+# with the cap of 1 now consumed by 206, a third held PR in the same tick is skipped (cap still binds on successes)
+# case 10: the attempt ceiling bounds a wall of failing PRs per tick.
+rm -rf "$STAMP2232"
+echo '{"labels":[],"comments":[]}' >"$ORGCMT"
+ORG_DISPATCH_RC=1 CHUMP_REPAIR_ATTEMPT_CAP=1 organ_run_keep_stamps --pr 204 --pr 206
+n10="$(grep -c 'chump dispatch' "$ORGLOG.chump" 2>/dev/null || true)"; n10="${n10:-0}"
+[[ "$n10" == 1 ]] && ok "RESILIENT-2232 case 10: CHUMP_REPAIR_ATTEMPT_CAP=1 bounds failing attempts per tick" \
+    || bad "RESILIENT-2232 case 10: attempt ceiling not honoured, got $n10"
+rm -rf "$STAMP2232"
+echo '{"labels":[],"comments":[]}' >"$ORGCMT"
+CHUMP_REPAIR_ATTEMPT_CAP=banana organ_run_keep_stamps --pr 204
+n10b="$(grep -c 'chump dispatch' "$ORGLOG.chump" 2>/dev/null || true)"; n10b="${n10b:-0}"
+[[ "$n10b" == 1 ]] && ok "RESILIENT-2232 case 10: non-numeric CHUMP_REPAIR_ATTEMPT_CAP falls back to 5" \
+    || bad "RESILIENT-2232 case 10: non-numeric attempt cap broke dispatch, got $n10b"
+unset ORG_HEAD_OID_206
 rm -rf "$STAMP2232"
 echo '{"labels":[],"comments":[]}' >"$ORGCMT"
 

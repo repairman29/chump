@@ -194,6 +194,14 @@ REPAIR_CAP_CHANGES="${CHUMP_REPAIR_CAP_CHANGES:-1}"
 REPAIR_CAP_CI_RED="${CHUMP_REPAIR_CAP_CI_RED:-1}"
 [[ "$REPAIR_CAP_CHANGES" =~ ^[0-9]+$ ]] || { log "WARN: CHUMP_REPAIR_CAP_CHANGES='$REPAIR_CAP_CHANGES' is not a non-negative integer; using 1"; REPAIR_CAP_CHANGES=1; }
 [[ "$REPAIR_CAP_CI_RED" =~ ^[0-9]+$ ]] || { log "WARN: CHUMP_REPAIR_CAP_CI_RED='$REPAIR_CAP_CI_RED' is not a non-negative integer; using 1"; REPAIR_CAP_CI_RED=1; }
+# RESILIENT-2232 (review on #6021): the caps count repairs that STARTED. A failed
+# dispatch (worktree collision, live lease, refused reset) must not use up the
+# tick's cap, or one PR that always fails starves every held PR walked after it.
+# REPAIR_ATTEMPT_CAP bounds the total dispatch attempts per tick (success or
+# failure) so a wall of failing PRs cannot turn a tick into N dispatch processes.
+REPAIR_ATTEMPTS=0
+REPAIR_ATTEMPT_CAP="${CHUMP_REPAIR_ATTEMPT_CAP:-5}"
+[[ "$REPAIR_ATTEMPT_CAP" =~ ^[0-9]+$ ]] || { log "WARN: CHUMP_REPAIR_ATTEMPT_CAP='$REPAIR_ATTEMPT_CAP' is not a non-negative integer; using 5"; REPAIR_ATTEMPT_CAP=5; }
 REPAIR_STAMP_DIR="${CHUMP_REPAIR_STAMP_DIR:-$CHECKOUT/.chump-locks/changes-repair-dispatched}"
 
 # run_repair_dispatch <gap> <logprefix> — RESILIENT-2232: run `chump dispatch
@@ -482,6 +490,10 @@ dispatch_repair() {
         log "PR #$pr: CHANGES REQUIRED — repair cap ($REPAIR_CAP_CHANGES per tick) already reached; skipping repair dispatch"
         return 0
     fi
+    if (( REPAIR_ATTEMPTS >= REPAIR_ATTEMPT_CAP )); then
+        log "PR #$pr: CHANGES REQUIRED — repair attempt ceiling ($REPAIR_ATTEMPT_CAP per tick) reached; skipping repair dispatch"
+        return 0
+    fi
     # RESILIENT-2232: idempotent per (pr, head) on SUCCESSFUL dispatch only, so
     # a failed dispatch is retried on a later tick instead of being held forever.
     mkdir -p "$REPAIR_STAMP_DIR" 2>/dev/null || true
@@ -497,13 +509,14 @@ dispatch_repair() {
     fi
     log "PR #$pr: CHANGES REQUIRED → dispatching one repair for $gap onto the PR head branch (--repair, no auto-merge)"
     local rc=0
+    REPAIR_ATTEMPTS=$((REPAIR_ATTEMPTS + 1))
     run_repair_dispatch "$gap" "" || rc=$?
     if (( rc == 0 )); then
         printf '%s\n' "$(ts)" > "$stamp" 2>/dev/null || true
+        DISPATCHED=$((DISPATCHED + 1)); DISPATCHED_CHANGES=$((DISPATCHED_CHANGES + 1))
     fi
     emit "$(printf '{"ts":"%s","kind":"pr_repair_dispatched","pr":%s,"gap":"%s","head":"%s","reason":"changes_required","failed_check":"","ok":%s,"exit":%s,"err":"%s"}' \
         "$(ts)" "$pr" "$(json_str "$gap")" "$(json_str "$head")" "$([[ $rc == 0 ]] && echo true || echo false)" "$rc" "$(json_str "$REPAIR_DISPATCH_ERR")")"
-    DISPATCHED=$((DISPATCHED + 1)); DISPATCHED_CHANGES=$((DISPATCHED_CHANGES + 1))
 }
 
 # maybe_dispatch_ci_red_repair <pr> <head> — RESILIENT-1633 (PHASE-R R6):
@@ -528,6 +541,10 @@ maybe_dispatch_ci_red_repair() {
     fi
     if (( DISPATCHED_CI_RED >= REPAIR_CAP_CI_RED )); then
         log "PR #$pr: CI-red repair skipped — per-tick repair cap ($REPAIR_CAP_CI_RED) already reached"
+        return 0
+    fi
+    if (( REPAIR_ATTEMPTS >= REPAIR_ATTEMPT_CAP )); then
+        log "PR #$pr: CI-red repair skipped — repair attempt ceiling ($REPAIR_ATTEMPT_CAP per tick) reached"
         return 0
     fi
     local labels_payload blocked_lbl
@@ -623,14 +640,16 @@ sys.exit(1)
 
     log "PR #$pr: deterministic CI-red on required check '$failed_check' for head ${head:0:12} → dispatching repair for $gap (--repair, no auto-merge)"
     local rc=0
+    REPAIR_ATTEMPTS=$((REPAIR_ATTEMPTS + 1))
     run_repair_dispatch "$gap" "CI-red " || rc=$?
-    # RESILIENT-2232: stamp only a dispatch that started; a failed one retries next tick.
+    # RESILIENT-2232: stamp (and count against the cap) only a dispatch that
+    # started; a failed one retries next tick and does not use up the cap.
     if (( rc == 0 )); then
         printf '%s\n' "$failed_check" > "$stamp_file" 2>/dev/null || true
+        DISPATCHED=$((DISPATCHED + 1)); DISPATCHED_CI_RED=$((DISPATCHED_CI_RED + 1))
     fi
     emit "$(printf '{"ts":"%s","kind":"pr_repair_dispatched","pr":%s,"gap":"%s","head":"%s","reason":"ci_red","failed_check":"%s","ok":%s,"exit":%s,"err":"%s"}' \
         "$(ts)" "$pr" "$(json_str "$gap")" "$(json_str "$head")" "$(json_str "$failed_check")" "$([[ $rc == 0 ]] && echo true || echo false)" "$rc" "$(json_str "$REPAIR_DISPATCH_ERR")")"
-    DISPATCHED=$((DISPATCHED + 1)); DISPATCHED_CI_RED=$((DISPATCHED_CI_RED + 1))
 }
 
 # current_head_verdict <pr> <head> — prints APPROVE or CHANGES_REQUIRED when a

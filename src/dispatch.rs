@@ -1395,6 +1395,16 @@ fn create_repair_worktree(repo_root: &Path, worktree_path: &Path, head: &str) ->
                 );
             };
             let dirty = !status_out.stdout.is_empty();
+            // A worker may still be mid-run there (a clean tree just means it
+            // has committed so far): a live claim lease for this gap means hands
+            // off, clean or dirty. The organ retries next tick and its log says why.
+            if let Some(lease) = live_claim_lease(repo_root, worktree_path) {
+                bail!(
+                    "RESILIENT-2232: worktree {} holds {head} and a live claim lease exists ({}); not resetting or removing it — retry after the worker finishes",
+                    other.display(),
+                    lease.display()
+                );
+            }
             if !dirty {
                 let reset = Command::new("git")
                     .arg("-C")
@@ -1420,17 +1430,8 @@ fn create_repair_worktree(repo_root: &Path, worktree_path: &Path, head: &str) ->
                     other.display()
                 );
             } else {
-                // A worker may still be mid-run there: a live claim lease for
-                // this gap means hands off (the organ retries next tick, and
-                // its log now says why). Otherwise the uncommitted work is
-                // preserved as a stash in the shared repo before the removal.
-                if let Some(lease) = live_claim_lease(repo_root, worktree_path) {
-                    bail!(
-                        "RESILIENT-2232: worktree {} holds {head} with uncommitted changes and a live claim lease ({}); not removing it — retry after the worker finishes",
-                        other.display(),
-                        lease.display()
-                    );
-                }
+                // No live lease (checked above): the uncommitted work is
+                // preserved as a stash in that worktree before the removal.
                 let stashed = Command::new("git")
                     .arg("-C")
                     .arg(&other)
@@ -1489,6 +1490,8 @@ fn create_repair_worktree(repo_root: &Path, worktree_path: &Path, head: &str) ->
 }
 
 /// RESILIENT-2232: a live `chump claim` lease for the gap whose dispatch path is
+/// (exact gap id: the `claim-<gap>-` prefix ends in `-`, so `infra-10` never
+/// matches a lease for `infra-100`; pinned by `resilient_2232_lease_match_is_exact_gap_id`)
 /// `worktree_path` (`.claude/worktrees/<gap-lower>`): any
 /// `.chump-locks/claim-<gap-lower>-*.json` in `repo_root`.
 fn live_claim_lease(repo_root: &Path, worktree_path: &Path) -> Option<PathBuf> {
@@ -4256,8 +4259,7 @@ mod tests {
             "CREDIBLE-9998",
             Some("chump/credible-9998-fleet-1-20261206"),
         )
-        .err()
-        .expect("the main checkout holding the branch must be refused, not reset");
+        .expect_err("the main checkout holding the branch must be refused, not reset");
         assert!(format!("{err:#}").contains("not a .claude/worktrees/ entry"));
         assert!(
             repo_root.join("operator-notes.txt").exists(),
@@ -4279,13 +4281,72 @@ mod tests {
             "CREDIBLE-9998",
             Some("chump/credible-9998-fleet-1-20261206"),
         )
-        .err()
-        .expect("a dirty worktree with a live lease must not be touched");
+        .expect_err("a dirty worktree with a live lease must not be touched");
         let msg = format!("{err:#}");
         assert!(msg.contains("live claim lease"), "clear reason: {msg}");
         assert!(
             worker_wt.join("scratch.txt").exists(),
             "worker's uncommitted file untouched"
+        );
+    }
+
+    /// RESILIENT-2232 (review on #6021): a CLEAN worktree that holds the PR
+    /// branch is still a worker's if its claim lease is live (it has simply
+    /// committed so far); reuse would put two agents in one directory.
+    #[test]
+    fn resilient_2232_repair_refuses_clean_worktree_with_live_lease() {
+        let tmp = tempfile::TempDir::new().expect("create tempdir");
+        let (repo_root, worker_wt, _pr_sha) = resilient_2232_fixture(tmp.path());
+        let locks = repo_root.join(".chump-locks");
+        std::fs::create_dir_all(&locks).unwrap();
+        std::fs::write(locks.join("claim-credible-9998-abc123.json"), "{}").unwrap();
+
+        let err = create_dispatch_worktree_from(
+            &repo_root,
+            "CREDIBLE-9998",
+            Some("chump/credible-9998-fleet-1-20261206"),
+        )
+        .expect_err("a clean worktree with a live lease must not be reused");
+        let msg = format!("{err:#}");
+        assert!(msg.contains("live claim lease"), "clear reason: {msg}");
+        assert!(worker_wt.exists(), "worker worktree left in place");
+        let holder = worktree_holding_branch(&repo_root, "chump/credible-9998-fleet-1-20261206")
+            .expect("branch still checked out somewhere");
+        assert_eq!(
+            holder.canonicalize().unwrap(),
+            worker_wt.canonicalize().unwrap(),
+            "the worker still holds its branch"
+        );
+    }
+
+    /// RESILIENT-2232: the lease match is on the exact gap id. A live lease for
+    /// INFRA-100 must not block a repair of INFRA-10 (and vice versa).
+    #[test]
+    fn resilient_2232_lease_match_is_exact_gap_id() {
+        let tmp = tempfile::TempDir::new().expect("create tempdir");
+        let repo_root = tmp.path().join("main");
+        let locks = repo_root.join(".chump-locks");
+        std::fs::create_dir_all(&locks).unwrap();
+        std::fs::write(locks.join("claim-infra-100-fleet-1.json"), "{}").unwrap();
+        std::fs::write(locks.join("claim-infra-1-fleet-1.json"), "{}").unwrap();
+        let wt_10 = repo_root.join(".claude/worktrees/infra-10");
+        assert!(
+            live_claim_lease(&repo_root, &wt_10).is_none(),
+            "leases for INFRA-100 / INFRA-1 must not match INFRA-10"
+        );
+        std::fs::write(locks.join("claim-infra-10-fleet-2.json"), "{}").unwrap();
+        let hit = live_claim_lease(&repo_root, &wt_10).expect("exact-id lease is found");
+        assert!(
+            hit.ends_with("claim-infra-10-fleet-2.json"),
+            "{}",
+            hit.display()
+        );
+        let wt_100 = repo_root.join(".claude/worktrees/infra-100");
+        let hit100 = live_claim_lease(&repo_root, &wt_100).expect("INFRA-100 lease found");
+        assert!(
+            hit100.ends_with("claim-infra-100-fleet-1.json"),
+            "{}",
+            hit100.display()
         );
     }
 
