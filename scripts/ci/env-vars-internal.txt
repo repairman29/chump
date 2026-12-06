@@ -3890,3 +3890,6 @@ CHUMP_BINARY_PEER
 CHUMP_BINARY_PEER_PATH
 # detected in: (standard input)
 CHUMP_GLIBC_SHIM_DIR
+CHUMP_CI_HEALTH_GH_REPO
+# detected in: (standard input)
+CHUMP_CI_HEALTH_NO_CACHE
