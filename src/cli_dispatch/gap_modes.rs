@@ -2528,6 +2528,28 @@ pub(crate) async fn dispatch_gap_or_tail(args: Vec<String>) -> Result<()> {
                     }
                 }
             }
+            "reap-dead-leases" => {
+                // RESILIENT-2233: release store leases of dead local sessions
+                // (worker-tick hook; same rule as the repair-dispatch adopt).
+                let gap = args
+                    .get(3)
+                    .filter(|a| !a.starts_with('-'))
+                    .map(|s| s.as_str());
+                let reaped = store
+                    .reap_dead_session_leases(gap, &gap_store::pid_is_alive)
+                    .unwrap_or_default();
+                for (session, gap_id, _wt) in &reaped {
+                    crate::dispatch::emit_lease_reaped_dead_session(
+                        &repo_root,
+                        gap_id,
+                        session,
+                        "worker_tick",
+                        _wt,
+                    );
+                    println!("[reap-dead-leases] released {gap_id} (dead session {session})");
+                }
+                return Ok(());
+            }
             "ship" => {
                 // INFRA-1238: trap --help before positional validation.
                 if args

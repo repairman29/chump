@@ -14788,6 +14788,13 @@ events:
     fields_required: [ts, kind, outcome, rollup_done, rollup_total]
 
   # ── RESILIENT-1633: review organ CI-red / review-changes repair dispatch ────
+  - kind: lease_reaped_dead_session
+    status: active
+    effect_metric: resilient
+    emitter: src/dispatch.rs (RESILIENT-2233)
+    emitter_paths: [src/dispatch.rs]
+    trigger: a store lease whose session pid is dead on this host (worktree a local path) was released so a repair dispatch could proceed.
+
   - kind: pr_repair_dispatched
     status: active
     effect_metric: resilient

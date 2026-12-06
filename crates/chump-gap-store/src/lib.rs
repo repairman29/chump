@@ -3147,6 +3147,54 @@ impl GapStore {
         Ok(PreflightResult::Available)
     }
 
+    /// RESILIENT-2233: delete store leases whose owning session is provably
+    /// dead on this host, and return the reaped `(session_id, gap_id, worktree)`.
+    ///
+    /// A lease is reaped only when ALL hold: the session id ends in
+    /// `-<pid>-<ts>` (the shape of `fleet-*-<pid>-<ts>` / `dispatch-<gap>-<pid>-<ts>`),
+    /// `is_alive(pid)` is false, and `worktree` is an absolute local path
+    /// (a lease with an empty/remote worktree could belong to another host, so
+    /// it is never reaped here). `gap_filter = Some(id)` limits to one gap.
+    pub fn reap_dead_session_leases(
+        &self,
+        gap_filter: Option<&str>,
+        is_alive: &dyn Fn(u32) -> bool,
+    ) -> Result<Vec<(String, String, String)>> {
+        let mut stmt = self
+            .conn
+            .prepare("SELECT session_id, gap_id, worktree FROM leases WHERE expires_at > ?1")?;
+        let rows: Vec<(String, String, String)> = stmt
+            .query_map(params![unix_now()], |r| {
+                Ok((r.get(0)?, r.get(1)?, r.get(2)?))
+            })?
+            .filter_map(|r| r.ok())
+            .collect();
+        drop(stmt);
+        let mut reaped = Vec::new();
+        for (session, gap, wt) in rows {
+            if let Some(f) = gap_filter {
+                if !gap.eq_ignore_ascii_case(f) {
+                    continue;
+                }
+            }
+            if !wt.starts_with('/') || wt.contains(':') {
+                continue;
+            }
+            let Some(pid) = session_pid(&session) else {
+                continue;
+            };
+            if is_alive(pid) {
+                continue;
+            }
+            self.conn.execute(
+                "DELETE FROM leases WHERE session_id=?1 AND gap_id=?2",
+                params![session, gap],
+            )?;
+            reaped.push((session, gap, wt));
+        }
+        Ok(reaped)
+    }
+
     /// Batch-fetch all currently-active leases as a `gap_id → session_id` map.
     ///
     /// Used by `handle_gap_queue` to replace per-row `preflight()` calls with a
@@ -6063,6 +6111,33 @@ pub enum PreflightResult {
     NotFound,
     Done,
     Claimed(String),
+}
+
+/// RESILIENT-2233: the pid embedded in a session id of shape `...-<pid>-<ts>`.
+/// `None` for ids without two trailing numeric segments (test fixtures like
+/// `session-seq-1`) and for pid < 2.
+pub fn session_pid(session_id: &str) -> Option<u32> {
+    let mut it = session_id.rsplit('-');
+    let ts = it.next()?;
+    let pid = it.next()?;
+    if ts.is_empty() || !ts.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    let pid: u32 = pid.parse().ok()?;
+    (pid >= 2).then_some(pid)
+}
+
+/// RESILIENT-2233: is `pid` a live process on this host?
+pub fn pid_is_alive(pid: u32) -> bool {
+    if std::path::Path::new("/proc/self").exists() {
+        return std::path::Path::new(&format!("/proc/{pid}")).exists();
+    }
+    std::process::Command::new("kill")
+        .args(["-0", &pid.to_string()])
+        .stderr(std::process::Stdio::null())
+        .status()
+        .map(|s| s.success())
+        .unwrap_or(true)
 }
 
 fn unix_now() -> i64 {
@@ -9671,6 +9746,115 @@ mod tests {
         let dir = TempDir::new().unwrap();
         let store = GapStore::open(dir.path()).unwrap();
         (store, dir)
+    }
+
+    // ── RESILIENT-2233: dead-session lease reaping ──────────────────────
+    // NOTE: CHUMP_STATE_DB may point these tests at a live store, so every
+    // fixture uses unique ids, always filters by gap, and cleans up after.
+
+    fn seed_lease(store: &GapStore, session: &str, gap: &str, wt: &str) {
+        store
+            .conn
+            .execute(
+                "INSERT OR REPLACE INTO leases(session_id,gap_id,worktree,expires_at) VALUES(?1,?2,?3,?4)",
+                params![session, gap, wt, unix_now() + 3600],
+            )
+            .unwrap();
+    }
+
+    fn lease_count(store: &GapStore, gap: &str) -> i64 {
+        store
+            .conn
+            .query_row(
+                "SELECT COUNT(*) FROM leases WHERE gap_id=?1",
+                params![gap],
+                |r| r.get(0),
+            )
+            .unwrap()
+    }
+
+    fn drop_leases(store: &GapStore, gap: &str) {
+        store
+            .conn
+            .execute("DELETE FROM leases WHERE gap_id=?1", params![gap])
+            .unwrap();
+    }
+
+    #[test]
+    fn resilient_2233_dead_pid_local_lease_is_reaped() {
+        let (store, _d) = test_store();
+        let g = "ZZTEST2233-A";
+        seed_lease(&store, "fleet-zz-agent1-4000001-1796589182", g, "/tmp/wt");
+        let reaped = store.reap_dead_session_leases(Some(g), &|_| false).unwrap();
+        assert_eq!(reaped.len(), 1);
+        assert_eq!(lease_count(&store, g), 0);
+        drop_leases(&store, g);
+    }
+
+    #[test]
+    fn resilient_2233_live_pid_lease_is_kept() {
+        let (store, _d) = test_store();
+        let g = "ZZTEST2233-B";
+        seed_lease(&store, "fleet-zz-agent1-4000002-1796589182", g, "/tmp/wt");
+        let reaped = store.reap_dead_session_leases(Some(g), &|_| true).unwrap();
+        assert!(reaped.is_empty());
+        assert_eq!(lease_count(&store, g), 1);
+        drop_leases(&store, g);
+    }
+
+    #[test]
+    fn resilient_2233_non_local_or_pidless_lease_is_kept() {
+        let (store, _d) = test_store();
+        for (sess, g, wt) in [
+            (
+                "fleet-zz-agent1-4000003-222",
+                "ZZTEST2233-C1",
+                "mac:/Users/j/wt",
+            ),
+            ("fleet-zz-agent1-4000004-222", "ZZTEST2233-C2", ""),
+            ("zzsession-seq-c3", "ZZTEST2233-C3", "/tmp/wt"),
+        ] {
+            seed_lease(&store, sess, g, wt);
+            let reaped = store.reap_dead_session_leases(Some(g), &|_| false).unwrap();
+            assert!(reaped.is_empty(), "{g}: {reaped:?}");
+            assert_eq!(lease_count(&store, g), 1, "{g}");
+            drop_leases(&store, g);
+        }
+    }
+
+    #[test]
+    fn resilient_2233_gap_filter_limits_reaping() {
+        let (store, _d) = test_store();
+        seed_lease(
+            &store,
+            "dispatch-ZZTEST2233-D1-4000005-9",
+            "ZZTEST2233-D1",
+            "/tmp/a",
+        );
+        seed_lease(
+            &store,
+            "dispatch-ZZTEST2233-D2-4000006-9",
+            "ZZTEST2233-D2",
+            "/tmp/b",
+        );
+        let reaped = store
+            .reap_dead_session_leases(Some("ZZTEST2233-D1"), &|_| false)
+            .unwrap();
+        assert_eq!(reaped.len(), 1);
+        assert_eq!(lease_count(&store, "ZZTEST2233-D2"), 1);
+        drop_leases(&store, "ZZTEST2233-D1");
+        drop_leases(&store, "ZZTEST2233-D2");
+    }
+
+    #[test]
+    fn resilient_2233_session_pid_parses_trailing_pid_ts() {
+        assert_eq!(
+            session_pid("fleet-cj-agent1-3619796-1796589182"),
+            Some(3619796)
+        );
+        assert_eq!(session_pid("dispatch-INFRA-5-77-9"), Some(77));
+        assert_eq!(session_pid("session-seq-1"), None);
+        assert_eq!(session_pid("session-1"), None);
     }
 
     // ── INFRA-8192: gap_prs table + link_pr tests ──────────────────────

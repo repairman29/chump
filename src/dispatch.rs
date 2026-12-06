@@ -821,6 +821,12 @@ pub fn run(opts: DispatchOptions) -> Result<DispatchOutcome> {
         );
     }
 
+    // RESILIENT-2233: a repair of an open PR must not wait out the TTL of a
+    // finished worker's store lease. Reap provably-dead local sessions first.
+    if matches!(opts.mode, DispatchMode::Repair { .. }) {
+        reap_dead_leases_for_repair(&opts.repo_root, opts.gap_id);
+    }
+
     // Step 1: preflight (read-only check).
     preflight(&workspace).context("preflight")?;
 
@@ -3089,6 +3095,60 @@ fn current_branch(repo_root: &Path) -> Result<String> {
     Ok(String::from_utf8_lossy(&out.stdout).trim().to_string())
 }
 
+/// RESILIENT-2233: release store leases on `gap_id` whose session pid is dead
+/// on this host and whose worktree is a local path, logging each takeover and
+/// emitting `lease_reaped_dead_session`. Live-pid / non-local leases are left.
+pub(crate) fn reap_dead_leases_for_repair(repo_root: &Path, gap_id: &str) {
+    let Ok(store) = chump_gap_store::GapStore::open(repo_root) else {
+        return;
+    };
+    let Ok(reaped) = store.reap_dead_session_leases(Some(gap_id), &chump_gap_store::pid_is_alive)
+    else {
+        return;
+    };
+    for (session, gap, wt) in reaped {
+        eprintln!(
+            "[dispatch] RESILIENT-2233: adopting {gap} from dead session {session} (worktree {wt}); its pid is gone"
+        );
+        emit_lease_reaped_dead_session(repo_root, &gap, &session, "dispatch_repair", &wt);
+    }
+}
+
+/// RESILIENT-2233: ambient `lease_reaped_dead_session` event.
+pub(crate) fn emit_lease_reaped_dead_session(
+    repo_root: &Path,
+    gap: &str,
+    session: &str,
+    reaper: &str,
+    wt: &str,
+) {
+    let amb = std::env::var("CHUMP_AMBIENT_LOG")
+        .ok()
+        .filter(|s| !s.trim().is_empty())
+        .map(PathBuf::from)
+        .unwrap_or_else(|| repo_root.join(".chump-locks/ambient.jsonl"));
+    // scanner-anchor: "kind":"lease_reaped_dead_session"
+    let ev = serde_json::json!({
+        "ts": chrono::Utc::now().format("%Y-%m-%dT%H:%M:%SZ").to_string(),
+        "kind": "lease_reaped_dead_session",
+        "gap_id": gap,
+        "session_id": session,
+        "worktree": wt,
+        "reaper": reaper,
+    });
+    if let Some(parent) = amb.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    if let Ok(mut f) = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(&amb)
+    {
+        use std::io::Write;
+        let _ = writeln!(f, "{ev}");
+    }
+}
+
 fn preflight(ws: &Workspace) -> Result<()> {
     let opts = ws.opts();
     // INFRA-987 completion: scripts/coord/gap-preflight.sh was deleted (#2014) in
@@ -4366,6 +4426,60 @@ mod tests {
     /// RESILIENT-2232 (review on #6021): a CLEAN worktree that holds the PR
     /// branch is still a worker's if its claim lease is live (it has simply
     /// committed so far); reuse would put two agents in one directory.
+    /// RESILIENT-2233: repair adopts a dead local session's lease; live-pid and
+    /// non-local leases still refuse. Unique gap ids + cleanup: CHUMP_STATE_DB may
+    /// point at a live store.
+    #[test]
+    fn resilient_2233_repair_adopts_dead_session_lease_only() {
+        let tmp = tempfile::TempDir::new().expect("tempdir");
+        std::env::set_var("CHUMP_AMBIENT_LOG", tmp.path().join("amb.jsonl"));
+        let store = chump_gap_store::GapStore::open(tmp.path()).expect("open store");
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_secs() as i64;
+        let live = format!("fleet-zz-agent1-{}-1796589182", std::process::id());
+        let cases = [
+            (
+                "ZZTEST2233-R1",
+                "fleet-zz-agent1-4294000-1796589182".to_string(),
+                "/tmp/x",
+                false,
+            ),
+            ("ZZTEST2233-R2", live, "/tmp/x", true),
+            (
+                "ZZTEST2233-R3",
+                "fleet-zz-agent1-4294001-1796589182".to_string(),
+                "mac:/Users/j/x",
+                true,
+            ),
+        ];
+        for (gap, sess, wt, _) in &cases {
+            store
+                .conn_for_test()
+                .execute(
+                    "INSERT OR REPLACE INTO leases(session_id,gap_id,worktree,expires_at) VALUES(?1,?2,?3,?4)",
+                    rusqlite::params![sess, gap, wt, now + 3600],
+                )
+                .unwrap();
+        }
+        for (gap, _, _, still_held) in &cases {
+            reap_dead_leases_for_repair(tmp.path(), gap);
+            let held = store
+                .active_leases()
+                .unwrap()
+                .contains_key(&gap.to_string());
+            assert_eq!(held, *still_held, "{gap}");
+            store
+                .conn_for_test()
+                .execute("DELETE FROM leases WHERE gap_id=?1", rusqlite::params![gap])
+                .unwrap();
+        }
+        let amb = std::fs::read_to_string(tmp.path().join("amb.jsonl")).unwrap();
+        assert!(amb.contains("lease_reaped_dead_session") && amb.contains("ZZTEST2233-R1"));
+        assert_eq!(amb.lines().count(), 1, "only the dead lease is logged");
+    }
+
     #[test]
     fn resilient_2232_repair_refuses_clean_worktree_with_live_lease() {
         let tmp = tempfile::TempDir::new().expect("create tempdir");

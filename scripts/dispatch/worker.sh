@@ -1063,6 +1063,10 @@ cycle=0
 while { [[ "${CHUMP_WORKER_SINGLE_TICK:-0}" != "1" ]] || [[ "$cycle" -eq 0 ]]; }; do
     cycle=$((cycle + 1))
 
+    # RESILIENT-2233: release store leases of finished workers (dead pid, local
+    # worktree) so repair dispatch / re-pick don't wait out the lease TTL.
+    CHUMP_REPO="$REPO_ROOT" chump gap reap-dead-leases >/dev/null 2>&1 || true
+
     _check_worker_head_reexec
 
     # ── RESILIENT-073: fleet kill switch — AUTONOMY_LEVEL check ─────────────
