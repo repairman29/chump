@@ -3829,8 +3829,10 @@ class ChumpViewCockpit extends HTMLElement {
   #renderShipBriefCard(latestCompleted, info) {
     if (!latestCompleted) return '';
     const brief = latestCompleted.ship_brief || {};
-    const qaPassed = Boolean(brief.qa_audited || info?.qa_report?.passed);
-    const designPassed = Boolean(brief.design_reviewed || info?.design_review?.passed);
+    // CREDIBLE-1710: badges come only from server-run receipts, never agent-claimed step state.
+    const testsStatus = info?.tests?.status || 'unknown';
+    const qaPassed = Boolean(info?.qa_report?.passed);
+    const designPassed = Boolean(info?.design_review?.passed);
     const browserQaPassed = Boolean(info?.qa_report?.browser_qa?.passed);
     const repairs = Number(brief.self_healed_count || 0);
     const harnesses = Array.isArray(brief.harnesses_used) ? brief.harnesses_used : [];
@@ -3877,7 +3879,15 @@ class ChumpViewCockpit extends HTMLElement {
           ${durLabel ? `<span class="st-step-badge">⏱ ${this.#escape(durLabel)}</span>` : ''}
         </div>
         <div class="st-ship-brief-badges">
-          <span class="st-step-badge">Tests Green ✓</span>
+          ${
+            testsStatus === 'green'
+              ? `<span class="st-step-badge">Tests Green ✓</span>`
+              : testsStatus === 'red'
+                ? `<span class="st-step-badge" title="${this.#escape(String(info?.tests?.output || '').slice(-1500))}">Tests Failing ✗</span>`
+                : testsStatus === 'no_tests'
+                  ? `<span class="st-step-badge">No tests</span>`
+                  : `<span class="st-step-badge">Tests unverified</span>`
+          }
           ${qaPassed ? `<span class="st-step-badge qa">QA &amp; Security ✓</span>` : ''}
           ${browserQaPassed ? `<span class="st-step-badge qa">Browser Verified ✓</span>` : ''}
           ${designPassed ? `<span class="st-step-badge design">Design Polish ✓</span>` : ''}

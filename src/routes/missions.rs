@@ -7013,6 +7013,164 @@ fn artifact_urls_for_repo(canon: &Path, repo_name: &str) -> serde_json::Value {
     })
 }
 
+// ── CREDIBLE-1710: server-owned receipts ─────────────────────────────────────
+// Receipts the UI trusts (tests / QA / design) must come from a runner the build
+// agent cannot write. Repo-resident `.chump-qa-report.json` / `.chump-design-review.json`
+// are agent-writable and are therefore IGNORED by the gate; the server writes its own
+// receipts under `~/.chump/missions/receipts/`.
+
+fn receipt_path_for(repo_dir: &Path, kind: &str) -> PathBuf {
+    use std::hash::{Hash, Hasher};
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    repo_dir.to_string_lossy().hash(&mut h);
+    missions_root_dir()
+        .join("receipts")
+        .join(format!("{:016x}-{kind}.json", h.finish()))
+}
+
+fn write_server_receipt(repo_dir: &Path, kind: &str, doc: &serde_json::Value) {
+    let path = receipt_path_for(repo_dir, kind);
+    if let Some(parent) = path.parent() {
+        let _ = fs::create_dir_all(parent);
+    }
+    if let Ok(bytes) = serde_json::to_vec_pretty(doc) {
+        let _ = fs::write(path, bytes);
+    }
+}
+
+fn read_server_receipt(repo_dir: &Path, kind: &str) -> Option<serde_json::Value> {
+    fs::read_to_string(receipt_path_for(repo_dir, kind))
+        .ok()
+        .and_then(|s| serde_json::from_str(&s).ok())
+}
+
+/// Pick the test command for a project, or `None` when the project has no tests.
+fn detect_test_command(repo_dir: &Path) -> Option<(String, Vec<String>)> {
+    let sv = |v: &[&str]| v.iter().map(|x| x.to_string()).collect::<Vec<_>>();
+    if let Ok(pkg) = fs::read_to_string(repo_dir.join("package.json")) {
+        if let Ok(doc) = serde_json::from_str::<serde_json::Value>(&pkg) {
+            if let Some(t) = doc["scripts"]["test"].as_str() {
+                // npm's placeholder script is not a test suite.
+                if !t.trim().is_empty() && !t.contains("no test specified") {
+                    return Some(("npm".into(), sv(&["test", "--silent"])));
+                }
+            }
+        }
+    }
+    if repo_dir.join("Cargo.toml").is_file() {
+        return Some(("cargo".into(), sv(&["test", "--quiet"])));
+    }
+    let has_py_tests = ["tests", "test"].iter().any(|d| repo_dir.join(d).is_dir())
+        && (repo_dir.join("pyproject.toml").is_file()
+            || repo_dir.join("setup.py").is_file()
+            || repo_dir.join("requirements.txt").is_file());
+    if has_py_tests {
+        return Some(("python3".into(), sv(&["-m", "pytest", "-q"])));
+    }
+    None
+}
+
+/// Run the project's own test suite from the server and return a receipt:
+/// `{status: "green"|"red"|"no_tests"|"error", runner, output, checked_at}`.
+/// Cached per (repo, HEAD, dirty-state) so UI polling does not re-run tests.
+pub fn run_server_tests(repo_dir: &Path) -> serde_json::Value {
+    static CACHE: OnceLock<Mutex<HashMap<String, serde_json::Value>>> = OnceLock::new();
+    let git = |args: &[&str]| {
+        std::process::Command::new("git")
+            .args(args)
+            .current_dir(repo_dir)
+            .output()
+            .ok()
+            .map(|o| String::from_utf8_lossy(&o.stdout).to_string())
+            .unwrap_or_default()
+    };
+    let key = format!(
+        "{}|{:?}|{}|{}",
+        repo_dir.display(),
+        detect_test_command(repo_dir),
+        git(&["rev-parse", "HEAD"]).trim(),
+        git(&["status", "--porcelain"]).len()
+    );
+    let cache = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
+    if let Some(hit) = cache.lock().ok().and_then(|c| c.get(&key).cloned()) {
+        return hit;
+    }
+    let receipt = match detect_test_command(repo_dir) {
+        None => serde_json::json!({
+            "status": "no_tests",
+            "runner": null,
+            "output": "No test suite detected.",
+            "checked_at": now_iso(),
+        }),
+        Some((bin, args)) => {
+            let runner = format!("{bin} {}", args.join(" "));
+            let mut child = match std::process::Command::new(&bin)
+                .args(&args)
+                .current_dir(repo_dir)
+                .stdin(std::process::Stdio::null())
+                .stdout(std::process::Stdio::piped())
+                .stderr(std::process::Stdio::piped())
+                .spawn()
+            {
+                Ok(c) => c,
+                Err(e) => {
+                    return serde_json::json!({
+                        "status": "error", "runner": runner,
+                        "output": format!("could not start runner: {e}"),
+                        "checked_at": now_iso(),
+                    });
+                }
+            };
+            let deadline = std::time::Instant::now() + Duration::from_secs(180);
+            let mut timed_out = false;
+            let status = loop {
+                match child.try_wait() {
+                    Ok(Some(st)) => break Some(st),
+                    Ok(None) if std::time::Instant::now() >= deadline => {
+                        let _ = child.kill();
+                        timed_out = true;
+                        break child.wait().ok();
+                    }
+                    Ok(None) => std::thread::sleep(Duration::from_millis(200)),
+                    Err(_) => break None,
+                }
+            };
+            let out = child.wait_with_output().ok();
+            let mut text = out
+                .map(|o| {
+                    format!(
+                        "{}{}",
+                        String::from_utf8_lossy(&o.stdout),
+                        String::from_utf8_lossy(&o.stderr)
+                    )
+                })
+                .unwrap_or_default();
+            if text.len() > 4000 {
+                let start = text.len() - 4000;
+                let start = (start..text.len())
+                    .find(|i| text.is_char_boundary(*i))
+                    .unwrap_or(0);
+                text = text[start..].to_string();
+            }
+            let ok = !timed_out && status.is_some_and(|s| s.success());
+            if timed_out {
+                text.push_str("\n[timed out after 180s]");
+            }
+            serde_json::json!({
+                "status": if ok { "green" } else { "red" },
+                "runner": runner,
+                "output": text,
+                "checked_at": now_iso(),
+            })
+        }
+    };
+    write_server_receipt(repo_dir, "tests", &receipt);
+    if let Ok(mut c) = cache.lock() {
+        c.insert(key, receipt.clone());
+    }
+    receipt
+}
+
 /// Run real headless Browser QA (desktop 1280×800 + mobile 390×844 screenshots + DOM audit)
 /// against `target_url`, saving screenshots under `.chump-artifacts/` (git-excluded) and updating
 /// `.chump-qa-report.json`.
@@ -7130,21 +7288,18 @@ pub async fn run_browser_qa_on_url(repo_dir: &Path, target_url: &str) -> serde_j
 
     // Merge browser_qa receipt into `.chump-qa-report.json` cleanly without erasing existing fields.
     let qa_path = repo_dir.join(".chump-qa-report.json");
-    let mut qa_doc = fs::read_to_string(&qa_path)
-        .ok()
-        .and_then(|s| serde_json::from_str::<serde_json::Value>(&s).ok())
-        .unwrap_or_else(|| {
-            serde_json::json!({
-                "schema": "chumpos.qa_security.v1",
-                "passed": passed,
-                "checks": {
-                    "tests_pass": passed,
-                    "secrets_clean": true,
-                    "browser_qa": passed,
-                },
-                "findings_fixed": [],
-            })
-        });
+    let mut qa_doc = read_server_receipt(repo_dir, "qa").unwrap_or_else(|| {
+        serde_json::json!({
+            "schema": "chumpos.qa_security.v1",
+            "passed": passed,
+            "checks": {
+                "tests_pass": passed,
+                "secrets_clean": true,
+                "browser_qa": passed,
+            },
+            "findings_fixed": [],
+        })
+    });
     if let Some(obj) = qa_doc.as_object_mut() {
         obj.insert("browser_qa".to_string(), browser_qa.clone());
         if !passed {
@@ -7154,6 +7309,8 @@ pub async fn run_browser_qa_on_url(repo_dir: &Path, target_url: &str) -> serde_j
             checks.insert("browser_qa".to_string(), serde_json::Value::Bool(passed));
         }
     }
+    write_server_receipt(repo_dir, "qa", &qa_doc);
+    // Legacy repo copy (agent-visible convenience only; the gate ignores it).
     if let Ok(bytes) = serde_json::to_vec_pretty(&qa_doc) {
         let _ = fs::write(&qa_path, bytes);
     }
@@ -8366,14 +8523,15 @@ pub async fn handle_project_info(
     let files = collect_project_file_tree(&canon, 150);
     let file_count = files.len();
 
-    let qa_report: Option<serde_json::Value> =
-        fs::read_to_string(canon.join(".chump-qa-report.json"))
-            .ok()
-            .and_then(|s| serde_json::from_str(&s).ok());
-    let design_review: Option<serde_json::Value> =
-        fs::read_to_string(canon.join(".chump-design-review.json"))
-            .ok()
-            .and_then(|s| serde_json::from_str(&s).ok());
+    // CREDIBLE-1710: ignore agent-writable repo receipts; use only server-written ones.
+    let tests_receipt = {
+        let c = canon.clone();
+        tokio::task::spawn_blocking(move || run_server_tests(&c))
+            .await
+            .unwrap_or_else(|_| serde_json::json!({"status": "error", "output": "runner panicked"}))
+    };
+    let qa_report: Option<serde_json::Value> = read_server_receipt(&canon, "qa");
+    let design_review: Option<serde_json::Value> = read_server_receipt(&canon, "design");
 
     let mut recent_commits: Vec<serde_json::Value> = Vec::new();
     if let Ok(out) = std::process::Command::new("git")
@@ -8425,6 +8583,7 @@ pub async fn handle_project_info(
         "readme_excerpt": readme_excerpt,
         "files": files,
         "file_count": file_count,
+        "tests": tests_receipt,
         "qa_report": qa_report,
         "design_review": design_review,
         "artifacts": artifacts,
@@ -10839,6 +10998,29 @@ mod tests {
         assert!(repo.join(".chump-qa-report.json").is_file());
         let excl = std::fs::read_to_string(repo.join(".git/info/exclude")).expect("read exclude");
         assert!(excl.contains(".chump-artifacts"));
+    }
+
+    #[test]
+    fn server_tests_receipt_ignores_agent_receipts_and_reports_no_tests() {
+        let dir = std::env::temp_dir().join(format!("chump-1710-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        // Agent-written "all green" receipts must not matter.
+        std::fs::write(dir.join(".chump-qa-report.json"), r#"{"passed":true}"#).unwrap();
+        let r = run_server_tests(&dir);
+        assert_eq!(r["status"], "no_tests");
+        assert!(read_server_receipt(&dir, "qa").is_none());
+        // Failing test runner reports red with output.
+        std::fs::write(
+            dir.join("package.json"),
+            r#"{"scripts":{"test":"echo boom && exit 1"}}"#,
+        )
+        .unwrap();
+        std::fs::write(dir.join("x"), "1").unwrap();
+        let r = run_server_tests(&dir);
+        assert_eq!(r["status"], "red");
+        assert!(r["output"].as_str().unwrap().contains("boom"));
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
