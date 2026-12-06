@@ -948,3 +948,4 @@ organ_revived  # reason: RESILIENT-1692 — emitted by scripts/ops/organ-reconci
 agent_bypass_refused  # reason: CREDIBLE-1566 — emitted by scripts/git-hooks/{pre-push,commit-msg,lib/off-rails-guard.sh} (outside PROD_PATHS); scanner-anchor in src/dispatch.rs and reserved here so register-without-emit passes.
 cloud_agent_status  # reason: RESILIENT-1466 — payload kind published to NATS chump.cloud.status by scripts/coord/emit-cloud-status.sh (python-built JSON, not a shell ambient emit).
 cloud_status_decay  # reason: RESILIENT-1466 — emitted by scripts/coord/cloud-status-audit.sh (JetStream off / CLOUD stream missing / fleet-recorder dark).
+chump_bin_skew  # reason: CREDIBLE-1703 — emitted by scripts/dispatch/_pick_and_claim_gap.py via dict-literal _emit_ambient (not a shell emit).

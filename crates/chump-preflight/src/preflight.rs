@@ -3397,6 +3397,11 @@ pub fn run(argv: &[String]) -> i32 {
             GateKind::Scripts,
         ));
         steps.push(step(
+            "pick-claim-bin-skew",
+            &["bash", "scripts/ci/test-pick-claim-bin-skew.sh"],
+            GateKind::Scripts,
+        ));
+        steps.push(step(
             "pick-gap-cooldown",
             &["bash", "scripts/ci/test-pick-gap-cooldown.sh"],
             GateKind::Scripts,

@@ -663,6 +663,47 @@ def get_lock_dir() -> Path:
     return Path(repo_root) / ".chump-locks"
 
 
+def _chump_bin_compatible(cand: str, script_repo: Path) -> bool:
+    """CREDIBLE-1703: reject a stale/contract-skewed chump binary.
+
+    A candidate is skipped when `claim --help` lacks `--role` (mandatory since
+    INFRA-5486) or when a build commit it reports is not an ancestor of the
+    checkout HEAD. Skips emit kind=chump_bin_skew. Unknown build commit is not
+    grounds for rejection.
+    """
+    reason = ""
+    try:
+        h = subprocess.run(
+            [cand, "claim", "--help"], capture_output=True, text=True, timeout=10
+        )
+        if h.returncode != 0 or "--role" not in (h.stdout or ""):
+            reason = "claim_help_lacks_role"
+    except Exception as e:  # unrunnable binary is skew too
+        reason = f"help_failed:{type(e).__name__}"
+    if not reason:
+        try:
+            v = subprocess.run(
+                [cand, "--version"], capture_output=True, text=True, timeout=10
+            )
+            m = re.search(r"\b([0-9a-f]{7,40})\b", (v.stdout or "") + (v.stderr or ""))
+            if m:
+                a = subprocess.run(
+                    ["git", "-C", str(script_repo), "merge-base", "--is-ancestor",
+                     m.group(1), "HEAD"],
+                    capture_output=True, timeout=10,
+                )
+                # 0 = ancestor; 1 = not ancestor; other (128) = unknown commit
+                if a.returncode == 1:
+                    reason = f"build_commit_not_ancestor:{m.group(1)}"
+        except Exception:
+            pass
+    if reason:
+        _emit_ambient({"kind": "chump_bin_skew", "event": "chump_bin_skew",
+                       "bin": cand, "reason": reason})
+        return False
+    return True
+
+
 def _resolve_chump_bin() -> str:
     """Resolve the `chump` CLI binary for `--lease-only` delegation.
 
@@ -681,7 +722,11 @@ def _resolve_chump_bin() -> str:
         script_repo / "target" / "debug" / "chump",
     ):
         try:
-            if local_cand.is_file() and os.access(local_cand, os.X_OK):
+            if (
+                local_cand.is_file()
+                and os.access(local_cand, os.X_OK)
+                and _chump_bin_compatible(str(local_cand), script_repo)
+            ):
                 return str(local_cand)
         except OSError:
             continue
@@ -701,20 +746,26 @@ def _resolve_chump_bin() -> str:
                 existing.append((cand.stat().st_mtime, str(cand)))
         except OSError:
             continue
-    if existing:
-        existing.sort(reverse=True)
-        return existing[0][1]
+    existing.sort(reverse=True)
+    for _mtime, cand in existing:
+        if _chump_bin_compatible(cand, script_repo):
+            return cand
 
     found = shutil.which("chump")
     return found if found else "chump"
 
-def try_claim_gap(gap_id: str, session_id: str, lock_dir: Path) -> bool:
-    """Attempt to claim a lease for gap_id atomically via `chump claim --lease-only`.
+_USAGE_RE = re.compile(
+    r"unknown flag|unrecognized|unexpected argument|usage:|invalid (option|value)|"
+    r"required argument|no such file|not found|permission denied",
+    re.I,
+)
 
-    INFRA-8580 (PHASE-R R6, INFRA-8195 AC2): _pick_and_claim_gap.py no longer
-    writes `.gap-<gap>.lock` or `<session>.json` directly; `crates/chump-atomic-claim`
-    is the single lease writer across the fleet. Prior INFRA-676 same-session
-    stale marker cleanup is performed inside `chump claim --lease-only`.
+
+def claim_gap_attempt(gap_id: str, session_id: str, lock_dir: Path) -> tuple[str, str]:
+    """Return (outcome, last_stderr_line); outcome in ok|race_lost|cmd_failed.
+
+    CREDIBLE-1703: a command failure (exit 2, usage error, unrunnable binary)
+    must not be reported as a lease race loss.
     """
     lock_dir.mkdir(parents=True, exist_ok=True)
     chump_bin = _resolve_chump_bin()
@@ -722,24 +773,33 @@ def try_claim_gap(gap_id: str, session_id: str, lock_dir: Path) -> bool:
     env["CHUMP_LOCK_DIR"] = str(lock_dir)
     try:
         res = subprocess.run(
-            [
-                chump_bin,
-                "claim",
-                gap_id,
-                "--role",
-                "fleet",
-                "--session",
-                session_id,
-                "--lease-only",
-            ],
+            [chump_bin, "claim", gap_id, "--role", "fleet",
+             "--session", session_id, "--lease-only"],
             env=env,
             stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
+            stderr=subprocess.PIPE,
+            text=True,
             timeout=15,
         )
-        return res.returncode == 0
-    except Exception:
-        return False
+    except Exception as e:
+        return "cmd_failed", f"{type(e).__name__}: {e}"
+    if res.returncode == 0:
+        return "ok", ""
+    lines = [ln for ln in (res.stderr or "").strip().splitlines() if ln.strip()]
+    last = lines[-1] if lines else ""
+    if res.returncode == 2 or _USAGE_RE.search(res.stderr or ""):
+        return "cmd_failed", last or f"exit {res.returncode}"
+    return "race_lost", last
+
+
+def try_claim_gap(gap_id: str, session_id: str, lock_dir: Path) -> bool:
+    """Attempt to claim a lease for gap_id atomically via `chump claim --lease-only`.
+
+    INFRA-8580 (PHASE-R R6, INFRA-8195 AC2): _pick_and_claim_gap.py no longer
+    writes `.gap-<gap>.lock` or `<session>.json` directly; `crates/chump-atomic-claim`
+    is the single lease writer across the fleet.
+    """
+    return claim_gap_attempt(gap_id, session_id, lock_dir)[0] == "ok"
 
 
 def cooled_down_gaps(cooldown_dir: str, worker_id: str = "") -> set[str]:
@@ -1738,6 +1798,7 @@ def main() -> int:
             print(picked_gid)
             return 0
 
+        claim_err_logged = False
         # Try candidates in rotated order.
         for i in range(len(candidates)):
             idx = (offset + i) % len(candidates)
@@ -1758,7 +1819,14 @@ def main() -> int:
                     continue
                 if has_pr is None:
                     reasons["open_pr_lookup_unknown"] += 1
-            if not try_claim_gap(gap_id, session_id, lock_dir):
+            outcome, claim_err = claim_gap_attempt(gap_id, session_id, lock_dir)
+            if outcome == "cmd_failed":
+                reasons["claim_cmd_failed"] += 1
+                if not claim_err_logged:
+                    claim_err_logged = True
+                    print(f"[pick] claim_cmd_failed: {claim_err}", file=sys.stderr)
+                continue
+            if outcome != "ok":
                 # RESILIENT-1509: a candidate that passed every filter but
                 # lost the atomic claim race (another worker got there
                 # first). Distinct from the filter-reason counters above —
