@@ -271,7 +271,10 @@ echo "② Mission-ship ratio (24h): $ratio   (target ≥ 2/3 — mission-linked 
 echo
 
 # ── ③ Deploy-lag (Goal 1 / MISSION-012 proxy) ───────────────────────────────
-bin="$(command -v chump 2>/dev/null || echo /opt/homebrew/bin/chump)"
+# RESILIENT-1602: resolve the binary the organs run (~/.cargo/bin first), not a
+# stale root-owned /usr/local/bin copy that may shadow it on PATH.
+if [ -x "$HOME/.cargo/bin/chump" ]; then bin="$HOME/.cargo/bin/chump"
+else bin="$(command -v chump 2>/dev/null || echo /opt/homebrew/bin/chump)"; fi
 # ~/.local/bin/chump is a symlink; un-resolved stat reads its creation date, not the build.
 bin="$(readlink -f "$bin" 2>/dev/null || echo "$bin")"
 # GNU stat's `-f` means "report on the filesystem" (prints unrelated fields,
