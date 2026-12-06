@@ -349,6 +349,9 @@ echo "Domains:${dmix}"
 stalls_str=""
 [ "${#stalls_4h[@]}" -gt 0 ] && stalls_str=" (${stalls_4h[*]})"
 echo "Stalls > 4h: ${#stalls_4h[@]}${stalls_str}"
+# CREDIBLE-1526 AC3: HELD list (review-held) with diff stat.
+_held_script="$(dirname "${BASH_SOURCE[0]}")/../coord/review-held-list.sh"
+[[ -x "$_held_script" ]] && "$_held_script" 2>/dev/null || true
 echo "Auto-fixed: lint=$auto_lint_fixes flake-rerun=$auto_flake_reruns"
 echo "Manual rescues: $manual_rescues"
 # CREDIBLE-121: derive Alerts(30m) honestly from live $AMBIENT_LOG events

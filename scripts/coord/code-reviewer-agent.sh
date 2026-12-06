@@ -87,6 +87,8 @@ if [[ -n "$ESCALATE_REASON" ]]; then
     echo "ESCALATE: $ESCALATE_REASON"
     if [[ $POST -eq 1 ]]; then
         gh pr comment "$PR" --body "🤖 **code-reviewer-agent**: ESCALATE — $ESCALATE_REASON. Human review required (per docs/process/CODEREVIEW_POLICY.md)." >&2 || true
+        # CREDIBLE-1526: server-side hold — label every arm path honours.
+        gh pr edit "$PR" --add-label review-held >&2 || true
     fi
     exit 2
 fi
@@ -529,8 +531,10 @@ if [[ $POST -eq 1 ]]; then
             gh pr review "$PR" --request-changes --body "$COMMENT_BODY" >&2 || \
                 gh pr comment "$PR" --body "$COMMENT_BODY" >&2 ;;
         ESCALATE)
-            info "Posting escalation comment …"
-            gh pr comment "$PR" --body "$COMMENT_BODY" >&2 ;;
+            info "Posting escalation comment + review-held label …"
+            gh pr comment "$PR" --body "$COMMENT_BODY" >&2
+            # CREDIBLE-1526: server-side hold — label every arm path honours.
+            gh pr edit "$PR" --add-label review-held >&2 || true ;;
     esac
 fi
 

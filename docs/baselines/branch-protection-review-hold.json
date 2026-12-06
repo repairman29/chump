@@ -1,0 +1,4 @@
+{
+  "_comment": "CREDIBLE-1526 proposed addition to required_status_checks.contexts for main. Operator applies; see docs/process/CODEREVIEW_POLICY.md.",
+  "add_required_context": "review-hold"
+}

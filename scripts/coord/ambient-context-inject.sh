@@ -974,6 +974,18 @@ if _ship_assist_file:
     except Exception:
         pass
 
+# CREDIBLE-1526 AC3: HELD PR list (review-held label) with diff stat.
+_held_file = os.environ.get("REVIEW_HELD_INJECT_FILE", "")
+if _held_file:
+    try:
+        _held_block = Path(_held_file).read_text().strip()
+        Path(_held_file).unlink(missing_ok=True)
+        if _held_block:
+            lines_out.append("")
+            lines_out.append(_held_block)
+    except Exception:
+        pass
+
 context = "\n".join(lines_out)
 out = {
     "hookSpecificOutput": {
@@ -984,7 +996,15 @@ out = {
 sys.stdout.write(json.dumps(out))
 PY
 
+_REVIEW_HELD_INJECT_FILE=""
+if [[ "$HOOK_EVENT" == "SessionStart" ]] && [[ -x "$MAIN_REPO/scripts/coord/review-held-list.sh" ]]; then
+    _REVIEW_HELD_INJECT_FILE="$(mktemp 2>/dev/null || true)"
+    [[ -n "$_REVIEW_HELD_INJECT_FILE" ]] && \
+        timeout 10 "$MAIN_REPO/scripts/coord/review-held-list.sh" > "$_REVIEW_HELD_INJECT_FILE" 2>/dev/null || true
+fi
+
 CONTEXT="$(
+    REVIEW_HELD_INJECT_FILE="$_REVIEW_HELD_INJECT_FILE" \
     AMBIENT_LOG="$AMBIENT_LOG" \
     LOCK_DIR="$LOCK_DIR" \
     SESSION_ID="$SESSION_ID" \

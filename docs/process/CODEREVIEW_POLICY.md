@@ -165,3 +165,28 @@ gates the arm through `chump_ship::arm_policy::require_allowed_at` with
   read errors.)
 - `scripts/ci/test-arm-policy.sh` enforces that no executable `gh pr merge ... --auto`
   call appears in `crates/` outside those three gated call sites.
+
+### Server-side review hold (`CREDIBLE-1526`)
+
+An ESCALATE from `code-reviewer-agent.sh` (`--post`) applies the `review-held`
+label to the PR. Every arm path consults the shared predicate
+(`scripts/coord/lib/arm-policy.sh` / `chump_ship::arm_policy`; grep gate
+`scripts/ci/test-arm-policy.sh`) and refuses a held PR. The
+`.github/workflows/review-hold.yml` job `review-hold` fails while the label is
+present, so once it is a required context a held PR **cannot merge even if armed**.
+A human releases the hold by approving and removing the label.
+
+HELD PRs (with diff stat) are listed by `scripts/coord/review-held-list.sh`,
+shown in the SessionStart digest and `chump fleet brief`.
+
+**Operator action (branch protection is yours to apply).** Proposed baseline:
+`docs/baselines/branch-protection-review-hold.json`. Add the context, keeping
+the existing ones (read them first):
+
+```bash
+gh api repos/repairman29/chump/branches/main/protection/required_status_checks --jq '.contexts'
+gh api -X POST repos/repairman29/chump/branches/main/protection/required_status_checks/contexts \
+  --input - <<< '["review-hold"]'
+```
+
+Then run `scripts/ci/audit-branch-protection.sh --update-baseline`.

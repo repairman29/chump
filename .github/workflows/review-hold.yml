@@ -1,0 +1,25 @@
+# CREDIBLE-1526: server-side review hold. Fails while the PR carries the
+# `review-held` / `review-needs-mutants` label (set by code-reviewer-agent.sh on
+# ESCALATE). Once the operator adds `review-hold` to branch-protection required
+# contexts (see docs/process/CODEREVIEW_POLICY.md), a held PR cannot merge even
+# if some script armed auto-merge on it.
+name: review-hold
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, labeled, unlabeled]
+  merge_group:
+permissions:
+  pull-requests: read
+jobs:
+  review-hold:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail while review-held
+        env:
+          LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+        run: |
+          if echo ",${LABELS}," | grep -qiE ',(review-held|review-needs-mutants),'; then
+            echo "::error::PR is review-held: a human must approve and remove the label"
+            exit 1
+          fi
+          echo "no review hold"
