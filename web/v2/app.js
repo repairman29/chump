@@ -461,10 +461,18 @@ class ChumpNav extends HTMLElement {
     const modeParam = url.get('mode');
     const cadenceFromUrl = url.get('cadence');
     const viewFromUrl = url.get('view');
-    this.#uiMode = (modeParam === 'advanced' || Boolean(cadenceFromUrl)) ? 'advanced' : 'simple';
-    if (this.#uiMode === 'simple') {
-      window.chumpPrefs?.set('ui_mode', 'simple');
+    // PRODUCT-437: the fleet cockpit (advanced) is the default first screen.
+    // Studio / Builder Home (simple) is opt-in via ?mode=simple|studio or a
+    // stored preference, never the silent default for a coordinator product.
+    const storedMode = window.chumpPrefs?.get('ui_mode', null);
+    if (modeParam === 'advanced' || Boolean(cadenceFromUrl)) {
+      this.#uiMode = 'advanced';
+    } else if (modeParam === 'simple' || modeParam === 'studio') {
+      this.#uiMode = 'simple';
+    } else {
+      this.#uiMode = storedMode === 'simple' ? 'simple' : 'advanced';
     }
+    window.chumpPrefs?.set('ui_mode', this.#uiMode);
     document.documentElement.setAttribute('data-ui-mode', this.#uiMode);
 
     const storedCadence = window.chumpPrefs?.get('last_cadence', null);
