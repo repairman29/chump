@@ -12,7 +12,7 @@ We have a small-N result suggesting cognitive-architecture scaffolding's
 effect on task performance depends on model size in a non-monotonic way.
 Specifics (magnitudes, model names, which sizes show which direction) are
 tracked in the private companion repo `chump-proprietary` per
-[RESEARCH_INTEGRITY.md](../process/RESEARCH_INTEGRITY.md) — this is a
+[RESEARCH_INTEGRITY.md](research-integrity.md) — this is a
 small-N result that deserves replication, and the question of whether the
 pattern holds across hardware and model families is exactly what needs
 outside data.

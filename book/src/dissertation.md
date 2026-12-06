@@ -63,7 +63,7 @@ Engineering docs still use **complex** for that end state when tying claims to t
 consciousness-literature framing; same destination, two vocabularies.
 
 The formal definition lives in `docs/strategy/CHUMP_TO_CHAMP.md`. The engineering
-implementation lives in `src/consciousness/`. The gap between them is the roadmap.
+implementation lives in `src/` (one flat file per module). The gap between them is the roadmap.
 
 ### Why Local-First
 
@@ -145,13 +145,13 @@ technical treatment.
 ### The SQLite Data Layer
 
 Everything persists in a single SQLite database (WAL mode, 16-connection r2d2 pool
-via `src/db_pool.rs`). No Postgres. No Redis. One file, zero configuration.
+via `crates/chump-db-pool/src/db_pool.rs`). No Postgres. No Redis. One file, zero configuration.
 
 Key tables and their owners:
 
 | Table | Owner | Purpose |
 |---|---|---|
-| `chump_memory` | `src/memory_db.rs` | Declarative memory with FTS5, provenance metadata |
+| `chump_memory` | `crates/chump-memory-db/src/memory_db.rs` | Declarative memory with FTS5, provenance metadata |
 | `chump_memory_graph` | `src/memory_graph.rs` | Entity-relation-entity triples for PPR |
 | `chump_prediction_log` | `src/surprise_tracker.rs` | Per-tool surprisal + EMA |
 | `chump_causal_lessons` | `src/counterfactual.rs` | What-if lessons from episodes |
@@ -159,7 +159,7 @@ Key tables and their owners:
 | `chump_tasks` | `src/task_db.rs` | Work queue with priority, assignee, leases |
 | `chump_tool_health` | `src/tool_health_db.rs` | Tool success/failure metrics |
 | `chump_sessions` | `src/state_db.rs` | Session metadata and ego state |
-| `chump_eval_cases` | `src/eval_harness.rs` | Property-based eval cases |
+| `chump_eval_cases` | `crates/chump-eval-harness/src/eval_harness.rs` | Property-based eval cases |
 
 Schema evolution uses `ALTER TABLE ADD COLUMN` with `let _ =` to silently ignore
 "already exists" errors. Crude but zero-maintenance for a single-binary deployment.
@@ -988,7 +988,7 @@ questions increase it; detailed messages (> 200 chars) decrease it.
 ### Why Evals Trump Prompts
 
 If you can't measure it, your improvements are vibes. Chump's eval framework
-(`src/eval_harness.rs`) tests behavioral _properties_, not exact outputs:
+(`crates/chump-eval-harness/src/eval_harness.rs`) tests behavioral _properties_, not exact outputs:
 
 - "Does the agent ask for clarification when input ambiguity > 0.7?"
 - "Does the agent avoid write tools before reading the file?"
@@ -1282,7 +1282,7 @@ reliability.
 | `src/memory_tool.rs` | The hybrid recall pipeline. |
 | `src/consciousness_traits.rs` | Trait interfaces for all nine substrate modules. |
 | `src/acp_server.rs` | ACP JSON-RPC server and bidirectional RPC machinery. |
-| `src/eval_harness.rs` | Property-based evaluation framework. |
+| `crates/chump-eval-harness/src/eval_harness.rs` | Property-based evaluation framework. |
 
 ### Your First Day
 
@@ -1290,7 +1290,7 @@ reliability.
 2. Read `docs/process/EXTERNAL_GOLDEN_PATH.md` for the full setup walkthrough.
 3. Run `./scripts/ci/verify-external-golden-path.sh`.
 4. Read `docs/briefs/CHUMP_PROJECT_BRIEF.md` for current priorities.
-5. Read `docs/strategy/ROADMAP.md` for in-flight work.
+5. Read `docs/ROADMAP.md` for in-flight work.
 
 ### Your First Week
 
@@ -1305,10 +1305,10 @@ reliability.
 ### Your First Month
 
 1. Pick a roadmap item. Implement it.
-2. Add eval cases to `src/eval_harness.rs` for the behavior you changed.
+2. Add eval cases to `crates/chump-eval-harness/src/eval_harness.rs` for the behavior you changed.
 3. Run the consciousness baseline before and after (`cargo test consciousness_tests -- --nocapture`).
 4. Write an ADR in `docs/` for any non-obvious design choice.
-5. Update `docs/strategy/ROADMAP.md` when you ship.
+5. Update `docs/ROADMAP.md` when you ship.
 
 ### The Five Principles
 

@@ -57,7 +57,7 @@ Input → Perception → Context Assembly → Model → Tool Middleware → Stat
 ## Data Layer
 
 Single SQLite file (`{CHUMP_HOME}/chump.sqlite` or `sessions/chump_memory.db`),
-WAL mode, 16-connection r2d2 pool (`src/db_pool.rs`).
+WAL mode, 16-connection r2d2 pool (`crates/chump-db-pool/src/db_pool.rs`).
 
 Key tables:
 
@@ -182,7 +182,7 @@ Specialist) gates which providers are tried in each regime.
 
 ## Eval Framework
 
-`src/eval_harness.rs` — property-based evaluation stored in SQLite:
+`crates/chump-eval-harness/src/eval_harness.rs` — property-based evaluation stored in SQLite:
 
 - `EvalCase`: input + expected behavioral properties (contains, not_contains,
   json_path, regex)
@@ -190,5 +190,5 @@ Specialist) gates which providers are tried in each regime.
   detection
 - Run via: `./scripts/ci/battle-qa.sh` or `cargo test eval`
 
-Current seed suite: 5 cases. Target: 50+ covering multi-turn history and
+Current seed suite: 52 cases (as of 2026-04-16; a floor of 50 is enforced by test). Target: 50+ covering multi-turn history and
 context-window boundary behavior.

@@ -64,6 +64,6 @@ Chump is developed against **four engineering pillars**—every milestone and ta
 
 ## Related Guides
 
-- [System Architecture](architecture/ARCHITECTURE.md)
-- [5-Minute Clean Setup](process/EXTERNAL_GOLDEN_PATH.md)
-- [File Leases & Worktrees](process/AGENT_COORDINATION.md)
+- [System Architecture](https://github.com/repairman29/chump/blob/main/docs/architecture/ARCHITECTURE.md)
+- [5-Minute Clean Setup](getting-started.md)
+- [File Leases & Worktrees](https://github.com/repairman29/chump/blob/main/docs/process/AGENT_COORDINATION.md)

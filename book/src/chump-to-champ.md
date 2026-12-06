@@ -44,7 +44,7 @@ Supplementary: **HippoRAG-inspired associative memory** → `memory_graph` (trip
 
 **This section has been moved to a private repository.** Per-finding status
 (statistical significance, cross-tier confirmation, judge-bias results) is
-tracked in `chump-proprietary` per [RESEARCH_INTEGRITY.md](../process/RESEARCH_INTEGRITY.md) —
+tracked in `chump-proprietary` per [RESEARCH_INTEGRITY.md](research-integrity.md) —
 contact the project owner for access.
 
 The one publicly-sanctioned finding to date: **instruction injection has

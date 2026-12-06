@@ -119,13 +119,13 @@ In a source checkout, `bash scripts/ci/chump-preflight.sh` automates the HTTP he
 | `.chump/state.db` | `<repo>/.chump/state.db` | Canonical SQLite WAL task queue and PR linkage |
 | `chump.log` | `<repo>/logs/chump.log` | Structured runtime log with automatic credential redaction |
 
-**Automatic disk-floor protection:** Set `disk_floor_gb = 5.0` (default) under `[fleet]` in `~/.chump/config.toml`. If free disk space drops below the configured floor, `chumpd` refuses to create new worktrees or start heavy Cargo builds until space is reclaimed (see [Storage & Worktree Hygiene](STORAGE_AND_ARCHIVE.md)).
+**Automatic disk-floor protection:** Set `disk_floor_gb = 5.0` (default) under `[fleet]` in `~/.chump/config.toml`. If free disk space drops below the configured floor, `chumpd` refuses to create new worktrees or start heavy Cargo builds until space is reclaimed (see [Storage & Worktree Hygiene](https://github.com/repairman29/chump/blob/main/docs/operations/STORAGE_AND_ARCHIVE.md)).
 
 ---
 
 ## Related Guides
 
-- [5-Minute Clean Setup](../process/EXTERNAL_GOLDEN_PATH.md)
-- [Inference Stability](INFERENCE_STABILITY.md)
-- [Storage & Worktree Hygiene](STORAGE_AND_ARCHIVE.md)
-- [HTTP & SSE API](../api/WEB_API_REFERENCE.md)
+- [5-Minute Clean Setup](getting-started.md)
+- [Inference Stability](https://github.com/repairman29/chump/blob/main/docs/operations/INFERENCE_STABILITY.md)
+- [Storage & Worktree Hygiene](https://github.com/repairman29/chump/blob/main/docs/operations/STORAGE_AND_ARCHIVE.md)
+- [HTTP & SSE API](https://github.com/repairman29/chump/blob/main/docs/api/WEB_API_REFERENCE.md)

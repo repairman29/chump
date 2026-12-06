@@ -391,7 +391,7 @@ SELECT COUNT(*) FROM chump_memory WHERE expires_at IS NOT NULL
 
 ## A/B eval metrics (live research)
 
-These metrics come from the formal A/B eval harness used in Chump's cognitive architecture research. Full methodology: [`docs/process/RESEARCH_INTEGRITY.md`](../process/RESEARCH_INTEGRITY.md). Current results (specific deltas, n-values, model-tier outcomes) are tracked privately per [`docs/agents/RESEARCH_PRIVACY.md`](../agents/RESEARCH_PRIVACY.md) — contact the project owner for access. **Research is ongoing and not yet validated** per the Prohibited Claims table in RESEARCH_INTEGRITY.md.
+These metrics come from the formal A/B eval harness used in Chump's cognitive architecture research. Full methodology: [`docs/process/RESEARCH_INTEGRITY.md`](research-integrity.md). Current results (specific deltas, n-values, model-tier outcomes) are tracked privately per [`docs/agents/RESEARCH_PRIVACY.md`](https://github.com/repairman29/chump/blob/main/docs/agents/RESEARCH_PRIVACY.md) — contact the project owner for access. **Research is ongoing and not yet validated** per the Prohibited Claims table in RESEARCH_INTEGRITY.md.
 
 ### Hallucination delta
 
@@ -406,7 +406,7 @@ mean_delta = sum(hallucination_delta) / n
 
 `hallucinated_tools` is scored by mechanical regex: any tool name appearing in model output that was not in the registered tool list for that turn counts as one hallucination event.
 
-**Current finding:** Specific deltas, sample sizes, and noise-floor comparisons for this metric are tracked privately per [`docs/process/RESEARCH_INTEGRITY.md`](../process/RESEARCH_INTEGRITY.md) and [`docs/agents/RESEARCH_PRIVACY.md`](../agents/RESEARCH_PRIVACY.md) — contact the project owner for the current result set. The methodology (below) is public; the magnitudes are not.
+**Current finding:** Specific deltas, sample sizes, and noise-floor comparisons for this metric are tracked privately per [`docs/process/RESEARCH_INTEGRITY.md`](research-integrity.md) and [`docs/agents/RESEARCH_PRIVACY.md`](https://github.com/repairman29/chump/blob/main/docs/agents/RESEARCH_PRIVACY.md) — contact the project owner for the current result set. The methodology (below) is public; the magnitudes are not.
 
 **A/A control check:** Before trusting any A/B delta, verify that your A/A delta (same condition both arms) is near zero. The A/A mean should be < 0.02 in absolute terms for n≥50.
 

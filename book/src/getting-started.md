@@ -119,13 +119,13 @@ chump up
 chump service status
 ```
 
-See [Daemon & Service Operations](../operations/OPERATIONS.md) for `LaunchAgents` (macOS), `systemd --user` (Linux), and `ChumpDaemon` (Windows) details.
+See [Daemon & Service Operations](operations.md) for `LaunchAgents` (macOS), `systemd --user` (Linux), and `ChumpDaemon` (Windows) details.
 
 ---
 
 ## Next Steps
 
-- [User Guide](../USER_GUIDE.md) — Reserve gaps, claim worktrees, and ship PRs
-- [File Leases & Worktrees](AGENT_COORDINATION.md) — How parallel sessions stay collision-free
-- [Provider Cascade & OAuth](../architecture/PROVIDER_CASCADE.md) — Multi-slot routing and rate-limit protection
-- [Optional Chat Adapters](../architecture/MESSAGING_ADAPTERS.md) — Opt-in Slack, Telegram, or Discord notifications
+- [User Guide](https://github.com/repairman29/chump/blob/main/docs/USER_GUIDE.md) — Reserve gaps, claim worktrees, and ship PRs
+- [File Leases & Worktrees](https://github.com/repairman29/chump/blob/main/docs/process/AGENT_COORDINATION.md) — How parallel sessions stay collision-free
+- [Provider Cascade & OAuth](https://github.com/repairman29/chump/blob/main/docs/architecture/PROVIDER_CASCADE.md) — Multi-slot routing and rate-limit protection
+- [Optional Chat Adapters](https://github.com/repairman29/chump/blob/main/docs/architecture/MESSAGING_ADAPTERS.md) — Opt-in Slack, Telegram, or Discord notifications

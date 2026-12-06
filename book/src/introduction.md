@@ -37,4 +37,4 @@ Chump is a single Rust binary that runs on your laptop, talks to local LLMs (Oll
 
 ## License
 
-MIT
+AGPL-3.0-only for the binaries, Apache-2.0 for the library crates (see `Cargo.toml` and the README).
