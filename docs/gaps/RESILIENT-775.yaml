@@ -1,0 +1,11 @@
+- id: RESILIENT-775
+  domain: RESILIENT
+  title: "RESILIENT: Update documentation/comments to describe timer‑organ healing (RESILIENT-424 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - The module/file containing the healing logic includes a top‑level comment explaining the stale timer‑organ problem and the implemented fix.
+    - The project README includes a brief note linking to the issue ID RESILIENT‑424.
+  depends_on: [RESILIENT-771]
+

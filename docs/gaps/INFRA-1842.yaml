@@ -1,7 +1,7 @@
 - id: INFRA-1842
   domain: INFRA
   title: "CREDIBLE: vendor BEAST-MODE AuditLogger pattern for Chump compliance and audit gating (lib/enterprise/auditLogger.js)"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   acceptance_criteria:
@@ -14,6 +14,9 @@
     - "Vendoring lineage comment in src/audit_log.rs: 'Vendored pattern from repairman29/BEAST-MODE at commit SHA, original lib/enterprise/auditLogger.js (CP-010)'"
     - Cross-pollination brief CP-010-beast-mode-audit-logger.md documents the harvest
     - Coordinate with INFRA-1703 compliance gating and INFRA-1813 HITL approval — the audit log is the substrate for both
+  notes: |
+    [2026-08-29T00:48:08Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=0B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   skills_required: "external_repo:repairman29/BEAST-MODE"
   outcome_id: MISSION-010
 

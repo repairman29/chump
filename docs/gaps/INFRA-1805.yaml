@@ -12,5 +12,6 @@
     - Patterns sourced from chump-proprietary RobotState (battery + compute_available + bandwidth_bps + healthy fields); adapted to LLM-agent semantics (battery → token_budget_remaining, compute_pct → compute_available_pct)
     - Cite chump-proprietary attribution in the v2 doc block
     - "Pairs with INFRA-1760 (#2405); ships when v1 schema lands"
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

@@ -1,9 +1,13 @@
 - id: INFRA-3377
   domain: INFRA
   title: "META-070: mirror commit-content-guards fast-checks scripts (22) into chump preflight"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   acceptance_criteria:
     - "1. For each of the 22 commit-content-guards scripts listed under docs/process/AUDIT_JOB_DECOMPOSITION.md#commit-content-guards-infra-3377, add a mirror gate in src/preflight.rs (GateKind::Scripts, or --pre-commit only where the check is inherently commit-scoped like docs-delta-trailer) following the established pattern.\n2. Update docs/process/PREFLIGHT_COVERAGE_AUDIT.md's already-mirrored table with the new gates.\n3. Smoke test scripts/ci/test-preflight-content-guard-mirrors.sh asserts all 22 gates are reachable from the preflight binary.\n4. chump preflight still completes within the documented speed-target budget for Scripts scope after the additions."
+  notes: |
+    Decomposed into 9 slices: INFRA-4127, INFRA-4128, INFRA-4129, INFRA-4130, INFRA-4131, INFRA-4132, INFRA-4133, INFRA-4134, INFRA-4135
+    [2026-09-03T07:35:26Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=1074B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
 

@@ -1,7 +1,7 @@
 - id: INFRA-1477
   domain: INFRA
   title: "EFFECTIVE: live flight-radar dashboard for active fleet runs"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   description: |
@@ -14,5 +14,8 @@
     - Sort/filter by state, resource, gap-id
     - Works with both pull-mode and NATS push-mode fleets
     - "CI test: start a 5-agent fleet, verify all 5 rows render with correct state transitions in under 5 seconds; intentionally wedge one, verify color flips to red and inspect button appears"
+  notes: |
+    [2026-08-28T20:53:44Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=143, rc=143, cycle_log=0B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

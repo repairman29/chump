@@ -1,0 +1,33 @@
+- id: RESILIENT-427
+  domain: RESILIENT
+  title: "RESILIENT: Define core data types and configuration for GateMedic (RESILIENT-416 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  description: |
+    Add three new data structures—`GateRedState`, `DiagnosticResult`, and `GateMedicConfig`—to `crates/chump-handoff/src/contracts.rs`, deriving `serde::Serialize` and `serde::Deserialize` for each, implement `Default` for `GateMedicConfig` with concrete field values, and embed a `#[cfg(test)]` module that contains unit tests exercising JSON round‑trip serialization and verification of the default configuration.
+    
+    Target file(s):
+    - crates/chump-handoff/src/contracts.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "The file `crates/chump-handoff/src/contracts.rs` defines a `GateRedState` struct annotated with `#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]`."
+    - "The file `crates/chump-handoff/src/contracts.rs` defines a `DiagnosticResult` struct annotated with `#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]`."
+    - "The file `crates/chump-handoff/src/contracts.rs` defines a `GateMedicConfig` struct with a `Default` implementation that returns the expected field values, and the struct is also annotated with `#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]`."
+    - "Running `cargo test --package chump-handoff` passes the `test_gate_medic_serialization` and `test_gate_medic_default` tests that serialize/deserialize a `GateMedicConfig` instance to JSON and assert that `GateMedicConfig::default()` yields the predefined defaults."
+  notes: |
+    [chump harvest check 'organ']
+    === primitives_index match for 'organ' ===
+    
+    === cluster keyword match for 'organ' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'organ' ===
+    
+    === repo-description match for 'organ' ===
+    
+    === HARVEST_ROADMAP.md mention of 'organ' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'organ' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

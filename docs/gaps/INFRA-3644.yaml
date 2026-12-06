@@ -1,0 +1,16 @@
+- id: INFRA-3644
+  domain: INFRA
+  title: "MISSION: TREK-18 —  Make install-helsinki-atc.sh derive its enabled roster FROM organ-manifest.txt instead of a hardcoded array"
+  status: done
+  priority: P1
+  effort: m
+  description: |
+    [RESILIENT/s] Part of the install-a-Trek-from-0 epic (outcome MISSION-010). Mines: scripts/setup/install-helsinki-atc.sh (SYSTEM_UNITS:97, SYSTEM_TIMERS:145, enable loop:258); scripts/ops/organ-manifest.txt; scripts/ops/organ-reconcile.sh (shared parser). Depends on: Declare the owned-node factory organs (workers, coherence-sync, farmer, self-hosted gap-store) in organ-manifest.txt.
+  acceptance_criteria:
+    - install-helsinki-atc.sh builds the list of timers/services it enables by reading organ-manifest.txt 'enabled' lines (single source of truth), not the literal SYSTEM_TIMERS=(...) at line 145; paging_off organs are neutered by the installer path, not separately hardcoded
+    - Adding an organ to organ-manifest.txt is sufficient for the installer to enable it on next run — no second edit to an installer array, closing the drift class RESILIENT-366 only detects after the fact
+    - Reuses organ-reconcile's manifest-parsing helper so installer + reconcile share one parser; --check exits 0 iff every manifest-derived enabled organ is active
+  closed_date: '2026-08-22'
+  closed_pr: 4111
+  outcome_id: MISSION-010
+

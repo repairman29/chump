@@ -1,7 +1,7 @@
 - id: INFRA-3022
   domain: INFRA
   title: "PR #3160 stuck [CI-RED] — CI red for 21m"
-  status: open
+  status: closed
   priority: P2
   effort: xs
   description: |
@@ -23,5 +23,8 @@
     Stuck class: CI-RED — ci-flake-rerun or human investigation required
   acceptance_criteria:
     - "PR #3160 either merges green or is closed with a root-cause note; no auto-filed stuck-PR gap remains open for an already-resolved PR."
+  notes: |
+    [2026-08-23T03:33:21Z] auto-closed by stuck-pr-filer: PR #3160 resolved (MERGED)
+  closed_pr: 3160
   outcome_id: MISSION-010
 

@@ -1,0 +1,10 @@
+- id: RESILIENT-1342
+  domain: RESILIENT
+  title: "RESILIENT: Investigate current auto‑block implementation and locate insertion points (RESILIENT-1328 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  acceptance_criteria:
+    - Code owners confirm the identified files contain the auto‑block decision logic
+    - A short design note (markdown) outlines where the classification hook will be added
+

@@ -1,0 +1,26 @@
+- id: RESILIENT-1127
+  domain: RESILIENT
+  title: "RESILIENT: RESILIENT-431: End‑to‑end tests and CI validation (RESILIENT-416 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - At least one cargo test (or scripts/ci/test‑*.sh) validates the full detection → diagnosis → auto‑fix/dispatch flow.
+    - The test fails when the new code is removed, proving the behavior is exercised.
+    - Running `cargo fmt`, `cargo clippy --all-targets -D warnings`, and the full test suite passes with zero regressions.
+  depends_on: [RESILIENT-1123, RESILIENT-1124, RESILIENT-1125, RESILIENT-1126]
+  notes: |
+    [chump harvest check 'organ']
+    === primitives_index match for 'organ' ===
+    
+    === cluster keyword match for 'organ' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'organ' ===
+    
+    === repo-description match for 'organ' ===
+    
+    === HARVEST_ROADMAP.md mention of 'organ' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'organ' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

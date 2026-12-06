@@ -1,0 +1,25 @@
+- id: INFRA-4721
+  domain: INFRA
+  title: "INFRA: Close META‑086 sub‑gap automatically per AC4 (INFRA-3373 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - When the cli_observability_misc gate is shipped, META-086 transitions to Done automatically
+    - Verification that META-086's AC4 (self‑close) condition is satisfied
+  depends_on: [INFRA-4718]
+  notes: |
+    [chump harvest check 'META-070']
+    === primitives_index match for 'META-070' ===
+    
+    === cluster keyword match for 'META-070' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'META-070' ===
+    
+    === repo-description match for 'META-070' ===
+    
+    === HARVEST_ROADMAP.md mention of 'META-070' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'META-070' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

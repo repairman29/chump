@@ -1,10 +1,23 @@
 - id: INFRA-2156
   domain: INFRA
   title: "EFFECTIVE P1: META-125/C5 chump consensus ask subcommand — publish question + return consensus_id + optional block-and-wait"
-  status: open
+  status: blocked
   priority: P3
   effort: s
+  description: |
+    Edit `parse_args` in `src/commands/consensus_ask.rs` (near line 201) to parse `chump consensus ask <question> [--block] [--timeout <seconds>]` into an `Ask` mode with `question`, `block`, and `timeout` fields, returning a usage error to stderr when `<question>` is missing. Edit `run` in the same file (near line 251) so the `Ask` mode publishes a JSON payload containing at least `question` and `consensus_id` to NATS, prints the returned `consensus_id` to stdout as `consensus_id: <id>`, and, only when `--block` is passed, waits for the quorum response before exiting.
+    
+    Target file(s):
+    - src/commands/consensus_ask.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - "`chump consensus ask` publishes a question to NATS, returns a consensus_id, and optionally blocks until quorum; verified by a round-trip test."
+    - "`src/commands/consensus_ask.rs::parse_args` accepts `ask \"Is X safe?\" --block --timeout 30` and returns an ask action with `question=\"Is X safe?\"`, `block=true`, and `timeout=30`."
+    - "Running `cargo run --bin chump -- consensus ask \"Is X safe?\"` without `--block` publishes a NATS message whose payload decodes to JSON with non-empty `question` and `consensus_id` fields, then prints `consensus_id: <id>` to stdout and exits."
+    - "Running `cargo run --bin chump -- consensus ask \"Is X safe?\" --block` blocks after publish until a quorum response is received or the timeout expires; on quorum it prints the resolved consensus result to stdout."
+    - The existing round-trip test invokes `chump consensus ask` and asserts a NATS subscriber receives the same `question` text and a `consensus_id` that matches stdout.
+  notes: |
+    [2026-09-11T12:57:40Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=76, rc=76, cycle_log=2201B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

@@ -1,0 +1,35 @@
+- id: INFRA-3935
+  domain: INFRA
+  title: "INFRA: Write unit test for the new detector (INFRA-3493 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Add a unit test function `test_detect_stale_plists` inside the existing `#[cfg(test)] mod tests` block of `crates/chump-preflight/src/preflight.rs`. The test creates a temporary git repository, writes an untracked launchctl plist file, calls `detect_stale_plists`, and asserts it returns `true` for the untracked file and `false` after the file is staged with `git add`.
+    
+    Target file(s):
+    - crates/chump-preflight/src/preflight.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `cargo test -p chump-preflight test_detect_stale_plists` creates a temporary git repo with a plist file not tracked by git, and the test asserts `detect_stale_plists` returns `true`.
+    - The same test then stages the plist file with `git add`, and asserts `detect_stale_plists` returns `false`.
+    - The test fails (returns `false` for the untracked case) when the `detect_stale_plists` function is not implemented or returns a constant `false`.
+  depends_on: [INFRA-3934]
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

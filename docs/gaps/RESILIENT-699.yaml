@@ -1,0 +1,25 @@
+- id: RESILIENT-699
+  domain: RESILIENT
+  title: "RESILIENT: Add Origin/Referer validation for widget POST requests (RESILIENT-241 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  acceptance_criteria:
+    - Requests lacking an Origin or Referer header are rejected with HTTP 403 Forbidden
+    - "Requests whose Origin does not match the allowed domain (e.g., https://holler.example.com) are rejected with HTTP 403"
+    - Valid origins are accepted and processed normally
+  notes: |
+    [chump harvest check 'holler']
+    === primitives_index match for 'holler' ===
+    
+    === cluster keyword match for 'holler' ===
+      cluster misc (28 repos): workspace-docs, almanac, games-workspace, machine-substrate, grave-dancer, jeffadkins-dev, holler, privateer, opportunity-library, posse, realm-of-shadows, upshift-cli, space-shooter, crystal-rush, inversion, roblox-game-manager, kosmos, fulcrum, okr, project-2026-case, pixi-game, jeffadkins-me, bulwark, choose, derelict, registry, project-forge, project_forge
+    
+    === extracted_primitives (per-file, line-refd) match for 'holler' ===
+    
+    === repo-description match for 'holler' ===
+    
+    === HARVEST_ROADMAP.md mention of 'holler' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'holler' ===
+

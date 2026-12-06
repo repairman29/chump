@@ -1,0 +1,12 @@
+- id: INFRA-5784
+  domain: INFRA
+  title: "INFRA: Add priming step to tighten vague or empty AC and split oversized gaps (INFRA-3619 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Gaps with empty or placeholder AC are automatically updated with a generated template and marked as primed.
+    - Gaps whose size exceeds the configured maximum are split into multiple child gaps, each inheriting priority and metadata.
+    - Primed gaps are promoted to status=ready and become pickable.
+  depends_on: [INFRA-5781]
+

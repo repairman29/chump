@@ -1,0 +1,28 @@
+- id: INFRA-5568
+  domain: INFRA
+  title: "INFRA: Add NATS KV CAS serialization with file‑lock fallback (INFRA-2252 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - When a NATS server is reachable, the script acquires a lock using NATS KV compare‑and‑set before processing a merge.
+    - If NATS is unavailable, the script falls back to acquiring an exclusive file lock at .chump-locks/local-merge-queue.lock.
+    - Lock acquisition and release are correctly logged and do not dead‑lock across multiple worker machines.
+  depends_on: [INFRA-5567]
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

@@ -1,0 +1,28 @@
+- id: EFFECTIVE-864
+  domain: EFFECTIVE
+  title: "EFFECTIVE: EFFECTIVE-669: Add launchd/cron schedule for almanac sweep (EFFECTIVE-389 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - A launchd plist (or cron entry) is created in the chosen location that runs the sweep binary at the configured interval
+    - The schedule respects the 2026‑08‑07 security screen requirements
+    - Running `launchctl list` (or `crontab -l`) shows the sweep job is registered
+  depends_on: [EFFECTIVE-863]
+  notes: |
+    [chump harvest check 'schedule']
+    === primitives_index match for 'schedule' ===
+    
+    === cluster keyword match for 'schedule' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'schedule' ===
+    
+    === repo-description match for 'schedule' ===
+      bulwark: Zero-dependency resilience primitives for Node: circuit breaker, rate limiter, retry, fallback, scheduler, cache.
+    
+    === HARVEST_ROADMAP.md mention of 'schedule' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'schedule' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+

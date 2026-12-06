@@ -1,0 +1,24 @@
+- id: TEST-012
+  domain: TEST
+  title: "TEST: Research events emitted on success, failure, and timeout (TEST-001 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - Documented list of event names/types for success, failure, and timeout scenarios
+    - Clarified payload schema for each event
+  notes: |
+    [chump harvest check 'no-anthropic']
+    === primitives_index match for 'no-anthropic' ===
+    
+    === cluster keyword match for 'no-anthropic' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'no-anthropic' ===
+    
+    === repo-description match for 'no-anthropic' ===
+    
+    === HARVEST_ROADMAP.md mention of 'no-anthropic' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'no-anthropic' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+

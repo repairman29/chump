@@ -1,0 +1,36 @@
+- id: CREDIBLE-561
+  domain: CREDIBLE
+  title: "CREDIBLE: Run cargo fmt and clippy, ensure no warnings (CREDIBLE-293 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Add a fmt and clippy verification step inside the `run` function of the preflight module. The edit invokes `cargo fmt -- --check` and `cargo clippy --all-targets -D warnings`, captures their exit status, and returns an error if either command reports failures, thereby enforcing the gap’s requirement.
+    
+    Target file(s):
+    - crates/chump-preflight/src/preflight.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "In `crates/chump-preflight/src/preflight.rs::run`, the function executes `cargo fmt -- --check` and returns an error when the command exits with a non‑zero status."
+    - "In `crates/chump-preflight/src/preflight.rs::run`, the function executes `cargo clippy --all-targets -D warnings` and returns an error when any clippy warning is emitted."
+    - Running `cargo fmt -- --check` at the repository root exits with status 0, confirming no formatting changes are required.
+    - Running `cargo clippy --all-targets -D warnings` at the repository root exits with status 0, confirming zero clippy warnings.
+  depends_on: [CREDIBLE-560]
+  notes: |
+    [chump harvest check 'Deploy']
+    === primitives_index match for 'Deploy' ===
+    
+    === cluster keyword match for 'Deploy' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'Deploy' ===
+    
+    === repo-description match for 'Deploy' ===
+    
+    === HARVEST_ROADMAP.md mention of 'Deploy' (deep-scan findings) ===
+      173:| **1** | `project-forge` (misc cluster) | 149 MB ACTIVE OKR platform (Next.js + Node + Postgres + AI insights + GCloud deploy) — not the dormant marketing-named thing the cluster label implied | **HIGH** — initiative hierarchy schema overlaps Chump's `state.db` gap registry; harvest the schema + AI-insights pipeline |
+    
+    === cross-pollination briefs mentioning 'Deploy' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-018-smugglers-context-pipeline.md
+

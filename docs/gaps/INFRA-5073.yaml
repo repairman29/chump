@@ -1,0 +1,13 @@
+- id: INFRA-5073
+  domain: INFRA
+  title: "INFRA: Implement unsalvageable furnace step (auto‑close stale/cruft) (INFRA-3619 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Gaps that fail assay N times (configurable, default 3) are auto‑closed with reason=furnaced
+    - Stale gaps (no activity > configurable days) are also auto‑closed
+    - Closed gaps are reversible via the chump gap requeue command
+    - Only gaps with priority P2 or lower are eligible for this step
+  depends_on: [INFRA-5070]
+

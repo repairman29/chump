@@ -14,5 +14,6 @@
     - docs/operations/INFERENCE_PROFILES.md gains a section on XML-tool-tag-emitting models with sample config
   notes: |
     wave: 4 (chump-xml-adapter wire-up — agent inference quality, customer-facing)
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

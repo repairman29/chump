@@ -1,7 +1,7 @@
 - id: INFRA-1793
   domain: INFRA
   title: "ZERO-WASTE: chump preflight runs no-claude-leak audit on changed product files — INFRA-1051 (INFRA-1762 Tier C #7)"
-  status: open
+  status: blocked
   priority: P2
   effort: s
   acceptance_criteria:
@@ -11,5 +11,14 @@
     - "Bypass: CHUMP_PREFLIGHT_SKIP_CLAUDELEAK=1 + emit preflight_claudeleak_bypassed; or per-line opt-out '# chump-harness-ok: claude-mention'"
     - "Smoke test scripts/ci/test-preflight-claudeleak-gate.sh: synthetic src/foo.rs with new 'claude -p' invocation, assert gate catches it"
     - Today CI runs this warn-only; the preflight version should also warn-only until INFRA-1053 backfill closes the long-tail; then flip both to strict
+  notes: |
+    [2026-08-29T01:08:51Z] rot-reaper: PR #4283 auto-closed (required-check-red, 24h) 2026-08-29; re-attempt on fresh main.
+    [2026-08-29T01:11:04Z] rot-reaper: PR #4283 auto-closed (required-check-red, 24h) 2026-08-29; re-attempt on fresh main.
+    [2026-08-30T14:28:11Z] rot-reaper: PR #4283 auto-closed (required-check-red, 61h) 2026-08-30; re-attempt on fresh main.
+    [2026-08-30T14:30:37Z] rot-reaper: PR #4283 auto-closed (required-check-red, 61h) 2026-08-30; RESPAWN CAP 3 reached (3 prior recycles) — NOT re-queued, escalating to operator.
+    [2026-08-30T14:32:59Z] rot-reaper: PR #4283 auto-closed (required-check-red, 61h) 2026-08-30; RESPAWN CAP 3 reached (4 prior recycles) — NOT re-queued, escalating to operator.
+    [2026-08-30T15:09:32Z] rot-reaper: PR #4283 auto-closed (required-check-red, 62h) 2026-08-30; RESPAWN CAP 3 reached (5 prior recycles) — NOT re-queued, escalating to operator.
+    [2026-09-02T04:25:29Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=4799B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

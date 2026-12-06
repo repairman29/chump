@@ -1,0 +1,26 @@
+- id: RESILIENT-460
+  domain: RESILIENT
+  title: "RESILIENT: Auto‑route TMPDIR on tmpfs pressure (RESILIENT-322 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - When `detect_pressure()` reports tmpfs pressure (>80% usage), orchestrator sets the `TMPDIR` environment variable to a directory on the selected data volume.
+    - Processes spawned after placement inherit the new `TMPDIR` value.
+    - Verification script checks that `echo $TMPDIR` points to the data‑volume path during pressure conditions.
+  depends_on: [RESILIENT-458]
+  notes: |
+    [chump harvest check 'orchestrator']
+    === primitives_index match for 'orchestrator' ===
+    
+    === cluster keyword match for 'orchestrator' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'orchestrator' ===
+    
+    === repo-description match for 'orchestrator' ===
+    
+    === HARVEST_ROADMAP.md mention of 'orchestrator' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'orchestrator' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-019-mythseeker2-cascade-convergent.md
+

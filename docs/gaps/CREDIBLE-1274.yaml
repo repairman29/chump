@@ -1,0 +1,27 @@
+- id: CREDIBLE-1274
+  domain: CREDIBLE
+  title: "CREDIBLE: Add test verifying summarized_pct >95% behavior (CREDIBLE-300 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - A new test (cargo test or scripts/ci/test-*.sh) asserts that summarized_pct exceeds 95% in the targeted scenario.
+    - The test fails on the baseline code (without the guard) and passes after applying slice 0.
+    - "`cargo fmt` and `cargo clippy --all-targets -D warnings` still pass with no warnings."
+  depends_on: [CREDIBLE-1273]
+  notes: |
+    [chump harvest check 'Almanac']
+    === primitives_index match for 'Almanac' ===
+    
+    === cluster keyword match for 'Almanac' ===
+      cluster misc (28 repos): workspace-docs, almanac, games-workspace, machine-substrate, grave-dancer, jeffadkins-dev, holler, privateer, opportunity-library, posse, realm-of-shadows, upshift-cli, space-shooter, crystal-rush, inversion, roblox-game-manager, kosmos, fulcrum, okr, project-2026-case, pixi-game, jeffadkins-me, bulwark, choose, derelict, registry, project-forge, project_forge
+    
+    === extracted_primitives (per-file, line-refd) match for 'Almanac' ===
+      almanac/crates/almanac-core/src/registry.rs:5 — vector_embedding (//! local tier of the scaling plan (see ROADMAP.md); the fleet pgvector tier is)
+    
+    === repo-description match for 'Almanac' ===
+    
+    === HARVEST_ROADMAP.md mention of 'Almanac' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'Almanac' ===
+

@@ -1,0 +1,24 @@
+- id: INFRA-4127
+  domain: INFRA
+  title: "INFRA: Extract list of 22 commit‑content‑guards scripts (INFRA-3377 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - "The list of 22 script names is extracted from docs/process/AUDIT_JOB_DECOMPOSITION.md#commit-content-guards-infra-3377"
+    - The list is saved in a JSON file (scripts_list.json) in the repo root for later consumption
+  notes: |
+    [chump harvest check 'META-070']
+    === primitives_index match for 'META-070' ===
+    
+    === cluster keyword match for 'META-070' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'META-070' ===
+    
+    === repo-description match for 'META-070' ===
+    
+    === HARVEST_ROADMAP.md mention of 'META-070' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'META-070' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

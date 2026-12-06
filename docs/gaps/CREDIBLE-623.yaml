@@ -1,0 +1,29 @@
+- id: CREDIBLE-623
+  domain: CREDIBLE
+  title: "CREDIBLE: Implement green‑first‑try% metric collection (CREDIBLE-272 slice)"
+  status: done
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - The pipeline records the percentage of first‑try builds that pass all checks (green‑first‑try%).
+    - A unit test verifies that given a set of simulated build results, the computed green‑first‑try% matches the expected value.
+    - cargo fmt + clippy --all-targets -D warnings passes with no new warnings.
+  notes: |
+    [chump harvest check 'scoreboard']
+    === primitives_index match for 'scoreboard' ===
+    
+    === cluster keyword match for 'scoreboard' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'scoreboard' ===
+    
+    === repo-description match for 'scoreboard' ===
+    
+    === HARVEST_ROADMAP.md mention of 'scoreboard' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'scoreboard' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+  closed_date: '2026-09-03'
+  closed_pr: 4424
+  evidence: |
+    merged-pr-title closure (EFFECTIVE-1543): PR #4424 titled 'CREDIBLE-623: ...' merged 2026-09-03; canonical gap was left open (closed_pr NULL). Auto-closed by gap-doctor-reconcile --check-merged-pr-titles.
+

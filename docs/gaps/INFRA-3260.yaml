@@ -4,7 +4,18 @@
   status: open
   priority: P3
   effort: xs
+  description: |
+    Add a synthetic benchmark fixture function `bench_todo_ac_fixture` inside the existing `#[cfg(test)]` module of `crates/chump-gap-store/src/lib.rs`. The fixture calls `conn_for_test` to obtain a test database connection, invokes `sync_check` and `default_empty` on that connection, and verifies that both return `Ok(())` within an acceptable duration. This makes the acceptance criterion “Synthetic bench fixture” concrete and executable, allowing the gap to be closed when the bench harness passes.
+    
+    Target file(s):
+    - crates/chump-gap-store/src/lib.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - Synthetic bench fixture; close as non-actionable or confirm bench harness passes.
+    - "The function `bench_todo_ac_fixture` is present in `crates/chump-gap-store/src/lib.rs` inside `#[cfg(test)] mod tests { ... }` and annotated with `#[test]`."
+    - Running `cargo test --package chump-gap-store -- bench_todo_ac_fixture` from the repository root exits with status 0 and prints `test ... ok`.
+    - The fixture explicitly calls `conn_for_test` to create a connection, then calls `sync_check` and `default_empty` with that connection, asserting `is_ok()` on each result.
+    - The test module comment references gap ID `INFRA-3260` and states that this harness satisfies the original synthetic bench fixture requirement.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

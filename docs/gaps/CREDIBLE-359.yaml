@@ -1,0 +1,29 @@
+- id: CREDIBLE-359
+  domain: CREDIBLE
+  title: "CREDIBLE: Emit sub_agent_dispatched telemetry in curator supervisor (CREDIBLE-074 slice)"
+  status: done
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - "When a curator dispatches an Agent-tool call using only the Opus model, supervisor tracing emits a structured log entry with kind=\"sub_agent_dispatched\", model=\"opus\", and delegated=false."
+    - "When a curator delegates an Agent-tool call to Sonnet, supervisor tracing emits a structured log entry with kind=\"sub_agent_dispatched\", model=\"sonnet\", and delegated=true."
+  notes: |
+    [chump harvest check 'curator']
+    === primitives_index match for 'curator' ===
+    
+    === cluster keyword match for 'curator' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'curator' ===
+    
+    === repo-description match for 'curator' ===
+    
+    === HARVEST_ROADMAP.md mention of 'curator' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'curator' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+  closed_date: '2026-09-08'
+  closed_pr: 4536
+  evidence: |
+    merged-pr-title closure (EFFECTIVE-1543): PR #4536 titled 'CREDIBLE-359: ...' merged 2026-09-08; canonical gap was left open (closed_pr NULL). Auto-closed by gap-doctor-reconcile --check-merged-pr-titles.
+

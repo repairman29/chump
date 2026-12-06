@@ -4,8 +4,19 @@
   status: open
   priority: P2
   effort: s
+  description: |
+    Add a new function `implement_shared_llm_gateway` to `src/improve.rs` that reads the `EXTRACTED_PRIMITIVES` constant from `scripts/arsenal/build.py:70` and the shared service architecture spec from `docs/design/SHARED_LLM_SERVICE_INTEGRATION.md:18`, then generates a gateway module skeleton with a mock LLM service endpoint for testing.
+    
+    Target file(s):
+    - src/improve.rs
+    - docs/design/SHARED_LLM_SERVICE_INTEGRATION.md
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - The shared LLM service gateway is implemented in the relevant INFRA code path
-    - The gateway is tested with a mock LLM service
+    - Running `cargo test implement_shared_llm_gateway` in `src/improve.rs` passes with a test that calls the new function and asserts it returns a non-empty module string containing 'mock' and 'gateway'.
+    - "The generated gateway module string includes an HTTP endpoint path matching the architecture described in `docs/design/SHARED_LLM_SERVICE_INTEGRATION.md:18`."
+    - "The function references `EXTRACTED_PRIMITIVES` from `scripts/arsenal/build.py:70` and includes at least one primitive name from that constant in the generated code."
+    - Running `cargo build` succeeds with no new warnings introduced in `src/improve.rs`.
   depends_on: [INFRA-3568]
+  opened_date: '2026-08-19'
 

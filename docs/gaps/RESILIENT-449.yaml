@@ -1,0 +1,36 @@
+- id: RESILIENT-449
+  domain: RESILIENT
+  title: "RESILIENT: Self‑check for notify channel liveliness (RESILIENT-274 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Add a new public function `pub fn notify_channel_live() -> bool` to `crates/chump-preflight/src/preflight.rs` that checks that the environment variables `DISCORD_TOKEN` and `CHUMP_READY_DM_USER_ID` are both present and then attempts to send a test direct message using the existing Discord client helper; it returns `true` only if the send succeeds without error, otherwise `false`. Also embed a `#[cfg(test)]` module in the same file containing four unit tests that exercise the success case, missing token, missing user‑id, and simulated send‑failure scenarios via a mock Discord client.
+    
+    Target file(s):
+    - crates/chump-preflight/src/preflight.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In `crates/chump-preflight/src/preflight.rs` the function `notify_channel_live()` is defined, is public, and returns a `bool` according to the described logic.
+    - The unit test `test_notify_channel_live_success` in `crates/chump-preflight/src/preflight.rs` sets both `DISCORD_TOKEN` and `CHUMP_READY_DM_USER_ID`, mocks the Discord client to succeed, calls `notify_channel_live()`, and asserts that the result is `true`.
+    - The unit test `test_notify_channel_live_missing_token` in `crates/chump-preflight/src/preflight.rs` clears `DISCORD_TOKEN`, ensures `CHUMP_READY_DM_USER_ID` is set, calls `notify_channel_live()`, and asserts that the result is `false`.
+    - The unit test `test_notify_channel_live_send_failure` in `crates/chump-preflight/src/preflight.rs` sets both environment variables, mocks the Discord client to return an error on send, calls `notify_channel_live()`, and asserts that the result is `false`.
+  depends_on: [RESILIENT-441]
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

@@ -1,0 +1,27 @@
+- id: INFRA-7785
+  domain: INFRA
+  title: "INFRA: INFRA-7771: Update ONE_COMMAND_INSTALL documentation to reflect unified bill‑of‑materials (INFRA-7756 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - docs/strategy/ONE_COMMAND_INSTALL.md includes a section describing the platforms= field, launchd entries, and the role= tags
+    - Documentation references the new audit document and explains that install-node-housekeeping.sh now reads the manifest
+    - All links and code snippets are verified against the repository
+  depends_on: [INFRA-7775, INFRA-7777, INFRA-7780, INFRA-7781]
+  notes: |
+    [chump harvest check 'install']
+    === primitives_index match for 'install' ===
+    
+    === cluster keyword match for 'install' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'install' ===
+    
+    === repo-description match for 'install' ===
+    
+    === HARVEST_ROADMAP.md mention of 'install' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'install' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+

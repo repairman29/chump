@@ -1,0 +1,12 @@
+- id: RESILIENT-1346
+  domain: RESILIENT
+  title: "RESILIENT: Write unit tests for classification and routing logic (RESILIENT-1328 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - Tests cover all branches of `classify_auto_block_reason`
+    - Tests verify that `Capability` reasons trigger `capable_agent_escalation` and set `needs_escalation` flag
+    - Running `cargo test` passes with the new tests
+  depends_on: [RESILIENT-1343, RESILIENT-1344, RESILIENT-1345]
+

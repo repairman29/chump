@@ -1,0 +1,33 @@
+- id: CREDIBLE-675
+  domain: CREDIBLE
+  title: "CREDIBLE: Catalog known noise patterns in chump drift flags (CREDIBLE-222 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  description: |
+    Extend the `require_catalog` function in `scripts/arsenal/harvest.sh` to add a `--generate-catalog` option that scans the latest drift‑flag dataset, extracts all distinct noise patterns, and writes them to a new markdown file `docs/noise_patterns.md` as a table with columns Pattern, Example, and Count.
+    
+    Target file(s):
+    - scripts/arsenal/harvest.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "scripts/arsenal/harvest.sh: the `require_catalog` function creates or overwrites `docs/noise_patterns.md` with a markdown table whose header line is exactly \"`| Pattern | Example | Count |`\"."
+    - "Running `./scripts/arsenal/harvest.sh --generate-catalog` on a dataset containing three occurrences of the flag `CHUMP_AMBIENT_LOG` results in a row \"`| CHUMP_AMBIENT_LOG | <example_value> | 3 |`\" in `docs/noise_patterns.md`."
+    - The generated `docs/noise_patterns.md` includes a row for `ANTHROPIC_API_KEY` with at least one non‑empty example raw value extracted from the dataset.
+    - No other repository files are modified by the script execution.
+  notes: |
+    [chump harvest check 'almanac']
+    === primitives_index match for 'almanac' ===
+    
+    === cluster keyword match for 'almanac' ===
+      cluster misc (28 repos): workspace-docs, almanac, games-workspace, machine-substrate, grave-dancer, jeffadkins-dev, holler, privateer, opportunity-library, posse, realm-of-shadows, upshift-cli, space-shooter, crystal-rush, inversion, roblox-game-manager, kosmos, fulcrum, okr, project-2026-case, pixi-game, jeffadkins-me, bulwark, choose, derelict, registry, project-forge, project_forge
+    
+    === extracted_primitives (per-file, line-refd) match for 'almanac' ===
+    
+    === repo-description match for 'almanac' ===
+    
+    === HARVEST_ROADMAP.md mention of 'almanac' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'almanac' ===
+

@@ -1,0 +1,24 @@
+- id: INFRA-3618
+  domain: INFRA
+  title: "Substrate S1: shadow dual-write chump-gap-store to self-hosted shared_gaps (best-effort, reads unchanged, reversible) — first safe stage of the one-canonical-store permanent fix"
+  status: open
+  priority: P2
+  effort: m
+  description: |
+    PERMANENT FIX for the gap-store split-brain. Staged, each stage individually safe + reversible; next stage filed only after prior verified live. S0 (DONE): self-hosted Postgres + PostgREST on CJ, shared_gaps/shared_claims(CAS)/worker_capabilities schema applied. S1 (THIS): write-only shadow — mutations dual-write to shared_gaps, reads unchanged. S2: parity validator gates >=99.x% for K days. S3: flip reads behind CHUMP_STORE_BACKEND=postgres, canary one node, CAS claims via shared_claims. S4: retire yaml, state.db becomes read-through cache, coherence reconcilers become unnecessary. S5: SPOF hardening — backup/restore + graceful degrade to state.db read-only if Postgres down.
+  acceptance_criteria:
+    - chump-gap-store depends on chump-team (PostgREST client); every gap mutation (reserve/set/claim/ship/close) additionally writes the row to shared_gaps on the self-hosted store
+    - "SAFETY INVARIANT (blocking): the shadow write is best-effort — any failure (network/schema/timeout) is logged kind=shadow_write_failed and SWALLOWED; it MUST NOT block, add >250ms, or throw on the canonical state.db path. Canonical behavior is identical with shadow on or off"
+    - Reads are UNCHANGED (still state.db) this stage — write-only shadow, zero read-path risk
+    - Gated behind CHUMP_STORE_SHADOW=1 (default OFF); enabling it is logged to docs/process/CAPABILITY_DECISIONS.md as a tracked toggle
+    - "CHUMP_TEAM_URL + CHUMP_TEAM_API_KEY wired into worker/CLI env on CJ pointing at the local PostgREST (:3000); documented in the PR"
+    - scripts/coord/substrate-parity.sh reports row-count + per-field drift between state.db and shared_gaps (for the S2 gate)
+    - "Reversible: CHUMP_STORE_SHADOW=0 fully disables with zero residue; rollback documented"
+    - "Test: fault-injection — a mutation with the shadow store unreachable still succeeds on canonical + emits shadow_write_failed. VERIFY-LIVE: >=5 real gaps appear in shared_gaps after enabling on CJ. Depth tier + gaps named per green-not-covered"
+  notes: |
+    Decomposed into 9 slices: INFRA-7804, INFRA-7805, INFRA-7806, INFRA-7807, INFRA-7808, INFRA-7809, INFRA-7810, INFRA-7811, INFRA-7812
+  opened_date: '2026-08-21'
+  outcome_id: MISSION-010
+  evidence: |
+    COMMAND: stood up Postgres 18 + chump_fleet + PostgREST :3000 on CJ (chump-postgrest.service), proven gap insert/read round-trip. OUTPUT: split-brain today = 2 drifting state.db files (0-row machine-scope vs 4159-row repo-local) + 4139 retired yaml + state.sql dump, producing 50% reconcile-waste merges. THEORY: no loop derives gap-state from a single canonical store; every reconciler is bookkeeping that itself drifts. One canonical Postgres store removes the SOURCE. ALT: keep patching reconcilers (RESILIENT-194/364) — rejected, they ARE the drift they patch (this session's tragedy).
+

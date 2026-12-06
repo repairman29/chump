@@ -1,10 +1,13 @@
 - id: INFRA-3508
   domain: INFRA
   title: "EFFECTIVE: [COTG-S.1] sourcing resolver (repo -> arsenal -> world prior-art, before building)"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   acceptance_criteria:
     - "A sourcing resolver, given a capability need, checks in order: existing repo -> internal arsenal -> world prior-art, and returns the first viable source before triggering a from-scratch build."
+  notes: |
+    [2026-09-01T14:14:39Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=4779B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-19'
   outcome_id: COTG
 

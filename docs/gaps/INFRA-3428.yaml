@@ -1,7 +1,7 @@
 - id: INFRA-3428
   domain: INFRA
   title: "ZERO-WASTE: Decompose oversized src/main.rs into modules"
-  status: open
+  status: blocked
   priority: P2
   effort: l
   description: |
@@ -11,4 +11,8 @@
     - Subcommand logic is moved to dedicated modules in src/
     - Codebase compiles and all tests pass after decomposition
     - No regression in CLI behavior
+  notes: |
+    Decomposed into 8 slices: INFRA-5792, INFRA-5793, INFRA-5794, INFRA-5795, INFRA-5796, INFRA-5797, INFRA-5798, INFRA-5799
+    [2026-09-10T16:14:45Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=1415B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
 

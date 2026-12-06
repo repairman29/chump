@@ -1,0 +1,34 @@
+- id: EFFECTIVE-553
+  domain: EFFECTIVE
+  title: "EFFECTIVE: File sub‑gaps for core feature areas (EFFECTIVE-268 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Modify the `reserve_umbrella_gap` function in `src/commands/bootstrap.rs` to accept a parent gap ID and a list of core feature area names, then create a sub‑gap ticket for each area (UI, API, Data Model, Testing) that links back to the parent gap EFFECTIVE-268 with a default priority of medium and estimated effort of S.
+    
+    Target file(s):
+    - src/commands/bootstrap.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "The `reserve_umbrella_gap` function signature in `src/commands/bootstrap.rs` includes parameters `parent_id: &str` and `area_names: &[&str]`."
+    - "Running `cargo run -- bootstrap` for the EFFECTIVE domain causes four new gap files to appear in the `gaps/` directory, each with `parent: EFFECTIVE-268` in its YAML front matter."
+    - "The four gap files contain `priority: medium` and `effort: S` in their metadata."
+    - The gap file names follow the pattern `EFFECTIVE-<number>-<area_slug>.yaml` (e.g., `EFFECTIVE-553-ui.yaml`).
+  depends_on: [EFFECTIVE-552]
+  notes: |
+    [chump harvest check 'Bootstrap']
+    === primitives_index match for 'Bootstrap' ===
+    
+    === cluster keyword match for 'Bootstrap' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'Bootstrap' ===
+    
+    === repo-description match for 'Bootstrap' ===
+    
+    === HARVEST_ROADMAP.md mention of 'Bootstrap' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'Bootstrap' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+

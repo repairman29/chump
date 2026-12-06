@@ -12,5 +12,6 @@
     - "Fix shape B: gate emit on CHUMP_GH_LEGACY_AUTH_OK=1 env so operators on legacy path silence the notice via env, not code change"
     - CI test scripts/ci/test-github-fallback-noise-budget.sh runs 5 distinct fleet scripts in a row and asserts at most 1 github_app_fallback emit total (vs. current 5+)
     - "docs/process/OPERATOR_RUNBOOK.md adds a paragraph: 'the fallback notice is informational; provision lane tokens (Steps 1-6) only when seeing graphql_exhausted under sustained load — proven by PR #2310 merging cleanly on legacy path 2026-05-22'"
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

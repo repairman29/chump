@@ -1,0 +1,12 @@
+- id: RESILIENT-355
+  domain: RESILIENT
+  title: "MERGE PIPELINE MUST NEVER DIE SILENTLY (Jeff top mission: PRs merge beautifully, forever). Incident 2026-08-20: chump-integrator binary vanished (deploy installs only chump, not aux merge bins) -> crashed exit-127; organ-watchdog crashed on a fragile reset-failed (exit-2) + timer disabled -> merge train dead 16h, nobody paged. AC: (a) deploy/refresh-runner installs ALL org-critical binaries (chump-integrator etc), verified present post-deploy; (b) a merge-organ down > 15min PAGES the board (Discord) — silent 16h-dead is impossible; (c) proven by killing the integrator and watching it auto-revive + alert within one cycle."
+  status: done
+  priority: P0
+  effort: m
+  acceptance_criteria:
+    - "The change described by \"PRs merge beautifully, forever). Incident 2026-08-20: chump-integrator binary vanished (deploy installs only chump, not aux merge bins) -> crashed exit-127; organ-watchdog crashed on a fragile reset-failed (exit-2) + timer disabled -> merge train dead 16h, nobody paged. AC: (a) deploy/refresh-runner installs ALL org-critical binaries (chump-integrator etc), verified present post-deploy; (b) a merge-organ down > 15min PAGES the board (Discord) — silent 16h-dead is impossible; (c) proven by killing the integrator and watching it auto-revive + alert within one cycle.\" is implemented in the relevant RESILIENT code path(s)."
+    - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
+    - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  closed_pr: 4050
+

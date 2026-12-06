@@ -1,11 +1,14 @@
 - id: RESILIENT-226
   domain: RESILIENT
   title: "drive_task_directed 'git add -A' leaks local runtime state into the shipped commit: swept .chump-locks/ambient.jsonl + sessions/chump_memory.db* (the bench binary's own artifacts in the clone dir) into BEAST-MODE PR #37. Scope the add to the agent's real edits, or gitignore/clean runtime state before commit"
-  status: open
+  status: blocked
   priority: P2
   effort: s
   acceptance_criteria:
     - "The change described by \"swept .chump-locks/ambient.jsonl + sessions/chump_memory.db* (the bench binary's own artifacts in the clone dir) into BEAST-MODE PR #37. Scope the add to the agent's real edits, or gitignore/clean runtime state before commit\" is implemented in the relevant RESILIENT code path(s)."
     - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
     - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  notes: |
+    [2026-08-29T12:14:35Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=6004B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-19'
 

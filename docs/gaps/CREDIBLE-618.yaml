@@ -1,0 +1,38 @@
+- id: CREDIBLE-618
+  domain: CREDIBLE
+  title: "CREDIBLE: Aggregate per‑stage failure data across tiers (CREDIBLE-230 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Add a new Python script `scripts/aggregate_failure_map.py` that implements a `main()` function which reads the three tier result JSON files (`tier1_results.json`, `tier2_results.json`, `tier3_results.json`), computes a per‑stage failure count for each tier, and writes the consolidated map to `failure_map.json` matching the schema `{ tier: { stage: failureCount, ... }, ... }`.
+    
+    Target file(s):
+    - scripts/aggregate_failure_map.py
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `python scripts/aggregate_failure_map.py` exits with status code 0 and creates a file `failure_map.json` at the repository root.
+    - The generated `failure_map.json` contains a top‑level key for each tier (`tier1`, `tier2`, `tier3`) present in the input files.
+    - "For every stage listed under a tier, the value equals the number of entries in that tier’s input JSON whose `\"status\"` field is `\"failed\"`."
+    - If any of the three input result files is missing or unreadable, the script prints an error message to stderr and exits with a non‑zero status code.
+  depends_on: [CREDIBLE-615, CREDIBLE-616, CREDIBLE-617]
+  notes: |
+    [chump harvest check 'inference']
+    === primitives_index match for 'inference' ===
+    
+    === cluster keyword match for 'inference' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'inference' ===
+      chump/src/inference_router.rs:8 — llm_router (//! See docs/arsenal/cross-pollination/CP-011-bicameral-mind.md for the)
+    
+    === repo-description match for 'inference' ===
+    
+    === HARVEST_ROADMAP.md mention of 'inference' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'inference' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

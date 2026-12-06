@@ -5,10 +5,12 @@
   priority: P2
   effort: s
   acceptance_criteria:
-    - "TODO: what events emitted on success/failure/timeout"
-    - "TODO: how cost tracked and reported to operator"
-    - "TODO: failure-class taxonomy (distinguish transient vs permanent)"
-    - "TODO: smoke test command to verify observability"
+    - pre-commit-rust-first.sh scans MODIFIED (diff-filter=M) shell files under scripts/coord|dispatch|ops, not just NEW (diff-filter=A) files, using the same 3 criteria (state mutation, hot-path dir, >200 LOC).
+    - "MODIFIED-file path is audit-only: emits kind=rust_first_modified_audit to ambient.jsonl with files+reasons and never blocks the commit, matching the NEW-file gate warn-only default (INFRA-2522)."
+    - kind=rust_first_modified_audit registered in docs/observability/EVENT_REGISTRY.yaml and scripts/ci/event-registry-reserved.txt (emitter lives in git-hooks/, outside PROD_PATHS grep scan).
+    - "Smoke test in scripts/ci/test-rust-first-gate.sh: MODIFIED file crossing threshold in a hot-path dir emits the audit event and does not block; MODIFIED file outside hot-path dirs emits nothing."
+    - docs/process/CLAUDE_GOTCHAS.md documents the MODIFIED-file audit mode and how it differs from the NEW-file INFRA-1580 strict gate.
+  opened_date: '2026-07-26'
   closed_date: '2026-08-27'
   closed_pr: 4274
   outcome_id: MISSION-010

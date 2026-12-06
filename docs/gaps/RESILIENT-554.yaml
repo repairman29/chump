@@ -1,0 +1,16 @@
+- id: RESILIENT-554
+  domain: RESILIENT
+  title: "wake the Pixel: 8-core node dark since Aug26 — port worker self-heal to proot + re-arm sv worker (fleet's biggest idle capacity)"
+  status: blocked
+  priority: P2
+  effort: m
+  description: |
+    PROBED 2026-09-01: Pixel 8 Pro (100.84.132.93) is ONLINE (pingable) but sshd is DOWN (port 22 refused) and NO worker/ambient activity — dark since ~2026-08-26 when it was paused for cap-wasting (looping a done gap). It is an 8-core node (double CJ's 4) sitting 100% idle — the single fastest throughput lever the fleet has. Re-enable = (1) HUMAN: restart the Termux sshd on the phone (parked in TODO for Jeff — the fleet can't reach it to fix); then (2) FLEET: port the worker self-heal fixes (INFRA-3808 cooldown/auto-block + INFRA-3832 wedge-kill) to the Pixel's proot-glibc worker path so it does not resume the cap-wasting loop, and re-arm its runit sv worker. Proven worker (3 merged PRs pre-pause). Ties to the 'feels slow' throughput ceiling (2 workers on 1 node) — waking the Pixel ~doubles capacity.
+  acceptance_criteria:
+    - Pixel sshd reachable + a proot worker running with the self-heal fixes, authoring PRs again
+    - the cap-wasting loop that caused the Aug26 pause cannot recur (cooldown/auto-block ported)
+  notes: |
+    Decomposed into 12 slices: RESILIENT-799, RESILIENT-800, RESILIENT-801, RESILIENT-802, RESILIENT-803, RESILIENT-804, RESILIENT-805, RESILIENT-806, RESILIENT-807, RESILIENT-808, RESILIENT-809, RESILIENT-810
+    [2026-09-04T03:01:49Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=1084B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  outcome_id: SOVEREIGN
+

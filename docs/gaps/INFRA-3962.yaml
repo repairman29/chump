@@ -1,0 +1,50 @@
+- id: INFRA-3962
+  domain: INFRA
+  title: "INFRA: Integration test for fingerprint clobbering elimination and sccache parity (INFRA-3662 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Add a new integration test function `test_fingerprint_clobber_elimination` in `scripts/ci/test-chump-ci-image.sh` that builds the chump crate with two workers using per-worker target directories, then scans the build log for phantom fingerprint trailers, compares sccache hit counts against a single-target baseline, and checks total build time for regression; register this test in `discover_test_scripts` in `crates/chump-preflight/src/preflight.rs` so it runs in CI.
+    
+    Target file(s):
+    - scripts/ci/test-chump-ci-image.sh
+    - crates/chump-preflight/src/preflight.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "Running `scripts/ci/test-chump-ci-image.sh` with `WORKERS=2` executes `test_fingerprint_clobber_elimination` and outputs `PASS: fingerprint_clobber_elimination` or `FAIL: fingerprint_clobber_elimination`."
+    - The function `test_fingerprint_clobber_elimination` in `scripts/ci/test-chump-ci-image.sh` greps the build log for the string `phantom fingerprint from sibling worktree` and fails if any line matches.
+    - The function compares `sccache --show-stats` hit count between the two-worker run and a single-worker baseline run, and fails if the hit count difference exceeds 5%.
+    - The function records the total build time of the two-worker run and fails if it exceeds the baseline build time by more than 10%.
+    - The `discover_test_scripts` function in `crates/chump-preflight/src/preflight.rs` includes the string `test_fingerprint_clobber_elimination` in its returned list of test names.
+  depends_on: [INFRA-3961]
+  notes: |
+    [chump harvest check 'MISSION']
+    === primitives_index match for 'MISSION' ===
+    
+    === cluster keyword match for 'MISSION' ===
+      cluster smugglers-rpg (25 repos): ai-gm-service, mythseeker2, MythSeeker, smuggler-discord-bot, smuggler, analytics-platform-service, zendesk-background-agent, services-dashboard, service-frontends, mock-services, bot-simulation-service, commercial-platform, internal-zendesk-tools, auth-platform-service, combat-system-service, character-system-service, mission-engine-service, chat-platform-service, payment-platform-service, economy-system-service, marketplace-system-service, code-generation-service, asset-management-service, audio-generation-service, smugglers
+    
+    === extracted_primitives (per-file, line-refd) match for 'MISSION' ===
+    
+    === repo-description match for 'MISSION' ===
+      mission-engine-service: Dynamic mission and quest generation system
+    
+    === HARVEST_ROADMAP.md mention of 'MISSION' (deep-scan findings) ===
+      19:| **5** | `neural-farm` OpenAI-compat `/v1` proxy + LiteLLM/InferrLM router | Local-LLM offline mission ([CP-001](cross-pollination/CP-001-neural-farm-into-chump.md)) | **Microservice** | Already drafted; just needs the gap filed and the env var wired |
+      187:- `mission-engine-service` — Supabase + Redis + LLM choreographer pattern. **Directly applicable to Chump's gap-decompose pipeline.**
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'MISSION' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-005-echeo-ship-velocity-score.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

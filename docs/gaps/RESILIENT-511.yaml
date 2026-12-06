@@ -1,0 +1,12 @@
+- id: RESILIENT-511
+  domain: RESILIENT
+  title: "RESILIENT: Create integration test for refresh‑runner‑binary.sh path handling (RESILIENT-348 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - Test sets CHUNK_BINARY_REFRESH_WORKTREE to a temporary directory and asserts that git worktree is created there
+    - Test runs without the env var and asserts that the worktree is created under the computed default path
+    - Test fails when the script still hard‑codes /tmp
+  depends_on: [RESILIENT-507, RESILIENT-508]
+

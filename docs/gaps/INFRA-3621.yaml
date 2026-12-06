@@ -1,0 +1,16 @@
+- id: INFRA-3621
+  domain: INFRA
+  title: "MISSION: TREK-02 —  node-install toolchain preflight + host-agnostic rustup provisioning before BINARY"
+  status: done
+  priority: P0
+  effort: m
+  description: |
+    [RESILIENT/s] Part of the install-a-Trek-from-0 epic (outcome MISSION-010). Mines: scripts/setup/chump-node-install.sh detect_host (HOST_KIND); scripts/setup/bootstrap-toolkit.sh (rustup/cargo block); scripts/setup/setup-llama-on-termux.sh (termux rust). Depends on: node-install HOME phase: git-clone the repo into $NODE_DIR/repo (kill 'skipping in v1').
+  acceptance_criteria:
+    - A preflight (before HOME) checks command -v for git, cargo, rustc, jq, curl; any missing tool prints a HOST_KIND-appropriate install hint (termux pkg / linux apt|dnf / macos brew) and exits non-zero before any partial install
+    - "When cargo is absent it installs rustup (curl https://sh.rustup.rs -sSf | sh -s -- -y) on linux-systemd/macos and rust via pkg on termux, then sources the cargo env so the later build sees it"
+    - Idempotent no-op when the toolchain is already present; reuses detect_host()'s HOST_KIND rather than re-detecting
+  closed_date: '2026-08-22'
+  closed_pr: 4099
+  outcome_id: MISSION-010
+

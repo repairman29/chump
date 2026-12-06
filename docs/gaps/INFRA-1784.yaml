@@ -1,10 +1,13 @@
 - id: INFRA-1784
   domain: INFRA
   title: "EFFECTIVE: Orchestration + takeover certificate + auto-gaps + auto-PRs (INFRA-1746 phase 5)"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   acceptance_criteria:
     - Running the takeover orchestration on a target repo emits a takeover certificate, auto-creates gaps from the HIDDEN_GEMS/CAPABILITIES findings, and opens at least one PR; each stage emits start/complete/fail events.
+  notes: |
+    [2026-08-29T00:38:45Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=0B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

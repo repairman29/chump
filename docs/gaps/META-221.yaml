@@ -34,5 +34,6 @@
     NO new daemon, no new event stream. Pure extension to existing INFRA-1149 path.
   acceptance_criteria:
     - Daemon matches active INTENT broadcasts by topic plus overlapping file paths; emits a WARN event on a detected duplicate; verified with two overlapping synthetic intents.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

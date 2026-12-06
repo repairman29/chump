@@ -1,0 +1,37 @@
+- id: CREDIBLE-1066
+  domain: CREDIBLE
+  title: "CREDIBLE: Run harness on mid‑tier model (CREDIBLE-230 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Extend the `run_one` function in `scripts/ab-harness/run-queue.sh` to recognize a new command‑line flag `--model-tier=mid`, set an internal `MODEL_TIER` variable accordingly, invoke the harness with the mid‑tier model configuration, and capture each pipeline stage’s pass/fail outcome into a JSON artifact `stage_results.json` written to the run’s output directory.
+    
+    Target file(s):
+    - scripts/ab-harness/run-queue.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "In `scripts/ab-harness/run-queue.sh`, the `run_one` function parses a `--model-tier` argument and assigns the value `\"mid\"` to a `MODEL_TIER` variable (verified by a unit test that inspects the variable after argument parsing)."
+    - "Executing `scripts/ab-harness/run-queue.sh run_one --model-tier=mid …` runs the full pipeline (preprocess, inference, evaluation) and creates a file `stage_results.json` in the designated output folder containing keys `\"preprocess\"`, `\"inference\"`, and `\"evaluation\"` each with a boolean value indicating pass/fail."
+    - Running `run_one` without the `--model-tier` flag continues to behave unchanged and still produces a `stage_results.json` with the same structure, confirming backward compatibility.
+  depends_on: [CREDIBLE-1064]
+  notes: |
+    [chump harvest check 'inference']
+    === primitives_index match for 'inference' ===
+    
+    === cluster keyword match for 'inference' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'inference' ===
+      chump/src/inference_router.rs:8 — llm_router (//! See docs/arsenal/cross-pollination/CP-011-bicameral-mind.md for the)
+    
+    === repo-description match for 'inference' ===
+    
+    === HARVEST_ROADMAP.md mention of 'inference' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'inference' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

@@ -4,9 +4,19 @@
   status: open
   priority: P3
   effort: xs
+  description: |
+    In the recovery-mode fast-path of bot-merge.sh (the early-return logic from INFRA-1422), add `export CHUMP_BOT_MERGE_IN_PROGRESS=1` before the git push command, mirroring the export already present in the section-5 normal push path, so the pre-push hook's INFRA-719 guard recognizes the push and allows it.
+    
+    Target file(s):
+    - scripts/coord/bot-merge.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - The INFRA-1422 recovery fast-path exports CHUMP_BOT_MERGE_IN_PROGRESS=1 before its push, same as the normal path does at the section-5 push
-    - "A recovery-mode ship of a first-push gap branch goes through without manually exporting the flag (reproduced live 2026-08-06 shipping PRODUCT-176: recovery push blocked by the hook's own INFRA-719 guard while inside bot-merge)"
+    - "grep 'CHUMP_BOT_MERGE_IN_PROGRESS' scripts/coord/bot-merge.sh returns at least two hits: one in the section-5 normal push block and one in the INFRA-1422 recovery fast-path block."
+    - Running the script in recovery mode with a dry-run flag (or inspecting the codepath) shows the export occurs on the line immediately before the `git push` inside the recovery branch.
+    - A recovery-mode push of a first-push gap branch succeeds without manual `export CHUMP_BOT_MERGE_IN_PROGRESS=1` — the pre-push hook's INFRA-719 guard logs the flag present and permits the push.
+    - scripts/ci/test-pre-push-bot-merge-bypass.sh passes when invoked against a build that includes the patched bot-merge.sh recovery codepath.
   notes: |
     [2026-08-07T00:12:28Z] Second recovery-mode bug found same ship: the fast-path's 'gh pr create --json number' uses a flag gh pr create does not support, so PR creation always fails in recovery mode even after a successful push (fix: parse the URL from stdout, or gh pr view --json after create). Reproduced 2026-08-06; PRODUCT-176 finished via the documented manual fallback (gh pr create + gh pr merge --auto --squash = PR #3490).
+  opened_date: '2026-08-19'
 

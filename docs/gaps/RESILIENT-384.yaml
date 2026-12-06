@@ -1,0 +1,37 @@
+- id: RESILIENT-384
+  domain: RESILIENT
+  title: "RESILIENT: Implement detached tmux session launch for workers (RESILIENT-087 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Modify the worker‑launch section in `scripts/dispatch/run-fleet.sh` (the code that invokes tmux for each worker) to replace `tmux new-window` with `tmux new-session -d`, ensuring the session is started detached and does not require a controlling TTY.
+    
+    Target file(s):
+    - scripts/dispatch/run-fleet.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In `scripts/dispatch/run-fleet.sh`, the tmux command line used to start a worker contains the substring `new-session -d` and no longer contains `new-window`.
+    - Executing `scripts/ci/test-run-fleet-cross-repo.sh` in a headless CI container runs `run-fleet` and exits with status 0, with its log showing “worker … started” and no “tty” related errors.
+    - "Running `chump fleet restart` from a non‑interactive shell (e.g., `ssh -T host \"chump fleet restart\"`) returns exit code 0 and prints “fleet restarted” to stdout."
+    - "The headless test harness (`scripts/ci/test-run-fleet-cross-repo.sh`) prints the line “PASS: workers launched detached” after successful launch, confirming the detached tmux sessions are functional."
+  depends_on: [RESILIENT-383]
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+  opened_date: '2026-08-24'
+

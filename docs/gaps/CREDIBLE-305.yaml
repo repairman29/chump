@@ -1,0 +1,37 @@
+- id: CREDIBLE-305
+  domain: CREDIBLE
+  title: "CREDIBLE: Document nextest requirement in .env.example (CREDIBLE-175 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Add a comment near the top of `.env.example` stating that `cargo-nextest` is required for local pre-push testing, so the file documents the same requirement enforced by the pre-push hook.
+    
+    Target file(s):
+    - .env.example
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "`grep -n 'cargo-nextest' .env.example` exits 0 and prints a comment line containing the exact substring `cargo-nextest`."
+    - "`awk '/cargo-nextest/ && /pre-push/' .env.example` exits 0 and prints a line containing both `cargo-nextest` and `pre-push` on the same line."
+    - "`git diff --name-only` for the change reports only `.env.example`; no script, hook, or Rust source file is modified."
+  notes: |
+    [chump harvest check 'preflight']
+    === primitives_index match for 'preflight' ===
+    
+    === cluster keyword match for 'preflight' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'preflight' ===
+    
+    === repo-description match for 'preflight' ===
+    
+    === HARVEST_ROADMAP.md mention of 'preflight' (deep-scan findings) ===
+      103:| **G2** | `EFFECTIVE: vendor BEAST-MODE HITL approval flow into chump preflight + bot-merge (Marcus trust gate)` | INFRA | EFFECTIVE | P0 (Marcus blocker) |
+    
+    === cross-pollination briefs mentioning 'preflight' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-003-beast-mode-hitl.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+  opened_date: '2026-08-24'
+

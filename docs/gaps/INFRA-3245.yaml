@@ -4,7 +4,17 @@
   status: open
   priority: P3
   effort: xs
+  description: |
+    Delete the synthetic test-fixture file `tests/infra/fixtures/credible/underfed_2.json` to purge the underfed-2 placeholder from the repository, closing the gap.
+    
+    Target file(s):
+    - tests/infra/fixtures/credible/underfed_2.json
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - Synthetic test-fixture gap (underfed-2); purge or close.
+    - The file tests/infra/fixtures/credible/underfed_2.json no longer exists in the working tree.
+    - Running `pytest tests/infra/` completes without errors, and no test references the underfed-2 fixture.
+    - The gap INFRA-3245 is closed in the tracking system with a comment linking to the deletion commit.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

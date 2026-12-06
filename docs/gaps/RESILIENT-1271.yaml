@@ -1,0 +1,26 @@
+- id: RESILIENT-1271
+  domain: RESILIENT
+  title: "RESILIENT: Add \"decommissioned\" flag to ghost node JSON files (RESILIENT-1248 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - "\"decommissioned\": true field added to cuphead.json, mugman.json, and pixel.json"
+    - JSON schema updated (if any) to allow the new field
+    - All three files validate against the updated schema
+  depends_on: [RESILIENT-1270]
+  notes: |
+    [chump harvest check 'peers']
+    === primitives_index match for 'peers' ===
+    
+    === cluster keyword match for 'peers' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'peers' ===
+    
+    === repo-description match for 'peers' ===
+    
+    === HARVEST_ROADMAP.md mention of 'peers' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'peers' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+

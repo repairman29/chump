@@ -1,0 +1,36 @@
+- id: CREDIBLE-318
+  domain: CREDIBLE
+  title: "CREDIBLE: Add integration test for stub detection (CREDIBLE-200 shape) (CREDIBLE-215 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Add a test function `test_stub_detection_returns_test_only` inside the existing `tests` module of `src/commands/reachability.rs` that verifies the reachability check correctly classifies a diff containing only a new test assertion in a test file (no source changes) as TEST-ONLY or UNRELATED.
+    
+    Target file(s):
+    - src/commands/reachability.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - The test function `test_stub_detection_returns_test_only` in `src/commands/reachability.rs` constructs a gap with a source target (e.g., a function in `src/lib.rs`) and a diff that adds only `assert!(true)` in a test file (e.g., `tests/test_stub.rs`) with zero changes to any source file.
+    - "The test calls the reachability check function (e.g., `check_reachability`) and asserts that the returned verdict is exactly `Verdict::TestOnly` or `Verdict::Unrelated`."
+    - "The test is annotated with `#[ignore = \"requires reachability check implementation\"]` so that it is skipped (and reported as ignored) until the reachability feature is implemented, proving the test depends on the change."
+  depends_on: [CREDIBLE-317]
+  notes: |
+    [chump harvest check 'mechanical']
+    === primitives_index match for 'mechanical' ===
+    
+    === cluster keyword match for 'mechanical' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'mechanical' ===
+    
+    === repo-description match for 'mechanical' ===
+    
+    === HARVEST_ROADMAP.md mention of 'mechanical' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'mechanical' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+  opened_date: '2026-08-24'
+

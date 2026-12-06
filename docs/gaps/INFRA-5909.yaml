@@ -1,0 +1,28 @@
+- id: INFRA-5909
+  domain: INFRA
+  title: "INFRA: Write unit and integration tests for new transport option (INFRA-748 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Tests cover transport selection, HTTP server start, allowlist/auth enforcement, SSE streaming, and lifecycle management
+    - All new tests pass in CI pipeline
+    - Coverage for new code reaches ≥80%
+  depends_on: [INFRA-5902, INFRA-5903, INFRA-5904, INFRA-5905, INFRA-5906, INFRA-5907, INFRA-5908]
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

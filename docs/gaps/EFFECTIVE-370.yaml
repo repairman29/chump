@@ -12,5 +12,8 @@
     - degraded states copy-reviewed (write-as-jeff register)
     - stranger run against degraded mode files zero got-stuck findings
   depends_on: [CREDIBLE-206]
+  notes: |
+    Decomposed into 7 slices: EFFECTIVE-1854, EFFECTIVE-1855, EFFECTIVE-1856, EFFECTIVE-1857, EFFECTIVE-1858, EFFECTIVE-1859, EFFECTIVE-1860
+  opened_date: '2026-08-19'
   outcome_id: READY-GATE
 

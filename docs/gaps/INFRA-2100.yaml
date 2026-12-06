@@ -21,5 +21,6 @@
     RECOMMENDATION: Fix A is the cheapest + most surgical. File as INFRA-2101 sub-gap if INFRA-2100 stays open for the runner-side hygiene.
     
     NEXT: PR #2693 INFRA-2098 CI is rerunning right now (no failures yet) — should clear with the one-time tauri-2.11.2 extraction in place.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

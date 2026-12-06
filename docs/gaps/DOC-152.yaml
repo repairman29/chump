@@ -1,0 +1,13 @@
+- id: DOC-152
+  domain: DOC
+  title: "DOC: Verify live MCP API schema and update docs/api.md accordingly (DOC-097 slice)"
+  status: blocked
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - "A manual curl/post to https://shopolive.xyz/api/mcp/tools/list returns the expected JSON schema."
+    - docs/api.md is updated to reflect the current schema and includes example responses for each tool.
+    - The documentation notes that the endpoint returned HTTP 200 on 2026‑08‑09.
+  notes: |
+    [2026-09-03T13:57:59Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=1062B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+

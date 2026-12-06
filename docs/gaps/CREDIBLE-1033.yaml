@@ -1,0 +1,36 @@
+- id: CREDIBLE-1033
+  domain: CREDIBLE
+  title: "CREDIBLE: Define CapabilityLifecycleStage enum and stage progression model (CREDIBLE-299 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  description: |
+    Add a new `CapabilityLifecycleStage` enum to `src/improve.rs` with the six ordered variants (Built, Merged, Deployed, Wired, Running, DoingItsJob), derive standard traits, implement a `pub fn is_done(&self) -> bool` method that returns true only for the `DoingItsJob` variant, and include a `#[cfg(test)]` module containing unit tests that verify the enum’s representation, ordering, and `is_done` behavior.
+    
+    Target file(s):
+    - src/improve.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - src/improve.rs defines an enum `CapabilityLifecycleStage` with exactly the variants Built, Merged, Deployed, Wired, Running, and DoingItsJob in that order, deriving Debug, Clone, PartialEq, Eq, PartialOrd, and Ord.
+    - "src/improve.rs provides a public method `is_done(&self) -> bool` on `CapabilityLifecycleStage` that returns true only when the instance is `CapabilityLifecycleStage::DoingItsJob`."
+    - "src/improve.rs contains a `#[cfg(test)]` module with a test `test_capability_lifecycle_stage_is_done` that asserts `is_done` is false for Built, Merged, Deployed, Wired, Running and true for DoingItsJob."
+    - Running `cargo test` in the repository completes with all tests passing, confirming the new enum, method, and associated tests work as specified.
+  notes: |
+    [chump harvest check 'lifecycle']
+    === primitives_index match for 'lifecycle' ===
+    
+    === cluster keyword match for 'lifecycle' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'lifecycle' ===
+    
+    === repo-description match for 'lifecycle' ===
+    
+    === HARVEST_ROADMAP.md mention of 'lifecycle' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'lifecycle' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-018-smugglers-context-pipeline.md
+

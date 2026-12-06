@@ -1,0 +1,28 @@
+- id: ZERO-WASTE-094
+  domain: ZERO-WASTE
+  title: "ZERO-WASTE: Prevent creation of P0/P1 gaps without real acceptance criteria (ZERO-WASTE-049 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - "`chump gap reserve` now validates that `--acceptance-criteria` is provided and non‑default before allowing P0/P1 creation"
+    - Attempting to reserve a P0/P1 without real criteria aborts with error code 1 and a clear message
+    - Existing gaps created with the default template are automatically flagged for manual review
+  depends_on: [ZERO-WASTE-093]
+  notes: |
+    [chump harvest check 'curation']
+    === primitives_index match for 'curation' ===
+    
+    === cluster keyword match for 'curation' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'curation' ===
+    
+    === repo-description match for 'curation' ===
+    
+    === HARVEST_ROADMAP.md mention of 'curation' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'curation' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

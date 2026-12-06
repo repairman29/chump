@@ -1,0 +1,11 @@
+- id: META-659
+  domain: META
+  title: "META: Validate performance improvement and wall‑clock reduction (META-202 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - Measured total wall‑clock time for fast‑checks is at least 30% lower than the sequential baseline
+    - All checks still report successfully to the aggregator
+  depends_on: [META-658]
+

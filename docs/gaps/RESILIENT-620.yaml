@@ -1,0 +1,27 @@
+- id: RESILIENT-620
+  domain: RESILIENT
+  title: "RESILIENT: Add OOM-kill monitoring and alerting to verify-build cycle (RESILIENT-614 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - verify-build wrapper script checks journalctl for oom-kill events after each build
+    - On OOM-kill detection, logs warning and increments a metric (e.g., statsd or log counter)
+    - verify-build returns distinct exit code (e.g., 77) for OOM-kill vs other failures
+    - Alert fires if >0 OOM-kills in 24h window (manual check acceptable for initial slice)
+  depends_on: [RESILIENT-618]
+  notes: |
+    [chump harvest check 'concurrent']
+    === primitives_index match for 'concurrent' ===
+    
+    === cluster keyword match for 'concurrent' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'concurrent' ===
+    
+    === repo-description match for 'concurrent' ===
+    
+    === HARVEST_ROADMAP.md mention of 'concurrent' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'concurrent' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

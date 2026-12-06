@@ -1,0 +1,15 @@
+- id: RESILIENT-426
+  domain: RESILIENT
+  title: organ oneshots hang in activating(start) with no TimeoutStartSec, blocking timer re-arm
+  status: blocked
+  priority: P2
+  effort: m
+  acceptance_criteria:
+    - "The change described by \"organ oneshots hang in activating(start) with no TimeoutStartSec, blocking timer re-arm\" is implemented in the relevant RESILIENT code path(s)."
+    - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
+    - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  notes: |
+    Decomposed into 8 slices: RESILIENT-785, RESILIENT-786, RESILIENT-787, RESILIENT-788, RESILIENT-789, RESILIENT-790, RESILIENT-791, RESILIENT-792
+    [2026-09-04T02:28:09Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=1080B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  outcome_id: CHUMPOS
+

@@ -1,7 +1,22 @@
 - id: RESILIENT-261
   domain: RESILIENT
   title: "RESILIENT: [self-heal COTG-2.1] deterministic-gate-failure — 3 human intervention(s) in last 24h; make the gate auto-fix its own deterministic failure so no bypass is needed"
-  status: open
+  status: blocked
   priority: P2
   effort: s
+  description: |
+    Extend the `heal_hint` function to detect deterministic gate failures by inspecting the failure signature, then automatically reset the gate state and re-trigger the merge attempt without requiring human bypass.
+    
+    Target file(s):
+    - src/intervention_watchdog.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `cargo test` in `src/intervention_watchdog.rs` module `tests` passes a new test that injects a deterministic gate failure and asserts `heal_hint` returns `Healed` without human intervention.
+    - "When `heal_hint` encounters a `Classification::DeterministicGateFailure`, it logs at warn level 'auto-healing deterministic gate failure' and calls the gate-reset path."
+    - After auto-heal, the bot-merge.sh `_bm_fail` function is not invoked for the same failure signature within the same 24h window.
+    - The `ollama_ready` heartbeat check in `scripts/dev/heartbeat-self-improve.sh` continues to report healthy after the auto-heal completes.
+  notes: |
+    [2026-08-29T08:49:01Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=6004B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-19'
 

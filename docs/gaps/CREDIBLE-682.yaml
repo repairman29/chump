@@ -1,0 +1,35 @@
+- id: CREDIBLE-682
+  domain: CREDIBLE
+  title: "CREDIBLE: Re‑run drift analysis on current backlog and capture new counts (CREDIBLE-222 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Extend the `writer` function in `scripts/coord/backlog-sync.sh` to parse the drift‑pipeline stdout, compute the total number of drift flags, the number of noise‑only flags, and the number of real‑drift flags, and then serialize these three counts into a JSON artifact (`drift_counts.json`) placed in the designated artifact directory.  Update the fixture builder in `scripts/ci/test-backlog-sync-reader-dirty-tree.sh` to assert that this JSON file is produced and contains the expected keys.
+    
+    Target file(s):
+    - scripts/coord/backlog-sync.sh
+    - scripts/ci/test-backlog-sync-reader-dirty-tree.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `scripts/coord/backlog-sync.sh` on a fresh chump backlog completes with exit code 0 and creates `drift_counts.json` in the artifact directory containing the keys `total`, `noise_only`, and `real_drift`.
+    - The values in `drift_counts.json` exactly match the counts derived from the drift pipeline stdout (e.g., lines containing `DRIFT_FLAG`, `NOISE_ONLY`, `REAL_DRIFT`) as verified by a grep‑based count in the script.
+    - The CI test `scripts/ci/test-backlog-sync-reader-dirty-tree.sh` checks for the existence of `drift_counts.json`, parses it with `jq`, and asserts that each of the three fields is a non‑negative integer.
+    - The log output of `scripts/coord/backlog-sync.sh` includes the line `Drift analysis completed` and no error messages related to the new counting logic.
+  depends_on: [CREDIBLE-681]
+  notes: |
+    [chump harvest check 'almanac']
+    === primitives_index match for 'almanac' ===
+    
+    === cluster keyword match for 'almanac' ===
+      cluster misc (28 repos): workspace-docs, almanac, games-workspace, machine-substrate, grave-dancer, jeffadkins-dev, holler, privateer, opportunity-library, posse, realm-of-shadows, upshift-cli, space-shooter, crystal-rush, inversion, roblox-game-manager, kosmos, fulcrum, okr, project-2026-case, pixi-game, jeffadkins-me, bulwark, choose, derelict, registry, project-forge, project_forge
+    
+    === extracted_primitives (per-file, line-refd) match for 'almanac' ===
+    
+    === repo-description match for 'almanac' ===
+    
+    === HARVEST_ROADMAP.md mention of 'almanac' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'almanac' ===
+

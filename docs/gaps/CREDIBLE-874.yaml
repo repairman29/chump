@@ -1,0 +1,36 @@
+- id: CREDIBLE-874
+  domain: CREDIBLE
+  title: "CREDIBLE: CREDIBLE-805: Add unit test verifying zero bot_merge_uncaught_error on shell/doc PR auto‑close (CREDIBLE-295 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Add a new #[test] function named `test_auto_close_no_uncaught_error` inside the `open_pr_dup_tests` module of `crates/chump-atomic-claim/src/atomic_claim.rs` that creates a mock shell/doc PR, invokes the auto‑close routine, and asserts that the `bot_merge_uncaught_error` signal is never emitted.
+    
+    Target file(s):
+    - crates/chump-atomic-claim/src/atomic_claim.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "The file `crates/chump-atomic-claim/src/atomic_claim.rs` contains a public test function `test_auto_close_no_uncaught_error` annotated with `#[test]` and it compiles without errors."
+    - Executing `cargo test test_auto_close_no_uncaught_error` on the pre‑change code base fails because a `bot_merge_uncaught_error` signal is emitted.
+    - After applying the change, the same `cargo test` command passes, confirming that zero `bot_merge_uncaught_error` signals are produced during auto‑close.
+    - The CI script `scripts/ci/test-bot-merge-autoclose-no-false-uncaught.sh` runs the new test and exits with status 0, indicating success.
+  depends_on: [CREDIBLE-873]
+  notes: |
+    [chump harvest check 'bot-merge']
+    === primitives_index match for 'bot-merge' ===
+    
+    === cluster keyword match for 'bot-merge' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'bot-merge' ===
+    
+    === repo-description match for 'bot-merge' ===
+    
+    === HARVEST_ROADMAP.md mention of 'bot-merge' (deep-scan findings) ===
+      103:| **G2** | `EFFECTIVE: vendor BEAST-MODE HITL approval flow into chump preflight + bot-merge (Marcus trust gate)` | INFRA | EFFECTIVE | P0 (Marcus blocker) |
+    
+    === cross-pollination briefs mentioning 'bot-merge' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-003-beast-mode-hitl.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+

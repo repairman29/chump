@@ -1,7 +1,7 @@
 - id: EFFECTIVE-222
   domain: EFFECTIVE
   title: "A2A IGNITION: broadcast.sh persistent fan-out queue — every msg lands in ~/.chump/comms/<recipient>.queue.jsonl, future sessions drain on start (today: 0-lock-files = msg lost forever)"
-  status: open
+  status: blocked
   priority: P2
   effort: s
   acceptance_criteria:
@@ -12,5 +12,8 @@
     - "Smoke test: broadcast.sh --to all-opus from session A with NO other live sessions; spawn fresh session B; assert SessionStart digest contains the message; assert second start of session B does NOT re-present it."
   notes: |
     ROOT-CAUSE evidence (2026-06-05): broadcast.sh FEEDBACK fan-out checks .chump-locks/.curator-opus-*.lock and silently no-ops if 0 found. Today even the operator's 23:14:33Z broadcast to all-opus only landed in ambient — no inbox writes because no curator-opus locks were live. ~/.chump/inbox/ doesn't exist; ~/.chump/comms/ doesn't exist. This is the missing 'subscribe-side' from A2A_MASTER_PLAN_2026-06-03.md L1/L5. Without this, every broadcast is a coin-toss based on who happens to be running at fan-out time. Pairs with: CREDIBLE-114 (enforcement hook), INFRA-1944 (delivery receipts), INFRA-1862 (umbrella).
+    
+    [2026-08-29T11:50:50Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=6004B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: EFFECTIVE-000
 

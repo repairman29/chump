@@ -1,7 +1,7 @@
 - id: INFRA-2433
   domain: INFRA
   title: "ZERO-WASTE: crate-graph-aware test selection — nextest -p <changed crates + reverse-deps> on the PR path; keep full --workspace on merge/main"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   description: |
@@ -11,5 +11,8 @@
     - per-PR CI runs nextest -p <selected crates> instead of --workspace; the full --workspace run is retained on the merge_group/main path
     - a leaf-crate-only PR demonstrably tests fewer than all 35 crates
     - "safety: under-selection cannot let a break reach main because the merge/main path still runs --workspace"
+  notes: |
+    [2026-08-29T01:33:19Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=0B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

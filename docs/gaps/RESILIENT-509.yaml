@@ -1,0 +1,11 @@
+- id: RESILIENT-509
+  domain: RESILIENT
+  title: "RESILIENT: Update auto‑deploy installer to set per‑node CHUNK_BINARY_REFRESH_WORKTREE (RESILIENT-348 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - Installer detects the node’s largest writable volume and writes CHUNK_BINARY_REFRESH_WORKTREE=<path> into the node’s environment configuration
+    - Deployment on a CJ node creates the variable pointing to /mnt/cjdata2/chump-refresh/wt
+  depends_on: [RESILIENT-508]
+

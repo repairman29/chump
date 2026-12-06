@@ -1,0 +1,15 @@
+- id: EFFECTIVE-508
+  domain: EFFECTIVE
+  title: "NBA spine phase 2 — single-pane cockpit renders the full registry: extend PWA cockpit + dashboard.rs to show all ~48 currently-unseen metrics (vital-signs board, 11 faculties, pr-book casino ev/bands/brier, race-control mix, SLA p50/p90, board-vitals incidents) grouped + status-colored; today only today_ships + ci_qa_score reach the pane"
+  status: blocked
+  priority: P2
+  effort: l
+  acceptance_criteria:
+    - "The change described by \"extend PWA cockpit + dashboard.rs to show all ~48 currently-unseen metrics (vital-signs board, 11 faculties, pr-book casino ev/bands/brier, race-control mix, SLA p50/p90, board-vitals incidents) grouped + status-colored; today only today_ships + ci_qa_score reach the pane\" is implemented in the relevant EFFECTIVE code path(s)."
+    - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
+    - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  notes: |
+    Decomposed into 11 slices: EFFECTIVE-1579, EFFECTIVE-1580, EFFECTIVE-1581, EFFECTIVE-1582, EFFECTIVE-1583, EFFECTIVE-1584, EFFECTIVE-1585, EFFECTIVE-1586, EFFECTIVE-1587, EFFECTIVE-1588, EFFECTIVE-1589
+    [2026-09-10T20:40:57Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=3193B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  outcome_id: FLEET-RADIO
+

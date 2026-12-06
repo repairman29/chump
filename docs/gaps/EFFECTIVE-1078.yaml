@@ -1,0 +1,38 @@
+- id: EFFECTIVE-1078
+  domain: EFFECTIVE
+  title: "EFFECTIVE: EFFECTIVE-890: Detect retired or unreachable models (deprecation & connectivity watch) (EFFECTIVE-409 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    In src/provider_cascade.rs and crates/chump-coord/src/main.rs, extend model validation logic to check model expiration dates against current time and compare indexed models against active endpoints from /v1/models. Flag models with past expiration_date as retired and models missing from /v1/models as unreachable, appending warning items to the findings report.
+    
+    Target file(s):
+    - src/provider_cascade.rs
+    - crates/chump-coord/src/main.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In src/provider_cascade.rs, models with expiration_date prior to current time are assigned retired status in the model index.
+    - In src/provider_cascade.rs, models present in the index but missing from the live /v1/models response are assigned unreachable status.
+    - Executing main in crates/chump-coord/src/main.rs emits a warning finding entry into the report output for each model flagged as retired or unreachable.
+  depends_on: [EFFECTIVE-1074]
+  notes: |
+    [chump harvest check 'inference']
+    === primitives_index match for 'inference' ===
+    
+    === cluster keyword match for 'inference' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'inference' ===
+      chump/src/inference_router.rs:8 — llm_router (//! See docs/arsenal/cross-pollination/CP-011-bicameral-mind.md for the)
+    
+    === repo-description match for 'inference' ===
+    
+    === HARVEST_ROADMAP.md mention of 'inference' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'inference' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

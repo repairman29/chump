@@ -13,7 +13,7 @@
     - "Install via scripts/setup/install-system-invariants-launchd.sh. CRITICAL: bake path via git rev-parse --git-common-dir (not CWD) per INFRA-451 so monitor can't break the same way"
     - "Independence requirement (INFRA-452 partial): primary monitor's heartbeat graded by reaper-watchdog AND a secondary check (e.g. gh pr comment cron 'is monitor alive') so single-launchd-instance failure is detected"
   notes: |
-    Demoted P1→P2 2026-07-19 re-rank: open >60 days with no ship activity; P1 now reserved for current-cycle critical path (docs/ROADMAP.md). Re-promote freely if picked up.
+    Decomposed into 14 slices: META-913, META-914, META-915, META-916, META-917, META-918, META-919, META-920, META-921, META-922, META-923, META-924, META-925, META-926
   opened_date: '2026-05-04'
   outcome_id: MISSION-010
 

@@ -1,0 +1,27 @@
+- id: INFRA-4107
+  domain: INFRA
+  title: "INFRA: Add mirror gates for next 5 gap-state-consistency scripts (INFRA-3374 slice)"
+  status: blocked
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - "GateKind::Scripts entries for scripts 6‑10 are added to src/preflight.rs following the established pattern"
+    - Each gate includes a conditional CHUMP_PREFLIGHT_SKIP_<NAME> guard
+    - Audit‑trail emit is performed when the guard bypasses the script
+    - steps.push is called to register the script execution step
+  notes: |
+    [chump harvest check 'META-070']
+    === primitives_index match for 'META-070' ===
+    
+    === cluster keyword match for 'META-070' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'META-070' ===
+    
+    === repo-description match for 'META-070' ===
+    
+    === HARVEST_ROADMAP.md mention of 'META-070' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'META-070' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+    [2026-09-03T08:38:31Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=1071B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+

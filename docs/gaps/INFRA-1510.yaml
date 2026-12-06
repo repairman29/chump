@@ -1,7 +1,7 @@
 - id: INFRA-1510
   domain: INFRA
   title: "MISSION: Payment infrastructure spike — Stripe vs Lemon Squeezy vs Paddle; first-pass evaluation"
-  status: open
+  status: done
   priority: P2
   effort: s
   acceptance_criteria:
@@ -13,5 +13,7 @@
     - Operator-action items flagged to chump-proprietary/OPERATOR_ACTIONS.md per existing reference (signing up, providing legal info) — NOT tracked in this gap registry
     - Done = doc committed + Jeff has reviewed; no provider chosen in this gap
     - "Cross-link: prerequisite to any monetization. Connects to MEMORY: exec_summary_hardware_economics (cost model) and project_offline_local_llm_mission (revenue must support free-offline-tier)"
+  closed_date: '2026-08-26'
+  closed_pr: 4262
   outcome_id: MISSION-010
 

@@ -1,10 +1,14 @@
 - id: INFRA-2161
   domain: INFRA
   title: "EFFECTIVE P1: META-125/C10 chump consensus roadmap-pivot — apply decision to gap-store priority + backlog with rationale audit"
-  status: open
-  priority: P3
+  status: blocked
+  priority: P2
   effort: m
   acceptance_criteria:
     - "`chump consensus roadmap-pivot` applies a resolved decision to gap-store priorities with recorded rationale; a test shows target gaps re-prioritized."
+  notes: |
+    Decomposed into 9 slices: INFRA-5975, INFRA-5976, INFRA-5977, INFRA-5978, INFRA-5979, INFRA-5980, INFRA-5981, INFRA-5982, INFRA-5983
+    [2026-09-11T15:12:22Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=76, rc=76, cycle_log=2201B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

@@ -1,7 +1,7 @@
 - id: RESILIENT-080
   domain: RESILIENT
   title: "RESILIENT P1: killed sub-agent dispatches resume from checkpoint, not restart-from-zero (dispatch reset)"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   description: |
@@ -11,5 +11,9 @@
     - on re-dispatch/recovery the agent resumes from the WIP branch and finishes, rather than restarting from zero
     - a kill-mid-work-then-recover cycle is tested and completes without re-doing the already-finished steps
     - integrates with RESILIENT-059 durable execution (shared journal), no parallel checkpoint mechanism
+  notes: |
+    Decomposed into 10 slices: RESILIENT-654, RESILIENT-655, RESILIENT-656, RESILIENT-657, RESILIENT-658, RESILIENT-659, RESILIENT-660, RESILIENT-661, RESILIENT-662, RESILIENT-663
+    [2026-09-02T16:54:34Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=4808B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: RESILIENT-000
 

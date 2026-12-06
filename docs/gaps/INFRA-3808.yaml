@@ -1,0 +1,15 @@
+- id: INFRA-3808
+  domain: INFRA
+  title: "Fix done-doesnt-stick: unverified_ship cooldown wrote invalid JSON (silent no-op) + auto-close already-satisfied gaps"
+  status: blocked
+  priority: P2
+  effort: m
+  acceptance_criteria:
+    - "The change described by \"unverified_ship cooldown wrote invalid JSON (silent no-op) + auto-close already-satisfied gaps\" is implemented in the relevant infra code path(s)."
+    - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
+    - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  notes: |
+    Decomposed into 8 slices: INFRA-4293, INFRA-4294, INFRA-4295, INFRA-4296, INFRA-4297, INFRA-4298, INFRA-4299, INFRA-4300
+    [2026-09-04T01:19:16Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=1075B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-26'
+

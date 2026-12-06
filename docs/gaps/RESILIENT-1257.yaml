@@ -1,0 +1,12 @@
+- id: RESILIENT-1257
+  domain: RESILIENT
+  title: "RESILIENT: Write integration test for health‑sentinel revival and watchdog (RESILIENT-1230 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - The test simulates a failed health‑sentinel service, verifies automatic restart, and confirms the watchdog continues monitoring.
+    - The test fails if the service remains in FAILED state after the revival attempt.
+    - CI pipeline runs the test and reports success.
+  depends_on: [RESILIENT-1253, RESILIENT-1254]
+

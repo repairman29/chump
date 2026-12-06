@@ -1,0 +1,26 @@
+- id: EFFECTIVE-738
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Add CI script test‑intent‑docs.sh to validate end‑to‑end behavior (EFFECTIVE-416 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - The script runs the full onboarding pipeline against a fixture repo with intent docs and exits with code 0 only after slice 2 is applied
+    - Running the script against the same fixture before the change exits with a non‑zero code
+  depends_on: [EFFECTIVE-737]
+  notes: |
+    [chump harvest check 'readable']
+    === primitives_index match for 'readable' ===
+    
+    === cluster keyword match for 'readable' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'readable' ===
+    
+    === repo-description match for 'readable' ===
+      oracle: Machine-readable knowledge layer for AI development tools
+    
+    === HARVEST_ROADMAP.md mention of 'readable' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'readable' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-005-echeo-ship-velocity-score.md
+

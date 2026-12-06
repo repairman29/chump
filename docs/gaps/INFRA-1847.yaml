@@ -1,7 +1,7 @@
 - id: INFRA-1847
   domain: INFRA
   title: "EFFECTIVE: harvest auth-platform-service production SSO+MFA+DDoS stack for Chump SaaS tier (post-Marcus productization)"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   acceptance_criteria:
@@ -15,5 +15,8 @@
     - "Vendoring lineage comment: 'Microservice integration with repairman29/auth-platform-service at commit SHA (CP-015)'"
     - Cross-pollination brief CP-015-auth-platform.md
     - Defer implementation until INFRA-1486 Marcus trust gate ships — SaaS productization is the wave after Marcus
+  notes: |
+    [2026-08-29T01:01:21Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=0B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

@@ -6,5 +6,6 @@
   effort: xs
   acceptance_criteria:
     - Synthetic test-fixture gap (balanced-1); purge or close.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

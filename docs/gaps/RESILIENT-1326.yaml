@@ -1,0 +1,20 @@
+- id: RESILIENT-1326
+  domain: RESILIENT
+  title: "RESILIENT: fleet-health-sentinel must be role-aware — never re-arm coordination organs on a non-coordination (muscle) node"
+  status: done
+  priority: P1
+  effort: s
+  description: |
+    Follow-on to RESILIENT-1309. fleet-health-sentinel.sh (scripts/ops/fleet-health-sentinel.sh) re-arms a hardcoded SYSTEM_ORGANS list (board-cycle/nba-dispatch/duty-officer/merge-serializer) AND any CHUMP_SENTINEL_WATCHED_HEALERS via sudo, with NO role-awareness. On the Oracle muscle nodes this resurrected retired coordination organs within ~2min. Make the sentinel source ~/.chump/node.env (CHUMP_NODE_ROLE, same lever organ-reconcile uses) and, on a non-coordination role (anything other than brain/all/empty), STRIP the coordination organs from both SYSTEM_ORGANS and WATCHED_HEALERS regardless of source (default OR env), so a host env override cannot re-introduce them. Back-compat: empty/brain/all role keeps current behavior (CJ unchanged).
+  acceptance_criteria:
+    - fleet-health-sentinel.sh sources node.env and reads CHUMP_NODE_ROLE
+    - On a muscle/non-coordination node the coordination organs are removed from SYSTEM_ORGANS and WATCHED_HEALERS even when supplied via env
+    - brain/all/empty role is unchanged (CJ keeps coordinating)
+    - a CI test asserts the muscle-node stripping
+    - existing fleet-health-sentinel tests still pass
+  closed_date: '2026-09-16'
+  closed_pr: 4702
+  outcome_id: RESILIENT-000
+  evidence: |
+    merged-pr-title closure (EFFECTIVE-1543): PR #4702 titled 'RESILIENT-1326: ...' merged 2026-09-16; canonical gap was left open (closed_pr NULL). Auto-closed by gap-doctor-reconcile --check-merged-pr-titles.
+

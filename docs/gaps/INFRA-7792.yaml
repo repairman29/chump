@@ -1,0 +1,26 @@
+- id: INFRA-7792
+  domain: INFRA
+  title: "INFRA: INFRA-7550: Implement effective priority calculation (INFRA-3612 slice)"
+  status: blocked
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - A function `effective_priority(gap)` returns the minimum priority band among the gap's own priority and the priorities of all gaps it transitively unblocks via `chump-planner.unblocks()`.
+    - The calculation correctly handles cross‑band dependencies (e.g., a P3 blocker of a P0 gap yields effective priority P0).
+    - Unit tests covering simple, multi‑level, and cross‑band dependency graphs all pass.
+  notes: |
+    [chump harvest check 'Picker']
+    === primitives_index match for 'Picker' ===
+    
+    === cluster keyword match for 'Picker' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'Picker' ===
+    
+    === repo-description match for 'Picker' ===
+    
+    === HARVEST_ROADMAP.md mention of 'Picker' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'Picker' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-005-echeo-ship-velocity-score.md
+    [2026-09-20T08:03:19Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=1413B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+

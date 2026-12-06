@@ -13,5 +13,6 @@
     - Subcommand registered in --help (regression-protected by INFRA-1789 once that lands)
     - "Use case — operator picks a Column-A candidate repo and runs `chump ast-shape ~/code/somerepo` to confirm shape before claiming; replaces the current `crawl-cli` dance Opus #1 did manually for echeo"
     - "Pattern reference — Opus #1 echeo Phase-2 work (PR #2412), where crawl-cli vs tokei delta surfaced as ad-hoc CLI need"
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

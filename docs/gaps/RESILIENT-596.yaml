@@ -1,0 +1,17 @@
+- id: RESILIENT-596
+  domain: RESILIENT
+  title: "self-healing CAPABLE inference floor: escalate on rc=1 (flash->pro), config in reproducible install not hand-edited env, page on 0-real-ships"
+  status: blocked
+  priority: P2
+  effort: m
+  description: |
+    INCIDENT ROOT 2026-09-01 (the WHOLE night's fleet-down, after Sonnet-cap + $0-DeepSeek were both handled): the floor model deepseek-v4-FLASH is too weak — it does partial edits then SKIPS git_commit, exits rc=1, and the auto-commit net ships junk ('agent changes auto-committed — model skipped git_commit', e.g. #4364/#4365). The escalation ladder IS flash,pro but rc=1 does NOT escalate flash->pro — it cools down + auto-blocks the GAP (misattributing a model-capability failure to the gap). Also the floor config is a hand-maintained MESS: multiple conflicting CHUMP_MODEL_ESCALATION_LADDER + OPENAI_MODEL values across machine-local ~/.chump/providers.env + ~/cj-worker*-run.sh, none in the reproducible install — so I've hand-flipped backend+model ~5x tonight. THE FIX (build the capability, stop hand-picking): (1) on rc=1/model-fail, ESCALATE to the next capable ladder rung (pro), do NOT block the gap; (2) auto-verify the floor SHIPS real work (a real commit+PR, not an auto-commit artifact) and if it only produces 'model skipped git_commit' artifacts, that's a floor-too-weak signal -> escalate + page; (3) the floor config (capable model, ladder, funded key) lives in the REPRODUCIBLE install (organ-manifest/installer), single source, not hand-edited env; (4) the 'model skipped git_commit' auto-commit artifact class should NOT open/merge as a real ship (it pollutes the scoreboard + is the false-progress this incident hid behind). Subsumes RESILIENT-575 (auto-fallback) + RESILIENT-590 (no sustainable floor).
+  acceptance_criteria:
+    - a model that fails/skips-commit ESCALATES to the next capable rung + emits loud signal, never silently blocks the gap or ships an artifact
+    - floor model+ladder+key are single-sourced in the reproducible install, not hand-edited machine-local env
+    - the board pages on 'workers active + 0 REAL (non-artifact) ships >1h'
+  notes: |
+    Decomposed into 6 slices: RESILIENT-597, RESILIENT-598, RESILIENT-599, RESILIENT-600, RESILIENT-601, RESILIENT-602
+    [2026-09-04T02:39:39Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=1084B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  outcome_id: SOVEREIGN
+

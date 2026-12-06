@@ -1,0 +1,16 @@
+- id: INFRA-3832
+  domain: INFRA
+  title: "Worker never infinite-loops on a problematic gap: uniform non-ship cooldown + auto-block chronic offenders + tree-reap wedge kills"
+  status: shipped
+  priority: P1
+  effort: m
+  description: |
+    Extend INFRA-3808 to ALL non-ship cycle outcomes. The INFRA-361 cooldown block lived only in the else (rc!=0 AND rc!=124) branch, so rc=124 timeouts/wedges (INFRA-3798, INFRA-1497) wrote no cooldown and were re-picked forever; watchdogs killed only the wrapper subshell, leaving claude orphaned until FLEET_TIMEOUT_S (66min). Fix: merge failure branches; escalating bounded backoff via a durable offense ledger; auto-block after N non-ship cycles (env-guarded); _kill_cycle_tree reaps the whole tree at both watchdog kill sites.
+  acceptance_criteria:
+    - Every non-ship cycle outcome (timeout rc=124, wedge, worker_timeout_no_commit, unverified_ship, rc-fail) writes a valid-JSON per-gap cooldown file the picker honors
+    - A gap that wedges/times-out N times in a row is auto-set status=blocked (env-guarded) so it leaves the pick pool entirely
+    - Watchdog kills reap the hung claude descendant tree so a 0B-log/no-progress hang is caught in ~120s not 66min
+    - scripts/ci/test-infra-3832-*.sh proves the behavior and passes; worker.sh parses under bash -n
+  opened_date: '2026-08-26'
+  closed_pr: 4265
+

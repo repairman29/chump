@@ -6,5 +6,6 @@
   effort: xs
   acceptance_criteria:
     - "1. Edit the role-doc for curator-opus-target to reference MISSION-030.yaml (shipped in commit a18fe1c25f53) — add it to the Lane scope section or the Cross-references table. 2. Verify with: grep -l 'MISSION-030.yaml' .claude/agents/*.md CLAUDE.md AGENTS.md docs/process/*.md — must return at least one hit. 3. Smoke-test: bash scripts/ci/test-quartermaster-audit-loop.sh."
+  opened_date: '2026-07-26'
   outcome_id: EFFECTIVE-000
 

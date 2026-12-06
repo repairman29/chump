@@ -1,0 +1,26 @@
+- id: INFRA-7778
+  domain: INFRA
+  title: "INFRA: INFRA-7764: Script to generate launchd organ‑manifest entries from bootstrap-manifest.yaml (INFRA-7756 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - Executable script (e.g., scripts/setup/generate_launchd_manifest.sh) reads bootstrap-manifest.yaml and writes the required launchd lines to organ-manifest.txt
+    - Script is idempotent and can be run repeatedly without duplicating entries
+  depends_on: [INFRA-7777]
+  notes: |
+    [chump harvest check 'install']
+    === primitives_index match for 'install' ===
+    
+    === cluster keyword match for 'install' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'install' ===
+    
+    === repo-description match for 'install' ===
+    
+    === HARVEST_ROADMAP.md mention of 'install' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'install' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+

@@ -1,0 +1,26 @@
+- id: RESILIENT-493
+  domain: RESILIENT
+  title: "RESILIENT: Implement atomic binary swap for the newly built binary (RESILIENT-345 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - New binary is written to a temporary location
+    - Swap is performed using `rename` (or platform‑specific atomic move) so that the path used by the organ points to the new binary instantly
+    - If swap fails, the previous binary remains executable and an error is logged
+  depends_on: [RESILIENT-492]
+  notes: |
+    [chump harvest check 'organ']
+    === primitives_index match for 'organ' ===
+    
+    === cluster keyword match for 'organ' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'organ' ===
+    
+    === repo-description match for 'organ' ===
+    
+    === HARVEST_ROADMAP.md mention of 'organ' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'organ' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

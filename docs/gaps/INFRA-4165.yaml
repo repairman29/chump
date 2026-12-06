@@ -1,0 +1,26 @@
+- id: INFRA-4165
+  domain: INFRA
+  title: "INFRA: Add mirror gates for first 6 guard scripts in preflight.rs (INFRA-3387 slice)"
+  status: blocked
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - src/preflight.rs includes mirror gate calls for test-attribution-portable.sh, test-book-sync-guard.sh, test-credential-pattern-guard.sh, test-cross-judge-guard.sh, test-css-token-discipline.sh, test-default-flip-guard.sh following the existing pattern used for test-markdown-intra-doc-links.sh
+    - preflight builds without compilation errors
+    - When chump preflight is executed, the six added scripts are invoked and their pass/fail results match the CI fast‑check job semantics
+  notes: |
+    [chump harvest check 'META-070']
+    === primitives_index match for 'META-070' ===
+    
+    === cluster keyword match for 'META-070' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'META-070' ===
+    
+    === repo-description match for 'META-070' ===
+    
+    === HARVEST_ROADMAP.md mention of 'META-070' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'META-070' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+    [2026-09-03T12:52:28Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=1071B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+

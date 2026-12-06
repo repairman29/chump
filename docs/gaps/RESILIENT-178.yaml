@@ -13,7 +13,9 @@
     - "regression test: fixture worker attempting a deny-listed read fails without prompting"
   notes: |
     Outcome: MISSION-010. Depends_on MISSION-051 cutover. Born from operator TCC prompt report.
+    
+    [2026-08-23T05:52:11Z] CREDIBLE-178: closed via PR #4177 with UNCOVERED acceptance criteria "misses":[0,1,2,3]. Verify the work is complete before trusting status=done.
   closed_date: '2026-08-23'
-  closed_pr: 3726
+  closed_pr: 4177
   outcome_id: MISSION-010
 

@@ -1,0 +1,12 @@
+- id: RESILIENT-1343
+  domain: RESILIENT
+  title: "RESILIENT: Add reason classification (transient vs capability) to auto‑block flow (RESILIENT-1328 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - The function `classify_auto_block_reason` returns `Transient` for timeout/wedge cases and `Capability` for repeated failures after model‑tier escalation
+    - All existing code paths compile after the new function is called
+    - No existing unit test fails
+  depends_on: [RESILIENT-1342]
+

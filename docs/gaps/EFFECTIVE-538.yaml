@@ -1,0 +1,34 @@
+- id: EFFECTIVE-538
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Validate git history starts with scaffold commit (EFFECTIVE-266 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Add a new unit test named `test_git_history_starts_with_scaffold` inside the existing `mod tests` block of `crates/chump-verify/src/pr_ac_coverage.rs`. The test runs `git rev-list --max-parents=0 HEAD` to fetch the repository’s root commit hash, reads its commit message, and asserts that the message contains the word “scaffold”. The test is compiled only under `#[cfg(test)]` and does not affect production code.
+    
+    Target file(s):
+    - crates/chump-verify/src/pr_ac_coverage.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `cargo test --quiet` executes `test_git_history_starts_with_scaffold` and the test exits with status 0 (passes).
+    - The test in `crates/chump-verify/src/pr_ac_coverage.rs` panics if the first commit message does not contain the substring “scaffold”.
+    - CI step `validate-git-history` runs `cargo test --quiet` and succeeds only when the scaffold‑commit validation test passes.
+    - "The added code is wrapped in `#[cfg(test)]` ensuring it is excluded from release builds."
+  depends_on: [EFFECTIVE-536]
+  notes: |
+    [chump harvest check 'Bootstrap']
+    === primitives_index match for 'Bootstrap' ===
+    
+    === cluster keyword match for 'Bootstrap' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'Bootstrap' ===
+    
+    === repo-description match for 'Bootstrap' ===
+    
+    === HARVEST_ROADMAP.md mention of 'Bootstrap' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'Bootstrap' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+

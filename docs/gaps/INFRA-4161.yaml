@@ -1,0 +1,25 @@
+- id: INFRA-4161
+  domain: INFRA
+  title: "INFRA: Update AUDIT_JOB_DECOMPOSITION.md to mark 23 rows as mirrored=yes (INFRA-3385 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - The markdown file docs/process/AUDIT_JOB_DECOMPOSITION.md contains 23 rows with `mirrored=yes` for the scripts added
+    - The file renders correctly in the repository viewer
+  depends_on: [INFRA-4156, INFRA-4157, INFRA-4158, INFRA-4159, INFRA-4160]
+  notes: |
+    [chump harvest check 'META-070']
+    === primitives_index match for 'META-070' ===
+    
+    === cluster keyword match for 'META-070' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'META-070' ===
+    
+    === repo-description match for 'META-070' ===
+    
+    === HARVEST_ROADMAP.md mention of 'META-070' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'META-070' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

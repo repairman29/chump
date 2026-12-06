@@ -1,0 +1,39 @@
+- id: EFFECTIVE-1303
+  domain: EFFECTIVE
+  title: "EFFECTIVE: EFFECTIVE-1201: Capability‑class routing integration (EFFECTIVE-409 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Update the routing library to enable `CascadeStrategy::TaskAware` in the `build_routing_strategy` function, construct a per‑taxonomy‑class ordered slot list derived from fitness scores, and ensure that when the strategy flag is off the system falls back to the existing `Priority` order; also extend the CI routing test script to assert that each taxonomy class receives its correct ranked slot list.
+    
+    Target file(s):
+    - crates/chump-reviewer-routing/src/lib.rs
+    - scripts/ci/test-bot-merge-mode-routing.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "In `crates/chump-reviewer-routing/src/lib.rs`, the function `build_routing_strategy` now sets `CascadeStrategy::TaskAware` and populates a `HashMap<TaxonomyClass, Vec<SlotId>>` with ordered slots for each class (work, cursor_improve, doc_hygiene, battle_qa, research, opportunity, discovery) based on fitness scores."
+    - In `crates/chump-reviewer-routing/src/lib.rs`, when the `TaskAware` flag is disabled, the routing logic returns the original `Priority` ordered slot list without modification.
+    - Running `scripts/ci/test-bot-merge-mode-routing.sh` exits with status 0 and prints a line matching `Routing for class <class_name> uses slots \[.*\]` for each taxonomy class, confirming the correct ordered list is used.
+    - The `run_routing_test` function in `scripts/ci/test-bot-merge-mode-routing.sh` validates that a simulated request for the `research` class selects the exact slot order defined in the new per‑class ranking, and fails the test if the order differs.
+  depends_on: [EFFECTIVE-1298, EFFECTIVE-1299, EFFECTIVE-1302]
+  notes: |
+    [chump harvest check 'inference']
+    === primitives_index match for 'inference' ===
+    
+    === cluster keyword match for 'inference' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'inference' ===
+      chump/src/inference_router.rs:8 — llm_router (//! See docs/arsenal/cross-pollination/CP-011-bicameral-mind.md for the)
+    
+    === repo-description match for 'inference' ===
+    
+    === HARVEST_ROADMAP.md mention of 'inference' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'inference' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

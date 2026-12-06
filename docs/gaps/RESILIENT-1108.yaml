@@ -1,0 +1,30 @@
+- id: RESILIENT-1108
+  domain: RESILIENT
+  title: "RESILIENT: Refactor oauth‑token‑refresh.sh to secondary refresher only (RESILIENT-054 slice)"
+  status: done
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - The script now checks for the presence of a durable `claude_code_oauth_token` in config.toml and skips overwriting it
+    - "When a durable token exists, the script logs \"secondary refresher mode\" and attempts to refresh only the short‑lived keychain token"
+    - No path in the codebase still reads the short‑lived token as the primary credential
+    - Integration test runs the script with a durable token present and verifies that the config file is unchanged
+  depends_on: [RESILIENT-1103]
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+  closed_pr: 4597
+

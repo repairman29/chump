@@ -1,0 +1,11 @@
+- id: CREDIBLE-652
+  domain: CREDIBLE
+  title: "CREDIBLE: Add JSON output to mission-scoreboard.sh for mission-grade score (CREDIBLE-421 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - Running scripts/dev/mission-scoreboard.sh prints a single JSON object to stdout
+    - "JSON contains keys \"timestamp\" (ISO‑8601 string) and \"mission_score\" (numeric)"
+    - JSON is valid according to a simple schema (no extra fields, proper types)
+

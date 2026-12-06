@@ -4,7 +4,18 @@
   status: open
   priority: P3
   effort: xs
+  description: |
+    Edit docs/audits/RED_LETTER.md in the "The Complexity Trap" section around line 1165 by adding a single bullet that records INFRA-2987 "CREDIBLE: pickable-2" as closed non-work after the scheduler picker test noise was identified in the test fixture. No scheduler, picker, or test-fixture code is changed; the audit note is the only edit.
+    
+    Target file(s):
+    - docs/audits/RED_LETTER.md
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - Test-fixture gap; close as non-work once identified as scheduler picker test noise.
+    - In docs/audits/RED_LETTER.md, the 'The Complexity Trap' section contains a new bullet with the literal text 'INFRA-2987' and the phrase 'scheduler picker test noise'.
+    - Running `grep -n 'INFRA-2987' docs/audits/RED_LETTER.md` returns exactly one line, and that line appears after the heading 'The Complexity Trap' and before the next heading.
+    - The new bullet contains 'closed as non-work' or 'non-work' and does not mention implementing or changing scheduler picker behavior.
+    - "`git diff -- docs/audits/RED_LETTER.md` shows a single added bullet in the 'The Complexity Trap' section and no deleted or modified lines elsewhere in the file."
+  opened_date: '2026-07-24'
   outcome_id: MISSION-010
 

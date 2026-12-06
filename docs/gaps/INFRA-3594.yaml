@@ -2,7 +2,6 @@
   domain: INFRA
   title: CI apt-mirror flake in audit-shard jams merge queue — bake/cache chump-desktop Linux packages
   status: closed
-  closed_pr: 3923
   priority: P0
   effort: m
   acceptance_criteria:
@@ -17,4 +16,5 @@
     RESILIENT-330's bounded-retry apt-get kept as fallback on cache-action failure.
     chump gap ship / gap import hung on state.db access in this session (unrelated
     to the code change) — closing via direct YAML edit per the documented fallback.
+  closed_pr: 3923
 

@@ -1,0 +1,22 @@
+- id: RESILIENT-367
+  domain: RESILIENT
+  title: "Almanac-on-factory: chump's EYES run as a Roll-Call-covered, self-reviving organ ON the factory node — installed, indexed, binary-refreshed, MEASURABLE-alive; the fleet is never blind again"
+  status: blocked
+  priority: P2
+  effort: l
+  description: |
+    Bootstrapped by hand this session (clone repairman29/almanac to CJ + build + CJ ollama nomic-embed confirmed alive). This gap makes it DURABLE: Repeatable (a re-runnable install script/skill), Executable (runs as an owned organ on a timer), Measurable (emits health; a missing binary or stale index self-heals). Root cause of tonight's blindness: the eyes lived only on the Mac + helsinki; nothing on the factory kept them alive.
+  acceptance_criteria:
+    - "INSTALLED: scripts/setup/install-almanac-organ.sh clones+builds almanac on a factory node and points the chump gap-reserve dedupe path at the local binary (no more almanac-unavailable). Re-runnable on any node = Repeatable+Executable."
+    - "INDEXED: the fleet repos are indexed on CJ using the local GPU embed backend (ollama nomic-embed-text, confirmed live); an hourly refresh + discover-new-repos cron keeps HEAD current, running ON the factory node (not the Mac)."
+    - "MEASURABLE LIVENESS (non-negotiable): almanac registered in the organ manifest + Roll-Call (built/wired/detectable/revivable); a probe emits kind=almanac_health {indexed_files, last_index_age_s, binary_present, mcp_reachable} each cycle."
+    - "SELF-REVIVE: if the binary is MISSING or the index empty/stale, the revivable gate rebuilds almanac from origin/main + re-indexes automatically — the EXACT failure that blinded the fleet tonight must self-heal without a human. Extend refresh-runner-binary (or an almanac twin) so a vanished almanac binary is rebuilt like chump s."
+    - "VERIFY-LIVE on CJ: almanac status shows the fleet indexed (>0 files); a real chump gap reserve dedupe query returns hits (never almanac-unavailable); systemctl shows the almanac liveness timer active. Depth tier + gaps named per green-not-covered."
+  notes: |
+    Decomposed into 5 slices: RESILIENT-1111, RESILIENT-1112, RESILIENT-1113, RESILIENT-1114, RESILIENT-1115
+    [2026-09-10T13:24:01Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=2005B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-21'
+  outcome_id: MISSION-010
+  evidence: |
+    COMMAND: enumerated almanac across all nodes (find + systemctl + almanac_status MCP). OUTPUT: almanac (repo+binary+3 running almanac-mcp procs) exists ONLY on Jeff's Mac; CJ (the factory where the autonomous fleet works) has NO almanac — no repo, no binary, no service, no ~/.almanac config; helsinki decommissioned; pixel unreachable. gap-reserve dedupe on CJ shells to a local almanac binary that was never installed => 'almanac unavailable' every reserve all session. RESULT: the fleet has been building BLIND — 191 DONE queue-hygiene gaps and the queue is still 573-dup dirty, because mine-before-build is unenforceable when the eyes aren't on the fleet's node. THEORY: almanac being a separate repo puts it OUTSIDE chump's keep-alive machinery (deploy/refresh-runner/Roll-Call/manifest all operate on chump), so nothing on CJ ever owned its life — it was never brought up on the factory, and its binary vanishing is unmeasured. ALT: keep almanac Mac-only for interactive sessions — rejected, the autonomous fleet is the thing that needs eyes and it has none.
+

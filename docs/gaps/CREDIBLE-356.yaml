@@ -1,0 +1,16 @@
+- id: CREDIBLE-356
+  domain: CREDIBLE
+  title: Debt Index 3/5 — compute+emit live_pct, debt, prune_ledger
+  status: open
+  priority: P2
+  effort: m
+  description: |
+    AC: live_pct=Crit-weighted fraction at stage>=running; debt=sum(Crit x stages-short) over high-Crit dormant; prune_ledger=low-Crit dormant. Emit as ambient kind + registry columns; reproducible; liveness PROVEN not claimed.
+  acceptance_criteria:
+    - "The change described by \"Debt Index 3/5 — compute+emit live_pct, debt, prune_ledger\" is implemented in the relevant CREDIBLE code path(s)."
+    - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
+    - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  notes: |
+    Decomposed into 10 slices: CREDIBLE-1375, CREDIBLE-1376, CREDIBLE-1377, CREDIBLE-1378, CREDIBLE-1379, CREDIBLE-1380, CREDIBLE-1381, CREDIBLE-1382, CREDIBLE-1383, CREDIBLE-1384
+  outcome_id: CREDIBLE-000
+

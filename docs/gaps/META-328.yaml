@@ -17,5 +17,6 @@
   depends_on: [INFRA-3499]
   notes: |
     Over-scoped on first filing because I skipped the DOC-082 dedupe check — I specified mechanical checks that already ship and run every 30 minutes. Third such miss this session: CREDIBLE-217 superseded into EFFECTIVE-389 for the same reason, and EFFECTIVE-383 was saved only because EFFECTIVE-386 happened to ship mid-session. Caught by the operator asking 'did you look first'. Effort m->s: composition plus one extension, not a build.
+  opened_date: '2026-08-19'
   outcome_id: CHUMPOS
 

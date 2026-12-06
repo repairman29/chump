@@ -1,8 +1,8 @@
 - id: INFRA-1688
   domain: INFRA
   title: "RESILIENT: lease-as-advisory + auto-conflict-resolver on every merge — leap-frog the lease-wall model"
-  status: open
-  priority: P1
+  status: done
+  priority: P2
   effort: l
   description: |
     Strategic followup from 2026-05-22 collision-scaling conversation. The
@@ -21,10 +21,8 @@
     - "Backward-compat: bare chump claim under default CHUMP_CLAIM_MODE=blocking keeps current semantics; existing sibling-lease alerts unchanged"
     - "Honest-failure mode: if 3+ operator-rejected resolutions land in a 7d window, kind=conflict_resolver_trust_breach emits and the default flips back to blocking automatically"
   notes: |
-    Leap-frog play from 2026-05-22 architectural review. Right north star
-    at 10+ worker scale. Pairs with INFRA-1687 (deletes the most common
-    contention class first) and INFRA-1689 (sub-file claims as hedge).
-    Pillar RESILIENT — embraces concurrent edits as a budgeted failure
-    class rather than rationing the resource.
+    Decomposed into 15 slices: INFRA-3765, INFRA-3766, INFRA-3767, INFRA-3768, INFRA-3769, INFRA-3770, INFRA-3771, INFRA-3772, INFRA-3773, INFRA-3774, INFRA-3775, INFRA-3776, INFRA-3777, INFRA-3778, INFRA-3779
+  opened_date: '2026-07-26'
+  closed_pr: 4160
   outcome_id: MISSION-010
 

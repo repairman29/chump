@@ -10,5 +10,6 @@
     - capability-drift-scan.py reports zero unattributed clusters
     - each new bucket entry names the capability in REALITY_MAP terms
     - anything judged dead or vendored gets a note, not a silent exclusion
+  opened_date: '2026-08-19'
   outcome_id: ZERO-WASTE-000
 

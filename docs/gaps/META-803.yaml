@@ -1,0 +1,25 @@
+- id: META-803
+  domain: META
+  title: "META: META-674 – Baseline instrumentation for coordination overhead (META-038 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - Metrics collection code deployed to dev environment
+    - Baseline values recorded for (a) claim‑to‑first‑edit time, (b) % of shell scripts touched per PR, (c) lines deleted from scripts/coord/ and scripts/dispatch/ for a 5‑PR sample session
+  notes: |
+    [chump harvest check 'collapse']
+    === primitives_index match for 'collapse' ===
+    
+    === cluster keyword match for 'collapse' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'collapse' ===
+    
+    === repo-description match for 'collapse' ===
+    
+    === HARVEST_ROADMAP.md mention of 'collapse' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'collapse' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

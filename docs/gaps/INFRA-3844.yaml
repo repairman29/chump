@@ -1,0 +1,18 @@
+- id: INFRA-3844
+  domain: INFRA
+  title: reconcile 2/9 — retire merge-mix-board, race-control is canonical
+  status: already_satisfied
+  priority: P1
+  effort: s
+  description: |
+    Files: scripts/dispatch/merge-mix-board.sh (retire), scripts/coord/race-control.sh (keep). AC: merge-mix-board unit removed from organ-manifest; only race_control_mix emitted; merge_mix_waste_threshold_breach gone; fields unified to window/self_maintenance_pct. Parent INFRA-3841.
+  acceptance_criteria:
+    - "The change described by \"reconcile 2/9 — retire merge-mix-board, race-control is canonical\" is implemented in the relevant INFRA code path(s)."
+    - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
+    - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  closed_date: '2026-08-30'
+  closed_pr: 4317
+  outcome_id: CHUMPOS
+  evidence: |
+    already-satisfied backstop (INFRA-3826): worker cycle log agent-3-cycle8-INFRA-3844.log reports the work already shipped in PR #4317 (merged 2026-08-30); worktree had no diff to ship. Auto-closed by gap-doctor-reconcile --check-already-satisfied.
+

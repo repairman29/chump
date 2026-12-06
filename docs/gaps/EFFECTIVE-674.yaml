@@ -1,0 +1,38 @@
+- id: EFFECTIVE-674
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Prove end-to-end on one real repo to a chump gap (EFFECTIVE-389 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Extend `crates/chump-preflight/src/preflight.rs::discover_test_scripts` to return the path `scripts/dev/demo-golden-path.sh` (a script that deliberately triggers a chump‑gap finding), modify `scripts/dev/mission-scoreboard.sh::list_tracked_repos` to include a hard‑coded entry `"demo-repo"` so the sweep runs against that repository, and add a “Chump Gap End‑to‑End Demo” section to README.md documenting the repo name and the exact command to reproduce the run.
+    
+    Target file(s):
+    - crates/chump-preflight/src/preflight.rs
+    - scripts/dev/mission-scoreboard.sh
+    - README.md
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "Running `scripts/ci/test-a2a-layer1a-chaos.sh` completes and its stdout contains a line matching the regex `demo-repo/.+:\\d+` indicating a chump‑gap finding."
+    - The file path extracted from the above line exists in the repository and can be opened with `cat <path>` without error.
+    - README.md includes a section titled “Chump Gap End‑to‑End Demo” that lists the repository name `demo-repo` and the exact command `scripts/ci/test-a2a-layer1a-chaos.sh` needed to reproduce the finding.
+    - A unit test (or `cargo test`) confirms that `discover_test_scripts()` now returns a string containing `scripts/dev/demo-golden-path.sh`.
+  depends_on: [EFFECTIVE-673]
+  notes: |
+    [chump harvest check 'schedule']
+    === primitives_index match for 'schedule' ===
+    
+    === cluster keyword match for 'schedule' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'schedule' ===
+    
+    === repo-description match for 'schedule' ===
+      bulwark: Zero-dependency resilience primitives for Node: circuit breaker, rate limiter, retry, fallback, scheduler, cache.
+    
+    === HARVEST_ROADMAP.md mention of 'schedule' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'schedule' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+

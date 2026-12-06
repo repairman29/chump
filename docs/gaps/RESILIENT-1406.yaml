@@ -1,0 +1,18 @@
+- id: RESILIENT-1406
+  domain: RESILIENT
+  title: Dispatched agents can't LAND — synchronous full builds on the loaded CJ coordinator exceed an agent turn; deadlocks the fix queue (lean-on-CI + slice-C staging)
+  status: done
+  priority: P1
+  effort: m
+  description: |
+    Dispatched capable agents repeatedly FAIL TO LAND changes because a synchronous full `cargo` build on the loaded CJ coordinator exceeds one agent turn. The agent backgrounds the build, its turn ends (orphaning the build), and it re-reports "still compiling" without ever opening a PR / completing bot-merge. Seen on RESILIENT-1364 (recovered only via manual re-poke) and INFRA-7759 (stalled, committed-not-landed, gap left open). This DEADLOCKS the fix queue — notably it blocks the one-command-install slice C (INFRA-7758, build staging) whose whole point is to stop building on the hot box, because landing C itself currently requires that slow build. FIX (two prongs): (1) LEAN-ON-CI dispatch pattern — an implementer should push the branch + open the PR and let GitHub CI build/verify and the pr-lander/verified organ land it, rather than compiling locally on the coordinator; make bot-merge.sh (or a thin wrapper / doctrine) the sanctioned no-local-build land path so agents stop synchronously compiling on CJ. (2) build-staging from INFRA-7758 (prefer prebuilt provenance-verified binaries; offload heavy compiles off the coordinator). AC: (1) a dispatched agent can land a one-line change WITHOUT running a full local cargo build on the coordinator (push→CI→pr-lander), proven end-to-end; (2) INFRA-7759 (or an equivalent trivial change) lands via that path; (3) no regression to bot-merge safety gates (no admin-merge / --force / bypass). Related: cj-substrate-self-strangle, merged-not-running-disease, INFRA-7758.
+  acceptance_criteria:
+    - "The change described by \"Dispatched agents can't LAND — synchronous full builds on the loaded CJ coordinator exceed an agent turn; deadlocks the fix queue (lean-on-CI + slice-C staging)\" is implemented in the relevant RESILIENT code path(s)."
+    - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
+    - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  closed_date: '2026-09-20'
+  closed_pr: 4774
+  outcome_id: MISSION-010
+  evidence: |
+    merged-pr-title closure (EFFECTIVE-1543): PR #4774 titled 'RESILIENT-1406: ...' merged 2026-09-20; canonical gap was left open (closed_pr NULL). Auto-closed by gap-doctor-reconcile --check-merged-pr-titles.
+

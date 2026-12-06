@@ -1,0 +1,24 @@
+- id: INFRA-4155
+  domain: INFRA
+  title: "INFRA: Add shared mirror gate helper in src/preflight.rs (INFRA-3385 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - "A new function `run_mirror_gate(script_path: &str) -> Result<()>` is added to src/preflight.rs"
+    - The function compiles without errors and is covered by unit tests verifying pass/fail handling
+  notes: |
+    [chump harvest check 'META-070']
+    === primitives_index match for 'META-070' ===
+    
+    === cluster keyword match for 'META-070' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'META-070' ===
+    
+    === repo-description match for 'META-070' ===
+    
+    === HARVEST_ROADMAP.md mention of 'META-070' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'META-070' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

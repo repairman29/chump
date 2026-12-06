@@ -10,5 +10,6 @@
     - The script runs the auto-admin-merge-daemon against this fixture.
     - Assertions verify that the passing PR is admin-merged and the failing PRs are not merged, with correct reasons logged/emitted.
   depends_on: [META-235, META-237]
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

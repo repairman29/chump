@@ -1,0 +1,14 @@
+- id: RESILIENT-360
+  domain: RESILIENT
+  title: "Wire conflict-resolution-consumer as a systemd organ on CJ (orphan-drain other half). scripts/coord/conflict-resolver-agent.sh + conflict-resolution-consumer.sh EXIST but only install via install-conflict-resolution-consumer-launchd.sh (Mac/launchd) — NOT wired on CJ, so armed_pr_needs_conflict_resolution signals have no consumer and REAL-conflict DIRTY PRs sit forever (live: #4033/4036/4037/4040/4041, 2+ conflict files each). RESILIENT-357 rebaser now adopts+drains trivial/BEHIND orphans; this drains the real-conflict ones. Port the launchd installer to a tracked systemd unit (scripts/dispatch/chump-conflict-resolution-consumer.service|.timer) + add to organ-manifest.txt so the Roll Call keeps it alive. AC: kill it -> Roll Call revives; a real-conflict DIRTY fix-class PR gets resolved+merged hands-off within N cycles; prove on one live orphan."
+  status: done
+  priority: P1
+  effort: m
+  acceptance_criteria:
+    - "The change described by \"#4033/4036/4037/4040/4041, 2+ conflict files each). RESILIENT-357 rebaser now adopts+drains trivial/BEHIND orphans; this drains the real-conflict ones. Port the launchd installer to a tracked systemd unit (scripts/dispatch/chump-conflict-resolution-consumer.service|.timer) + add to organ-manifest.txt so the Roll Call keeps it alive. AC: kill it -> Roll Call revives; a real-conflict DIRTY fix-class PR gets resolved+merged hands-off within N cycles; prove on one live orphan.\" is implemented in the relevant RESILIENT code path(s)."
+    - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
+    - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  closed_date: '2026-08-21'
+  closed_pr: 4049
+  outcome_id: RESILIENT-000
+

@@ -4,7 +4,17 @@
   status: open
   priority: P3
   effort: xs
+  description: |
+    Add a synthetic bench fixture in tests/infra/bench_effective_real_2.py that imports `infra.effective.real_2`, calls it with a fixed input (0), and asserts that no exception is raised, serving as a minimal harness to confirm the function is callable.
+    
+    Target file(s):
+    - tests/infra/bench_effective_real_2.py
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - Synthetic bench fixture; close as non-actionable or confirm bench harness passes.
+    - File tests/infra/bench_effective_real_2.py exists and contains a function `test_real_2_bench`.
+    - Running `python -m pytest tests/infra/bench_effective_real_2.py` exits with code 0.
+    - The test imports `infra.effective.real_2` and calls it with argument 0.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

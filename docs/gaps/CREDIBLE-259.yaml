@@ -4,6 +4,18 @@
   status: open
   priority: P3
   effort: xs
+  description: |
+    In the connect function of chump-coord (lib.rs), add a call to create a NATS key-value bucket named "chump_workers" with the prefix "chump.workers." and pass the resulting KeyValue store handle to register_worker_rpc_handlers_with_presence (rpc.rs) so it can be used for worker presence records.
+    
+    Target file(s):
+    - crates/chump-coord/src/lib.rs
+    - crates/chump-coord/src/rpc.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - A NATS-KV bucket is created with the correct prefix (chump.workers.*)
+    - In crates/chump-coord/src/lib.rs, the connect function creates a KeyValue store via jetstream.create_key_value with bucket name 'chump_workers' and description 'Worker presence records'.
+    - The KeyValue store handle is passed as an argument to register_worker_rpc_handlers_with_presence in crates/chump-coord/src/rpc.rs.
+    - After coordinator startup, running `nats kv ls` against the connected NATS server lists a bucket named 'chump_workers'.
+    - Running `nats kv info chump_workers` shows the bucket's subject prefix is 'chump.workers.'.
+  opened_date: '2026-08-19'
 

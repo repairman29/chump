@@ -1,0 +1,11 @@
+- id: CREDIBLE-634
+  domain: CREDIBLE
+  title: "CREDIBLE: Investigate inbox peek behavior for FEEDBACK proposals (CREDIBLE-179 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  acceptance_criteria:
+    - Run scripts/coord/deliberator-loop.sh with the _peek_inbox function and capture its output.
+    - Confirm that the output includes JSON lines where kind=proposal and kind=feedback for the current session.
+    - Document whether FEEDBACK proposals are being filtered out or omitted.
+

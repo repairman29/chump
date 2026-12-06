@@ -1,0 +1,14 @@
+- id: RESILIENT-419
+  domain: RESILIENT
+  title: "Queue-unblock organs built but not running on CJ: armed-pr-rebaser and cascade-unblock-detector exist as Mac-launchd but inactive on CJ; wire them as CJ systemd so blocked PRs auto-update after a gate fix"
+  status: superseded
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - "The change described by \"armed-pr-rebaser and cascade-unblock-detector exist as Mac-launchd but inactive on CJ; wire them as CJ systemd so blocked PRs auto-update after a gate fix\" is implemented in the relevant RESILIENT code path(s)."
+    - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
+    - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  notes: |
+    DEDUPE-CHECK (ZERO-WASTE-045): state.db near-match RESILIENT-418 (score 1.00) considered at reserve time — proceeded (advisory-only, no override flag used). [superseded: duplicate of RESILIENT-418]
+  outcome_id: CHUMPOS
+

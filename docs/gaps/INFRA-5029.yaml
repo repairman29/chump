@@ -1,0 +1,31 @@
+- id: INFRA-5029
+  domain: INFRA
+  title: "INFRA: INFRA-4736: Extend scripts/ci/test-gonogo.sh to assert CLI exit codes and behavior (INFRA-3481 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - "The script runs `chump gonogo \"<vision>\" --json` and verifies JSON keys verdict, reason, cost_estimate_usd, tier_ceiling_usd."
+    - It asserts non‑zero exit for NO‑GO and NO‑GO‑ON‑COST, zero exit for GO and NEEDS‑NARROWING.
+    - "It tests CHUMP_GONOGO_FORCE_VERDICT=NO-GO causing `chump bootstrap \"x\"` to exit non‑zero and not create a repo."
+    - It tests CHUMP_GONOGO_SKIP=1 allowing bootstrap to scaffold as before.
+    - All assertions pass on CI.
+  depends_on: [INFRA-5027, INFRA-5028]
+  notes: |
+    [chump harvest check 'honest']
+    === primitives_index match for 'honest' ===
+    
+    === cluster keyword match for 'honest' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'honest' ===
+    
+    === repo-description match for 'honest' ===
+    
+    === HARVEST_ROADMAP.md mention of 'honest' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'honest' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-002-treesitter-lineage.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-018-smugglers-context-pipeline.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-019-mythseeker2-cascade-convergent.md
+

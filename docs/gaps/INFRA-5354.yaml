@@ -1,0 +1,26 @@
+- id: INFRA-5354
+  domain: INFRA
+  title: "INFRA: INFRA-5037: Implement effective priority propagation in picker (INFRA-3612 slice)"
+  status: blocked
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Picker computes `effective_priority(gap)` as the minimum band among the gap's own priority and the priorities of all gaps it transitively unblocks (via chump‑planner `unblocks()`)
+    - A blocker inherits the highest (worst) priority of any transitive dependent, e.g., a P3 gap that blocks a P0 is treated as having effective priority P0
+    - Unit tests verify `effective_priority` returns the correct band for simple and multi‑level dependency graphs
+  notes: |
+    [chump harvest check 'Picker']
+    === primitives_index match for 'Picker' ===
+    
+    === cluster keyword match for 'Picker' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'Picker' ===
+    
+    === repo-description match for 'Picker' ===
+    
+    === HARVEST_ROADMAP.md mention of 'Picker' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'Picker' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-005-echeo-ship-velocity-score.md
+    [2026-09-07T16:11:57Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=1075B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+

@@ -4,7 +4,16 @@
   status: open
   priority: P2
   effort: s
+  description: |
+    Modify the `discover_test_scripts` function (line 873) in `crates/chump-preflight/src/preflight.rs` to handle the case where no test scripts are found. Add a `log::warn!` call that emits the inspected directory and the message "no test scripts discovered". If the provided directory does not exist, return an empty `Vec` without panicking.
+    
+    Target file(s):
+    - crates/chump-preflight/src/preflight.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - Fix is implemented
-    - Fix is reviewed and approved
+    - Run the preflight binary in a directory that contains no test scripts; stderr must contain a warning line with the string 'no test scripts discovered' and the directory path.
+    - Invoke the preflight binary with a non-existent directory as the target; the process must exit with code 0 and the same warning must be logged.
+    - Execute `cargo test -p chump-preflight`; all existing tests pass without regressions.
+  opened_date: '2026-08-19'
 

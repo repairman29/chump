@@ -1,0 +1,32 @@
+- id: INFRA-6102
+  domain: INFRA
+  title: "INFRA: Migrate per‑view list CSS and remaining cross‑cutting component CSS to shadow DOM (INFRA-1587 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - CSS for task‑list, gap‑list, agents‑list views and for components ChumpMenu, ConfigDials, RepoSwitcher, DoctorBanner, AuthToast, AmbientViewer is moved into their respective JS files as shadow‑DOM <style> blocks or constructed stylesheets
+    - All PRODUCT‑/INFRA‑ comments are kept as JSDoc above the related class definitions
+    - All migrated CSS is removed from web/v2/index.html <style> block
+    - Index.html style block LOC is reduced to ≤300 lines overall
+    - Visual snapshot tests (from slice 0) pass with zero pixel delta for every affected view and component
+    - No computed‑style regression for any migrated element at 375 px, 768 px, and 1440 px viewports
+    - PR size does not exceed 800 LOC of moved CSS
+  depends_on: [INFRA-6099]
+  notes: |
+    [chump harvest check 'ZERO-WASTE']
+    === primitives_index match for 'ZERO-WASTE' ===
+    
+    === cluster keyword match for 'ZERO-WASTE' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'ZERO-WASTE' ===
+    
+    === repo-description match for 'ZERO-WASTE' ===
+    
+    === HARVEST_ROADMAP.md mention of 'ZERO-WASTE' (deep-scan findings) ===
+      107:| **G6** | `ZERO-WASTE: archive 6 dead echeo-* variants + 3 dead 2029-* + 2 dead project_forge/-forge` | INFRA | ZERO-WASTE | P3 (hygiene) |
+      218:| `ZERO-WASTE: update INFRA-1818 archive list with Wave 3 confirmations (+2 confirmed: services-dashboard, service-frontends; total 13)` | ZERO-WASTE | P3 |
+    
+    === cross-pollination briefs mentioning 'ZERO-WASTE' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+

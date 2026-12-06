@@ -1,0 +1,25 @@
+- id: RESILIENT-616
+  domain: RESILIENT
+  title: "RESILIENT: Audit and document current memory assumptions in chumpd main.rs (RESILIENT-614 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  acceptance_criteria:
+    - Identify all hardcoded memory assumptions (24GB, CARGO_BUILD_JOBS=4) in chumpd main.rs
+    - Document findings with file paths and line numbers in a comment or separate note
+    - Confirm no other files contain similar hardcoded memory assumptions
+  notes: |
+    [chump harvest check 'concurrent']
+    === primitives_index match for 'concurrent' ===
+    
+    === cluster keyword match for 'concurrent' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'concurrent' ===
+    
+    === repo-description match for 'concurrent' ===
+    
+    === HARVEST_ROADMAP.md mention of 'concurrent' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'concurrent' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

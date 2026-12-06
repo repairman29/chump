@@ -1,0 +1,41 @@
+- id: CREDIBLE-709
+  domain: CREDIBLE
+  title: "CREDIBLE: Implement prune_ledger logic (remove low‑Crit dormant entries) (CREDIBLE-356 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Add a new `fn prune_ledger(ledger: &mut Ledger)` implementation to `src/system_prompt.rs` that scans the ledger, identifies entries flagged as dormant with a low‑criticality rating, and removes them in‑place, leaving all non‑dormant or high‑criticality entries untouched.
+    
+    Target file(s):
+    - src/system_prompt.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "src/system_prompt.rs defines a public function `prune_ledger` that takes a mutable reference to a `Ledger` and removes only entries where `entry.is_dormant()` and `entry.criticality() == Criticality::Low`."
+    - A unit test `test_prune_ledger_removes_low_critical_dormant` in `src/system_prompt.rs` creates a ledger with mixed entries, calls `prune_ledger`, and asserts that low‑critical dormant entries are absent while high‑critical or active entries remain.
+    - Running `cargo test` succeeds and the new test passes, confirming the pruning logic works without affecting compilation of existing functions such as `chump_system_prompt`.
+  depends_on: [CREDIBLE-706]
+  notes: |
+    [chump harvest check 'Index']
+    === primitives_index match for 'Index' ===
+    
+    === cluster keyword match for 'Index' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'Index' ===
+    
+    === repo-description match for 'Index' ===
+      almanac: A grounded, persistent knowledge index over a massive codebase that agents query over MCP instead of doing their own file-by-file research. Every answer carries a file:line receipt.
+    
+    === HARVEST_ROADMAP.md mention of 'Index' (deep-scan findings) ===
+      31:**This is exactly the failure mode the Harvester exists to prevent.** The investigation (INFRA-1812) confirmed the catalog *did* have a discovery-failure footprint — echeo was listed as a repo but `shredder.rs` was never indexed as a primitive — but the two implementations turned out to be fit-to-purpose for different consumers (INFRA-1719 feeds `chump gap decompose`'s LLM prompt context; echeo's shredder feeds a vector-embedding bounty matchmaker), with disjoint output schemas, incompatible tree-sitter ABI generations, and no code shared between them. Vendoring or merging would have cost more than it saved. The gap in the catalog itself is tracked as a follow-up: **INFRA-3526** (index per-file primitives, not just per-repo metadata, so this class of question surfaces automatically next time).
+    
+    === cross-pollination briefs mentioning 'Index' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-002-treesitter-lineage.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

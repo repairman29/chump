@@ -1,0 +1,36 @@
+- id: EFFECTIVE-1046
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Integrate new unit tests into CI script (scripts/ci/test-*.sh) (EFFECTIVE-416 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Extend each of the CI test scripts to invoke the newly added unit‑test binaries (e.g. `cargo test --test new_closer_batcher`, `cargo test --test new_recycled_id_guard`, `cargo test --test new_semantic_lesson_retrieval`), capture their exit codes, print a distinct success banner when they pass, and propagate a non‑zero exit status if any test (old or new) fails.
+    
+    Target file(s):
+    - scripts/ci/test-closer-batcher-filing-pr.sh
+    - scripts/ci/test-recycled-id-guard.sh
+    - scripts/ci/test-semantic-lesson-retrieval.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `scripts/ci/test-closer-batcher-filing-pr.sh` executes both its existing test suite and the new unit test `cargo test --test new_closer_batcher`, prints `=== NEW UNIT TESTS PASSED ===`, and exits with status 0 only when all tests succeed.
+    - Running `scripts/ci/test-recycled-id-guard.sh` executes its existing test suite and the new unit test `cargo test --test new_recycled_id_guard`, and the script exits with a non‑zero status if either the existing or the new test fails.
+    - Running `scripts/ci/test-semantic-lesson-retrieval.sh` executes its existing test suite and the new unit test `cargo test --test new_semantic_lesson_retrieval`, and the script returns a non‑zero exit code when the new test binary returns non‑zero.
+  depends_on: [EFFECTIVE-1044, EFFECTIVE-1045]
+  notes: |
+    [chump harvest check 'readable']
+    === primitives_index match for 'readable' ===
+    
+    === cluster keyword match for 'readable' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'readable' ===
+    
+    === repo-description match for 'readable' ===
+      oracle: Machine-readable knowledge layer for AI development tools
+    
+    === HARVEST_ROADMAP.md mention of 'readable' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'readable' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-005-echeo-ship-velocity-score.md
+

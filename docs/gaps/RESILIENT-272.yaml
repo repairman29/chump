@@ -2,10 +2,13 @@
   domain: RESILIENT
   title: "RESILIENT: helsinki ships 0/10 grinding junk pillar-starved gaps — filter to real work so it becomes a live 2nd host"
   status: open
-  priority: P1
+  priority: P2
   effort: m
   acceptance_criteria:
     - the helsinki picker filters out pillar-starvation/junk gaps and selects real work; a measured run ships >0 real gaps where it previously shipped 0/10.
+  notes: |
+    Decomposed into 9 slices: RESILIENT-432, RESILIENT-433, RESILIENT-434, RESILIENT-435, RESILIENT-436, RESILIENT-437, RESILIENT-438, RESILIENT-439, RESILIENT-440
+  opened_date: '2026-08-19'
   outcome_id: FLEET-BUILD-SPEED
   evidence: |
     ~/.chump/chumpbar-helsinki.json: helsinki 2 workers, grind mode, last10=0/10, both grinding manufactured pillar-starved gaps (INFRA-2789 'MISSION-ZERO-WASTE: pillar starved', INFRA-2802 'MISSION-RESILIENT: pillar starved') — the exact junk-gap class CLAUDE.md Mission-Driver §2 warns against. Helsinki is online, NATS-coordinated, own filesystem (no shared-lock) = free 2nd shipping host, but failing everything.

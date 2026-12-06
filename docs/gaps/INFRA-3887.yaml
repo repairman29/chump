@@ -1,0 +1,16 @@
+- id: INFRA-3887
+  domain: INFRA
+  title: "INFRA: Create integration test fixture for dirty backlog and verify full furnace flow (INFRA-3619 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Test loads a seeded backlog containing 573 near‑duplicate clusters, vague AC gaps, oversized gaps, and a mix of priorities
+    - "After running the full furnace (timer invoked programmatically), test asserts:"
+    - • All duplicate clusters have exactly one open gap
+    - • All vague/empty AC gaps are primed and become ready
+    - • No P0 or P1 gaps are auto‑closed
+    - • At least one gap is closed with reason=furnaced and can be re‑queued successfully
+    - • gap_assay_report event is emitted with non‑zero counts
+  depends_on: [INFRA-3878, INFRA-3879, INFRA-3882, INFRA-3883, INFRA-3884, INFRA-3885, INFRA-3886]
+

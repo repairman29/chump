@@ -1,0 +1,12 @@
+- id: META-547
+  domain: META
+  title: "META: Emit AdminMergeProposal decision from bot‑merge.sh (META-195 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  acceptance_criteria:
+    - "bot‑merge.sh contains a function that creates a ConsensusDecision with DecisionType::AdminMergeProposal"
+    - When an admin‑merge is requested, the script logs a JSONL entry with kind=admin_merge_proposal
+    - The emitted entry can be parsed by existing audit tooling
+  depends_on: [META-546]
+

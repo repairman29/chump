@@ -1,0 +1,26 @@
+- id: PRODUCT-209
+  domain: PRODUCT
+  title: "PRODUCT: Persist rating logs to durable storage (PRODUCT-200 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - When a rating is recorded, an entry is appended to `golden_ticket_ratings.json` with timestamp, message ID, rating value, and Jeff’s user ID.
+    - The file is created if it does not exist and is valid JSON after each write.
+    - A simple read‑back function can retrieve all stored ratings.
+  depends_on: [PRODUCT-208]
+  notes: |
+    [chump harvest check 'TICKET']
+    === primitives_index match for 'TICKET' ===
+    
+    === cluster keyword match for 'TICKET' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'TICKET' ===
+    
+    === repo-description match for 'TICKET' ===
+    
+    === HARVEST_ROADMAP.md mention of 'TICKET' (deep-scan findings) ===
+      188:- `zendesk-background-agent` — Vercel + OpenAI embeddings for semantic ticket matching. Pattern reference for operator-recall de-duplication.
+    
+    === cross-pollination briefs mentioning 'TICKET' ===
+

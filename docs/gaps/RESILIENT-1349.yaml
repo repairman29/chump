@@ -1,0 +1,12 @@
+- id: RESILIENT-1349
+  domain: RESILIENT
+  title: "RESILIENT: Run cargo fmt, clippy and ensure zero warnings (RESILIENT-1328 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - "`cargo fmt -- --check` passes"
+    - "`cargo clippy --all-targets -D warnings` passes"
+    - No new warnings introduced by the changes
+  depends_on: [RESILIENT-1342, RESILIENT-1343, RESILIENT-1344, RESILIENT-1345, RESILIENT-1346, RESILIENT-1347]
+

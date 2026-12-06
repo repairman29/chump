@@ -1,0 +1,29 @@
+- id: RESILIENT-1401
+  domain: RESILIENT
+  title: "RESILIENT: Add unit test for advisory‑red PR not silently blocked (RESILIENT-1365 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - Test constructs a PR state where all required checks are green and an advisory check is red.
+    - Assert that the verifier posts `verified` (or emits the advisory signal) within one verification cycle.
+    - Test fails when the original buggy behavior is present and passes after the code change.
+  depends_on: [RESILIENT-1399]
+  notes: |
+    [chump harvest check 'verified']
+    === primitives_index match for 'verified' ===
+    
+    === cluster keyword match for 'verified' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'verified' ===
+    
+    === repo-description match for 'verified' ===
+    
+    === HARVEST_ROADMAP.md mention of 'verified' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'verified' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-018-smugglers-context-pipeline.md
+

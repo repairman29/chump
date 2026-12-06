@@ -1,0 +1,37 @@
+- id: META-979
+  domain: META
+  title: "META: Add harness test for subagent_spawned emission (META-130 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - Test harness (Claude Code orchestrator path) triggers a sub‑agent launch
+    - Asserts that the emitted event has kind=subagent_spawned and contains all required fields
+  depends_on: [META-978]
+  notes: |
+    [chump harvest check 'session']
+    === primitives_index match for 'session' ===
+    
+    === cluster keyword match for 'session' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'session' ===
+    
+    === repo-description match for 'session' ===
+    
+    === HARVEST_ROADMAP.md mention of 'session' (deep-scan findings) ===
+      154:- **misc → registry:** unshelved as the highest-strategy finding of the whole session.
+      208:**Pattern rule for future Harvester sessions:** if a repo is in the catalog, it gets read. The pre-filter for "obvious skip" is `archived: true` + zero recent commits + no description — three signals, not one.
+    
+    === cross-pollination briefs mentioning 'session' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-003-beast-mode-hitl.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-005-echeo-ship-velocity-score.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-018-smugglers-context-pipeline.md
+

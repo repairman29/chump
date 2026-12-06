@@ -1,7 +1,7 @@
 - id: INFRA-1804
   domain: INFRA
   title: "ZERO-WASTE: import BandwidthBudget + MessageQueue offline-fallback patterns; wire into INFRA-1758 file-fallback + chump_gh throttle layer"
-  status: open
+  status: done
   priority: P2
   effort: s
   acceptance_criteria:
@@ -14,5 +14,10 @@
     - Pairs with INFRA-1802 (mesh foundation) + INFRA-1040 (GraphQL exhaustion handling)
   notes: |
     [2026-05-30T04:21:09Z] [2026-05-29 offline-first classification] Public-side derived from internal sibling repo, Phase 2 of INFRA-2246. BandwidthBudget + MessageQueue lift; on INFRA-2248 ship this gap can be closed (subsumed).
+    
+    [2026-08-28T11:22:16Z] CREDIBLE-178: closed via PR #4291 with UNCOVERED acceptance criteria "misses":[6]. Verify the work is complete before trusting status=done.
+  opened_date: '2026-07-26'
+  closed_date: '2026-08-28'
+  closed_pr: 4291
   outcome_id: MISSION-010
 

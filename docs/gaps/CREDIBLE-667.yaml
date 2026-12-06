@@ -1,0 +1,35 @@
+- id: CREDIBLE-667
+  domain: CREDIBLE
+  title: "CREDIBLE: Make ac-coverage advisory failure‑tolerant (CREDIBLE-295 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Edit `scripts/ci/test-ac-coverage-gate.sh` by inserting a `set +e` before the ac‑coverage advisory invocation, updating the `fail` helper to capture the advisory’s non‑zero exit status, log a prefixed error message, and avoid calling `exit`. The script will then restore the original error‑handling mode and terminate with exit code 0 regardless of advisory failures.
+    
+    Target file(s):
+    - scripts/ci/test-ac-coverage-gate.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In `scripts/ci/test-ac-coverage-gate.sh` a `set +e` statement appears immediately before the line that runs the ac‑coverage advisory command.
+    - "The `fail` function in `scripts/ci/test-ac-coverage-gate.sh` now logs any non‑zero exit status with the prefix “ac-coverage advisory error:” to stderr and does not invoke `exit`."
+    - Executing `./scripts/ci/test-ac-coverage-gate.sh` after forcing the advisory to return a non‑zero code still prints the logged error line and the script exits with status 0 (`echo $?` yields 0).
+    - No uncaught “command not found” or stack‑trace errors appear in the CI output when the advisory fails; only the structured log line is present.
+  notes: |
+    [chump harvest check 'bot-merge']
+    === primitives_index match for 'bot-merge' ===
+    
+    === cluster keyword match for 'bot-merge' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'bot-merge' ===
+    
+    === repo-description match for 'bot-merge' ===
+    
+    === HARVEST_ROADMAP.md mention of 'bot-merge' (deep-scan findings) ===
+      103:| **G2** | `EFFECTIVE: vendor BEAST-MODE HITL approval flow into chump preflight + bot-merge (Marcus trust gate)` | INFRA | EFFECTIVE | P0 (Marcus blocker) |
+    
+    === cross-pollination briefs mentioning 'bot-merge' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-003-beast-mode-hitl.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+

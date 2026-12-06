@@ -1,0 +1,11 @@
+- id: CREDIBLE-369
+  domain: CREDIBLE
+  title: "CREDIBLE: Define HALT_CLASS_PREDICATES manifest schema (CREDIBLE-109 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - A schema file (e.g., HALT_CLASS_PREDICATES.schema.yaml) exists in the repo
+    - The schema validates required fields (predicate name, condition, action) using a YAML schema validator
+    - Running the validator against a minimal valid example returns success
+

@@ -1,0 +1,16 @@
+- id: INFRA-3637
+  domain: INFRA
+  title: "MISSION: TREK-12 —  Bring the eyes up on install: run clone+build FIRST, then index + wire chump-mcp.json + install refresh hooks (kill the silent no-op)"
+  status: open
+  priority: P2
+  effort: m
+  description: |
+    [INFRA/s] Part of the install-a-Trek-from-0 epic (outcome MISSION-010). Mines: scripts/setup/bootstrap-manifest.yaml:206-211 (almanac-code-intel entry); scripts/setup/chump-node-install.sh:137 (ORGANS phase); ~/Projects/almanac/scripts/chump-ftue-hook.sh (init+wire+refresh); almanac hook install subcommand. Depends on: install-almanac-organ.sh: clone+build the eyes on a bare factory node (the missing from-0 step).
+  acceptance_criteria:
+    - bootstrap-manifest.yaml almanac-code-intel install runs install-almanac-organ.sh BEFORE chump-ftue-hook.sh so the eyes are no longer a silent exit-0 when ~/Projects/almanac is absent; chump-node-install.sh ORGANS phase also invokes the almanac organ install (it currently never reads bootstrap-manifest.yaml)
+    - "After install: chump-mcp.json contains \"almanac\"; `almanac hook status` shows the managed post-commit+post-merge block installed via `almanac hook install` (not a hardcoded /home/jeff path)"
+    - "VERIFY-LIVE on CJ: fresh run leaves `almanac stats` >0 files and a `chump gap reserve` dedupe returns hits instead of 'almanac unavailable'"
+  notes: |
+    Decomposed into 3 slices: INFRA-7827, INFRA-7828, INFRA-7829
+  opened_date: '2026-08-21'
+

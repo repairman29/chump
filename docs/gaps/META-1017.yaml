@@ -1,0 +1,12 @@
+- id: META-1017
+  domain: META
+  title: "META: META-785: Define CI matrix configuration for fast-checks (META-202 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - YAML/JSON matrix definition includes a job for each test-*.sh script
+    - Matrix limits respect CI provider concurrency quotas
+    - Configuration is version‑controlled and passes CI linting
+  depends_on: [META-1016]
+

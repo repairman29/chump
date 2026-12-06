@@ -1,0 +1,36 @@
+- id: RESILIENT-469
+  domain: RESILIENT
+  title: "RESILIENT: Integrate cargo-hakari workspace-hack for crate build deduplication (RESILIENT-323 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Add a `cargo-hakari` workspace‑hack crate declaration to the workspace root Cargo.toml and modify the `ship` function in `crates/chump-gap-store/src/lib.rs` to invoke `cargo hakari generate` (via a `std::process::Command`) before proceeding, thereby wiring the deduplication step into the build pipeline.
+    
+    Target file(s):
+    - Cargo.toml
+    - crates/chump-gap-store/src/lib.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `cargo hakari generate` in the repository root creates a `workspace-hack` crate and updates Cargo.toml with the expected `[workspace.metadata.hakari]` section.
+    - Executing `cargo test --workspace` completes successfully and `cargo tree -d` reports fewer duplicate transitive dependencies than before the change.
+    - Invoking `cargo run -p chump-gap-store -- ship` calls the new `Command` to run `cargo hakari generate` (observable via a log line “Running cargo hakari generate”) and finishes without any feature unification conflicts.
+    - The `Cargo.toml` file now contains a `[workspace.package]` entry for the generated `workspace-hack` crate and a `[workspace.metadata.hakari]` configuration block.
+  notes: |
+    [chump harvest check 'beyond']
+    === primitives_index match for 'beyond' ===
+    
+    === cluster keyword match for 'beyond' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'beyond' ===
+    
+    === repo-description match for 'beyond' ===
+    
+    === HARVEST_ROADMAP.md mention of 'beyond' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'beyond' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+

@@ -1,0 +1,29 @@
+- id: INFRA-7490
+  domain: INFRA
+  title: "INFRA: Create synthetic failing CI gate and verify end‑to‑end detection (INFRA-2084 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - Add a new CI gate that intentionally fails (e.g., a script that exits 1)
+    - Run chump preflight and confirm it fails on the synthetic gate
+    - Run the inventory audit script and verify it reports zero DELTA after the gate is added to preflight or allowlist
+    - CI run also fails, demonstrating parity between local and CI detection
+  depends_on: [INFRA-7487, INFRA-7489]
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

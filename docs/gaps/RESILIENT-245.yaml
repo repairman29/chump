@@ -8,6 +8,7 @@
     - "The CI workflow's lint step either gets a real 'lint' script in package.json or the step is removed — currently every run dies on 'npm error Missing script: lint' before any test executes"
     - "Receipt: main red continuously since 2026-01-21; failure signature identical on main and on PR #2, which is how PR #2 was verified safe to merge on 2026-08-07"
     - After the fix, main's CI actually passes (verify a real run, do not assume)
+  opened_date: '2026-08-19'
   skills_required: "external_repo:repairman29/ai-gm-service"
   outcome_id: RESILIENT-000
 

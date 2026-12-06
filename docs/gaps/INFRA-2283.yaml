@@ -13,5 +13,6 @@
     - File a follow-up gap to TRACK the upstream resolution and un-pin once Rust v1.97.0 ships with a clean manifest
   notes: |
     [2026-05-30T08:26:20Z] Filed 2026-05-30T08:30Z by curator-opus-shepherd. Pattern-14 evidence: PR #2848 (INFRA-2068) fast-checks job 78635935578 step 'Install Rust toolchain' fails with: error: component 'rustc-codegen-cranelift' for target 'x86_64-unknown-linux-gnu' is unavailable for download for channel 'stable'. Confirmed cross-PR: same failure shape on PR #2844, #2838, #2837, #2819. This is the queue-wide wedge stalling tonight's full Rust ship batch (6+ ARMED PRs with FAIL=5-10 each blocked on this one step). Same incident class as today's earlier sccache R2 (cross-PR same failure → root-cause to one config line).
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

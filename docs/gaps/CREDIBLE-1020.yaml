@@ -1,0 +1,18 @@
+- id: CREDIBLE-1020
+  domain: CREDIBLE
+  title: "CREDIBLE: Detect launchd/plist jobs with zero running processes (candidate (a)) (CREDIBLE-274 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Add a new helper function `_detect_zero_launchd_jobs` to `scripts/dispatch/run-fleet.sh` that walks all `.plist` files under `scripts/launchd` and `~/Library/LaunchAgents`, extracts each job’s `Label` via `/usr/libexec/PlistBuddy`, checks the current process list for a matching PID, and prints the plist path for any job whose label has no running process. Wire the function into the script’s CLI under a new `--detect-zero-launchd` flag so the detection can be invoked directly.
+    
+    Target file(s):
+    - scripts/dispatch/run-fleet.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `bash scripts/dispatch/run-fleet.sh --detect-zero-launchd` prints to stdout a line containing the path of a dummy plist (e.g., `scripts/launchd/dummy.plist`) when no process with its label is present.
+    - "The function `_detect_zero_launchd_jobs` is defined in `scripts/dispatch/run-fleet.sh` and uses `/usr/libexec/PlistBuddy -c 'Print :Label'` to read the `Label` key from each plist file."
+    - When a system process exists whose command name matches a plist’s `Label`, the same invocation of `scripts/dispatch/run-fleet.sh --detect-zero-launchd` does **not** output that plist’s path.
+

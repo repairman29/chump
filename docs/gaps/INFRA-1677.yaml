@@ -1,7 +1,7 @@
 - id: INFRA-1677
   domain: INFRA
   title: "EFFECTIVE: Custodian Phase 6.1 — cross-repo topology mapper — extract shared patterns across repairman29/* repos (homebrew-chump, PWA) into federation manifest"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   description: |
@@ -12,5 +12,8 @@
     - implementation uses gh api orgs/<org>/repos to enumerate sibling repos, then per-repo greps for Chump-style markers (AGENTS.md presence, docs/process/ structure, chump-style gap registry)
     - smoke test scripts/ci/test-federate-scan.sh runs the command against repairman29 org (mocked) and asserts manifest validates
     - docs/process/CUSTODIAN_BLUEPRINT.md Phase 6.1 section references the manifest schema
+  notes: |
+    [2026-08-28T23:39:01Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=0B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

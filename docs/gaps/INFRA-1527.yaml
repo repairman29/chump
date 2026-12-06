@@ -1,7 +1,7 @@
 - id: INFRA-1527
   domain: INFRA
   title: "RESILIENT: INFRA-1002 shard classifier misreports workflow-supersedure cancels as real_failure"
-  status: open
+  status: done
   priority: P2
   effort: s
   description: |
@@ -12,5 +12,7 @@
     - When the supersedure case is detected, the aggregator should still surface a warning (not error) and emit ambient kind=ci_supersedure_cancel for observability
     - "CI test fixture: simulate a supersedure event in a test repo, verify aggregator classifies correctly and exits 0"
     - Document the rule in .github/workflows/ci.yml inline comment so the next maintainer doesn't reintroduce the regression
+  closed_date: '2026-08-23'
+  closed_pr: 4190
   outcome_id: MISSION-010
 

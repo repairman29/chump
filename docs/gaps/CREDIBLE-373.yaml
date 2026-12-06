@@ -1,0 +1,20 @@
+- id: CREDIBLE-373
+  domain: CREDIBLE
+  title: "CREDIBLE: Add event emission stub to CI test (CREDIBLE-109 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Update the `make_gh_stub` function in `scripts/ci/test-ci-qa-score.sh` to emit a mock event JSON object to stdout for each test outcome, printing a `SUCCESS` event when the manifest validates and a `FAILURE` event when it does not, using the schema defined in slice 3.
+    
+    Target file(s):
+    - scripts/ci/test-ci-qa-score.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "Running `scripts/ci/test-ci-qa-score.sh` with a passing manifest causes `make_gh_stub` to output a single JSON line containing `\"event\":\"SUCCESS\"` that matches the slice 3 schema."
+    - "Running `scripts/ci/test-ci-qa-score.sh` with a failing manifest causes `make_gh_stub` to output a single JSON line containing `\"event\":\"FAILURE\"` that matches the slice 3 schema."
+    - The JSON emitted by `make_gh_stub` includes all required fields from the slice 3 schema (e.g., `type`, `status`, `timestamp`) and is printed to stdout exactly once per test run.
+    - No other files are modified and the script exits with the same exit code as before, preserving existing CI behavior.
+  depends_on: [CREDIBLE-371, CREDIBLE-372]
+

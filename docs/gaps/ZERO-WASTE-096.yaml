@@ -1,0 +1,29 @@
+- id: ZERO-WASTE-096
+  domain: ZERO-WASTE
+  title: "ZERO-WASTE: End‑to‑end validation of the scheduled curation loop (ZERO-WASTE-049 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - "A test pipeline creates three gaps: one duplicate, one lacking repo data, and one with default acceptance criteria"
+    - After a full day run of the scheduled jobs, the duplicate gap is `superseded`, the insufficient‑info gap is `wontfix`, and the default‑template gap is either resolved by write‑AC or flagged for manual review
+    - No gap remains in an unscheduled state after the loop completes
+    - Logs from each scheduled job are captured and contain the expected status transitions
+  depends_on: [ZERO-WASTE-088, ZERO-WASTE-089, ZERO-WASTE-090, ZERO-WASTE-091, ZERO-WASTE-092, ZERO-WASTE-093, ZERO-WASTE-094, ZERO-WASTE-095]
+  notes: |
+    [chump harvest check 'curation']
+    === primitives_index match for 'curation' ===
+    
+    === cluster keyword match for 'curation' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'curation' ===
+    
+    === repo-description match for 'curation' ===
+    
+    === HARVEST_ROADMAP.md mention of 'curation' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'curation' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

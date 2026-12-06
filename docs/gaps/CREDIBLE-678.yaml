@@ -1,0 +1,33 @@
+- id: CREDIBLE-678
+  domain: CREDIBLE
+  title: "CREDIBLE: Update drift detection logic to use normalized values (CREDIBLE-222 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Update the `check_tracked_config_drift` function in `scripts/coord/fleet-doctor-strict.sh` to first compute the normalized canonical values produced by slices 1 and 2, then compare those normalized values against the tracked configuration instead of the raw values, ensuring drift detection operates on the canonical representation.
+    
+    Target file(s):
+    - scripts/coord/fleet-doctor-strict.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In `scripts/coord/fleet-doctor-strict.sh`, the `check_tracked_config_drift` function logs “DRIFT OK” when the normalized canonical values from slices 1 and 2 match the current configuration.
+    - Running `scripts/coord/fleet-doctor-strict.sh --check-drift` on the current dataset produces zero lines containing “DRIFT ALERT” in its standard output.
+    - The CI script `scripts/ci/test-zero-waste-020.sh` (line 73) asserts that the exit status of `check_tracked_config_drift` is 0 for the cataloged noise patterns, confirming no new false‑positive drift flags appear.
+  depends_on: [CREDIBLE-676, CREDIBLE-677]
+  notes: |
+    [chump harvest check 'almanac']
+    === primitives_index match for 'almanac' ===
+    
+    === cluster keyword match for 'almanac' ===
+      cluster misc (28 repos): workspace-docs, almanac, games-workspace, machine-substrate, grave-dancer, jeffadkins-dev, holler, privateer, opportunity-library, posse, realm-of-shadows, upshift-cli, space-shooter, crystal-rush, inversion, roblox-game-manager, kosmos, fulcrum, okr, project-2026-case, pixi-game, jeffadkins-me, bulwark, choose, derelict, registry, project-forge, project_forge
+    
+    === extracted_primitives (per-file, line-refd) match for 'almanac' ===
+    
+    === repo-description match for 'almanac' ===
+    
+    === HARVEST_ROADMAP.md mention of 'almanac' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'almanac' ===
+

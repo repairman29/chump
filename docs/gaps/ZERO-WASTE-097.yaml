@@ -1,0 +1,24 @@
+- id: ZERO-WASTE-097
+  domain: ZERO-WASTE
+  title: "ZERO-WASTE: Identify all references to gap-dedup-check.sh in the codebase (ZERO-WASTE-061 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - A generated report lists every file (including scripts, CI configs, and documentation) that imports or executes gap-dedup-check.sh
+    - "No false positives: each listed reference actually invokes the script"
+  notes: |
+    [chump harvest check 'redundant']
+    === primitives_index match for 'redundant' ===
+    
+    === cluster keyword match for 'redundant' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'redundant' ===
+    
+    === repo-description match for 'redundant' ===
+    
+    === HARVEST_ROADMAP.md mention of 'redundant' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'redundant' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

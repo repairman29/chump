@@ -1,0 +1,14 @@
+- id: RESILIENT-1237
+  domain: RESILIENT
+  title: "RESILIENT: Update documentation/changelog for the fix (RESILIENT-1229 slice)"
+  status: already_satisfied
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - CHANGELOG entry added describing the per‑cycle directory creation fix
+    - Documentation (if any) mentions the new behavior and its impact
+  depends_on: [RESILIENT-1232]
+  notes: |
+    Redundant auto-decomposition of RESILIENT-1229; the complete fix (per-cycle mkdir -p FLEET_LOG_DIR + test) landed whole in #4687. No separate work needed.
+  closed_pr: 4687
+

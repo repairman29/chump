@@ -1,13 +1,23 @@
 - id: INFRA-1341
   domain: INFRA
   title: "EFFECTIVE: /api/acp/health endpoint reports registered ACP clients (Zed/JetBrains) — PRODUCT-110 deeplinks tooltip-warn when no handler"
-  status: open
+  status: blocked
   priority: P2
   effort: m
+  description: |
+    Update the "Behavior when no ACP client is registered" section in docs/api/PWA_ACP_DEEPLINKS.md to specify the concrete GET /api/acp/health response when no Zed/JetBrains ACP client is registered and to state that PRODUCT-110 deeplinks show a "No ACP client registered" tooltip warning instead of launching. Add a smoke-test assertion in scripts/ci/test-pwa-acp-deeplinks.sh so the existing fail function at line 23 triggers when /api/acp/health does not report an empty registered_clients list.
+    
+    Target file(s):
+    - docs/api/PWA_ACP_DEEPLINKS.md
+    - scripts/ci/test-pwa-acp-deeplinks.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - "TODO: what events emitted on success/failure/timeout"
-    - "TODO: how cost tracked and reported to operator"
-    - "TODO: failure-class taxonomy (distinguish transient vs permanent)"
-    - "TODO: smoke test command to verify observability"
+    - "scripts/ci/test-pwa-acp-deeplinks.sh contains a test_health_no_clients function that curls GET /api/acp/health and calls the existing fail function at line 23 unless the response body contains \"registered_clients\":[] or an equivalent empty registered_clients array."
+    - "docs/api/PWA_ACP_DEEPLINKS.md under \"Behavior when no ACP client is registered\" at line 75 states that /api/acp/health returns an empty registered_clients list when no Zed/JetBrains client is registered and that PRODUCT-110 deeplinks render a tooltip warning with text \"No ACP client registered\"."
+    - "Running scripts/ci/test-pwa-acp-deeplinks.sh from the repo root exits 0 and prints PASS: /api/acp/health no registered ACP clients when no Zed/JetBrains ACP client is"
+  notes: |
+    [2026-08-28T18:54:18Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=143, rc=143, cycle_log=0B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

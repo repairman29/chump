@@ -1,7 +1,7 @@
 - id: ZERO-WASTE-040
   domain: ZERO-WASTE
   title: "ZERO-WASTE: two grounding pre-steps coexist — EFFECTIVE-354 implement-agent grounding vs Phase D dispatch grounding — dedupe or document the split"
-  status: open
+  status: blocked
   priority: P3
   effort: s
   description: |
@@ -13,5 +13,7 @@
     - no third grounding path can be added without hitting the shared module
   notes: |
     DISPOSITION: the two grounding pre-steps are on DIFFERENT paths — EFFECTIVE-354 grounds the EXTERNAL improve agent (crates/chump-handoff contract via improve.rs implement_gap); Phase D build_prompt_grounded grounds the INTERNAL gap-dispatch (chump-orchestrator/dispatch.rs). Complementary (external-repo vs internal-fleet), not a merge candidate. Downgrade: no dedupe needed; optionally extract a shared keyword-extractor later.
+    [2026-09-11T15:59:26Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=76, rc=76, cycle_log=2213B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-19'
   outcome_id: ZERO-WASTE-000
 

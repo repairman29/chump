@@ -1,0 +1,12 @@
+- id: RESILIENT-774
+  domain: RESILIENT
+  title: "RESILIENT: Run `cargo fmt` and `cargo clippy -- -D warnings` and fix any issues (RESILIENT-424 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - "`cargo fmt --all` makes no changes to the repository."
+    - "`cargo clippy --all-targets -- -D warnings` completes without any warnings."
+    - All existing tests continue to pass after formatting and linting.
+  depends_on: [RESILIENT-771, RESILIENT-772, RESILIENT-773]
+

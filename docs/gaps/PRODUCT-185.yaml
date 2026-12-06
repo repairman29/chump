@@ -11,5 +11,6 @@
     - key mint + paste-once setup documented; revoking the key makes the next invocation return the spoken reconnect hint
     - works from iPhone/Watch invocation surfaces, not just Mac
   depends_on: [PRODUCT-178, PRODUCT-179]
+  opened_date: '2026-08-19'
   outcome_id: EFFECTIVE-000
 

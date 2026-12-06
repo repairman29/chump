@@ -1,7 +1,7 @@
 - id: CREDIBLE-214
   domain: CREDIBLE
   title: "CREDIBLE: runtime claims have no honesty gate — tools report what they DID and never what they could not do"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   description: |
@@ -13,6 +13,9 @@
     - a test proves a crawl that drops a repo's PRIMARY language cannot emit an unqualified success line, and fails without the change
     - "CREDIBLE-210 is explicitly resolved one way or the other in the same PR: shipped as the first instance, or closed with a pointer to this gap — never left open alongside a fix that covers it"
     - DEPTH.md updated in the same commit naming the depth tier and the remaining gaps
+  notes: |
+    [2026-08-29T10:50:19Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=6003B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-19'
   skills_required: "external_repo:repairman29/almanac"
   outcome_id: CREDIBLE-000
   evidence: |

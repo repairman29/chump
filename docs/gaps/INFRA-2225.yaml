@@ -2,11 +2,8 @@
   domain: INFRA
   title: "RESILIENT P1: auto-rebase daemon dormant under queue saturation — 8 BEHIND PRs accumulating, daemon not keeping pace with new PR rate"
   status: done
-  closed_pr: 3806
   priority: P1
   effort: s
-  acceptance_criteria:
-    - "Auto-rebase daemon keeps pace under queue saturation: with >20 PRs in flight, no PR sits BEHIND longer than a bounded threshold; verified by draining a backlog without manual rebase."
   description: |
     [2026-08-19] SYNC: already shipped in PR #3806 (commit a84aa2e3,
     this gap's own ID) — parallel-batch rebase (process_pr backgrounded,
@@ -23,5 +20,8 @@
     INFRA-3606. Flipping status to done against PR #3806 (the PR that did
     the actual work) so the picker stops re-surfacing a gap that shipped
     days ago.
+  acceptance_criteria:
+    - "Auto-rebase daemon keeps pace under queue saturation: with >20 PRs in flight, no PR sits BEHIND longer than a bounded threshold; verified by draining a backlog without manual rebase."
+  closed_pr: 3806
   outcome_id: MISSION-010
 

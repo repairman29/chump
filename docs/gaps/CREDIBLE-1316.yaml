@@ -1,0 +1,28 @@
+- id: CREDIBLE-1316
+  domain: CREDIBLE
+  title: "CREDIBLE: CREDIBLE-1286: Classify each hardcoded path grep as behaviour‑oriented or location‑oriented (CREDIBLE-237 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - "For every entry produced by CREDIBLE-1285, a reviewer adds a field \"type\": \"behaviour\" or \"location\""
+    - All entries are stored in the same JSON file with the added classification
+    - No entry remains unclassified
+  depends_on: [CREDIBLE-1315]
+  notes: |
+    [chump harvest check 'gates']
+    === primitives_index match for 'gates' ===
+    
+    === cluster keyword match for 'gates' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'gates' ===
+    
+    === repo-description match for 'gates' ===
+    
+    === HARVEST_ROADMAP.md mention of 'gates' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'gates' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

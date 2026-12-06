@@ -2,7 +2,6 @@
   domain: CREDIBLE
   title: "CREDIBLE: fleet workers REGISTER a claim but not THEMSELVES — register_worker RPC is a stub, heartbeat files absent, kpi --agents empty → the fleet is unattributable/unverifiable from any vantage (the 'opus in trench coats' root cause)"
   status: done
-  closed_pr: 3900
   priority: P1
   effort: m
   description: |
@@ -18,5 +17,6 @@
     - "ACID test: from a DIFFERENT harness (a Claude Code session) one command shows the live workers + what they shipped — closing the cross-harness blindness that made this session misdiagnose the fleet TWICE"
   notes: |
     MISSION-010 Gate0.5 (operator cockpit / observability — its AC 'coordination acts by agent vs operator is reported' depends on this). Sibling of EFFECTIVE-178 (chump daemons --status = daemon analogue; chump fleet workers = worker analogue) and RESILIENT-104 (daemons crash-loop invisibly). The claim registry (NATS-KV) is the model to extend to a worker-presence registry. Evidence: chump-coord status shows live claims but 0 heartbeat files + stub register_worker + empty kpi --agents + dead claim PIDs.
+  closed_pr: 3900
   outcome_id: CREDIBLE-000
 

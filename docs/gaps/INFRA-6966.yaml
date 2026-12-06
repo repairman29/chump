@@ -1,0 +1,31 @@
+- id: INFRA-6966
+  domain: INFRA
+  title: "INFRA: Refactor pr‑rescue script to use the new lock primitive (INFRA-1966 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - pr‑rescue sources lock.sh and acquires the lock before any git commands
+    - Lock release is guaranteed via trap on EXIT and ERR
+    - Functional behavior of pr‑rescue remains identical (validated by existing tests)
+    - Running two pr‑rescue processes concurrently shows one waiting for the lock
+  depends_on: [INFRA-6963]
+  notes: |
+    [chump harvest check 'CRITICAL']
+    === primitives_index match for 'CRITICAL' ===
+    
+    === cluster keyword match for 'CRITICAL' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'CRITICAL' ===
+    
+    === repo-description match for 'CRITICAL' ===
+    
+    === HARVEST_ROADMAP.md mention of 'CRITICAL' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'CRITICAL' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-018-smugglers-context-pipeline.md
+

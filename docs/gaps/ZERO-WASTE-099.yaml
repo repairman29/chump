@@ -1,0 +1,25 @@
+- id: ZERO-WASTE-099
+  domain: ZERO-WASTE
+  title: "ZERO-WASTE: Update all call sites to use chump gap consolidate directly (ZERO-WASTE-061 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Every script, CI job, or Makefile that previously invoked gap-dedup-check.sh now invokes chump gap consolidate with identical arguments
+    - No remaining invocation of gap-dedup-check.sh in the repository
+  depends_on: [ZERO-WASTE-097, ZERO-WASTE-098]
+  notes: |
+    [chump harvest check 'redundant']
+    === primitives_index match for 'redundant' ===
+    
+    === cluster keyword match for 'redundant' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'redundant' ===
+    
+    === repo-description match for 'redundant' ===
+    
+    === HARVEST_ROADMAP.md mention of 'redundant' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'redundant' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

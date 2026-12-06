@@ -4,7 +4,18 @@
   status: open
   priority: P3
   effort: xs
+  description: |
+    Add a synthetic benchmark fixture to `internal/audit/audit_int_1_bench_test.go` that exercises the audit-int-1 path with a controlled input payload, measures execution time, and asserts no error; if the bench harness already exists and passes, this change will be limited to verifying the harness and closing the gap.
+    
+    Target file(s):
+    - internal/audit/audit_int_1_bench_test.go
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - Synthetic bench fixture; close as non-actionable or confirm bench harness passes.
+    - Running `go test -bench=AuditInt1 -benchtime=1x ./internal/audit/` completes without errors and outputs a benchmark result line for AuditInt1.
+    - The benchmark function in `internal/audit/audit_int_1_bench_test.go` calls `auditInt1` with a non-empty valid input and checks `err == nil`.
+    - The test file `internal/audit/audit_int_1_bench_test.go` compiles and passes `go vet` without warnings.
+    - "If the benchmark harness already exists, the only change is a comment line `// INFRA-3272: verified bench harness passes – close as non-actionable` added at the top of the file."
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

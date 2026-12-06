@@ -1,0 +1,35 @@
+- id: CREDIBLE-1321
+  domain: CREDIBLE
+  title: "CREDIBLE: CREDIBLE-1291: Replace grep‑based assertions with binary‑behaviour checks where feasible (CREDIBLE-237 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Replace the grep‑based assertion inside the `fail` function of `scripts/ci/test-pwa-pr-diff.sh` with a deterministic binary‑behaviour check that invokes the built `gap` binary (e.g., `gap --help` or `gap subcommand --version`) and asserts on its stdout, removing any reliance on source‑file locations.
+    
+    Target file(s):
+    - scripts/ci/test-pwa-pr-diff.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "In `scripts/ci/test-pwa-pr-diff.sh`, the `fail` function no longer calls `grep`; it runs `gap --help` and asserts that the output contains the literal string “Usage:”."
+    - The CI gate that previously grepped source files now executes `gap subcommand --version` and asserts that the output matches the regex `^gap version` with a non‑zero exit status on mismatch.
+    - CI logs for the updated gate include the line “gap binary check passed” and the job exits with status 0 when the binary output is as expected.
+  depends_on: [CREDIBLE-1319]
+  notes: |
+    [chump harvest check 'gates']
+    === primitives_index match for 'gates' ===
+    
+    === cluster keyword match for 'gates' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'gates' ===
+    
+    === repo-description match for 'gates' ===
+    
+    === HARVEST_ROADMAP.md mention of 'gates' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'gates' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

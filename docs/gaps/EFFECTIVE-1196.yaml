@@ -1,0 +1,37 @@
+- id: EFFECTIVE-1196
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Fetch OpenRouter model registry and store in local cache (EFFECTIVE-409 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  description: |
+    Extend the `reserve_with_external` function in `crates/chump-gap-store/src/lib.rs` to perform an HTTP GET request to `https://openrouter.ai/api/v1/models`, validate that the response is HTTP 200, contains exactly 400 model objects each with the required fields, write the raw JSON payload to a local cache file (`cache/openrouter_models.json`), and verify that the resulting file size in bytes equals the number of models (400). The function should return an error if any of these conditions are not met.
+    
+    Target file(s):
+    - crates/chump-gap-store/src/lib.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "In `crates/chump-gap-store/src/lib.rs`, `reserve_with_external` returns an error when the GET request to `https://openrouter.ai/api/v1/models` does not return HTTP 200."
+    - In the same function, the parsed JSON array length is asserted to be exactly 400 and each element is checked for the presence of the fields `context_length`, `pricing`, `per_request_limits`, `expiration_date`, `knowledge_cutoff`, `architecture`, `reasoning`, and `supported_parameters`.
+    - The raw JSON response is written to `cache/openrouter_models.json`, and after the write the file’s size on disk is exactly 400 bytes.
+    - Executing the built binary with the flag `--fetch-openrouter` produces a log line `Fetched 400 OpenRouter models` and results in the creation of `cache/openrouter_models.json` meeting the size requirement.
+  notes: |
+    [chump harvest check 'inference']
+    === primitives_index match for 'inference' ===
+    
+    === cluster keyword match for 'inference' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'inference' ===
+      chump/src/inference_router.rs:8 — llm_router (//! See docs/arsenal/cross-pollination/CP-011-bicameral-mind.md for the)
+    
+    === repo-description match for 'inference' ===
+    
+    === HARVEST_ROADMAP.md mention of 'inference' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'inference' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

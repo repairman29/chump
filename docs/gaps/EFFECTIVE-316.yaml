@@ -9,4 +9,5 @@
   acceptance_criteria:
     - "AC1: a free-tier execute_gap on a gap with empty acceptance_criteria returns before dispatching the model (no model call, no bot-merge). AC2: the early-return message is distinct (e.g. 'skipping AC-less gap') so worker.sh can cool it. AC3: capable (non-free-tier) path unchanged. AC4: rebased on post-#3265 execute_gap.rs (write_file branch present)."
   depends_on: [RESILIENT-187]
+  opened_date: '2026-07-26'
 

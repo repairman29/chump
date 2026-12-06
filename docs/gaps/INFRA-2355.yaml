@@ -1,13 +1,16 @@
 - id: INFRA-2355
   domain: INFRA
   title: "META-269 sub-6: pattern-fix dispatcher — known-failure-pattern automated fixer"
-  status: open
+  status: blocked
   priority: P2
   effort: s
   description: |
     META-269 sub-6: pattern-fix dispatcher. Matches known-failure-patterns (e.g. heavy_jobs out-of-date) and dispatches automated fix without Sonnet hop.
   acceptance_criteria:
     - "- New script scripts/coord/pattern-fix-dispatcher.sh\n- Reads scripts/coord/known-failure-patterns.yaml (failure-regex -> fix-script)\n- When CI failure matches a known pattern, runs the fix-script directly + opens PR\n- Integration test validates one synthetic known-pattern triggers the auto-fix path"
+  notes: |
+    [2026-08-29T02:47:55Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=0B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   skills_required: fix_trunk
   outcome_id: MISSION-010
 

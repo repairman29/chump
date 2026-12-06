@@ -6,5 +6,6 @@
   effort: l
   acceptance_criteria:
     - When N PRs fail the same fingerprint within K hours, the daemon spawns a chump --execute run targeting the shared cause; the dispatch and its outcome are emitted as events.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

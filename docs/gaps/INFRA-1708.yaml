@@ -1,7 +1,7 @@
 - id: INFRA-1708
   domain: INFRA
   title: "CREDIBLE: chump cost-leaderboard — per-gap LLM USD spend rollup + per-persona ROI (mirrors api-cost-leaderboard for tokens, surfaces INFRA-1486 data)"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   acceptance_criteria:
@@ -9,5 +9,8 @@
     - "TODO: how cost tracked and reported to operator"
     - "TODO: failure-class taxonomy (distinguish transient vs permanent)"
     - "TODO: smoke test command to verify observability"
+  notes: |
+    [2026-08-28T23:53:33Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=0B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

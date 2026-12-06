@@ -1,0 +1,42 @@
+- id: EFFECTIVE-1006
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Detect stale-worktree-reaper auto‑stash branch for claim recovery (EFFECTIVE-178 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  description: |
+    Add a new shell function `detect_auto_stash_branch` to `scripts/ci/test-claim-force-recover-wip.sh` that scans the current Git repository for a branch whose name matches the stale‑worktree‑reaper auto‑stash pattern (e.g., `auto-stash*`). The function returns the branch name if found, otherwise returns the literal string `not found`. Integrate the function into the script’s main flow so that it logs “Detected auto‑stash branch: <name>” when a branch is found or “No auto‑stash branch detected” when none is present, without causing an error exit.
+    
+    Target file(s):
+    - scripts/ci/test-claim-force-recover-wip.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In `scripts/ci/test-claim-force-recover-wip.sh`, the function `detect_auto_stash_branch` returns the exact branch name when an `auto-stash*` branch exists in the repository.
+    - "? When the repository contains an `auto-stash*` branch, executing `scripts/ci/test-claim-force-recover-wip.sh` prints a line matching `Detected auto‑stash branch : <branch-name>` to stdout."
+    - When no `auto-stash*` branch exists, `detect_auto_stash_branch` returns `not found` and the script prints `No auto‑stash branch detected` to stdout.
+    - The script exits with status code 0 in both detection and non‑detection scenarios, indicating no error condition.
+  notes: |
+    [chump harvest check 'EFFECTIVE']
+    === primitives_index match for 'EFFECTIVE' ===
+    
+    === cluster keyword match for 'EFFECTIVE' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'EFFECTIVE' ===
+    
+    === repo-description match for 'EFFECTIVE' ===
+    
+    === HARVEST_ROADMAP.md mention of 'EFFECTIVE' (deep-scan findings) ===
+      102:| **G1** | `EFFECTIVE: investigate INFRA-1719 vs echeo/src/shredder.rs — confirm harvest lineage or file consolidation` | INFRA | EFFECTIVE | P1 |
+      103:| **G2** | `EFFECTIVE: vendor BEAST-MODE HITL approval flow into chump preflight + bot-merge (Marcus trust gate)` | INFRA | EFFECTIVE | P0 (Marcus blocker) |
+      104:| **G3** | `EFFECTIVE: extract chump-coord-mesh crate from chump-proprietary, consumed by both private + public mesh layer` | INFRA | EFFECTIVE | P1 |
+      105:| **G4** | `EFFECTIVE: vendor echeo::ShipVelocityScore as Chump gap-value scorer for routing_outcomes (INFRA-1764)` | INFRA | EFFECTIVE | P1 |
+      214:| `EFFECTIVE: harvest bot-simulation-service synthetic-load generator into Chump fleet test harness (CP-008)` | EFFECTIVE | P2 |
+      215:| `EFFECTIVE: vendor mock-services (Anthropic / OpenAI / Stripe / Supabase containers) into Chump CI fixture layer (CP-009)` | EFFECTIVE | P1 |
+      216:| `EFFECTIVE: compare project-forge OKR schema vs Chump state.db gap schema — extract any superior primitives (CP-010)` | EFFECTIVE | P2 |
+    
+    === cross-pollination briefs mentioning 'EFFECTIVE' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

@@ -1,0 +1,38 @@
+- id: CREDIBLE-350
+  domain: CREDIBLE
+  title: "CREDIBLE: Add integration test for DONE only at stage 6 (CREDIBLE-299 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  description: |
+    Add a new function `test_credible_done_only_at_stage_6` inside `test-system-integration.sh` that drives the CREDIBLE lifecycle through all stages and asserts that DONE is false before the final transition to stage 6 and true only after that transition completes.
+    
+    Target file(s):
+    - scripts/ci/test-system-integration.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `scripts/ci/test-system-integration.sh` executes the new `test_credible_done_only_at_stage_6` function as part of its test suite.
+    - The test function invokes the CREDIBLE lifecycle simulation and explicitly checks that the DONE flag is false immediately after stage 5 (`DoingItsJob`).
+    - The test function then triggers the final transition to stage 6 and asserts that the DONE flag becomes true only after that transition.
+    - The test function exits with a non-zero code and prints a failure message if DONE is true before stage 6 or remains false after stage 6.
+  depends_on: [CREDIBLE-349]
+  notes: |
+    [chump harvest check 'lifecycle']
+    === primitives_index match for 'lifecycle' ===
+    
+    === cluster keyword match for 'lifecycle' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'lifecycle' ===
+    
+    === repo-description match for 'lifecycle' ===
+    
+    === HARVEST_ROADMAP.md mention of 'lifecycle' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'lifecycle' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-018-smugglers-context-pipeline.md
+  opened_date: '2026-08-24'
+

@@ -1,0 +1,26 @@
+- id: RESILIENT-797
+  domain: RESILIENT
+  title: "RESILIENT: Add OOM‑kill monitoring script and alert metric (RESILIENT-614 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - "A script parses `journalctl -k` for \"oom-kill\" entries and aggregates count per hour"
+    - The script can be run manually and returns zero when no OOM events are present
+    - A Prometheus metric (or simple log) is emitted with the current OOM‑kill rate
+    - Unit test injects a mock journal entry and verifies the count increments
+  notes: |
+    [chump harvest check 'concurrent']
+    === primitives_index match for 'concurrent' ===
+    
+    === cluster keyword match for 'concurrent' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'concurrent' ===
+    
+    === repo-description match for 'concurrent' ===
+    
+    === HARVEST_ROADMAP.md mention of 'concurrent' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'concurrent' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

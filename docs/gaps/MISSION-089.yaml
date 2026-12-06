@@ -1,0 +1,48 @@
+- id: MISSION-089
+  domain: MISSION
+  title: "MISSION: Parse defined backlog file into structured items (MISSION-055 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    In `src/briefing.rs`, add a public function `parse_backlog_file` that accepts a file path, reads the file, detects format (JSON if path ends with `.json`, else plain text), parses into `Vec<Task>`, and returns `Result<Vec<Task>, BacklogParseError>` with a descriptive error for malformed JSON. Include a `#[cfg(test)]` module with tests for valid `.beast-mode-tasks.json`, valid `beads/TODO` plain text, and malformed JSON rejection.
+    
+    Target file(s):
+    - src/briefing.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "`cargo test --lib parse_backlog_file` includes a test that creates a temporary `.beast-mode-tasks.json` file with valid JSON content, calls `parse_backlog_file`, and asserts the result is `Ok(v)` where `v` has the expected item count and each item's `title` matches the file."
+    - "`cargo test --lib parse_backlog_file` includes a test that creates a temporary `beads/TODO` plain text file with task lines, calls `parse_backlog_file`, and asserts the returned `Vec<Task>` has the same number of items as lines and the `title` fields match the lines."
+    - "`cargo test --lib parse_backlog_file` includes a test that creates a temporary file with malformed JSON (e.g., missing braces), calls `parse_backlog_file`, and asserts the result is `Err(BacklogParseError::MalformedJson)` with a message containing the string 'malformed'."
+    - The function `parse_backlog_file` is publicly accessible from `src/briefing.rs` and can be called from other modules (e.g., `src/web_server.rs`) without additional imports besides the `briefing` module.
+  depends_on: [MISSION-088]
+  notes: |
+    [chump harvest check 'MISSION']
+    === primitives_index match for 'MISSION' ===
+    
+    === cluster keyword match for 'MISSION' ===
+      cluster smugglers-rpg (25 repos): ai-gm-service, mythseeker2, MythSeeker, smuggler-discord-bot, smuggler, analytics-platform-service, zendesk-background-agent, services-dashboard, service-frontends, mock-services, bot-simulation-service, commercial-platform, internal-zendesk-tools, auth-platform-service, combat-system-service, character-system-service, mission-engine-service, chat-platform-service, payment-platform-service, economy-system-service, marketplace-system-service, code-generation-service, asset-management-service, audio-generation-service, smugglers
+    
+    === extracted_primitives (per-file, line-refd) match for 'MISSION' ===
+    
+    === repo-description match for 'MISSION' ===
+      mission-engine-service: Dynamic mission and quest generation system
+    
+    === HARVEST_ROADMAP.md mention of 'MISSION' (deep-scan findings) ===
+      19:| **5** | `neural-farm` OpenAI-compat `/v1` proxy + LiteLLM/InferrLM router | Local-LLM offline mission ([CP-001](cross-pollination/CP-001-neural-farm-into-chump.md)) | **Microservice** | Already drafted; just needs the gap filed and the env var wired |
+      187:- `mission-engine-service` — Supabase + Redis + LLM choreographer pattern. **Directly applicable to Chump's gap-decompose pipeline.**
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'MISSION' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-005-echeo-ship-velocity-score.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

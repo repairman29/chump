@@ -1,0 +1,26 @@
+- id: RESILIENT-1124
+  domain: RESILIENT
+  title: "RESILIENT: RESILIENT-428: Diagnose broken required check when sustained red is detected (RESILIENT-416 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - When a sustained red flag is raised, the diagnostic module identifies the specific required check that failed.
+    - The identified check identifier is logged and attached to the diagnostic event.
+    - The diagnosis runs in < 500 ms for a typical gate state snapshot.
+  depends_on: [RESILIENT-1123]
+  notes: |
+    [chump harvest check 'organ']
+    === primitives_index match for 'organ' ===
+    
+    === cluster keyword match for 'organ' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'organ' ===
+    
+    === repo-description match for 'organ' ===
+    
+    === HARVEST_ROADMAP.md mention of 'organ' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'organ' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

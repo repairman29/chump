@@ -1,0 +1,20 @@
+- id: CREDIBLE-334
+  domain: CREDIBLE
+  title: "CREDIBLE: Auto-create issues for dead grep findings (CREDIBLE-274 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Add a new function (e.g., `create_dead_grep_issues`) to scripts/ci/test-pr-nudge.sh that reads the dead-grep detector output (a JSON or text file listing findings), parses absent-target counts, and uses the GitHub CLI (`gh issue list` + `gh issue create`) to auto-create a standardized issue labeled `rot,auto-detected` only if findings exist and no open issue with the same title is already present. Wire this function into the existing scheduled workflow step at the end of the script.
+    
+    Target file(s):
+    - scripts/ci/test-pr-nudge.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `scripts/ci/test-pr-nudge.sh` with a detector output file containing >0 absent targets creates one GitHub issue titled 'Dead grep targets detected in CI scripts' with body listing the findings and labels `rot,auto-detected`.
+    - Running the script again with the same detector output while the previous issue is still open does not create a duplicate issue; `gh issue list` returns exactly one matching open issue.
+    - Running the script with a detector output file containing zero absent targets exits without creating any issue and without error.
+  depends_on: [CREDIBLE-332]
+  opened_date: '2026-08-24'
+

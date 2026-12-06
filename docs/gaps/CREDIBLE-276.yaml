@@ -1,7 +1,7 @@
 - id: CREDIBLE-276
   domain: CREDIBLE
   title: "loose ends from the 2026-08-09 session: uninvestigated tools, a dead flag I shipped, stale docs, and unclassified PRs"
-  status: open
+  status: blocked
   priority: P3
   effort: s
   acceptance_criteria:
@@ -13,5 +13,8 @@
     - "5. STALE ARTIFACTS: DISCORD_HANDOFF.md still says RESILIENT-266 is \"in progress\" and that nothing is linked with depends_on — both false since 2026-08-09T21:18Z. Almanac chump index sits at a7b79c63 while head is aa5652e2"
     - "6. YIELD SAMPLE IS HALF-CLASSIFIED: CREDIBLE-273 reports 14 PRs but only 7 had their failures classified into real-defect / late-obligation / false-signal / scope-blind. The headline claim that under 5% of failures were real defects rests on those 7. Classify the other 7 before that number is quoted as fleet-wide"
     - "7. THE DISCORD GATEWAY IS STILL RUNNING AND STILL BROKEN (RESILIENT-277): it will keep producing dead approval cards on any tool-gated request. Either land 277 or stop the daemon — launchctl bootout gui/$(id -u)/ai.chump.discord-gateway. Leaving a known-broken user-facing surface running is its own small defect"
+  notes: |
+    [2026-09-11T14:31:32Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=76, rc=76, cycle_log=2205B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-19'
   outcome_id: MISSION-010
 

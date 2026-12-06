@@ -1,0 +1,25 @@
+- id: INFRA-4177
+  domain: INFRA
+  title: "INFRA: Implement guard script to reuse `target/debug/chump` binary (INFRA-3422 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - Script checks existence of `target/debug/chump` before rebuilding
+    - CI logs show reuse of the binary across steps
+  depends_on: [INFRA-4176]
+  notes: |
+    [chump harvest check 'streamline']
+    === primitives_index match for 'streamline' ===
+    
+    === cluster keyword match for 'streamline' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'streamline' ===
+    
+    === repo-description match for 'streamline' ===
+      smuggler: Core Smugglers RPG game - streamlined version without AI utilities
+    
+    === HARVEST_ROADMAP.md mention of 'streamline' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'streamline' ===
+

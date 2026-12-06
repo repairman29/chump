@@ -1,0 +1,12 @@
+- id: META-1018
+  domain: META
+  title: "META: META-786: Implement parallel execution in CI pipeline (META-202 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - CI pipeline triggers the matrix defined in META-785
+    - Each matrix job runs its assigned test-*.sh script independently
+    - Pipeline shows individual job logs for each fast‑check
+  depends_on: [META-1017]
+

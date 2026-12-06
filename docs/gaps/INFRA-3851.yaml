@@ -1,0 +1,14 @@
+- id: INFRA-3851
+  domain: INFRA
+  title: reconcile 7/9 — label cost-cap source vs derived count
+  status: open
+  priority: P1
+  effort: xs
+  description: |
+    Files: cost-cap emitter (cost_cap_exceeded=source), scripts/coord/lib/board-vitals.sh:452 (cost_hits=derived). AC: registry marks provenance source-vs-derived; one source of truth. Parent INFRA-3841.
+  acceptance_criteria:
+    - "The change described by \"reconcile 7/9 — label cost-cap source vs derived count\" is implemented in the relevant INFRA code path(s)."
+    - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
+    - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  outcome_id: CHUMPOS
+

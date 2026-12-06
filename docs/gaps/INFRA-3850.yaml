@@ -1,0 +1,14 @@
+- id: INFRA-3850
+  domain: INFRA
+  title: reconcile 6/9 — namespace EV/P by table (pr_book/nba/rating)
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Files: scripts/coord/pr-book.sh, scripts/coord/next-best-action.sh, src/ratings.rs. AC: columns namespaced pr_book.p_merge/ev, nba.ev/p, rating.p_win; no bare ev/p collision. Parent INFRA-3841.
+  acceptance_criteria:
+    - "The change described by \"reconcile 6/9 — namespace EV/P by table (pr_book/nba/rating)\" is implemented in the relevant INFRA code path(s)."
+    - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
+    - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  outcome_id: CHUMPOS
+

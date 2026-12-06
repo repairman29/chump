@@ -1,0 +1,34 @@
+- id: CREDIBLE-576
+  domain: CREDIBLE
+  title: "CREDIBLE: Apply all filtering rules to the current drift dataset and generate a filtered report (CREDIBLE-222 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Extend the `main` function in `scripts/coord/gap-doctor.py` to load the raw drift JSON from the slice‑0 input file, invoke the existing normalization pipeline (slices 2‑4) and the filtering pipeline (slices 4‑6), then emit a CSV report (`flag,value,count,category`) containing only the remaining “real” drift flags. The implementation adds a deterministic filtering step based on the rule definitions and writes the report to the path supplied via `--output`, logging a summary line with the number of real flags processed.
+    
+    Target file(s):
+    - scripts/coord/gap-doctor.py
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `python scripts/coord/gap-doctor.py --input tests/fixtures/drift_slice0.json --output tmp/report.csv` creates `tmp/report.csv` whose first line is exactly `flag,value,count,category`.
+    - The generated `tmp/report.csv` includes a row `BEAST_MODE_API,*,270,real` (the `value` column may be `*` for aggregated counts) confirming that the BEAST_MODE_API flag count matches the expected example.
+    - "The script prints to stdout a line matching the regex `Filtering complete: \\d+ real drift flags` and the numeric value equals the number of data rows (excluding the header) in `tmp/report.csv`."
+    - The process exits with exit code 0 after successful report generation.
+  depends_on: [CREDIBLE-569, CREDIBLE-571, CREDIBLE-572, CREDIBLE-573, CREDIBLE-574, CREDIBLE-575]
+  notes: |
+    [chump harvest check 'almanac']
+    === primitives_index match for 'almanac' ===
+    
+    === cluster keyword match for 'almanac' ===
+      cluster misc (28 repos): workspace-docs, almanac, games-workspace, machine-substrate, grave-dancer, jeffadkins-dev, holler, privateer, opportunity-library, posse, realm-of-shadows, upshift-cli, space-shooter, crystal-rush, inversion, roblox-game-manager, kosmos, fulcrum, okr, project-2026-case, pixi-game, jeffadkins-me, bulwark, choose, derelict, registry, project-forge, project_forge
+    
+    === extracted_primitives (per-file, line-refd) match for 'almanac' ===
+    
+    === repo-description match for 'almanac' ===
+    
+    === HARVEST_ROADMAP.md mention of 'almanac' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'almanac' ===
+

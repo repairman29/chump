@@ -1,0 +1,28 @@
+- id: DOC-118
+  domain: DOC
+  title: "DOC: Update ROADMAP.md with two‑surface architecture and replace stale routes (DOC-097 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - "Top of ROADMAP.md contains a clear statement: \"Olive has two first‑class surfaces: web (/shop) and MCP API (/api/mcp). Monetisation is deferred.\""
+    - All eight occurrences of '/dashboard/next' are replaced with '/shop' or removed
+    - The document no longer references a single‑app sign‑off
+  depends_on: [DOC-117]
+  notes: |
+    [chump harvest check 'olive']
+    === primitives_index match for 'olive' ===
+    
+    === cluster keyword match for 'olive' ===
+      cluster content-apps (13 repos): olive, slidemate, pvc, biomeweavers, coloringbook, postsub, trove-web, trove-app, berry-avenue-codes, dice, mixdown, messaging-demo, sheckleshare
+    
+    === extracted_primitives (per-file, line-refd) match for 'olive' ===
+    
+    === repo-description match for 'olive' ===
+      olive: Olive - multi-user shopping list at shopolive.xyz
+    
+    === HARVEST_ROADMAP.md mention of 'olive' (deep-scan findings) ===
+      151:- **content-apps (13 repos):** `postsub` Stripe pattern is the prize. `olive`, `trove-app`, `pvc` remain shelf (domain-coupled, governance docs, or claimed-but-absent rules engines).
+    
+    === cross-pollination briefs mentioning 'olive' ===
+

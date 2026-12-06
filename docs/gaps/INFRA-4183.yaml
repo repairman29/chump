@@ -1,0 +1,26 @@
+- id: INFRA-4183
+  domain: INFRA
+  title: "INFRA: Document CI changes in project README and CI guide (INFRA-3422 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - README includes a section describing the new unified Rust build job
+    - CI guide lists the optional aarch64 leg and notes that e2e‑pwa remains macOS‑only
+    - Documentation is reviewed and merged
+  depends_on: [INFRA-4182]
+  notes: |
+    [chump harvest check 'streamline']
+    === primitives_index match for 'streamline' ===
+    
+    === cluster keyword match for 'streamline' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'streamline' ===
+    
+    === repo-description match for 'streamline' ===
+      smuggler: Core Smugglers RPG game - streamlined version without AI utilities
+    
+    === HARVEST_ROADMAP.md mention of 'streamline' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'streamline' ===
+

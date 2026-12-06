@@ -1,0 +1,26 @@
+- id: INFRA-4054
+  domain: INFRA
+  title: "INFRA: Validate preflight wall‑clock stays under target threshold (INFRA-3361 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Measure total runtime of chump preflight with default C3 execution and ensure it is ≤ the defined target (e.g., 30 seconds)
+    - Measure runtime with CHUMP_PREFLIGHT_SKIP_PRLIFECYCLE=true and ensure it is ≤ the same target
+    - Add a CI check that fails if either measurement exceeds the threshold
+  depends_on: [INFRA-4050, INFRA-4051, INFRA-4052]
+  notes: |
+    [chump harvest check 'META-070']
+    === primitives_index match for 'META-070' ===
+    
+    === cluster keyword match for 'META-070' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'META-070' ===
+    
+    === repo-description match for 'META-070' ===
+    
+    === HARVEST_ROADMAP.md mention of 'META-070' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'META-070' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

@@ -1,0 +1,21 @@
+- id: CREDIBLE-582
+  domain: CREDIBLE
+  title: "CREDIBLE: CREDIBLE-396: Implement \"tmp\" change in identified code paths (CREDIBLE-225 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Extend the `info` function in `scripts/coord/code-reviewer-agent.sh` and the `emit_ambient` function in `scripts/dispatch/fix-trunk-dispatcher.sh` to accept a new optional `--tmp <path>` argument, store the supplied temporary path, and propagate it to any downstream commands or log messages that currently omit it.
+    
+    Target file(s):
+    - scripts/coord/code-reviewer-agent.sh
+    - scripts/dispatch/fix-trunk-dispatcher.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In `scripts/coord/code-reviewer-agent.sh`, the `info` function signature includes a `--tmp <path>` option and the function’s log output line contains the exact path string passed via this option.
+    - In `scripts/dispatch/fix-trunk-dispatcher.sh`, the `emit_ambient` function receives the `--tmp` value from its caller and forwards it to the ambient command invocation (e.g., as an environment variable or argument) without altering other parameters.
+    - Executing `bash scripts/coord/code-reviewer-agent.sh --tmp /tmp/example` prints a log line that includes the substring `/tmp/example`.
+    - Running the existing test harness for both scripts with their default arguments (no `--tmp` flag) produces the same exit codes and output as before the change.
+  depends_on: [CREDIBLE-581]
+

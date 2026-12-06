@@ -1,7 +1,7 @@
 - id: INFRA-2179
   domain: INFRA
   title: "RESILIENT P2: picker claimed dependency chain in parallel (INFRA-2174→2175→2176) violating depends_on — should advisory-skip claimable gaps whose unsatisfied deps are also unclaimed"
-  status: open
+  status: blocked
   priority: P2
   effort: s
   acceptance_criteria:
@@ -10,5 +10,8 @@
     - "3. Add advisory soft-skip: when picker is evaluating a gap, if its depends_on entries are themselves open AND unclaimed, prefer claiming the upstream gap instead. Only proceed with the downstream if upstream is either done OR claimed by a sibling (so downstream worker can ride the cascade)."
     - 4. Emit kind=picker_dep_chain_violation when a gap is claimed whose unclaimed deps are still open (audit signal — not blocking).
     - 5. Add scripts/ci/test-picker-respects-depends-on.sh — fixture state.db with 3 chained gaps, run picker N=3 times, assert claims happen in dependency order (not all 3 in parallel).
+  notes: |
+    [2026-08-29T02:25:22Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=0B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

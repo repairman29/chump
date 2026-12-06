@@ -1,0 +1,13 @@
+- id: INFRA-4769
+  domain: INFRA
+  title: "INFRA: Update CAPABILITY_DECISIONS.md with toggle and process description (INFRA-3619 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - Document CHUMP_GAP_FAIRY_ENABLED toggle, default state, and how to enable it
+    - Record daily furnace cap, dry‑run mode, and requeue behavior
+    - Link to the new timer/service definitions and event schema
+    - Change log entry added for this capability
+  depends_on: [INFRA-4759]
+

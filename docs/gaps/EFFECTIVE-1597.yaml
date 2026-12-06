@@ -1,0 +1,29 @@
+- id: EFFECTIVE-1597
+  domain: EFFECTIVE
+  title: "EFFECTIVE: End‑to‑end integration test and CI validation (EFFECTIVE-510 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - An integration test runs the full dispatch → outcome → calibration → meta‑gauge flow and asserts all metrics are updated.
+    - cargo fmt and clippy run with `-D warnings` and pass without warnings.
+    - CI pipeline reports all tests passing and no regression to existing test suite.
+  depends_on: [EFFECTIVE-1590, EFFECTIVE-1591, EFFECTIVE-1592, EFFECTIVE-1593, EFFECTIVE-1594, EFFECTIVE-1595, EFFECTIVE-1596]
+  notes: |
+    [chump harvest check 'phase']
+    === primitives_index match for 'phase' ===
+    
+    === cluster keyword match for 'phase' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'phase' ===
+    
+    === repo-description match for 'phase' ===
+      chump-proprietary: Autonomous swarm coordination system for Chump (Phase-1 simulation complete; not production).
+    
+    === HARVEST_ROADMAP.md mention of 'phase' (deep-scan findings) ===
+      186:- `mythseeker2` — ACTIVE refactor in progress (Feb 7, "75% REFACTORED — PHASE 2 COMPLETE"). Firebase Cloud Functions + Vertex AI → OpenAI fallback. Worth re-checking quarterly.
+    
+    === cross-pollination briefs mentioning 'phase' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+

@@ -1,0 +1,24 @@
+- id: TEST-015
+  domain: TEST
+  title: "TEST: Design cost‑tracking mechanism for the smoke fixture (TEST-001 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - Design doc describing metrics to capture (e.g., execution time, resource usage, monetary cost)
+    - Decision on reporting channel (e.g., Prometheus metric, log entry)
+  notes: |
+    [chump harvest check 'no-anthropic']
+    === primitives_index match for 'no-anthropic' ===
+    
+    === cluster keyword match for 'no-anthropic' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'no-anthropic' ===
+    
+    === repo-description match for 'no-anthropic' ===
+    
+    === HARVEST_ROADMAP.md mention of 'no-anthropic' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'no-anthropic' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+

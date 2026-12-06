@@ -1,0 +1,30 @@
+- id: INFRA-5188
+  domain: INFRA
+  title: "INFRA: Standardize lock acquisition/release logging across all orchestrator scripts (INFRA-1966 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - A helper function `log_lock_event <script> <action> <lockfile>` is added to `lib/git_lock.sh`.
+    - All scripts (`bot-merge.sh`, `queue-driver.sh`, `pr-rescue.sh`) use this helper for logging.
+    - Log lines follow the format `[TIMESTAMP] <script> <acquire|release> <lockfile>` and are searchable via `grep`.
+  depends_on: [INFRA-5183, INFRA-5185, INFRA-5187]
+  notes: |
+    [chump harvest check 'CRITICAL']
+    === primitives_index match for 'CRITICAL' ===
+    
+    === cluster keyword match for 'CRITICAL' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'CRITICAL' ===
+    
+    === repo-description match for 'CRITICAL' ===
+    
+    === HARVEST_ROADMAP.md mention of 'CRITICAL' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'CRITICAL' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-018-smugglers-context-pipeline.md
+

@@ -1,0 +1,15 @@
+- id: PRODUCT-250
+  domain: PRODUCT
+  title: "[workspace-docs] first-mate-brief weekly reconcile stalled 33 days on a permission prompt and nothing alarmed"
+  status: done
+  priority: P2
+  effort: s
+  description: |
+    Confidence: operator_verified. holler row fe957aa0. The 2026-08-17 scheduled run blocked on an unanswered permission prompt (a for-loop around dig) and sat 'running' until 2026-09-19, blocking five weekly runs. Allow rules were added 2026-09-19; what is missing is the watcher. Add to scripts/alerts/cron-log-watch.py: alert when first-mate-brief has no succeeded run in 9 days, or when any scheduled-task session has been running > 24h.
+  acceptance_criteria:
+    - cron-log-watch.py alerts when first-mate-brief has no succeeded run in 9 days
+    - A deliberately stale fixture trips the alert in a test
+    - Next two scheduled reconcile runs complete unattended
+  closed_pr: 4776
+  skills_required: "external_repo:repairman29/workspace-docs"
+

@@ -1,0 +1,28 @@
+- id: CREDIBLE-1191
+  domain: CREDIBLE
+  title: "CREDIBLE: Fix third location‑based gate (test‑gap‑audit‑ac‑open.sh) with runtime dispatch fallback (CREDIBLE-237 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - The script validates the existence of the expected symbol via the compiled binary rather than a source grep
+    - The gate remains green after moving the symbol to a new file
+    - A regression test confirms the script fails if the symbol is truly missing
+  depends_on: [CREDIBLE-1188]
+  notes: |
+    [chump harvest check 'gates']
+    === primitives_index match for 'gates' ===
+    
+    === cluster keyword match for 'gates' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'gates' ===
+    
+    === repo-description match for 'gates' ===
+    
+    === HARVEST_ROADMAP.md mention of 'gates' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'gates' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

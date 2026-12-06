@@ -1,0 +1,34 @@
+- id: CREDIBLE-774
+  domain: CREDIBLE
+  title: "CREDIBLE: Update documentation and code comments about the interim lever (stopping the receiver) (CREDIBLE-268 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Add a concise comment block to the `run_chump` function in `scripts/dev/heartbeat-ship.sh` and to the `ship` function in `crates/chump-gap-store/src/lib.rs` that explains the current “stop‑receiver” lever, how to invoke it as an off‑switch for the local receiver, and notes that this is a temporary measure pending the resolution of INFRA‑3580.
+    
+    Target file(s):
+    - scripts/dev/heartbeat-ship.sh
+    - crates/chump-gap-store/src/lib.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "scripts/dev/heartbeat-ship.sh: the `run_chump` function contains a new comment block describing the interim stop‑receiver lever and referencing INFRA‑3580."
+    - "crates/chump-gap-store/src/lib.rs: the `ship` function includes a new comment block that documents the temporary off‑switch mechanism and mentions that it will be replaced once INFRA‑3580 is resolved."
+  depends_on: [CREDIBLE-773]
+  notes: |
+    [chump harvest check 'merging']
+    === primitives_index match for 'merging' ===
+    
+    === cluster keyword match for 'merging' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'merging' ===
+    
+    === repo-description match for 'merging' ===
+    
+    === HARVEST_ROADMAP.md mention of 'merging' (deep-scan findings) ===
+      31:**This is exactly the failure mode the Harvester exists to prevent.** The investigation (INFRA-1812) confirmed the catalog *did* have a discovery-failure footprint — echeo was listed as a repo but `shredder.rs` was never indexed as a primitive — but the two implementations turned out to be fit-to-purpose for different consumers (INFRA-1719 feeds `chump gap decompose`'s LLM prompt context; echeo's shredder feeds a vector-embedding bounty matchmaker), with disjoint output schemas, incompatible tree-sitter ABI generations, and no code shared between them. Vendoring or merging would have cost more than it saved. The gap in the catalog itself is tracked as a follow-up: **INFRA-3526** (index per-file primitives, not just per-repo metadata, so this class of question surfaces automatically next time).
+    
+    === cross-pollination briefs mentioning 'merging' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-002-treesitter-lineage.md
+

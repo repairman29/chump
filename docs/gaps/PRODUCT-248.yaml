@@ -1,0 +1,26 @@
+- id: PRODUCT-248
+  domain: PRODUCT
+  title: "PRODUCT: Register synced repos with search‑fleet indexer (PRODUCT-197 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - During `almanac refs sync`, each cloned repo is passed to the search‑fleet registration script
+    - After sync, a sample indexed ref appears in `search-fleet query` results
+    - Failure to register aborts the sync with an error
+  depends_on: [PRODUCT-243]
+  notes: |
+    [chump harvest check 'almanac']
+    === primitives_index match for 'almanac' ===
+    
+    === cluster keyword match for 'almanac' ===
+      cluster misc (28 repos): workspace-docs, almanac, games-workspace, machine-substrate, grave-dancer, jeffadkins-dev, holler, privateer, opportunity-library, posse, realm-of-shadows, upshift-cli, space-shooter, crystal-rush, inversion, roblox-game-manager, kosmos, fulcrum, okr, project-2026-case, pixi-game, jeffadkins-me, bulwark, choose, derelict, registry, project-forge, project_forge
+    
+    === extracted_primitives (per-file, line-refd) match for 'almanac' ===
+    
+    === repo-description match for 'almanac' ===
+    
+    === HARVEST_ROADMAP.md mention of 'almanac' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'almanac' ===
+

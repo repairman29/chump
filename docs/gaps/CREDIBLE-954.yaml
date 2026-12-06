@@ -1,0 +1,40 @@
+- id: CREDIBLE-954
+  domain: CREDIBLE
+  title: "CREDIBLE: Add regression test for bookkeeping‑only PR flagging (CREDIBLE-279 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Add a new unit test `test_bookkeeping_only_pr_flagged_as_false_negative` inside the `mod tests` block of `crates/chump-verify/src/pr_ac_coverage.rs`. The test builds a synthetic PR that touches only files matching `docs/gaps/*.yaml`, invokes the audit‑done logic (via `synth_ac_for_pr`), and asserts that the returned coverage includes a false‑negative flag for the PR. It then updates the gap description to reference the same files and re‑invokes the logic to verify the flag persists.
+    
+    Target file(s):
+    - crates/chump-verify/src/pr_ac_coverage.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `cargo test --test pr_ac_coverage` executes a test named `test_bookkeeping_only_pr_flagged_as_false_negative` and the test passes.
+    - The test creates a synthetic PR that modifies only `docs/gaps/*.yaml` files and asserts that `synth_ac_for_pr` returns a coverage entry with `flag == false_negative`.
+    - After programmatically updating the gap text to name the same `docs/gaps/*.yaml` files, the test re‑calls `synth_ac_for_pr` and asserts that the false‑negative flag is still present.
+    - If the false‑negative flag is absent in either invocation, the test fails, causing the CI to catch regressions.
+  depends_on: [CREDIBLE-949]
+  notes: |
+    [chump harvest check 'closed']
+    === primitives_index match for 'closed' ===
+    
+    === cluster keyword match for 'closed' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'closed' ===
+    
+    === repo-description match for 'closed' ===
+    
+    === HARVEST_ROADMAP.md mention of 'closed' (deep-scan findings) ===
+      227:`EXTRACTED_PRIMITIVES` table only closed 16 of the 45 repos AC7 requires. Dispatched the
+    
+    === cross-pollination briefs mentioning 'closed' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-003-beast-mode-hitl.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

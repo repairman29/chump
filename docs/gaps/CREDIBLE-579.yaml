@@ -1,0 +1,33 @@
+- id: CREDIBLE-579
+  domain: CREDIBLE
+  title: "CREDIBLE: Write unit tests for all normalization and filtering functions (CREDIBLE-222 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Extend the existing `#[cfg(test)] mod tests` block in `crates/ast-crawler/src/lib.rs` to add concrete unit tests for the `normalize_unset` and `normalize_path` functions and for each filter rule (`ANTHROPIC_API_KEY`, all `CARGO_*` keys, and `CHUMP_AMBIENT_LOG`). The tests verify the exact normalized values and filter decisions and are compiled into the crate’s test suite.
+    
+    Target file(s):
+    - crates/ast-crawler/src/lib.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `cargo test --package ast-crawler` executes the tests added in `crates/ast-crawler/src/lib.rs` for `normalize_unset`, `normalize_path`, and the three filter rules, and all of them pass.
+    - A coverage run (`cargo llvm-cov` or `cargo tarpaulin`) reports 100 % line coverage for the source files that implement `normalize_unset`, `normalize_path`, and the filter functions.
+    - The CI workflow file `.github/workflows/ci.yml` contains a step that runs `cargo test`, and the pipeline succeeds on every push after the new tests are present.
+  depends_on: [CREDIBLE-571, CREDIBLE-572, CREDIBLE-573, CREDIBLE-574, CREDIBLE-575]
+  notes: |
+    [chump harvest check 'almanac']
+    === primitives_index match for 'almanac' ===
+    
+    === cluster keyword match for 'almanac' ===
+      cluster misc (28 repos): workspace-docs, almanac, games-workspace, machine-substrate, grave-dancer, jeffadkins-dev, holler, privateer, opportunity-library, posse, realm-of-shadows, upshift-cli, space-shooter, crystal-rush, inversion, roblox-game-manager, kosmos, fulcrum, okr, project-2026-case, pixi-game, jeffadkins-me, bulwark, choose, derelict, registry, project-forge, project_forge
+    
+    === extracted_primitives (per-file, line-refd) match for 'almanac' ===
+    
+    === repo-description match for 'almanac' ===
+    
+    === HARVEST_ROADMAP.md mention of 'almanac' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'almanac' ===
+

@@ -1,0 +1,34 @@
+- id: CREDIBLE-453
+  domain: CREDIBLE
+  title: "CREDIBLE: Implement scoreboard renderer for JSON and Markdown report outputs (CREDIBLE-272 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Add two pure‑Rust rendering helpers (`render_scoreboard_json` and `render_scoreboard_md`) to `src/improve.rs`, expose them via a new `--report <json|md>` flag parsed in `run_inner`, and make `run_inner` write the rendered output to `scoreboard.json` or `scoreboard.md` respectively, exiting with status 0 on success.
+    
+    Target file(s):
+    - src/improve.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `cargo run --bin improve -- --report json path/to/log.txt` creates a file `scoreboard.json` in the current directory that validates against the JSON schema located at `schemas/scoreboard.json`.
+    - "Running `cargo run --bin improve -- --report md path/to/log.txt` creates a file `scoreboard.md` containing a Markdown table whose first line is exactly \"`| Team | Score | Rank |`\"."
+    - The functions `render_scoreboard_json` and `render_scoreboard_md` are defined in `src/improve.rs` and are called from `run_inner` when the `--report` flag is supplied.
+    - The CLI process exits with code 0 after successfully writing either report file.
+  depends_on: [CREDIBLE-452]
+  notes: |
+    [chump harvest check 'scoreboard']
+    === primitives_index match for 'scoreboard' ===
+    
+    === cluster keyword match for 'scoreboard' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'scoreboard' ===
+    
+    === repo-description match for 'scoreboard' ===
+    
+    === HARVEST_ROADMAP.md mention of 'scoreboard' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'scoreboard' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

@@ -13,5 +13,6 @@
     - Emits ambient kind=shepherd_warn_suppressed when cooldown triggers (so the supervisor and observability can see we're correctly deduping not silently stalling)
     - "Smoke test scripts/ci/test-opus-shepherd-triage.sh extends with: run twice in a row with identical inputs, assert second run does NOT call broadcast.sh"
     - chump preflight green before push
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

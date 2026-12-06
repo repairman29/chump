@@ -1,0 +1,27 @@
+- id: RESILIENT-552
+  domain: RESILIENT
+  title: "RESILIENT: Update project documentation to describe the new parity‑gate handling and rot‑reaper safeguard (RESILIENT-545 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - README or CONTRIBUTING docs contain a section explaining that adding a new CI gate no longer requires a manual entry in preflight-ci-parity-exceptions.txt.
+    - The docs describe the behavior of the rot‑reaper when the only failing check is a self‑registered parity failure.
+    - Documentation changes are linked to the relevant issue IDs (RESILIENT-545, INFRA-2120).
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

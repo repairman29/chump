@@ -1,0 +1,36 @@
+- id: EFFECTIVE-1100
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Insert todo!() holes into generated skeleton (EFFECTIVE-440 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Insert a `todo!();` macro at every required implementation point inside the scaffold‑generation logic (the function that emits the skeleton in `src/scaffold_holes.rs`), prepend each insertion with a comment that records the target file and line (`// HOLE: <path>:<line>`), and adjust the helper `fail` function in `scripts/ci/test-scaffold-holes-apply.sh` so that it reports those recorded locations and exits with a non‑zero status when any hole remains.
+    
+    Target file(s):
+    - src/scaffold_holes.rs
+    - scripts/ci/test-scaffold-holes-apply.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "? In `src/scaffold_holes.rs` each placeholder is a line containing `todo!();` and is immediately preceded by a comment of the form `// HOLE : <relative_path>:<line_number>`."
+    - Running `cargo test` after the change produces a test failure for every inserted `todo!()` with the exact panic message “not yet implemented”.
+    - Executing `scripts/ci/test-scaffold-holes-apply.sh` prints all recorded hole locations (file path and line) and exits with status code 1.
+    - The project still compiles (`cargo build` succeeds) and no files other than the two listed are modified.
+  depends_on: [EFFECTIVE-1099]
+  notes: |
+    [chump harvest check 'PILOT']
+    === primitives_index match for 'PILOT' ===
+    
+    === cluster keyword match for 'PILOT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'PILOT' ===
+    
+    === repo-description match for 'PILOT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'PILOT' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'PILOT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

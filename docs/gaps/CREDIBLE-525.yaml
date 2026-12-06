@@ -1,0 +1,35 @@
+- id: CREDIBLE-525
+  domain: CREDIBLE
+  title: "CREDIBLE: CREDIBLE-443: Add unit tests for ship‑count function (CREDIBLE-129 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Add a new `#[cfg(test)]` module in `crates/chump-atomic-claim/src/atomic_claim.rs` containing unit tests for the `ship_count` function. The tests will mock the git fetch operation to simulate success and failure, verify the retry behavior, and assert that the returned count or `None` matches the expected values and that the generated output messages correspond to slices 2 and 3 of the specification.
+    
+    Target file(s):
+    - crates/chump-atomic-claim/src/atomic_claim.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In `crates/chump-atomic-claim/src/atomic_claim.rs`, a test named `test_ship_count_success` calls `ship_count` with a mocked successful `git fetch` and asserts that the returned count equals the expected number.
+    - In `crates/chump-atomic-claim/src/atomic_claim.rs`, a test named `test_ship_count_failure_retries` calls `ship_count` with a mocked failing `git fetch`, verifies that the retry logic is exercised the configured number of times, and asserts that the function returns `None`.
+    - Both new tests assert that the log/message output produced by `ship_count` exactly matches the strings defined in slices 2 and 3 of the original acceptance criteria.
+  depends_on: [CREDIBLE-521]
+  notes: |
+    [chump harvest check 'fleet-brief']
+    === primitives_index match for 'fleet-brief' ===
+    
+    === cluster keyword match for 'fleet-brief' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'fleet-brief' ===
+    
+    === repo-description match for 'fleet-brief' ===
+    
+    === HARVEST_ROADMAP.md mention of 'fleet-brief' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'fleet-brief' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

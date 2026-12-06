@@ -1,0 +1,36 @@
+- id: EFFECTIVE-1115
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Add PR‑Book brier metric to cockpit pane (EFFECTIVE-508 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Extend the Cockpit UI to display the PR‑Book Brier metric by modifying the fetchMetrics() function in web/v2/cockpit.js to request and store the new `pr_book_brier` field, and updating the renderMetrics() method in web/cockpit/operator-page-panel.js to render a formatted `<span>` with class `pr-book-brier` showing the value with two‑decimal precision, ensuring the update occurs on the existing data‑change event without causing a full component re‑mount.
+    
+    Target file(s):
+    - web/cockpit/operator-page-panel.js
+    - web/v2/cockpit.js
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In web/v2/cockpit.js, fetchMetrics() now includes a request for `pr_book_brier` and assigns the returned value to `state.prBookBrier`.
+    - In web/cockpit/operator-page-panel.js, renderMetrics() outputs a DOM element with class `pr-book-brier` whose inner text is the metric formatted to two decimal places.
+    - "Running `npm run test:integration -- --grep PRBookBrier` passes a headless‑browser test that confirms the `.pr-book-brier` element updates its text when the backend emits a new brier value."
+  notes: |
+    [chump harvest check 'phase']
+    === primitives_index match for 'phase' ===
+    
+    === cluster keyword match for 'phase' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'phase' ===
+    
+    === repo-description match for 'phase' ===
+      chump-proprietary: Autonomous swarm coordination system for Chump (Phase-1 simulation complete; not production).
+    
+    === HARVEST_ROADMAP.md mention of 'phase' (deep-scan findings) ===
+      186:- `mythseeker2` — ACTIVE refactor in progress (Feb 7, "75% REFACTORED — PHASE 2 COMPLETE"). Firebase Cloud Functions + Vertex AI → OpenAI fallback. Worth re-checking quarterly.
+    
+    === cross-pollination briefs mentioning 'phase' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+

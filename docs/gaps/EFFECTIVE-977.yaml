@@ -1,0 +1,26 @@
+- id: EFFECTIVE-977
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Add bounded retry cap for edit‑nudges (EFFECTIVE-448 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - A retry counter `nudge_retry_count` is introduced and incremented each time an edit‑nudge is injected.
+    - The controller stops injecting further nudges after `nudge_retry_count` reaches 2.
+    - When the cap is reached, the iteration terminates normally without additional nudges.
+  depends_on: [EFFECTIVE-976]
+  notes: |
+    [chump harvest check 'execute-gap']
+    === primitives_index match for 'execute-gap' ===
+    
+    === cluster keyword match for 'execute-gap' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'execute-gap' ===
+    
+    === repo-description match for 'execute-gap' ===
+    
+    === HARVEST_ROADMAP.md mention of 'execute-gap' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'execute-gap' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+

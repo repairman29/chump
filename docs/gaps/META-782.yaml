@@ -1,0 +1,29 @@
+- id: META-782
+  domain: META
+  title: "META: Emit stale‑warning event when playbook is >14 days without verification (META-172 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - "A background check runs (can be part of the weekly drift job) that reads HEADER:LAST_VERIFIED timestamp"
+    - If the timestamp is older than 14 days and no drift was detected, the system emits event kind playbook_stale_warning
+    - Event payload includes the document name, last verified date, and owning curator lane (derived from SECTION_OWNERS.md)
+    - Stale‑warning appears in the chump fleet brief alerts panel
+  depends_on: [META-778]
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

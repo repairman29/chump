@@ -1,0 +1,12 @@
+- id: EFFECTIVE-1027
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Update CI pipeline to execute the new integration test (EFFECTIVE-427 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - CI configuration (`.github/workflows/ci.yml` or equivalent) includes the new script
+    - Running the CI locally with `scripts/ci/run_all.sh` executes the new test
+    - No other CI steps are altered unintentionally
+  depends_on: [EFFECTIVE-1026]
+

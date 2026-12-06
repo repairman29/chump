@@ -1,0 +1,36 @@
+- id: CREDIBLE-977
+  domain: CREDIBLE
+  title: "CREDIBLE: CREDIBLE-888: Determine UNRELATED verdict with lower‑bound caveat (CREDIBLE-215 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Update verdict generation in `run_inner` in `crates/chump-verify/src/external_verify_merge.rs` to yield an UNRELATED verdict when both TEST-ONLY and REACHES detections evaluate to false. Format the UNRELATED verdict result to display the explicit string "review-signal not auto-reject" and include the repository's numeric edge-resolution rate fetched from the almanac, and add corresponding test cases in `crates/chump-verify/src/pr_ac_coverage.rs`.
+    
+    Target file(s):
+    - crates/chump-verify/src/external_verify_merge.rs
+    - crates/chump-verify/src/pr_ac_coverage.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - When both test-only and reaches flags are false in `crates/chump-verify/src/external_verify_merge.rs`, `run_inner` produces an UNRELATED verdict.
+    - "The UNRELATED verdict payload contains the exact label \"review-signal not auto-reject\" alongside the numeric edge-resolution rate."
+    - Running `cargo test -p chump-verify` passes with a test in `crates/chump-verify/src/pr_ac_coverage.rs` verifying UNRELATED is emitted with the label and edge-resolution rate for a PR with no reachable edges.
+  depends_on: [CREDIBLE-974, CREDIBLE-975, CREDIBLE-976]
+  notes: |
+    [chump harvest check 'mechanical']
+    === primitives_index match for 'mechanical' ===
+    
+    === cluster keyword match for 'mechanical' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'mechanical' ===
+    
+    === repo-description match for 'mechanical' ===
+    
+    === HARVEST_ROADMAP.md mention of 'mechanical' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'mechanical' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+

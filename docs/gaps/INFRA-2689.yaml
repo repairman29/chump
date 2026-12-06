@@ -1,10 +1,14 @@
 - id: INFRA-2689
   domain: INFRA
   title: "RESILIENT P2: chump claim auto-runs gap import which blocks on title-similarity (INFRA-1434) — blocks bot-merge.sh ship"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   acceptance_criteria:
-    - "[\"chump claim during bot-merge.sh preflight ran gap import which hit 2 title-similarity blocks, exited 1 even though the gap-id being shipped IS already in state.db\", \"Make import-on-claim opt-in or skip-if-gap-exists\"]"
+    - chump claim during bot-merge.sh preflight ran gap import which hit 2 title-similarity blocks, exited 1 even though the gap-id being shipped IS already in state.db
+    - Make import-on-claim opt-in or skip-if-gap-exists
+  notes: |
+    [2026-08-29T07:11:04Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=6001B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

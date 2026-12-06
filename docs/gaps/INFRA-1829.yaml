@@ -13,5 +13,6 @@
     - "Bypass: CHUMP_SKILL_ROUTING=0 reverts to old round-robin"
     - "Smoke test scripts/ci/test-picker-skill-routing.sh: synthesize 2 manifests (one with rust, one with shell), 1 gap with skills_required=[rust], assert rust-session wins"
     - Depends on INFRA-1825 (manifest publish loop)
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

@@ -1,0 +1,12 @@
+- id: RESILIENT-726
+  domain: RESILIENT
+  title: "RESILIENT: Integrate script into COTG housekeeping suite (RESILIENT-318) installation flow (RESILIENT-317 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - Installation script copies reap-orphan-claude-procs.sh to /opt/cotg/housekeeping/.
+    - Script is registered to run via systemd timer as defined by COTG suite.
+    - Installation succeeds on a clean Linux node and logs success.
+  depends_on: [RESILIENT-723, RESILIENT-724]
+

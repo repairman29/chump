@@ -1,0 +1,26 @@
+- id: INFRA-6037
+  domain: INFRA
+  title: "INFRA: Validate full test suite and regression safety (INFRA-3497 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - Running `cargo test` passes all existing tests and the new honesty test.
+    - No new warnings appear after the previous clippy run.
+    - A CI run that includes `scripts/ci/test-depth.sh` succeeds.
+  depends_on: [INFRA-6034, INFRA-6035, INFRA-6036]
+  notes: |
+    [chump harvest check 'honesty']
+    === primitives_index match for 'honesty' ===
+    
+    === cluster keyword match for 'honesty' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'honesty' ===
+    
+    === repo-description match for 'honesty' ===
+    
+    === HARVEST_ROADMAP.md mention of 'honesty' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'honesty' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

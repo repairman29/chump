@@ -9,5 +9,6 @@
     - The daemon determines if any T1-T4 trigger events fired globally or for the specific PR within the last 30 minutes.
     - Logging indicates the T1-T4 trigger status (active/inactive) for each PR.
   depends_on: [META-229, META-230]
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

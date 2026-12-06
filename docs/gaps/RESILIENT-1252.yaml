@@ -1,0 +1,11 @@
+- id: RESILIENT-1252
+  domain: RESILIENT
+  title: "RESILIENT: Detect failure of chump-fleet-health-sentinel.service (RESILIENT-1230 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  acceptance_criteria:
+    - The health‑sentinel monitor reports a FAILED state when the system service is not active.
+    - Failure detection is logged with a unique event ID.
+    - A unit test simulates a stopped service and asserts detection.
+

@@ -1,8 +1,8 @@
 - id: INFRA-1850
   domain: INFRA
   title: "EFFECTIVE: harvest postsub Stripe tiered billing (PLATFORM_FEES 5pct 8pct 3pct with creator revenue split) for Chump marketplace tier"
-  status: open
-  priority: P3
+  status: blocked
+  priority: P2
   effort: m
   acceptance_criteria:
     - Read repairman29/postsub/server.js via gh api; document the PLATFORM_FEES object (basic 5pct, pro 8pct, enterprise 3pct), Stripe fee constants (STRIPE_FEE_PERCENTAGE 0.029, STRIPE_FEE_FIXED 0.30), creator revenue calc (amount minus Stripe fee minus platform fee) in docs/arsenal/cross-pollination/CP-018-postsub-stripe.md
@@ -14,5 +14,9 @@
     - Defer implementation until content-bots-suite is an active workstream — this gap parks the harvest target so when the productization moment comes, the prior art is referenced
     - "Vendoring lineage comment in chump-billing-feecalc/src/lib.rs: 'Vendored from repairman29/postsub at commit SHA, original server.js fee logic (CP-018)'"
     - Cross-pollination brief CP-018-postsub-stripe.md
+  notes: |
+    Decomposed into 4 slices: INFRA-5879, INFRA-5880, INFRA-5881, INFRA-5882
+    [2026-09-11T11:35:43Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=76, rc=76, cycle_log=2201B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

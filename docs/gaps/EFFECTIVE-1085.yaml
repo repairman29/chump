@@ -1,0 +1,30 @@
+- id: EFFECTIVE-1085
+  domain: EFFECTIVE
+  title: "EFFECTIVE: EFFECTIVE-897: Add unit tests and documentation for the new tender (EFFECTIVE-409 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Test suite covers fetching, filtering, limit verification, deprecation detection, fitness joining, ranking, and scheduled execution
+    - All new tests pass in CI
+    - README and SCHEDULING_LAYERS.md are updated with description of the tender, its configuration knobs, and troubleshooting steps
+  depends_on: [EFFECTIVE-1074, EFFECTIVE-1075, EFFECTIVE-1076, EFFECTIVE-1077, EFFECTIVE-1078, EFFECTIVE-1079, EFFECTIVE-1080, EFFECTIVE-1081, EFFECTIVE-1082, EFFECTIVE-1083, EFFECTIVE-1084]
+  notes: |
+    [chump harvest check 'inference']
+    === primitives_index match for 'inference' ===
+    
+    === cluster keyword match for 'inference' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'inference' ===
+      chump/src/inference_router.rs:8 — llm_router (//! See docs/arsenal/cross-pollination/CP-011-bicameral-mind.md for the)
+    
+    === repo-description match for 'inference' ===
+    
+    === HARVEST_ROADMAP.md mention of 'inference' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'inference' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

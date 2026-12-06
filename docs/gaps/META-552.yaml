@@ -1,0 +1,12 @@
+- id: META-552
+  domain: META
+  title: "META: Add unit tests for new DecisionType and tally logic (META-195 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - crates/chump-coord/src/consensus.rs contains tests that serialize/deserialize AdminMergeProposal
+    - Tests simulate a vote set and verify quorum/threshold handling matches spec
+    - All CI tests pass
+  depends_on: [META-546, META-549]
+

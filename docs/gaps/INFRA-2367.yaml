@@ -1,10 +1,24 @@
 - id: INFRA-2367
   domain: INFRA
   title: "META-271 follow-up: SessionStart INVENTORY HEALTH digest from chump inventory class-stats"
-  status: open
+  status: blocked
   priority: P3
   effort: s
+  description: |
+    In src/tool_inventory.rs, extend the SessionStart hook (inside register_from_inventory) to emit an INVENTORY HEALTH digest when the inventory DB is less than 24 hours old and CHUMP_SESSION_INVENTORY_DIGEST is not set to 0. The digest prints tier-0 surface count, top-3 high-volume finding classes, count of unreviewed findings older than 30 days, and a class-stats summary indicating any class eligible for promotion. In crates/chump-inventory/src/inventory.rs, add a public function (e.g., inventory_health_digest) that computes these values using existing helpers like detect_stale_plists and pr_index_count, returning a structured digest for the hook to format.
+    
+    Target file(s):
+    - src/tool_inventory.rs
+    - crates/chump-inventory/src/inventory.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - "SessionStart hook adds INVENTORY HEALTH section: tier-0 surface count, top-3 high-volume finding classes, count of unreviewed findings >30d old, current class-stats summary (any class eligible for promotion?); shown only when DB age <24h to avoid stale digest noise; toggleable via CHUMP_SESSION_INVENTORY_DIGEST=0"
+    - "In src/tool_inventory.rs, when CHUMP_SESSION_INVENTORY_DIGEST=1 and DB age <24h, the SessionStart hook output contains a line matching 'Tier-0 surface count: [0-9]+'."
+    - The same output includes exactly three lines each starting with a class name and a count, representing the top-3 finding classes by volume, verifiable by comparing with a direct query of the inventory.
+    - "The output contains a line 'Unreviewed findings >30d: [0-9]+' whose number matches the count of findings with status unreviewed and last_updated older than 30 days."
+    - Setting CHUMP_SESSION_INVENTORY_DIGEST=0 or having DB age >=24h causes the entire INVENTORY HEALTH section to be absent from the SessionStart hook output.
+  notes: |
+    [2026-09-11T13:24:22Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=76, rc=76, cycle_log=2200B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

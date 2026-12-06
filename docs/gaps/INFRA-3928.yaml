@@ -1,0 +1,35 @@
+- id: INFRA-3928
+  domain: INFRA
+  title: "INFRA: Integrate double‑bump detection into mismatch extraction flow (INFRA-3491 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Modify the `extract_mismatches` function to iterate over each mismatch's numeric fields and call `detect_double_bump` on them. When a double-bump is confirmed, the function must invoke `emit_mismatch_event` with a payload describing the field, its values, and the detected pattern, while leaving all existing extraction logic for non-numeric or non-double-bump cases untouched.
+    
+    Target file(s):
+    - crates/chump-preflight/src/preflight.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "When `extract_mismatches` processes a mismatch containing a numeric field with a double-bump pattern, the log or event sink shows a call to `emit_mismatch_event` with a payload that includes the field name, the two values, and a `detected: double_bump` flag."
+    - Running the existing mismatch extraction test suite (e.g., `cargo test -p chump-preflight -- extract_mismatches`) passes with no regressions for mismatches that are non-numeric or numeric without a double-bump.
+    - A manual invocation of `detect_double_bump` via unit test on a sample numeric field with a known double-bump signature returns `true`, confirming the detection function is correctly integrated and callable.
+  depends_on: [INFRA-3927]
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

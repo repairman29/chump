@@ -1,0 +1,20 @@
+- id: EFFECTIVE-1028
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Run `cargo fmt` and `cargo clippy`, fix any warnings (EFFECTIVE-427 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Modify the `_run_cargo_with_lock_detect` function in `scripts/coord/bot-merge.sh` to invoke `cargo fmt --all` and `cargo clippy --all-targets -- -D warnings` before proceeding with any merge actions, and abort the script with a non‑zero exit code if either command reports changes or warnings.
+    
+    Target file(s):
+    - scripts/coord/bot-merge.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In `scripts/coord/bot-merge.sh`, the `_run_cargo_with_lock_detect` function executes `cargo fmt --all` and exits with status 1 if the command reports any formatting changes.
+    - In `scripts/coord/bot-merge.sh`, the same function executes `cargo clippy --all-targets -- -D warnings` and exits with status 1 if the command returns any lint warnings.
+    - Running `scripts/coord/bot-merge.sh` on a repository that already satisfies formatting and linting completes without error (exit status 0) and prints “cargo fmt --all” and “cargo clippy --all-targets -- -D warnings” in its output.
+    - CI logs for the merge bot show the newly added `cargo fmt --all` and `cargo clippy --all-targets -- -D warnings` steps and report success when no issues are present.
+  depends_on: [EFFECTIVE-1027]
+

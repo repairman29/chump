@@ -14,5 +14,6 @@
     - Done definition — all 4 new A2A kinds in EVENT_REGISTRY.yaml; audit-required passes; schema validation rejects malformed msgs at both endpoints
   notes: |
     filed 17:42Z 2026-05-24 by wizard owning the offline decompose-curator task (per operator 17:31Z directive); slice of INFRA-1862 (META-074 child B A2A WORLD-CLASS)
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

@@ -1,7 +1,7 @@
 - id: INFRA-1846
   domain: INFRA
   title: "CREDIBLE: harvest analytics-platform-service aiInsightsEngine ML retention model into Chump fleet telemetry layer"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   acceptance_criteria:
@@ -14,5 +14,8 @@
     - Coordinate with INFRA-721 fleet-brief.sh — extends the 24h brief with predictive churn signal
     - "Vendoring lineage comment in src/fleet_health_model.rs: 'Vendored from repairman29/analytics-platform-service at commit SHA, original aiInsightsEngine.js (CP-014)'"
     - Cross-pollination brief CP-014-analytics-retention.md
+  notes: |
+    [2026-08-29T00:55:30Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=0B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

@@ -1,0 +1,14 @@
+- id: INFRA-6752
+  domain: INFRA
+  title: "No clean path to push a fix commit onto an EXISTING armed PR -> hand-push spirals. Repro 2026-09-16: PRs #4694 (META-555) + #4695 (INFRA-6701) went RED on a trivial DOC-026 env-var-allowlist miss; landing the one-line fix was blocked because (a) manual git push hits pre-push Guard 0c full-workspace clippy -D warnings that bot-merge legitimately SKIPS (CHUMP_BOT_MERGE_IN_PROGRESS, CI authoritative), (b) bot-merge REFUSES to re-ship an existing-PR gap (INFRA-1982 dup-PR check + a stale state.db lease that outlives its dead session and is not cleared by removing the .chump-locks json). Fix: a first-class update-existing-PR flow, OR make bot-merge idempotently re-push to an existing PR — release the stale self-lease on completion + honor CHUMP_CLAIM_ALLOW_DUPLICATE_PR through the WHOLE preflight including the lease check. Verify: a fix commit lands on an armed PR in one command with no hand-thrash"
+  status: blocked
+  priority: P2
+  effort: m
+  acceptance_criteria:
+    - "The change described by \"PRs #4694 (META-555) + #4695 (INFRA-6701) went RED on a trivial DOC-026 env-var-allowlist miss; landing the one-line fix was blocked because (a) manual git push hits pre-push Guard 0c full-workspace clippy -D warnings that bot-merge legitimately SKIPS (CHUMP_BOT_MERGE_IN_PROGRESS, CI authoritative), (b) bot-merge REFUSES to re-ship an existing-PR gap (INFRA-1982 dup-PR check + a stale state.db lease that outlives its dead session and is not cleared by removing the .chump-locks json). Fix: a first-class update-existing-PR flow, OR make bot-merge idempotently re-push to an existing PR — release the stale self-lease on completion + honor CHUMP_CLAIM_ALLOW_DUPLICATE_PR through the WHOLE preflight including the lease check. Verify: a fix commit lands on an armed PR in one command with no hand-thrash\" is implemented in the relevant INFRA code path(s)."
+    - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
+    - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  notes: |
+    Decomposed into 8 slices: INFRA-6771, INFRA-6772, INFRA-6773, INFRA-6774, INFRA-6775, INFRA-6776, INFRA-6777, INFRA-6778
+    [2026-09-16T04:02:25Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=5357B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+

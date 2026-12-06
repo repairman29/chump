@@ -1,0 +1,36 @@
+- id: CREDIBLE-1085
+  domain: CREDIBLE
+  title: "CREDIBLE: Remediate remaining audited positive location-pinned CI assertions (CREDIBLE-237 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Add a new test case in the `tests` module of `src/precision_controller.rs` that exercises the audited positive location‑pinned CI assertion, and modify `scripts/ci/test-graphql-exhausted-false-positive-guard.sh` to replace the static guard with a dynamic path‑dispatch that evaluates the same assertion at runtime, causing the script to emit a PASS/FAIL result for that location.
+    
+    Target file(s):
+    - src/precision_controller.rs
+    - scripts/ci/test-graphql-exhausted-false-positive-guard.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `cargo test --test precision_controller` executes a test named `test_positive_location_assertion_<id>` in `src/precision_controller.rs` and it exits with status 0.
+    - "Invoking `scripts/ci/test-graphql-exhausted-false-positive-guard.sh` with a mock positive location prints a line `PASS: <location>` and exits with code 0, as defined in the updated guard logic."
+    - A full CI run (`cargo test` followed by the guard script) completes with no failing tests or script errors, confirming the refactored module structure passes.
+  depends_on: [CREDIBLE-1078]
+  notes: |
+    [chump harvest check 'gates']
+    === primitives_index match for 'gates' ===
+    
+    === cluster keyword match for 'gates' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'gates' ===
+    
+    === repo-description match for 'gates' ===
+    
+    === HARVEST_ROADMAP.md mention of 'gates' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'gates' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

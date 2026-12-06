@@ -14,5 +14,6 @@
     - No CI references to the old binary path remain
   notes: |
     wave: noise (fleet_ws_echo retire — noise; trivially fold into INFRA-1577)
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

@@ -4,6 +4,16 @@
   status: open
   priority: P3
   effort: xs
+  description: |
+    Define a public `Presence` struct in `crates/chump-coord/src/presence.rs` with the required fields: `worker_id` (String), `backend` (String), `machine` (String), `skills` (Vec<String>), `harness` (String), `started_at` (DateTime<Utc>), and `current_gap` (Option<String>), and derive common traits (Debug, Clone, Serialize, Deserialize).
+    
+    Target file(s):
+    - crates/chump-coord/src/presence.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - "The PRESENCE record structure is defined with the required fields: worker_id, backend, machine, skills, harness, started_at, current_gap"
+    - "In crates/chump-coord/src/presence.rs, a `pub struct Presence` is defined with exactly these fields: `worker_id: String`, `backend: String`, `machine: String`, `skills: Vec<String>`, `harness: String`, `started_at: chrono::DateTime<chrono::Utc>`, `current_gap: Option<String>`."
+    - "The struct derives `Debug`, `Clone`, `serde::Serialize`, and `serde::Deserialize`."
+    - Running `cargo check --package chump-coord` from the repository root completes without errors.
+  opened_date: '2026-08-19'
 

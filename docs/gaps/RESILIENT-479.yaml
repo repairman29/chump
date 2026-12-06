@@ -1,0 +1,33 @@
+- id: RESILIENT-479
+  domain: RESILIENT
+  title: "RESILIENT: Write unit test for sustained‑red detection (RESILIENT-417 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  description: |
+    Add a new Rust unit‑test module `sustained_red.rs` under `crates/chump-preflight/tests` that creates mock main‑status timelines of 24 h and 72 h, invokes `is_sustained_main_red()` from the production code, and asserts the expected boolean result for each case.
+    
+    Target file(s):
+    - crates/chump-preflight/tests/sustained_red.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - The file `crates/chump-preflight/tests/sustained_red.rs` defines a test function `test_sustained_main_red_false` that simulates a red status lasting 24 h and asserts `is_sustained_main_red()` returns `false`.
+    - The same file defines a test function `test_sustained_main_red_true` that simulates a red status lasting 72 h and asserts `is_sustained_main_red()` returns `true`.
+    - Executing `cargo test --test sustained_red` in the repository runs both tests and they both pass.
+  depends_on: [RESILIENT-475]
+  notes: |
+    [chump harvest check 'organ']
+    === primitives_index match for 'organ' ===
+    
+    === cluster keyword match for 'organ' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'organ' ===
+    
+    === repo-description match for 'organ' ===
+    
+    === HARVEST_ROADMAP.md mention of 'organ' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'organ' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

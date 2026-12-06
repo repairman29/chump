@@ -1,7 +1,7 @@
 - id: RESILIENT-074
   domain: RESILIENT
   title: "RESILIENT P1: preflight-vs-CI parity has a Mac-vs-Linux blind spot — macOS-only tests pass preflight (Mac) and fail CI (Linux)"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   description: |
@@ -13,5 +13,9 @@
     - preflight warns when a touched test uses macOS-only commands (launchctl/plutil/BSD-stat) that the Mac preflight cannot validate against Linux CI
     - a documented platform-guard convention exists for fleet/launchd tests so this class stops recurring
     - test-farmer.sh (RESILIENT-068) and the farmer-status test (RESILIENT-069) pass in CI under the chosen approach
+  notes: |
+    Decomposed into 4 slices: RESILIENT-634, RESILIENT-636, RESILIENT-637, RESILIENT-638
+    [2026-09-02T15:08:20Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=5008B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: RESILIENT-000
 

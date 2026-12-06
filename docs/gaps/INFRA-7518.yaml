@@ -1,0 +1,12 @@
+- id: INFRA-7518
+  domain: INFRA
+  title: "INFRA: Update bogus action versions in ci-nightly workflow (batch 1) (INFRA-2321 slice)"
+  status: done
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - All identified bogus/typo action versions in the first batch of ci-nightly workflow files are replaced with valid published versions
+    - Running actionlint on the updated ci-nightly workflow files reports no errors
+  notes: |
+    No-op: verified via actionlint (0 errors) that .github/workflows/ci-nightly.yml already has valid action versions (checkout@v7, upload-artifact@v4, rust-cache@v2, install-action@cargo-llvm-cov — all real, published tags). Commit aa2112091670dcb9a3cd36f59e66cbed56413bfa (fix(INFRA-2321): sweep bogus action versions in remaining workflows, 2026-08-16) already fixed the fleet-wide sweep and explicitly noted: 'ci-nightly.yml already used correct versions, no changes needed there.' Closing as not-a-bug rather than shipping an empty PR.
+

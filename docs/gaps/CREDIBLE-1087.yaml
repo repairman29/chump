@@ -1,0 +1,20 @@
+- id: CREDIBLE-1087
+  domain: CREDIBLE
+  title: "CREDIBLE: Implement CI grep‑target sweep script (CREDIBLE-274 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Add a new “grep‑target‑sweep” mode to the existing CI test script and the false‑done‑sweep Python utility. In `scripts/ci/test-false-done-sweep.sh` a case branch “grep-target-sweep” is introduced that walks the `scripts/ci` directory, greps each file for `grep` invocations, extracts the path argument, checks the path’s existence, and prints a summary count plus a detailed list of each vacuous grep with its source file and line number. The same functionality is mirrored in `scripts/ops/false-done-sweep.py` under a new `--grep-target-sweep` flag, reusing the Python‑based file walk and regex parsing logic, and both exit with status 0 regardless of findings.
+    
+    Target file(s):
+    - scripts/ci/test-false-done-sweep.sh
+    - scripts/ops/false-done-sweep.py
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "Running `scripts/ci/test-false-done-sweep.sh grep-target-sweep` prints a line `Vacuous grep count: <N>` followed by one line per finding in the format `<repo‑relative‑path>:<line‑number> – <missing‑target>`."
+    - "`scripts/ci/test-false-done-sweep.sh grep-target-sweep` exits with status 0 even when at least one missing target is reported."
+    - Invoking `scripts/ops/false-done-sweep.py --grep-target-sweep` produces the same summary line and detailed list as the shell script, and also exits with status 0.
+    - Both tools correctly identify a known missing target, e.g., a `grep` command in `scripts/ci/example.sh` that references `nonexistent/path.txt`, and include that entry in the detailed list.
+

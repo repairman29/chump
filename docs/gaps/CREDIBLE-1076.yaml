@@ -1,0 +1,36 @@
+- id: CREDIBLE-1076
+  domain: CREDIBLE
+  title: "CREDIBLE: CREDIBLE-1005: Verify end‑to‑end mechanism on main branch (CREDIBLE-268 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Update the `main` function in `scripts/dispatch/_pick_and_claim_gap.py` to parse the PR title, extract only numeric gap IDs (e.g., “CREDIBLE‑1234”), and invoke the `gap ship` command exclusively for those IDs. Add a verification step that counts the `gap_flipped_done_on_merge` events emitted by the receiver and asserts that this count matches the number of extracted IDs. Enhance `scripts/coord/conflict-resolution-consumer.sh` to emit a distinct log line “proof‑of‑merge guard executed” when the receiver finishes processing a merge, making the guard observable in test logs.
+    
+    Target file(s):
+    - scripts/dispatch/_pick_and_claim_gap.py
+    - scripts/coord/conflict-resolution-consumer.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In `scripts/dispatch/_pick_and_claim_gap.py` the `main` function extracts IDs only from the PR title string and ignores any IDs that might appear in the PR body or other metadata (validated by a unit test that supplies a title with IDs and a body with extra IDs).
+    - When a test PR is merged into the `main` branch, the receiver process is started and its PID appears in the system process list as `gap-receiver` (checked by invoking `ps -C gap-receiver` in the CI test script).
+    - After the merge, each gap ID that was present in the PR title has its record updated to `status=done` with a non‑empty `closed_date` field (verified by running `gap query --id <ID>` and asserting the fields).
+    - The log output from `scripts/coord/conflict-resolution-consumer.sh` contains the line “proof‑of‑merge guard executed” and the number of `gap_flipped_done_on_merge` events logged equals the number of IDs extracted from the title (checked by grepping the CI log).
+  depends_on: [CREDIBLE-1072, CREDIBLE-1073, CREDIBLE-1075]
+  notes: |
+    [chump harvest check 'merging']
+    === primitives_index match for 'merging' ===
+    
+    === cluster keyword match for 'merging' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'merging' ===
+    
+    === repo-description match for 'merging' ===
+    
+    === HARVEST_ROADMAP.md mention of 'merging' (deep-scan findings) ===
+      31:**This is exactly the failure mode the Harvester exists to prevent.** The investigation (INFRA-1812) confirmed the catalog *did* have a discovery-failure footprint — echeo was listed as a repo but `shredder.rs` was never indexed as a primitive — but the two implementations turned out to be fit-to-purpose for different consumers (INFRA-1719 feeds `chump gap decompose`'s LLM prompt context; echeo's shredder feeds a vector-embedding bounty matchmaker), with disjoint output schemas, incompatible tree-sitter ABI generations, and no code shared between them. Vendoring or merging would have cost more than it saved. The gap in the catalog itself is tracked as a follow-up: **INFRA-3526** (index per-file primitives, not just per-repo metadata, so this class of question surfaces automatically next time).
+    
+    === cross-pollination briefs mentioning 'merging' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-002-treesitter-lineage.md
+

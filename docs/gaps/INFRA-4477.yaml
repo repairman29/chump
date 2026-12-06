@@ -1,0 +1,14 @@
+- id: INFRA-4477
+  domain: INFRA
+  title: "INFRA: Add Guardrails: protect P0/P1, daily cap, dry‑run mode, feature toggle (INFRA-3619 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Environment variable `CHUMP_GAP_FAIRY_ENABLED` defaults to OFF; furnace does nothing when disabled
+    - When enabled, a daily cap (`CHUMP_FAIRY_FURNACE_CAP`, default 50) limits total auto‑closes per day
+    - Dry‑run mode (`CHUMP_FAIRY_DRY_RUN=1`) logs actions without persisting changes
+    - P0 and P1 gaps are excluded from any auto‑close path; attempts are logged as `guardrail_skip`
+    - All guardrail decisions are recorded in `gap_fairy.log`
+  depends_on: [INFRA-4475, INFRA-4476]
+

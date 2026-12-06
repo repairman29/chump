@@ -1,0 +1,26 @@
+- id: RESILIENT-1222
+  domain: RESILIENT
+  title: "RESILIENT: RESILIENT-1197: Reproduce merged‑vs‑deployed discrepancy locally (RESILIENT-1189 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - A local test harness can trigger a node auto‑converge scenario where a fix is merged but not deployed.
+    - Logs or console output clearly show the merged state differs from the deployed state before any code changes.
+  notes: |
+    [chump harvest check 'merged']
+    === primitives_index match for 'merged' ===
+    
+    === cluster keyword match for 'merged' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'merged' ===
+    
+    === repo-description match for 'merged' ===
+    
+    === HARVEST_ROADMAP.md mention of 'merged' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'merged' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

@@ -1,7 +1,7 @@
 - id: RESILIENT-216
   domain: RESILIENT
   title: "test-deliberator-loop.sh pre-existing failure: voters_list missing + idempotency broken on 2nd tick"
-  status: open
+  status: blocked
   priority: P2
   effort: s
   description: |
@@ -11,4 +11,7 @@
     - "If harness bug: fix test isolation (e.g. unique CHUMP_AMBIENT_LOG/CHUMP_FEEDBACK_LOG tmp paths per scenario) so the test is deterministic"
     - "If real bug: fix scripts/coord/deliberator-loop.sh so voters_list is always populated and a second tick never re-processes/changes an already-idempotent count"
     - "Test: scripts/ci/test-deliberator-loop.sh passes 3/3 consecutive runs with no flake"
+  notes: |
+    [2026-08-29T12:05:54Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=6004B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-19'
 

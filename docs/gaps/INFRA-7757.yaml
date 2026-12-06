@@ -1,0 +1,27 @@
+- id: INFRA-7757
+  domain: INFRA
+  title: "One-command install B: rootless systemd --user + linger placement (place_role_unit_files + svc_install)"
+  status: open
+  priority: P1
+  effort: l
+  description: |
+    See docs/strategy/ONE_COMMAND_INSTALL.md (INFRA-7755, merged PR #4772) section 2. Fix TWO independent root-only write sites in scripts/setup/chump-node-install.sh: (1) place_role_unit_files() -- replace the id-u!=0-then-skip branch with an unconditional systemd --user placement path (dest $HOME/.config/systemd/user/, systemctl --user daemon-reload/enable --now); (2) svc_install()/svc_up()/svc_down()/svc_status() -- add the SAME --user-scope branch (this function currently has NO root check at all and silently no-ops on non-root boxes today). Extend organ_unit_host_rewrite() (scripts/ops/lib/organ-unit-install-lib.sh) with a user_scope mode that strips User=/Group=, swaps WantedBy=multi-user.target for WantedBy=default.target, and reuses its existing host-agnostic HOME/repo-path rewrite untouched. Add a one-time idempotent loginctl enable-linger step, reusing the exact pattern already proven in scripts/setup/install-fleet-health-sentinel.sh (lines 76-79) rather than reinventing it. chump-organ-deploy.service/.timer (the _KEEP_ROOT pair) stays additive-when-root-available, never required. Delete or reduce bootstrap_organ_deploy_via_sudo() to a no-op once the --user path is unconditional. Reads organ-manifest.txt's platforms= field from slice A once merged; if A hasn't landed yet, fall back to the pre-A manifest shape (platforms field absent = treat as systemd, unaffected).
+  acceptance_criteria:
+    - on a fresh non-root Linux box with no sudo available, chump-node-install.sh --role brain places and enables ALL brain-tagged organs (not 3 of 40) as systemd --user units, verified via systemctl --user is-active for each
+    - loginctl enable-linger runs once, idempotently, with the install-fleet-health-sentinel.sh fallback-message pattern when linger cannot be enabled (e.g. no polkit)
+    - svc_install/svc_up/svc_down/svc_status place and control units at $HOME/.config/systemd/user/ with systemctl --user, verified for at least one common_organ (heartbeat or worker) on a non-root box
+    - chump-organ-deploy.service/.timer (the _KEEP_ROOT pair) is only placed when root IS available; its absence on a rootless box does not block any other organ from placing
+    - role-gating (role=brain|data|janitor|muscle|trust filtering) behaves identically to today -- only the placement destination/command changed, not which organs are selected for a given --role
+    - existing root-available install path (helsinki-style, install-helsinki-atc.sh) is unaffected -- this slice adds a rootless path, it does not remove the root path where root already exists
+  depends_on: [INFRA-7756]
+  notes: |
+    One-command-install slice B of 5 (design: docs/strategy/ONE_COMMAND_INSTALL.md (INFRA-7755, merged PR #4772)). THE KEYSTONE SLICE -- fixes the root-gate finding directly. Depends on A (renders from the unified manifest). C's node-orchestrator-early-start step depends on this landing first. File ownership: scripts/setup/chump-node-install.sh (svc_install/svc_up/svc_down/svc_status ~lines 133-190, place_role_unit_files/bootstrap_organ_deploy_via_sudo ~lines 943-1044), scripts/ops/lib/organ-unit-install-lib.sh (organ_unit_host_rewrite user_scope mode). Sibling slices: A=INFRA-7756, C=INFRA-7758 (touches disjoint line ranges of the same chump-node-install.sh file -- land B first, C rebases after), D=INFRA-7759, E=INFRA-7760. Parent umbrella: INFRA-3867.
+  source_doc: "docs/strategy/ONE_COMMAND_INSTALL.md (INFRA-7755, merged PR #4772)"
+  outcome_id: MISSION-010
+  evidence: |
+    COMMAND: sed -n "943,958p" scripts/setup/chump-node-install.sh (place_role_unit_files); sed -n "133,157p" scripts/setup/chump-node-install.sh (svc_install)
+    OUTPUT: place_role_unit_files() checks id -u at line 954, calls bootstrap_organ_deploy_via_sudo() then returns without placing anything when non-root. svc_install()s systemd branch (line 143) unconditionally writes /etc/systemd/system/chump-$name.service with NO root check at all -- silent no-op failure on non-root boxes via a swallowed `2>/dev/null || true`. Both write sites are root-only today; a fresh non-root box converges 3 of ~40 organs.
+    THEORY: systemd --user + loginctl enable-linger already works in this repo today for 3 single-organ installers (install-almanac-organ.sh, install-oauth-refresh-systemd.sh, install-fleet-health-sentinel.sh) -- generalizing that proven pattern to place_role_unit_files() and svc_install()/svc_up()/svc_down() removes the root requirement for the other 37 organs without inventing a new mechanism.
+    ALT: keep sudo-or-skip and rely on bootstrap_organ_deploy_via_sudo() -- rejected per the operator decision (root/sudo gate breaks zero-touch and excludes non-root/Termux/locked-down boxes); ALT2: patch only place_role_unit_files -- rejected, svc_install has the same disease with zero root-awareness and installs the 3 organs that DO converge today, so it must move too.
+    DEPENDS_ON: INFRA-7756
+

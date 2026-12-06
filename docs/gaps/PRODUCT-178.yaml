@@ -9,5 +9,6 @@
     - Request is rejected if key is revoked or unknown
     - Fallback to environment-key is implemented with an orphan-account existence check
     - Invalid keys return a specific error payload for 'spoken reconnect hint'
+  opened_date: '2026-08-19'
   outcome_id: EFFECTIVE-000
 

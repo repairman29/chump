@@ -1,0 +1,25 @@
+- id: RESILIENT-1387
+  domain: RESILIENT
+  title: "RESILIENT: Document one‑time migration usage (RESILIENT-1367 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - README or docs include a section describing when and how to run `chump gap migrate-decomposed`.
+    - Documentation notes the idempotent nature and that it should be run only once.
+  depends_on: [RESILIENT-1383]
+  notes: |
+    [chump harvest check 'Migrate']
+    === primitives_index match for 'Migrate' ===
+    
+    === cluster keyword match for 'Migrate' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'Migrate' ===
+    
+    === repo-description match for 'Migrate' ===
+    
+    === HARVEST_ROADMAP.md mention of 'Migrate' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'Migrate' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

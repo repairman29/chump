@@ -1,0 +1,20 @@
+- id: RESILIENT-366
+  domain: RESILIENT
+  title: "Coherence loop as tracked organ: backlog-sync --writer must live in organ roster + Roll-Call revivable gate so it cannot be silently disabled"
+  status: done
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - chump-backlog-sync-writer.timer + .service are added to the organ manifest / REQUIRED_DAEMONS so Roll-Call + organ-watchdog treat the coherence clerk as a first-class organ
+    - "Revivable: if the timer is found disabled/inactive, the watchdog/reconciler re-enables it automatically (a disabled coherence clerk self-heals) — proven by disabling it then running the watchdog"
+    - "Detectable: the writer emits kind=backlog_sync_writer_ran (with gaps-closed count) on each run so liveness is answerable without ssh"
+    - "Retire the harmful gap-closure reconciler (RESILIENT-364): delete chump-gap-closure-reconcile.timer/.service + manifest entry in the same change (it wrote state.db without yaml and worsened drift)"
+    - "VERIFY-LIVE receipt: systemctl is-active chump-backlog-sync-writer.timer + is-active chump-gap-closure-reconcile.timer shows inactive/absent, on CJ"
+  notes: |
+    [2026-08-21T22:39:29Z] CREDIBLE-178: closed via PR #4095 with UNCOVERED acceptance criteria "misses":[1,3]. Verify the work is complete before trusting status=done.
+  closed_date: '2026-08-21'
+  closed_pr: 4095
+  outcome_id: MISSION-010
+  evidence: |
+    COMMAND: systemctl is-active chump-backlog-sync-writer.timer; enable + run once. OUTPUT: was inactive/disabled; enabling closed 44 merged-but-open gaps in one pass. THEORY: designed coherence loop (RESILIENT-194) silently disabled -> drift -> reconcile firehose (50% of merges); no organ detected it. ALT: gap-closure reconciler RESILIENT-364 — rejected, wrote state.db without yaml, worsened drift.
+

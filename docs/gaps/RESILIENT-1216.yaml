@@ -1,0 +1,26 @@
+- id: RESILIENT-1216
+  domain: RESILIENT
+  title: "RESILIENT: RESILIENT-1208: Enable installation and fire step on CJ (RESILIENT-1205 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - The install command is triggered after a successful organ merge when running on CJ.
+    - The fire step runs and reports success in CJ logs.
+    - No regression is introduced in existing install‑fire tests.
+  depends_on: [RESILIENT-1214]
+  notes: |
+    [chump harvest check 'organ']
+    === primitives_index match for 'organ' ===
+    
+    === cluster keyword match for 'organ' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'organ' ===
+    
+    === repo-description match for 'organ' ===
+    
+    === HARVEST_ROADMAP.md mention of 'organ' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'organ' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

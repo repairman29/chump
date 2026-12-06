@@ -1,0 +1,34 @@
+- id: CREDIBLE-580
+  domain: CREDIBLE
+  title: "CREDIBLE: Document triage process and update ROADMAP O2 metrics (CREDIBLE-222 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Add a “Drift Triage Pipeline” section to the ROADMAP‑superseded markdown document that describes the triage workflow, normalization rules, and how to interpret the generated report, and extend the CI test script to verify that the O2 dashboard JSON now contains the filtered `verified_real_drift_count` metric.
+    
+    Target file(s):
+    - docs/archive/strategy-2026-04/ROADMAP-superseded.md
+    - scripts/ci/test-api-roadmap.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "docs/archive/strategy-2026-04/ROADMAP-superseded.md contains a top‑level heading “## Drift Triage Pipeline” with subsections “### Normalization Rules” and “### Interpreting the Report”."
+    - scripts/ci/test-api-roadmap.sh includes a new test block that fetches the O2 dashboard endpoint, parses the JSON, and fails if the key `verified_real_drift_count` is missing or is not a non‑negative integer.
+    - Executing `bash scripts/ci/test-api-roadmap.sh` exits with status 0, confirming the new metric check passes.
+  depends_on: [CREDIBLE-576, CREDIBLE-577]
+  notes: |
+    [chump harvest check 'almanac']
+    === primitives_index match for 'almanac' ===
+    
+    === cluster keyword match for 'almanac' ===
+      cluster misc (28 repos): workspace-docs, almanac, games-workspace, machine-substrate, grave-dancer, jeffadkins-dev, holler, privateer, opportunity-library, posse, realm-of-shadows, upshift-cli, space-shooter, crystal-rush, inversion, roblox-game-manager, kosmos, fulcrum, okr, project-2026-case, pixi-game, jeffadkins-me, bulwark, choose, derelict, registry, project-forge, project_forge
+    
+    === extracted_primitives (per-file, line-refd) match for 'almanac' ===
+    
+    === repo-description match for 'almanac' ===
+    
+    === HARVEST_ROADMAP.md mention of 'almanac' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'almanac' ===
+

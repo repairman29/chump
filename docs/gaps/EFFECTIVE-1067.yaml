@@ -1,0 +1,35 @@
+- id: EFFECTIVE-1067
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Update documentation for edit‑nudge, escalation, and circuit‑breaker behavior (EFFECTIVE-465 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Modify the `doc_hygiene_prompt` function in `scripts/eval/doc-hygiene-round-prompt.bash` to insert concrete markdown sections that describe the new empty‑diff handling flow, the `iteration_budget` and `fallback_model` configuration flags, and the circuit‑breaker semantics, and to emit a corresponding changelog entry line for EFFECTIVE‑1067.
+    
+    Target file(s):
+    - scripts/eval/doc-hygiene-round-prompt.bash
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "scripts/eval/doc-hygiene-round-prompt.bash:doc_hygiene_prompt now outputs markdown headings “Empty‑diff handling”, “Iteration budget flag”, “Fallback model flag”, and “Circuit‑breaker semantics” with explanatory text."
+    - Executing `./scripts/eval/doc-hygiene-round-prompt.bash` updates README.md to include the four new sections and completes without any build warnings.
+    - The script appends a new line to CHANGELOG.md that begins with “EFFECTIVE-1067” and summarizes the documentation update.
+    - The script exits with status code 0 after successfully updating the documentation and changelog.
+  depends_on: [EFFECTIVE-1066]
+  notes: |
+    [chump harvest check 'floor']
+    === primitives_index match for 'floor' ===
+    
+    === cluster keyword match for 'floor' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'floor' ===
+    
+    === repo-description match for 'floor' ===
+    
+    === HARVEST_ROADMAP.md mention of 'floor' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'floor' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+

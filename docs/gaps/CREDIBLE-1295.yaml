@@ -1,0 +1,36 @@
+- id: CREDIBLE-1295
+  domain: CREDIBLE
+  title: "CREDIBLE: CREDIBLE-1259: Replace gap set with gap ship for done status (CREDIBLE-268 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Modify `step4_dispatch_pickable_gaps` in `scripts/coord/wizard-daemon.sh` to invoke `chump gap ship <ID> --status done --closed-pr <PR>` for each extracted gap ID, and extend the `ship` function in `crates/chump-gap-store/src/lib.rs` to accept the `--status` and `--closed-pr` flags, update the gap's status to `done`, and populate `closed_date` with the current timestamp.
+    
+    Target file(s):
+    - scripts/coord/wizard-daemon.sh
+    - crates/chump-gap-store/src/lib.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In `scripts/coord/wizard-daemon.sh`, the `step4_dispatch_pickable_gaps` function contains a loop that executes `chump gap ship $ID --status done --closed-pr $PR_NUMBER` for every gap ID it processes.
+    - "In `crates/chump-gap-store/src/lib.rs`, the `fn ship` signature includes parameters for `status` and `closed_pr`, parses the corresponding CLI flags, sets the gap's `status` field to `\"done\"`, and writes a non‑null `closed_date` (e.g., ISO‑8601 timestamp) to the gap record."
+    - Running the Proof‑of‑Merge guard (e.g., `cargo test --test proof_of_merge`) produces a gap record whose `closed_date` field is non‑null after a PR merge simulation.
+    - "An integration test in `crates/chump-gap-store/src/lib.rs` (under `mod tests`) calls `ship` with `--status done --closed-pr 123` and asserts that the returned gap has `status == \"done\"` and `closed_date` is populated."
+  depends_on: [CREDIBLE-1294]
+  notes: |
+    [chump harvest check 'merging']
+    === primitives_index match for 'merging' ===
+    
+    === cluster keyword match for 'merging' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'merging' ===
+    
+    === repo-description match for 'merging' ===
+    
+    === HARVEST_ROADMAP.md mention of 'merging' (deep-scan findings) ===
+      31:**This is exactly the failure mode the Harvester exists to prevent.** The investigation (INFRA-1812) confirmed the catalog *did* have a discovery-failure footprint — echeo was listed as a repo but `shredder.rs` was never indexed as a primitive — but the two implementations turned out to be fit-to-purpose for different consumers (INFRA-1719 feeds `chump gap decompose`'s LLM prompt context; echeo's shredder feeds a vector-embedding bounty matchmaker), with disjoint output schemas, incompatible tree-sitter ABI generations, and no code shared between them. Vendoring or merging would have cost more than it saved. The gap in the catalog itself is tracked as a follow-up: **INFRA-3526** (index per-file primitives, not just per-repo metadata, so this class of question surfaces automatically next time).
+    
+    === cross-pollination briefs mentioning 'merging' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-002-treesitter-lineage.md
+

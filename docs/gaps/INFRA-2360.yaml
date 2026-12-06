@@ -6,5 +6,6 @@
   effort: m
   acceptance_criteria:
     - pre-claim disk-plan check is refiled against the post-META-128 claim path and gates a claim in a test.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

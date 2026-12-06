@@ -4,10 +4,20 @@
   status: open
   priority: P2
   effort: s
+  description: |
+    Extend `discover_test_scripts` in `crates/chump-preflight/src/preflight.rs` to accept a list of PR path filters, filter out test scripts whose source files do not match any filter, and emit a debug log for each skipped script; update `run_agg` in `scripts/ci/test-aggregator-verified.sh` to capture and display those logs, printing a clear “SKIP lane … due to path filter” message for each lane that is omitted.
+    
+    Target file(s):
+    - crates/chump-preflight/src/preflight.rs
+    - scripts/ci/test-aggregator-verified.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - The 'Verified' aggregator service correctly identifies which lane checks are relevant based on PR path filters.
-    - The aggregator can determine when a lane check *should* be skipped due to path filters.
-    - The aggregator logs its path-filtering decisions for auditing.
+    - In `crates/chump-preflight/src/preflight.rs`, `discover_test_scripts` returns only scripts whose file paths match at least one entry in the provided path‑filter list.
+    - "In `crates/chump-preflight/src/preflight.rs`, a log entry of the form `lane_skip: <lane_name> excluded by path filter` is emitted for every script that is filtered out."
+    - In `scripts/ci/test-aggregator-verified.sh`, the `run_agg` function prints a line `SKIP lane <lane_name> due to path filter` for each lane omitted by the new logic.
+    - "An automated test for `discover_test_scripts` (e.g., `tests/discover_test_scripts_path_filter.rs`) asserts that given a mock PR with paths `[\"src/foo.rs\"]` and filters `[\"src/foo.rs\"]`, the function includes the corresponding lane, and that a script outside the filter is excluded and logged."
   depends_on: [META-135]
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

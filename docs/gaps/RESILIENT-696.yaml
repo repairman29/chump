@@ -1,0 +1,27 @@
+- id: RESILIENT-696
+  domain: RESILIENT
+  title: "RESILIENT: Write integration test for bounded init on full repo (RESILIENT-203 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Test launches the worker against the 746k‑LOC repo with the new timeout and backend settings
+    - Test asserts that the process either reaches the first real work step or exits with the timeout error within the configured limit
+    - Test runs in CI and fails if the process exceeds the timeout
+  depends_on: [RESILIENT-695]
+  notes: |
+    [chump harvest check 'opencode']
+    === primitives_index match for 'opencode' ===
+    
+    === cluster keyword match for 'opencode' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'opencode' ===
+    
+    === repo-description match for 'opencode' ===
+    
+    === HARVEST_ROADMAP.md mention of 'opencode' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'opencode' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+

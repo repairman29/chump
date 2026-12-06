@@ -13,7 +13,8 @@
     - "FROM CREDIBLE-217 (superseded into this gap 2026-08-07): benign sentinel variance is classified and suppressed BY A STATED RULE, not by hand — AGENT_ID placeholders, empty-string vs unset, and build-script path variance are the known noise classes, and the rule that suppresses them appears in the output so a reader can disagree with it"
     - "FROM CREDIBLE-217: the CONFIG organ's proven finding classes are the acceptance bar for signal quality — the sweep must be able to surface incoherences of the kind already found by hand (CARGO_TARGET_DIR resolved 14 ways across 171 sites in chump; three conflicting BEAST_MODE endpoint flags across 356 reads including a beast-mode.dev vs beastmode.dev typo-domain; OPENAI_API_KEY with 4 defaults over 49 reads in Maclawd)"
   notes: |
-    Bumped P2->P1 2026-08-07: operator asked for this capability directly ('can we build tech debt agents with/on posse using almanac'), and it is the trunk of a four-gap cluster all parked at P2 — CREDIBLE-217 (folded in, superseded), ZERO-WASTE-036 (the ACT-on-detection loop, now depends on this), EFFECTIVE-374 (posse + fluff-audit sweep, depends on CREDIBLE-209). Detection must land before the act layer has anything to act on. Outcome linked at bump time, not via the set --priority side door (cf CREDIBLE-213).
+    Decomposed into 11 slices: EFFECTIVE-863, EFFECTIVE-864, EFFECTIVE-865, EFFECTIVE-866, EFFECTIVE-867, EFFECTIVE-868, EFFECTIVE-869, EFFECTIVE-870, EFFECTIVE-871, EFFECTIVE-872, EFFECTIVE-873
+  opened_date: '2026-08-19'
   closed_date: '2026-09-03'
   closed_pr: 4414
   outcome_id: ZERO-WASTE-000

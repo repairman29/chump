@@ -1,7 +1,7 @@
 - id: EFFECTIVE-448
   domain: EFFECTIVE
   title: execute-gap terminates on EndTurn prose with zero edits — DeepSeek flash+pro investigate-never-edit wall (0 landing rate)
-  status: done
+  status: blocked
   priority: P2
   effort: m
   acceptance_criteria:
@@ -9,7 +9,8 @@
     - The nudge injects an explicit instruction to stop investigating and emit a str_replace now.
     - A bounded retry cap (e.g. <=2 extra nudges) prevents an infinite loop when a model genuinely cannot edit.
     - "Test: a mock LlmClient emitting >2 read-only tool calls then an EndTurn prose reply triggers at least one edit-nudge before terminating, asserted in iteration_controller tests."
+  notes: |
+    Decomposed into 6 slices: EFFECTIVE-1068, EFFECTIVE-1069, EFFECTIVE-1070, EFFECTIVE-1071, EFFECTIVE-1072, EFFECTIVE-1073
+    [2026-09-04T01:43:09Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=1080B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
   opened_date: '2026-08-23'
-  closed_date: '2026-09-08'
-  closed_pr: 4192
 

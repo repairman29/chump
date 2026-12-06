@@ -1,0 +1,26 @@
+- id: RESILIENT-720
+  domain: RESILIENT
+  title: "RESILIENT: Execute full test suite to confirm no regressions (RESILIENT-278 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - "`cargo test` runs all existing and new tests with 0 failures"
+    - Test coverage report shows no drop in coverage for modified modules
+    - No new warnings appear in CI logs
+  depends_on: [RESILIENT-719, RESILIENT-718]
+  notes: |
+    [chump harvest check 'guarantee']
+    === primitives_index match for 'guarantee' ===
+    
+    === cluster keyword match for 'guarantee' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'guarantee' ===
+    
+    === repo-description match for 'guarantee' ===
+    
+    === HARVEST_ROADMAP.md mention of 'guarantee' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'guarantee' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-003-beast-mode-hitl.md
+

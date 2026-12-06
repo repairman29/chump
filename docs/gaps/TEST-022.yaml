@@ -1,0 +1,26 @@
+- id: TEST-022
+  domain: TEST
+  title: "TEST: Create smoke‑test command to verify observability (TEST-001 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Command triggers the fixture and validates that success/failure/timeout events are emitted
+    - Command checks that cost metrics and failure classification are present
+    - Command returns exit code 0 on full observability compliance
+  depends_on: [TEST-013, TEST-016, TEST-020]
+  notes: |
+    [chump harvest check 'no-anthropic']
+    === primitives_index match for 'no-anthropic' ===
+    
+    === cluster keyword match for 'no-anthropic' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'no-anthropic' ===
+    
+    === repo-description match for 'no-anthropic' ===
+    
+    === HARVEST_ROADMAP.md mention of 'no-anthropic' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'no-anthropic' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+

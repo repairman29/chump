@@ -1,8 +1,8 @@
 - id: INFRA-3507
   domain: INFRA
   title: "CREDIBLE: [COTG-6.3] ownership & non-enclosure guarantees (the tool is theirs)"
-  status: open
-  priority: P3
+  status: blocked
+  priority: P2
   effort: m
   acceptance_criteria:
     - every delivered tool carries the protective license posture (AGPLv3 apps / Apache-2.0 substrate) and revoke-before-publish is enforced before anything the tool exposes goes public
@@ -11,6 +11,8 @@
     - "widened 2026-07-30: the pre-publish gate also runs broader vulnerability scanning (SAST + known-CVE dependency audit) on the delivered artifact itself, not just secret-leak detection -- this repo already holds itself to security-review-before-public for its OWN releases; nothing extended that discipline to code shipped FOR customers"
     - "test: a delivered tool with a known-CVE dependency or an injectable SAST finding is blocked from promote; a clean one passes"
   notes: |
-    [2026-07-29T03:21:24Z] DISCOVERY PARTIAL ~30% -> FINISH. LICENSE-AGPL/NOTICE present; security-sweep skill unwired; secret-scan is advisory (src/standard_missions.rs:94). Wire security-sweep into an ENFORCED pre-publish gate + license injection per delivered tool.
+    Decomposed into 9 slices: INFRA-6064, INFRA-6065, INFRA-6066, INFRA-6067, INFRA-6068, INFRA-6069, INFRA-6070, INFRA-6071, INFRA-6072
+    [2026-09-11T17:19:05Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=76, rc=76, cycle_log=2200B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-19'
   outcome_id: COTG
 

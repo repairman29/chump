@@ -1,0 +1,38 @@
+- id: CREDIBLE-856
+  domain: CREDIBLE
+  title: "CREDIBLE: Validate policy by re‑running a sample gap with the suggested tier (CREDIBLE-230 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Update the validation logic in `crates/chump-handoff/src/lib.rs` and `src/bin/bandit-replay.rs` to re-run slice 0 sample gaps using the policy-recommended tier, asserting that the execution outcome matches expected success criteria during report generation.
+    
+    Target file(s):
+    - crates/chump-handoff/src/lib.rs
+    - src/bin/bandit-replay.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In `crates/chump-handoff/src/lib.rs`, validation logic executes the sample gap using the recommended tier and records success status.
+    - In `src/bin/bandit-replay.rs`, `write_report` includes the re-run validation results for slice 0 sample gaps.
+    - Running `cargo test -p chump-handoff` passes with tests verifying slice 0 sample re-runs against recommended tiers.
+  depends_on: [CREDIBLE-855]
+  notes: |
+    [chump harvest check 'inference']
+    === primitives_index match for 'inference' ===
+    
+    === cluster keyword match for 'inference' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'inference' ===
+      chump/src/inference_router.rs:8 — llm_router (//! See docs/arsenal/cross-pollination/CP-011-bicameral-mind.md for the)
+    
+    === repo-description match for 'inference' ===
+    
+    === HARVEST_ROADMAP.md mention of 'inference' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'inference' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

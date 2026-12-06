@@ -1,0 +1,42 @@
+- id: CREDIBLE-988
+  domain: CREDIBLE
+  title: "CREDIBLE: Add failing test case to verify behavior without the change (CREDIBLE-355 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Add a new unit test function `test_debt_index_pre_change_fails` inside the `mod tests` block of `src/execute_gap.rs` that invokes the pre‑change Debt Index calculation (using the existing public API for the old logic) and asserts an expected historic score, thereby causing the test to fail on the current codebase until the new implementation is merged.
+    
+    Target file(s):
+    - src/execute_gap.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "src/execute_gap.rs contains a `#[test]` function named `test_debt_index_pre_change_fails` that calls the old Debt Index logic and asserts a specific historic score value."
+    - Executing `cargo test` in the repository reports that `test_debt_index_pre_change_fails` fails (test result is FAILED).
+    - Running the CI script `scripts/ci/test-credible-155.sh` exits with a non‑zero status because the newly added test fails.
+    - No existing tests are removed or altered; only the new failing test is added.
+  depends_on: [CREDIBLE-986, CREDIBLE-987]
+  notes: |
+    [chump harvest check 'Index']
+    === primitives_index match for 'Index' ===
+    
+    === cluster keyword match for 'Index' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'Index' ===
+    
+    === repo-description match for 'Index' ===
+      almanac: A grounded, persistent knowledge index over a massive codebase that agents query over MCP instead of doing their own file-by-file research. Every answer carries a file:line receipt.
+    
+    === HARVEST_ROADMAP.md mention of 'Index' (deep-scan findings) ===
+      31:**This is exactly the failure mode the Harvester exists to prevent.** The investigation (INFRA-1812) confirmed the catalog *did* have a discovery-failure footprint — echeo was listed as a repo but `shredder.rs` was never indexed as a primitive — but the two implementations turned out to be fit-to-purpose for different consumers (INFRA-1719 feeds `chump gap decompose`'s LLM prompt context; echeo's shredder feeds a vector-embedding bounty matchmaker), with disjoint output schemas, incompatible tree-sitter ABI generations, and no code shared between them. Vendoring or merging would have cost more than it saved. The gap in the catalog itself is tracked as a follow-up: **INFRA-3526** (index per-file primitives, not just per-repo metadata, so this class of question surfaces automatically next time).
+    
+    === cross-pollination briefs mentioning 'Index' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-002-treesitter-lineage.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

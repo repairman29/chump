@@ -1,0 +1,21 @@
+- id: CREDIBLE-716
+  domain: CREDIBLE
+  title: "CREDIBLE: Analyze required code changes for tmp (CREDIBLE-225 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Extend the `format_gap_yaml` function in `crates/chump-gap-store/src/lib.rs` to emit a new top‑level key `required_changes` that lists the exact CREDIBLE modules and function names needed for the “tmp” slice (CREDIBLE‑225). Add a helper that extracts these identifiers from the gap metadata. Then update `scripts/ci/test-credible-155.sh`’s `run_verify` step to assert that the generated YAML contains a non‑empty `required_changes` array with expected entries, and amend the CI inventory documentation to describe the new field.
+    
+    Target file(s):
+    - crates/chump-gap-store/src/lib.rs
+    - scripts/ci/test-credible-155.sh
+    - docs/process/CI_GATES_GENERATED_INVENTORY.md
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In `crates/chump-gap-store/src/lib.rs`, the `format_gap_yaml` function includes a `required_changes` key in its output YAML and populates it with a list of module/function strings for the tmp slice.
+    - In `scripts/ci/test-credible-155.sh`, the `run_verify` function checks that the YAML produced by `format_gap_yaml` contains a non‑empty `required_changes` array and fails the CI step if the array is missing or empty.
+    - The CI inventory document `docs/process/CI_GATES_GENERATED_INVENTORY.md` contains a new section describing the `required_changes` field, its purpose, and format.
+    - Running the CI test suite prints a line “required_changes validated” when the `run_verify` check passes, confirming the observable output.
+

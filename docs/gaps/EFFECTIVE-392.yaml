@@ -15,5 +15,8 @@
     - "dogfood receipt: at least one real idea goes drop -> digest -> filed gap end to end, recorded in the notes"
     - blocked until RESILIENT-246 restores the curator
   depends_on: [RESILIENT-246]
+  notes: |
+    Decomposed into 8 slices: EFFECTIVE-1870, EFFECTIVE-1871, EFFECTIVE-1872, EFFECTIVE-1873, EFFECTIVE-1874, EFFECTIVE-1875, EFFECTIVE-1876, EFFECTIVE-1877
+  opened_date: '2026-08-19'
   outcome_id: CHUMPOS
 

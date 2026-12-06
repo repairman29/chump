@@ -1,0 +1,38 @@
+- id: CREDIBLE-351
+  domain: CREDIBLE
+  title: "CREDIBLE: Run formatting, clippy, and full regression pass (CREDIBLE-299 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Apply `cargo fmt` formatting and fix all clippy warnings inside the functions `discover_test_scripts` (line 873) and `run` (line 1196) in preflight.rs, and `run_full_suite_delta` (line 1569) in external_verify_merge.rs, so that the entire codebase passes `cargo fmt --check` and `cargo clippy --all-targets -D warnings` cleanly, and the full existing test suite completes without regressions.
+    
+    Target file(s):
+    - crates/chump-preflight/src/preflight.rs
+    - crates/chump-verify/src/external_verify_merge.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `cargo fmt --check` from the repository root exits with code 0 and produces no formatting diffs.
+    - Executing `cargo clippy --all-targets -D warnings` on crates `chump-preflight` and `chump-verify` terminates with exit code 0 and prints zero warnings.
+    - The command `cargo test --all` in both `crates/chump-preflight` and `crates/chump-verify` passes all tests, with no failures or panics.
+  depends_on: [CREDIBLE-350]
+  notes: |
+    [chump harvest check 'lifecycle']
+    === primitives_index match for 'lifecycle' ===
+    
+    === cluster keyword match for 'lifecycle' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'lifecycle' ===
+    
+    === repo-description match for 'lifecycle' ===
+    
+    === HARVEST_ROADMAP.md mention of 'lifecycle' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'lifecycle' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-018-smugglers-context-pipeline.md
+  opened_date: '2026-08-24'
+

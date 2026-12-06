@@ -1,0 +1,30 @@
+- id: RESILIENT-628
+  domain: RESILIENT
+  title: "RESILIENT: End-to-end verification of no reset churn under strict=false (RESILIENT-083 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  acceptance_criteria:
+    - Set up test scenario with strict=false and a BEHIND PR
+    - Trigger an unrelated merge to main
+    - Confirm no bot re-commits the BEHIND PR (keystone-reset signature absent)
+    - CI is not reset unnecessarily
+    - Verify that with strict=true, rebasing still works correctly
+  depends_on: [RESILIENT-622, RESILIENT-623, RESILIENT-624, RESILIENT-625, RESILIENT-626, RESILIENT-627]
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

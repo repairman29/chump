@@ -1,0 +1,30 @@
+- id: EFFECTIVE-961
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Add AlmanacClient trait and CliAlmanacClient stub (EFFECTIVE-446 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - "Trait AlmanacClient with fn search(&self, query: &str) -> Result<String, anyhow::Error> defined"
+    - CliAlmanacClient struct implements AlmanacClient and shells out to `almanac` binary
+    - "CliAlmanacClient::new returns an instance"
+    - Search method can be mocked in tests
+  depends_on: [EFFECTIVE-959]
+  notes: |
+    [chump harvest check 'concrete']
+    === primitives_index match for 'concrete' ===
+    
+    === cluster keyword match for 'concrete' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'concrete' ===
+    
+    === repo-description match for 'concrete' ===
+    
+    === HARVEST_ROADMAP.md mention of 'concrete' (deep-scan findings) ===
+      98:Each below is concrete enough to file with full AC. Want me to file any/all?
+    
+    === cross-pollination briefs mentioning 'concrete' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-002-treesitter-lineage.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

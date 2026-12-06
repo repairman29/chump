@@ -1,0 +1,11 @@
+- id: CREDIBLE-366
+  domain: CREDIBLE
+  title: "CREDIBLE: Add cost tracking payload support to halt-class-emit.sh (CREDIBLE-108 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - halt-class-emit.sh accepts cost metrics flags/parameters
+    - Emitted event payload includes cost data formatted for operator reporting
+  depends_on: [CREDIBLE-365]
+

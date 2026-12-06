@@ -1,0 +1,11 @@
+- id: INFRA-4299
+  domain: INFRA
+  title: "INFRA: Run cargo fmt and clippy, fix warnings (INFRA-3808 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - cargo fmt runs without changes needed.
+    - cargo clippy --all-targets -D warnings passes with zero warnings.
+  depends_on: [INFRA-4295, INFRA-4296]
+

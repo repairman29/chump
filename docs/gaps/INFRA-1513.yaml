@@ -1,7 +1,7 @@
 - id: INFRA-1513
   domain: INFRA
   title: "CREDIBLE: detect drift in canonical .gitignore IP-protection rules"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   acceptance_criteria:
@@ -11,5 +11,8 @@
     - Check added to .github/workflows/ci.yml in the audit or fast-checks shard; PR that removes a rule from .gitignore without also removing it from GITIGNORE_IP_RULES.yaml fails CI
     - "Escape hatch: a rule in GITIGNORE_IP_RULES.yaml can be marked optional: true; optional rules that are absent from .gitignore produce WARN, not FAIL"
     - Done = check green on main; docs/infra/GITIGNORE_IP_RULES.yaml committed with the initial rule set
+  notes: |
+    [2026-08-28T21:26:20Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=143, rc=143, cycle_log=0B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

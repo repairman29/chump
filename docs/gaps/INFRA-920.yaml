@@ -4,10 +4,19 @@
   status: open
   priority: P2
   effort: s
+  description: |
+    Extend the `_bm_shadow_plan` function in `scripts/coord/bot-merge.sh` to examine the set of files changed in the PR; when the diff consists solely of shell scripts or documentation files (e.g., *.sh, *.md, *.rst), automatically add the `--skip-tests` flag to the merge command and emit a dedicated success event via the `ambient_emit` crate, adding a new event variant for this case.
+    
+    Target file(s):
+    - scripts/coord/bot-merge.sh
+    - .claude/worktrees/infra-3643-fleet-1-20260822-081649/crates/ambient-cli/src/ambient_emit.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - "TODO: what events emitted on success/failure/timeout"
-    - "TODO: how cost tracked and reported to operator"
-    - "TODO: failure-class taxonomy (distinguish transient vs permanent)"
-    - "TODO: smoke test command to verify observability"
+    - In `scripts/coord/bot-merge.sh`, the `_bm_shadow_plan` function must set a `SKIP_TESTS=1` flag and append `--skip-tests` to the cargo merge command when `git diff --name-only` returns only paths matching `*.sh`, `*.md`, or `*.rst`.
+    - "After the auto‑skip path is taken, `scripts/coord/bot-merge.sh` must invoke `ambient_emit::emit_event(\"bot_merge_skip_tests_applied\", pr_number)` (or the equivalent Rust FFI call) exactly once per successful auto‑skip."
+    - Executing `./scripts/coord/bot-merge.sh --dry-run` on a PR that changes only `README.md` must produce a log line containing `Auto-applied --skip-tests` and exit with status code 0.
+    - "In `crates/ambient-cli/src/ambient_emit.rs`, a new enum variant `BotMergeSkipTestsApplied { pr_number: u64 }` must be added, serialized to JSON, and included in the emitted event stream used by observability tooling."
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

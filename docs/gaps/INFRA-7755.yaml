@@ -1,0 +1,18 @@
+- id: INFRA-7755
+  domain: INFRA
+  title: "Design note: unified one-command ChumpOS install (INFRA-3867 keystone)"
+  status: done
+  priority: P1
+  effort: s
+  description: |
+    Write docs/strategy/ONE_COMMAND_INSTALL.md: the design for making a fresh box converge to a full ChumpOS node in one command, rootless. Covers (a) a unified platform-neutral organ bill-of-materials reconciling scripts/ops/organ-manifest.txt (systemd, ~40 organs) + scripts/setup/bootstrap-manifest.yaml (launchd, ~31 installers) + the THIRD unmanifested roster in scripts/setup/install-node-housekeeping.sh (10 hardcoded organs, sudo-gated, absent from organ-manifest.txt) — with same-capability-different-name reconciliation for the mac-only curator/conductor/paramedic/self-doctor/github-liaison capabilities that were confirmed genuinely ABSENT on Linux (ExecStart trace: chump-rca-reflex.service runs recurring-gap-pattern-detector.sh, NOT opus-curator.sh; chump-gap-drain/organ-watchdog/process-organ-heal each map to their own distinct script — none of them back opus-curator.sh, paramedic PR-rescue, or the 5-min self-doctor heal loop). (b) rootless placement: systemd --user units + loginctl enable-linger, generalizing the pattern already proven in scripts/setup/install-almanac-organ.sh / install-oauth-refresh-systemd.sh / install-fleet-health-sentinel.sh to the manifest-driven place_role_unit_files() AND to svc_install/svc_up/svc_down (which has NO root check at all today and silently no-ops on a non-root box) — plus how the brain/data/janitor/muscle/trust role-gating in organ-manifest.txt continues to scope per-role bring-up without root. (c) bring-up build staging: keep the prebuilt-binary-first path as default (already in ensure_binary()), and when a source build is unavoidable, nice+cap+serialize the chump cargo build (build_binary_from_repo -> refresh-runner-binary.sh) before the async almanac cargo build (ensure_eyes -> install-almanac-organ.sh -> install-almanac.sh) — and start node-orchestrator.sh (today only installed via the sudo-gated install-node-housekeeping.sh) early enough, rootlessly, that its enforce_cargo_jobs() cap is live BEFORE either build starts, instead of only after full role-organ convergence. This gap ships ONLY the design doc — no code changes.
+  acceptance_criteria:
+    - "The change described by \"unified one-command ChumpOS install (INFRA-3867 keystone)\" is implemented in the relevant INFRA code path(s)."
+    - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
+    - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  closed_date: '2026-09-20'
+  closed_pr: 4772
+  outcome_id: MISSION-010
+  evidence: |
+    merged-pr-title closure (EFFECTIVE-1543): PR #4772 titled 'INFRA-7755: ...' merged 2026-09-20; canonical gap was left open (closed_pr NULL). Auto-closed by gap-doctor-reconcile --check-merged-pr-titles.
+

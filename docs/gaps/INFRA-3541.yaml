@@ -1,7 +1,7 @@
 - id: INFRA-3541
   domain: INFRA
   title: "pre-push CI-regression guard crashes with 'GUARD_SCRIPTS[@]: unbound variable' — it fails open on exactly the pushes it guards"
-  status: open
+  status: blocked
   priority: P2
   effort: s
   acceptance_criteria:
@@ -11,5 +11,8 @@
     - DECIDE FAIL-OPEN VS FAIL-CLOSED DELIBERATELY and write the choice into the script as a comment. A guard that cannot run should probably block the push and say so, but that is a judgement call about developer friction — the current behaviour is not a choice, it is an accident
     - "VERIFY on both bash 3.2 (macOS default, /bin/bash) and bash 5.x: push a ci.yml change with no CI-Regression-Guard trailer and assert the guard actually evaluates rather than crashing. A regression test belongs in scripts/ci/ alongside the other hook tests"
     - "Found while unblocking PR #3509 (EFFECTIVE-396). Not filed as part of that PR because it is an unrelated pre-existing defect in a different script"
+  notes: |
+    [2026-08-29T02:54:42Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=0B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-19'
   outcome_id: MISSION-010
 

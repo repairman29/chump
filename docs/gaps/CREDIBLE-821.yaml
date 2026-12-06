@@ -1,0 +1,37 @@
+- id: CREDIBLE-821
+  domain: CREDIBLE
+  title: "CREDIBLE: Write integration test reproducing CREDIBLE‑200 shape (CREDIBLE-215 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Add logic to `crates/chump-preflight/src/preflight.rs::discover_test_scripts` to recognise a newly‑added integration test file (matching `*_cred_test.rs`) as a test‑only change, generate a `TEST-ONLY` verdict, and attach citation metadata for EFFECTIVE‑354 and CREDIBLE‑200; extend `scripts/ci/run-remote-ci.sh::run_test_script` to emit that verdict and the citation fields in its JSON output.
+    
+    Target file(s):
+    - crates/chump-preflight/src/preflight.rs
+    - scripts/ci/run-remote-ci.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `git diff` after adding only the new `*_cred_test.rs` file shows a diff that contains exactly one added file and no modifications to existing source files.
+    - "Invoking the preflight command on a diff that names a source target produces JSON output with `\"verdict\":\"TEST-ONLY\"` and a `\"citations\"` array that includes `\"EFFECTIVE-354\"` and `\"CREDIBLE-200\"` (validated by parsing the output of `scripts/ci/run-remote-ci.sh`)."
+    - "Removing the added `*_cred_test.rs` file from the diff and re‑running the preflight command changes the `\"verdict\"` field to `\"UNRELATED\"` (observable in the script’s stdout)."
+    - "The JSON metadata field `related_issues` in the output of `run_test_script` contains the exact strings `\"EFFECTIVE-354\"` and `\"CREDIBLE-200\"` (checked with a jq query)."
+  depends_on: [CREDIBLE-820]
+  notes: |
+    [chump harvest check 'mechanical']
+    === primitives_index match for 'mechanical' ===
+    
+    === cluster keyword match for 'mechanical' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'mechanical' ===
+    
+    === repo-description match for 'mechanical' ===
+    
+    === HARVEST_ROADMAP.md mention of 'mechanical' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'mechanical' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+

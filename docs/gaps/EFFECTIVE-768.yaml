@@ -1,0 +1,35 @@
+- id: EFFECTIVE-768
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Implement Enricher::enrich pipeline (detect → almanac → model → writeback) (EFFECTIVE-446 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - "`fn enrich(&self, gap: &GapRow, mode: EnrichMode) -> Result<EnrichOutcome, _>` runs:"
+    - 1. `classify_thinness` to decide thinness
+    - "2. `build_almanac_query` + `AlmanacClient::search`"
+    - 3. `build_enrich_prompt`
+    - "4. `LlmClient::complete`"
+    - 5. `parse_enriched_spec` and `to_field_update`
+    - 6. Returns `EnrichOutcome` indicating DryRun or Applied
+    - All steps are mockable for tests
+    - Compiles with no warnings
+  depends_on: [EFFECTIVE-760, EFFECTIVE-761, EFFECTIVE-762, EFFECTIVE-763, EFFECTIVE-764, EFFECTIVE-765, EFFECTIVE-767]
+  notes: |
+    [chump harvest check 'concrete']
+    === primitives_index match for 'concrete' ===
+    
+    === cluster keyword match for 'concrete' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'concrete' ===
+    
+    === repo-description match for 'concrete' ===
+    
+    === HARVEST_ROADMAP.md mention of 'concrete' (deep-scan findings) ===
+      98:Each below is concrete enough to file with full AC. Want me to file any/all?
+    
+    === cross-pollination briefs mentioning 'concrete' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-002-treesitter-lineage.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

@@ -1,0 +1,38 @@
+- id: DOCS-034
+  domain: DOCS
+  title: "DOCS: Verify no regression on existing tests (DOCS-002 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Add a regression‑guard test in `src/tool_inventory.rs` (function `test_no_regression`) that invokes the full test suite via `cargo test --quiet` and asserts a zero exit code, and update `scripts/ci/test-liaison-webhook-health.sh` (function `run_once`) to treat any non‑zero exit or any warning output from that test as a failure, causing the script to exit with a non‑zero status.
+    
+    Target file(s):
+    - scripts/ci/test-liaison-webhook-health.sh
+    - src/tool_inventory.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `scripts/ci/test-liaison-webhook-health.sh` on a repository with all existing tests passing exits with status 0.
+    - Adding a deliberately failing test to `src/tool_inventory.rs` causes `scripts/ci/test-liaison-webhook-health.sh` to exit with a non‑zero status.
+    - The newly added `test_no_regression` function in `src/tool_inventory.rs` succeeds (returns Ok) when all existing tests pass unchanged.
+    - No warning lines appear in the output of `cargo test` when `scripts/ci/test-liaison-webhook-health.sh` executes the regression guard.
+  depends_on: [DOCS-033]
+  notes: |
+    [chump harvest check 'roadmap']
+    === primitives_index match for 'roadmap' ===
+    
+    === cluster keyword match for 'roadmap' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'roadmap' ===
+    
+    === repo-description match for 'roadmap' ===
+    
+    === HARVEST_ROADMAP.md mention of 'roadmap' (deep-scan findings) ===
+      1:# Harvest Roadmap for Chump
+      5:> _Sources: 3 waves of parallel cluster scans (74/76 = 97% coverage) + cross-check against [docs/ROADMAP.md](../ROADMAP.md) + [docs/strategy/PRODUCTIZATION_PLAN_2026-05-22.md](../strategy/PRODUCTIZATION_PLAN_2026-05-22.md)._
+      75:| `BEAST-MODE` | Active (67d) | **HIGHEST-leverage harvest of the entire arsenal** — see #1. Also: enterprise AuditLogger pattern for compliance, task hierarchy (Roadmap→Feature→Task) richer than Chump's current workthread model |
+    
+    === cross-pollination briefs mentioning 'roadmap' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

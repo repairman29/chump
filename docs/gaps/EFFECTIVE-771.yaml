@@ -1,0 +1,32 @@
+- id: EFFECTIVE-771
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Write unit tests for thinness detection, parsing, and Enricher pipeline with mocks (EFFECTIVE-446 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - "Tests cover:"
+    - "- `classify_thinness` returns Thinness with correct reasons"
+    - "- `parse_enriched_spec` parses JSON and YAML examples"
+    - "- `Enricher::enrich` works end‑to‑end using mock `AlmanacClient` and `LlmClient` (no external calls)"
+    - All tests pass with `cargo test -p chump-gap-store`
+    - Test module located under `mod tests` in enricher.rs
+  depends_on: [EFFECTIVE-760, EFFECTIVE-764, EFFECTIVE-768, EFFECTIVE-766]
+  notes: |
+    [chump harvest check 'concrete']
+    === primitives_index match for 'concrete' ===
+    
+    === cluster keyword match for 'concrete' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'concrete' ===
+    
+    === repo-description match for 'concrete' ===
+    
+    === HARVEST_ROADMAP.md mention of 'concrete' (deep-scan findings) ===
+      98:Each below is concrete enough to file with full AC. Want me to file any/all?
+    
+    === cross-pollination briefs mentioning 'concrete' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-002-treesitter-lineage.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

@@ -4,10 +4,19 @@
   status: open
   priority: P2
   effort: s
+  description: |
+    Add a new `shadow` subcommand to the mission-scoreboard.sh script that iterates over all repositories returned by `list_tracked_repos`, fetches open pull requests, runs the CI Verified Aggregator logic in dry-run mode to compute the expected 'Verified' status, compares it with the current actual status, and prints a divergence report with per-PR details and a summary.
+    
+    Target file(s):
+    - scripts/dev/mission-scoreboard.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - Monitoring dashboards are set up to track the 'Verified' aggregator's calculated status for all PRs over a defined period (e.g., 1 week).
-    - Any discrepancies or unexpected statuses from the aggregator are identified and investigated.
-    - A report summarizing shadow mode observations and confidence in the aggregator's correctness is produced.
+    - "Executing `./scripts/dev/mission-scoreboard.sh shadow` prints a table with columns: repository, PR number, aggregator calculated status, actual PR status, and a 'match' or 'mismatch' indicator for every open PR in tracked repos."
+    - The script exits with code 0 when all calculated statuses match actual statuses, and exits with code 1 if any mismatch is found.
+    - "The output ends with a summary line: 'Checked N PRs, M mismatches found.'"
+    - The aggregator logic is applied in a read-only manner; no PR statuses are updated during the shadow run.
   depends_on: [META-147]
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

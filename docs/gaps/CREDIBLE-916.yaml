@@ -1,0 +1,39 @@
+- id: CREDIBLE-916
+  domain: CREDIBLE
+  title: "CREDIBLE: Add claim generation step to harness (CREDIBLE-230 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  description: |
+    Modify the ablation‑sweep harness (run-ablation-sweep.py) to invoke the atomic_claim::run_claim function (defined in atomic_claim.rs) for each task, capture the returned claim string, and record it in the harness’s output CSV under a new “claim” column, ensuring the claim conforms to the taxonomy format.
+    
+    Target file(s):
+    - scripts/ab-harness/run-ablation-sweep.py
+    - crates/chump-atomic-claim/src/atomic_claim.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "In scripts/ab-harness/run-ablation-sweep.py, after each task execution the code calls crates/chump-atomic-claim/src/atomic_claim.rs::run_claim with the task identifier and appends the returned string to the CSV results as a “claim” column."
+    - "? crates/chump-atomic-claim/src/atomic_claim.rs::run_claim returns a non‑empty string that matches the taxonomy regex ^[A-Z][a-z]+ : .+$."
+    - Executing the harness with the default task list (DEFAULT_TASKS) produces a file named claims.csv that contains a “claim” column for every task row.
+    - A CI test runs `python scripts/ab-harness/run-ablation-sweep.py` and then validates that each entry in the generated claims.csv “claim” column matches the taxonomy regex, failing if any do not.
+  depends_on: [CREDIBLE-915]
+  notes: |
+    [chump harvest check 'inference']
+    === primitives_index match for 'inference' ===
+    
+    === cluster keyword match for 'inference' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'inference' ===
+      chump/src/inference_router.rs:8 — llm_router (//! See docs/arsenal/cross-pollination/CP-011-bicameral-mind.md for the)
+    
+    === repo-description match for 'inference' ===
+    
+    === HARVEST_ROADMAP.md mention of 'inference' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'inference' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

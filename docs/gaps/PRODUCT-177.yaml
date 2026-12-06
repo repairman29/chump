@@ -1,7 +1,7 @@
 - id: PRODUCT-177
   domain: PRODUCT
   title: "voice seam: Siri Shortcut → key-gated orchestrator ask endpoint (port olive's production pattern)"
-  status: open
+  status: blocked
   priority: P2
   effort: l
   description: |
@@ -13,6 +13,8 @@
     - "deep/agentic asks get a two-speed response: immediate spoken acknowledgment, work continues server-side, result delivered on the next ask"
     - unknown or revoked key is refused with a spoken reconnect hint, never a silent failure
   notes: |
-    Decomposed into 7 slices: PRODUCT-178, PRODUCT-179, PRODUCT-180, PRODUCT-181, PRODUCT-182, PRODUCT-183, PRODUCT-184
+    Decomposed into 7 slices: PRODUCT-223, PRODUCT-224, PRODUCT-225, PRODUCT-226, PRODUCT-227, PRODUCT-228, PRODUCT-229
+    [2026-09-10T17:30:07Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=1267B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
   source_doc: docs/ALMANAC.md
+  opened_date: '2026-08-19'
 

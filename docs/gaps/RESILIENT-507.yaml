@@ -1,0 +1,10 @@
+- id: RESILIENT-507
+  domain: RESILIENT
+  title: "RESILIENT: Add CHUNK_BINARY_REFRESH_WORKTREE env var support to refresh-runner-binary.sh (RESILIENT-348 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  acceptance_criteria:
+    - Script reads CHUNK_BINARY_REFRESH_WORKTREE env var and uses its value as the worktree path if set
+    - When the variable is unset, script falls back to its existing /tmp behavior
+

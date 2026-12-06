@@ -1,0 +1,27 @@
+- id: INFRA-4267
+  domain: INFRA
+  title: "INFRA: Add a new CSS token for the main‑red colour (INFRA-3840 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - A token named `--main-red` (or equivalent) is added to the token definition file.
+    - "The token value matches the primary red shade (#4275) and is documented."
+    - Running `cargo fmt` and `cargo clippy` reports no warnings related to the new token file.
+  depends_on: [INFRA-4266]
+  notes: |
+    [chump harvest check 'baseline']
+    === primitives_index match for 'baseline' ===
+    
+    === cluster keyword match for 'baseline' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'baseline' ===
+    
+    === repo-description match for 'baseline' ===
+    
+    === HARVEST_ROADMAP.md mention of 'baseline' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'baseline' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+

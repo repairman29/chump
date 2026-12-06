@@ -1,0 +1,21 @@
+- id: RESILIENT-1367
+  domain: RESILIENT
+  title: Migrate ~264 legacy decomposed umbrellas to the new decomposed status (91 still OPEN + re-pickable, incl. RESILIENT-1352)
+  status: decomposed
+  priority: P2
+  effort: m
+  description: |
+    Follow-up to RESILIENT-1364 (#4753, SHA fdec58cf6). NEW decompositions now set parent status=decomposed (leaves the open pick pool); umbrellas decomposed BEFORE the fix keep their old status. Verified 2026-09-19 (notes LIKE "%Decomposed into%"): 172 blocked + 91 OPEN + 1 already_satisfied legacy. The 91 OPEN ones stay in the pool and keep getting re-picked + auto-blocked until migrated; the 172 blocked ones rot. FIX: a one-time, idempotent, logged migration (script or `chump gap` subcommand) that, for every gap whose notes declare "Decomposed into ..." AND has >=1 child not done, sets status=decomposed; the close-decomposed timer then auto-closes those whose children are all done. Include RESILIENT-1352 (children 1353-1363). AC: (1) 0 gaps left in status open OR blocked with a "Decomposed into" note and >=1 open child; (2) migration idempotent + writes a per-gap note/log line; (3) no child slice touched.
+  acceptance_criteria:
+    - "The change described by \"Migrate ~264 legacy decomposed umbrellas to the new decomposed status (91 still OPEN + re-pickable, incl. RESILIENT-1352)\" is implemented in the relevant RESILIENT code path(s)."
+    - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
+    - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  notes: |
+    Decomposed into 8 slices: RESILIENT-1380, RESILIENT-1381, RESILIENT-1382, RESILIENT-1383, RESILIENT-1384, RESILIENT-1385, RESILIENT-1386, RESILIENT-1387
+  outcome_id: MISSION-010
+  evidence: |
+    COMMAND: sqlite3 ~/Projects/chump/.chump/state.db "select status,count(*) from gaps where notes like \"%Decomposed into%\" group by status"
+    OUTPUT: already_satisfied|1  blocked|172  open|91  done|40  wontfix|1 (CJ 2026-09-19).
+    THEORY: RESILIENT-1364 sets status=decomposed only on NEW decompositions; the 91 OPEN legacy umbrellas remain in the pick pool and will keep being re-picked + auto-blocked (the exact bug 1364 fixes), and the 172 blocked ones rot without ever auto-closing.
+    ALT: let the close-decomposed timer handle them — rejected: that only auto-closes parents whose children are all done; it does NOT pull the 91 still-open umbrellas out of the pool. A one-time idempotent migration is required.
+

@@ -1,10 +1,22 @@
 - id: CREDIBLE-260
   domain: CREDIBLE
   title: "CREDIBLE: Implement worker registration RPC handler (CREDIBLE-099 slice)"
-  status: open
+  status: blocked
   priority: P3
   effort: s
+  description: |
+    Implement the `register_worker_rpc_handlers` function at line 618 to handle worker registration RPC requests by extracting worker metadata from the incoming request, constructing a presence record, and storing it in the NATS-KV bucket via the existing `register_worker_rpc_handlers_with_presence` helper at line 707.
+    
+    Target file(s):
+    - crates/chump-coord/src/rpc.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - The register_worker_rpc_handlers function is implemented to handle worker registration RPC requests
-    - The handler stores the worker presence record in the NATS-KV bucket
+    - Calling `register_worker_rpc_handlers` with a valid worker registration request results in a presence record being written to the NATS-KV bucket (verify via `nats kv get` on the presence bucket).
+    - "The handler at `crates/chump-coord/src/rpc.rs:618` extracts the worker ID and capability list from the RPC request payload and passes them to `register_worker_rpc_handlers_with_presence`."
+    - A registration request with a missing or empty worker ID returns an error response and does not create any KV entry.
+    - "After successful registration, calling `list_capabilities` (at `crates/chump-coord/src/lib.rs:480`) includes the newly registered worker's capabilities in its output."
+  notes: |
+    [2026-09-11T15:51:13Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=76, rc=76, cycle_log=2207B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-19'
 

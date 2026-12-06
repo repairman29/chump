@@ -1,0 +1,26 @@
+- id: RESILIENT-1135
+  domain: RESILIENT
+  title: "RESILIENT: Update CI scripts to include new gate‑medic tests (RESILIENT-417 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - CI pipeline runs the unit and integration tests added in slices 4‑6.
+    - Pipeline fails if any of those tests fail.
+    - No other CI steps are impacted.
+  depends_on: [RESILIENT-1132, RESILIENT-1133, RESILIENT-1134]
+  notes: |
+    [chump harvest check 'organ']
+    === primitives_index match for 'organ' ===
+    
+    === cluster keyword match for 'organ' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'organ' ===
+    
+    === repo-description match for 'organ' ===
+    
+    === HARVEST_ROADMAP.md mention of 'organ' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'organ' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

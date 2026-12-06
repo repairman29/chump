@@ -1,7 +1,7 @@
 - id: INFRA-1861
   domain: INFRA
   title: "CI/QA: every required check accurate, no flakes, zero false-positive failures, 100% catch rate on local-vs-CI parity (META-074 child A)"
-  status: open
+  status: blocked
   priority: P2
   effort: l
   description: |
@@ -41,10 +41,8 @@
     - "Local-vs-CI parity smoke: scripts/ci/test-preflight-parity.sh runs chump preflight + parses the CI workflow YAML + asserts every required-check has a preflight match (or explicit exempt)"
     - "Telemetry: emit kind=ci_qa_score {window_h:24, accurate_failures:N, false_positives:N, missed_locally:N, flake_count:N} hourly; score = (accurate / (accurate + false_positive + missed_locally + flake)) × 100. Target ≥95% by Week 4, 100% by Week 8"
   notes: |
-    P1 RESILIENT/CREDIBLE crossover. Child A of META-074. Ship before
-    child B (A2A) because: A2A coordination needs trustworthy CI signal
-    to know whether peer agents succeeded. False CI = false coordination.
-    Suggested owner role: curator-opus-ci-audit (already exists per
-    today's session).
+    Decomposed into 11 slices: INFRA-5743, INFRA-5744, INFRA-5745, INFRA-5746, INFRA-5747, INFRA-5748, INFRA-5749, INFRA-5750, INFRA-5751, INFRA-5752, INFRA-5753
+    [2026-09-10T09:14:22Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=4866B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

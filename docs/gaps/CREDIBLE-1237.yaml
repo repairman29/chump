@@ -1,0 +1,27 @@
+- id: CREDIBLE-1237
+  domain: CREDIBLE
+  title: "CREDIBLE: Implement summarized_pct >95% guard in coverage owner logic (CREDIBLE-300 slice)"
+  status: blocked
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - The code path that computes `summarized_pct` now enforces a minimum of 95% before reporting.
+    - The change compiles without warnings (`cargo fmt`, `clippy --all-targets -D warnings`).
+    - Existing unit and integration tests continue to pass.
+  notes: |
+    [chump harvest check 'Almanac']
+    === primitives_index match for 'Almanac' ===
+    
+    === cluster keyword match for 'Almanac' ===
+      cluster misc (28 repos): workspace-docs, almanac, games-workspace, machine-substrate, grave-dancer, jeffadkins-dev, holler, privateer, opportunity-library, posse, realm-of-shadows, upshift-cli, space-shooter, crystal-rush, inversion, roblox-game-manager, kosmos, fulcrum, okr, project-2026-case, pixi-game, jeffadkins-me, bulwark, choose, derelict, registry, project-forge, project_forge
+    
+    === extracted_primitives (per-file, line-refd) match for 'Almanac' ===
+      almanac/crates/almanac-core/src/registry.rs:5 — vector_embedding (//! local tier of the scaling plan (see ROADMAP.md); the fleet pgvector tier is)
+    
+    === repo-description match for 'Almanac' ===
+    
+    === HARVEST_ROADMAP.md mention of 'Almanac' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'Almanac' ===
+    [2026-09-15T15:49:40Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=0B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+

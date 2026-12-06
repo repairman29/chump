@@ -1,0 +1,41 @@
+- id: CREDIBLE-1100
+  domain: CREDIBLE
+  title: "CREDIBLE: CREDIBLE-1032: Preserve authored acceptance criteria during decomposition (CREDIBLE-284 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Update the `sync_pull` function in `crates/chump-gap-store/src/sync.rs` to read the `acceptance_criteria` field from the parent `GapRow` when a decompose operation is performed and copy that exact string into every generated sub‑task `GapRow`, while removing any later code that would overwrite or generate new acceptance criteria for those sub‑tasks.
+    
+    Target file(s):
+    - crates/chump-gap-store/src/sync.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In `crates/chump-gap-store/src/sync.rs`, after a decompose call the parent `GapRow`'s `acceptance_criteria` field is unchanged from its original value.
+    - In `crates/chump-gap-store/src/sync.rs`, each sub‑task `GapRow` created by decompose contains an `acceptance_criteria` field that exactly matches the parent’s original text.
+    - Executing `scripts/ci/test-wizard-daemon-dry-run-readonly.sh` with a reservation that includes custom acceptance criteria produces CI output showing the identical acceptance‑criteria text stored on the parent gap and on all generated sub‑tasks.
+  depends_on: [CREDIBLE-1098, CREDIBLE-1099]
+  notes: |
+    [chump harvest check 'reserve']
+    === primitives_index match for 'reserve' ===
+    
+    === cluster keyword match for 'reserve' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'reserve' ===
+    
+    === repo-description match for 'reserve' ===
+    
+    === HARVEST_ROADMAP.md mention of 'reserve' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'reserve' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-003-beast-mode-hitl.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

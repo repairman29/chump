@@ -1,0 +1,21 @@
+- id: CREDIBLE-438
+  domain: CREDIBLE
+  title: "CREDIBLE: Add observability smoke test command and CI gate integration (CREDIBLE-109 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Extend the `discover_test_scripts` function in `crates/chump-preflight/src/preflight.rs` to include a new entry for the observability smoke‑test script (`observability-smoke-test.sh`) and log its discovery, and modify `scripts/ci/test-orchestrate-llm-timeout.sh` to invoke this script as part of the CI gate, exiting with a clear error message if the script reports an invalid manifest.
+    
+    Target file(s):
+    - crates/chump-preflight/src/preflight.rs
+    - scripts/ci/test-orchestrate-llm-timeout.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In `crates/chump-preflight/src/preflight.rs`, the `discover_test_scripts` function returns a path ending with `observability-smoke-test.sh` and logs the line “Discovered observability smoke test script”.
+    - Running `scripts/ci/test-orchestrate-llm-timeout.sh` prints “Observability manifest validation passed” when `observability-smoke-test.sh` exits with status 0.
+    - If `observability-smoke-test.sh` exits with a non‑zero status, `scripts/ci/test-orchestrate-llm-timeout.sh` terminates with exit code 1 and prints “Observability manifest validation failed”.
+    - The CI pipeline step that executes `scripts/ci/test-orchestrate-llm-timeout.sh` reports a Gate 3 failure when the observability validation fails, as evidenced by the non‑zero exit code captured in the CI logs.
+  depends_on: [CREDIBLE-436, CREDIBLE-437]
+

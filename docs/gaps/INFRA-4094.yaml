@@ -1,0 +1,30 @@
+- id: INFRA-4094
+  domain: INFRA
+  title: "INFRA: Run cargo fmt, clippy, and cargo check across the workspace (INFRA-3367 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - "`cargo fmt -- --check` reports no formatting issues"
+    - "`cargo clippy --workspace --all-targets -D warnings` reports no warnings"
+    - "`cargo check --workspace --all-targets` completes without errors"
+  depends_on: [INFRA-4093]
+  notes: |
+    [chump harvest check 'serial']
+    === primitives_index match for 'serial' ===
+    
+    === cluster keyword match for 'serial' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'serial' ===
+    
+    === repo-description match for 'serial' ===
+    
+    === HARVEST_ROADMAP.md mention of 'serial' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'serial' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-002-treesitter-lineage.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-003-beast-mode-hitl.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

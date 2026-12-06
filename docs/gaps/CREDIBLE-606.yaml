@@ -1,0 +1,37 @@
+- id: CREDIBLE-606
+  domain: CREDIBLE
+  title: "CREDIBLE: CREDIBLE-530: Verify CI pipeline with new changes and ensure no regressions (CREDIBLE-129 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Add a call to the new regression test (CREDIBLE-527) inside the `run_chump` function of `scripts/dev/heartbeat-ship.sh` and make it abort with a non‑zero exit code on failure; extend the `ship` function in `crates/chump-gap-store/src/lib.rs` to verify that the expected deployment artifact (`target/artifacts.zip`) exists after shipping and return an error if it does not, thereby guaranteeing the CI pipeline reports zero failures and produces the artifact.
+    
+    Target file(s):
+    - scripts/dev/heartbeat-ship.sh
+    - crates/chump-gap-store/src/lib.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In `scripts/dev/heartbeat-ship.sh`, the `run_chump` function executes `cargo test --test credible_527` and exits with status 1 when that test fails.
+    - CI logs contain the line “Running regression test CREDIBLE-527” emitted from `heartbeat-ship.sh`.
+    - After `ship` completes, `crates/chump-gap-store/src/lib.rs` checks for `target/artifacts.zip` and returns an error if the file is missing.
+    - The CI pipeline finishes with exit code 0 and the file `target/artifacts.zip` is present in the workspace.
+  depends_on: [CREDIBLE-603, CREDIBLE-605]
+  notes: |
+    [chump harvest check 'fleet-brief']
+    === primitives_index match for 'fleet-brief' ===
+    
+    === cluster keyword match for 'fleet-brief' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'fleet-brief' ===
+    
+    === repo-description match for 'fleet-brief' ===
+    
+    === HARVEST_ROADMAP.md mention of 'fleet-brief' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'fleet-brief' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

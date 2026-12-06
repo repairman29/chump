@@ -1,0 +1,29 @@
+- id: INFRA-7394
+  domain: INFRA
+  title: "INFRA: Modify `chump gap reserve` to use canonical DB when .chump/state.db is a symlink (INFRA-3834 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Command detects that .chump/state.db is a symlink and resolves the target path
+    - Allocated IDs are written to the target (canonical) state.db
+    - Behavior unchanged when .chump/state.db is a regular file
+  depends_on: [INFRA-7392, INFRA-7391]
+  notes: |
+    [chump harvest check 'chump/state.db']
+    === primitives_index match for 'chump/state.db' ===
+    
+    === cluster keyword match for 'chump/state.db' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'chump/state.db' ===
+    
+    === repo-description match for 'chump/state.db' ===
+    
+    === HARVEST_ROADMAP.md mention of 'chump/state.db' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'chump/state.db' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-003-beast-mode-hitl.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+

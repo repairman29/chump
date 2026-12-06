@@ -1,0 +1,29 @@
+- id: META-569
+  domain: META
+  title: "META: Secondary heartbeat check for primary monitor liveness (META-033 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - A secondary cron (e.g., `monitor-heartbeat-check.sh`) queries the primary monitor’s last‑run timestamp or checks a health endpoint.
+    - If the primary monitor has not run within the expected window, it emits an ALERT of kind `monitor_dead`.
+    - The secondary check is scheduled independently (e.g., via its own launchd job).
+    - Test simulates primary monitor silence and verifies the secondary ALERT is emitted.
+  depends_on: [META-556, META-565]
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

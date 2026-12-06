@@ -1,0 +1,40 @@
+- id: CREDIBLE-630
+  domain: CREDIBLE
+  title: "CREDIBLE: Schedule audit‑done execution via launchd/CI and surface findings (CREDIBLE-279 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Add a daily scheduled invocation of the existing `audit_done` routine by introducing a new `fn schedule_audit_done()` in `crates/mcp-servers/chump-mcp-eval/src/main.rs` that registers a job with a cron expression “0 0 * * *” (midnight UTC) using the project’s scheduler crate, call this function from `main()` during startup, and have the job log a structured `INFO` message “AuditDone executed” which is consumed by the operator’s monitoring dashboard via the existing logging pipeline.
+    
+    Target file(s):
+    - crates/mcp-servers/chump-mcp-eval/src/main.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - crates/mcp-servers/chump-mcp-eval/src/main.rs defines a public function `fn schedule_audit_done()` that creates a scheduler job with the cron expression `0 0 * * *` and invokes the existing `audit_done()` handler.
+    - The `main()` function in the same file calls `schedule_audit_done()` before entering the server event loop.
+    - When the binary is run, the application log (captured by `env_logger` or equivalent) contains an `INFO` line exactly matching `AuditDone executed` for each scheduled run.
+    - A unit test `test_schedule_audit_done_registers_one_job` located in `crates/mcp-servers/chump-mcp-eval/src/main.rs` asserts that the scheduler holds exactly one job with the cron pattern `0 0 * * *` after `schedule_audit_done()` is called.
+  depends_on: [CREDIBLE-629]
+  notes: |
+    [chump harvest check 'closed']
+    === primitives_index match for 'closed' ===
+    
+    === cluster keyword match for 'closed' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'closed' ===
+    
+    === repo-description match for 'closed' ===
+    
+    === HARVEST_ROADMAP.md mention of 'closed' (deep-scan findings) ===
+      227:`EXTRACTED_PRIMITIVES` table only closed 16 of the 45 repos AC7 requires. Dispatched the
+    
+    === cross-pollination briefs mentioning 'closed' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-003-beast-mode-hitl.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

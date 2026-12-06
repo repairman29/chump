@@ -1,0 +1,44 @@
+- id: CREDIBLE-306
+  domain: CREDIBLE
+  title: "CREDIBLE: Implement claim extractor module (CREDIBLE-208 slice)"
+  status: blocked
+  priority: P1
+  effort: s
+  description: |
+    Modify src/main.rs by adding a Claim enum with SymbolClaim, TestClaim, and FileTouchClaim variants plus an extract_claims function near the existing print_help section. The function first parses lines beginning with `Claim: symbol`, `Claim: test`, and `Claim: file_touch` into typed objects, filling symbol name, expected path:line, test name, or file path. If no structured trailers are present, the function falls back to natural-language extraction for symbol/path:line, test names, and file paths.
+    
+    Target file(s):
+    - src/main.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "Call `extract_claims` in `src/main.rs` with input `Claim: symbol my_func src/foo.rs:12`; the returned vector contains exactly one `SymbolClaim` with `symbol == \"my_func\"`, `path == \"src/foo.rs\"`, and `line == 12`."
+    - "Call `extract_claims` in `src/main.rs` with input `adds unit test test_login`; the fallback path returns a `TestClaim` with `test_name == \"test_login\"`."
+    - "Call `extract_claims` in `src/main.rs` with input `Claim: file_touch README.md`; the returned vector contains exactly one `FileTouchClaim` with `file_path == \"README.md\"`."
+    - Run `cargo test extract_claims` and observe the `src/main.rs` tests pass for structured symbol/test/file_touch trailers and at least one unstructured fallback case.
+  notes: |
+    [chump harvest check 'pipeline']
+    === primitives_index match for 'pipeline' ===
+    
+    === cluster keyword match for 'pipeline' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'pipeline' ===
+    
+    === repo-description match for 'pipeline' ===
+    
+    === HARVEST_ROADMAP.md mention of 'pipeline' (deep-scan findings) ===
+      159:2. `mixdown` — Python+Flask audio recording with AI metadata. Harvest candidate: audio pipeline if a content-bot needs it.
+      173:| **1** | `project-forge` (misc cluster) | 149 MB ACTIVE OKR platform (Next.js + Node + Postgres + AI insights + GCloud deploy) — not the dormant marketing-named thing the cluster label implied | **HIGH** — initiative hierarchy schema overlaps Chump's `state.db` gap registry; harvest the schema + AI-insights pipeline |
+      187:- `mission-engine-service` — Supabase + Redis + LLM choreographer pattern. **Directly applicable to Chump's gap-decompose pipeline.**
+      196:- `echeovid` — Multi-channel content-repurposing pipeline (NOT the 7-personas system the description implied).
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'pipeline' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-002-treesitter-lineage.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-018-smugglers-context-pipeline.md
+    [2026-08-26T02:40:57Z] rot-reaper: PR #4223 auto-closed (required-check-red, 39h) 2026-08-26; re-attempt on fresh main.
+    [2026-08-26T02:43:14Z] rot-reaper: PR #4223 auto-closed (required-check-red, 39h) 2026-08-26; re-attempt on fresh main.
+    [2026-09-08T11:47:41Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=1081B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-24'
+

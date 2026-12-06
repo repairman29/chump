@@ -1,0 +1,25 @@
+- id: EFFECTIVE-691
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Add github_api_call event grouping and summarization (EFFECTIVE-397 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - Running `tracemap --events .chump-locks/ambient.jsonl` with the updated configuration shows a summary line for github_api_call (561 events)
+    - The summary line includes derived metrics (rate, spike detection, ratio) that align with the event count
+  depends_on: [EFFECTIVE-688]
+  notes: |
+    [chump harvest check 'almanac']
+    === primitives_index match for 'almanac' ===
+    
+    === cluster keyword match for 'almanac' ===
+      cluster misc (28 repos): workspace-docs, almanac, games-workspace, machine-substrate, grave-dancer, jeffadkins-dev, holler, privateer, opportunity-library, posse, realm-of-shadows, upshift-cli, space-shooter, crystal-rush, inversion, roblox-game-manager, kosmos, fulcrum, okr, project-2026-case, pixi-game, jeffadkins-me, bulwark, choose, derelict, registry, project-forge, project_forge
+    
+    === extracted_primitives (per-file, line-refd) match for 'almanac' ===
+    
+    === repo-description match for 'almanac' ===
+    
+    === HARVEST_ROADMAP.md mention of 'almanac' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'almanac' ===
+

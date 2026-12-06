@@ -4,7 +4,19 @@
   status: open
   priority: P3
   effort: s
+  description: |
+    Modify the curator_decisions function in scripts/coord/opus-curator.sh to guarantee that the CREDIBLE pillar always has at least 3 pickable gaps of sizes xs, s, or m after each curation cycle. When the current count of such gaps is below 3, the curator will prioritize decomposing larger gaps or creating new small gaps for the CREDIBLE pillar over other pillars until the minimum is met.
+    
+    Target file(s):
+    - scripts/coord/opus-curator.sh
+    - scripts/ci/test-curator-auto-decompose.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - Picker reports >=3 pickable xs/s/m CREDIBLE-pillar gaps; starvation signal clears.
+    - Invoke curator_decisions (via scripts/coord/opus-curator.sh) in a state where the CREDIBLE pillar has 0 pickable xs/s/m gaps; after execution, the pillar's pickable gap list contains at least 3 gaps with size in {xs, s, m}.
+    - Run scripts/ci/test-curator-auto-decompose.sh; the test case for CREDIBLE pillar starvation passes, confirming the curator creates the required small gaps.
+    - Execute scripts/coord/fleet-doctor-strict.sh check_pillar_coverage; the output for the CREDIBLE pillar no longer includes a starvation signal and shows pickable xs/s/m count >= 3.
+    - Run scripts/dispatch/_pick_gap.py (or _pick_and_claim_gap.py) with a query for CREDIBLE pillar; the script reports at least 3 pickable gaps of sizes xs, s, or m.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

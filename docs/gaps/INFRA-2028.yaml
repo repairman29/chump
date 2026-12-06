@@ -1,7 +1,7 @@
 - id: INFRA-2028
   domain: INFRA
   title: "RESILIENT P1: chump binary's gh subprocesses can't read macOS keychain — every gap reserve + ship-cleanup silently 401s; INFRA-1893 smoke-gate also fails because keychain is blocked for it too"
-  status: open
+  status: blocked
   priority: P1
   effort: s
   acceptance_criteria:
@@ -15,5 +15,8 @@
     - "Impact: every chump gap reserve since this regression has had silent 401 + the visible WARN; every chump gap ship close-superseded-prs cleanup also 401s (saw it on 5 ghost-gap ships today); collision-detection against in-flight PRs is currently disabled fleet-wide on this machine."
     - Pairs with — INFRA-1893 (original fix, partial — diagnosed gap), INFRA-1998 (Rust messaging absorption, sibling pattern), curator-opus-shepherd-generalist lane.
     - Done definition — chump gap reserve with valid gh auth + unset GH_TOKEN produces no operator-visible 401 warning + collision-detection against in-flight PRs works.
+  notes: |
+    [2026-09-14T23:30:54Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=76, rc=76, cycle_log=1738B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

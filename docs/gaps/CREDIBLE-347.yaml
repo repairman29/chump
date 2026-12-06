@@ -1,0 +1,40 @@
+- id: CREDIBLE-347
+  domain: CREDIBLE
+  title: "CREDIBLE: Implement sequential lifecycle transitions (CREDIBLE-299 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Add a `transition_capability` method to `CoordClient` that advances a capability’s lifecycle stage exactly one step in the defined order (Built → Merged → Deployed → Wired → Running → DoingItsJob), rejecting skipped, repeated, or backward transitions with an error; register the corresponding RPC handler in `register_worker_rpc_handlers`; and add a unit test file that exercises the full sequence and verifies gauge count updates.
+    
+    Target file(s):
+    - crates/chump-coord/src/lib.rs
+    - crates/chump-coord/src/rpc.rs
+    - crates/chump-coord/tests/lifecycle_transitions.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "Calling `CoordClient::transition_capability(cap_id, Stage::Merged)` on a capability currently at `Stage::Built` returns `Ok(())` and the capability’s stage is now `Merged`."
+    - "Calling `CoordClient::transition_capability(cap_id, Stage::Deployed)` on a capability at `Stage::Built` returns an `Err` (skipped stage) and the stage remains `Built`."
+    - "Calling `CoordClient::transition_capability(cap_id, Stage::Built)` on a capability already at `Stage::Built` returns an `Err` (repeated stage) and the stage is unchanged; calling with a backward stage (e.g., `Merged` when current is `Deployed`) also returns an error."
+    - The test in `crates/chump-coord/tests/lifecycle_transitions.rs` performs the sequence Built→Merged→Deployed→Wired→Running→DoingItsJob, and after each successful transition asserts that the corresponding gauge counter (e.g., `capability_stage_merged_count`) increments by 1.
+  depends_on: [CREDIBLE-346]
+  notes: |
+    [chump harvest check 'lifecycle']
+    === primitives_index match for 'lifecycle' ===
+    
+    === cluster keyword match for 'lifecycle' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'lifecycle' ===
+    
+    === repo-description match for 'lifecycle' ===
+    
+    === HARVEST_ROADMAP.md mention of 'lifecycle' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'lifecycle' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-018-smugglers-context-pipeline.md
+  opened_date: '2026-08-24'
+

@@ -1,0 +1,36 @@
+- id: EFFECTIVE-526
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Add metric definitions to the backend data model (EFFECTIVE-508 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Add a `pub enum Metric` with variants for the required metrics (e.g., `CpuUsage`, `MemoryUsage`, `DiskUsage`) to `src/provider_cascade.rs` so the EFFECTIVE backend data model has a concrete Rust representation.
+    
+    Target file(s):
+    - src/provider_cascade.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "`src/provider_cascade.rs` contains a `pub enum Metric` with at least the variants `CpuUsage`, `MemoryUsage`, and `DiskUsage`."
+    - Running `cargo check` in the repository root exits with code 0 and no errors reference the `Metric` definition.
+    - Running `cargo fmt --check` in the repository root prints no formatting changes and exits 0.
+  depends_on: [EFFECTIVE-525]
+  notes: |
+    [chump harvest check 'phase']
+    === primitives_index match for 'phase' ===
+    
+    === cluster keyword match for 'phase' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'phase' ===
+    
+    === repo-description match for 'phase' ===
+      chump-proprietary: Autonomous swarm coordination system for Chump (Phase-1 simulation complete; not production).
+    
+    === HARVEST_ROADMAP.md mention of 'phase' (deep-scan findings) ===
+      186:- `mythseeker2` — ACTIVE refactor in progress (Feb 7, "75% REFACTORED — PHASE 2 COMPLETE"). Firebase Cloud Functions + Vertex AI → OpenAI fallback. Worth re-checking quarterly.
+    
+    === cross-pollination briefs mentioning 'phase' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+

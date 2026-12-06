@@ -1,0 +1,17 @@
+- id: RESILIENT-1247
+  domain: RESILIENT
+  title: "Close single-node SPOF: give CJ an off-node dead-mans watcher — kill CJ worker/farmer wholesale and something off-CJ notices within one cycle and pages Jeff with zero human polling. Direct fix for the 13h/35h dark-out topology (single live node; apex-watchdog watches only dead peers so nothing watches CJ)"
+  status: done
+  priority: P2
+  effort: m
+  acceptance_criteria:
+    - "The change described by \"give CJ an off-node dead-mans watcher — kill CJ worker/farmer wholesale and something off-CJ notices within one cycle and pages Jeff with zero human polling. Direct fix for the 13h/35h dark-out topology (single live node; apex-watchdog watches only dead peers so nothing watches CJ)\" is implemented in the relevant RESILIENT code path(s)."
+    - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
+    - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  notes: |
+    Decomposed into 11 slices: RESILIENT-1329, RESILIENT-1330, RESILIENT-1331, RESILIENT-1332, RESILIENT-1333, RESILIENT-1334, RESILIENT-1335, RESILIENT-1336, RESILIENT-1337, RESILIENT-1338, RESILIENT-1339
+  closed_date: '2026-09-17'
+  closed_pr: 4713
+  evidence: |
+    merged-pr-title closure (EFFECTIVE-1543): PR #4713 titled 'RESILIENT-1247: ...' merged 2026-09-17; canonical gap was left open (closed_pr NULL). Auto-closed by gap-doctor-reconcile --check-merged-pr-titles.
+

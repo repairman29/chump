@@ -1,0 +1,38 @@
+- id: EFFECTIVE-1334
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Implement grouping and status‑color logic for all new metrics (EFFECTIVE-508 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Extend the EXTRACTED_PRIMITIVES constant in `scripts/arsenal/build.py` to add a `group` attribute and a `status_color` mapping (threshold → colour) for every newly introduced metric, and augment the `_run_fixture` function in `scripts/ci/test-handoff-reactor.sh` to assert that the cockpit pane renders the metrics under their declared groups and that the displayed colour matches the defined thresholds.
+    
+    Target file(s):
+    - scripts/arsenal/build.py
+    - scripts/ci/test-handoff-reactor.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "In `scripts/arsenal/build.py`, each new metric entry in `EXTRACTED_PRIMITIVES` includes a non‑empty `\"group\"` field matching the expected logical group name."
+    - "In `scripts/arsenal/build.py`, each new metric entry includes a `\"status_color\"` dictionary whose keys are numeric thresholds and values are valid colour strings (e.g., `\"green\"`, `\"yellow\"`, `\"red\"`)."
+    - In `scripts/ci/test-handoff-reactor.sh`, the `_run_fixture` function checks that the cockpit pane output contains separate sections titled with the declared group names and that all metrics appear under the correct section.
+    - In `scripts/ci/test-handoff-reactor.sh`, the fixture asserts that for at least three representative new metrics the rendered colour code matches the colour defined for the metric’s current value according to its `status_color` thresholds.
+  depends_on: [EFFECTIVE-1325, EFFECTIVE-1326, EFFECTIVE-1327, EFFECTIVE-1328, EFFECTIVE-1329, EFFECTIVE-1330, EFFECTIVE-1331, EFFECTIVE-1332, EFFECTIVE-1333]
+  notes: |
+    [chump harvest check 'phase']
+    === primitives_index match for 'phase' ===
+    
+    === cluster keyword match for 'phase' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'phase' ===
+    
+    === repo-description match for 'phase' ===
+      chump-proprietary: Autonomous swarm coordination system for Chump (Phase-1 simulation complete; not production).
+    
+    === HARVEST_ROADMAP.md mention of 'phase' (deep-scan findings) ===
+      186:- `mythseeker2` — ACTIVE refactor in progress (Feb 7, "75% REFACTORED — PHASE 2 COMPLETE"). Firebase Cloud Functions + Vertex AI → OpenAI fallback. Worth re-checking quarterly.
+    
+    === cross-pollination briefs mentioning 'phase' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+

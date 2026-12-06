@@ -1,0 +1,12 @@
+- id: INFRA-3862
+  domain: INFRA
+  title: "INFRA: Implement Prometheus metrics endpoint (INFRA-3860 slice)"
+  status: closed
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - prometheus format output is valid
+    - endpoint returns request counts and error rates
+  depends_on: [INFRA-3861]
+  notes: probe/test gap for BATPHONE build EFFECTIVE-513 — not real work
+

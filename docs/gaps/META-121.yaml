@@ -6,5 +6,6 @@
   effort: m
   acceptance_criteria:
     - "INTEGRATING UMBRELLA for Bet 5 per MARKET_POSITIONING_2026-05-27.md + MARKET_POSITIONING_BOUNCEOFF_2026-05-28.md. Goal: close the C1 mission-reality gap (no MLX wired in production today) + stand up a two-node multi-machine NATS mesh with capability-aware routing."
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

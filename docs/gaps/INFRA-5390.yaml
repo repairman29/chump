@@ -1,0 +1,13 @@
+- id: INFRA-5390
+  domain: INFRA
+  title: "INFRA: Furnace routine for unsalvageable gaps (INFRA-3619 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Gaps that are stale (no activity > 30 days), marked as cruft, or have failed the assay N times are auto‑closed with status=closed, reason=furnaced
+    - Reason includes a short human‑readable explanation
+    - Closed gaps are not deleted and can be requeued
+    - Furnace respects the daily cap (default 50) and dry‑run mode
+  depends_on: [INFRA-5388, INFRA-5389]
+

@@ -1,0 +1,25 @@
+- id: INFRA-5315
+  domain: INFRA
+  title: "INFRA: INFRA-4994: Add monitoring and logging for poll activity and signal processing (INFRA-2342 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - Each poll iteration logs start and end timestamps
+    - Processing of a fix_trunk signal logs the signal ID and outcome
+  depends_on: [INFRA-5311]
+  notes: |
+    [chump harvest check 'polling']
+    === primitives_index match for 'polling' ===
+    
+    === cluster keyword match for 'polling' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'polling' ===
+    
+    === repo-description match for 'polling' ===
+    
+    === HARVEST_ROADMAP.md mention of 'polling' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'polling' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+

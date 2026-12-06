@@ -1,0 +1,31 @@
+- id: INFRA-3777
+  domain: INFRA
+  title: "INFRA: Integration test: end-to-end advisory claim + auto-resolve + telemetry loop (INFRA-1688 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - "End-to-end test: two concurrent workers claim same path under advisory mode"
+    - Merge conflict is auto-resolved by INFRA-1488 agent
+    - conflict_auto_resolved telemetry is emitted
+    - No operator escalation generated (confidence above threshold)
+    - Test is added to CI suite
+  depends_on: [INFRA-3766, INFRA-3770]
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+  opened_date: '2026-08-24'
+

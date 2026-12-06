@@ -1,0 +1,25 @@
+- id: INFRA-6198
+  domain: INFRA
+  title: "INFRA: Write integration test for end‑to‑end polling and signal handling without session restart (INFRA-2342 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Integration test runs a Claude session, sends a test fix_trunk signal, and verifies session state updates without a restart
+    - Test completes within the bounded time window
+  depends_on: [INFRA-6196, INFRA-6197]
+  notes: |
+    [chump harvest check 'polling']
+    === primitives_index match for 'polling' ===
+    
+    === cluster keyword match for 'polling' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'polling' ===
+    
+    === repo-description match for 'polling' ===
+    
+    === HARVEST_ROADMAP.md mention of 'polling' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'polling' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+

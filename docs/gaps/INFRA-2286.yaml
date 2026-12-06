@@ -15,5 +15,6 @@
     - Cross-reference INFRA-2093 (original wiring) + docs/process/SCCACHE_R2_CACHE.md
   notes: |
     CLOSED-MISDIAGNOSIS 2026-05-30T08:55Z: secrets ARE configured (gh secret list --repo repairman29/chump shows all 3 R2_*). My initial check used gh secret list without --repo flag and hit wrong scope. The 15% sccache hit rate I cited was local laptop sccache, not CI runners. Real CI cache rate from R2 is unknown without GH Actions log inspection. Demoting to P3, will reopen if CI logs show R2 not actually being hit.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

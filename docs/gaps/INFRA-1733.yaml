@@ -1,13 +1,24 @@
 - id: INFRA-1733
   domain: INFRA
   title: "ZERO-WASTE: chump claim symlinks .chump/github_cache.db from main checkout into worktree — each worktree currently gets a fresh empty cache, losing hit rate"
-  status: open
+  status: done
   priority: P2
   effort: s
+  description: |
+    Modify the worktree claim initialization in `atomic_claim.rs` (likely inside the `nugget_prefetch` module) to create a relative symlink `../../.chump/github_cache.db` at the worktree's `.chump/github_cache.db` path instead of initializing an empty database file. Use `std::os::unix::fs::symlink` to atomically link to the main checkout's cache, falling back to creating an empty file and logging a warning if the target does not exist.
+    
+    Target file(s):
+    - crates/chump-atomic-claim/src/atomic_claim.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - "TODO: what events emitted on success/failure/timeout"
-    - "TODO: how cost tracked and reported to operator"
-    - "TODO: failure-class taxonomy (distinguish transient vs permanent)"
-    - "TODO: smoke test command to verify observability"
+    - After running `chump claim` in a worktree, `ls -l .chump/github_cache.db` shows a symlink pointing to `../../.chump/github_cache.db` (relative to the worktree root) instead of a regular file.
+    - "When the main checkout's `.chump/github_cache.db` exists and has cached entries, `sqlite3 .chump/github_cache.db \"SELECT count(*) FROM cache_entries;\"` in the worktree returns a non-zero count."
+    - "If the main checkout's `.chump/github_cache.db` is missing, `chump claim` creates an empty `.chump/github_cache.db` file (not a broken symlink) and emits a warning via the `log::warn!` macro in the `nugget_prefetch` module."
+  opened_date: '2026-07-26'
+  closed_date: '2026-08-27'
+  closed_pr: 4276
   outcome_id: MISSION-010
+  evidence: |
+    merged-pr-title closure (EFFECTIVE-1543): PR #4276 titled 'INFRA-1733: ...' merged 2026-08-27; canonical gap was left open (closed_pr NULL). Auto-closed by gap-doctor-reconcile --check-merged-pr-titles.
 

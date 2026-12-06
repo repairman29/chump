@@ -1,0 +1,32 @@
+- id: MISSION-099
+  domain: MISSION
+  title: "MISSION: Dispatch worktrees against target external repository (MISSION-076 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Update `dispatch.rs` to detect target `external_repo` on claimed gaps.
+    - Clones or checks out worktree for target repository instead of defaulting to CHUMP repository.
+    - Grounded almanac index lookup targets the specified external repo worktree.
+  depends_on: [MISSION-097]
+  notes: |
+    [chump harvest check 'execution']
+    === primitives_index match for 'execution' ===
+    
+    === cluster keyword match for 'execution' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'execution' ===
+    
+    === repo-description match for 'execution' ===
+    
+    === HARVEST_ROADMAP.md mention of 'execution' (deep-scan findings) ===
+      15:| **1** | `BEAST-MODE` HITL approval flow (Approve/Reject endpoints + `requiresHumanApproval` flag + `executionMode: DRAFT\|SOVEREIGN`) | [INFRA-1486](../gaps/INFRA-1486.yaml) Marcus trust gate (P0, open, next pickup) | **Vendor** the endpoint shape & state machine | Direct, production-ready, near-perfect fit for per-gap budgets |
+    
+    === cross-pollination briefs mentioning 'execution' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-003-beast-mode-hitl.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

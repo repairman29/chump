@@ -1,0 +1,12 @@
+- id: RESILIENT-773
+  domain: RESILIENT
+  title: "RESILIENT: Add CI script (`scripts/ci/test-heal-timer-organ.sh`) to validate healing behavior (RESILIENT-424 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - The script sets up a minimal RESILIENT environment, triggers a stale timer‑organ, runs the healing code, and exits with status 0 on success.
+    - The script is referenced in the CI configuration and runs as part of `scripts/ci/run-all.sh`.
+    - The script passes on the current branch and would fail on a clean checkout without the healing change.
+  depends_on: [RESILIENT-772]
+

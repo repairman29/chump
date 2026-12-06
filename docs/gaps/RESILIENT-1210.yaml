@@ -1,0 +1,25 @@
+- id: RESILIENT-1210
+  domain: RESILIENT
+  title: "RESILIENT: Add CI script test (scripts/ci/test‑resilient‑1189.sh) to validate behavior (RESILIENT-1205 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - A new script under `scripts/ci/` runs the CJ scenario and exits with status 0 on success.
+    - The CI pipeline can invoke the script and it reports success only when the fix is present.
+  depends_on: [RESILIENT-1208]
+  notes: |
+    [chump harvest check 'organ']
+    === primitives_index match for 'organ' ===
+    
+    === cluster keyword match for 'organ' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'organ' ===
+    
+    === repo-description match for 'organ' ===
+    
+    === HARVEST_ROADMAP.md mention of 'organ' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'organ' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

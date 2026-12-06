@@ -1,13 +1,25 @@
 - id: EFFECTIVE-304
   domain: EFFECTIVE
   title: "EFFECTIVE: chump mode — one-dial fleet run-mode control (grind/travel/off) so operator can toggle how the system runs"
-  status: open
+  status: blocked
   priority: P2
   effort: m
+  description: |
+    Add a fleet run-mode selector (grind/travel/off) in ChumpViewSettings component, display the active mode in ChumpViewCockpit, and enforce the mode in provider_cascade::complete to reject task submissions when mode is 'off'.
+    
+    Target file(s):
+    - web/v2/app.js
+    - web/v2/cockpit.js
+    - src/provider_cascade.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - "TODO: what events emitted on success/failure/timeout"
-    - "TODO: how cost tracked and reported to operator"
-    - "TODO: failure-class taxonomy (distinguish transient vs permanent)"
-    - "TODO: smoke test command to verify observability"
+    - In web/v2/app.js, the ChumpViewSettings component renders a <select> element with options 'grind', 'travel', 'off' and dispatches a 'fleet-mode-changed' custom event on change.
+    - In web/v2/cockpit.js, the ChumpViewCockpit component displays the current fleet mode as a badge and disables the 'Submit Task' button when mode is 'off'.
+    - In src/provider_cascade.rs, the complete function checks a global FLEET_MODE static; if mode is 'off', it returns an Err with status 503 and body 'Fleet mode is off'.
+    - "Running `curl -X POST http://localhost:3000/api/tasks -d '{\"prompt\":\"test\"}'` while mode is 'off' returns HTTP 503 with 'Fleet mode is off'."
+  notes: |
+    [2026-08-29T09:56:21Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=6004B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: EFFECTIVE-000
 

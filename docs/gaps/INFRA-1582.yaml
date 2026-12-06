@@ -15,5 +15,6 @@
     - " grep <ID> before assuming the gap never existed\""
   notes: |
     wave: 0b (chump gap show reaped-distinction — operator observability for the self-doctor loop)
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

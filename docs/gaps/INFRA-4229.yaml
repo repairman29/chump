@@ -1,0 +1,11 @@
+- id: INFRA-4229
+  domain: INFRA
+  title: "INFRA: Execute full test suite to confirm no regressions (INFRA-3582 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - All existing `cargo test` cases pass
+    - All CI test scripts (including the new bot‑merge test) pass
+  depends_on: [INFRA-4228]
+

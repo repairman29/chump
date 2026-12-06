@@ -1,0 +1,36 @@
+- id: INFRA-4209
+  domain: INFRA
+  title: "INFRA: Create integration test reproducing GAME‑001 scenario (INFRA-3528 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Test sets up a fake external repo `repairman29/realm-of-shadows` with commit d1b9802 on main
+    - "Gap INFRA‑3528 is created with `external_repo:repairman29/realm-of-shadows`"
+    - Ship command runs without any bypass environment variables and succeeds
+    - Surveyor acceptance is reported as PASS
+  depends_on: [INFRA-4207, INFRA-4208]
+  notes: |
+    [chump harvest check 'should']
+    === primitives_index match for 'should' ===
+    
+    === cluster keyword match for 'should' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'should' ===
+    
+    === repo-description match for 'should' ===
+    
+    === HARVEST_ROADMAP.md mention of 'should' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'should' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-002-treesitter-lineage.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-005-echeo-ship-velocity-score.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

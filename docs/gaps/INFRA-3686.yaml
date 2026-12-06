@@ -1,0 +1,30 @@
+- id: INFRA-3686
+  domain: INFRA
+  title: "INFRA: Create scripts/ci/test-gonogo.sh to assert gate behavior (INFRA-3481 slice)"
+  status: open
+  priority: P3
+  effort: s
+  acceptance_criteria:
+    - Script tests exit codes for GO/NO-GO/NEEDS-NARROWING/NO-GO-ON-COST using CHUMP_GONOGO_FORCE_VERDICT.
+    - Script tests bootstrap gate with CHUMP_GONOGO_FORCE_VERDICT=NO-GO and CHUMP_GONOGO_SKIP=1.
+    - Script exits 0 on success.
+  depends_on: [INFRA-3685]
+  notes: |
+    [chump harvest check 'honest']
+    === primitives_index match for 'honest' ===
+    
+    === cluster keyword match for 'honest' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'honest' ===
+    
+    === repo-description match for 'honest' ===
+    
+    === HARVEST_ROADMAP.md mention of 'honest' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'honest' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-002-treesitter-lineage.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-018-smugglers-context-pipeline.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-019-mythseeker2-cascade-convergent.md
+  opened_date: '2026-08-24'
+

@@ -1,0 +1,33 @@
+- id: EFFECTIVE-1070
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Define explicit nudge instruction content (EFFECTIVE-448 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Add a public constant string `NUDGE_INSTRUCTION` in `src/improve.rs` that contains the concise directive for the model to stop investigating and emit a `str_replace` edit, and modify the `implement_gap` function to return this constant when handling the `EFFECTIVE-1070` gap ID.
+    
+    Target file(s):
+    - src/improve.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "src/improve.rs defines `pub const NUDGE_INSTRUCTION: = \"STOP AND EMIT str_replace EDIT\";`"
+    - "The match arm for `GapId::EFFECTIVE_1070` in `fn implement_gap` returns `NUDGE_INSTRUCTION`."
+    - Running `cargo clippy` on the repository reports no lint warnings or unused‑code warnings related to the new constant.
+    - Executing the binary with `cargo run --bin improve -- gap EFFECTIVE-1070` outputs exactly `STOP AND EMIT str_replace EDIT` to stdout.
+  notes: |
+    [chump harvest check 'execute-gap']
+    === primitives_index match for 'execute-gap' ===
+    
+    === cluster keyword match for 'execute-gap' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'execute-gap' ===
+    
+    === repo-description match for 'execute-gap' ===
+    
+    === HARVEST_ROADMAP.md mention of 'execute-gap' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'execute-gap' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+

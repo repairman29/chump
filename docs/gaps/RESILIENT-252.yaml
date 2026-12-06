@@ -1,7 +1,7 @@
 - id: RESILIENT-252
   domain: RESILIENT
   title: "RESILIENT: docker publishes past ufw — the next container on helsinki re-exposes the box silently"
-  status: open
+  status: blocked
   priority: P2
   effort: s
   description: |
@@ -11,4 +11,7 @@
     - the chosen mitigation is documented where a future container gets run (helsinki runbook or chump docs), not only in this gap
     - the SearXNG container is confirmed to still answer over Tailscale after whatever mitigation lands
     - "ufw status and reality agree: if a port is open, the firewall says so"
+  notes: |
+    [2026-08-29T08:32:42Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=6004B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-19'
 

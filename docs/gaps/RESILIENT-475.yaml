@@ -1,0 +1,25 @@
+- id: RESILIENT-475
+  domain: RESILIENT
+  title: "RESILIENT: Add sustained‑red detection (>=48 h) to gate‑medic module (RESILIENT-417 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - gate‑medic flags a sustained‑red condition only when a main‑sat red persists for at least 48 continuous hours
+    - The flag is exposed via a public function `is_sustained_main_red()` returning a boolean
+  depends_on: [RESILIENT-474]
+  notes: |
+    [chump harvest check 'organ']
+    === primitives_index match for 'organ' ===
+    
+    === cluster keyword match for 'organ' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'organ' ===
+    
+    === repo-description match for 'organ' ===
+    
+    === HARVEST_ROADMAP.md mention of 'organ' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'organ' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

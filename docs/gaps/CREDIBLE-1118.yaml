@@ -1,0 +1,39 @@
+- id: CREDIBLE-1118
+  domain: CREDIBLE
+  title: "CREDIBLE: Implement claim stage in the harness (CREDIBLE-230 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Add a claim‑generation stage to the CI harness by extending the `build_harness` function in `test-bot-merge-recovery-pr-create.sh` and the `_run_strict_gate_harness` function in `test-pr-shepherd-daemon.sh` to invoke the selected model, capture its output, write it to a temporary claim file, and log the file path for later verification.
+    
+    Target file(s):
+    - scripts/ci/test-bot-merge-recovery-pr-create.sh
+    - scripts/ci/test-pr-shepherd-daemon.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In `scripts/ci/test-bot-merge-recovery-pr-create.sh`, the `build_harness` function creates a temporary file (e.g., `/tmp/claim_*.txt`) and writes the model’s claim output to it.
+    - In `scripts/ci/test-pr-shepherd-daemon.sh`, the `_run_strict_gate_harness` function reads the temporary claim file, logs its absolute path, and asserts that the claim string is non‑empty.
+    - Executing the harness with a sample Rust gap file results in a non‑empty claim string being printed to stdout by the harness script.
+    - After the harness finishes, the temporary claim file is removed and no residual claim file remains in the filesystem.
+  depends_on: [CREDIBLE-1117]
+  notes: |
+    [chump harvest check 'inference']
+    === primitives_index match for 'inference' ===
+    
+    === cluster keyword match for 'inference' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'inference' ===
+      chump/src/inference_router.rs:8 — llm_router (//! See docs/arsenal/cross-pollination/CP-011-bicameral-mind.md for the)
+    
+    === repo-description match for 'inference' ===
+    
+    === HARVEST_ROADMAP.md mention of 'inference' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'inference' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

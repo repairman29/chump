@@ -1,0 +1,25 @@
+- id: INFRA-4099
+  domain: INFRA
+  title: "INFRA: Add mirror gates for scripts 7‑11 (batch 2) (INFRA-3376 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - "Five new GateKind::Scripts entries (scripts 7‑11) are added following the template."
+    - Conditional guards and audit‑trail behavior are verified via unit compile.
+  depends_on: [INFRA-4096]
+  notes: |
+    [chump harvest check 'META-070']
+    === primitives_index match for 'META-070' ===
+    
+    === cluster keyword match for 'META-070' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'META-070' ===
+    
+    === repo-description match for 'META-070' ===
+    
+    === HARVEST_ROADMAP.md mention of 'META-070' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'META-070' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

@@ -8,4 +8,7 @@
     - "The change described by \"comprehension->work engine — organs emit STRUCTURED findings + wire verifier to --apply (external_repo gaps)\" is implemented in the relevant INFRA code path(s)."
     - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
     - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  notes: |
+    Decomposed into 7 slices: INFRA-7743, INFRA-7744, INFRA-7745, INFRA-7746, INFRA-7747, INFRA-7748, INFRA-7749
+  opened_date: '2026-08-19'
 

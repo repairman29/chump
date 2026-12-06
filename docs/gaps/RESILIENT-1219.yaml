@@ -1,0 +1,26 @@
+- id: RESILIENT-1219
+  domain: RESILIENT
+  title: "RESILIENT: RESILIENT-1211: Add integration test script for CJ install/fire (RESILIENT-1205 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - A script under scripts/ci/test‑cj‑install.sh executes the full install/fire flow on a CJ sandbox.
+    - The script exits with status 0 only when the new behavior is present.
+    - The script is added to the CI matrix and runs in under 5 minutes.
+  depends_on: [RESILIENT-1216, RESILIENT-1217]
+  notes: |
+    [chump harvest check 'organ']
+    === primitives_index match for 'organ' ===
+    
+    === cluster keyword match for 'organ' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'organ' ===
+    
+    === repo-description match for 'organ' ===
+    
+    === HARVEST_ROADMAP.md mention of 'organ' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'organ' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

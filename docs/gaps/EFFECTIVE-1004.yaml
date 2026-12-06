@@ -1,0 +1,37 @@
+- id: EFFECTIVE-1004
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Add realized‑EV meta‑gauge for P0 caught pre‑breakage (EFFECTIVE-510 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Add a new `p0_pre_breakage` integer gauge metric in `preflight.rs`, register it alongside existing metrics, and increment it in the code path that records a P0 ticket before a breakage is detected (within `discover_test_scripts` or the helper that files the ticket). The metric is then exposed through the existing Prometheus `/metrics` endpoint so it appears on the monitoring dashboard.
+    
+    Target file(s):
+    - crates/chump-preflight/src/preflight.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In `crates/chump-preflight/src/preflight.rs` a static `IntGauge` named `p0_pre_breakage` is created and registered in the metrics initialization function.
+    - The function `discover_test_scripts` (or the specific ticket‑creation branch it calls) invokes `p0_pre_breakage.inc()` whenever a P0 ticket is filed before an actual breakage occurs.
+    - Running `cargo test` includes a test `test_p0_pre_breakage_metric` that asserts the gauge value increments from 0 to 1 after simulating a pre‑breakage P0 ticket.
+    - Querying the service’s `/metrics` endpoint after the simulation returns a line `p0_pre_breakage 1` (or greater), confirming visibility on the monitoring dashboard.
+  depends_on: [EFFECTIVE-1003]
+  notes: |
+    [chump harvest check 'phase']
+    === primitives_index match for 'phase' ===
+    
+    === cluster keyword match for 'phase' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'phase' ===
+    
+    === repo-description match for 'phase' ===
+      chump-proprietary: Autonomous swarm coordination system for Chump (Phase-1 simulation complete; not production).
+    
+    === HARVEST_ROADMAP.md mention of 'phase' (deep-scan findings) ===
+      186:- `mythseeker2` — ACTIVE refactor in progress (Feb 7, "75% REFACTORED — PHASE 2 COMPLETE"). Firebase Cloud Functions + Vertex AI → OpenAI fallback. Worth re-checking quarterly.
+    
+    === cross-pollination briefs mentioning 'phase' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+

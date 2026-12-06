@@ -1,0 +1,14 @@
+- id: INFRA-3840
+  domain: INFRA
+  title: "css-token-discipline: make baseline line-drift-proof (re-key file+rule+color, not line) OR tokenize cockpit.js/dashboard-tiles.js — recurring main-red root (red #4275, #4281, #4305)"
+  status: blocked
+  priority: P2
+  effort: m
+  acceptance_criteria:
+    - "The change described by \"make baseline line-drift-proof (re-key file+rule+color, not line) OR tokenize cockpit.js/dashboard-tiles.js — recurring main-red root (red #4275, #4281, #4305)\" is implemented in the relevant INFRA code path(s)."
+    - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
+    - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  notes: |
+    Decomposed into 8 slices: INFRA-4266, INFRA-4267, INFRA-4268, INFRA-4269, INFRA-4270, INFRA-4271, INFRA-4272, INFRA-4273
+    [2026-09-04T01:26:41Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=1071B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+

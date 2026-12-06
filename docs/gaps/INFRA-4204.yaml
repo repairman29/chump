@@ -1,0 +1,33 @@
+- id: INFRA-4204
+  domain: INFRA
+  title: "INFRA: Create helper to resolve registered external repo path (INFRA-3528 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - Function `get_registered_repo_path(owner, repo)` returns the absolute path of the cloned repo from the infra registry
+    - Returns an error if the repo is not registered
+  notes: |
+    [chump harvest check 'should']
+    === primitives_index match for 'should' ===
+    
+    === cluster keyword match for 'should' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'should' ===
+    
+    === repo-description match for 'should' ===
+    
+    === HARVEST_ROADMAP.md mention of 'should' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'should' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-002-treesitter-lineage.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-005-echeo-ship-velocity-score.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

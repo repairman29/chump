@@ -1,0 +1,26 @@
+- id: EFFECTIVE-978
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Update EndTurn branch to trigger zero‑edit logic (EFFECTIVE-448 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - The EndTurn branch now checks `zero_edit_detected` and, if true, invokes the edit‑nudge injection flow.
+    - The branch respects the bounded retry cap from the previous slice.
+    - No other EndTurn behavior is altered.
+  depends_on: [EFFECTIVE-975, EFFECTIVE-976, EFFECTIVE-977]
+  notes: |
+    [chump harvest check 'execute-gap']
+    === primitives_index match for 'execute-gap' ===
+    
+    === cluster keyword match for 'execute-gap' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'execute-gap' ===
+    
+    === repo-description match for 'execute-gap' ===
+    
+    === HARVEST_ROADMAP.md mention of 'execute-gap' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'execute-gap' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+

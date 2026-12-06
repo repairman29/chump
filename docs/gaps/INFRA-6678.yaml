@@ -1,0 +1,30 @@
+- id: INFRA-6678
+  domain: INFRA
+  title: "INFRA: Create inventory script to audit CI vs chump preflight gates (INFRA-2084 slice)"
+  status: blocked
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - scripts/ci/preflight-vs-ci-parity-audit.sh exists and is executable
+    - Script parses .github/workflows/ci.yml and extracts all CI gate names
+    - Script lists gates defined in chump preflight (crates/chump-preflight/ and scripts/coord/preflight.sh)
+    - "Script outputs three sections: CI gates, preflight gates, and DELTA (CI gates not in preflight)"
+    - Running the script completes in under 30 seconds on a clean checkout
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+    [2026-09-16T00:56:12Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=1848B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+

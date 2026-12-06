@@ -1,0 +1,25 @@
+- id: RESILIENT-1208
+  domain: RESILIENT
+  title: "RESILIENT: Implement fix to allow organ merge and wired install/fire on CJ (RESILIENT-1205 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - Code changes compile without errors.
+    - Running the reproducer from slice 0 no longer shows the original failure.
+  depends_on: [RESILIENT-1207]
+  notes: |
+    [chump harvest check 'organ']
+    === primitives_index match for 'organ' ===
+    
+    === cluster keyword match for 'organ' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'organ' ===
+    
+    === repo-description match for 'organ' ===
+    
+    === HARVEST_ROADMAP.md mention of 'organ' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'organ' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

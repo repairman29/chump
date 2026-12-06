@@ -1,0 +1,35 @@
+- id: CREDIBLE-722
+  domain: CREDIBLE
+  title: "CREDIBLE: Implement normalization for empty/unset values (CREDIBLE-222 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Add a private helper `fn normalize_empty(value: &str) -> &str` inside `crates/chump-coord/src/rpc.rs` and invoke it in `register_worker_rpc_handlers` so that any of the documented empty/unset spellings (\"\", \"null\", \"N/A\", \"<unset>\") are collapsed to the canonical string \"<unset>\" before the value is stored or forwarded.  Extend `scripts/ci/test-gap-profiling.sh` with a small sanity‑check that calls the RPC handler with each spelling and asserts the returned value equals \"<unset>\", causing the script to fail if the normalization is absent.
+    
+    Target file(s):
+    - crates/chump-coord/src/rpc.rs
+    - scripts/ci/test-gap-profiling.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "In `crates/chump-coord/src/rpc.rs`, `register_worker_rpc_handlers` returns the literal string `\"<unset>\"` when passed an empty string (`\"\"`) as the flag value."
+    - "In `crates/chump-coord/src/rpc.rs`, `register_worker_rpc_handlers` returns `\"<unset>\"` when passed the spellings `\"null\"` or `\"N/A\"` as the flag value."
+    - "In `scripts/ci/test-gap-profiling.sh`, the added test block invokes the RPC handler with each empty/unset spelling and exits with a non‑zero status if any returned value differs from `\"<unset>\"`."
+    - Running the CI script (`bash scripts/ci/test-gap-profiling.sh`) completes without triggering the `fail` function, confirming that the normalization logic is exercised and passes.
+  depends_on: [CREDIBLE-721]
+  notes: |
+    [chump harvest check 'almanac']
+    === primitives_index match for 'almanac' ===
+    
+    === cluster keyword match for 'almanac' ===
+      cluster misc (28 repos): workspace-docs, almanac, games-workspace, machine-substrate, grave-dancer, jeffadkins-dev, holler, privateer, opportunity-library, posse, realm-of-shadows, upshift-cli, space-shooter, crystal-rush, inversion, roblox-game-manager, kosmos, fulcrum, okr, project-2026-case, pixi-game, jeffadkins-me, bulwark, choose, derelict, registry, project-forge, project_forge
+    
+    === extracted_primitives (per-file, line-refd) match for 'almanac' ===
+    
+    === repo-description match for 'almanac' ===
+    
+    === HARVEST_ROADMAP.md mention of 'almanac' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'almanac' ===
+

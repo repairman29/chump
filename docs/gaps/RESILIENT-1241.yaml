@@ -1,0 +1,13 @@
+- id: RESILIENT-1241
+  domain: RESILIENT
+  title: "RESILIENT: Add automatic restart logic for `chump-fleet-health-sentinel.service` when failed (RESILIENT-1230 slice)"
+  status: blocked
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - The health sentinel monitor detects a `failed` state via systemd DBus API.
+    - On detection, the monitor issues a `systemctl restart chump-fleet-health-sentinel.service` command.
+    - Integration test (using a mock systemd client) verifies that a restart is attempted when the service reports `failed`.
+  notes: |
+    [2026-09-15T22:37:00Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=timeout, rc=124, cycle_log=458083B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+

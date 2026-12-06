@@ -1,0 +1,22 @@
+- id: CREDIBLE-335
+  domain: CREDIBLE
+  title: "CREDIBLE: Verification test for dead grep detector (CREDIBLE-274 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  description: |
+    Add a new test script scripts/ci/test-dead-grep-detector.sh that checks out the repository at a historical commit (tree as of 2026-08-08) and runs the dead grep detector, asserting it finds at least one known dead grep (from CREDIBLE-237). Update the discover_test_scripts function in crates/chump-preflight/src/preflight.rs to register this script so it is executed as part of the local test suite.
+    
+    Target file(s):
+    - scripts/ci/test-dead-grep-detector.sh
+    - crates/chump-preflight/src/preflight.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `bash scripts/ci/test-dead-grep-detector.sh` locally exits with code 0 and prints a success message containing 'PASS'.
+    - The script checks out the repository at the commit given by `git rev-list -n 1 --before='2026-08-08' main` and invokes the dead grep detector binary (e.g., `cargo run --bin dead-grep-detector`).
+    - "The script's output includes the specific dead grep pattern from CREDIBLE-237 (e.g., 'unused import: std::old_module')."
+    - The `discover_test_scripts` function in `crates/chump-preflight/src/preflight.rs` includes `'test-dead-grep-detector.sh'` in its returned list of test scripts.
+  depends_on: [CREDIBLE-332]
+  opened_date: '2026-08-24'
+

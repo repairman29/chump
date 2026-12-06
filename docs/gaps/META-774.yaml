@@ -1,0 +1,29 @@
+- id: META-774
+  domain: META
+  title: "META: Create CI gate script test-chump-playbook-freshness.sh (META-172 slice)"
+  status: blocked
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - File scripts/ci/test-chump-playbook-freshness.sh exists in repository
+    - Script implements the five assertions described in the gap and exits with code 0 on success, non‑zero on failure
+    - Runtime on a typical repository checkout is under 30 seconds
+    - On each failed assertion the script prints the divergent item, the expected value, and the line number in CHUMP_PLAYBOOK.md
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+    [2026-09-18T01:11:30Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=936B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+

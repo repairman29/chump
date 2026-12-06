@@ -1,0 +1,30 @@
+- id: RESILIENT-1104
+  domain: RESILIENT
+  title: "RESILIENT: Validate credential before spawn and fallback to floor (RESILIENT-054 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - "`resolve_for_spawn` performs a cheap validation of the selected OAuth token (uses cached result if fresh)"
+    - If validation fails, the function returns an ActiveAuth that uses the `ANTHROPIC_API_KEY` floor before any `claude -p` call
+    - "Network or timeout errors are treated as fail‑open: the spawn proceeds with the original token"
+    - Integration test simulates an expired token and asserts that the spawn uses the API‑key floor without raising a 401
+  depends_on: [RESILIENT-1103, RESILIENT-1105]
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+    [2026-09-11T16:46:39Z] rot-reaper: PR #4598 auto-closed (required-check-red, 26h) 2026-09-11; re-attempt on fresh main.
+

@@ -1,0 +1,16 @@
+- id: INFRA-3660
+  domain: INFRA
+  title: "MISSION: THRU-02 —  Install LOCAL sccache for CJ workers, cache on USB (no cloud)"
+  status: open
+  priority: P2
+  effort: m
+  description: |
+    No compile cache exists (RUSTC_WRAPPER empty). scripts/setup/install-sccache.sh already writes a LOCAL disk cache — activate it for WORKERS (not just the pre-push probe). Cache on USB (/mnt/cjdata3 has 13G free; cjdata1 is full with the 13G target). NO Cloudflare/R2. Mines scripts/setup/install-sccache.sh, scripts/git-hooks/pre-push:824-859, lessons-seed fixture ':40'.
+  acceptance_criteria:
+    - sccache installed via cargo install (not brew) on Ubuntu CJ; RUSTC_WRAPPER=sccache in the worker env; SCCACHE_DIR on USB with SCCACHE_CACHE_SIZE<=10G
+    - sccache --show-stats shows nonzero hit rate after 2 build cycles; a warm no-source-change rebuild completes in <120s
+    - cranelift/mold are omitted or availability-gated so they can't break builds; .cargo/config.toml stays per-machine (CI unaffected)
+  notes: |
+    Decomposed into 5 slices: INFRA-7860, INFRA-7861, INFRA-7862, INFRA-7863, INFRA-7864
+  opened_date: '2026-08-22'
+

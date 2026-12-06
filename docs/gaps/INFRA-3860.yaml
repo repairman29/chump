@@ -1,0 +1,14 @@
+- id: INFRA-3860
+  domain: INFRA
+  title: BATPHONE probe delete me
+  status: closed
+  priority: P2
+  effort: l
+  description: |
+    Add a health metrics endpoint to the fleet server that reports uptime, request counts, and error rates. Should aggregate from the existing event store and expose Prometheus-compatible output.
+  acceptance_criteria:
+    - endpoint returns 200
+    - metrics include uptime
+    - prometheus format valid
+  notes: probe/test gap for BATPHONE build EFFECTIVE-513 — not real work
+

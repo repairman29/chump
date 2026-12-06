@@ -1,0 +1,24 @@
+- id: RESILIENT-474
+  domain: RESILIENT
+  title: "RESILIENT: Investigate existing gate logic for main‑sat red reporting (RESILIENT-417 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  acceptance_criteria:
+    - Documented location(s) in the RESILIENT codebase where main‑sat red status is emitted
+    - Identify data structures used to store the red status and its timestamps
+  notes: |
+    [chump harvest check 'organ']
+    === primitives_index match for 'organ' ===
+    
+    === cluster keyword match for 'organ' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'organ' ===
+    
+    === repo-description match for 'organ' ===
+    
+    === HARVEST_ROADMAP.md mention of 'organ' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'organ' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

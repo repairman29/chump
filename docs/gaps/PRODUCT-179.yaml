@@ -10,5 +10,6 @@
     - Response contains a 'spoken' field for Siri to read
     - Response time for simple queries is < 5 seconds
   depends_on: [PRODUCT-178]
+  opened_date: '2026-08-19'
   outcome_id: EFFECTIVE-000
 

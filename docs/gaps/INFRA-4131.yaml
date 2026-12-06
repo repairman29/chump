@@ -1,0 +1,25 @@
+- id: INFRA-4131
+  domain: INFRA
+  title: "INFRA: Add mirror gates for remaining 7 scripts (including commit‑scoped ones) in src/preflight.rs (INFRA-3377 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - "GateKind::Scripts entries for scripts 16‑22 are added; any script that is inherently commit‑scoped uses the `--pre-commit` flag"
+    - The preflight binary builds and all 22 new gates are listed by `--list-gates`
+  depends_on: [INFRA-4127]
+  notes: |
+    [chump harvest check 'META-070']
+    === primitives_index match for 'META-070' ===
+    
+    === cluster keyword match for 'META-070' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'META-070' ===
+    
+    === repo-description match for 'META-070' ===
+    
+    === HARVEST_ROADMAP.md mention of 'META-070' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'META-070' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

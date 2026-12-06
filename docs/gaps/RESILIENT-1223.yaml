@@ -1,0 +1,27 @@
+- id: RESILIENT-1223
+  domain: RESILIENT
+  title: "RESILIENT: RESILIENT-1198: Add diagnostic logging to auto‑converge path (RESILIENT-1189 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - The auto‑converge code emits structured logs for the merged revision ID and the revision ID being deployed.
+    - Running the harness from RESILIENT-1197 now records both IDs in the log output.
+  depends_on: [RESILIENT-1222]
+  notes: |
+    [chump harvest check 'merged']
+    === primitives_index match for 'merged' ===
+    
+    === cluster keyword match for 'merged' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'merged' ===
+    
+    === repo-description match for 'merged' ===
+    
+    === HARVEST_ROADMAP.md mention of 'merged' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'merged' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

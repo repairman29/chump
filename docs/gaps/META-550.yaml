@@ -1,0 +1,12 @@
+- id: META-550
+  domain: META
+  title: "META: Introduce INFRA_2274_MODE flag (shadow | enforce) in bot‑merge.sh (META-195 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - A configurable environment variable `INFRA_2274_MODE` defaults to `shadow`
+    - When set to `enforce`, bot‑merge aborts admin‑merge proposals that do not meet consensus
+    - When `shadow`, proposals are only logged but not blocked
+  depends_on: [META-549]
+

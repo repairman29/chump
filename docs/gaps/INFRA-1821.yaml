@@ -12,5 +12,6 @@
     - Regression test scripts/ci/test-ast-crawler-bash.sh — runs crawl-cli against scripts/ directory, asserts symbol count > 100 (Chump has hundreds of bash fns in scripts/)
     - "Side-effect check — Opus #1's PR #2412 finding 'Bash dominates source file count but produces 0 symbols' should reverse to 'Bash is among the top-3 symbol producers' after fix"
     - "Pattern reference — INFRA-1722 (Cartographer) consumes this data via chump_ast_crawler::crawl_repo; downstream ARCHITECTURE.md auto-gen will show empty 'bash' section until this lands"
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

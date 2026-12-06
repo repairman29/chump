@@ -1,0 +1,33 @@
+- id: EFFECTIVE-1068
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Detect zero edit-tool calls in EndTurn branch (EFFECTIVE-448 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Modify the `discover_test_scripts` function in `crates/chump-preflight/src/preflight.rs` to inspect the edit‑tool call counters for the current iteration loop. After processing a response, if the response type is `EndTurn` and the counters for `str_replace`, `write_file`, and `patch_file` are all zero, set a new `zero_edit_tool_calls` flag on the iteration context (or emit a log entry) to indicate this condition. The check must ignore `model_calls_count` entirely.
+    
+    Target file(s):
+    - crates/chump-preflight/src/preflight.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In a unit test that invokes `discover_test_scripts` with a simulated `EndTurn` response and zero counts for `str_replace`, `write_file`, and `patch_file`, the function sets `zero_edit_tool_calls` to `true`.
+    - In a unit test where the same `EndTurn` response includes at least one edit‑tool call, `zero_edit_tool_calls` remains `false`.
+    - In a unit test where `model_calls_count` is artificially high but all edit‑tool call counts are zero, `zero_edit_tool_calls` is still set to `true`, confirming the detection does not consider `model_calls_count`.
+    - The repository builds without errors and all existing tests continue to pass after the change.
+  notes: |
+    [chump harvest check 'execute-gap']
+    === primitives_index match for 'execute-gap' ===
+    
+    === cluster keyword match for 'execute-gap' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'execute-gap' ===
+    
+    === repo-description match for 'execute-gap' ===
+    
+    === HARVEST_ROADMAP.md mention of 'execute-gap' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'execute-gap' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+

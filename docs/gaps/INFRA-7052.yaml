@@ -1,0 +1,26 @@
+- id: INFRA-7052
+  domain: INFRA
+  title: "INFRA: INFRA-6477: Add regression test for priority propagation (INFRA-3612 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - Regression test picker_priority_infra3616.rs creates a P3 gap that a P0 depends_on and unrelated P1/P2 gaps
+    - Test asserts that the picker selects the P0 gap (via its effective priority) before the unrelated gaps
+    - Test also verifies no deadlock occurs where a blocked P0 waits behind all P1s while its own P2 prerequisite is unworked
+  depends_on: [INFRA-7050, INFRA-7051]
+  notes: |
+    [chump harvest check 'Picker']
+    === primitives_index match for 'Picker' ===
+    
+    === cluster keyword match for 'Picker' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'Picker' ===
+    
+    === repo-description match for 'Picker' ===
+    
+    === HARVEST_ROADMAP.md mention of 'Picker' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'Picker' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-005-echeo-ship-velocity-score.md
+

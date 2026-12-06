@@ -1,0 +1,31 @@
+- id: INFRA-6453
+  domain: INFRA
+  title: "INFRA: Implement basic claim-time path overlap detection against open PRs (INFRA-2434 slice)"
+  status: done
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - When a claim is issued with --paths that match any file listed in an open PR (queried via `gh pr list --json files`), the claim command exits with a non‑zero status.
+    - "The error message includes the overlapping PR number and gap ID, e.g., \"[claim] paths overlap with open PR #123 (gap INFRA‑XYZ, paths: foo.sh)\"."
+    - When the claimed paths do not appear in any open PR, the claim succeeds (exit code 0).
+  notes: |
+    [chump harvest check 'ZERO-WASTE']
+    === primitives_index match for 'ZERO-WASTE' ===
+    
+    === cluster keyword match for 'ZERO-WASTE' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'ZERO-WASTE' ===
+    
+    === repo-description match for 'ZERO-WASTE' ===
+    
+    === HARVEST_ROADMAP.md mention of 'ZERO-WASTE' (deep-scan findings) ===
+      107:| **G6** | `ZERO-WASTE: archive 6 dead echeo-* variants + 3 dead 2029-* + 2 dead project_forge/-forge` | INFRA | ZERO-WASTE | P3 (hygiene) |
+      218:| `ZERO-WASTE: update INFRA-1818 archive list with Wave 3 confirmations (+2 confirmed: services-dashboard, service-frontends; total 13)` | ZERO-WASTE | P3 |
+    
+    === cross-pollination briefs mentioning 'ZERO-WASTE' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+  closed_date: '2026-09-15'
+  closed_pr: 4681
+  evidence: |
+    merged-pr-title closure (EFFECTIVE-1543): PR #4681 titled 'INFRA-6453: ...' merged 2026-09-15; canonical gap was left open (closed_pr NULL). Auto-closed by gap-doctor-reconcile --check-merged-pr-titles.
+

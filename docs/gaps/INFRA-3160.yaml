@@ -4,7 +4,17 @@
   status: open
   priority: P3
   effort: xs
+  description: |
+    Remove the synthetic test fixture `under_floor_a` from the test suite by deleting its definition in `tests/infra/test_fixtures.py`, as it was a placeholder gap that must be purged.
+    
+    Target file(s):
+    - tests/infra/test_fixtures.py
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - Synthetic test-fixture gap (under-floor-a); purge or close.
+    - The file `tests/infra/test_fixtures.py` no longer contains a function or fixture named `under_floor_a`.
+    - Running `pytest -k under_floor_a` in the repository root collects zero tests.
+    - The gap INFRA-3160 is marked as closed in the gap tracking system (e.g., its status is set to 'closed' or the entry is removed).
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

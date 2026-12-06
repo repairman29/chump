@@ -1,0 +1,13 @@
+- id: CREDIBLE-363
+  domain: CREDIBLE
+  title: "CREDIBLE: Report findings as a non‑blocking triage queue (CREDIBLE-274 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Each detected dead instrument from the sweep is added to a markdown report stored in docs/rot‑detector‑findings.md.
+    - The report includes instrument identifier, type of probe (e.g., CI grep), location, and a brief description.
+    - The report is automatically committed to a dedicated branch or opened as a draft PR for review, without failing any CI checks.
+    - A Slack webhook (or similar) posts a summary of new findings after each scheduled run.
+  depends_on: [CREDIBLE-362]
+

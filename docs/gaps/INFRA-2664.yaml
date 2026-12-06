@@ -1,7 +1,7 @@
 - id: INFRA-2664
   domain: INFRA
   title: "RESILIENT P1: emit kind=sub_agent_dispatched + sub_agent_completed events from Agent-tool dispatch path — INFRA-2629 last-mile-rescuer Trigger 3 has no producer"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   acceptance_criteria:
@@ -10,5 +10,8 @@
     - Add an emit at orchestrator dispatch wrapper (likely scripts/coord/chump-commit.sh has hooks; or new scripts/coord/agent-dispatch-emit.sh helper that orchestrator-opus sessions call before Agent tool invocations).
     - "Field shape per EVENT_REGISTRY entry filed by INFRA-2629: {ts, kind, agent_id, gap_id, dispatched_by_session, prompt_summary}."
     - Verify by replaying todays 3 Sonnet drops (RESILIENT-058 / INFRA-2628 / RESILIENT-059) as synthetic events; last-mile-rescuer.sh Trigger 3 fires kind=last_mile_agent_stall_detected within 30 min.
+  notes: |
+    [2026-08-29T07:04:03Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=6001B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

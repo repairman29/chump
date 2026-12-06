@@ -1,12 +1,15 @@
 - id: INFRA-1192
   domain: INFRA
   title: "skill_hub::tests::default_registries_reads_env flake — missing serial attr on env-var-mutating test"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   acceptance_criteria:
     - "Add #[serial_test::serial] to skill_hub::tests::default_registries_reads_env so env-var mutations don't race with parallel tests"
     - "cargo test skill_hub::tests::default_registries_reads_env passes 5 consecutive runs under cargo test --tests (full parallel suite)"
     - Remove INFRA-1192 entry from docs/process/KNOWN_FLAKES.yaml once fixed
+  notes: |
+    [2026-08-29T02:56:11Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=0B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

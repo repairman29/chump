@@ -1,7 +1,7 @@
 - id: INFRA-1616
   domain: INFRA
   title: "CREDIBLE: cos digest Curriculum section — top-by-yield, moved, new, decaying, anomalies; operator weekly visibility into skill health movement"
-  status: open
+  status: blocked
   priority: P2
   effort: s
   description: |
@@ -18,5 +18,8 @@
     - Operator can disable any subsection via env var (e.g., CHUMP_COS_HIDE_CURRICULUM_ANOMALIES=1)
   notes: |
     wave: 0b (operator weekly visibility into curriculum health; depends on INFRA-1614 correlation data); chip-prediction: fleet-quality
+    
+    [2026-08-27T14:05:24Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=timeout, rc=124, cycle_log=2581601B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

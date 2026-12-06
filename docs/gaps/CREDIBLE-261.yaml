@@ -1,10 +1,13 @@
 - id: CREDIBLE-261
   domain: CREDIBLE
   title: "CREDIBLE: Implement worker deregistration RPC handler (CREDIBLE-099 slice)"
-  status: open
+  status: blocked
   priority: P3
   effort: s
   acceptance_criteria:
     - The register_worker_rpc_handlers function is updated to handle worker deregistration RPC requests
     - The handler removes the worker presence record from the NATS-KV bucket
+  notes: |
+    [2026-09-11T15:57:26Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=76, rc=76, cycle_log=2206B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-19'
 

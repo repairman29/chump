@@ -1,0 +1,20 @@
+- id: CREDIBLE-717
+  domain: CREDIBLE
+  title: "CREDIBLE: Implement tmp change in CREDIBLE code path (CREDIBLE-225 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Replace the temporary placeholder marked “tmp” inside the `drive_engine` function in `crates/chump-bench/src/bench.rs` with the intended engine‑initialization and task‑dispatch logic so that the function performs its real work instead of a no‑op stub.
+    
+    Target file(s):
+    - crates/chump-bench/src/bench.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - The `drive_engine` function in `crates/chump-bench/src/bench.rs` no longer contains the comment `// tmp` and the crate compiles without errors.
+    - Running the benchmark binary (e.g., `cargo run --bin chump-bench --example drive`) executes `drive_engine` and exits with status 0, confirming the new behavior is present.
+    - The CI script `scripts/ci/test-credible-155.sh` completes successfully (exit status 0) after the change.
+    - No other functions in `crates/chump-bench/src/bench.rs` emit new compilation warnings or failures.
+  depends_on: [CREDIBLE-716]
+

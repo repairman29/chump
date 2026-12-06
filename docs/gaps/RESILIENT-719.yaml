@@ -1,0 +1,26 @@
+- id: RESILIENT-719
+  domain: RESILIENT
+  title: "RESILIENT: Run cargo fmt and clippy, fix any warnings (RESILIENT-278 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - "`cargo fmt --all` completes without changes after a second run"
+    - "`cargo clippy --all-targets -- -D warnings` passes with zero warnings"
+    - All code modifications from previous slices conform to formatting and linting rules
+  depends_on: [RESILIENT-713, RESILIENT-714, RESILIENT-715]
+  notes: |
+    [chump harvest check 'guarantee']
+    === primitives_index match for 'guarantee' ===
+    
+    === cluster keyword match for 'guarantee' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'guarantee' ===
+    
+    === repo-description match for 'guarantee' ===
+    
+    === HARVEST_ROADMAP.md mention of 'guarantee' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'guarantee' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-003-beast-mode-hitl.md
+

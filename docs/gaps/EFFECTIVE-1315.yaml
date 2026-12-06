@@ -1,0 +1,35 @@
+- id: EFFECTIVE-1315
+  domain: EFFECTIVE
+  title: "EFFECTIVE: EFFECTIVE-1213: Create leaf‑gap tickets for each `todo!()` hole (EFFECTIVE-440 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Extend ticket creation in `crates/chump-atomic-claim/src/atomic_claim.rs` to scan merged PR slices for `todo!()` macros, generating a `leaf-gap` labeled ticket in status `open` for each hole with its PR line link and failing test metadata, and wire dispatch handling in `crates/chump-orchestrator/src/dispatch.rs`.
+    
+    Target file(s):
+    - crates/chump-atomic-claim/src/atomic_claim.rs
+    - crates/chump-orchestrator/src/dispatch.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "`crates/chump-atomic-claim/src/atomic_claim.rs` generates N distinct `open` status tickets labeled `leaf-gap` for each detected `todo!()` hole in the slice."
+    - Each created ticket body contains a direct link to the file and line number where the `todo!()` hole resides and specifies its failing test.
+    - "`cargo test -p chump-atomic-claim` passes and validates `leaf-gap` ticket generation on `todo!()` detection."
+  depends_on: [EFFECTIVE-1313, EFFECTIVE-1314]
+  notes: |
+    [chump harvest check 'PILOT']
+    === primitives_index match for 'PILOT' ===
+    
+    === cluster keyword match for 'PILOT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'PILOT' ===
+    
+    === repo-description match for 'PILOT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'PILOT' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'PILOT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

@@ -1,0 +1,29 @@
+- id: RESILIENT-530
+  domain: RESILIENT
+  title: "RESILIENT: Extend `operator-recall` to fire `AUTH_DEAD` on token staleness or refresh failures (RESILIENT-054 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  acceptance_criteria:
+    - "`operator-recall.sh` now listens for the critical finding emitted by the freshness watchdog"
+    - When such a finding is received, the script records an `AUTH_DEAD` event (e.g., writes to the fleet event log) regardless of worker exit storms
+    - The event includes the reason (`token_stale` or `refresh_failed`)
+    - Manual test shows that forcing a stale token causes `AUTH_DEAD` to appear in the operator dashboard
+  depends_on: [RESILIENT-529]
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

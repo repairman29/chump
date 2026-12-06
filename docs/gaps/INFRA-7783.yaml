@@ -1,0 +1,27 @@
+- id: INFRA-7783
+  domain: INFRA
+  title: "INFRA: INFRA-7769: Add unit tests for organ-manifest parsing with platforms and role fields (INFRA-7756 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Test suite includes cases for default platforms=systemd, explicit platforms=launchd, and role= tags
+    - All tests pass in CI
+    - Coverage for the parsing logic is ≥ 90%
+  depends_on: [INFRA-7775, INFRA-7780]
+  notes: |
+    [chump harvest check 'install']
+    === primitives_index match for 'install' ===
+    
+    === cluster keyword match for 'install' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'install' ===
+    
+    === repo-description match for 'install' ===
+    
+    === HARVEST_ROADMAP.md mention of 'install' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'install' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+

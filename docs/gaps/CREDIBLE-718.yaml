@@ -1,0 +1,20 @@
+- id: CREDIBLE-718
+  domain: CREDIBLE
+  title: "CREDIBLE: Add unit test for tmp behavior (CREDIBLE-225 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Add a new unit test function `test_tmp_behavior` to `tests/assertion_test.rs` that exercises the temporary‑file handling code used in the CREDIBLE‑225 slice, including one positive scenario (valid temp file creation) and one negative scenario (error on invalid path), and asserts the expected results.
+    
+    Target file(s):
+    - tests/assertion_test.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `cargo test --test assertion_test` before the change reports a failing test named `test_tmp_behavior`.
+    - After the change, running `cargo test --test assertion_test` reports `test_tmp_behavior` as passed.
+    - The test verifies that calling the tmp‑creation API with a valid identifier returns `Ok` and that the created file contains the expected contents.
+    - The test verifies that calling the same API with an invalid path returns an `Err` variant.
+  depends_on: [CREDIBLE-717]
+

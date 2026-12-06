@@ -1,0 +1,30 @@
+- id: RESILIENT-603
+  domain: RESILIENT
+  title: "RESILIENT: Raise systemd timeout for chump-auto-deploy to prevent premature timeout (RESILIENT-523 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  acceptance_criteria:
+    - The chump-auto-deploy.service unit file on CJ has TimeoutStartUSec set to 'infinity' or a value > 7200 seconds.
+    - After a systemctl daemon-reload and service restart, a deploy triggered by a merge does not hit a timeout, and the build can complete.
+  notes: |
+    [chump harvest check 'times']
+    === primitives_index match for 'times' ===
+    
+    === cluster keyword match for 'times' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'times' ===
+    
+    === repo-description match for 'times' ===
+    
+    === HARVEST_ROADMAP.md mention of 'times' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'times' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-003-beast-mode-hitl.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+

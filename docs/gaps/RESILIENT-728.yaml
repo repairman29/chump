@@ -1,0 +1,14 @@
+- id: RESILIENT-728
+  domain: RESILIENT
+  title: "RESILIENT: End‑to‑end test on a Linux systemd node (RESILIENT-317 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - Test environment with systemd, a live worker process tree, and simulated orphaned Claude processes is provisioned.
+    - Running the script reaps only the orphaned processes older than REAP_AGE.
+    - Active leased workers remain running.
+    - Logs contain expected entries for reaped, protected, and wedge‑detected processes.
+    - Test passes on CI.
+  depends_on: [RESILIENT-725, RESILIENT-726, RESILIENT-727]
+

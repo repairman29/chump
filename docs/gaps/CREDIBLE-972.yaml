@@ -1,0 +1,36 @@
+- id: CREDIBLE-972
+  domain: CREDIBLE
+  title: "CREDIBLE: CREDIBLE-883: Add running‑stage lifecycle flag (CREDIBLE-299 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Update heartbeat processing in scripts/ops/vital-signs.sh to introduce and track a `running` lifecycle flag for capability processes. Modify the status formatting logic so that when a healthy heartbeat response is evaluated via `jnum` or process check, `running` is set to `true` in the status output, and defaults to `false` whenever heartbeats fail or time out.
+    
+    Target file(s):
+    - scripts/ops/vital-signs.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - scripts/ops/vital-signs.sh includes a `running` boolean field in capability lifecycle status outputs.
+    - Evaluating a healthy heartbeat response in `scripts/ops/vital-signs.sh` updates the `running` flag to `true`.
+    - Executing `bash scripts/ops/vital-signs.sh` when a capability heartbeat is missing or unhealthy sets `running` to `false`.
+  depends_on: [CREDIBLE-971]
+  notes: |
+    [chump harvest check 'lifecycle']
+    === primitives_index match for 'lifecycle' ===
+    
+    === cluster keyword match for 'lifecycle' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'lifecycle' ===
+    
+    === repo-description match for 'lifecycle' ===
+    
+    === HARVEST_ROADMAP.md mention of 'lifecycle' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'lifecycle' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-018-smugglers-context-pipeline.md
+

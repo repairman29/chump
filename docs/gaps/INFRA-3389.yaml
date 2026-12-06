@@ -13,4 +13,5 @@
     - known-prefixes lookup resolves against the canonical MAIN_REPO/.chump/state.db (via the same git-common-dir resolution repo-paths.sh already uses), not the worktree-local path
     - regression test proves a fresh worktree with an empty state.db can still commit via chump-commit.sh
     - RESILIENT-065 exit trap coverage extended (or the known-prefixes block moved after it arms) so no future pre-trap block can reproduce this silent-abort class
+  opened_date: '2026-07-26'
 

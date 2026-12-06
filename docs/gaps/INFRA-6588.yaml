@@ -1,0 +1,29 @@
+- id: INFRA-6588
+  domain: INFRA
+  title: "INFRA: INFRA-6326: Add collision‑guard check in the allocator (INFRA-3834 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  acceptance_criteria:
+    - Allocator reads the highest existing ID from the canonical DB before allocating a new one
+    - If the computed next ID already exists, allocator increments until a free ID is found
+    - Unit test verifies guard prevents allocation of an existing ID
+  depends_on: [INFRA-6587]
+  notes: |
+    [chump harvest check 'chump/state.db']
+    === primitives_index match for 'chump/state.db' ===
+    
+    === cluster keyword match for 'chump/state.db' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'chump/state.db' ===
+    
+    === repo-description match for 'chump/state.db' ===
+    
+    === HARVEST_ROADMAP.md mention of 'chump/state.db' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'chump/state.db' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-003-beast-mode-hitl.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+

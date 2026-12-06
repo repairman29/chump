@@ -1,0 +1,52 @@
+- id: RESILIENT-1299
+  domain: RESILIENT
+  title: "RESILIENT: Add CI step to run the new integration test (RESILIENT-1294 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  acceptance_criteria:
+    - CI pipeline executes the integration test on Linux runners
+    - Pipeline fails if the test fails
+    - Test runs in a clean container without manual SSH sessions
+  depends_on: [RESILIENT-1298]
+  notes: |
+    [chump harvest check 'SYSTEM']
+    === primitives_index match for 'SYSTEM' ===
+    
+    === cluster keyword match for 'SYSTEM' ===
+      cluster smugglers-rpg (25 repos): ai-gm-service, mythseeker2, MythSeeker, smuggler-discord-bot, smuggler, analytics-platform-service, zendesk-background-agent, services-dashboard, service-frontends, mock-services, bot-simulation-service, commercial-platform, internal-zendesk-tools, auth-platform-service, combat-system-service, character-system-service, mission-engine-service, chat-platform-service, payment-platform-service, economy-system-service, marketplace-system-service, code-generation-service, asset-management-service, audio-generation-service, smugglers
+    
+    === extracted_primitives (per-file, line-refd) match for 'SYSTEM' ===
+    
+    === repo-description match for 'SYSTEM' ===
+      BEAST-MODE: Enterprise Quality Intelligence & Marketplace Platform - The world's most advanced AI-powered development ecosystem
+      ims: 2029 Initiative Tracker - Strategic initiative management system with Flask/Python backend, dashboard, and RESTful API
+      chump-proprietary: Autonomous swarm coordination system for Chump (Phase-1 simulation complete; not production).
+      JARVIS: AI-powered conversational productivity system with natural language workflow automation
+      trove-app: Collection management platform for collectors - React/TypeScript/Vite frontend with Firebase backend, rules system, and collection tracking
+      combat-system-service: Advanced combat mechanics and battle system for RPG games
+      character-system-service: Character management system for RPG games with generation, progression, and crew management
+      mission-engine-service: Dynamic mission and quest generation system
+      chat-platform-service: Real-time chat and messaging system for games
+      payment-platform-service: Complete payment processing and monetization system
+      economy-system-service: Advanced in-game economy and market simulation system with dynamic pricing and trade mechanics
+      smugglers: Smugglers RPG - Main game implementation with full game mechanics and systems
+    
+    === HARVEST_ROADMAP.md mention of 'SYSTEM' (deep-scan findings) ===
+      84:This is a microservices RPG ecosystem. **All 24 repos are dormant** (last pushes Jan 2026). The primitives (`auth-platform-service`, `payment-platform-service`, `chat-platform-service`, etc.) are *theoretically* valuable for any future Chump SaaS product needing auth/payment/chat. They are **NOT useful for Chump-the-engine.**
+      142:| `registry` ACP fork (276 commits ahead of upstream, active 2026-05-23) | Architectural alignment decision — broader-ecosystem interop or stay independent | Investigation first | [INFRA-1822](../gaps/INFRA-1822.yaml) |
+      158:1. `mythseeker2` — TypeScript+Three.js+Firebase+OpenAI. 3D RPG. Harvest candidate: agent persona system if cleanly extracted.
+      161:4. `analytics-platform-service`, `economy-system-service`, `marketplace-system-service`, `asset-management-service`, `audio-generation-service` — remaining Smugglers services. Sample 2 to confirm the 2-out-of-5 alive ratio holds.
+      176:| **4** | `economy-system-service` (smugglers-rpg) | REAL MarketSimulationEngine: elasticity-based pricing, sector-stratified, beginner-mode variant | **MEDIUM** — extends INFRA-1816 ShipVelocityScore substrate options; alternative gap-value scoring algorithm to evaluate |
+      182:- `character-system-service`, `combat-system-service` — REAL multi-file domain logic with persistent state (data/ dirs). Not Chump-engine-relevant but proves the cluster has real code under the boilerplate descriptions.
+      196:- `echeovid` — Multi-channel content-repurposing pipeline (NOT the 7-personas system the description implied).
+    
+    === cross-pollination briefs mentioning 'SYSTEM' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-018-smugglers-context-pipeline.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-019-mythseeker2-cascade-convergent.md
+

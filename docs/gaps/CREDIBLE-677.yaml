@@ -1,0 +1,33 @@
+- id: CREDIBLE-677
+  domain: CREDIBLE
+  title: "CREDIBLE: Implement path normalization for $VAR‑interpolated values (CREDIBLE-222 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  description: |
+    Add a `normalize_path` helper in `crates/chump-fleet-server/src/dashboard.rs` that strips leading environment‑variable interpolation (`$VAR` or `${VAR}`) from a path and returns the remaining absolute path (e.g., `$HOME/project/target` → `/project/target`). Update the path‑equality logic in the same file to compare the normalized forms, and adjust the unit test at line 527 to assert that `"${X}/target"` and `"${Y}/target"` are equal after normalization.
+    
+    Target file(s):
+    - crates/chump-fleet-server/src/dashboard.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In `crates/chump-fleet-server/src/dashboard.rs`, the function `normalize_path` returns a string beginning with `/` and with any leading `$VAR` or `${VAR}` segment removed for inputs such as `$HOME/project/target` and `${HOME}/project/target`.
+    - "The path‑equality check in `crates/chump-fleet-server/src/dashboard.rs` (used by the test suite) returns `true` for the two strings `\"${X}/target\"` and `\"${Y}/target\"` after both are passed through `normalize_path`."
+    - "The unit test located at line 527 in `crates/chump-fleet-server/src/dashboard.rs` passes, confirming that the normalized comparison treats `\"${X}/target\"` and `\"${Y}/target\"` as equal."
+  depends_on: [CREDIBLE-675]
+  notes: |
+    [chump harvest check 'almanac']
+    === primitives_index match for 'almanac' ===
+    
+    === cluster keyword match for 'almanac' ===
+      cluster misc (28 repos): workspace-docs, almanac, games-workspace, machine-substrate, grave-dancer, jeffadkins-dev, holler, privateer, opportunity-library, posse, realm-of-shadows, upshift-cli, space-shooter, crystal-rush, inversion, roblox-game-manager, kosmos, fulcrum, okr, project-2026-case, pixi-game, jeffadkins-me, bulwark, choose, derelict, registry, project-forge, project_forge
+    
+    === extracted_primitives (per-file, line-refd) match for 'almanac' ===
+    
+    === repo-description match for 'almanac' ===
+    
+    === HARVEST_ROADMAP.md mention of 'almanac' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'almanac' ===
+

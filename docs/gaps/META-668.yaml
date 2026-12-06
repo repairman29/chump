@@ -1,0 +1,29 @@
+- id: META-668
+  domain: META
+  title: "META: Emit ALERT on violation and auto‑file cleanup gap after consecutive failures (META-033 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - When any invariant returns violation, script emits an ambient ALERT of kind `invariant_violation` with invariant ID and details
+    - Tracks consecutive failures per invariant across cron ticks
+    - "After 2+ consecutive failures, automatically creates an INFRA gap titled `invariant INV‑N broken: <details>` via the gap‑creation CLI"
+    - Verification script confirms ALERT payload and gap creation in a synthetic run
+  depends_on: [META-661, META-662, META-663, META-664, META-665, META-666, META-667]
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

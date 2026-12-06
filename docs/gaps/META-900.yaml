@@ -1,0 +1,21 @@
+- id: META-900
+  domain: META
+  title: "Mirror Jeff in the OS — PHASE A: shared bidirectional conversation bus (reuse chump_memory.db web_messages, canonical on CJ, ingest Claude Code transcripts + fleet outbound)"
+  status: open
+  priority: P2
+  effort: l
+  description: |
+    Mirror Jeff inside the OS, PHASE A — the shared bidirectional conversation bus. GOAL: when Jeff talks to the assistant in Claude Code, it lands in the fleet-readable store; when the fleet/duty-officer/board has something to say, it reaches Jeff (surfaced in-session + via the existing Discord two-way gateway). MINE-FIRST (verified 2026-09-19): the store schema ALREADY EXISTS as chump_memory.db (chump_web_sessions/chump_web_messages + web_messages_fts) but is 100% empty and lives only on the Mac. BUILD: (1) HOME = CJ — make an authoritative chump_memory.db (or the message tables) canonical on the coordinator, not the Mac (Mac is being evacuated; a Mac-only store is fleet-blind). (2) INBOUND ingest: a niced organ that tails ~/.claude/projects/-Users-jeffadkins-Projects/*.jsonl and appends each turn (role=jeff|assistant, ts, session_id) into chump_web_messages keyed to a stable user_identity=Jeff. Append-only, idempotent (cursor/checkpoint so re-runs do not double-insert). (3) OUTBOUND: a fleet->Jeff path that writes to the same tables AND emits via the Discord gateway (board stays the single curated voice, per doctrine), plus a "pending messages for Jeff" view this Claude Code session can read. (4) IDENTITY: one stable internal Jeff principal both surfaces key to (NOT his email in a header). PRIVACY: store is on owned iron (CJ); note that this broadens curator/agent read access to Jeff conversations — scope reads and keep it on-fleet. AC: (1) a message Jeff sends in Claude Code appears in CJ chump_web_messages within one cycle; (2) a fleet-originated message reaches a Jeff-visible surface (Discord DM and/or session inbox); (3) ingest is idempotent (no dupes on re-run); (4) canonical store is on CJ with an is-active organ + freshness check. Depends-on: none. Blocks: the phase-B twin.
+  acceptance_criteria:
+    - "The change described by \"shared bidirectional conversation bus (reuse chump_memory.db web_messages, canonical on CJ, ingest Claude Code transcripts + fleet outbound)\" is implemented in the relevant META code path(s)."
+    - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
+    - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  notes: |
+    Decomposed into 11 slices: META-902, META-903, META-904, META-905, META-906, META-907, META-908, META-909, META-910, META-911, META-912
+  outcome_id: MISSION-010
+  evidence: |
+    COMMAND: sqlite3 ~/Projects/almanac/sessions/chump_memory.db ".tables"; per-table row counts; ssh CJ check for the same db.
+    OUTPUT (Mac, 2026-09-19): chump_memory.db has a full scaffold — chump_web_sessions, chump_web_messages (+ web_messages_fts), user_identity, user_preferences, user_behavior, user_context_items, chump_memory, chump_memory_graph, chump_episodes, chump_reflections, chump_turn_metrics — but EVERY table has 0 rows. The db exists ONLY on the Mac (~/Projects/almanac/sessions/); it is absent on CJ. Raw convos exist only as ~/.claude/projects/-Users-jeffadkins-Projects/*.jsonl transcripts, un-ingested.
+    THEORY: The canonical home for a Jeff<->fleet conversation bus already exists as a comprehensive but empty, unwired scaffold on the box being evacuated (Mac) — the almanac-eyes-factory-blind pattern. We do not need to design a store; we need to (1) make CJ the canonical home, (2) wire ingest so both surfaces write it.
+    ALT: build a brand-new message bus/store — REJECTED (mine-before-build: the schema already exists and is comprehensive; reuse/adapt it).
+

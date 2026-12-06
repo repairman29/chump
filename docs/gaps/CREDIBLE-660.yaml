@@ -1,0 +1,20 @@
+- id: CREDIBLE-660
+  domain: CREDIBLE
+  title: "CREDIBLE: Filter out hallucinated concerns that have no matching evidence (CREDIBLE-207 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Add a filter to the concern‑generation routine in `crates/chump-gap-store/src/lib.rs` so that the function which builds the list of emitted concerns (e.g. `emit_concerns` or its equivalent) discards any concern whose `evidence_id` does not exist in the supplied evidence map, thereby guaranteeing that every emitted concern has a matching evidence entry.
+    
+    Target file(s):
+    - crates/chump-gap-store/src/lib.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In `crates/chump-gap-store/src/lib.rs`, the function that creates concerns must skip a `GapRow` whose `evidence_id` is absent from the evidence `HashMap`, resulting in no `Concern` being emitted for that row.
+    - "The unit test `tests::test_hallucinated_concerns_filtered` added to `crates/chump-gap-store/src/lib.rs` must pass, confirming that a GapRow without matching evidence yields an empty concerns vector."
+    - Executing the reviewer CLI on PR
+    - Running `cargo test` for the `chump-gap-store` crate must complete with zero failures, ensuring the new filter does not break existing functionality.
+  depends_on: [CREDIBLE-659]
+

@@ -1,0 +1,12 @@
+- id: RESILIENT-1253
+  domain: RESILIENT
+  title: "RESILIENT: Revive chump-fleet-health-sentinel.service automatically (RESILIENT-1230 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - When a FAILED state is detected, the system attempts to restart the health‑sentinel service.
+    - Successful restart changes the service state to ACTIVE and logs a revival event.
+    - A test harness verifies that the restart command is executed and the state transitions.
+  depends_on: [RESILIENT-1252]
+

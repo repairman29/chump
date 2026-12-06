@@ -14,5 +14,6 @@
     - Hourly launchd entry runs in --dry-run mode by default; bump to --apply once stable
     - CI test scripts/ci/test-state-db-yaml-sync.sh seeds state.db with N gaps, removes M YAML files, asserts sweep finds exactly M orphans and applies them
     - "Hygiene rule: never write YAML for done/superseded gaps (per CREDIBLE-012); only OPEN status"
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

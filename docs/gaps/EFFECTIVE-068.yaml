@@ -4,7 +4,17 @@
   status: open
   priority: P2
   effort: xs
+  description: |
+    Update .claude/agents/curator-opus-ci-audit.md to reference scripts/ci/test-stale-main-guards.sh in the Lane scope or Cross-references section, ensuring the curator-opus-ci-audit role includes stale main branch guard auditing in its documented scope.
+    
+    Target file(s):
+    - .claude/agents/curator-opus-ci-audit.md
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - "1. Edit the role-doc for curator-opus-ci-audit to reference test-stale-main-guards.sh (shipped in INFRA-2628) — add it to the Lane scope section or the Cross-references table. 2. Verify with: grep -l 'test-stale-main-guards.sh' .claude/agents/*.md CLAUDE.md AGENTS.md docs/process/*.md — must return at least one hit. 3. Smoke-test: bash scripts/ci/test-quartermaster-audit-loop.sh."
+    - Add scripts/ci/test-stale-main-guards.sh to .claude/agents/curator-opus-ci-audit.md in either the Lane Scope or Cross-references section.
+    - Running `grep -l 'test-stale-main-guards.sh' .claude/agents/*.md CLAUDE.md AGENTS.md docs/process/*.md` returns at least .claude/agents/curator-opus-ci-audit.md.
+    - Execute `bash scripts/ci/test-quartermaster-audit-loop.sh` and verify it exits with status 0.
+  opened_date: '2026-07-26'
   outcome_id: EFFECTIVE-000
 

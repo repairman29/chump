@@ -1,0 +1,12 @@
+- id: INFRA-4471
+  domain: INFRA
+  title: "INFRA: Create reusable Gap Assay validator library (INFRA-3619 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  acceptance_criteria:
+    - Library exports a function `assay(gap)` returning boolean and detailed failure reasons
+    - Validates non‑empty description, right‑sized scope, no false dependencies, presence of outcome+evidence
+    - Detects near‑duplicate of any open gap using existing consolidate logic
+    - Unit tests cover all validation rules with passing and failing examples
+

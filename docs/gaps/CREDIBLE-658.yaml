@@ -1,0 +1,20 @@
+- id: CREDIBLE-658
+  domain: CREDIBLE
+  title: "CREDIBLE: Make concern verdict deterministic for identical diffs (CREDIBLE-207 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Update the `final_verdict` function in `scripts/ci/test-code-reviewer-grounding.sh` to compute its result deterministically by normalising the diff input (e.g., sorting lines, stripping nondeterministic metadata) and using a stable hash algorithm, eliminating any reliance on timestamps, random seeds, or other mutable global state.
+    
+    Target file(s):
+    - scripts/ci/test-code-reviewer-grounding.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `scripts/ci/test-code-reviewer-grounding.sh` with the same diff file twice produces identical stdout verdict strings on both runs.
+    - The exit code of `scripts/ci/test-code-reviewer-grounding.sh` is unchanged and matches the expected value for the given diff after the deterministic change.
+    - The `final_verdict` implementation no longer reads or writes any global mutable state (e.g., no use of `$RANDOM`, `date`, or temporary files that affect the result).
+    - A unit test in `scripts/ci/test-code-reviewer-grounding.sh` (or an added test harness) asserts that two invocations with an identical diff input yield the same hash/verdict value.
+  depends_on: [CREDIBLE-657]
+

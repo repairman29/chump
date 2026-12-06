@@ -1,0 +1,24 @@
+- id: INFRA-7756
+  domain: INFRA
+  title: "One-command install A: unify organ-manifest.txt + bootstrap-manifest.yaml + node-housekeeping roster into one bill-of-materials"
+  status: decomposed
+  priority: P2
+  effort: m
+  description: |
+    See docs/strategy/ONE_COMMAND_INSTALL.md (INFRA-7755, merged PR #4772) section 1. Extend scripts/ops/organ-manifest.txt's schema with a platforms= field (default systemd, so existing lines are unaffected). Fold scripts/setup/bootstrap-manifest.yaml's ~31 installer ids in as platforms=launchd lines pointing at the same manifest (organ: <name>), for every id that maps to a supervised organ (setup-only ids like chump-binary/git-hooks stay out -- they are prerequisites, not organs). Fold install-node-housekeeping.sh's hardcoded 10-organ ORGANS= list into the same manifest with real role= tags, reducing that script to a thin caller. Ship the mac-only-capability audit (which macOS installers have NO Linux equivalent today: curator/self-doctor/paramedic/conductor confirmed absent by ExecStart trace in the design doc -- ADD any others found during this slice) as a doc, e.g. docs/ops/ORGAN_ROSTER_AUDIT.md, so the Linux gap is visible in-repo instead of silent. Zero runtime behavior change -- this is a data/schema/audit slice only, no installer logic changes.
+  acceptance_criteria:
+    - organ-manifest.txt gains a platforms= field (default systemd) with no change to existing enabled/paging_off lines' behavior
+    - every bootstrap-manifest.yaml id that names a supervised organ has exactly one corresponding organ-manifest.txt line (platforms=launchd at minimum); setup-only ids are explicitly excluded with a one-line reason
+    - install-node-housekeeping.sh's ORGANS= list is fully represented in organ-manifest.txt with role= tags; the script itself is reduced to reading the manifest rather than hardcoding names
+    - a checked-in audit doc lists every bootstrap-manifest.yaml id with its Linux-equivalence verdict (matched-organ / renamed-organ / confirmed-absent) and cites the ExecStart or script it traced to
+    - no changes to scripts/setup/chump-node-install.sh's placement functions (place_role_unit_files, svc_install) -- that is slice INFRA-7757's file ownership
+  notes: |
+    Decomposed into 11 slices: INFRA-7775, INFRA-7776, INFRA-7777, INFRA-7778, INFRA-7779, INFRA-7780, INFRA-7781, INFRA-7782, INFRA-7783, INFRA-7784, INFRA-7785
+  source_doc: "docs/strategy/ONE_COMMAND_INSTALL.md (INFRA-7755, merged PR #4772)"
+  outcome_id: MISSION-010
+  evidence: |
+    COMMAND: grep -E "^  - id:" scripts/setup/bootstrap-manifest.yaml | wc -l; grep -cE "^(enabled|paging_off)" scripts/ops/organ-manifest.txt; grep -n "ORGANS=" scripts/setup/install-node-housekeeping.sh
+    OUTPUT: 31 bootstrap-manifest.yaml ids vs 43 organ-manifest.txt directives vs a third hardcoded 10-organ ORGANS= list in install-node-housekeeping.sh (sudo tee /etc/systemd/system, disjoint names, none present verbatim in organ-manifest.txt) -- none of the three reference each other. ExecStart trace on chump-rca-reflex.service/chump-gap-drain.service/chump-organ-watchdog.service/chump-process-organ-heal.service confirms each backs a DIFFERENT script than macOS curator-launchd (opus-curator.sh) / self-doctor-launchd / paramedic-launchd / conductor-launchd -- those four macOS capabilities are genuinely absent on Linux, not renamed.
+    THEORY: three non-unioned rosters mean no supervisor can render a complete organ set from one source; unioning into organ-manifest.txt (extended with a platforms= field) plus an honest absent-vs-renamed audit is the data prerequisite slice B renders from.
+    ALT: leave the three rosters separate, each installer keeps its own list -- rejected, this is the exact drift the read-only assessment already found (organ-manifest.txt and bootstrap-manifest.yaml have silently diverged for months with zero cross-reference).
+

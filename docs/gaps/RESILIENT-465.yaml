@@ -1,0 +1,34 @@
+- id: RESILIENT-465
+  domain: RESILIENT
+  title: "RESILIENT: End‑to‑end integration test: induce root >90% pressure and verify graceful relocation (RESILIENT-322 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Add a new test function `test_root_pressure_relocation` to `scripts/ci/test-graceful-shutdown.sh` that deliberately fills the root filesystem to >90 % using temporary files, triggers the orchestrator to detect the pressure and execute `place()` for cargo, worktrees, and TMPDIR, then verifies that those directories have been relocated to the larger data volume, that the filler files are cleaned up, and that a subsequent `cargo build` succeeds without stopping fleet processes.
+    
+    Target file(s):
+    - scripts/ci/test-graceful-shutdown.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - The file `scripts/ci/test-graceful-shutdown.sh` contains a function named `test_root_pressure_relocation` and the script calls this function during its execution.
+    - The function creates temporary filler files (e.g., via `dd`) that cause `df /` to report usage greater than 90 % and logs the reported usage.
+    - After the orchestrator runs, the script checks that `df` reports the mount point for `$CARGO_HOME`, `$WORKTREE_ROOT`, and `$TMPDIR` is different from `/` (indicating relocation) and that the filler files no longer exist.
+    - The script runs `cargo build` (or an equivalent build command) after relocation and asserts that the command exits with status 0, confirming builds continue to succeed.
+  depends_on: [RESILIENT-459, RESILIENT-460, RESILIENT-461, RESILIENT-462, RESILIENT-463, RESILIENT-464]
+  notes: |
+    [chump harvest check 'orchestrator']
+    === primitives_index match for 'orchestrator' ===
+    
+    === cluster keyword match for 'orchestrator' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'orchestrator' ===
+    
+    === repo-description match for 'orchestrator' ===
+    
+    === HARVEST_ROADMAP.md mention of 'orchestrator' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'orchestrator' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-019-mythseeker2-cascade-convergent.md
+

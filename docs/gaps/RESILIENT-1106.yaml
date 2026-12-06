@@ -1,0 +1,33 @@
+- id: RESILIENT-1106
+  domain: RESILIENT
+  title: "RESILIENT: Add freshness watchdog to infra‑watcher‑loop.sh (RESILIENT-054 slice)"
+  status: done
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - "`cmd_check_oauth_freshness` reads the persisted `expires_at` and emits a loud warning when the token is within 30 days of expiry or when a refresh failure is detected"
+    - "The watchdog runs on every tick of `infra-watcher-loop.sh` and writes to the operator log with severity \"ALARM\""
+    - Test script mocks a token expiring in 20 days and verifies that the warning is emitted
+    - No regression of existing watcher checks
+  depends_on: [RESILIENT-1105]
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+  closed_date: '2026-09-11'
+  closed_pr: 4620
+  evidence: |
+    merged-pr-title closure (EFFECTIVE-1543): PR #4620 titled 'RESILIENT-1106: ...' merged 2026-09-11; canonical gap was left open (closed_pr NULL). Auto-closed by gap-doctor-reconcile --check-merged-pr-titles.
+

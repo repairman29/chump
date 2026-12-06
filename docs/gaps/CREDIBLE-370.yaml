@@ -1,0 +1,12 @@
+- id: CREDIBLE-370
+  domain: CREDIBLE
+  title: "CREDIBLE: Create HALT_CLASS_PREDICATES.yaml with sample predicates (CREDIBLE-109 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - A HALT_CLASS_PREDICATES.yaml file is added under docs/observability
+    - The file contains at least two distinct predicate definitions
+    - Running the schema validator from slice 0 against this file succeeds
+  depends_on: [CREDIBLE-369]
+

@@ -1,0 +1,33 @@
+- id: EFFECTIVE-550
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Validate git history starts with scaffold commit (EFFECTIVE-268 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    In the tests module of pr_ac_coverage.rs, add a test function named test_git_history_starts_with_scaffold that uses std::process::Command to run `git log --reverse --max-count=1 --pretty=format:'%H %s'` in the repository root, captures the stdout, and asserts it equals a hardcoded scaffold commit line like "abc123def456 Initial scaffold commit". The test declares the expected hash and message as constants SCAFFOLD_HASH and SCAFFOLD_MESSAGE, constructs the expected string, and checks the output with assert_eq!.
+    
+    Target file(s):
+    - crates/chump-verify/src/pr_ac_coverage.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "Running `cargo test -p chump-verify test_git_history_starts_with_scaffold` in the repo root prints 'test result: ok. 1 passed' when the repository's first commit matches the hardcoded scaffold."
+    - If the first commit is amended or the expected constants are changed to a wrong hash, the same command fails with a panic message containing the actual commit hash and message output by git.
+    - "The test file crates/chump-verify/src/pr_ac_coverage.rs contains a function annotated with `#[test]` and named `test_git_history_starts_with_scaffold`."
+  depends_on: [EFFECTIVE-549]
+  notes: |
+    [chump harvest check 'Bootstrap']
+    === primitives_index match for 'Bootstrap' ===
+    
+    === cluster keyword match for 'Bootstrap' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'Bootstrap' ===
+    
+    === repo-description match for 'Bootstrap' ===
+    
+    === HARVEST_ROADMAP.md mention of 'Bootstrap' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'Bootstrap' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+

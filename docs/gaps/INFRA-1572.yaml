@@ -1,7 +1,7 @@
 - id: INFRA-1572
   domain: INFRA
   title: "ZERO-WASTE: scripts/ops/ sprawl curation — 60 helper scripts including 6 stale-*-reapers, 6 gap-*, 4 pr-*, 3 ci-*; consolidate overlap behind a single dispatch with subcommands"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   description: |
@@ -16,5 +16,8 @@
     - scripts/ci/test-reaper-engine.sh exercises the generic engine against a synthetic fixture and verifies each engine-consuming reaper still produces its canonical ambient event
   notes: |
     wave: noise (scripts/ops sprawl — noise tag per MISSION_YIELD; do not block ship)
+    
+    [2026-08-28T23:11:59Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=143, rc=143, cycle_log=0B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

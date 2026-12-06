@@ -7,4 +7,5 @@
   acceptance_criteria:
     - Workaround is documented in docs/process/SELF_HOSTED_RUNNERS.md
     - Workaround is clear and easy to follow
+  opened_date: '2026-08-19'
 

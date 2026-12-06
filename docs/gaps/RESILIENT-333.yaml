@@ -1,11 +1,15 @@
 - id: RESILIENT-333
   domain: RESILIENT
   title: "primary-checkout hygiene organ: keep the node repo checkout ON main (drifted to a stale integration branch tonight, hand-restored) — COTG self-heal"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   acceptance_criteria:
     - "The change described by \"keep the node repo checkout ON main (drifted to a stale integration branch tonight, hand-restored) — COTG self-heal\" is implemented in the relevant RESILIENT code path(s)."
     - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
     - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  notes: |
+    Decomposed into 7 slices: RESILIENT-731, RESILIENT-732, RESILIENT-733, RESILIENT-734, RESILIENT-735, RESILIENT-736, RESILIENT-737
+    [2026-09-03T22:45:13Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=1080B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-19'
 

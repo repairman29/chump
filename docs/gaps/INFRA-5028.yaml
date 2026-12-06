@@ -1,0 +1,31 @@
+- id: INFRA-5028
+  domain: INFRA
+  title: "INFRA: INFRA-4735: Add go/no‑go gate guard in commands/bootstrap.rs::run() (INFRA-3481 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Bootstrap command checks CHUMP_GONOGO_SKIP; if set to 1, it bypasses the gate.
+    - If CHUMP_GONOGO_FORCE_VERDICT is set, the forced verdict is used instead of calling LLM.
+    - When the verdict blocks_build(), bootstrap exits non‑zero, creates no .git/ or Cargo.toml in the target directory, and prints the plain‑language reason.
+    - When the verdict allows build, bootstrap proceeds as before.
+    - All new logic is covered by unit tests mocking environment variables.
+  depends_on: [INFRA-5027]
+  notes: |
+    [chump harvest check 'honest']
+    === primitives_index match for 'honest' ===
+    
+    === cluster keyword match for 'honest' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'honest' ===
+    
+    === repo-description match for 'honest' ===
+    
+    === HARVEST_ROADMAP.md mention of 'honest' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'honest' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-002-treesitter-lineage.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-018-smugglers-context-pipeline.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-019-mythseeker2-cascade-convergent.md
+

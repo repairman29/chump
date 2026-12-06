@@ -2,9 +2,12 @@
   domain: MISSION
   title: "MISSION: chump ingest <repo> — import a repo's DEFINED backlog (.beast-mode-tasks.json/beads/TODO) as fleet gaps"
   status: open
-  priority: P1
+  priority: P2
   effort: m
   acceptance_criteria:
     - "`chump ingest <repo>` reads a repo's defined backlog (.beast-mode-tasks.json/beads/TODO) and creates one fleet gap per item, tagged to that repo; re-running is idempotent (no duplicates)."
+  notes: |
+    Decomposed into 6 slices: MISSION-087, MISSION-088, MISSION-089, MISSION-090, MISSION-091, MISSION-092
+  opened_date: '2026-07-26'
   outcome_id: MISSION-032
 

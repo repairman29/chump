@@ -1,0 +1,38 @@
+- id: EFFECTIVE-1002
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Add realized‑EV meta‑gauge for incidents prevented (EFFECTIVE-510 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Introduce a Prometheus `IntGauge` named `incidents_prevented` in `crates/chump-waste-tally/src/waste_tally.rs`, register it with the default registry, and increment this gauge inside `crates/chump-atomic-claim/src/atomic_claim.rs::run_claim` whenever the function successfully averts a predicted breakage by auto‑filing a P0 ticket.
+    
+    Target file(s):
+    - crates/chump-waste-tally/src/waste_tally.rs
+    - crates/chump-atomic-claim/src/atomic_claim.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "waste_tally.rs defines a `static ref INCIDENTS_PREVENTED: prometheus::IntGauge` with description \"Number of incidents prevented by auto‑filed P0\"."
+    - waste_tally.rs registers `INCIDENTS_PREVENTED` with the default Prometheus registry during module initialization (e.g., in `build_domain_report` or a dedicated init function).
+    - "atomic_claim.rs::run_claim calls `INCIDENTS_PREVENTED.inc()` exactly when a predicted breakage is averted by an auto‑filed P0 (the code path guarded by the `if predicted_breakage && auto_filed_p0` condition)."
+    - A request to the Prometheus `/metrics` endpoint returns a line `incidents_prevented <value>` where `<value>` reflects the number of increments performed during an integration test that triggers the prevention logic.
+  depends_on: [EFFECTIVE-1001]
+  notes: |
+    [chump harvest check 'phase']
+    === primitives_index match for 'phase' ===
+    
+    === cluster keyword match for 'phase' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'phase' ===
+    
+    === repo-description match for 'phase' ===
+      chump-proprietary: Autonomous swarm coordination system for Chump (Phase-1 simulation complete; not production).
+    
+    === HARVEST_ROADMAP.md mention of 'phase' (deep-scan findings) ===
+      186:- `mythseeker2` — ACTIVE refactor in progress (Feb 7, "75% REFACTORED — PHASE 2 COMPLETE"). Firebase Cloud Functions + Vertex AI → OpenAI fallback. Worth re-checking quarterly.
+    
+    === cross-pollination briefs mentioning 'phase' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+

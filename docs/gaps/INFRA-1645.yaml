@@ -4,12 +4,23 @@
   status: done
   priority: P2
   effort: s
+  description: |
+    Modify the `daemon` function in `crates/chump-paramedic/src/paramedic.rs` to handle LLM model 404 errors gracefully by classifying them as transient failures, applying exponential backoff with jitter (mirroring the `organ_watchdog_in_backoff` logic from `scripts/ops/organ-watchdog.sh`), emitting structured events (`model_unavailable`, `paramedic_healthy`, `permanent_failure`, `cost_report`), and adding a `--smoke-test` flag that performs a quick observability check; also create `crates/chump-paramedic/tests/resilience.rs` with an integration test that validates the resilience behavior against a mock LLM endpoint.
+    
+    Target file(s):
+    - crates/chump-paramedic/src/paramedic.rs
+    - crates/chump-paramedic/tests/resilience.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - "TODO: what events emitted on success/failure/timeout"
-    - "TODO: how cost tracked and reported to operator"
-    - "TODO: failure-class taxonomy (distinguish transient vs permanent)"
-    - "TODO: smoke test command to verify observability"
+    - The `daemon` function in `crates/chump-paramedic/src/paramedic.rs` classifies HTTP 404 responses as transient failures, retries with exponential backoff (configurable via env vars `PARAMEDIC_BACKOFF_BASE_MS`, `PARAMEDIC_BACKOFF_MAX_MS`, `PARAMEDIC_BACKOFF_JITTER`), and emits a `model_unavailable` event on each retry; any other 4xx (except 429) is treated as permanent and emits a `permanent_failure` event before exiting.
+    - Running `cargo test --test resilience` passes, where the test `simulate_404_and_recovery` in `crates/chump-paramedic/tests/resilience.rs` starts the daemon against a mock server returning 404, then 200, and asserts that the daemon log contains `model_unavailable` followed by `paramedic_healthy` within 30 seconds.
+    - "Executing `cargo run --bin paramedic -- --smoke-test` exits 0 and prints a JSON line with `event: cost_report` containing numeric fields `tokens_used` and `estimated_cost_usd` after a successful dummy LLM call."
+    - The `organ_watchdog_in_backoff` function in `scripts/ops/organ-watchdog.sh` is not modified, but the paramedic daemon's backoff algorithm is documented in a comment referencing that function for consistency.
+  notes: |
+    [2026-08-28T09:20:05Z] CREDIBLE-178: closed via PR #4290 with UNCOVERED acceptance criteria "misses":[2,3]. Verify the work is complete before trusting status=done.
+  opened_date: '2026-07-26'
   closed_date: '2026-08-28'
-  closed_pr: 4277
+  closed_pr: 4290
   outcome_id: MISSION-010
 

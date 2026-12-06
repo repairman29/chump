@@ -1,0 +1,28 @@
+- id: INFRA-7421
+  domain: INFRA
+  title: "INFRA: Document root cause and remediation steps in project README/CHANGELOG (INFRA-1433 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - Add a section describing the selector change or CI init issue
+    - List the steps taken to fix the timeout and how future regressions are prevented
+    - Include references to the relevant tickets (e.g., INFRA‑1433, related PRs)
+  depends_on: [INFRA-7412, INFRA-7413, INFRA-7414, INFRA-7415, INFRA-7416, INFRA-7417, INFRA-7418, INFRA-7419, INFRA-7420]
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

@@ -1,0 +1,11 @@
+- id: RESILIENT-1238
+  domain: RESILIENT
+  title: "RESILIENT: Add detection for repeated `worker_circuit_open` errors (RESILIENT-1230 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - The code logs each occurrence of `worker_circuit_open` with a timestamp.
+    - A counter increments for consecutive `worker_circuit_open` errors and resets on a different error or successful operation.
+    - Unit test verifies that the counter increments on repeated errors and resets appropriately.
+

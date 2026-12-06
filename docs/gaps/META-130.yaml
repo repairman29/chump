@@ -14,5 +14,8 @@
     - "Smoke test: dispatch a fixture event sequence with parent=A spawning sub=B; assert recorder stores B's events under B not A; assert scrubber renders A with B nested below"
     - Cross-references META-129 (scrubber design collab — sub-agent attribution is one of its open questions); resolves the open question in META-129 (b)
   depends_on: [META-129]
+  notes: |
+    Decomposed into 11 slices: META-977, META-978, META-979, META-980, META-981, META-982, META-983, META-984, META-985, META-986, META-987
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

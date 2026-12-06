@@ -1,0 +1,21 @@
+- id: CREDIBLE-650
+  domain: CREDIBLE
+  title: "CREDIBLE: Run cargo fmt and clippy checks across the new code (CREDIBLE-185 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Extend the CI helper script `scripts/ci/run-local-ci.sh` (function `run_test_script`) and the merge helper script `scripts/coord/bot-merge.sh` (function `_run_cargo_with_lock_detect`) to invoke `cargo fmt -- --check` and `cargo clippy --all-targets -D warnings` after building, aborting with a non‑zero status and printing clear success messages when the checks pass.
+    
+    Target file(s):
+    - scripts/ci/run-local-ci.sh
+    - scripts/coord/bot-merge.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `./scripts/ci/run-local-ci.sh` prints “cargo fmt --check passed” and exits with status 0 only when `cargo fmt -- --check` reports no changes.
+    - Running `./scripts/ci/run-local-ci.sh` prints “cargo clippy passed” and exits with status 0 only when `cargo clippy --all-targets -D warnings` reports zero warnings.
+    - Invoking `./scripts/coord/bot-merge.sh` on a PR that introduces a new clippy warning causes the script to exit with a non‑zero status and display the clippy warning output.
+    - The modifications do not alter the existing exit code behavior of `run_test_script` or `_run_cargo_with_lock_detect` for unrelated failures.
+  depends_on: [CREDIBLE-649]
+

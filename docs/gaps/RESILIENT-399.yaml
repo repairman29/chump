@@ -1,0 +1,35 @@
+- id: RESILIENT-399
+  domain: RESILIENT
+  title: "RESILIENT: Implement REVIVABLE gate: auto-heal and page-after-N logic (RESILIENT-358 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - When an organ fails any gate, attempt the heal_action from the registry.
+    - If the heal action succeeds (exit 0), reset the organ's failure counter and mark the organ as REVIVABLE (heal succeeded).
+    - If the heal action fails, increment the failure counter; if the counter reaches or exceeds page_after_n, trigger a Discord page.
+    - "Test: mock a heal action that succeeds; verify the failure counter resets."
+    - "Test: mock a heal action that fails repeatedly; after N failures, verify a Discord page is sent."
+  depends_on: [RESILIENT-395]
+  notes: |
+    [chump harvest check 'canonical']
+    === primitives_index match for 'canonical' ===
+    
+    === cluster keyword match for 'canonical' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'canonical' ===
+    
+    === repo-description match for 'canonical' ===
+    
+    === HARVEST_ROADMAP.md mention of 'canonical' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'canonical' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-003-beast-mode-hitl.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-019-mythseeker2-cascade-convergent.md
+  opened_date: '2026-08-24'
+

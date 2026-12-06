@@ -1,0 +1,26 @@
+- id: CREDIBLE-729
+  domain: CREDIBLE
+  title: "CREDIBLE: Verify BEAST_MODE_API_URL typo handling (CREDIBLE-222 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - "Both \"beastmode.dev\" and \"beast-mode.dev\" are retained as separate valid values"
+    - No accidental merging of the two domains occurs
+    - Integration test confirms both values appear in final drift report
+  depends_on: [CREDIBLE-724, CREDIBLE-725, CREDIBLE-726, CREDIBLE-727]
+  notes: |
+    [chump harvest check 'almanac']
+    === primitives_index match for 'almanac' ===
+    
+    === cluster keyword match for 'almanac' ===
+      cluster misc (28 repos): workspace-docs, almanac, games-workspace, machine-substrate, grave-dancer, jeffadkins-dev, holler, privateer, opportunity-library, posse, realm-of-shadows, upshift-cli, space-shooter, crystal-rush, inversion, roblox-game-manager, kosmos, fulcrum, okr, project-2026-case, pixi-game, jeffadkins-me, bulwark, choose, derelict, registry, project-forge, project_forge
+    
+    === extracted_primitives (per-file, line-refd) match for 'almanac' ===
+    
+    === repo-description match for 'almanac' ===
+    
+    === HARVEST_ROADMAP.md mention of 'almanac' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'almanac' ===
+

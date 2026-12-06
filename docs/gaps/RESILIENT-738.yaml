@@ -1,0 +1,27 @@
+- id: RESILIENT-738
+  domain: RESILIENT
+  title: "RESILIENT: Research current node profiling and scheduler code paths (RESILIENT-351 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - Identify the source files where node capabilities are defined and where the scheduler reads them.
+    - Document the data structures used for node profiles and the decision‑making flow for job placement.
+  notes: |
+    [chump harvest check 'aware']
+    === primitives_index match for 'aware' ===
+    
+    === cluster keyword match for 'aware' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'aware' ===
+    
+    === repo-description match for 'aware' ===
+    
+    === HARVEST_ROADMAP.md mention of 'aware' (deep-scan findings) ===
+      17:| **3** | `echeo::Matchmaker::calculate_ship_velocity_score()` (cosine sim + language/type boosts, returns 0–1.0) | INFRA-1764 (skill-aware routing via `routing_outcomes`) | **Vendor** the algorithm (~50 LOC of Rust) | Replaces heuristic pillar-balance scoring with a single deterministic number; identical math to what INFRA-1764 needs |
+    
+    === cross-pollination briefs mentioning 'aware' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-005-echeo-ship-velocity-score.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

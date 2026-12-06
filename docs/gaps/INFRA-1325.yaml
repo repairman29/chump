@@ -1,7 +1,7 @@
 - id: INFRA-1325
   domain: INFRA
   title: "RESILIENT: auto-detect CHUMP_GITHUB_MODE=offline at startup — graceful degradation when GitHub unreachable, auto-recovery when reconnected (OFFLINE_FIRST.md Phase 4)"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   acceptance_criteria:
@@ -14,5 +14,8 @@
     - "chump health output includes GitHub mode line: github: online | offline (queue: N items) so operator can see current state at a glance"
   notes: |
     [2026-05-30T04:21:09Z] [2026-05-29 offline-first classification] Public-side, Phase 5 of INFRA-2246 offline-first roadmap. Operator-controllable + auto-detect via reachability probe; chump fleet doctor reports current mode.
+    
+    [2026-08-28T18:48:02Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=143, rc=143, cycle_log=0B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

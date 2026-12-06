@@ -4,7 +4,17 @@
   status: open
   priority: P3
   effort: s
+  description: |
+    In the `check_pillar_coverage` function, harden the EFFECTIVE-pillar gap-availability check so that it independently counts pickable xs, s, and m gaps instead of treating EFFECTIVE as a single coarse outcome. When any size (xs/s/m) returns zero available gaps, the function must emit a distinct starvation signal per missing size and exit non-zero.
+    
+    Target file(s):
+    - scripts/coord/fleet-doctor-strict.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - Picker reports >=3 pickable xs/s/m EFFECTIVE-pillar gaps; starvation signal clears.
+    - "Run `scripts/coord/fleet-doctor-strict.sh` on a dataset dated ≥ 2026-06-04 and capture stdout; the line beginning 'EFFECTIVE-xs-pickable:' appears and reports >=1 when xs-sized EFFECTIVE gaps are available, otherwise 0."
+    - "The same script log contains the lines 'EFFECTIVE-s-pickable:' and 'EFFECTIVE-m-pickable:' with independent counts; all three sizes must be >=1 for the final exit code to be 0."
+    - In `src/web_server.rs`, the `/health/pillars` endpoint response body includes the JSON array `effective_starved_sizes` listing only the sizes (xs/s/m) whose pickable count is 0; the array is empty when all three sizes are present.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

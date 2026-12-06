@@ -1,0 +1,12 @@
+- id: DOC-146
+  domain: DOC
+  title: "DOC: Add per‑tool status section to ROADMAP.md (DOC-097 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - A new subsection under the MCP rail lists the three tools (price_grocery_list, add_to_cart, send_feedback).
+    - Each tool shows its risk profile and current status (e.g., read‑only, key‑gated, production‑ready).
+    - "The information matches the live API response from https://shopolive.xyz/api/mcp/tools/list."
+  depends_on: [DOC-144]
+

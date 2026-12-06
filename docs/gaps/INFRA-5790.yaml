@@ -1,0 +1,11 @@
+- id: INFRA-5790
+  domain: INFRA
+  title: "INFRA: Log feature‑toggle changes to CAPABILITY_DECISIONS.md (INFRA-3619 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - Whenever CHUMP_GAP_FAIRY_ENABLED is toggled, an entry with timestamp, new value, and author is appended to docs/process/CAPABILITY_DECISIONS.md.
+    - The log entry follows the existing format used for other capability decisions.
+  depends_on: [INFRA-5787]
+

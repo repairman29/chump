@@ -1,0 +1,35 @@
+- id: CREDIBLE-1235
+  domain: CREDIBLE
+  title: "CREDIBLE: Document interim lever and off‑switch in webhook receiver code (CREDIBLE-268 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Add an interim off‑switch to the webhook receiver by introducing a `--pause` command‑line flag that toggles a module‑level `PAUSE_RECEIVER` boolean; update `Handler.do_POST` to check this flag and return a 503 response with a clear comment describing the lever, and document the usage in a new “Stopping and Starting the Webhook Receiver” section of the repository README.
+    
+    Target file(s):
+    - scripts/ops/github-webhook-receiver.py
+    - README.md
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In `scripts/ops/github-webhook-receiver.py`, the `Handler.do_POST` method contains a comment explaining the off‑switch and returns HTTP 503 when `PAUSE_RECEIVER` is true.
+    - In `scripts/ops/github-webhook-receiver.py`, a new CLI argument `--pause` is parsed and sets `PAUSE_RECEIVER` to true, logging “Receiver paused” to stdout.
+    - In `README.md`, a new section titled “Stopping and Starting the Webhook Receiver” describes how to run the receiver with `--pause` and how to resume it, including the exact commands.
+    - "Executing the receiver with `--pause` and then sending a test webhook results in the server responding with status code 503, which can be verified by `curl -i http://localhost:<port>/...` returning “503 Service Unavailable”."
+  notes: |
+    [chump harvest check 'merging']
+    === primitives_index match for 'merging' ===
+    
+    === cluster keyword match for 'merging' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'merging' ===
+    
+    === repo-description match for 'merging' ===
+    
+    === HARVEST_ROADMAP.md mention of 'merging' (deep-scan findings) ===
+      31:**This is exactly the failure mode the Harvester exists to prevent.** The investigation (INFRA-1812) confirmed the catalog *did* have a discovery-failure footprint — echeo was listed as a repo but `shredder.rs` was never indexed as a primitive — but the two implementations turned out to be fit-to-purpose for different consumers (INFRA-1719 feeds `chump gap decompose`'s LLM prompt context; echeo's shredder feeds a vector-embedding bounty matchmaker), with disjoint output schemas, incompatible tree-sitter ABI generations, and no code shared between them. Vendoring or merging would have cost more than it saved. The gap in the catalog itself is tracked as a follow-up: **INFRA-3526** (index per-file primitives, not just per-repo metadata, so this class of question surfaces automatically next time).
+    
+    === cross-pollination briefs mentioning 'merging' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-002-treesitter-lineage.md
+

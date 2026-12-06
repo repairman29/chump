@@ -1,0 +1,37 @@
+- id: EFFECTIVE-1220
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Settle outcomes after dispatch (EFFECTIVE-510 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Modify the dispatch processing function in `crates/chump-orchestrator/src/dispatch.rs` (the match on `SpawnResult`) to map each variant to an `Outcome` enum (Success, Failure, Mitigation) and immediately persist it via the existing outcome‑store API (`outcome_store::store_outcome`). This adds the necessary import, constructs the appropriate `Outcome` value, and invokes the store before returning from the function.
+    
+    Target file(s):
+    - crates/chump-orchestrator/src/dispatch.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "crates/chump-orchestrator/src/dispatch.rs::process_spawn_result (or the `match` on `SpawnResult`) includes a call to `outcome_store::store_outcome(Outcome::Success, …)` when the variant is `SpawnResult::Ok`."
+    - "crates/chump-orchestrator/src/dispatch.rs::process_spawn_result includes a call to `outcome_store::store_outcome(Outcome::Mitigation, …)` when the variant is an error classified as mitigation by `classify_sub_failure`."
+    - "A unit test (`crates/chump-orchestrator/tests/dispatch_outcome.rs`) invokes `process_spawn_result` with a mocked successful `SpawnResult` and asserts that `outcome_store::read_last()` returns an `Outcome::Success` record."
+    - "A unit test (`crates/chump-orchestrator/tests/dispatch_outcome.rs`) invokes `process_spawn_result` with a mocked failure `SpawnResult` and asserts that `outcome_store::read_last()` returns an `Outcome::Failure` record matching the simulated error."
+  depends_on: [EFFECTIVE-1219]
+  notes: |
+    [chump harvest check 'phase']
+    === primitives_index match for 'phase' ===
+    
+    === cluster keyword match for 'phase' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'phase' ===
+    
+    === repo-description match for 'phase' ===
+      chump-proprietary: Autonomous swarm coordination system for Chump (Phase-1 simulation complete; not production).
+    
+    === HARVEST_ROADMAP.md mention of 'phase' (deep-scan findings) ===
+      186:- `mythseeker2` — ACTIVE refactor in progress (Feb 7, "75% REFACTORED — PHASE 2 COMPLETE"). Firebase Cloud Functions + Vertex AI → OpenAI fallback. Worth re-checking quarterly.
+    
+    === cross-pollination briefs mentioning 'phase' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+

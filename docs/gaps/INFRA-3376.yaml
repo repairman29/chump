@@ -1,9 +1,13 @@
 - id: INFRA-3376
   domain: INFRA
   title: "META-070: mirror observability-fleet-signals fast-checks scripts (20) into chump preflight"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   acceptance_criteria:
     - "1. For each of the 20 observability-fleet-signals scripts listed under docs/process/AUDIT_JOB_DECOMPOSITION.md#observability-fleet-signals-infra-3376, add a mirror gate in src/preflight.rs (GateKind::Scripts) following the established pattern (conditional CHUMP_PREFLIGHT_SKIP_<NAME> guard, audit-trail emit on bypass, steps.push).\n2. Update docs/process/PREFLIGHT_COVERAGE_AUDIT.md's already-mirrored table with the new gates.\n3. Smoke test scripts/ci/test-preflight-observability-mirrors.sh asserts all 20 gates are reachable from the preflight binary.\n4. chump preflight still completes within the documented speed-target budget for Scripts scope after the additions."
+  notes: |
+    Decomposed into 11 slices: INFRA-4095, INFRA-4096, INFRA-4097, INFRA-4098, INFRA-4099, INFRA-4100, INFRA-4101, INFRA-4102, INFRA-4103, INFRA-4104, INFRA-4105
+    [2026-09-03T07:34:01Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=1071B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
 

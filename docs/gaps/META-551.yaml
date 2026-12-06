@@ -1,0 +1,11 @@
+- id: META-551
+  domain: META
+  title: "META: Emit operator notification on enforced admin‑merge decisions (META-195 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - When INFRA_2274_MODE=enforce and a proposal is blocked, bot‑merge emits a JSONL entry with kind=admin_merge_enforced and details of the decision
+    - Operator can see the notification via the standard monitoring dashboard
+  depends_on: [META-550]
+

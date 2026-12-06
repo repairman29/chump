@@ -1,0 +1,13 @@
+- id: CREDIBLE-646
+  domain: CREDIBLE
+  title: "CREDIBLE: Fix apply-mabel-badass-env.sh drift issue (CREDIBLE-185 slice)"
+  status: blocked
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Script no longer overwrites or removes entries defined in the provider manifest
+    - Running the script on a clean repo leaves the manifest unchanged
+    - No warnings or errors are emitted during script execution
+  notes: |
+    [2026-09-03T13:21:26Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=1077B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+

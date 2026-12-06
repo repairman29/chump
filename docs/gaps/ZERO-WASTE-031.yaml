@@ -1,9 +1,12 @@
 - id: ZERO-WASTE-031
   domain: ZERO-WASTE
   title: "ZERO-WASTE: bulk-close 143 open pillar-starvation zombie gaps (MISSION-EFFECTIVE/CREDIBLE/RESILIENT/ZERO-WASTE pillar-starved — only N picked); growing 3+ cycles; 649 more blocked on import by title-similarity"
-  status: open
+  status: blocked
   priority: P2
   effort: s
   acceptance_criteria:
     - the 143 identified pillar-starvation zombie gaps are bulk-closed with reason=pillar-starvation; open-gap count drops by ~143.
+  notes: |
+    [2026-08-29T07:57:07Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=6005B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-17'
 

@@ -1,10 +1,21 @@
 - id: CREDIBLE-245
   domain: CREDIBLE
   title: "CREDIBLE: Implement register_worker_rpc_handlers (CREDIBLE-099 slice)"
-  status: open
+  status: blocked
   priority: P2
   effort: s
+  description: |
+    Implement the register_worker_rpc_handlers function in crates/chump-coord/src/rpc.rs to register a 'register_worker' RPC method on the server. The handler must accept a RegisterWorkerRequest containing a worker_id, create a new session, store it in the coordinator's session state, and return a RegisterWorkerResponse with a session_token and a success status.
+    
+    Target file(s):
+    - crates/chump-coord/src/rpc.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - The register_worker_rpc_handlers function is implemented to register a worker session
-    - The function returns a success response when a worker is registered
+    - In crates/chump-coord/src/rpc.rs, the register_worker_rpc_handlers function adds a 'register_worker' method to the RPC server's router.
+    - Sending a 'register_worker' request with a valid worker_id returns a response containing a non-empty session_token and a status field equal to 'ok'.
+    - A unit test in crates/chump-coord/src/rpc.rs sends a 'register_worker' request and asserts that the coordinator's internal session list includes the new worker's session.
+  notes: |
+    [2026-08-29T08:40:21Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=6003B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-19'
 

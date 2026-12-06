@@ -1,0 +1,36 @@
+- id: CREDIBLE-524
+  domain: CREDIBLE
+  title: "CREDIBLE: CREDIBLE-442: Refine health verdict to incorporate ship‑rate (CREDIBLE-129 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Modify `emit_health` in `scripts/setup/refresh-almanac-binary.sh` to compute the ship‑rate from the reported ship‑count and active‑worker metrics, and to emit a health line that reads “measurement failed / investigate” when ship‑count is missing or zero while active workers exist; also adjust the badge logic so the “looks healthy” badge is only included when the calculated ship‑rate is greater than zero. Add a corresponding test case in `scripts/ci/test-refresh-almanac-binary.sh` that verifies the new behavior with a mock payload.
+    
+    Target file(s):
+    - scripts/setup/refresh-almanac-binary.sh
+    - scripts/ci/test-refresh-almanac-binary.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In `scripts/setup/refresh-almanac-binary.sh`, the `emit_health` function outputs the exact string “measurement failed / investigate” when the JSON payload has `ship_count` absent or zero and `active_workers` > 0.
+    - In `scripts/setup/refresh-almanac-binary.sh`, the `emit_health` function includes the “looks healthy” badge only when the derived `ship_rate` (ship_count / active_workers) is > 0, and omits it otherwise.
+    - Running `scripts/ci/test-refresh-almanac-binary.sh` with a fabricated health payload where `ship_count=0` and `active_workers=5` exits with status 0 and prints a health line that matches the “measurement failed / investigate” format and does not contain the “looks healthy” badge.
+  depends_on: [CREDIBLE-523]
+  notes: |
+    [chump harvest check 'fleet-brief']
+    === primitives_index match for 'fleet-brief' ===
+    
+    === cluster keyword match for 'fleet-brief' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'fleet-brief' ===
+    
+    === repo-description match for 'fleet-brief' ===
+    
+    === HARVEST_ROADMAP.md mention of 'fleet-brief' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'fleet-brief' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

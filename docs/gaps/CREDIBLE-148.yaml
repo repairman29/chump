@@ -1,7 +1,7 @@
 - id: CREDIBLE-148
   domain: CREDIBLE
   title: "CREDIBLE: reality-check.sh false-REFUTED when ground-truth ship-gap contradicts known-false-positive-gap heuristic"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   description: |
@@ -11,5 +11,8 @@
     - when ground truth CONFIRMS the belief, verdict is CONFIRMED (or CONFIRMED+noisy-detector note), never REFUTED
     - REFUTED is reserved for cases where ground truth actually contradicts the belief
     - regression test in scripts/ci covering 'belief true + matching false-positive gap' → asserts non-REFUTED
+  notes: |
+    [2026-08-29T09:50:27Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=6003B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: CREDIBLE-000
 

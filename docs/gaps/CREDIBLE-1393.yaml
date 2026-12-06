@@ -1,0 +1,27 @@
+- id: CREDIBLE-1393
+  domain: CREDIBLE
+  title: "CREDIBLE: Add integration test/script for KPI report accuracy (CREDIBLE-1385 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - A CI script (`scripts/ci/test_kpi_ship_rate.sh`) runs the KPI report and asserts that 7d ship count is within 5% of the actual merge count over the same period.
+    - The script fails if the discrepancy exceeds the tolerance.
+    - The script is executed in the CI pipeline.
+  depends_on: [CREDIBLE-1389, CREDIBLE-1390]
+  notes: |
+    [chump harvest check 'reports']
+    === primitives_index match for 'reports' ===
+    
+    === cluster keyword match for 'reports' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'reports' ===
+    
+    === repo-description match for 'reports' ===
+    
+    === HARVEST_ROADMAP.md mention of 'reports' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'reports' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

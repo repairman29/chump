@@ -1,0 +1,28 @@
+- id: INFRA-7499
+  domain: INFRA
+  title: "INFRA: Add offline mode detection to local-merge-queue.sh (INFRA-2252 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  acceptance_criteria:
+    - script reads CHUMP_GITHUB_MODE environment variable
+    - "when CHUMP_GITHUB_MODE=offline, script logs \"offline mode: using local merge queue\" and exits with code 0"
+    - when CHUMP_GITHUB_MODE is not offline, script falls back to original behavior (calls gh pr merge --auto)
+    - no side effects on repository state
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

@@ -4,7 +4,17 @@
   status: open
   priority: P2
   effort: xs
+  description: |
+    Add a network connectivity check for host `jeffs-macbook-air-10-X` to the `discover_test_scripts` function in preflight.rs, and document the new check in the System-information root-cause analysis section of SELF_HOSTED_RUNNERS.md.
+    
+    Target file(s):
+    - crates/chump-preflight/src/preflight.rs
+    - docs/process/SELF_HOSTED_RUNNERS.md
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - Network connectivity on jeffs-macbook-air-10-X is checked
-    - Network issues are identified as a potential root cause or ruled out
+    - Running `cargo test` in `crates/chump-preflight` passes a test that `discover_test_scripts` returns a script named `network_check` when the host is `jeffs-macbook-air-10-X`.
+    - Executing `cargo run --bin chump-preflight -- --host jeffs-macbook-air-10-X` prints a line containing `network_check` followed by `PASS` or `FAIL`.
+    - The `System-information root-cause analysis` section in `docs/process/SELF_HOSTED_RUNNERS.md` includes a step `Run network_check` with a description of expected output.
+  opened_date: '2026-08-19'
 

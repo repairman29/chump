@@ -1,0 +1,26 @@
+- id: RESILIENT-698
+  domain: RESILIENT
+  title: "RESILIENT: Implement server‑side rate limiting for widget inserts (RESILIENT-241 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - Rate‑limit middleware is applied to the /holler/insert endpoint
+    - When more than 100 inserts per minute are received from the same IP, the server responds with HTTP 429 Too Many Requests
+    - Rate counters reset after the configured interval
+    - Each throttled request is logged with IP address and count
+  notes: |
+    [chump harvest check 'holler']
+    === primitives_index match for 'holler' ===
+    
+    === cluster keyword match for 'holler' ===
+      cluster misc (28 repos): workspace-docs, almanac, games-workspace, machine-substrate, grave-dancer, jeffadkins-dev, holler, privateer, opportunity-library, posse, realm-of-shadows, upshift-cli, space-shooter, crystal-rush, inversion, roblox-game-manager, kosmos, fulcrum, okr, project-2026-case, pixi-game, jeffadkins-me, bulwark, choose, derelict, registry, project-forge, project_forge
+    
+    === extracted_primitives (per-file, line-refd) match for 'holler' ===
+    
+    === repo-description match for 'holler' ===
+    
+    === HARVEST_ROADMAP.md mention of 'holler' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'holler' ===
+

@@ -1,0 +1,14 @@
+- id: RESILIENT-1230
+  domain: RESILIENT
+  title: "duty-officer rationalized a live 13h dark-out as tier:1 verdict:healed 57x (0 pages) and chump-fleet-health-sentinel.service is in failed state; a persistent worker_circuit_open / repeated ERROR_1 must escalate T1->T3 and page a human, and the health-sentinel (healer-of-healers) must be revived and watched"
+  status: done
+  priority: P2
+  effort: m
+  acceptance_criteria:
+    - "The change described by \"1 verdict:healed 57x (0 pages) and chump-fleet-health-sentinel.service is in failed state; a persistent worker_circuit_open / repeated ERROR_1 must escalate T1->T3 and page a human, and the health-sentinel (healer-of-healers) must be revived and watched\" is implemented in the relevant RESILIENT code path(s)."
+    - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
+    - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  notes: |
+    Decomposed into 9 slices: RESILIENT-1249, RESILIENT-1250, RESILIENT-1251, RESILIENT-1252, RESILIENT-1253, RESILIENT-1254, RESILIENT-1255, RESILIENT-1256, RESILIENT-1257
+  closed_pr: 4688
+

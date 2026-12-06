@@ -1,0 +1,28 @@
+- id: ZERO-WASTE-091
+  domain: ZERO-WASTE
+  title: "ZERO-WASTE: Fix detectors to treat default acceptance criteria as vague (ZERO-WASTE-049 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - "`chump gap triage` now counts gaps with `default_acceptance_criteria` as vague‑AC"
+    - "`chump gap audit-ac` reports the same count for vague‑AC as triage"
+    - Unit tests cover a gap with the default template and assert it is classified as vague
+  depends_on: [ZERO-WASTE-088, ZERO-WASTE-089, ZERO-WASTE-090]
+  notes: |
+    [chump harvest check 'curation']
+    === primitives_index match for 'curation' ===
+    
+    === cluster keyword match for 'curation' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'curation' ===
+    
+    === repo-description match for 'curation' ===
+    
+    === HARVEST_ROADMAP.md mention of 'curation' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'curation' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

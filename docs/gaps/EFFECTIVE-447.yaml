@@ -1,0 +1,13 @@
+- id: EFFECTIVE-447
+  domain: EFFECTIVE
+  title: "gap-enricher: harden parse_enriched_spec against model YAML (33% enrichments lost to serde_yaml errors / empty specs)"
+  status: done
+  priority: P1
+  effort: s
+  description: |
+    EFFECTIVE-446 payoff run (2026-08-23): running chump-gap-enricher --apply over the observability-template backlog, ~33% of gaps FAILED to enrich (10/15 succeeded in batch-1). Two failure modes, both in crates/chump-gap-store/src/maintenance/enricher.rs parse_enriched_spec: (1) serde_yaml::from_str errors on deepseek-v4-pro output — the change_intent uses a >- folded block scalar and the model emits unquoted colons/special chars that break YAML tokenization (found character that cannot start any token / did not find expected key); (2) empty target_files -> is_usable() false -> skipped. Both waste the ~0.003 pro call. Bumping max-tokens 4096->8192 did NOT fix it (formatting, not truncation).
+  acceptance_criteria:
+    - build_enrich_prompt requests a JSON object (not a >- YAML block scalar) for target_files/change_intent/acceptance_criteria.
+  closed_date: '2026-08-23'
+  closed_pr: 4189
+

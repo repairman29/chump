@@ -1,0 +1,29 @@
+- id: INFRA-3800
+  domain: INFRA
+  title: "INFRA: Implement --allow-overlap flag to override path overlap block (INFRA-2434 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  acceptance_criteria:
+    - When claim is attempted with an overlapping path and --allow-overlap flag is provided, the claim proceeds without blocking.
+    - Emit kind=claim_path_overlap_allowed to ambient.jsonl with same blocking fields (claimed_gap, blocking_pr, blocking_gap, overlapping_paths).
+    - Without --allow-overlap flag, claim with overlap is still blocked.
+  depends_on: [INFRA-3798]
+  notes: |
+    [chump harvest check 'ZERO-WASTE']
+    === primitives_index match for 'ZERO-WASTE' ===
+    
+    === cluster keyword match for 'ZERO-WASTE' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'ZERO-WASTE' ===
+    
+    === repo-description match for 'ZERO-WASTE' ===
+    
+    === HARVEST_ROADMAP.md mention of 'ZERO-WASTE' (deep-scan findings) ===
+      107:| **G6** | `ZERO-WASTE: archive 6 dead echeo-* variants + 3 dead 2029-* + 2 dead project_forge/-forge` | INFRA | ZERO-WASTE | P3 (hygiene) |
+      218:| `ZERO-WASTE: update INFRA-1818 archive list with Wave 3 confirmations (+2 confirmed: services-dashboard, service-frontends; total 13)` | ZERO-WASTE | P3 |
+    
+    === cross-pollination briefs mentioning 'ZERO-WASTE' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+  opened_date: '2026-08-24'
+

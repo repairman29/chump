@@ -27,5 +27,6 @@
     - All preflight gates pass on origin/main
     - chump preflight exits 0 on a fresh worktree
     - main-preflight-watchdog emits main_preflight_recovered and closes this gap
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

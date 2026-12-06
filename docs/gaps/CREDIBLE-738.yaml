@@ -1,0 +1,36 @@
+- id: CREDIBLE-738
+  domain: CREDIBLE
+  title: "CREDIBLE: Create unit test asserting no uncaught error on shell/doc PR (CREDIBLE-295 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Add a new Rust unit test named `test_auto_close_no_error` inside the existing `#[cfg(test)] mod tests` block of `crates/chump-gap-store/src/backend/mod.rs`. The test will simulate the shell/doc PR workflow (using the crate’s existing helper functions) and assert that the `bot_merge_uncaught_error` flag on the resulting merge state remains `false`, thereby guaranteeing no uncaught error is recorded during the auto‑close process.
+    
+    Target file(s):
+    - crates/chump-gap-store/src/backend/mod.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `cargo test --package chump-gap-store` discovers a test function `test_auto_close_no_error` defined in `crates/chump-gap-store/src/backend/mod.rs`.
+    - The `test_auto_close_no_error` test constructs a mock shell/doc PR flow, invokes the merge handling code, and asserts that `result.bot_merge_uncaught_error == false`.
+    - On the current repository (prior to slices 1‑4), `cargo test` exits with a failing `test_auto_close_no_error` (i.e., the assertion is false).
+    - After slices 1‑4 are merged, `cargo test` exits with `test_auto_close_no_error` passing, confirming the uncaught‑error flag is not set.
+  depends_on: [CREDIBLE-736]
+  notes: |
+    [chump harvest check 'bot-merge']
+    === primitives_index match for 'bot-merge' ===
+    
+    === cluster keyword match for 'bot-merge' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'bot-merge' ===
+    
+    === repo-description match for 'bot-merge' ===
+    
+    === HARVEST_ROADMAP.md mention of 'bot-merge' (deep-scan findings) ===
+      103:| **G2** | `EFFECTIVE: vendor BEAST-MODE HITL approval flow into chump preflight + bot-merge (Marcus trust gate)` | INFRA | EFFECTIVE | P0 (Marcus blocker) |
+    
+    === cross-pollination briefs mentioning 'bot-merge' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-003-beast-mode-hitl.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+

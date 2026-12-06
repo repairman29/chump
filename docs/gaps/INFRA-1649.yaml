@@ -4,10 +4,20 @@
   status: open
   priority: P2
   effort: s
+  description: |
+    Add structured event emission (success/failure/timeout with cost estimate and failure class) to the `verify-claim-branch` command in `main.rs`, harden the `run_guard` function in the pre-push guard script to distinguish transient vs permanent failures and emit a summary, and add a smoke test in `external_verify_merge.rs` tests that validates the observability output.
+    
+    Target file(s):
+    - src/main.rs
+    - scripts/ci/test-pre-push-actionlint-guard.sh
+    - crates/chump-verify/src/external_verify_merge.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - "TODO: what events emitted on success/failure/timeout"
-    - "TODO: how cost tracked and reported to operator"
-    - "TODO: failure-class taxonomy (distinguish transient vs permanent)"
-    - "TODO: smoke test command to verify observability"
+    - Running `chump verify-claim-branch --branch <name>` prints a single JSON line to stdout containing keys `status` (one of success/failure/timeout), `duration_ms`, `cost_estimate`, and `failure_class` (transient/permanent/none) when the command finishes.
+    - "Executing `scripts/ci/test-pre-push-actionlint-guard.sh` exits 0 and prints `guard: ok` on success; on any failure it prints `guard: fail class=<transient|permanent>` to stderr and exits with code 1."
+    - The test `cargo test --test external_verify_merge smoke_observability` passes and asserts that a simulated timeout produces a JSON event with `status=timeout` and `failure_class=transient`.
+    - "Cost tracking: the event's `cost_estimate` field is computed as `duration_seconds * COST_PER_SECOND` (configurable via env `CHUMP_COST_PER_SECOND`), and a log message `cost reported: $X` is written to stderr."
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

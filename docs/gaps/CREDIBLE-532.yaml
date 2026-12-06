@@ -1,0 +1,13 @@
+- id: CREDIBLE-532
+  domain: CREDIBLE
+  title: "CREDIBLE: Add scheduled execution of the CI grep‑target sweep (CREDIBLE-274 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - A daily scheduled job (e.g., via cron or a CI scheduled workflow) invokes the sweep script.
+    - Execution logs are written to a predictable location (e.g., logs/rot‑detector‑ci‑grep.log).
+    - Only one run occurs per day; duplicate runs are detected and skipped.
+    - The scheduled run completes successfully (exit code 0) even when missing targets are found.
+  depends_on: [CREDIBLE-531]
+

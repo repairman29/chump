@@ -1,7 +1,7 @@
 - id: ZERO-WASTE-026
   domain: ZERO-WASTE
   title: "ZERO-WASTE: headless fleet worker shares a cargo workspace with the Tauri desktop GUI — pulls GTK/webkit into every server build"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   description: |
@@ -10,4 +10,7 @@
     - "The change described by \"headless fleet worker shares a cargo workspace with the Tauri desktop GUI — pulls GTK/webkit into every server build\" is implemented in the relevant ZERO-WASTE code path(s)."
     - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
     - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  notes: |
+    [2026-08-29T10:05:36Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=6005B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
 

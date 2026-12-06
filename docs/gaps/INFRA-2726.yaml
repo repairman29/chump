@@ -4,7 +4,18 @@
   status: open
   priority: P3
   effort: s
+  description: |
+    In scripts/coord/opus-curator.sh, modify the curator_decisions function to enforce a minimum of 3 pickable xs, s, or m gaps for the RESILIENT pillar after each decomposition cycle, by adding a post-check that re-triggers decomposition for that pillar if the count drops below 3.
+    
+    Target file(s):
+    - scripts/coord/opus-curator.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - Picker reports >=3 pickable xs/s/m RESILIENT-pillar gaps; starvation signal clears.
+    - Run `scripts/coord/opus-curator.sh --pillar RESILIENT --dry-run` and confirm the output lists at least 3 new gap IDs with size xs, s, or m.
+    - Execute `scripts/dispatch/_pick_gap.py --pillar RESILIENT --size xs` and verify it returns a valid gap ID (exit code 0) without printing 'starvation'.
+    - Call the handle_health_pillars endpoint (e.g., `curl /health/pillars`) and check that the RESILIENT pillar's `starved` field is `false`.
+    - Run `scripts/coord/fleet-doctor-strict.sh check_pillar_coverage` and observe that the RESILIENT pillar line shows `count>=3` and status OK.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

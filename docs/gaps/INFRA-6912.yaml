@@ -1,0 +1,30 @@
+- id: INFRA-6912
+  domain: INFRA
+  title: "INFRA: Write smoke test script test-merge-union-drivers.sh (INFRA-1419 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Script creates a temporary repo with the .gitattributes entries from slice 0
+    - Creates two branches, each appending a unique line to CLAUDE_GOTCHAS.md
+    - Merges the branches and asserts the resulting file contains both appended lines
+    - Result contains no conflict markers (e.g., <<<<<<<, =======, >>>>>>>)
+    - Script exits with status 0 on success and non‑zero on failure
+  depends_on: [INFRA-6909, INFRA-6910, INFRA-6911]
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

@@ -1,0 +1,44 @@
+- id: EFFECTIVE-492
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Drive Substack publishing on explicit go (EFFECTIVE-365 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Add a new function `drive_substack_publish` to the contracts module that checks `can_drive` for a given record, invokes `SubstackIntegrationService::publish` when `explicit_go` is set for platform `substack`, and logs the publication result with external id and timestamp; if `can_drive` returns false, the function throws without making any publish call.
+    
+    Target file(s):
+    - crates/chump-handoff/src/contracts.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "Calling `drive_substack_publish` with a record where `can_drive` returns false throws an error and does not invoke `SubstackIntegrationService::publish`."
+    - "Calling `drive_substack_publish` with an approved record that has `explicit_go` for platform `substack` results in a single call to `SubstackIntegrationService::publish` with that record."
+    - "After a successful publish call, the function logs a message containing the external id and timestamp returned by `SubstackIntegrationService::publish`."
+    - "A unit test in `tests_vision_intake` (crates/chump-handoff/src/contracts.rs:2126) exercises the `can_drive` false path and verifies no publish side effects occur."
+  depends_on: [EFFECTIVE-489, EFFECTIVE-491]
+  notes: |
+    [chump harvest check 'EFFECTIVE']
+    === primitives_index match for 'EFFECTIVE' ===
+    
+    === cluster keyword match for 'EFFECTIVE' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'EFFECTIVE' ===
+    
+    === repo-description match for 'EFFECTIVE' ===
+    
+    === HARVEST_ROADMAP.md mention of 'EFFECTIVE' (deep-scan findings) ===
+      102:| **G1** | `EFFECTIVE: investigate INFRA-1719 vs echeo/src/shredder.rs — confirm harvest lineage or file consolidation` | INFRA | EFFECTIVE | P1 |
+      103:| **G2** | `EFFECTIVE: vendor BEAST-MODE HITL approval flow into chump preflight + bot-merge (Marcus trust gate)` | INFRA | EFFECTIVE | P0 (Marcus blocker) |
+      104:| **G3** | `EFFECTIVE: extract chump-coord-mesh crate from chump-proprietary, consumed by both private + public mesh layer` | INFRA | EFFECTIVE | P1 |
+      105:| **G4** | `EFFECTIVE: vendor echeo::ShipVelocityScore as Chump gap-value scorer for routing_outcomes (INFRA-1764)` | INFRA | EFFECTIVE | P1 |
+      214:| `EFFECTIVE: harvest bot-simulation-service synthetic-load generator into Chump fleet test harness (CP-008)` | EFFECTIVE | P2 |
+      215:| `EFFECTIVE: vendor mock-services (Anthropic / OpenAI / Stripe / Supabase containers) into Chump CI fixture layer (CP-009)` | EFFECTIVE | P1 |
+      216:| `EFFECTIVE: compare project-forge OKR schema vs Chump state.db gap schema — extract any superior primitives (CP-010)` | EFFECTIVE | P2 |
+    
+    === cross-pollination briefs mentioning 'EFFECTIVE' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+  opened_date: '2026-08-24'
+

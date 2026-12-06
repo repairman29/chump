@@ -1,0 +1,25 @@
+- id: CREDIBLE-1113
+  domain: CREDIBLE
+  title: "CREDIBLE: CREDIBLE-1045: Implement summarized_pct >95% guard (CREDIBLE-300 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - The relevant CREDIBLE code path now enforces that summarized_pct is greater than 95%; if not, the operation is aborted with a clear error.
+    - The change compiles without warnings (cargo fmt + clippy --all-targets -D warnings).
+    - All existing tests continue to pass; no regression is introduced.
+  notes: |
+    [chump harvest check 'Almanac']
+    === primitives_index match for 'Almanac' ===
+    
+    === cluster keyword match for 'Almanac' ===
+      cluster misc (28 repos): workspace-docs, almanac, games-workspace, machine-substrate, grave-dancer, jeffadkins-dev, holler, privateer, opportunity-library, posse, realm-of-shadows, upshift-cli, space-shooter, crystal-rush, inversion, roblox-game-manager, kosmos, fulcrum, okr, project-2026-case, pixi-game, jeffadkins-me, bulwark, choose, derelict, registry, project-forge, project_forge
+    
+    === extracted_primitives (per-file, line-refd) match for 'Almanac' ===
+    
+    === repo-description match for 'Almanac' ===
+    
+    === HARVEST_ROADMAP.md mention of 'Almanac' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'Almanac' ===
+

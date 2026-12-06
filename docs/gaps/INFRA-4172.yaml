@@ -1,0 +1,26 @@
+- id: INFRA-4172
+  domain: INFRA
+  title: "INFRA: Verify preflight execution time stays within warm (<60s) and cold (<120s) budgets (INFRA-3387 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - On a warm machine (preflight already cached), chump preflight completes in ≤60 seconds
+    - On a cold machine (no cache), chump preflight completes in ≤120 seconds
+    - Timing measurements are captured and attached to the PR for review
+  depends_on: [INFRA-4171]
+  notes: |
+    [chump harvest check 'META-070']
+    === primitives_index match for 'META-070' ===
+    
+    === cluster keyword match for 'META-070' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'META-070' ===
+    
+    === repo-description match for 'META-070' ===
+    
+    === HARVEST_ROADMAP.md mention of 'META-070' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'META-070' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

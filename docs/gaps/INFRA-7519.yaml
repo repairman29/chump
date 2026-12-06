@@ -1,0 +1,29 @@
+- id: INFRA-7519
+  domain: INFRA
+  title: "INFRA: Update bogus action versions in ci-nightly workflow (batch 2) (INFRA-2321 slice)"
+  status: already_satisfied
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - All identified bogus/typo action versions in the second batch of ci-nightly workflow files are replaced with valid published versions
+    - Running actionlint on the updated ci-nightly workflow files reports no errors
+  notes: |
+    [chump harvest check 'sweep']
+    === primitives_index match for 'sweep' ===
+    
+    === cluster keyword match for 'sweep' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'sweep' ===
+    
+    === repo-description match for 'sweep' ===
+    
+    === HARVEST_ROADMAP.md mention of 'sweep' (deep-scan findings) ===
+      65:| The other 6 | **Archive on GitHub** — pure debt; recommend `gh repo archive` on a hygiene sweep |
+    
+    === cross-pollination briefs mentioning 'sweep' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-005-echeo-ship-velocity-score.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+    [2026-09-19T03:32:51Z] Verified 2026-09-19 in worktree infra-7519-fleet-2: ci-nightly.yml and sibling *-nightly.yml files (coverage-nightly, e2e-dogfood-nightly, cargo-audit-nightly) already reference valid published action versions -- actions/checkout@v7, actions/cache@v6, actions/upload-artifact@v4, Swatinem/rust-cache@v2, taiki-e/install-action@cargo-llvm-cov, dtolnay/rust-toolchain@stable -- confirmed via git ls-remote against each upstream repo's real tags. Dependabot commit b16cdbe4c (bump actions-all group, 2026-06-29) already bumped checkout v6->v7 and cache v5->v6 in ci-nightly.yml; the INFRA-2321 umbrella's own batch-1 fix commit aa2112091 explicitly noted 'ci-nightly.yml already used correct versions, no changes needed there.' actionlint (v1.7.12) reports zero errors on all .github/workflows/*nightly*.yml. No bogus/typo action versions remain -- closing as already_satisfied rather than fabricating a diff (durable-fix / reality-check doctrine).
+

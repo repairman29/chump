@@ -1,0 +1,38 @@
+- id: RESILIENT-491
+  domain: RESILIENT
+  title: "RESILIENT: Fetch and pull latest code when main move is detected (RESILIENT-345 slice)"
+  status: done
+  priority: P1
+  effort: s
+  description: |
+    Modify the `cmd_tick` function in `scripts/coord/pr-shepherd-daemon.sh` to check the `main_moved` flag; when true, execute `git fetch` followed by `git reset --hard origin/main`, capture and log each command’s stdout, stderr, and exit code, and abort the daemon’s rebuild sequence on any non‑zero exit status.
+    
+    Target file(s):
+    - scripts/coord/pr-shepherd-daemon.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "In `scripts/coord/pr-shepherd-daemon.sh:cmd_tick`, when `main_moved` is true the script runs `git fetch` and writes both its stdout and exit code to the log file."
+    - After a successful `git fetch`, `cmd_tick` runs `git reset --hard origin/main` and logs its stdout and exit code.
+    - If either `git fetch` or `git reset` returns a non‑zero exit code, `cmd_tick` logs an error line containing the text “Failed to update main” and exits the script with a non‑zero status, preventing further rebuild steps.
+    - An integration test that sets `main_moved=true` and stubs `git fetch`/`git reset` to succeed verifies that the repository’s HEAD matches `origin/main` after `cmd_tick` completes.
+  depends_on: [RESILIENT-490]
+  notes: |
+    [chump harvest check 'organ']
+    === primitives_index match for 'organ' ===
+    
+    === cluster keyword match for 'organ' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'organ' ===
+    
+    === repo-description match for 'organ' ===
+    
+    === HARVEST_ROADMAP.md mention of 'organ' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'organ' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+  closed_date: '2026-08-31'
+  closed_pr: 4328
+  evidence: |
+    merged-pr-title closure (EFFECTIVE-1543): PR #4328 titled 'RESILIENT-491: ...' merged 2026-08-31; canonical gap was left open (closed_pr NULL). Auto-closed by gap-doctor-reconcile --check-merged-pr-titles.
+

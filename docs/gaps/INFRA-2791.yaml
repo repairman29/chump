@@ -8,5 +8,6 @@
     - "scripts/ci/test-a2a-always-on.sh runs in CI: an explicit `run: bash scripts/ci/test-a2a-always-on.sh` step added to a .github/workflows/ job (e.g. ci.yml audit or the deliberator test cluster near test-deliberator-tick-emits.sh)"
     - the new ci.yml step satisfies the INFRA-1867 preflight-CI parity gate by mirroring it in src/preflight.rs (preferred, per CLAUDE.md §parity allowlist) rather than parking it in preflight-ci-parity-exceptions.txt
     - bash scripts/ci/test-preflight-ci-parity.sh exits 0 with the new gate counted as Mirrored
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

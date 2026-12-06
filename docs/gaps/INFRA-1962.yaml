@@ -1,13 +1,17 @@
 - id: INFRA-1962
   domain: INFRA
   title: "ZERO-WASTE: rephrase 2 banned 'leverage' in HARVEST_ROADMAP.md (voice-lint follow-up to INFRA-1957 squash)"
-  status: open
-  priority: P3
+  status: blocked
+  priority: P2
   effort: m
   acceptance_criteria:
     - "TODO: what events emitted on success/failure/timeout"
     - "TODO: how cost tracked and reported to operator"
     - "TODO: failure-class taxonomy (distinguish transient vs permanent)"
     - "TODO: smoke test command to verify observability"
+  notes: |
+    Decomposed into 6 slices: INFRA-5883, INFRA-5884, INFRA-5885, INFRA-5886, INFRA-5887, INFRA-5888
+    [2026-09-11T12:07:19Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=76, rc=76, cycle_log=2353B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

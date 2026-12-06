@@ -1,7 +1,7 @@
 - id: INFRA-1286
   domain: INFRA
   title: "EFFECTIVE: opus-curator roadmap_drift decision arm — read docs/ROADMAP.md milestones + cross-ref open P0/P1 gaps; META-065 follow-up"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   description: |
@@ -25,5 +25,8 @@
     - Emit `kind=roadmap_drift_detected` to ambient.jsonl on threshold cross; include `unanchored_count` and `starving_milestones[]` fields; registered in EVENT_REGISTRY.yaml before code ships
     - "Escape hatch: `CHUMP_CURATOR_ROADMAP_CHECK=0` disables the arm entirely; documented in `.env.example`"
     - "Test `scripts/ci/test-curator-roadmap-drift.sh`: synthesize a ROADMAP.md with 2 milestones (one with owning gaps, one empty) + state.db with 4 unanchored P0 gaps; assert drift detection fires, auto-files gap, dedup works on second run, escape hatch suppresses"
+  notes: |
+    [2026-08-28T19:26:19Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=143, rc=143, cycle_log=0B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

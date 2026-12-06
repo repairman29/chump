@@ -1,0 +1,29 @@
+- id: EFFECTIVE-1129
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Write integration tests for realized‑EV meta‑gauge metrics and CI validation (EFFECTIVE-510 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Integration test simulates predicted breakage scenarios and verifies all three realized‑EV metrics update correctly.
+    - The test suite runs in CI (`scripts/ci/test-*.sh`) and fails without the new metric code.
+    - No regression is introduced; existing test suite remains green.
+  depends_on: [EFFECTIVE-1125, EFFECTIVE-1126, EFFECTIVE-1127, EFFECTIVE-1128]
+  notes: |
+    [chump harvest check 'phase']
+    === primitives_index match for 'phase' ===
+    
+    === cluster keyword match for 'phase' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'phase' ===
+    
+    === repo-description match for 'phase' ===
+      chump-proprietary: Autonomous swarm coordination system for Chump (Phase-1 simulation complete; not production).
+    
+    === HARVEST_ROADMAP.md mention of 'phase' (deep-scan findings) ===
+      186:- `mythseeker2` — ACTIVE refactor in progress (Feb 7, "75% REFACTORED — PHASE 2 COMPLETE"). Firebase Cloud Functions + Vertex AI → OpenAI fallback. Worth re-checking quarterly.
+    
+    === cross-pollination briefs mentioning 'phase' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+

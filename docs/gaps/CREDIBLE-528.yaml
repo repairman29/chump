@@ -1,0 +1,36 @@
+- id: CREDIBLE-528
+  domain: CREDIBLE
+  title: "CREDIBLE: CREDIBLE-446: Extend CI pipeline to run new regression test (CREDIBLE-129 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Edit `scripts/ci/test-ci-health-gate.sh` to invoke the new `CREDIBLE-129` regression test binary during the health‑gate phase, capture its exit code, and call the existing `fail` function (defined at line 22) if the test returns a non‑zero status, otherwise log a success message.
+    
+    Target file(s):
+    - scripts/ci/test-ci-health-gate.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `scripts/ci/test-ci-health-gate.sh` on a push prints the line `Running CREDIBLE-129 regression test` before executing the test binary.
+    - If the `CREDIBLE-129` test exits with a non‑zero code, the script calls the `fail` function (line 22) and the script exits with status 1.
+    - When the `CREDIBLE-129` test exits with code 0, the script logs `CREDIBLE-129 regression test passed` and continues without invoking `fail`.
+    - The CI pipeline reports a failure for any push where the `CREDIBLE-129` test fails, confirming the new test is part of the mandatory CI gate.
+  depends_on: [CREDIBLE-526]
+  notes: |
+    [chump harvest check 'fleet-brief']
+    === primitives_index match for 'fleet-brief' ===
+    
+    === cluster keyword match for 'fleet-brief' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'fleet-brief' ===
+    
+    === repo-description match for 'fleet-brief' ===
+    
+    === HARVEST_ROADMAP.md mention of 'fleet-brief' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'fleet-brief' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

@@ -1,0 +1,43 @@
+- id: EFFECTIVE-1239
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Update documentation for all new chump verbs (EFFECTIVE-178 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Update the CLI help strings in crates/chump-coord/src/main.rs and the usage section in README.md to document all new chump verbs from the EFFECTIVE-178 slice. Include usage examples for each new verb along with explicit cross-reference links to tickets RESILIENT-099, RESILIENT-103, and RESILIENT-100.
+    
+    Target file(s):
+    - crates/chump-coord/src/main.rs
+    - README.md
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - crates/chump-coord/src/main.rs includes updated clap help attributes for each new verb with usage examples and cross-references to RESILIENT-099, RESILIENT-103, and RESILIENT-100.
+    - README.md contains a CLI reference section detailing usage examples for all new chump verbs alongside RESILIENT-099, RESILIENT-103, and RESILIENT-100 ticket links.
+    - Running `cargo run -p chump-coord -- --help` prints output containing usage examples for all new verbs and references to RESILIENT-099, RESILIENT-103, and RESILIENT-100.
+  depends_on: [EFFECTIVE-1228, EFFECTIVE-1229, EFFECTIVE-1230, EFFECTIVE-1231, EFFECTIVE-1232, EFFECTIVE-1233, EFFECTIVE-1234, EFFECTIVE-1235]
+  notes: |
+    [chump harvest check 'EFFECTIVE']
+    === primitives_index match for 'EFFECTIVE' ===
+    
+    === cluster keyword match for 'EFFECTIVE' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'EFFECTIVE' ===
+    
+    === repo-description match for 'EFFECTIVE' ===
+    
+    === HARVEST_ROADMAP.md mention of 'EFFECTIVE' (deep-scan findings) ===
+      102:| **G1** | `EFFECTIVE: investigate INFRA-1719 vs echeo/src/shredder.rs — confirm harvest lineage or file consolidation` | INFRA | EFFECTIVE | P1 |
+      103:| **G2** | `EFFECTIVE: vendor BEAST-MODE HITL approval flow into chump preflight + bot-merge (Marcus trust gate)` | INFRA | EFFECTIVE | P0 (Marcus blocker) |
+      104:| **G3** | `EFFECTIVE: extract chump-coord-mesh crate from chump-proprietary, consumed by both private + public mesh layer` | INFRA | EFFECTIVE | P1 |
+      105:| **G4** | `EFFECTIVE: vendor echeo::ShipVelocityScore as Chump gap-value scorer for routing_outcomes (INFRA-1764)` | INFRA | EFFECTIVE | P1 |
+      214:| `EFFECTIVE: harvest bot-simulation-service synthetic-load generator into Chump fleet test harness (CP-008)` | EFFECTIVE | P2 |
+      215:| `EFFECTIVE: vendor mock-services (Anthropic / OpenAI / Stripe / Supabase containers) into Chump CI fixture layer (CP-009)` | EFFECTIVE | P1 |
+      216:| `EFFECTIVE: compare project-forge OKR schema vs Chump state.db gap schema — extract any superior primitives (CP-010)` | EFFECTIVE | P2 |
+    
+    === cross-pollination briefs mentioning 'EFFECTIVE' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

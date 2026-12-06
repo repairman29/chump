@@ -1,0 +1,38 @@
+- id: CREDIBLE-670
+  domain: CREDIBLE
+  title: "CREDIBLE: Add integration test simulating a live shell/doc PR merge (CREDIBLE-295 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Add a new integration test script `scripts/ci/test-shell-doc-merge.sh` that creates a mock shell/doc pull‑request, invokes the `bot-merge` command, and verifies that the output contains no `bot_merge_uncaught_error`. Register this script in `discover_test_scripts` (crates/chump-preflight/src/preflight.rs) so the CI runner picks it up, and ensure `run_test_script` (scripts/ci/run-local-ci.sh) executes it and returns its exit status.
+    
+    Target file(s):
+    - crates/chump-preflight/src/preflight.rs
+    - scripts/ci/run-local-ci.sh
+    - scripts/ci/test-shell-doc-merge.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - The file `scripts/ci/test-shell-doc-merge.sh` creates a temporary git branch representing a shell/doc PR, runs `bot-merge`, and exits with status 0 only if the command’s stdout/stderr do not contain the string `bot_merge_uncaught_error`.
+    - The function `discover_test_scripts` in `crates/chump-preflight/src/preflight.rs` adds `test-shell-doc-merge.sh` to the vector of discovered test script paths.
+    - The function `run_test_script` in `scripts/ci/run-local-ci.sh` invokes `test-shell-doc-merge.sh` and propagates its exit code to the surrounding CI process.
+    - In CI, the overall job exits with code 0 only when `test-shell-doc-merge.sh` passes; a non‑zero exit from that script causes the CI job to fail.
+  depends_on: [CREDIBLE-668]
+  notes: |
+    [chump harvest check 'bot-merge']
+    === primitives_index match for 'bot-merge' ===
+    
+    === cluster keyword match for 'bot-merge' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'bot-merge' ===
+    
+    === repo-description match for 'bot-merge' ===
+    
+    === HARVEST_ROADMAP.md mention of 'bot-merge' (deep-scan findings) ===
+      103:| **G2** | `EFFECTIVE: vendor BEAST-MODE HITL approval flow into chump preflight + bot-merge (Marcus trust gate)` | INFRA | EFFECTIVE | P0 (Marcus blocker) |
+    
+    === cross-pollination briefs mentioning 'bot-merge' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-003-beast-mode-hitl.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+

@@ -1,0 +1,38 @@
+- id: EFFECTIVE-545
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Integrate next‑best‑action as secondary dispatch source (EFFECTIVE-513 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  description: |
+    In mission.rs, extend create_mission_gap to accept and persist a `source` field from the incoming job payload; in decompose-loop.sh, modify cmd_tick to include `"source": "nba"` when POSTing a job to the orchestrator, so that the orchestrator can distinguish jobs originating from the next‑best‑action script versus the direct POST endpoint.
+    
+    Target file(s):
+    - crates/chump-fleet-server/src/mission.rs
+    - scripts/coord/decompose-loop.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "POST to the orchestrator’s mission endpoint with `{\"source\":\"post\", ...}` creates a mission whose stored record includes `source: \"post\"`."
+    - "Executing `scripts/coord/decompose-loop.sh tick` results in a mission record with `source: \"nba\"` in the same database."
+    - "Unit test in `crates/chump-fleet-server/src/mission.rs` calls `create_mission_gap` once with `source=\"post\"` and once with `source=\"nba\"`, then asserts that the orchestrator’s core processing logic (e.g., mission assignment) produces identical side‑effects for both."
+    - The orchestrator’s structured log output for each job includes the `source` field, observable via `journalctl -u chump-fleet-server` or equivalent.
+  depends_on: [EFFECTIVE-544]
+  notes: |
+    [chump harvest check 'external']
+    === primitives_index match for 'external' ===
+    
+    === cluster keyword match for 'external' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'external' ===
+    
+    === repo-description match for 'external' ===
+    
+    === HARVEST_ROADMAP.md mention of 'external' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'external' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-019-mythseeker2-cascade-convergent.md
+

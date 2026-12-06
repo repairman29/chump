@@ -1,0 +1,18 @@
+- id: DOC-141
+  domain: DOC
+  title: "DOC: Open pull request for documentation updates (DOC-095 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Update docs/process/SELF_HOSTED_RUNNERS.md to add a section for the DOC-095 slice, detailing pull request criteria, main branch targeting, and commit title matching requirements for self-hosted runner documentation updates.
+    
+    Target file(s):
+    - docs/process/SELF_HOSTED_RUNNERS.md
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - docs/process/SELF_HOSTED_RUNNERS.md includes a section titled with DOC-095 / DOC-141 pull request updates.
+    - docs/process/SELF_HOSTED_RUNNERS.md explicitly states that pull requests must target the main branch and match the commit message title.
+  depends_on: [DOC-140]
+

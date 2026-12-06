@@ -1,7 +1,7 @@
 - id: ZERO-WASTE-044
   domain: ZERO-WASTE
   title: "ZERO-WASTE: [almanac] dead-symbol CANDIDATE report — zero-importer symbols minus entry points, honest about its false-positive floor"
-  status: open
+  status: blocked
   priority: P2
   effort: s
   description: |
@@ -13,5 +13,8 @@
     - never deletes, never rewrites, never auto-files — the archive-only rule holds; output is a list a human or a curator gap acts on
     - at least one test with a fixture where a symbol is imported only via an UNRESOLVED edge, proving that symbol is NOT reported as dead (the false-positive case that matters)
     - attribution note for the borrowed idea (DeusData/codebase-memory-mcp, MIT) recorded at borrow time
+  notes: |
+    [2026-08-29T08:12:14Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=6005B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-19'
   skills_required: "external_repo:repairman29/almanac"
 

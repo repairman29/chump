@@ -1,0 +1,35 @@
+- id: CREDIBLE-443
+  domain: CREDIBLE
+  title: "CREDIBLE: Add detailed logging for ship‑count failures (CREDIBLE-129 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    In `src/agent_loop/tool_runner.rs`, update error-handling routines in `handle_schema_failures` to emit structured log records when ship-count or command execution checks fail. Ensure the log statements include structured key-value pairs for error_code, failed_command, and failure reason, while stripping out sensitive tokens and credentials from the logged parameters.
+    
+    Target file(s):
+    - src/agent_loop/tool_runner.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "`src/agent_loop/tool_runner.rs` invokes `tracing::error!` or `tracing::warn!` with structured fields for `error_code`, `failed_command`, and `reason` when handling command failures."
+    - Log messages produced by `handle_schema_failures` sanitize all output to ensure no bearer tokens or secret environment variables are logged.
+    - "`cargo test` passes for tests in `src/agent_loop/tool_runner.rs` verifying failure log handling."
+  depends_on: [CREDIBLE-439]
+  notes: |
+    [chump harvest check 'fleet-brief']
+    === primitives_index match for 'fleet-brief' ===
+    
+    === cluster keyword match for 'fleet-brief' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'fleet-brief' ===
+    
+    === repo-description match for 'fleet-brief' ===
+    
+    === HARVEST_ROADMAP.md mention of 'fleet-brief' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'fleet-brief' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

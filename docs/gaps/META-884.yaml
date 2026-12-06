@@ -1,0 +1,29 @@
+- id: META-884
+  domain: META
+  title: "META: Add Last‑verified‑against‑code timestamp handling (META-172 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - "CHUMP_PLAYBOOK.md header includes a line `HEADER:LAST_VERIFIED: <ISO8601>`"
+    - Freshness script updates this timestamp to the current UTC time when all assertions pass
+    - Timestamp is parsable as ISO8601 and stored on a single line
+    - When the timestamp is older than 14 days, the script emits kind=playbook_stale_warning
+  depends_on: [META-880, META-883]
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

@@ -1,0 +1,17 @@
+- id: CREDIBLE-300
+  domain: CREDIBLE
+  title: "Almanac coverage owner + vital sign: keep summarized_pct >95% (the eyes must not go blind)"
+  status: open
+  priority: P2
+  effort: m
+  acceptance_criteria:
+    - "The change described by \"keep summarized_pct >95% (the eyes must not go blind)\" is implemented in the relevant CREDIBLE code path(s)."
+    - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
+    - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  notes: |
+    Decomposed into 2 slices: CREDIBLE-1339, CREDIBLE-1340
+  opened_date: '2026-08-22'
+  outcome_id: MISSION-010
+  evidence: |
+    chump coverage 68.6% (3220/4697) today and drifting down; coverage_warning says 0 hits != absent so mine-before-build can false-negative; ORDER 2 (consult Almanac before any build) is now fleet law in board-tick, so a 69%-fed eye silently weakens every dispatch; Jeff 2026-08-22 why isnt it someones job to keep this above 95%
+

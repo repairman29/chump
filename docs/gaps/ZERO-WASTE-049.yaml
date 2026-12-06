@@ -1,7 +1,7 @@
 - id: ZERO-WASTE-049
   domain: ZERO-WASTE
   title: "scheduled curation loop: triage+consolidate+write-ac exist, none is scheduled, and a gap that cannot be qualified has no retirement path"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   acceptance_criteria:
@@ -12,5 +12,9 @@
     - "RETIREMENT IS PROPOSED, NEVER EXECUTED, and carries its reason. Auto-closing real work is strictly worse than carrying a vague gap. Reuse the existing statuses rather than inventing one: superseded when consolidate finds it is a duplicate/subset, wontfix when it is no longer true or never was actionable. Record who/what decided and why, so a re-detected gap is not re-proposed forever (same allowlist discipline as ZERO-WASTE-036)"
     - "UPSTREAM FIX IS THE REAL LEVERAGE — without it this loop runs forever: 74 template ACs exist because default_acceptance_criteria (src/main.rs:18442) fires whenever 'chump gap reserve' omits --acceptance-criteria. Either reserve calls write-ac inline, or it refuses to create a P0/P1 without real criteria (the same shape as the MISSION-045 outcome gate and the CREDIBLE-107 evidence gate that already work). Stop producing them, do not just sweep them"
     - "SELF-CHECK — the loop must be honest about its own author: triage today flags MISSION-076, MISSION-077 and ZERO-WASTE-036 as too-large/decompose. Two of those were filed hours earlier in this same session. A curation loop that exempts recent or self-filed gaps is not a curation loop"
+  notes: |
+    Decomposed into 9 slices: ZERO-WASTE-088, ZERO-WASTE-089, ZERO-WASTE-090, ZERO-WASTE-091, ZERO-WASTE-092, ZERO-WASTE-093, ZERO-WASTE-094, ZERO-WASTE-095, ZERO-WASTE-096
+    [2026-09-03T19:20:42Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=1083B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-19'
   outcome_id: ZERO-WASTE-000
 

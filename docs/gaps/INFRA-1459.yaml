@@ -1,7 +1,7 @@
 - id: INFRA-1459
   domain: INFRA
   title: "RESILIENT: stale auto-merge detector — periodically re-arm PRs where autoMergeRequest got dropped (today: #2069 lost arming silently after merge cycle)"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   acceptance_criteria:
@@ -13,5 +13,8 @@
     - Smoke test scripts/ci/test-rearm-detector.sh stubbing gh — fixture PR with auto=null but prior arm in event log gets re-armed call
   notes: |
     Demoted P1→P2 2026-07-19 re-rank: open >60 days with no ship activity; P1 now reserved for current-cycle critical path (docs/ROADMAP.md). Re-promote freely if picked up.
+    
+    [2026-08-28T20:25:50Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=143, rc=143, cycle_log=0B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

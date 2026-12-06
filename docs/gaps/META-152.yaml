@@ -15,5 +15,8 @@
     - Emit kind=lane_recommended {top_lane, score, runner_up, reason} to ambient on each invocation; register in EVENT_REGISTRY.yaml
     - "Score explainability: --explain flag shows per-lane breakdown of the 6 inputs"
     - scripts/ci/test-fleet-lane-recommend.sh exercises a synthetic state (dark target, idle ci-audit, busy shepherd) and asserts target ranks highest
+  notes: |
+    Decomposed into 18 slices: META-988, META-989, META-990, META-991, META-992, META-993, META-994, META-995, META-996, META-997, META-998, META-999, META-1000, META-1001, META-1002, META-1003, META-1004, META-1005
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

@@ -1,7 +1,7 @@
 - id: EFFECTIVE-022
   domain: EFFECTIVE
   title: "EFFECTIVE: prompts/system.md ships Mission Yield + wave order + pillar cap framing to fleet agents"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   acceptance_criteria:
@@ -13,5 +13,8 @@
     - Ships in the chump binary tarball (operators get this for free when they clone).
     - Wave-3-or-4 work + DEPENDS ON Phase 1 (chump cos digest producing yield numbers). File now, claim after the digest CLI ships.
     - "Out of scope: per-agent prompt customization (Phase 3, after critique-pass exists)."
+  notes: |
+    [2026-08-29T09:04:50Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=6004B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: EFFECTIVE-000
 

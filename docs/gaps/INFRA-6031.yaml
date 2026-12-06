@@ -1,0 +1,25 @@
+- id: INFRA-6031
+  domain: INFRA
+  title: "INFRA: Identify relevant INFRA code paths for delivery‑boundary honesty (INFRA-3497 slice)"
+  status: blocked
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - All source files that influence the delivery boundary are listed in a short markdown note.
+    - The note includes file paths and function names where the honesty check will be applied.
+  notes: |
+    [chump harvest check 'honesty']
+    === primitives_index match for 'honesty' ===
+    
+    === cluster keyword match for 'honesty' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'honesty' ===
+    
+    === repo-description match for 'honesty' ===
+    
+    === HARVEST_ROADMAP.md mention of 'honesty' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'honesty' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+    [2026-09-11T17:25:36Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=76, rc=76, cycle_log=2201B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+

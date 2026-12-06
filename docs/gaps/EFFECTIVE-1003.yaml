@@ -1,0 +1,36 @@
+- id: EFFECTIVE-1003
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Add realized‑EV meta‑gauge for MTTR (EFFECTIVE-510 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    In `src/web_server.rs`, add and register a Prometheus gauge metric named `mttr_seconds` to track Mean Time To Resolution. Update the gauge value in the incident resolution flow by calculating the duration in seconds between the incident's open and resolution timestamps.
+    
+    Target file(s):
+    - src/web_server.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "`src/web_server.rs` registers the `mttr_seconds` gauge metric in the metrics registry."
+    - The incident resolution handler in `src/web_server.rs` calculates the difference in seconds between resolution and open timestamps and sets `mttr_seconds`.
+    - Executing `cargo test` confirms the `mttr_seconds` gauge value is updated upon resolving an incident.
+  depends_on: [EFFECTIVE-1002]
+  notes: |
+    [chump harvest check 'phase']
+    === primitives_index match for 'phase' ===
+    
+    === cluster keyword match for 'phase' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'phase' ===
+    
+    === repo-description match for 'phase' ===
+      chump-proprietary: Autonomous swarm coordination system for Chump (Phase-1 simulation complete; not production).
+    
+    === HARVEST_ROADMAP.md mention of 'phase' (deep-scan findings) ===
+      186:- `mythseeker2` — ACTIVE refactor in progress (Feb 7, "75% REFACTORED — PHASE 2 COMPLETE"). Firebase Cloud Functions + Vertex AI → OpenAI fallback. Worth re-checking quarterly.
+    
+    === cross-pollination briefs mentioning 'phase' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+

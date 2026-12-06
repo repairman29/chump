@@ -1,0 +1,25 @@
+- id: INFRA-6746
+  domain: INFRA
+  title: "INFRA: INFRA-6451: Deploy changes to staging and monitor behavior (INFRA-2342 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - All new code is deployed to the staging environment.
+    - Monitoring confirms that URGENT‑INBOX polls occur at the configured interval and `fix_trunk` signals are handled as per tests.
+  depends_on: [INFRA-6744, INFRA-6745]
+  notes: |
+    [chump harvest check 'polling']
+    === primitives_index match for 'polling' ===
+    
+    === cluster keyword match for 'polling' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'polling' ===
+    
+    === repo-description match for 'polling' ===
+    
+    === HARVEST_ROADMAP.md mention of 'polling' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'polling' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+

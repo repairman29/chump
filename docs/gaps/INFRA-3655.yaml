@@ -1,0 +1,18 @@
+- id: INFRA-3655
+  domain: INFRA
+  title: "MISSION: PEER-VERI-08 —  Make proof-AC live verification systemic + blocking for run-changing gaps (not opt-in, not advisory)"
+  status: done
+  priority: P1
+  effort: m
+  description: |
+    [CREDIBLE/s] capability=verify — raise the factory toward peer-grade (Repeatable/Executable/Measurable, outcome MISSION-010). Mines: crates/chump-verify/src/external_verify_merge.rs:1769-1822 (synth_ac_for_pr); crates/chump-verify/src/pr_ac_coverage.rs:424-489 (find_systemd_unit/url/event tokens), :900-960 (status + CHUMP_AC_GATE_ADVISORY); scripts/coord/bot-merge.sh:4465-4474 (advisory invocation); docs/process/CAPABILITY_DECISIONS.md. Depends on: none.
+  acceptance_criteria:
+    - The AC synthesizer flags any gap whose diff/cited paths touch a systemd unit, install script, or deploy path and injects a PROVEN-BY <unit|URL|kind=event> bullet naming a concrete, check_live_outcome-parseable target, so liveness cannot be skipped by omission (docs-only gaps get none).
+    - "When a gap carries such a proof bullet, an unproven live-outcome result BLOCKS the close instead of being swallowed by the advisory path at scripts/coord/bot-merge.sh:4465; gated by CHUMP_VERIFY_LIVE_BLOCKING (default off, ratchet on) and tracked in CAPABILITY_DECISIONS.md."
+    - Non-proof ACs and gaps with no checkable target keep fail-open behavior.
+    - "Tests: a service-touching diff gets a proof AC while a docs-only diff does not; a PR whose proof AC names an inactive unit is held when the flag is on and passes through when off."
+    - DEPTH tier + gaps named.
+  closed_date: '2026-08-22'
+  closed_pr: 4122
+  outcome_id: MISSION-010
+

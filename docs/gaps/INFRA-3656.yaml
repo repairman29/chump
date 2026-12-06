@@ -1,0 +1,16 @@
+- id: INFRA-3656
+  domain: INFRA
+  title: "MISSION: RIBBON-01 —  chump trek: the auto-execute Trek entrypoint (point at a job, walk away, outcome lands)"
+  status: open
+  priority: P2
+  effort: m
+  description: |
+    THE RIBBON'S CORE LOOP — currently ABSENT (git grep trek -- '*.rs' = 0 hits; chump start src/main.rs:18267 is print-and-confirm-only by design, never dispatches). Build `chump trek "<plain job>"` that classifies via front_door, ACTUALLY DISPATCHES the routed engine in-process (Improve/Create/Ingest), lands the outcome autonomously, and emits trek_start + terminal trek_outcome. Ambiguous routes ask; diagnosis-only routes (Rescue/Comprehend) exit non-zero honestly. Mines src/front_door.rs:40-58, src/commands/dispatch_external.rs. outcome MISSION-010.
+  acceptance_criteria:
+    - "chump trek \"<job>\" classifies + invokes the routed engine in-process (not print-only), emits trek_start and trek_outcome with engine exit status"
+    - Confident route runs under --yes; ambiguous refuses+asks; diagnosis-only routes exit non-zero with 'no Trek outcome' (not false success)
+    - "Unit test drives an IMPROVE fixture classify->engine-spawn (mockable) and an ambiguous job returns the question path without spawning; VERIFY-LIVE: a real chump trek on a fixture job reaches a terminal trek_outcome"
+  notes: |
+    Decomposed into 5 slices: INFRA-7846, INFRA-7847, INFRA-7848, INFRA-7849, INFRA-7850
+  opened_date: '2026-08-22'
+

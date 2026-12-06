@@ -1,7 +1,7 @@
 - id: INFRA-817
   domain: INFRA
   title: e2e-pwa flake persists — PWA-shell-loads-home test fails intermittently, zero green CI runs on main in last 100
-  status: open
+  status: blocked
   priority: P2
   effort: s
   description: |
@@ -40,5 +40,8 @@
     - ""
   notes: |
     Demoted P1→P2 2026-07-19 re-rank: open >60 days with no ship activity; P1 now reserved for current-cycle critical path (docs/ROADMAP.md). Re-promote freely if picked up.
+    
+    [2026-08-29T02:09:11Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=0B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

@@ -1,0 +1,12 @@
+- id: CREDIBLE-519
+  domain: CREDIBLE
+  title: "CREDIBLE: Implement CI bash script to validate HALT_CLASS_PREDICATES manifest (CREDIBLE-109 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Bash validation script created (~100 LOC) that parses docs/observability/HALT_CLASS_PREDICATES.yaml.
+    - "Script checks for required keys: event schemas, failure taxonomy, and cost tracking."
+    - Script exits with 0 on valid manifest and non-zero on invalid schema or missing required keys.
+  depends_on: [CREDIBLE-517]
+

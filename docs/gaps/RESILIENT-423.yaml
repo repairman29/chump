@@ -1,0 +1,14 @@
+- id: RESILIENT-423
+  domain: RESILIENT
+  title: "NBA spine phase 3 — meta-gauge instrumentation: pane coverage pct + generalized Brier scorer for operational predictions (extend pr-book calibration from PR-merge bets to any this-will-break-to-P0 call) so an NBA engine can be scored not vibed"
+  status: superseded
+  priority: P1
+  effort: m
+  acceptance_criteria:
+    - "The change described by \"pane coverage pct + generalized Brier scorer for operational predictions (extend pr-book calibration from PR-merge bets to any this-will-break-to-P0 call) so an NBA engine can be scored not vibed\" is implemented in the relevant RESILIENT code path(s)."
+    - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
+    - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  notes: |
+    DEDUPE-CHECK (ZERO-WASTE-045): state.db near-match RESILIENT-422 (score 1.00) considered at reserve time — proceeded (advisory-only, no override flag used). [dup of RESILIENT-422]
+  outcome_id: CHUMPOS
+

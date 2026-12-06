@@ -1,0 +1,14 @@
+- id: INFRA-5074
+  domain: INFRA
+  title: "INFRA: Add guardrails around furnace operations (INFRA-3619 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Furnace never auto‑closes gaps with priority P0 or P1
+    - Daily furnace cap respects CHUMP_FAIRY_FURNACE_CAP (default 50)
+    - Dry‑run mode logs actions without mutating gaps when CHUMP_FAIRY_DRY_RUN=1
+    - All auto‑close actions are logged with enough data to allow requeue
+    - Toggle CHUMP_GAP_FAIRY_ENABLED can be flipped without service restart
+  depends_on: [INFRA-5070, INFRA-5071, INFRA-5072, INFRA-5073]
+

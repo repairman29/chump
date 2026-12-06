@@ -1,0 +1,27 @@
+- id: INFRA-7762
+  domain: INFRA
+  title: "INFRA: Design unified Bill‑of‑Materials (BOM) schema (INFRA-7756 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  acceptance_criteria:
+    - A YAML schema file (bom-schema.yaml) describing the unified BOM structure is created
+    - Schema includes sections for organ, bootstrap, and node‑housekeeping data
+    - Schema is reviewed and approved by the infra team
+  depends_on: [INFRA-7761]
+  notes: |
+    [chump harvest check 'install']
+    === primitives_index match for 'install' ===
+    
+    === cluster keyword match for 'install' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'install' ===
+    
+    === repo-description match for 'install' ===
+    
+    === HARVEST_ROADMAP.md mention of 'install' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'install' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+

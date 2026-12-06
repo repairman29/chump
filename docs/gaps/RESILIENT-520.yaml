@@ -1,0 +1,35 @@
+- id: RESILIENT-520
+  domain: RESILIENT
+  title: "RESILIENT: Add integration test verifying scoreboard shows all nodes including Pixel (RESILIENT-376 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Extend the `test-cli-integration.sh` script by adding a new integration test case that launches the scoreboard in headless mode, captures its JSON output, and uses the existing `check_json` helper (line 105) to assert that a row for the Pixel node exists and that the row contains non‑empty `health` and `placement` fields. The test should fail with a non‑zero exit code when slice 4 is absent and succeed when slice 4 is merged.
+    
+    Target file(s):
+    - scripts/ci/test-cli-integration.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `scripts/ci/test-cli-integration.sh` exits with status 0 and prints “Scoreboard includes Pixel node” after slice 4 is merged and the Pixel node appears in the scoreboard JSON.
+    - Running `scripts/ci/test-cli-integration.sh` exits with a non‑zero status and prints “Scoreboard missing Pixel node” when slice 4 is not present.
+    - The new test invokes the `check_json` function defined at line 105 of `scripts/ci/test-cli-integration.sh` to validate that the `health` and `placement` fields for the Pixel node are present and non‑empty.
+    - The added test is executed as part of the existing CI pipeline step that runs `scripts/ci/test-cli-integration.sh`, ensuring the scoreboard verification is performed on every CI run.
+  depends_on: [RESILIENT-518]
+  notes: |
+    [chump harvest check 'monitoring']
+    === primitives_index match for 'monitoring' ===
+    
+    === cluster keyword match for 'monitoring' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'monitoring' ===
+    
+    === repo-description match for 'monitoring' ===
+      analytics-platform-service: Comprehensive game analytics and monitoring platform with real-time metrics and player behavior analysis
+      services-dashboard: Services Dashboard - Monitoring and management interface for Smuggler RPG enterprise platform
+    
+    === HARVEST_ROADMAP.md mention of 'monitoring' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'monitoring' ===
+

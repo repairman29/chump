@@ -13,5 +13,6 @@
     - Registered in .claude/settings.json (or whatever hook config) as a SessionStart phase-2 hook (runs after digest, before first user prompt)
   notes: |
     Filed by curator-opus-target-2026-05-23 after observing my own Monitor bo2mnd8z0 was killed at session-restart boundary; operator had to remind me to re-arm. The session-start nag closes that loop.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

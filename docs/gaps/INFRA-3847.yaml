@@ -1,0 +1,14 @@
+- id: INFRA-3847
+  domain: INFRA
+  title: reconcile 4/9 — namespace the two CI pass-rates distinctly
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Files: scripts/ops/vital-signs.sh:201 (ci_run_pass_rate) vs dashboard/ci-qa-score (ci_clean_landing_pct). AC: registry carries 2 distinctly-named columns; docs note they differ; no bare 'ci pass rate'. Parent INFRA-3841.
+  acceptance_criteria:
+    - "The change described by \"reconcile 4/9 — namespace the two CI pass-rates distinctly\" is implemented in the relevant INFRA code path(s)."
+    - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
+    - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  outcome_id: CHUMPOS
+

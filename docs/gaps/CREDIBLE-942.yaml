@@ -1,0 +1,36 @@
+- id: CREDIBLE-942
+  domain: CREDIBLE
+  title: "CREDIBLE: Add unit tests for the dispatch utility (CREDIBLE-237 slice)"
+  status: blocked
+  priority: P2
+  effort: s
+  description: |
+    Add unit tests inside the `mod tests` block in `src/main.rs` for the dispatch utility, verifying the dispatch behavior when the primary path exists versus when the primary path does not exist.
+    
+    Target file(s):
+    - src/main.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - The `mod tests` module in `src/main.rs` includes a test verifying dispatch behavior when the primary path exists.
+    - The `mod tests` module in `src/main.rs` includes a test verifying dispatch behavior when the primary path does not exist.
+    - All unit tests in `src/main.rs` pass when executing `cargo test`.
+  depends_on: [CREDIBLE-938]
+  notes: |
+    [chump harvest check 'gates']
+    === primitives_index match for 'gates' ===
+    
+    === cluster keyword match for 'gates' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'gates' ===
+    
+    === repo-description match for 'gates' ===
+    
+    === HARVEST_ROADMAP.md mention of 'gates' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'gates' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+    [2026-09-11T07:53:40Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=4701B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+

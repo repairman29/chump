@@ -1,10 +1,13 @@
 - id: INFRA-3568
   domain: INFRA
   title: "INFRA: Research and design the shared LLM service integration (INFRA-3462 slice)"
-  status: open
+  status: blocked
   priority: P2
   effort: s
   acceptance_criteria:
     - A design document outlining the shared LLM service integration is created
     - The design document is reviewed and approved by the team
+  notes: |
+    [2026-09-02T06:57:39Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=4999B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-19'
 

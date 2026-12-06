@@ -1,0 +1,36 @@
+- id: EFFECTIVE-1342
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Write unit tests for dispatch/escalate, outcome settlement, and Brier calibration (EFFECTIVE-510 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Extend scripts/ci/test-calibration-brier-canonical.sh to include test assertions verifying the full dispatch, escalation, outcome settlement, and Brier score calibration pipeline, asserting success via standard test output and triggering _fail on invalid states.
+    
+    Target file(s):
+    - scripts/ci/test-calibration-brier-canonical.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Executing `bash scripts/ci/test-calibration-brier-canonical.sh` runs the dispatch, outcome settlement, and Brier calibration test suite to completion with exit code 0.
+    - The test script invokes `_fail` if dispatch outcome records or Brier score calculations deviate from expected values.
+    - Modifying Brier calibration inputs in `scripts/ci/test-calibration-brier-canonical.sh` to invalid values causes the script to fail explicitly.
+  depends_on: [EFFECTIVE-1336, EFFECTIVE-1337, EFFECTIVE-1338]
+  notes: |
+    [chump harvest check 'phase']
+    === primitives_index match for 'phase' ===
+    
+    === cluster keyword match for 'phase' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'phase' ===
+    
+    === repo-description match for 'phase' ===
+      chump-proprietary: Autonomous swarm coordination system for Chump (Phase-1 simulation complete; not production).
+    
+    === HARVEST_ROADMAP.md mention of 'phase' (deep-scan findings) ===
+      186:- `mythseeker2` — ACTIVE refactor in progress (Feb 7, "75% REFACTORED — PHASE 2 COMPLETE"). Firebase Cloud Functions + Vertex AI → OpenAI fallback. Worth re-checking quarterly.
+    
+    === cross-pollination briefs mentioning 'phase' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+

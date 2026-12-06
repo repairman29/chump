@@ -1,0 +1,26 @@
+- id: CREDIBLE-822
+  domain: CREDIBLE
+  title: "CREDIBLE: Implement guard to ensure summarized_pct stays above 95% in relevant CREDIBLE code paths (CREDIBLE-300 slice)"
+  status: blocked
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - The code path(s) that compute or expose `summarized_pct` now enforce a minimum value of 95%, capping or adjusting values below this threshold.
+    - The project builds cleanly with `cargo fmt`, `cargo clippy --all-targets -D warnings`, and all existing tests pass.
+    - No new compiler warnings or lint errors are introduced.
+  notes: |
+    [chump harvest check 'Almanac']
+    === primitives_index match for 'Almanac' ===
+    
+    === cluster keyword match for 'Almanac' ===
+      cluster misc (28 repos): workspace-docs, almanac, games-workspace, machine-substrate, grave-dancer, jeffadkins-dev, holler, privateer, opportunity-library, posse, realm-of-shadows, upshift-cli, space-shooter, crystal-rush, inversion, roblox-game-manager, kosmos, fulcrum, okr, project-2026-case, pixi-game, jeffadkins-me, bulwark, choose, derelict, registry, project-forge, project_forge
+    
+    === extracted_primitives (per-file, line-refd) match for 'Almanac' ===
+    
+    === repo-description match for 'Almanac' ===
+    
+    === HARVEST_ROADMAP.md mention of 'Almanac' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'Almanac' ===
+    [2026-09-04T16:30:32Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=1077B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+

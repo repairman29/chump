@@ -1,0 +1,10 @@
+- id: META-890
+  domain: META
+  title: "META: Write consensus admin-merge design document (META-195 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - File docs/design/CONSENSUS_ADMIN_MERGE.md exists in the repository
+    - "Document contains sections: DecisionType spec, Auto‑vote rules, Tally & threshold configuration, Shadow→Enforce flip procedure, Operator approval workflow"
+

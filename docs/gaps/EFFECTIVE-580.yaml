@@ -1,0 +1,36 @@
+- id: EFFECTIVE-580
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Add priority-ordered queue runner for targeting template-AC gaps with write-ac (EFFECTIVE-407 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Update the `requeue_gaps` function in `scripts/ops/rot-reaper.sh` to sort incoming template‑AC gaps by priority (P0 → P1 → lower) and by unblocking‑score, then enqueue them in that order; adjust the `seed_gaps` function in `scripts/coord/gap-gardener.py` to call the revised runner, record the ordered queue, and generate candidate AC entries without invoking the auto‑apply path.
+    
+    Target file(s):
+    - scripts/ops/rot-reaper.sh
+    - scripts/coord/gap-gardener.py
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `scripts/ops/rot-reaper.sh` with a mixed‑priority input list logs “Requeued gap <ID> with priority P0” before any “P1” or lower‑priority entries, confirming priority‑ordered enqueueing.
+    - After executing `scripts/coord/gap-gardener.py seed_gaps`, the first line of the generated queue file (`/var/tmp/gap_queue.txt` or equivalent) contains the ID of a P0 template‑AC gap, proving that `seed_gaps` respects the new ordering.
+    - The runner’s output includes only gaps that have the `template-AC` label as reported by `audit-ac`; verify by grepping the queue file for the label and confirming no non‑template‑AC IDs are present.
+    - Invoking the runner to generate candidate ACs does not trigger the auto‑apply script; assert that no “apply_ac.sh” execution log entry appears in the run log while candidate files are created in the `candidates/` directory.
+  depends_on: [EFFECTIVE-579]
+  notes: |
+    [chump harvest check 'queue']
+    === primitives_index match for 'queue' ===
+    
+    === cluster keyword match for 'queue' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'queue' ===
+    
+    === repo-description match for 'queue' ===
+    
+    === HARVEST_ROADMAP.md mention of 'queue' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'queue' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

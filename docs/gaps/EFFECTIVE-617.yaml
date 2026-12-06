@@ -1,0 +1,33 @@
+- id: EFFECTIVE-617
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Identify core feature areas (EFFECTIVE-268 slice)"
+  status: done
+  priority: P2
+  effort: s
+  description: |
+    In `scripts/ab-harness/score.py`, update the `_ATEGORY_RUBRIC_DEFAULTS` dict constant to add three EFFECTIVE core feature areas (e.g., "EFFECTIVE-Search", "EFFECTIVE-Recommendation", and "EFFECTIVE-Personalization"), each mapped to a brief description string that explains the area's purpose.
+    
+    Target file(s):
+    - scripts/ab-harness/score.py
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `python3 -c 'from scripts.ab_harness.score import _CATEGORY_RUBRIC_DEFAULTS; print(_CATEGORY_RUBRIC_DEFAULTS)'` includes at least 3 keys whose names start with 'EFFECTIVE-'.
+    - Each EFFECTIVE-* key maps to a non-empty string (the description).
+    - The descriptions are between 20 and 150 characters long.
+  notes: |
+    [chump harvest check 'Bootstrap']
+    === primitives_index match for 'Bootstrap' ===
+    
+    === cluster keyword match for 'Bootstrap' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'Bootstrap' ===
+    
+    === repo-description match for 'Bootstrap' ===
+    
+    === HARVEST_ROADMAP.md mention of 'Bootstrap' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'Bootstrap' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+  closed_pr: 4373
+

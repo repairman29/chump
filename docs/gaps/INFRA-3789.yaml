@@ -1,0 +1,31 @@
+- id: INFRA-3789
+  domain: INFRA
+  title: "INFRA: Synthetic load test for chump --version and --help responsiveness (INFRA-1809 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - Script scripts/ci/test-chump-startup-fast.sh spawns 200 concurrent chump --version invocations
+    - All invocations complete within 5 seconds
+    - chump --version completes in <100ms warm-cache, <2000ms cold-cache
+    - Under simulated load, p99 latency is <5s
+    - Test is added to CI pipeline
+  depends_on: [INFRA-3785, INFRA-3787, INFRA-3788]
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+  opened_date: '2026-08-24'
+

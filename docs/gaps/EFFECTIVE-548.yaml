@@ -1,0 +1,37 @@
+- id: EFFECTIVE-548
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Run cargo fmt, clippy and CI checks (EFFECTIVE-513 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  description: |
+    Modify the `write_pr_checks` function in scripts/ci/test-pr-fmt-shepherd.sh to execute `cargo clippy --all-targets -D warnings` and `cargo test` after the existing `cargo fmt --all --check` step, so that the script fails if any of these three checks fail.
+    
+    Target file(s):
+    - scripts/ci/test-pr-fmt-shepherd.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `bash scripts/ci/test-pr-fmt-shepherd.sh` exits with a non-zero code when `cargo fmt --all --check` fails.
+    - Running `bash scripts/ci/test-pr-fmt-shepherd.sh` exits with a non-zero code when `cargo clippy --all-targets -D warnings` fails.
+    - Running `bash scripts/ci/test-pr-fmt-shepherd.sh` exits with a non-zero code when `cargo test` fails.
+    - The script prints a message to stderr indicating which check (fmt, clippy, or test) caused the failure before exiting.
+  depends_on: [EFFECTIVE-547]
+  notes: |
+    [chump harvest check 'external']
+    === primitives_index match for 'external' ===
+    
+    === cluster keyword match for 'external' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'external' ===
+    
+    === repo-description match for 'external' ===
+    
+    === HARVEST_ROADMAP.md mention of 'external' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'external' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-019-mythseeker2-cascade-convergent.md
+

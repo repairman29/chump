@@ -1,0 +1,37 @@
+- id: RESILIENT-448
+  domain: RESILIENT
+  title: "RESILIENT: Integrate Tier 3 escalation using existing Discord DM path (RESILIENT‑274 tier‑3 send) (RESILIENT-274 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Add a new branch for the RESILIENT‑448 gap inside `src/improve.rs::implement_gap` that injects a call to `discord_dm::send_dm_if_configured` when a `Tier::Tier3` value is produced by the routing logic.  The injected call uses a formatted JSON payload built in `src/system_prompt.rs::chump_system_prompt` (or a new helper there) that contains the escalation message and tier identifier.  No new environment‑variable handling or token‑parsing code is introduced; the existing Discord DM path is reused unchanged.
+    
+    Target file(s):
+    - src/improve.rs
+    - src/system_prompt.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "src/improve.rs::implement_gap contains a match arm for the identifier `\"RESILIENT-448\"` that writes a call to `discord_dm::send_dm_if_configured` into the generated routing code for `Tier::Tier3`."
+    - "src/system_prompt.rs includes a function (or an updated `chump_system_prompt`) that returns the exact JSON string expected by the test harness, containing the fields `\"tier\":\"Tier3\"` and `\"message\":\"Escalation required\"` (or equivalent wording)."
+    - "When the test harness (`scripts/ci/test-resilient-206-free-tier-provider-preserved.sh`) runs with `DISCORD_TOKEN` and `CHUMP_READY_DM_USER_ID` set, the mocked `discord_dm::send_dm_impl` is invoked exactly once with the JSON payload produced by the helper in `src/system_prompt.rs`."
+    - No files related to bot‑token acquisition or configuration (e.g., any `discord_token` handling modules) are modified; a `git diff` shows zero changes outside of the two files listed.
+  depends_on: [RESILIENT-445]
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

@@ -1,0 +1,30 @@
+- id: INFRA-4092
+  domain: INFRA
+  title: "INFRA: Run CI audit workflow and verify wall‑clock time does not regress (INFRA-3367 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - CI audit workflow completes successfully for all shards
+    - Maximum shard duration is captured and compared against the pre‑change baseline
+    - Maximum shard duration does not exceed the previous audit‑shard max time
+  depends_on: [INFRA-4080, INFRA-4081, INFRA-4082, INFRA-4083, INFRA-4084, INFRA-4085, INFRA-4086, INFRA-4087, INFRA-4088, INFRA-4089, INFRA-4090, INFRA-4091]
+  notes: |
+    [chump harvest check 'serial']
+    === primitives_index match for 'serial' ===
+    
+    === cluster keyword match for 'serial' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'serial' ===
+    
+    === repo-description match for 'serial' ===
+    
+    === HARVEST_ROADMAP.md mention of 'serial' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'serial' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-002-treesitter-lineage.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-003-beast-mode-hitl.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

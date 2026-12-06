@@ -1,0 +1,43 @@
+- id: CREDIBLE-911
+  domain: CREDIBLE
+  title: "CREDIBLE: Emit live_pct, debt, and prune_ledger results as ambient kind metrics (CREDIBLE-356 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Update the `emit_ambient` function in `src/commands/claim_lint.rs` to add three new metric fields—`live_pct`, `debt`, and `pruned_entries`—by invoking `compute_live_pct`, `compute_debt`, and `prune_ledger` respectively, and adjust the ambient‑kind schema test in `scripts/ci/test-ambient-kind-schema.sh` to assert that these fields are present and correctly typed in the emitted output.
+    
+    Target file(s):
+    - src/commands/claim_lint.rs
+    - scripts/ci/test-ambient-kind-schema.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In `src/commands/claim_lint.rs`, the `emit_ambient` function now writes JSON/YAML keys `live_pct`, `debt`, and `pruned_entries` alongside existing ambient metrics.
+    - The values assigned to `live_pct`, `debt`, and `pruned_entries` are the direct results of calling `compute_live_pct`, `compute_debt`, and `prune_ledger` within the same command flow.
+    - The `emit` test in `scripts/ci/test-ambient-kind-schema.sh` checks that the emitted ambient metric contains the three new keys and that each key’s value matches the expected type (numeric for `live_pct` and `debt`, integer for `pruned_entries`).
+    - Running the full CI suite (including `scripts/ci/test-fleet-metrics-snapshot.sh`) completes without failures, confirming that the ambient‑kind emission now includes the new columns.
+  depends_on: [CREDIBLE-905, CREDIBLE-907, CREDIBLE-909]
+  notes: |
+    [chump harvest check 'Index']
+    === primitives_index match for 'Index' ===
+    
+    === cluster keyword match for 'Index' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'Index' ===
+    
+    === repo-description match for 'Index' ===
+      almanac: A grounded, persistent knowledge index over a massive codebase that agents query over MCP instead of doing their own file-by-file research. Every answer carries a file:line receipt.
+    
+    === HARVEST_ROADMAP.md mention of 'Index' (deep-scan findings) ===
+      31:**This is exactly the failure mode the Harvester exists to prevent.** The investigation (INFRA-1812) confirmed the catalog *did* have a discovery-failure footprint — echeo was listed as a repo but `shredder.rs` was never indexed as a primitive — but the two implementations turned out to be fit-to-purpose for different consumers (INFRA-1719 feeds `chump gap decompose`'s LLM prompt context; echeo's shredder feeds a vector-embedding bounty matchmaker), with disjoint output schemas, incompatible tree-sitter ABI generations, and no code shared between them. Vendoring or merging would have cost more than it saved. The gap in the catalog itself is tracked as a follow-up: **INFRA-3526** (index per-file primitives, not just per-repo metadata, so this class of question surfaces automatically next time).
+    
+    === cross-pollination briefs mentioning 'Index' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-002-treesitter-lineage.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

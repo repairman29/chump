@@ -1,0 +1,37 @@
+- id: RESILIENT-383
+  domain: RESILIENT
+  title: "RESILIENT: Create headless test harness for worker launch (RESILIENT-087 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  description: |
+    Add a headless‑test mode to the worker launcher by extending the `execute` function in `src/spawn_worker_tool.rs` to recognise the environment variable `HEADLESS_TEST=1`, invoke the existing worker launch in a detached session (using `setsid`), capture the “fork failed: Device not configured” error, and exit with status 0 on success (printing “HEADLESS TEST PASSED”) or status 1 on failure (printing the error). Adjust `scripts/dispatch/run-fleet.sh` to forward the `HEADLESS_TEST` flag to the binary and to propagate its exit code unchanged.
+    
+    Target file(s):
+    - src/spawn_worker_tool.rs
+    - scripts/dispatch/run-fleet.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running the compiled `spawn_worker_tool` binary with `HEADLESS_TEST=1` under `setsid` exits with status 0 and prints exactly `HEADLESS TEST PASSED`.
+    - "? Running the same binary with `HEADLESS_TEST=1` under `setsid` when the worker launch triggers the simulated fork failure prints `fork failed : Device not configured` and exits with status 1."
+    - Executing `scripts/dispatch/run-fleet.sh` with `HEADLESS_TEST=1` invokes the new headless path and returns the identical exit code (0 for pass, 1 for fail) as the binary.
+    - The CI helper `scripts/ci/test-reap-orphan-fg-detection.sh` detects a non‑zero exit status from `run-fleet.sh` and fails the CI job, while a zero status passes.
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+  opened_date: '2026-08-24'
+

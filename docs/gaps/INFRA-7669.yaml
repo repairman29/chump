@@ -1,0 +1,27 @@
+- id: INFRA-7669
+  domain: INFRA
+  title: "INFRA: One‑time coverage push: deep‑scan remaining fleet repos and update GLOBAL_ARSENAL (INFRA-1823 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - A parallel explorer runs a deep‑scan of the remaining 45 of 76 fleet repositories
+    - For each repository, extracted primitives are added to `docs/arsenal/GLOBAL_ARSENAL.json`
+    - The process completes successfully and logs the number of repos processed
+  depends_on: [INFRA-7663, INFRA-7664]
+  notes: |
+    [chump harvest check 'INFRA-1823']
+    === primitives_index match for 'INFRA-1823' ===
+    
+    === cluster keyword match for 'INFRA-1823' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'INFRA-1823' ===
+    
+    === repo-description match for 'INFRA-1823' ===
+    
+    === HARVEST_ROADMAP.md mention of 'INFRA-1823' (deep-scan findings) ===
+      206:Wave 2 sampled 5 of 24 Smugglers services and concluded the cluster was "all dormant, low harvest signal." Wave 3 sampled 14 more and found **6 of them REAL with extractable primitives**. The pre-filter dropped real signal. INFRA-1823's "Coverage push: deep-scan remaining 45 of 76 fleet repos" was exactly the right gap to file; this Wave 3 work executes that AC.
+      222:## Wave 4 — INFRA-1823 AC7 close-out (2026-08-13)
+    
+    === cross-pollination briefs mentioning 'INFRA-1823' ===
+

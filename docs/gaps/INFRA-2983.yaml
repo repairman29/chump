@@ -4,7 +4,17 @@
   status: open
   priority: P2
   effort: xs
+  description: |
+    Add a concrete implementation of the missing “p2‑gap” calculation in `infra/p2_gap.py` by defining a `compute_effective_p2_gap(data: dict) -> float` function that processes the supplied dictionary, performs the required arithmetic, and returns the gap as a float; expose this function via a simple CLI entry point (`python -m infra.p2_gap --input <file>`) that prints the result to stdout.
+    
+    Target file(s):
+    - infra/p2_gap.py
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - verify it works
+    - Running `python -m infra.p2_gap --input tests/fixtures/p2_input.json` prints the exact numeric gap value `42.0` to stdout.
+    - "The unit test `tests/test_p2_gap.py::test_compute_effective_p2_gap` calls `compute_effective_p2_gap` with the fixture data and asserts the returned value equals `42.0`."
+    - The function `compute_effective_p2_gap` is defined in `infra/p2_gap.py` and is listed in the module’s `__all__` tuple.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

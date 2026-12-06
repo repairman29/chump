@@ -4,10 +4,19 @@
   status: open
   priority: P2
   effort: xs
+  description: |
+    Add a `preferred_operator: Option<String>` field to the `RoutingHint` struct in `crates/chump-orchestrator/src/routing.rs`, propagate it through the routing assignment logic, emit a `RoutingHintApplied` event (including the operator name) via the existing event system, and extend `scripts/ci/test-pwa-inject-hint.sh` to assert that the event appears in the orchestrator logs.
+    
+    Target file(s):
+    - crates/chump-orchestrator/src/routing.rs
+    - scripts/ci/test-pwa-inject-hint.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - "TODO: what events emitted on success/failure/timeout"
-    - "TODO: how cost tracked and reported to operator"
-    - "TODO: failure-class taxonomy (distinguish transient vs permanent)"
-    - "TODO: smoke test command to verify observability"
+    - "In `crates/chump-orchestrator/src/routing.rs`, the `RoutingHint` struct definition now includes a `preferred_operator: Option<String>` field and is serialized/deserialized without errors."
+    - "The function `apply_routing_hint` (or its equivalent) in `crates/chump-orchestrator/src/routing.rs` calls `emit_event(\"RoutingHintApplied\", operator_name)` when `preferred_operator` is set."
+    - Running `scripts/ci/test-pwa-inject-hint.sh` exits with status 0 and its stdout contains the literal string `RoutingHintApplied`.
+    - The log line `routing_hint_cost` is emitted from `crates/chump-orchestrator/src/routing.rs` each time a `preferred_operator` hint is applied, and the CI script verifies its presence.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

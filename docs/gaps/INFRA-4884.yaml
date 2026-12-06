@@ -1,0 +1,30 @@
+- id: INFRA-4884
+  domain: INFRA
+  title: "INFRA: INFRA-4614: Add automated test harness to simulate concurrent orchestrator runs (INFRA-1966 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Harness can launch 5 parallel instances of each orchestrator script (bot‑merge, queue‑driver, pr‑rescue, worker.sh)
+    - Harness records lock acquisition timestamps and any error codes
+    - Baseline run without lock primitive reports at least one race‑condition failure
+  depends_on: [INFRA-4880, INFRA-4881, INFRA-4882, INFRA-4883]
+  notes: |
+    [chump harvest check 'CRITICAL']
+    === primitives_index match for 'CRITICAL' ===
+    
+    === cluster keyword match for 'CRITICAL' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'CRITICAL' ===
+    
+    === repo-description match for 'CRITICAL' ===
+    
+    === HARVEST_ROADMAP.md mention of 'CRITICAL' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'CRITICAL' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-018-smugglers-context-pipeline.md
+

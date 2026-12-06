@@ -10,6 +10,7 @@
     - "TODO: failure-class taxonomy (distinguish transient vs permanent)"
     - "TODO: smoke test command to verify observability"
   notes: |
-    Decomposed into 10 slices: META-075, META-076, META-077, META-078, META-079, META-080, META-081, META-082, META-083, META-084
+    Decomposed into 10 slices: META-927, META-928, META-929, META-930, META-931, META-932, META-933, META-934, META-935, META-936
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

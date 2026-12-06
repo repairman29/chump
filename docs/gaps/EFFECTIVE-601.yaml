@@ -1,0 +1,43 @@
+- id: EFFECTIVE-601
+  domain: EFFECTIVE
+  title: "EFFECTIVE: chump unwedge: on-demand kill and recovery of a wedged bot-merge (EFFECTIVE-178 slice)"
+  status: blocked
+  priority: P2
+  effort: s
+  description: |
+    Add a new `chump unwedge <gap>` subcommand (or extend an existing entry point)  in bot-merge.sh that locates the lock/pids for the given gap, signals the stuck  bot-merge process to terminate, calls the existing `_bm_cleanup` function to  remove merge artifacts, and releases all associated locks so the gap can be  re-dispatched.
+    
+    Target file(s):
+    - scripts/coord/bot-merge.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `chump unwedge <gap>` against an actively stuck gap terminates the bot-merge PID recorded in the gap’s lockfile (under `$BM_LOCK_DIR`).
+    - After the command completes, `_bm_cleanup` has removed any temporary `worktrees/bot-merge-<gap>` directories and lockfiles from `$BM_LOCK_DIR`.
+    - Executing a fresh `chump ship <gap>` immediately after unwedge succeeds without manual lock clearing or artifact removal.
+    - The unwedge logic does not hardcode any harness path; it uses the same `$BM_LOCK_DIR` and `$WORKTREES` variables defined in bot-merge.sh.
+  notes: |
+    [chump harvest check 'EFFECTIVE']
+    === primitives_index match for 'EFFECTIVE' ===
+    
+    === cluster keyword match for 'EFFECTIVE' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'EFFECTIVE' ===
+    
+    === repo-description match for 'EFFECTIVE' ===
+    
+    === HARVEST_ROADMAP.md mention of 'EFFECTIVE' (deep-scan findings) ===
+      102:| **G1** | `EFFECTIVE: investigate INFRA-1719 vs echeo/src/shredder.rs — confirm harvest lineage or file consolidation` | INFRA | EFFECTIVE | P1 |
+      103:| **G2** | `EFFECTIVE: vendor BEAST-MODE HITL approval flow into chump preflight + bot-merge (Marcus trust gate)` | INFRA | EFFECTIVE | P0 (Marcus blocker) |
+      104:| **G3** | `EFFECTIVE: extract chump-coord-mesh crate from chump-proprietary, consumed by both private + public mesh layer` | INFRA | EFFECTIVE | P1 |
+      105:| **G4** | `EFFECTIVE: vendor echeo::ShipVelocityScore as Chump gap-value scorer for routing_outcomes (INFRA-1764)` | INFRA | EFFECTIVE | P1 |
+      214:| `EFFECTIVE: harvest bot-simulation-service synthetic-load generator into Chump fleet test harness (CP-008)` | EFFECTIVE | P2 |
+      215:| `EFFECTIVE: vendor mock-services (Anthropic / OpenAI / Stripe / Supabase containers) into Chump CI fixture layer (CP-009)` | EFFECTIVE | P1 |
+      216:| `EFFECTIVE: compare project-forge OKR schema vs Chump state.db gap schema — extract any superior primitives (CP-010)` | EFFECTIVE | P2 |
+    
+    === cross-pollination briefs mentioning 'EFFECTIVE' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+    [2026-09-01T20:37:38Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=2598B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+

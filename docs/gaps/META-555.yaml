@@ -1,0 +1,12 @@
+- id: META-555
+  domain: META
+  title: "Gaps close on PR-merge (CI-green), not on outcome-changed: a fix that merges but does not work is marked done and its residual symptom spawns a NEW gap. Live proof 2026-09-15: RESILIENT-1230 -> 1258 -> 1294 = three IDs for ONE unfixed sentinel false-page; #4688 and #4690 both merged green with gap=done while the false-page never stopped once. Fix: a gap cannot close until its acceptance criterion is verified against LIVE behavior (effect-verification, not CI-green) — wire the existing effect-verification machinery (#4622 effect-verify, #4597 organ-success verifier) into gap-closure. Verify: a merged-but-ineffective fix leaves the gap OPEN (re-worked under the same ID), never spawns a fresh duplicate"
+  status: done
+  priority: P1
+  effort: m
+  acceptance_criteria:
+    - "The change described by \"a fix that merges but does not work is marked done and its residual symptom spawns a NEW gap. Live proof 2026-09-15: RESILIENT-1230 -> 1258 -> 1294 = three IDs for ONE unfixed sentinel false-page; #4688 and #4690 both merged green with gap=done while the false-page never stopped once. Fix: a gap cannot close until its acceptance criterion is verified against LIVE behavior (effect-verification, not CI-green) — wire the existing effect-verification machinery (#4622 effect-verify, #4597 organ-success verifier) into gap-closure. Verify: a merged-but-ineffective fix leaves the gap OPEN (re-worked under the same ID), never spawns a fresh duplicate\" is implemented in the relevant META code path(s)."
+    - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
+    - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  closed_pr: 4696
+

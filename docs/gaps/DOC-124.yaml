@@ -1,0 +1,36 @@
+- id: DOC-124
+  domain: DOC
+  title: "DOC: Capture live MCP API tool schemas (DOC-097 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Add a new GET route “/doc/mcp/schemas” inside the `build_api_router` function in `src/web_server.rs` that performs a POST request to https://shopolive.xyz/api/mcp/tools/list, extracts the JSON schemas for the tools `price_grocery_list`, `add_to_cart`, and `send_feedback`, writes those schemas to a temporary file (e.g., `/tmp/mcp_schemas_<timestamp>.json`), and returns an HTTP 200 response indicating success.  Also add a unit test in `crates/chump-mcp-lifecycle/src/lib.rs` that invokes this endpoint and verifies the file creation and content.
+    
+    Target file(s):
+    - src/web_server.rs
+    - crates/chump-mcp-lifecycle/src/lib.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "src/web_server.rs::build_api_router registers a GET “/doc/mcp/schemas” route that triggers the schema‑capture logic."
+    - A GET request to the running server at “/doc/mcp/schemas” creates a file matching `/tmp/mcp_schemas_*.json` containing JSON objects with keys “price_grocery_list”, “add_to_cart”, and “send_feedback”.
+    - The HTTP response from the GET request has status code 200 and a body that includes the phrase “schemas captured”.
+    - crates/chump-mcp-lifecycle/src/lib.rs includes a test `test_capture_mcp_schemas` that calls the new endpoint, asserts the temporary file exists, and verifies the three expected schema keys are present.
+  notes: |
+    [chump harvest check 'olive']
+    === primitives_index match for 'olive' ===
+    
+    === cluster keyword match for 'olive' ===
+      cluster content-apps (13 repos): olive, slidemate, pvc, biomeweavers, coloringbook, postsub, trove-web, trove-app, berry-avenue-codes, dice, mixdown, messaging-demo, sheckleshare
+    
+    === extracted_primitives (per-file, line-refd) match for 'olive' ===
+    
+    === repo-description match for 'olive' ===
+      olive: Olive - multi-user shopping list at shopolive.xyz
+    
+    === HARVEST_ROADMAP.md mention of 'olive' (deep-scan findings) ===
+      151:- **content-apps (13 repos):** `postsub` Stripe pattern is the prize. `olive`, `trove-app`, `pvc` remain shelf (domain-coupled, governance docs, or claimed-but-absent rules engines).
+    
+    === cross-pollination briefs mentioning 'olive' ===
+

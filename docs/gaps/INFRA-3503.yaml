@@ -1,7 +1,7 @@
 - id: INFRA-3503
   domain: INFRA
   title: "EFFECTIVE: [COTG-5.2] fleet-state -> user-language translation (never show PRs/CI)"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   acceptance_criteria:
@@ -10,5 +10,7 @@
     - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
   notes: |
     [2026-07-29T03:21:24Z] DISCOVERY NOT-STARTED ~15% -> BUILD from scratch. src/notify_tool.rs REQUIRES jargon tags, user_error_hints.rs ADDS jargon - the opposite of what we need. Build a fleet-state->user-language translation layer + a no-jargon guard.
+    [2026-09-01T14:13:49Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=4780B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-19'
   outcome_id: COTG
 

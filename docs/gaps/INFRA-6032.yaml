@@ -1,0 +1,24 @@
+- id: INFRA-6032
+  domain: INFRA
+  title: "INFRA: Create e2e/DEPTH.md placeholder (INFRA-3497 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - File e2e/DEPTH.md exists in the repository.
+    - "The file contains a brief description of the \"test‑depth honesty at the delivery boundary\" feature and a TODO for future details."
+  notes: |
+    [chump harvest check 'honesty']
+    === primitives_index match for 'honesty' ===
+    
+    === cluster keyword match for 'honesty' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'honesty' ===
+    
+    === repo-description match for 'honesty' ===
+    
+    === HARVEST_ROADMAP.md mention of 'honesty' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'honesty' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

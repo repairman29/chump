@@ -1,0 +1,39 @@
+- id: CREDIBLE-611
+  domain: CREDIBLE
+  title: "CREDIBLE: Implement edit‑generation step and apply to codebase (CREDIBLE-230 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Add an edit‑generation step by extending `src/commands/dispatch_external.rs::try_dispatch` to handle a new `"edit_generation"` command, implementing a helper `edit_generate_and_apply` that writes a dummy edit patch to a temporary file, runs `git apply` on it, and returns a success flag; update `scripts/ops/gap-curate.sh::run_step` to invoke this new command, capture its exit status, and set an environment variable `EDIT_STEP_SUCCESS` accordingly.
+    
+    Target file(s):
+    - src/commands/dispatch_external.rs
+    - scripts/ops/gap-curate.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "src/commands/dispatch_external.rs: the `try_dispatch` function must contain a match arm for the string `\"edit_generation\"` that calls a new `edit_generate_and_apply` helper."
+    - "src/commands/dispatch_external.rs: the `edit_generate_and_apply` helper must create a temporary file with a valid git patch, execute `git apply` on that file, and return `Ok(())` only when `git apply` exits with status 0."
+    - "scripts/ops/gap-curate.sh: the `run_step` function must invoke the binary with the `\"edit_generation\"` argument, capture its exit code, and set `EDIT_STEP_SUCCESS=true` when the exit code is 0, otherwise `EDIT_STEP_SUCCESS=false`."
+    - "scripts/ops/gap-curate.sh: after running the edit‑generation step, the script must output the line `Edit step succeeded` only when `EDIT_STEP_SUCCESS` is true."
+  depends_on: [CREDIBLE-608, CREDIBLE-609, CREDIBLE-610]
+  notes: |
+    [chump harvest check 'inference']
+    === primitives_index match for 'inference' ===
+    
+    === cluster keyword match for 'inference' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'inference' ===
+      chump/src/inference_router.rs:8 — llm_router (//! See docs/arsenal/cross-pollination/CP-011-bicameral-mind.md for the)
+    
+    === repo-description match for 'inference' ===
+    
+    === HARVEST_ROADMAP.md mention of 'inference' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'inference' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

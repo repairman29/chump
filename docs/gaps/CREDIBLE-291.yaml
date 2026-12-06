@@ -2,7 +2,6 @@
   domain: CREDIBLE
   title: "CI false-red fleet-wide when farmer flaps RED: the claim bad-GAP-ID CLI test (fast-checks CREDIBLE-018) hits the farmer-RED refusal BEFORE gap-ID format validation, so a transient farmer-RED fails fast-checks -> test -> fast-checks-required -> verified on EVERY code PR and jams the whole merge pipeline. Fix: validate gap-ID format before the farmer-status gate (or make the test robust to farmer-RED). Env-race false-red gate site."
   status: done
-  closed_pr: 3981
   priority: P1
   effort: m
   acceptance_criteria:
@@ -17,7 +16,7 @@
     stale-record class as RESILIENT-337/CREDIBLE-270. This worktree
     ("fleet-2") was a duplicate concurrent claim on the same gap ID; the
     other claim shipped first.
-
+    
     Verified all AC against src/main.rs on main:
     - `chump claim <bad-id>` now calls
       `atomic_claim::ClaimArgs::from_argv` (format validation) BEFORE the
@@ -31,4 +30,5 @@
       fix is doc/gap-registry-only from this worktree's perspective (AC3).
     Reconciled via direct YAML edit (gap absent from this worktree's
     state.db — same pattern as the RESILIENT-337/CREDIBLE-270 precedent).
+  closed_pr: 3981
 

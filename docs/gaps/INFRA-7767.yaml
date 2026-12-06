@@ -1,0 +1,27 @@
+- id: INFRA-7767
+  domain: INFRA
+  title: "INFRA: Create generation script to produce unified BOM from existing sources (INFRA-7756 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  acceptance_criteria:
+    - A CLI script (generate-bom.rs) reads organ-manifest.txt, bootstrap-manifest.yaml, and node‑housekeeping roster and outputs a valid BOM file
+    - Script is executable via `cargo run --bin generate-bom` and produces output that passes the BOM parser
+    - Script is added to CI as a sanity check
+  depends_on: [INFRA-7763]
+  notes: |
+    [chump harvest check 'install']
+    === primitives_index match for 'install' ===
+    
+    === cluster keyword match for 'install' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'install' ===
+    
+    === repo-description match for 'install' ===
+    
+    === HARVEST_ROADMAP.md mention of 'install' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'install' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+

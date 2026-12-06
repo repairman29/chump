@@ -1,14 +1,23 @@
 - id: INFRA-1627
   domain: INFRA
   title: concurrency smoke seq4
-  status: open
+  status: blocked
   priority: P2
   effort: m
+  description: |
+    Add a concurrency smoke test sequence (seq4) to the `discover_test_scripts` function in preflight.rs that validates observability events for success, failure, timeout, and cost-tracking, and maps failures into a transient-vs-permanent taxonomy so operators can distinguish retryable vs blocking conditions.
+    
+    Target file(s):
+    - crates/chump-preflight/src/preflight.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - "TODO: what events emitted on success/failure/timeout"
-    - "TODO: how cost tracked and reported to operator"
-    - "TODO: failure-class taxonomy (distinguish transient vs permanent)"
-    - "TODO: smoke test command to verify observability"
+    - A `seq4_concurrency_smoke` test script entry is returned by `discover_test_scripts` and its invocation emits a structured event to stdout containing `event=concurrency_smoke`, `outcome=(success|failure|timeout)`, and `duration_ms`.
+    - When the smoke test times out (simulated via an injected delay), an event with `outcome=timeout` is emitted and the exit code is non-zero, without panicking the preflight harness.
+    - "A cost-tracking line is printed to stderr with the prefix `COST_TRACK:` that includes `test=seq4`, `wall_ms`, and `exit_code`, visible in the operator log stream."
+    - "The smoke test classifies failures by writing a `failure_class` key to the outcome event: `permanent` for known-unrecoverable codes (e.g. 127), `transient` otherwise, verified by grepping the event output."
+  notes: |
+    [2026-08-29T05:31:41Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=6001B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
   opened_date: '2026-05-18'
   outcome_id: MISSION-010
 

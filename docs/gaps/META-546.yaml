@@ -1,0 +1,12 @@
+- id: META-546
+  domain: META
+  title: "META: Add AdminMergeProposal variant to DecisionType enum (META-195 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  acceptance_criteria:
+    - DecisionType enum in crates/chump-coord/src/consensus.rs includes `AdminMergeProposal`
+    - Enum derives Serialize/Deserialize without compile errors
+    - "`summary()` produces a distinct audit line for AdminMergeProposal"
+  depends_on: [META-545]
+

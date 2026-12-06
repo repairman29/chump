@@ -1,0 +1,20 @@
+- id: CREDIBLE-377
+  domain: CREDIBLE
+  title: "CREDIBLE: Add classification stub to CI test (CREDIBLE-109 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Extend the `make_gh_stub` function in `scripts/ci/test-ci-qa-score.sh` to accept an optional `--simulate-failure=<code>` argument, apply a simple rule (exit code < 128 ⇒ TRANSIENT, exit code ≥ 128 ⇒ PERMANENT), and print the resulting classification string (“TRANSIENT” or “PERMANENT”) to stdout before exiting with status 0, thereby providing the required CI test stub for CREDIBLE‑377.
+    
+    Target file(s):
+    - scripts/ci/test-ci-qa-score.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `scripts/ci/test-ci-qa-score.sh --simulate-failure=42` prints exactly `TRANSIENT` to stdout.
+    - Running `scripts/ci/test-ci-qa-score.sh --simulate-failure=200` prints exactly `PERMANENT` to stdout.
+    - The script exits with status 0 for both simulated failure runs, confirming the CI test does not abort.
+    - The printed classification strings match the variant names of the `Classification` enum defined in `src/pr_rescue.rs`.
+  depends_on: [CREDIBLE-371, CREDIBLE-376]
+

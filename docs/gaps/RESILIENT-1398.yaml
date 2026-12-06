@@ -1,0 +1,28 @@
+- id: RESILIENT-1398
+  domain: RESILIENT
+  title: "RESILIENT: Create helper to detect advisory / non‑required checks (RESILIENT-1365 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  acceptance_criteria:
+    - "Add a function (e.g., `is_advisory_check`) that returns true for a check context not listed in `required_status_checks` or containing keywords like \"advisory\" or \"non‑blocking\"."
+    - Include unit tests for the helper covering required, advisory, and unknown contexts.
+  depends_on: [RESILIENT-1397]
+  notes: |
+    [chump harvest check 'verified']
+    === primitives_index match for 'verified' ===
+    
+    === cluster keyword match for 'verified' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'verified' ===
+    
+    === repo-description match for 'verified' ===
+    
+    === HARVEST_ROADMAP.md mention of 'verified' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'verified' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-018-smugglers-context-pipeline.md
+

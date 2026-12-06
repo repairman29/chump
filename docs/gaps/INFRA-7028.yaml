@@ -1,0 +1,25 @@
+- id: INFRA-7028
+  domain: INFRA
+  title: "INFRA: Unit test for fix_trunk signal detection (INFRA-2342 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - Test injects a mock fix_trunk message into URGENT‑INBOX and asserts detection returns true
+    - Test injects a non‑fix_trunk message and asserts detection returns false
+  depends_on: [INFRA-7025]
+  notes: |
+    [chump harvest check 'polling']
+    === primitives_index match for 'polling' ===
+    
+    === cluster keyword match for 'polling' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'polling' ===
+    
+    === repo-description match for 'polling' ===
+    
+    === HARVEST_ROADMAP.md mention of 'polling' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'polling' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+

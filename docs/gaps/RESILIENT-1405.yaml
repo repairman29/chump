@@ -1,0 +1,16 @@
+- id: RESILIENT-1405
+  domain: RESILIENT
+  title: "chump-fleet-server on CJ runs a binary older than main: POST /api/gap silently drops external_repo and rejects skills_required"
+  status: blocked
+  priority: P2
+  effort: s
+  description: |
+    Observed 2026-09-19 filing PRODUCT-250/251/252 through POST /api/gap on closetjunky. origin/main gap_write.rs (088f90163, 2026-09-13) forwards req.external_repo as --external-repo, but the deployed target/release/chump-fleet-server was built 2026-09-12 06:47. Result: reserve returned 202 and created the gaps with EMPTY skills_required (no external_repo tag, so they could never route to their repos); op=set with skills_required returned 500 'requires at least one field to update'. Tags were repaired with the chump CLI on CJ. Same class as merged-not-running: the service also execs straight out of target/release, so a cargo clean takes the bat-phone down. Also: the unit is active only on closetjunky; on cuphead it is inactive with no start history, while older docs/memory name cuphead as its home.
+  acceptance_criteria:
+    - chump-fleet-server on the canonical node is rebuilt/redeployed whenever gap_write.rs or routes.rs changes on main (auto-converge covers this binary)
+    - "POST /api/gap op=reserve with external_repo yields a gap whose skills_required contains external_repo:owner/repo (live probe, not unit test only)"
+    - An unknown or unsupported field in a 202 response is reported, not silently dropped
+    - Docs state which node hosts the fleet server; the other nodes either run it or do not carry a dead unit
+  notes: |
+    [2026-09-20T07:19:51Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=954B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+

@@ -1,0 +1,26 @@
+- id: RESILIENT-466
+  domain: RESILIENT
+  title: "RESILIENT: Update documentation for live graceful auto‑placement (RESILIENT-322 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  acceptance_criteria:
+    - README and operational docs include a section describing the pressure‑driven auto‑placement feature, configuration flag, and expected behavior.
+    - Docs contain the steps to run the integration test and interpret its results.
+    - Documentation is reviewed and approved by the team lead.
+  depends_on: [RESILIENT-465]
+  notes: |
+    [chump harvest check 'orchestrator']
+    === primitives_index match for 'orchestrator' ===
+    
+    === cluster keyword match for 'orchestrator' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'orchestrator' ===
+    
+    === repo-description match for 'orchestrator' ===
+    
+    === HARVEST_ROADMAP.md mention of 'orchestrator' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'orchestrator' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-019-mythseeker2-cascade-convergent.md
+

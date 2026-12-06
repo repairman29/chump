@@ -1,0 +1,31 @@
+- id: INFRA-3772
+  domain: INFRA
+  title: "INFRA: Implement escalation queue with approve/revert/edit per resolution (INFRA-1688 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - Escalation queue is surfaced on /pwa/cockpit/escalations
+    - Each escalation shows PR, files, resolver suggestion, confidence score
+    - Operator can one-click approve (apply suggestion), revert (undo suggestion), or edit (manual fix)
+    - Actions are idempotent and logged for audit
+    - Integration test verifies approve/revert/edit flows
+  depends_on: [INFRA-3771]
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+  opened_date: '2026-08-24'
+

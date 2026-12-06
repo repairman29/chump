@@ -1,0 +1,27 @@
+- id: RESILIENT-798
+  domain: RESILIENT
+  title: "RESILIENT: End‑to‑end verification: run verify‑build under load and ensure stability (RESILIENT-614 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - A test harness launches multiple workers to perform verify‑build cycles for at least 2 hours
+    - During the run, the OOM‑kill monitoring from slice 4 reports ≤1 OOM event
+    - Network reachability (e.g., ping/tailscale status) remains true throughout the test
+    - All verify‑build cycles complete with rc=0 and no artifact failures
+  depends_on: [RESILIENT-794, RESILIENT-796, RESILIENT-797]
+  notes: |
+    [chump harvest check 'concurrent']
+    === primitives_index match for 'concurrent' ===
+    
+    === cluster keyword match for 'concurrent' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'concurrent' ===
+    
+    === repo-description match for 'concurrent' ===
+    
+    === HARVEST_ROADMAP.md mention of 'concurrent' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'concurrent' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

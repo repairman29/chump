@@ -1,0 +1,35 @@
+- id: CREDIBLE-522
+  domain: CREDIBLE
+  title: "CREDIBLE: CREDIBLE-440: Implement retry logic for transient git fetch failures (CREDIBLE-129 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    In crates/chump-handoff/src/contracts.rs, add retry logic to the ship-count git fetch execution path so that transient errors (such as network timeouts) are retried up to 2 times (3 total attempts). On each failed attempt, log a warning with the failure details; if all retries fail, log the final error reason and return None.
+    
+    Target file(s):
+    - crates/chump-handoff/src/contracts.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In crates/chump-handoff/src/contracts.rs, ship-count git fetch queries automatically retry up to 2 times upon encountering transient failures.
+    - If all retry attempts fail, the query logs the failure reason and returns None.
+    - Running `cargo test -p chump-handoff` passes, including unit tests covering retry logic and failure handling in crates/chump-handoff/src/contracts.rs.
+  depends_on: [CREDIBLE-521]
+  notes: |
+    [chump harvest check 'fleet-brief']
+    === primitives_index match for 'fleet-brief' ===
+    
+    === cluster keyword match for 'fleet-brief' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'fleet-brief' ===
+    
+    === repo-description match for 'fleet-brief' ===
+    
+    === HARVEST_ROADMAP.md mention of 'fleet-brief' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'fleet-brief' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

@@ -1,0 +1,15 @@
+- id: INFRA-3630
+  domain: INFRA
+  title: "MISSION: TREK-06 —  Declare a required-creds manifest (scripts/setup/required-creds.yaml) consumed by install + doctor"
+  status: blocked
+  priority: P2
+  effort: m
+  description: |
+    [DOC/xs] Part of the install-a-Trek-from-0 epic (outcome MISSION-010). Mines: scripts/setup/expected-repo-vars.yaml (manifest+expected pattern); scripts/setup/chump-node-install.sh:116-124 (hardcoded key list to replace). Depends on: Turn install CREDS phase from check-only into acquire: interactive `chump setup-creds`.
+  acceptance_criteria:
+    - "required-creds.yaml lists each box-local cred: name, required-for (role/backend), acquire-command, validate-command — covering GH_TOKEN, CLAUDE_CODE_OAUTH_TOKEN/ANTHROPIC_API_KEY, OPENROUTER_API_KEY, optional CHUMP_NATS_URL"
+    - The CREDS phase and creds doctor READ this manifest rather than hardcoding the key list
+  notes: |
+    [2026-08-29T02:03:25Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=0B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-21'
+

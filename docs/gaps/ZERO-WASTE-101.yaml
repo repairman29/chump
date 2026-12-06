@@ -1,0 +1,25 @@
+- id: ZERO-WASTE-101
+  domain: ZERO-WASTE
+  title: "ZERO-WASTE: Update documentation and README to reflect the single canonical dedup path (ZERO-WASTE-061 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - All mentions of gap-dedup-check.sh are removed from README, wiki, and internal docs
+    - Documentation now points to `chump gap consolidate` as the sole dedup command
+  depends_on: [ZERO-WASTE-099]
+  notes: |
+    [chump harvest check 'redundant']
+    === primitives_index match for 'redundant' ===
+    
+    === cluster keyword match for 'redundant' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'redundant' ===
+    
+    === repo-description match for 'redundant' ===
+    
+    === HARVEST_ROADMAP.md mention of 'redundant' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'redundant' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

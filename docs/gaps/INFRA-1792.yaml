@@ -11,5 +11,6 @@
     - "Bypass: CHUMP_PREFLIGHT_SKIP_PRSCOPE=1 + emit preflight_prscope_bypassed"
     - "Smoke test scripts/ci/test-preflight-prscope-gate.sh: stub a staged set touching 6 top-level dirs, assert gate fires"
     - Soft-warn at N-1, fail at N — give operator a heads-up before the hard fail
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

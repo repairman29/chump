@@ -1,0 +1,15 @@
+- id: CREDIBLE-531
+  domain: CREDIBLE
+  title: "CREDIBLE: Implement CI grep‑target sweep script (CREDIBLE-274 slice)"
+  status: blocked
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - The script runs without error from the repository root and exits with code 0.
+    - It scans all files under scripts/ci for grep commands, extracts the target path/pattern, and identifies any that do not exist in the current tree.
+    - "The script produces a JSON file listing each missing target with fields: file, line, missing_target."
+    - When run on the known test case (CREDIBLE‑237), the script reports at least one missing target.
+    - The script does not cause the CI job to fail (no non‑zero exit on missing targets).
+  notes: |
+    [2026-09-02T10:43:23Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=5005B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+

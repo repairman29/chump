@@ -1,0 +1,29 @@
+- id: INFRA-7695
+  domain: INFRA
+  title: "INFRA: INFRA-7489: Optimize preflight runtime to meet <60s warm / <120s cold budget (INFRA-2084 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Warm run of chump preflight (after a prior run) completes in ≤ 60 seconds on a typical developer workstation.
+    - Cold run (no prior caches) completes in ≤ 120 seconds.
+    - "If the baseline runtime exceeds these thresholds, independent gate checks are parallelized using tokio::spawn or equivalent, and overall runtime meets the targets."
+    - Performance metrics are recorded and published as part of CI logs.
+  depends_on: [INFRA-7694]
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

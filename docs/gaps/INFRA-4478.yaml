@@ -1,0 +1,13 @@
+- id: INFRA-4478
+  domain: INFRA
+  title: "INFRA: Create systemd timer & service (chump-gap-fairy.timer/.service) (INFRA-3619 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - Timer triggers the furnace service every hour
+    - "Service executes steps in order: Dedup → Prime → Furnace Unsalvageable, respecting guardrails"
+    - Service exits with status 0 on success and logs a summary line
+    - Unit files are installed under `/etc/systemd/system/` and enabled on deployment
+  depends_on: [INFRA-4474, INFRA-4475, INFRA-4476, INFRA-4477]
+

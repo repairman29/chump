@@ -1,0 +1,21 @@
+- id: INFRA-3641
+  domain: INFRA
+  title: "MISSION: TREK-15 —  node-install ORGANS phase installs the real roster from organ-manifest.txt (incl worker.sh), not 2 hardcoded organs"
+  status: done
+  priority: P2
+  effort: m
+  description: |
+    [RESILIENT/m] Part of the install-a-Trek-from-0 epic (outcome MISSION-010). Mines: scripts/setup/chump-node-install.sh install_organs (:141,:144) + svc_install/svc_up; scripts/ops/organ-reconcile.sh (manifest parser + requires= applicability); scripts/ops/organ-manifest.txt (format); pixel-worker.sh (worker loop). Depends on: node-install BINARY phase: build chump from the cloned repo + warm-smoke when no binary found.
+  acceptance_criteria:
+    - "install_organs() parses organ-manifest.txt 'enabled' lines and svc_install+svc_up each organ whose requires= specs (bin:/env:/dep:) hold on THIS host, skipping (not failing) non-applicable ones — reusing organ-reconcile.sh's existing manifest parser + applicability logic, no new per-host organ code"
+    - "The dangling muscle worker.sh (referenced at :141 but never written; only node-heartbeat.sh is written at :144) is written from the existing pixel-worker.sh loop so a muscle install no longer reports the worker organ DOWN"
+    - self_test() enumerates the manifest-derived applicable set (not hardcoded brain_organs/muscle_organs) and prints INSTALLED only when every applicable organ reports svc_status=up; --dry-run on systemd prints the exact set it WOULD supervise
+  notes: |
+    Decomposed into 6 slices: INFRA-5648, INFRA-5649, INFRA-5650, INFRA-5651, INFRA-5652, INFRA-5653
+  opened_date: '2026-08-21'
+  closed_date: '2026-09-10'
+  closed_pr: 4600
+  outcome_id: COTG
+  evidence: |
+    merged-pr-title closure (EFFECTIVE-1543): PR #4600 titled 'INFRA-3641: ...' merged 2026-09-10; canonical gap was left open (closed_pr NULL). Auto-closed by gap-doctor-reconcile --check-merged-pr-titles.
+

@@ -8,5 +8,6 @@
     - File `scripts/coord/auto-admin-merge-daemon.sh` is created and is executable.
     - The script contains a basic infinite loop that fetches open PRs (e.g., using `gh pr list --state open`).
     - "The script includes basic logging for its operational status (e.g., 'Daemon started', 'Checking PR #X')."
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

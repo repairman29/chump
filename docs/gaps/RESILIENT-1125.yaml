@@ -1,0 +1,26 @@
+- id: RESILIENT-1125
+  domain: RESILIENT
+  title: "RESILIENT: RESILIENT-429: Auto‑apply fix for known broken checks (RESILIENT-416 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - For any diagnosed check that has a known corrective action, the system automatically applies the fix without manual intervention.
+    - After the auto‑fix, the main‑sat gate status transitions from red to green within the test harness.
+    - The auto‑fix operation is idempotent and safe to retry.
+  depends_on: [RESILIENT-1124]
+  notes: |
+    [chump harvest check 'organ']
+    === primitives_index match for 'organ' ===
+    
+    === cluster keyword match for 'organ' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'organ' ===
+    
+    === repo-description match for 'organ' ===
+    
+    === HARVEST_ROADMAP.md mention of 'organ' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'organ' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

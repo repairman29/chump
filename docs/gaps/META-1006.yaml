@@ -1,0 +1,28 @@
+- id: META-1006
+  domain: META
+  title: "META: Create CI gate script test-chump-playbook-freshness.sh with core assertions (META-172 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  acceptance_criteria:
+    - The script exists at scripts/ci/test-chump-playbook-freshness.sh and is executable.
+    - It runs in <30 seconds on a clean checkout.
+    - It asserts (1) curator role count matches number of .claude/agents/*.md files, (2) every plist in the daemon table exists in launchd or ~/Library/LaunchAgents, (3) every event kind in §5 exists in docs/observability/EVENT_REGISTRY.yaml, (4) every script path referenced in CHUMP_PLAYBOOK.md exists on disk, (5) every gap ID referenced in CHUMP_PLAYBOOK.md exists in state.db.
+    - On failure the script prints the specific divergence with the line number and exits with non‑zero status.
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

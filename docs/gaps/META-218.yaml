@@ -9,5 +9,6 @@
     - The daemon only attempts an admin-merge if ALL policy conditions defined in `AUTO_ADMIN_MERGE_POLICY.md` are met.
     - The daemon logs the outcome of each policy check for every PR evaluated.
   depends_on: [META-213, META-214, META-215, META-216, META-217]
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

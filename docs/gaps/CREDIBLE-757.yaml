@@ -1,0 +1,37 @@
+- id: CREDIBLE-757
+  domain: CREDIBLE
+  title: "CREDIBLE: Add CI green verification stage test to harness (CREDIBLE-230 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    In `crates/chump-bench/src/bench.rs`, update `drive_engine` to execute a CI green verification stage as part of the harness test execution, capturing the CI run's pass/fail outcome and timing duration for stage reporting.
+    
+    Target file(s):
+    - crates/chump-bench/src/bench.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Function `drive_engine` in `crates/chump-bench/src/bench.rs` executes the CI green verification stage test.
+    - The harness output logs or result metrics record the pass/fail outcome and duration for the CI green verification stage.
+    - Running `cargo check --package chump-bench` completes without compilation errors.
+  depends_on: [CREDIBLE-756]
+  notes: |
+    [chump harvest check 'inference']
+    === primitives_index match for 'inference' ===
+    
+    === cluster keyword match for 'inference' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'inference' ===
+      chump/src/inference_router.rs:8 — llm_router (//! See docs/arsenal/cross-pollination/CP-011-bicameral-mind.md for the)
+    
+    === repo-description match for 'inference' ===
+    
+    === HARVEST_ROADMAP.md mention of 'inference' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'inference' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

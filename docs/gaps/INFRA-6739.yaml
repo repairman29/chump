@@ -1,0 +1,24 @@
+- id: INFRA-6739
+  domain: INFRA
+  title: "INFRA: INFRA-6444: Add URGENT‑INBOX polling hook to Claude session manager (INFRA-2342 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - Session manager initiates a poll to the URGENT‑INBOX endpoint at a configurable interval.
+    - Polling does not block the main execution thread.
+  notes: |
+    [chump harvest check 'polling']
+    === primitives_index match for 'polling' ===
+    
+    === cluster keyword match for 'polling' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'polling' ===
+    
+    === repo-description match for 'polling' ===
+    
+    === HARVEST_ROADMAP.md mention of 'polling' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'polling' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+

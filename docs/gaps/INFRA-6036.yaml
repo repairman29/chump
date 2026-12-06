@@ -1,0 +1,26 @@
+- id: INFRA-6036
+  domain: INFRA
+  title: "INFRA: Run cargo fmt + clippy and fix warnings (INFRA-3497 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - Command `cargo fmt --all` runs without changes pending.
+    - Command `cargo clippy --all-targets -D warnings` runs with zero warnings.
+    - All modifications are committed.
+  depends_on: [INFRA-6033]
+  notes: |
+    [chump harvest check 'honesty']
+    === primitives_index match for 'honesty' ===
+    
+    === cluster keyword match for 'honesty' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'honesty' ===
+    
+    === repo-description match for 'honesty' ===
+    
+    === HARVEST_ROADMAP.md mention of 'honesty' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'honesty' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

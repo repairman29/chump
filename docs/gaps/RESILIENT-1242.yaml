@@ -1,0 +1,12 @@
+- id: RESILIENT-1242
+  domain: RESILIENT
+  title: "RESILIENT: Watchdog to verify health sentinel stays healthy after restart (RESILIENT-1230 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - After a restart, the watchdog polls the service status every 30 seconds for 5 minutes.
+    - If the service remains `active`, a success metric is recorded; otherwise, an error is logged.
+    - Unit test simulates a successful restart and confirms the watchdog records success.
+  depends_on: [RESILIENT-1241]
+

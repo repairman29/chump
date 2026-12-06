@@ -4,10 +4,18 @@
   status: open
   priority: P2
   effort: s
+  description: |
+    Extend the `_changed_docs_files` function in `scripts/ci/test-voice-banlist.sh` to grep for banned product-marketing words (user journey, feature, platform, ecosystem) in the detected doc files and exit non-zero with a message listing the offending file:line matches, so the pre-commit lint blocks commits containing those terms.
+    
+    Target file(s):
+    - scripts/ci/test-voice-banlist.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - "TODO: what events emitted on success/failure/timeout"
-    - "TODO: how cost tracked and reported to operator"
-    - "TODO: failure-class taxonomy (distinguish transient vs permanent)"
-    - "TODO: smoke test command to verify observability"
+    - "Running `scripts/ci/test-voice-banlist.sh` against a doc file containing \"user journey\" prints the file path, line number, and the matched word to stderr and exits with code 1."
+    - Running `scripts/ci/test-voice-banlist.sh` against a doc file containing none of the banned words exits with code 0 and produces no stderr output.
+    - The banned-word check is applied only to files returned by `_changed_docs_files` and not to other changed files in the repo.
+    - The script `scripts/ci/test-voice-banlist-self-fixture.sh` has a new fixture doc file that contains a banned word, and its `fail` function verifies the lint rejects it.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

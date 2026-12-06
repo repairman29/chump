@@ -1,0 +1,38 @@
+- id: CREDIBLE-1126
+  domain: CREDIBLE
+  title: "CREDIBLE: Run harness for mid‑tier model on all defined gaps (CREDIBLE-230 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Add a `--mid-tier` command‑line option to `scripts/dispatch/run-fleet.sh` that iterates over all gaps defined in the repository (as listed in `docs/eval/CREDIBLE-845-representative-gaps.md`), invokes the existing benchmark harness with the mid‑tier model flag for each gap, aggregates the outputs into a single `mid_tier_results.json` file, and introduces a `--compare-mid-free` mode that diffs this file against the existing `free_tier_results.json` to surface differing failure points.
+    
+    Target file(s):
+    - scripts/dispatch/run-fleet.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `./scripts/dispatch/run-fleet.sh --mid-tier` exits with status 0 and creates a `mid_tier_results.json` file at the repository root.
+    - The generated `mid_tier_results.json` contains a top‑level entry for every gap listed under the “Representative gaps for model‑tier grading (CREDIBLE‑230 slice)” heading in `docs/eval/CREDIBLE-845-representative-gaps.md`.
+    - Executing `./scripts/dispatch/run-fleet.sh --compare-mid-free` prints a non‑empty diff that lists at least one gap where the failure point recorded in `mid_tier_results.json` differs from the one in `free_tier_results.json`.
+    - Invoking `./scripts/dispatch/run-fleet.sh` without any new flags still produces the original `free_tier_results.json` and its contents remain unchanged.
+  depends_on: [CREDIBLE-1124]
+  notes: |
+    [chump harvest check 'inference']
+    === primitives_index match for 'inference' ===
+    
+    === cluster keyword match for 'inference' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'inference' ===
+      chump/src/inference_router.rs:8 — llm_router (//! See docs/arsenal/cross-pollination/CP-011-bicameral-mind.md for the)
+    
+    === repo-description match for 'inference' ===
+    
+    === HARVEST_ROADMAP.md mention of 'inference' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'inference' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

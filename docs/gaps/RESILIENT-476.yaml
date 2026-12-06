@@ -1,0 +1,34 @@
+- id: RESILIENT-476
+  domain: RESILIENT
+  title: "RESILIENT: Implement diagnostic logic to pinpoint broken required check (RESILIENT-417 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Add (or flesh‑out) a `diagnose_broken_check()` function in `crates/chump-verify/src/external_verify_merge.rs` that, when `is_sustained_main_red()` is true, inspects the RESILIENT‑417 required‑check slice, returns the identifier of the missing/broken check, and logs a clear message with the check name and the reason (“sustained main red”) using the crate’s logging macro.
+    
+    Target file(s):
+    - crates/chump-verify/src/external_verify_merge.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In `crates/chump-verify/src/external_verify_merge.rs`, `diagnose_broken_check()` returns the exact identifier string of the missing required check when `is_sustained_main_red()` evaluates to true.
+    - The function emits a log line (via `info!` or equivalent) that includes the check name and the phrase “sustained main red”.
+    - Running `cargo test --package chump-verify --test external_verify_merge` produces a passing test that asserts the returned identifier matches the expected value for a simulated broken‑check scenario.
+    - The signature of `diagnose_broken_check()` remains `fn diagnose_broken_check() -> Option<String>` (or the existing return type) and no other functions in `external_verify_merge.rs` have their signatures altered.
+  depends_on: [RESILIENT-475]
+  notes: |
+    [chump harvest check 'organ']
+    === primitives_index match for 'organ' ===
+    
+    === cluster keyword match for 'organ' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'organ' ===
+    
+    === repo-description match for 'organ' ===
+    
+    === HARVEST_ROADMAP.md mention of 'organ' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'organ' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

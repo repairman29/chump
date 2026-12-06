@@ -1,10 +1,14 @@
 - id: INFRA-2358
   domain: INFRA
   title: A2A typed RPC v1 — refile post INFRA-2341 architecture pivot
-  status: open
-  priority: P3
+  status: blocked
+  priority: P2
   effort: m
   acceptance_criteria:
     - A2A typed RPC v1 defines the message schema and a round-trip call between two agents succeeds in an integration test.
+  notes: |
+    Decomposed into 7 slices: INFRA-5984, INFRA-5985, INFRA-5986, INFRA-5987, INFRA-5988, INFRA-5989, INFRA-5990
+    [2026-09-11T15:13:24Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=76, rc=76, cycle_log=2201B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

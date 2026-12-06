@@ -1,0 +1,16 @@
+- id: INFRA-3846
+  domain: INFRA
+  title: "reconcile 3/9 — Brier single-source: pr-book writes, others read by ref"
+  status: superseded
+  priority: P1
+  effort: s
+  description: |
+    Files: scripts/coord/pr-book.sh (writer), scripts/ops/vital-signs.sh:284 + scripts/ops/faculty-collector.sh:179 (readers). AC: one write path for calibration_brier; both readers cite the same value no recompute; test asserts all 3 agree. Parent INFRA-3841.
+  acceptance_criteria:
+    - "The change described by \"pr-book writes, others read by ref\" is implemented in the relevant INFRA code path(s)."
+    - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
+    - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  notes: |
+    DEDUPE-CHECK (ZERO-WASTE-045): state.db near-match INFRA-3845 (score 1.00) considered at reserve time — proceeded (advisory-only, no override flag used). [retry-dup, reserve-slowness INFRA-3855]
+  outcome_id: CHUMPOS
+

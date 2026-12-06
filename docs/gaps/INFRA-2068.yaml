@@ -13,5 +13,6 @@
     - EVENT_REGISTRY.yaml entry kind=wedge_auto_filed; allowlist entry in scripts/ci/event-registry-reserved.txt
   notes: |
     Sub-gap 2 of META-118. Depends on INFRA-2067 (classifier emits wedge_class_detected). Feeds sub-gap 3 (wedge-fixer dispatch consumes auto-filed gaps).
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

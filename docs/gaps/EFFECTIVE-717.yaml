@@ -1,0 +1,39 @@
+- id: EFFECTIVE-717
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Add definitions for 25 free Zen models (tool_call=true) (EFFECTIVE-413 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Add 25 free Zen model definitions with `tool_call = true` to the provider cascade configuration in `src/tool_inventory.rs` (inside the model registration function) and extend the `main` function in `scripts/ab-harness/run-cloud-v2.py` to read those model names from the environment, instantiate each via the provider cascade, and verify successful loading.
+    
+    Target file(s):
+    - src/tool_inventory.rs
+    - scripts/ab-harness/run-cloud-v2.py
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - src/tool_inventory.rs defines exactly 25 new `ZenModel` entries, each with the field `tool_call = true`, inside the provider‑cascade registration function.
+    - "scripts/ab-harness/run-cloud-v2.py::main reads the `.env` variables for all 25 Zen model identifiers and attempts to create a provider instance for each without raising an exception."
+    - Executing `scripts/ab-harness/run-cloud-v2.py --list-models` prints a list that includes all 25 Zen model names.
+    - "The unit test `src/tool_inventory.rs::mod tests::test_zen_models_load` passes, confirming that each of the 25 Zen models returns a mock inference response when queried through the provider cascade."
+  depends_on: [EFFECTIVE-714]
+  notes: |
+    [chump harvest check 'inference']
+    === primitives_index match for 'inference' ===
+    
+    === cluster keyword match for 'inference' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'inference' ===
+      chump/src/inference_router.rs:8 — llm_router (//! See docs/arsenal/cross-pollination/CP-011-bicameral-mind.md for the)
+    
+    === repo-description match for 'inference' ===
+    
+    === HARVEST_ROADMAP.md mention of 'inference' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'inference' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

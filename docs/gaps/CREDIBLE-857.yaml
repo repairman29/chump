@@ -1,0 +1,37 @@
+- id: CREDIBLE-857
+  domain: CREDIBLE
+  title: "CREDIBLE: Document harness design, gap set, results, and policy in Confluence (CREDIBLE-230 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Update `scripts/ab-harness/run-ablation-sweep.py` to add a `--export-confluence` CLI argument and `generate_confluence_report()` helper that formats harness design, gap set definitions, per-stage failure maps, cost analysis, and routing policy for Confluence publishing.
+    
+    Target file(s):
+    - scripts/ab-harness/run-ablation-sweep.py
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `python3 scripts/ab-harness/run-ablation-sweep.py --export-confluence` outputs a document containing sections for gap definitions, methodology, per-stage failure maps, cost analysis, and routing policy.
+    - Function `generate_confluence_report` in `scripts/ab-harness/run-ablation-sweep.py` generates formatted output with headings for Harness Design, Gap Set, Failure Maps, Cost Analysis, and Routing Policy.
+    - "`python3 scripts/ab-harness/run-ablation-sweep.py --help` displays the `--export-confluence` option."
+  depends_on: [CREDIBLE-853, CREDIBLE-854, CREDIBLE-856]
+  notes: |
+    [chump harvest check 'inference']
+    === primitives_index match for 'inference' ===
+    
+    === cluster keyword match for 'inference' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'inference' ===
+      chump/src/inference_router.rs:8 — llm_router (//! See docs/arsenal/cross-pollination/CP-011-bicameral-mind.md for the)
+    
+    === repo-description match for 'inference' ===
+    
+    === HARVEST_ROADMAP.md mention of 'inference' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'inference' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

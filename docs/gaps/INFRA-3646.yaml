@@ -1,0 +1,16 @@
+- id: INFRA-3646
+  domain: INFRA
+  title: "MISSION: TREK-20 —  Add a LIVE 'detectable' check to Roll-Call: every applicable manifest organ must be is-active, else RED"
+  status: done
+  priority: P1
+  effort: m
+  description: |
+    [RESILIENT/s] Part of the install-a-Trek-from-0 epic (outcome MISSION-010). Mines: scripts/ci/test-resilient-366-organ-roll-call.sh (static roll-call to extend); scripts/ops/organ-reconcile.sh (requires= applicability + backoff-dir semantics); fleet-doctor-strict.sh (existing live-freshness checks). Depends on: Fix Roll-Call test array-name bug: it parses SYSTEM_UNITS but the installed roster is SYSTEM_TIMERS.
+  acceptance_criteria:
+    - A Roll-Call check (extend fleet-doctor-strict.sh or a new scripts/ci check) reads organ-manifest.txt 'enabled' lines and, for each whose requires= specs hold on this node, asserts `systemctl is-active` returns active — RED with the unit name otherwise
+    - Run on CJ TODAY it flags chump-discord-gateway (inactive), chump-ci-flake-rerun.timer (inactive), and chump-gap-closure-reconcile (failed) rather than reporting green; non-applicable organs are reported not-applicable, not RED
+    - Distinguishes 'dead but in reconcile backoff cooldown' from 'dead and unowned' so an operator sees which organs the healer gave up on
+  closed_date: '2026-08-22'
+  closed_pr: 4114
+  outcome_id: MISSION-010
+

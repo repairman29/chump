@@ -1,0 +1,29 @@
+- id: CREDIBLE-819
+  domain: CREDIBLE
+  title: "CREDIBLE: Add UNRELATED verdict with edge‑resolution rate metadata (CREDIBLE-215 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - When no changed file resolves to the target, verdict is UNRELATED
+    - Output includes repo's current edge‑resolution rate (e.g., 0.32) as metadata
+    - UNRELATED is explicitly labelled as a review‑signal, never an automatic reject
+    - Citations field is empty
+  depends_on: [CREDIBLE-818]
+  notes: |
+    [chump harvest check 'mechanical']
+    === primitives_index match for 'mechanical' ===
+    
+    === cluster keyword match for 'mechanical' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'mechanical' ===
+    
+    === repo-description match for 'mechanical' ===
+    
+    === HARVEST_ROADMAP.md mention of 'mechanical' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'mechanical' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+

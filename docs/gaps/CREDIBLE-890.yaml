@@ -1,0 +1,30 @@
+- id: CREDIBLE-890
+  domain: CREDIBLE
+  title: "CREDIBLE: CREDIBLE-821: End‑to‑end test reproducing CREDIBLE‑200 shape (CREDIBLE-215 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Test creates a diff that adds only an assert‑true test file with no source changes
+    - A gap is defined that targets a source file (not a test)
+    - Running the detection on this diff returns TEST‑ONLY and includes correct citations
+    - If the test file is removed from the diff, the detection no longer returns TEST‑ONLY (fails the test)
+    - The test is part of the CI suite and passes on the first run
+  depends_on: [CREDIBLE-889]
+  notes: |
+    [chump harvest check 'mechanical']
+    === primitives_index match for 'mechanical' ===
+    
+    === cluster keyword match for 'mechanical' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'mechanical' ===
+    
+    === repo-description match for 'mechanical' ===
+    
+    === HARVEST_ROADMAP.md mention of 'mechanical' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'mechanical' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+

@@ -1,0 +1,42 @@
+- id: CREDIBLE-313
+  domain: CREDIBLE
+  title: "CREDIBLE: Surface bust-rate in KPI report (CREDIBLE-208 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Update crates/chump-kpi-report/src/kpi_report.rs to add a bust-rate per model section to the KPI report. Add a builder function analogous to build_handoff_rate_section that aggregates bust events by model and formats each model's bust rate, then call that new function from render_text so the rendered KPI report text includes the bust-rate section after the existing sections.
+    
+    Target file(s):
+    - crates/chump-kpi-report/src/kpi_report.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - crates/chump-kpi-report/src/kpi_report.rs defines a new function build_bust_rate_section that returns report text containing the heading 'Bust Rate' and one line per model with that model's bust rate.
+    - render_text in crates/chump-kpi-report/src/kpi_report.rs calls build_bust_rate_section and includes its returned text in the final report output.
+    - Running report generation with events where model A has 2 busts in 10 events and model B has 0 busts in 5 events shows both models and their calculated bust rates in the output.
+    - Adding a new bust event and rerunning the report generation updates the bust-rate section visible in the output without requiring a code change.
+  depends_on: [CREDIBLE-312]
+  notes: |
+    [chump harvest check 'pipeline']
+    === primitives_index match for 'pipeline' ===
+    
+    === cluster keyword match for 'pipeline' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'pipeline' ===
+    
+    === repo-description match for 'pipeline' ===
+    
+    === HARVEST_ROADMAP.md mention of 'pipeline' (deep-scan findings) ===
+      159:2. `mixdown` — Python+Flask audio recording with AI metadata. Harvest candidate: audio pipeline if a content-bot needs it.
+      173:| **1** | `project-forge` (misc cluster) | 149 MB ACTIVE OKR platform (Next.js + Node + Postgres + AI insights + GCloud deploy) — not the dormant marketing-named thing the cluster label implied | **HIGH** — initiative hierarchy schema overlaps Chump's `state.db` gap registry; harvest the schema + AI-insights pipeline |
+      187:- `mission-engine-service` — Supabase + Redis + LLM choreographer pattern. **Directly applicable to Chump's gap-decompose pipeline.**
+      196:- `echeovid` — Multi-channel content-repurposing pipeline (NOT the 7-personas system the description implied).
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'pipeline' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-002-treesitter-lineage.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-018-smugglers-context-pipeline.md
+  opened_date: '2026-08-24'
+

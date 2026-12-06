@@ -4,7 +4,19 @@
   status: open
   priority: P3
   effort: s
+  description: |
+    Modify the `main` function in both `_pick_gap.py` and `_pick_and_claim_gap.py` to filter candidate gaps by the CREDIBLE pillar, ensuring that the picker only considers xs, s, or m gaps belonging to that pillar; if no such gaps exist, emit a starvation signal instead of picking nothing.
+    
+    Target file(s):
+    - scripts/dispatch/_pick_gap.py
+    - scripts/dispatch/_pick_and_claim_gap.py
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - Picker reports >=3 pickable xs/s/m CREDIBLE-pillar gaps; starvation signal clears.
+    - Running `python scripts/dispatch/_pick_gap.py --pillar CREDIBLE` returns a gap of size xs, s, or m when at least one such CREDIBLE-pillar gap exists in the backlog.
+    - Running `python scripts/dispatch/_pick_and_claim_gap.py --pillar CREDIBLE` returns exit code 0 and claims a CREDIBLE xs/s/m gap when available, or exit code 3 with a 'starvation' message on stderr when none exist.
+    - The starvation signal from `_pick_and_claim_gap.py` causes `scripts/coord/fleet-doctor-strict.sh` check_pillar_coverage to report CREDIBLE as starved rather than healthy.
+    - "`scripts/ci/test-curator-auto-decompose.sh` run_curator step passes when >=3 pickable CREDIBLE xs/s/m gaps exist and fails with a clear CREDIBLE-starvation message when fewer than 3 are available."
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

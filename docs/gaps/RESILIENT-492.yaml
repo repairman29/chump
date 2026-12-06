@@ -1,0 +1,38 @@
+- id: RESILIENT-492
+  domain: RESILIENT
+  title: "RESILIENT: Automate `cargo build --release` after successful pull (RESILIENT-345 slice)"
+  status: done
+  priority: P1
+  effort: s
+  description: |
+    Modify the `ship` function in `crates/chump-gap-store/src/lib.rs` to invoke `cargo build --release` in the repository root after a successful pull, capture the command’s stdout/stderr into a `build.log` file, verify that the process exits with code 0, and abort further steps if the build fails.
+    
+    Target file(s):
+    - crates/chump-gap-store/src/lib.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "In `crates/chump-gap-store/src/lib.rs`, the `ship` function creates a `std::process::Command` with executable `\"cargo\"` and arguments `[\"build\",\"--release\"]`."
+    - After `ship` runs on a pulled repository, a file named `build.log` exists in the repository root containing the captured build output.
+    - The `ship` function checks the exit status of the cargo command and returns an error (preventing subsequent actions) when the status is non‑zero.
+    - The overall operation log produced by `ship` includes the exact line `cargo build --release completed with exit code 0` when the build succeeds.
+  depends_on: [RESILIENT-491]
+  notes: |
+    [chump harvest check 'organ']
+    === primitives_index match for 'organ' ===
+    
+    === cluster keyword match for 'organ' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'organ' ===
+    
+    === repo-description match for 'organ' ===
+    
+    === HARVEST_ROADMAP.md mention of 'organ' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'organ' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+  closed_date: '2026-09-11'
+  closed_pr: 4626
+  evidence: |
+    merged-pr-title closure (EFFECTIVE-1543): PR #4626 titled 'RESILIENT-492: ...' merged 2026-09-11; canonical gap was left open (closed_pr NULL). Auto-closed by gap-doctor-reconcile --check-merged-pr-titles.
+

@@ -1,8 +1,8 @@
 - id: RESILIENT-054
   domain: RESILIENT
   title: "RESILIENT: auth substrate has no durable credential — long-lived setup-token as subscription primary, API-key as optional floor, validate-before-use, scream on staleness"
-  status: open
-  priority: P1
+  status: blocked
+  priority: P2
   effort: l
   description: |
     Operator-commissioned 2026-06-02 ('fix the auth substrate so this doesn't happen again'); credential model corrected 2026-06-02 to preserve the subscription cost model.
@@ -33,5 +33,9 @@
     - oauth-token-refresh.sh persists expires_at and a freshness watchdog emits a loud signal WEEKS before a long-lived token lapses, independent of worker usage
     - operator-recall AUTH_DEAD fires on repeated oauth_token_refresh_failed or token-staleness, not only worker_exit storms
     - a regression test simulates an expired/invalid primary token (API key present) and asserts the fleet stays up via the floor AND an alarm fires (extends src/auth.rs tests + a scripts/ci/test-*.sh)
+  notes: |
+    Decomposed into 9 slices: RESILIENT-1102, RESILIENT-1103, RESILIENT-1104, RESILIENT-1105, RESILIENT-1106, RESILIENT-1107, RESILIENT-1108, RESILIENT-1109, RESILIENT-1110
+    [2026-09-10T14:29:35Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=3125B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: RESILIENT-000
 

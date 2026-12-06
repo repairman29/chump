@@ -1,0 +1,29 @@
+- id: META-1010
+  domain: META
+  title: "META: Add Last‑verified‑against‑code timestamp field and stale‑warning logic (META-172 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - "CHUMP_PLAYBOOK.md includes a top‑level line matching /^HEADER:LAST_VERIFIED: \\S+$/ with an ISO‑8601 date."
+    - The CI gate script updates this line to the current date when all assertions pass.
+    - If the timestamp is older than 14 days, the CI gate emits a playbook_stale_warning event (see slice 6).
+    - The timestamp line is preserved by the weekly drift‑check script.
+  depends_on: [META-1006, META-1009]
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

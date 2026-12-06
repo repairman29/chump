@@ -1,0 +1,38 @@
+- id: CREDIBLE-758
+  domain: CREDIBLE
+  title: "CREDIBLE: Add merge stage test to harness (CREDIBLE-230 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Add a merge stage verification step into `scripts/ci/test-system-integration.sh` by executing `scripts/ci/test-bot-merge-auto-commit-modified.sh` as part of the integration harness, asserting that PR merges automatically after CI checks pass and new commits are applied without conflict.
+    
+    Target file(s):
+    - scripts/ci/test-system-integration.sh
+    - scripts/ci/test-bot-merge-auto-commit-modified.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "`scripts/ci/test-system-integration.sh` invokes `scripts/ci/test-bot-merge-auto-commit-modified.sh` and exits with code 0."
+    - "`scripts/ci/test-bot-merge-auto-commit-modified.sh` asserts that the merge stage completes and main branch contains the expected commit."
+    - "`scripts/ci/test-system-integration.sh` cleans up test artifacts via `fn cleanup` after merge verification completes."
+  depends_on: [CREDIBLE-757]
+  notes: |
+    [chump harvest check 'inference']
+    === primitives_index match for 'inference' ===
+    
+    === cluster keyword match for 'inference' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'inference' ===
+      chump/src/inference_router.rs:8 — llm_router (//! See docs/arsenal/cross-pollination/CP-011-bicameral-mind.md for the)
+    
+    === repo-description match for 'inference' ===
+    
+    === HARVEST_ROADMAP.md mention of 'inference' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'inference' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

@@ -1,0 +1,24 @@
+- id: INFRA-7023
+  domain: INFRA
+  title: "INFRA: Design polling architecture for in‑session URGENT‑INBOX (INFRA-2342 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - A concise design document describing the polling loop, trigger points, and bounded interval constraints
+    - Diagram showing interaction between Claude session, URGENT‑INBOX, and fix_trunk signal handler
+  notes: |
+    [chump harvest check 'polling']
+    === primitives_index match for 'polling' ===
+    
+    === cluster keyword match for 'polling' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'polling' ===
+    
+    === repo-description match for 'polling' ===
+    
+    === HARVEST_ROADMAP.md mention of 'polling' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'polling' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+

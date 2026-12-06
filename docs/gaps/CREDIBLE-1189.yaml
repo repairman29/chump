@@ -1,0 +1,28 @@
+- id: CREDIBLE-1189
+  domain: CREDIBLE
+  title: "CREDIBLE: Fix first location‑based gate (test‑gap‑impact‑rating.sh) to resolve dispatch at runtime (CREDIBLE-237 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - The script no longer greps for a hard‑coded path; it invokes the built binary to verify the expected subcommand exists
+    - Running the script against the repository before and after moving the command still passes
+    - Unit test (test_gap_impact_rating.sh) asserts the script returns exit code 0
+  depends_on: [CREDIBLE-1188]
+  notes: |
+    [chump harvest check 'gates']
+    === primitives_index match for 'gates' ===
+    
+    === cluster keyword match for 'gates' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'gates' ===
+    
+    === repo-description match for 'gates' ===
+    
+    === HARVEST_ROADMAP.md mention of 'gates' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'gates' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

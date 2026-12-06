@@ -1,0 +1,26 @@
+- id: INFRA-4020
+  domain: INFRA
+  title: "INFRA: Add local chump preflight runner that exercises all 41 Cluster‑C scripts (INFRA-3356 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - A new binary `chump-preflight` (or equivalent) invokes `register_cluster_c_gates()` and executes all 41 scripts.
+    - The binary exits with code 0 only if every script returns 0; otherwise it exits non‑zero.
+    - Manual run `./chump-preflight` reports success/failure for each script and matches CI parity results.
+  depends_on: [INFRA-4014, INFRA-4015, INFRA-4016, INFRA-4017]
+  notes: |
+    [chump harvest check 'META-070']
+    === primitives_index match for 'META-070' ===
+    
+    === cluster keyword match for 'META-070' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'META-070' ===
+    
+    === repo-description match for 'META-070' ===
+    
+    === HARVEST_ROADMAP.md mention of 'META-070' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'META-070' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

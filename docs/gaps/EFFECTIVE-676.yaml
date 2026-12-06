@@ -1,0 +1,36 @@
+- id: EFFECTIVE-676
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Suppress benign sentinel variance by a stated rule (EFFECTIVE-389 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Add a rule‑based noise‑suppression step to `scripts/ab-harness/score.py` by introducing a new function (e.g., `apply_noise_suppression`) that filters out benign sentinel variance such as AGENT_ID placeholders, empty‑string vs unset fields, and build‑script path differences, integrates this step into the scoring pipeline, and prints a concise “Suppressed noise: <reason>” line for each applied rule.
+    
+    Target file(s):
+    - scripts/ab-harness/score.py
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In `scripts/ab-harness/score.py`, a new function `apply_noise_suppression` exists and returns the findings list with the benign sentinel entries removed.
+    - "? Running `scripts/ab-harness/score.py` on a test input containing an `AGENT_ID` placeholder produces a stdout line `Suppressed noise : AGENT_ID placeholder` and the placeholder is not counted in the final score output."
+    - When a field is present as an empty string versus being omitted, the script’s output shows no separate finding for the empty string and treats both cases as equivalent, verified by identical score results on two inputs that differ only by that field.
+    - The suppression logic is expressed as pattern‑based rules (e.g., regex or key‑name checks) within `_CATEGORY_RUBRIC_DEFAULTS` or the new function, not as a hard‑coded list of specific finding identifiers.
+  depends_on: [EFFECTIVE-672]
+  notes: |
+    [chump harvest check 'schedule']
+    === primitives_index match for 'schedule' ===
+    
+    === cluster keyword match for 'schedule' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'schedule' ===
+    
+    === repo-description match for 'schedule' ===
+      bulwark: Zero-dependency resilience primitives for Node: circuit breaker, rate limiter, retry, fallback, scheduler, cache.
+    
+    === HARVEST_ROADMAP.md mention of 'schedule' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'schedule' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+

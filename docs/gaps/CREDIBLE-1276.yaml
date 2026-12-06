@@ -1,0 +1,14 @@
+- id: CREDIBLE-1276
+  domain: CREDIBLE
+  title: "CREDIBLE: CREDIBLE-1240: Implement debt calculation logic (CREDIBLE-356 slice)"
+  status: already_satisfied
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - A function `compute_debt` is added that sums Crit × (stages‑short) for high‑Crit dormant stages.
+    - The function returns 0 when no high‑Crit dormant stages exist.
+    - The new code compiles cleanly and passes fmt/clippy.
+  notes: |
+    Duplicate: compute_debt already implemented and shipped in crates/chump-kpi-report/src/debt_index.rs via CREDIBLE-357 (#4561, commit 2cb8ef9e5). AC 1-3 already satisfied: sums Crit-weight x stages_short for high-Crit dormant stages (compute_debt fn, lines 51-57), returns 0 when no high-Crit dormant stages exist, full test coverage (debt_ignores_live_and_low_crit_dormant, debt_sums_multiple_high_crit_dormant), compiles clean under fmt/clippy on main. Evidence receipt: git log origin/main -- crates/chump-kpi-report/src/debt_index.rs shows commit 2cb8ef9e5.
+  closed_pr: 4561
+

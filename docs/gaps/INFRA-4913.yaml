@@ -1,0 +1,28 @@
+- id: INFRA-4913
+  domain: INFRA
+  title: "INFRA: Expose Rust API for migration subcommands (INFRA-1579 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - "`migrate_status`, `migrate_tick`, and `migrate_loop` functions are public and callable from `src/main.rs`"
+    - Each function returns a Result with appropriate success messages
+    - Functions correctly interact with the state machine and persistence layer
+  depends_on: [INFRA-4907, INFRA-4908, INFRA-4909, INFRA-4910]
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

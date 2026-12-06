@@ -6,4 +6,5 @@
   effort: xs
   acceptance_criteria:
     - ghost-gap-reaper flips merged-but-open gaps to closed after YAML retirement with no 'failed to ship' residue; a merged gap with retired YAML is reaped to closed in one pass.
+  opened_date: '2026-07-26'
 

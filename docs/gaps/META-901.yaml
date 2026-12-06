@@ -1,0 +1,19 @@
+- id: META-901
+  domain: META
+  title: "Mirror Jeff in the OS — PHASE B: advisory-only Jeff-twin model (populate user_identity/preferences/memory from the phase-A log; NEVER an approver)"
+  status: open
+  priority: P2
+  effort: l
+  description: |
+    Mirror Jeff inside the OS, PHASE B — the Jeff-twin (advisory model of Jeff), DEPENDS ON the phase-A bus. GOAL: a queryable model of Jeff (intent, standing orders, voice, current priorities) the OS consults to answer "what would Jeff want / decide here." MINE-FIRST: the tables already exist (user_identity, user_preferences, user_behavior, user_context_items, chump_memory, chump_memory_graph) and are empty; Jeff-doctrine already lives in ~/.claude/.../memory/*.md. BUILD: populate/curate those tables from (a) the unified conversation log produced by phase-A and (b) the memory files + RUNG doctrine + operating covenant; expose it via an almanac/MCP query the fleet can call. HARD CONSTRAINT: ADVISORY-ONLY. The twin may PROPOSE ("Jeff would likely want X") and must NEVER approve, consent, or authorize any side-effectful, irreversible, or outward action on Jeff real-Jeff keeps every such gate. It must clearly speak AS the fleet/board in Jeff doctrine, never impersonate Jeff. AC: (1) a fleet query "what would Jeff prioritize between X/Y" returns a grounded answer citing specific memory/convo evidence (file:line or message id); (2) an adversarial test confirms the twin cannot emit an approval/authorization token for a gated action; (3) the model refreshes as new convos land. Depends-on: phase-A bus.
+  acceptance_criteria:
+    - "The change described by \"advisory-only Jeff-twin model (populate user_identity/preferences/memory from the phase-A log; NEVER an approver)\" is implemented in the relevant META code path(s)."
+    - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
+    - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  outcome_id: MISSION-010
+  evidence: |
+    COMMAND: inspection of chump_memory.db user_* + memory tables (see phase-a gap) + review of ~/.claude memory files.
+    OUTPUT: user_identity/user_preferences/user_behavior/user_context_items/chump_memory/chump_memory_graph tables exist and are empty; Jeff-doctrine already lives in ~/.claude/.../memory/*.md (operating manual, feedback, project memories).
+    THEORY: A "mirror of Jeff" the OS can reason with is buildable by populating those existing tables from the unified conversation log (phase-a) plus the memory files — but it is downstream of the bus and must be advisory-only.
+    ALT: let the OS act AS Jeff (approve/decide on his behalf) — REJECTED as a hard safety line (consent-laundering); the twin informs, it never consents to side-effectful/irreversible/outward actions.
+

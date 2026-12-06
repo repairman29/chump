@@ -1,7 +1,7 @@
 - id: RESILIENT-242
   domain: RESILIENT
   title: "RESILIENT: [almanac] rotation blast-radius — map every read site of a secret BEFORE revoking it"
-  status: open
+  status: blocked
   priority: P2
   effort: s
   description: |
@@ -12,5 +12,8 @@
     - it names the artifact classes it cannot see — unindexed SQL (INFRA-3530), unsupported languages (CREDIBLE-210/214), and runtime-only injection (CI secrets, launchd env, Secret Manager mounts) — because a rotation checklist that hides its blind spots is worse than none
     - "dogfood receipt: run it for the three echeodev key identifiers and OPENAI_API_KEY, and record the output in SECURITY_REMEDIATION.md next to the pending delete step"
     - documented as a required input to the revoke-before-publish gate in ROTATION_STEPS.md
+  notes: |
+    [2026-08-29T08:25:28Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=6004B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-19'
   skills_required: "external_repo:repairman29/almanac"
 

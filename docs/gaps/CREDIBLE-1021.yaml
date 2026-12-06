@@ -1,0 +1,14 @@
+- id: CREDIBLE-1021
+  domain: CREDIBLE
+  title: "CREDIBLE: Detect enabled config daemons that are absent (candidate (b)) (CREDIBLE-274 slice)"
+  status: blocked
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - A script parses all *.toml and *.config files for entries where enabled = true.
+    - For each enabled entry, the script determines the expected daemon name and checks if a process with that name is running.
+    - Missing daemons are reported with the source config file and daemon name.
+    - Unit test with a config enabling a fake daemon that is not running yields a report entry for that daemon.
+  notes: |
+    [2026-09-07T09:35:04Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=1084B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+

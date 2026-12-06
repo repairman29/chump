@@ -14,5 +14,6 @@
     - R&D's inverted success axis is documented where mission_grade computes pillar health, so nobody later sums learning-per-spend into delivered-value metrics
     - "blocked until RESILIENT-246 restores the curator: without balance_restock a fifth pillar starves silently"
   depends_on: [RESILIENT-246]
+  opened_date: '2026-08-19'
   outcome_id: CHUMPOS
 

@@ -1,0 +1,42 @@
+- id: EFFECTIVE-1017
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Create daemons status collector (EFFECTIVE-178 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Add a new Bash function `collect_daemon_status` to `scripts/ops/faculty-collector.sh` that iterates over a hard‑coded `KNOWN_DAEMONS` list, queries each daemon via `systemctl is-active` and `systemctl show -p ExecMainStatus`, determines a crash‑loop flag, records a “never‑started” state when the unit is absent, stores the results in a Bash associative array `DAEMON_STATUS`, and expose the data through a `--collect-daemons` CLI flag that prints the array as JSON.
+    
+    Target file(s):
+    - scripts/ops/faculty-collector.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - The file `scripts/ops/faculty-collector.sh` defines a function named `collect_daemon_status` that returns an associative array with keys `name`, `exit_code`, `crash_loop`, and `state` for each daemon.
+    - Running `scripts/ops/faculty-collector.sh --collect-daemons` exits with status 0 and writes a JSON array to stdout where each object contains the fields `name`, `exit_code`, `crash_loop`, and `state`.
+    - "For any daemon in `KNOWN_DAEMONS` that has no systemd unit, the JSON object includes `\"state\":\"never-started\"` and `\"exit_code\":null` and does not cause a non‑zero script exit."
+    - After sourcing `scripts/ops/faculty-collector.sh`, the global variable `DAEMON_STATUS` holds the same associative‑array data structure populated by `collect_daemon_status`.
+  notes: |
+    [chump harvest check 'EFFECTIVE']
+    === primitives_index match for 'EFFECTIVE' ===
+    
+    === cluster keyword match for 'EFFECTIVE' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'EFFECTIVE' ===
+    
+    === repo-description match for 'EFFECTIVE' ===
+    
+    === HARVEST_ROADMAP.md mention of 'EFFECTIVE' (deep-scan findings) ===
+      102:| **G1** | `EFFECTIVE: investigate INFRA-1719 vs echeo/src/shredder.rs — confirm harvest lineage or file consolidation` | INFRA | EFFECTIVE | P1 |
+      103:| **G2** | `EFFECTIVE: vendor BEAST-MODE HITL approval flow into chump preflight + bot-merge (Marcus trust gate)` | INFRA | EFFECTIVE | P0 (Marcus blocker) |
+      104:| **G3** | `EFFECTIVE: extract chump-coord-mesh crate from chump-proprietary, consumed by both private + public mesh layer` | INFRA | EFFECTIVE | P1 |
+      105:| **G4** | `EFFECTIVE: vendor echeo::ShipVelocityScore as Chump gap-value scorer for routing_outcomes (INFRA-1764)` | INFRA | EFFECTIVE | P1 |
+      214:| `EFFECTIVE: harvest bot-simulation-service synthetic-load generator into Chump fleet test harness (CP-008)` | EFFECTIVE | P2 |
+      215:| `EFFECTIVE: vendor mock-services (Anthropic / OpenAI / Stripe / Supabase containers) into Chump CI fixture layer (CP-009)` | EFFECTIVE | P1 |
+      216:| `EFFECTIVE: compare project-forge OKR schema vs Chump state.db gap schema — extract any superior primitives (CP-010)` | EFFECTIVE | P2 |
+    
+    === cross-pollination briefs mentioning 'EFFECTIVE' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

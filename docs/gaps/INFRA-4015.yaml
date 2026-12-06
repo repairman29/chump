@@ -1,0 +1,26 @@
+- id: INFRA-4015
+  domain: INFRA
+  title: "INFRA: Implement fleet‑metrics gate invocations for Cluster‑C (INFRA-3356 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - "`register_cluster_c_gates()` calls the fleet‑metrics scripts (bootstrap, state‑mutex, etc.)"
+    - Errors from any fleet‑metrics script cause the preflight run to fail.
+    - Integration test `test_fleet_metrics_gates` verifies successful execution when scripts return 0.
+  depends_on: [INFRA-4013]
+  notes: |
+    [chump harvest check 'META-070']
+    === primitives_index match for 'META-070' ===
+    
+    === cluster keyword match for 'META-070' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'META-070' ===
+    
+    === repo-description match for 'META-070' ===
+    
+    === HARVEST_ROADMAP.md mention of 'META-070' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'META-070' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

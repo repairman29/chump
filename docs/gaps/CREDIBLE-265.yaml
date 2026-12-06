@@ -1,7 +1,7 @@
 - id: CREDIBLE-265
   domain: CREDIBLE
   title: "sweep scripts for the gitignored-.env-in-a-worktree bug: hit 3 times in one evening, each with a different misleading symptom"
-  status: open
+  status: blocked
   priority: P2
   effort: s
   acceptance_criteria:
@@ -12,6 +12,9 @@
     - "PRIORITISE BY SYMPTOM, they are not equally dangerous: a script that FAILS LOUDLY (installer, daemon) costs minutes. A script that SILENTLY SKIPS (notify-operator) costs an incident, because everything downstream reads as healthy. Fix the silent ones first and state which is which"
     - VERIFY FROM A WORKTREE, never from the main checkout — the bug is invisible from the main checkout by construction, which is why it survived. Claim any gap and run the script from the resulting worktree
     - "SAME FAMILY as CREDIBLE-237 (tests pinned to src/main.rs, broken by a refactor) and CREDIBLE-239 (env-var gate scanning only src/ while code moved to crates/): all three are the code moved and the tooling assumed it did not"
+  notes: |
+    [2026-08-28T19:29:46Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=143, rc=143, cycle_log=0B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-19'
   closed_pr: 3551
   outcome_id: MISSION-010
 

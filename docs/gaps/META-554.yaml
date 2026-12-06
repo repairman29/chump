@@ -1,0 +1,12 @@
+- id: META-554
+  domain: META
+  title: "META: Flip INFRA_2274_MODE to enforce after observation (META-195 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Operator updates environment to `INFRA_2274_MODE=enforce`
+    - Subsequent admin‑merge proposals are blocked unless consensus passes (verified by a test PR)
+    - Operator notification is emitted for each enforced decision
+  depends_on: [META-553]
+

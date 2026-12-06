@@ -4,9 +4,19 @@
   status: open
   priority: P2
   effort: xs
+  description: |
+    Add a new health-check function `_bm_health_admin_merge_ratio` to `scripts/coord/bot-merge.sh` that calculates the percentage of merges on the `main` branch performed by admin users over the last 24 hours. The function is called from `_bm_health_init` and reports the ratio via the existing health-check output mechanism. If the ratio exceeds 10.0, the health check status is set to WARNING.
+    
+    Target file(s):
+    - scripts/coord/bot-merge.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - A dashboard or report exists to track the admin-merge ratio for the `main` branch.
-    - Alerts are configured to trigger if the admin-merge ratio exceeds 10% for a sustained period post-rollout.
+    - Running `bash scripts/coord/bot-merge.sh health` prints a line containing `admin_merge_ratio=<numeric_value>` where `<numeric_value>` is a float in the range 0.0–100.0.
+    - The `_bm_health_admin_merge_ratio` function in `scripts/coord/bot-merge.sh` counts only merge commits on `main` authored by admin users within the last 24 hours.
+    - When the computed admin-merge ratio is strictly greater than 10.0, the health check exits with code 1 (WARNING) and the output line includes the string `WARNING`.
+    - A monitoring system can scrape the health-check output and trigger an external alert if the ratio remains above 10.0 for a sustained period (e.g., 3 consecutive runs).
   depends_on: [META-149]
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

@@ -545,6 +545,12 @@ if [[ "$MODE" == "--check" ]]; then
       echo "DRIFT: $unit is not active"; fail=1
     fi
   done
+  # RESILIENT-1600: retired organs must be ABSENT — fail loud if any is live.
+  for unit in "${RETIRED[@]}"; do
+    if organ_is_live "$unit"; then
+      echo "DRIFT: $unit is retired/decommissioned but still active/enabled/failed"; fail=1
+    fi
+  done
   # RESILIENT-1016 (a): role-scoped drift check — flag any chump unit that is
   # still active/enabled but NOT in the role-filtered manifest (present but
   # out-of-role, or dropped from the manifest entirely). Unfiltered (whole
@@ -810,6 +816,15 @@ if [[ -n "$ROLE_FILTER" ]]; then
     emit organ_reconcile_drift_removed "\"unit\":\"$unit\""
   done < <(discover_live_chump_units)
 fi
+
+# RESILIENT-1600: reap every live retired/decommissioned organ (decommissioned != removed).
+for unit in "${RETIRED[@]}"; do
+  if organ_is_live "$unit"; then
+    echo "DRIFT-REMOVE: $unit is retired/decommissioned but live — disabling + reaping"
+    reap_unit_and_sibling "$unit"
+    CHANGED+=("retired-reaped:$unit")
+  fi
+done
 
 # 4) RESILIENT-1684: ensure chump-organ-reconcile and chump-node-converge are only
 #    enabled in one systemd scope (if present in --system, disable/remove any

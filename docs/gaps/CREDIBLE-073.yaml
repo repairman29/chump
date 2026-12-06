@@ -1,13 +1,24 @@
 - id: CREDIBLE-073
   domain: CREDIBLE
   title: "CREDIBLE: merge queue health stream to ambient.jsonl (re-do of CREDIBLE-068)"
-  status: open
+  status: blocked
   priority: P2
   effort: s
+  description: |
+    In bot-merge.sh, modify the _bm_health_init function (line 1393) to append a JSON line with event=merge_queue_health and status=init to the file specified by AMBIENT_HEALTH_FILE, and modify the _bm_emit_mode_failopen function (line 2091) to append a JSON line with event=merge_queue_health, status=failopen, and a reason field to the same file. Update the test-merge-queue-monitor.sh run_monitor function (line 75) to verify that ambient.jsonl contains both an init and a failopen event after a simulated merge failure, exiting 0 on success and non-zero otherwise.
+    
+    Target file(s):
+    - scripts/coord/bot-merge.sh
+    - scripts/ci/test-merge-queue-monitor.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - "TODO: what events emitted on success/failure/timeout"
-    - "TODO: how cost tracked and reported to operator"
-    - "TODO: failure-class taxonomy (distinguish transient vs permanent)"
-    - "TODO: smoke test command to verify observability"
+    - "Running `bash scripts/coord/bot-merge.sh --health-check` (or equivalent init path) creates or appends to the file at `$AMBIENT_HEALTH_FILE` a line containing `\"event\":\"merge_queue_health\"` and `\"status\":\"init\"`."
+    - "After a simulated merge failure triggered by `scripts/ci/test-merge-queue-monitor.sh`, the same file contains a line with `\"event\":\"merge_queue_health\"`, `\"status\":\"failopen\"`, and a non-empty `\"reason\"` field."
+    - The `run_monitor` function in `scripts/ci/test-merge-queue-monitor.sh` exits with code 0 when the file contains at least one init and one failopen event, and exits with code 1 if either is missing.
+    - The file path is read from the environment variable `AMBIENT_HEALTH_FILE`, defaulting to `$HOME/.cache/ambient.jsonl` if unset.
+  notes: |
+    [2026-08-29T08:31:53Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=6003B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: CREDIBLE-000
 

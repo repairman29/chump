@@ -1,0 +1,11 @@
+- id: INFRA-5782
+  domain: INFRA
+  title: "INFRA: Implement near‑duplicate detection for intake (INFRA-3619 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - A similarity algorithm identifies clusters of open gaps with overlapping titles/AC.
+    - If a new gap belongs to an existing cluster, it is marked as a duplicate and rejected by the Admission Gate.
+    - Detection runs in O(N) time over the current open backlog.
+

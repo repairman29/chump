@@ -1,0 +1,12 @@
+- id: INFRA-3878
+  domain: INFRA
+  title: "INFRA: Create admission gate entry point in gap intake pipeline (INFRA-3619 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - New gaps are routed through the admission_gate function before being marked ready
+    - If CHUMP_GAP_FAIRY_ENABLED is OFF, admission_gate is a no‑op and gaps become ready as before
+    - Admission gate logs a concise message for each processed gap
+  depends_on: [INFRA-3877]
+

@@ -1,0 +1,27 @@
+- id: ZERO-WASTE-116
+  domain: ZERO-WASTE
+  title: "ZERO-WASTE: Map existing CI workflows and their triggers (ZERO-WASTE-043 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - A document (e.g., markdown file) lists all GitHub Actions workflow files in the repository
+    - "For each workflow, the triggers (on: push, pull_request, etc.) and path filters are recorded"
+  notes: |
+    [chump harvest check 'triggers']
+    === primitives_index match for 'triggers' ===
+    
+    === cluster keyword match for 'triggers' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'triggers' ===
+    
+    === repo-description match for 'triggers' ===
+    
+    === HARVEST_ROADMAP.md mention of 'triggers' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'triggers' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

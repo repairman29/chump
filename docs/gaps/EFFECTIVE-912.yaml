@@ -1,0 +1,26 @@
+- id: EFFECTIVE-912
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Add integration test for autonomous scout handling of repos with intent documents (EFFECTIVE-416 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Test fails before the change (scout flags repo) and passes after the change (scout skips repo)
+    - Test runs via cargo test and validates end‑to‑end behavior
+  depends_on: [EFFECTIVE-910, EFFECTIVE-911]
+  notes: |
+    [chump harvest check 'readable']
+    === primitives_index match for 'readable' ===
+    
+    === cluster keyword match for 'readable' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'readable' ===
+    
+    === repo-description match for 'readable' ===
+      oracle: Machine-readable knowledge layer for AI development tools
+    
+    === HARVEST_ROADMAP.md mention of 'readable' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'readable' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-005-echeo-ship-velocity-score.md
+

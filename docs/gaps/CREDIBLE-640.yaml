@@ -1,0 +1,12 @@
+- id: CREDIBLE-640
+  domain: CREDIBLE
+  title: "CREDIBLE: Update CLAUDE.md to reflect enforced mandatory voting (CREDIBLE-179 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - Add a section in CLAUDE.md under INFRA-2515 stating that the mandatory‑voting mandate is now enforced by code in deliberator-loop.sh, ci-audit-loop.sh, and handoff-loop.sh.
+    - Link to the newly added fleet‑doctor rule.
+    - The documentation change must be reviewed and merged without altering existing wording unrelated to voting.
+  depends_on: [CREDIBLE-636]
+

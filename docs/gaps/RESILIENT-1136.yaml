@@ -1,0 +1,26 @@
+- id: RESILIENT-1136
+  domain: RESILIENT
+  title: "RESILIENT: Run cargo fmt, clippy, and ensure no regressions (RESILIENT-417 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - "`cargo fmt --check` passes with no formatting changes required."
+    - "`cargo clippy --all-targets -D warnings` passes with zero warnings."
+    - All existing tests (`cargo test`) still pass after changes.
+  depends_on: [RESILIENT-1135]
+  notes: |
+    [chump harvest check 'organ']
+    === primitives_index match for 'organ' ===
+    
+    === cluster keyword match for 'organ' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'organ' ===
+    
+    === repo-description match for 'organ' ===
+    
+    === HARVEST_ROADMAP.md mention of 'organ' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'organ' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

@@ -1,0 +1,26 @@
+- id: CREDIBLE-467
+  domain: CREDIBLE
+  title: "CREDIBLE: Add debug logging to `_peek_inbox` to show inbox contents (CREDIBLE-179 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - Modify `_peek_inbox` in `deliberator-loop.sh` to emit a debug line for each item read, showing `corr_id` and `kind`.
+    - Run a single loop cycle and capture the debug output.
+    - Confirm that FEEDBACK proposals appear in the debug log.
+  depends_on: [CREDIBLE-466]
+  notes: |
+    [chump harvest check 'votes']
+    === primitives_index match for 'votes' ===
+    
+    === cluster keyword match for 'votes' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'votes' ===
+    
+    === repo-description match for 'votes' ===
+    
+    === HARVEST_ROADMAP.md mention of 'votes' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'votes' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

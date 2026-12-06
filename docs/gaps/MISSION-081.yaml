@@ -1,0 +1,12 @@
+- id: MISSION-081
+  domain: MISSION
+  title: "MISSION: Create decomposition end-to-end test (MISSION-079 slice)"
+  status: closed
+  priority: P1
+  effort: xs
+  acceptance_criteria:
+    - test creates a decomposed gap with correct slices
+    - test asserts gap lands sliced
+  depends_on: [MISSION-080]
+  notes: BATPHONE EFFECTIVE-513 live-test gap; closed by build agent
+

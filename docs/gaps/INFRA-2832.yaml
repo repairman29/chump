@@ -4,7 +4,17 @@
   status: open
   priority: P3
   effort: s
+  description: |
+    In the main() function of scripts/dispatch/_pick_gap.py, correct the pillar filter string from lowercase 'credible' to uppercase 'CREDIBLE' so that the gap query matches the actual pillar tag, enabling the picker to discover pickable xs/s/m gaps and clear the starvation signal.
+    
+    Target file(s):
+    - scripts/dispatch/_pick_gap.py
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - Picker reports >=3 pickable xs/s/m CREDIBLE-pillar gaps; starvation signal clears.
+    - Run `python scripts/dispatch/_pick_gap.py --pillar CREDIBLE --sizes xs,s,m --dry-run` and verify the output contains at least 3 distinct gap IDs.
+    - Execute `scripts/coord/fleet-doctor-strict.sh check_pillar_coverage` and confirm the CREDIBLE pillar line no longer shows 'starved' or 0 pickable gaps.
+    - "Query the web server health endpoint `curl -s http://localhost:8080/health/pillars | jq '.CREDIBLE.pickable_gaps'` and assert the value is >= 3."
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

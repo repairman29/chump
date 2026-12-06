@@ -1,0 +1,29 @@
+- id: INFRA-6584
+  domain: INFRA
+  title: "INFRA: INFRA-6322: Design decision on fixing ID collision (INFRA-3834 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  acceptance_criteria:
+    - Decision recorded (symlink vs canonical‑db resolver vs allocator guard)
+    - Rationale captured with trade‑off analysis
+    - Stakeholder sign‑off obtained
+  depends_on: [INFRA-6583]
+  notes: |
+    [chump harvest check 'chump/state.db']
+    === primitives_index match for 'chump/state.db' ===
+    
+    === cluster keyword match for 'chump/state.db' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'chump/state.db' ===
+    
+    === repo-description match for 'chump/state.db' ===
+    
+    === HARVEST_ROADMAP.md mention of 'chump/state.db' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'chump/state.db' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-003-beast-mode-hitl.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+

@@ -1,0 +1,30 @@
+- id: INFRA-3799
+  domain: INFRA
+  title: "INFRA: Add line-range collision detection for same-file overlaps (INFRA-2434 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - When the same file overlaps, extract modified line ranges from the open PR's diff and the proposed claim's diff; if the claimed line ranges intersect with the PR's line ranges, block the claim.
+    - If line ranges are disjoint, allow the claim.
+    - Existing block message remains same for intersecting ranges.
+    - "Test: mock open PR modifies lines 10-15 of x.sh; claim modifying lines 20-25 succeeds; claim modifying lines 12-14 is blocked."
+  depends_on: [INFRA-3798]
+  notes: |
+    [chump harvest check 'ZERO-WASTE']
+    === primitives_index match for 'ZERO-WASTE' ===
+    
+    === cluster keyword match for 'ZERO-WASTE' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'ZERO-WASTE' ===
+    
+    === repo-description match for 'ZERO-WASTE' ===
+    
+    === HARVEST_ROADMAP.md mention of 'ZERO-WASTE' (deep-scan findings) ===
+      107:| **G6** | `ZERO-WASTE: archive 6 dead echeo-* variants + 3 dead 2029-* + 2 dead project_forge/-forge` | INFRA | ZERO-WASTE | P3 (hygiene) |
+      218:| `ZERO-WASTE: update INFRA-1818 archive list with Wave 3 confirmations (+2 confirmed: services-dashboard, service-frontends; total 13)` | ZERO-WASTE | P3 |
+    
+    === cross-pollination briefs mentioning 'ZERO-WASTE' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+  opened_date: '2026-08-24'
+

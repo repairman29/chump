@@ -1,0 +1,25 @@
+- id: EFFECTIVE-686
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Extend event recognition to all 70 distinct event kinds, not just gap-run events (EFFECTIVE-397 slice)"
+  status: blocked
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - When running `tracemap --events .chump-locks/ambient.jsonl`, the output lists all distinct event kinds present in the stream (at least 70) with their counts
+    - The total number of events consumed equals the total number of events in the input file (e.g., 4394 for the measured file)
+  notes: |
+    [chump harvest check 'almanac']
+    === primitives_index match for 'almanac' ===
+    
+    === cluster keyword match for 'almanac' ===
+      cluster misc (28 repos): workspace-docs, almanac, games-workspace, machine-substrate, grave-dancer, jeffadkins-dev, holler, privateer, opportunity-library, posse, realm-of-shadows, upshift-cli, space-shooter, crystal-rush, inversion, roblox-game-manager, kosmos, fulcrum, okr, project-2026-case, pixi-game, jeffadkins-me, bulwark, choose, derelict, registry, project-forge, project_forge
+    
+    === extracted_primitives (per-file, line-refd) match for 'almanac' ===
+    
+    === repo-description match for 'almanac' ===
+    
+    === HARVEST_ROADMAP.md mention of 'almanac' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'almanac' ===
+    [2026-09-02T04:10:57Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=5008B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+
