@@ -348,7 +348,13 @@ if [[ "$(id -u)" != "0" && "${CHUMP_INSTALL_ATC_ALLOW_NONROOT:-0}" != "1" ]]; th
     echo "WARN: --auto invoked without root; skipping system-unit deploy (this worker context cannot install system units)" >&2
     # scanner-anchor: "kind":"organ_units_deploy_failed"  (INFRA-3593; fires
     # when the auto-deploy caller lacks root and cannot write /etc/systemd/system)
-    emit organ_units_deploy_failed "\"reason\":\"not_root\""
+    # RESILIENT-1603: a not_root run is a config error — emit ONCE per host, not
+    # a 10-min heartbeat (208 identical events/window, no consumer).
+    _nr_marker="${HOME:-/tmp}/.chump/organ-deploy-not-root.emitted"
+    if [[ ! -f "$_nr_marker" ]]; then
+      emit organ_units_deploy_failed "\"reason\":\"not_root\""
+      mkdir -p "$(dirname "$_nr_marker")" 2>/dev/null && : > "$_nr_marker" 2>/dev/null || true
+    fi
     exit 0
   fi
   echo "ERROR: system units require root (sudo bash $0)" >&2

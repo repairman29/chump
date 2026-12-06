@@ -268,7 +268,10 @@ page() {
     fi
     # Real page path. Fail-soft: a broken notifier must never break the sentinel.
     local notifier="$SCRIPT_DIR/../coord/lib/notify-operator.sh"
-    if [[ -f "$notifier" ]]; then
+    # RESILIENT-1603: fleet_health_unit_failed is consumed by duty-officer T1
+    # (unit-failed-heal.sh), not paged — skipping the notify avoids a
+    # suppressed-by-autoposts-off no-op on every sentinel tick.
+    if [[ "$kind" != "fleet_health_unit_failed" && -f "$notifier" ]]; then
         # shellcheck disable=SC1090
         ( CHUMP_NOTIFY_KIND="$kind" CHUMP_NOTIFY_SEVERITY=halt \
           bash -c 'source "$1"; notify_operator "$2"' _ "$notifier" \

@@ -3885,3 +3885,10 @@ CHUMP_REGISTRY_SNAPSHOT_SCP
 # detected in: (standard input)
 CHUMP_REGISTRY_SNAPSHOT_SLIM_HOST
 CHUMP_PREFLIGHT_FAIL_COOLDOWN_S
+CHUMP_UNIT_HEAL_DRY
+# detected in: (standard input)
+CHUMP_UNIT_HEAL_GAP_CMD
+# detected in: (standard input)
+CHUMP_UNIT_HEAL_STATE
+# detected in: (standard input)
+CHUMP_UNIT_HEAL_SYSTEMCTL

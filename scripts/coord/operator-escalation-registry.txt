@@ -86,7 +86,7 @@ board_vitals_alert	page	# actionable box/worker/floor/drought incident found by 
 # ── RESILIENT-1052: anti-Memento fleet-health sentinel ─────────────────────
 fleet_health_sentinel_tick	suppress
 fleet_health_self_healed	suppress
-fleet_health_unit_failed	page
+fleet_health_unit_failed	suppress	# RESILIENT-1603: consumed by duty-officer T1 (scripts/coord/unit-failed-heal.sh: restart, then gap on 2nd failure)
 fleet_health_healer_down	page
 fleet_health_sentinel_peer_dead	page
 cj_deadman_dark	page
