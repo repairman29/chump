@@ -3932,3 +3932,10 @@ CHUMP_ORGAN_RECONCILE_MEMINFO_FILE
 CHUMP_INTAKE_PAUSE_FILE
 # detected in: (standard input)
 CHUMP_WIP_CAP
+CHUMP_GONOGO_COST_ESTIMATE_USD
+# detected in: (standard input)
+CHUMP_GONOGO_FORCE_VERDICT
+# detected in: (standard input)
+CHUMP_GONOGO_MODEL
+# detected in: (standard input)
+CHUMP_GONOGO_SKIP
