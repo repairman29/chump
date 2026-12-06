@@ -1,0 +1,16 @@
+- id: INFRA-3894
+  domain: INFRA
+  title: "SOVEREIGN: OS integrity must not depend on operator-machine env — route gap writes through the network store so no client holds a writable canonical replica"
+  status: blocked
+  priority: P2
+  effort: m
+  description: |
+    Root principle (Jeff 2026-08-31): the OS and our success must NOT depend on any operator/dev machine (the Mac). Two split-brain-class failures this session — INFRA-3687 (stale-checkout gap-ID collision) and INFRA-3688 (macOS bash-3.2 silently-bypassed hooks) — both traced to operating from the Mac, a stale old-tooling NON-fleet box, leaking into canonical state. 3687 made reserve fail-closed for any stale client (guardrail). This is the DURABLE finish: route ALL gap mutations through the network gap-store (PostgREST already running on CJ at CHUMP_GAP_STORE_URL) so no client holds a writable local state.db replica. Verified 2026-08-31: CHUMP_GAP_STORE_URL has ZERO references in the Rust CLI — server exists, CLI writes local-only. Trade-off: today local-first allows offline reserve; mitigate with a local write-through queue that syncs on reconnect so offline still works but canonical stays authoritative. Companion principle: OS integrity is enforced server-side (CI + network store on owned iron), never assumed from a client machine env.
+  acceptance_criteria:
+    - chump gap mutations route through CHUMP_GAP_STORE_URL when set (Rust CLI reads it)
+    - a stale/offline client cannot corrupt canonical gap state — write-through-queue-on-reconnect or fail-closed
+    - the operator Mac is never a canonical writer; canonical authority lives on owned iron
+  notes: |
+    [2026-09-04T01:59:26Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=1075B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  outcome_id: SOVEREIGN
+

@@ -1,0 +1,26 @@
+- id: RESILIENT-519
+  domain: RESILIENT
+  title: "RESILIENT: Add unit test for `get_node_health` proving new behavior (RESILIENT-376 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  acceptance_criteria:
+    - Test `test_get_node_health_returns_expected` asserts correct health for a mock node.
+    - Running the test suite fails before the implementation and passes after slice 2 is merged.
+  depends_on: [RESILIENT-516]
+  notes: |
+    [chump harvest check 'monitoring']
+    === primitives_index match for 'monitoring' ===
+    
+    === cluster keyword match for 'monitoring' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'monitoring' ===
+    
+    === repo-description match for 'monitoring' ===
+      analytics-platform-service: Comprehensive game analytics and monitoring platform with real-time metrics and player behavior analysis
+      services-dashboard: Services Dashboard - Monitoring and management interface for Smuggler RPG enterprise platform
+    
+    === HARVEST_ROADMAP.md mention of 'monitoring' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'monitoring' ===
+

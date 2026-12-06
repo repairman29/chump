@@ -1,0 +1,20 @@
+- id: CREDIBLE-395
+  domain: CREDIBLE
+  title: "CREDIBLE: Identify relevant CREDIBLE code path(s) for the \"tmp\" change (CREDIBLE-225 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Insert a concise comment block at the top of each identified source file that enumerates the function(s) requiring modification for the “tmp” change, and generate a short markdown document (`tmp_change_locations.md`) that lists these file‑path:line references for stakeholder review.
+    
+    Target file(s):
+    - crates/chump-handoff/src/contracts.rs
+    - crates/chump-gap-store/src/lib.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "crates/chump-handoff/src/contracts.rs: the function `prompt` (line 422) appears in the inserted comment block and in `tmp_change_locations.md`."
+    - "crates/chump-gap-store/src/lib.rs: the function `ship` (line 2434) appears in the inserted comment block and in `tmp_change_locations.md`."
+    - "A file named `tmp_change_locations.md` exists at the repository root and contains exactly the two identified file:line entries."
+    - "The team lead adds a verification line (`# verified by @teamlead`) to `tmp_change_locations.md`, confirming the locations are correct."
+

@@ -1,0 +1,28 @@
+- id: RESILIENT-1179
+  domain: RESILIENT
+  title: "RESILIENT: Create merge queue service skeleton (RESILIENT-079 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - Service can be started locally with `npm run merge-queue` (or equivalent)
+    - Provides an HTTP endpoint `/queue` that accepts a PR number and returns 202 Accepted
+    - Maintains an in‑memory FIFO queue of pending PRs
+  depends_on: [RESILIENT-1177]
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

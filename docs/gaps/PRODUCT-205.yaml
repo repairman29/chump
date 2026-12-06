@@ -1,0 +1,26 @@
+- id: PRODUCT-205
+  domain: PRODUCT
+  title: "PRODUCT: Create placeholder content generator (PRODUCT-200 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  acceptance_criteria:
+    - A function `generate_delightful_message()` returns a non‑empty string.
+    - "The returned string contains at least one of the keywords: \"win\", \"wry\", or \"delight\"."
+    - The function is pure and deterministic for a given seed.
+  depends_on: [PRODUCT-204]
+  notes: |
+    [chump harvest check 'TICKET']
+    === primitives_index match for 'TICKET' ===
+    
+    === cluster keyword match for 'TICKET' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'TICKET' ===
+    
+    === repo-description match for 'TICKET' ===
+    
+    === HARVEST_ROADMAP.md mention of 'TICKET' (deep-scan findings) ===
+      188:- `zendesk-background-agent` — Vercel + OpenAI embeddings for semantic ticket matching. Pattern reference for operator-recall de-duplication.
+    
+    === cross-pollination briefs mentioning 'TICKET' ===
+

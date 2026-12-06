@@ -1,0 +1,29 @@
+- id: META-567
+  domain: META
+  title: "META: Test fixtures script `test-system-invariants-fixtures.sh` (META-033 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - The script seeds a synthetic environment for each invariant (mock files, API stubs, disk usage data).
+    - It invokes `system-invariants-monitor.sh` and captures emitted ALERTs and any auto‑filed gaps.
+    - For each invariant, the script asserts that the expected ALERT (or none) and gap (if applicable) are produced.
+    - All 7 invariants have at least one passing and one failing fixture test.
+  depends_on: [META-558, META-559, META-560, META-561, META-562, META-563, META-564, META-565, META-566]
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

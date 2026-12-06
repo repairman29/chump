@@ -1,0 +1,35 @@
+- id: CREDIBLE-1199
+  domain: CREDIBLE
+  title: "CREDIBLE: Add integration test for full merge‑to‑close flow (CREDIBLE-268 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Add a new integration‑test step named `merge_to_close_flow` to the test‑runner script (`scripts/setup/test-runner-lane-broad-canary.sh`) by inserting a `register_step` call that points to a new test script file, and update the `discover_test_scripts` function in `crates/chump-preflight/src/preflight.rs` so that this script is included in the list of discovered test scripts.
+    
+    Target file(s):
+    - scripts/setup/test-runner-lane-broad-canary.sh
+    - crates/chump-preflight/src/preflight.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `scripts/setup/test-runner-lane-broad-canary.sh merge_to_close_flow` creates a PR whose title contains at least two gap IDs, merges it, and the test asserts that all IDs are extracted from the title, each gap is closed via `gap ship`, each gap’s `closed_date` field is populated, and no gaps outside the list are closed.
+    - The `register_step` call for `merge_to_close_flow` appears in `scripts/setup/test-runner-lane-broad-canary.sh` at the location where other steps are registered (around line 88).
+    - The `discover_test_scripts` function in `crates/chump-preflight/src/preflight.rs` returns the path to the new `merge_to_close_flow` test script, confirming it is discovered alongside existing scripts.
+  depends_on: [CREDIBLE-1195, CREDIBLE-1196, CREDIBLE-1197]
+  notes: |
+    [chump harvest check 'merging']
+    === primitives_index match for 'merging' ===
+    
+    === cluster keyword match for 'merging' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'merging' ===
+    
+    === repo-description match for 'merging' ===
+    
+    === HARVEST_ROADMAP.md mention of 'merging' (deep-scan findings) ===
+      31:**This is exactly the failure mode the Harvester exists to prevent.** The investigation (INFRA-1812) confirmed the catalog *did* have a discovery-failure footprint — echeo was listed as a repo but `shredder.rs` was never indexed as a primitive — but the two implementations turned out to be fit-to-purpose for different consumers (INFRA-1719 feeds `chump gap decompose`'s LLM prompt context; echeo's shredder feeds a vector-embedding bounty matchmaker), with disjoint output schemas, incompatible tree-sitter ABI generations, and no code shared between them. Vendoring or merging would have cost more than it saved. The gap in the catalog itself is tracked as a follow-up: **INFRA-3526** (index per-file primitives, not just per-repo metadata, so this class of question surfaces automatically next time).
+    
+    === cross-pollination briefs mentioning 'merging' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-002-treesitter-lineage.md
+

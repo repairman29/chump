@@ -1,0 +1,36 @@
+- id: CREDIBLE-1079
+  domain: CREDIBLE
+  title: "CREDIBLE: Implement negative assertion target existence guard helper for CI scripts (CREDIBLE-237 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Add a reusable shell function `ensure_target_exists` to the header section of each listed CI test script that verifies the existence of a given file or symbol and aborts with a non‑zero exit code and a clear error message if the target is missing; then modify every negative‑assertion command (e.g., `grep -v`, `! test -e`) in those scripts to call this guard before evaluation, ensuring that a missing target causes the script to fail rather than pass vacuously.
+    
+    Target file(s):
+    - scripts/ci/test-claim-open-pr-abort.sh
+    - scripts/ci/test-stale-binary-ship-blocked.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "? Running `scripts/ci/test-claim-open-pr-abort.sh` with a non‑existent target file passed to `ensure_target_exists` exits with status 1 and prints “ERROR : target <path> not found”."
+    - The function `ensure_target_exists` is defined in `scripts/ci/test-claim-open-pr-abort.sh` and returns 1 when the supplied path does not exist.
+    - A negative grep check in `scripts/ci/test-stale-binary-ship-blocked.sh` now invokes `ensure_target_exists` and the script exits with status 1 when the target file is missing, instead of succeeding.
+    - The test suite reports a failure for a negative‑assertion test case that references a missing file, confirming that the guard is exercised in both modified scripts.
+  notes: |
+    [chump harvest check 'gates']
+    === primitives_index match for 'gates' ===
+    
+    === cluster keyword match for 'gates' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'gates' ===
+    
+    === repo-description match for 'gates' ===
+    
+    === HARVEST_ROADMAP.md mention of 'gates' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'gates' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

@@ -1,0 +1,38 @@
+- id: CREDIBLE-1086
+  domain: CREDIBLE
+  title: "CREDIBLE: Remediate remaining audited negative assertions with target existence guards (CREDIBLE-237 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Insert a pre‑check in each negative‑assertion helper (e.g., `fail` in test‑disk‑critical‑auto‑action.sh and test‑stale‑binary‑ship‑blocked.sh, and `assert_contains` in test‑gate‑signal‑audit.sh) that verifies the target file or symbol exists before evaluating its absence; if the target is missing, emit a “SKIPPED: target missing” message and exit with a distinct non‑zero code so the test does not pass vacuously.
+    
+    Target file(s):
+    - scripts/ci/test-disk-critical-auto-action.sh
+    - scripts/ci/test-gate-signal-audit.sh
+    - scripts/ci/test-stale-binary-ship-blocked.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "? In scripts/ci/test-disk-critical-auto-action.sh the `fail` function now begins with a file‑existence test and, when the target does not exist, prints “SKIPPED : target missing” and exits with code 2 instead of performing the original negative assertion."
+    - "? In scripts/ci/test-gate-signal-audit.sh the `assert_contains` function now checks that its target file exists before reading it; if the file is absent it prints “SKIPPED : target missing” and returns exit code 2."
+    - In scripts/ci/test-stale-binary-ship-blocked.sh the `fail` function now includes the same existence guard and behavior as described for `test-disk-critical-auto-action.sh`.
+    - Executing the CI suite with a deliberately removed target file causes the corresponding test to be reported as “SKIPPED” (visible in CI log) rather than as a passing test.
+  depends_on: [CREDIBLE-1078, CREDIBLE-1079]
+  notes: |
+    [chump harvest check 'gates']
+    === primitives_index match for 'gates' ===
+    
+    === cluster keyword match for 'gates' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'gates' ===
+    
+    === repo-description match for 'gates' ===
+    
+    === HARVEST_ROADMAP.md mention of 'gates' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'gates' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

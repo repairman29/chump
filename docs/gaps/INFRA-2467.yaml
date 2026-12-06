@@ -4,7 +4,19 @@
   status: open
   priority: P3
   effort: s
+  description: |
+    Modify the main() function in _pick_gap.py and _pick_and_claim_gap.py to remove the filter that currently excludes CREDIBLE-pillar gaps from the set of pickable candidates, ensuring that xs, s, and m gaps for the CREDIBLE pillar are returned by the picker.
+    
+    Target file(s):
+    - scripts/dispatch/_pick_gap.py
+    - scripts/dispatch/_pick_and_claim_gap.py
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - Picker reports >=3 pickable xs/s/m CREDIBLE-pillar gaps; starvation signal clears.
+    - Running `python scripts/dispatch/_pick_gap.py --pillar CREDIBLE --size xs,s,m` outputs at least 3 distinct gap IDs.
+    - Running `python scripts/dispatch/_pick_and_claim_gap.py --pillar CREDIBLE --size xs,s,m` outputs at least 3 distinct gap IDs.
+    - The fleet-doctor-strict.sh check_pillar_coverage function no longer emits a starvation alert for the CREDIBLE pillar when the picker reports >=3 gaps.
+    - The /health/pillars endpoint (handle_health_pillars) shows CREDIBLE pillar status as 'ok' with pickable_gaps >= 3.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

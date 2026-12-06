@@ -1,0 +1,20 @@
+- id: CREDIBLE-947
+  domain: CREDIBLE
+  title: "CREDIBLE: Create non‑blocking report of suspected dead instruments (CREDIBLE-274 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    In `crates/chump-orchestrator/src/main.rs` modify the `fn main()` implementation to ingest the JSON sweep output, convert each suspected dead instrument entry into a markdown table row (including source file, line number, missing target, suggested triage action, and a “requires verification” flag for false‑positives), write the resulting markdown to `target/ci_artifacts/dead_instruments_report.md` as a CI artifact, and POST the markdown to the `#rot-detector` Slack channel via the configured webhook while ensuring the process exits with a zero status code so the CI job does not fail.
+    
+    Target file(s):
+    - crates/chump-orchestrator/src/main.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running the binary with `--sweep-report path/to/report.json` creates the file `target/ci_artifacts/dead_instruments_report.md` and the file contains a markdown table with the columns “Source File”, “Line”, “Missing Target”, “Suggested Action”, and “Verification”.
+    - The `fn main()` in `crates/chump-orchestrator/src/main.rs` returns exit code 0 even when the generated markdown includes one or more entries, confirming the CI job is not marked as failed.
+    - "A POST request is sent to the Slack webhook URL defined in `SLACK_WEBHOOK_URL` with a JSON payload whose `text` field equals the contents of `dead_instruments_report.md`, and the payload includes the channel `#rot-detector`."
+    - Any entry in the original JSON marked as a false positive is rendered in the markdown table with the literal string “requires verification” in the “Verification” column.
+  depends_on: [CREDIBLE-945, CREDIBLE-946]
+

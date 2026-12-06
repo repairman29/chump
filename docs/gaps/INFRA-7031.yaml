@@ -1,0 +1,26 @@
+- id: INFRA-7031
+  domain: INFRA
+  title: "INFRA: Update documentation and deployment scripts (INFRA-2342 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - README includes configuration options for polling interval and bounded processing time
+    - Deployment scripts copy new runtime files and restart services if needed
+    - Changelog entry notes the new in‑session URGENT‑INBOX polling feature
+  depends_on: [INFRA-7029, INFRA-7030]
+  notes: |
+    [chump harvest check 'polling']
+    === primitives_index match for 'polling' ===
+    
+    === cluster keyword match for 'polling' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'polling' ===
+    
+    === repo-description match for 'polling' ===
+    
+    === HARVEST_ROADMAP.md mention of 'polling' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'polling' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+

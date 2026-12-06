@@ -1,0 +1,37 @@
+- id: EFFECTIVE-1152
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Add integration test verifying fleet remains operational after POST (EFFECTIVE-513 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Add a new integration test function `test_fleet_post_get` to `scripts/ci/test-fleet-fanout.sh`. The function starts the fleet server, sends a `POST /api/mission` expecting HTTP 202, checks that the orchestrator mock logs receipt of the job, then sends a `GET` to an existing health endpoint expecting HTTP 200, and finally prints `PASS: test_fleet_post_get` on success or `FAIL: test_fleet_post_get` on failure, exiting with the appropriate status code.
+    
+    Target file(s):
+    - scripts/ci/test-fleet-fanout.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - The file `scripts/ci/test-fleet-fanout.sh` contains a Bash function named `test_fleet_post_get` implementing the described POST‑then‑GET sequence and log verification.
+    - "Running `bash scripts/ci/test-fleet-fanout.sh` prints a line `PASS: test_fleet_post_get` and exits with status 0 when the fleet server is built with the non‑blocking implementation."
+    - The test verifies that `tmp/orchestrator.log` (or the orchestrator mock’s log file) contains a line matching `Job received` after the POST request and before the GET request.
+    - "? When the fleet server is started with the blocking implementation (e.g., `NON_BLOCKING=0`), the script exits with a non‑zero status and prints `FAIL : test_fleet_post_get`."
+  depends_on: [EFFECTIVE-1149, EFFECTIVE-1150]
+  notes: |
+    [chump harvest check 'external']
+    === primitives_index match for 'external' ===
+    
+    === cluster keyword match for 'external' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'external' ===
+    
+    === repo-description match for 'external' ===
+    
+    === HARVEST_ROADMAP.md mention of 'external' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'external' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-019-mythseeker2-cascade-convergent.md
+

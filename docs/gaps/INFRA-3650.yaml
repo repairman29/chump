@@ -1,0 +1,18 @@
+- id: INFRA-3650
+  domain: INFRA
+  title: "MISSION: PEER-HEAL-03 —  Run the heal loop on closetjunky and make a dead heal loop self-detect"
+  status: done
+  priority: P1
+  effort: m
+  description: |
+    [RESILIENT/s] capability=heal — raise the factory toward peer-grade (Repeatable/Executable/Measurable, outcome MISSION-010). Mines: scripts/setup/chump-node-install.sh; scripts/ops/reaper-heartbeat-watchdog.sh; scripts/ops/organ-watchdog.sh (organ_watchdog_tick emit); scripts/ops/node-orchestrator.sh (installed CJ supervisor to hang it off). Depends on: Heal loop detects + respawns dead process-organs (revive muscle for non-systemd nodes).
+  acceptance_criteria:
+    - The process-organ heal loop is installed + running on CJ via scripts/setup/chump-node-install.sh (so it lands on every owned node, not a hand-op), verified with a live pgrep on CJ.
+    - Every cycle emits kind=organ_watchdog_tick to ambient.jsonl, and the heal loop registers ITSELF in the process-organ registry so a dead heal loop is caught by the same reaper-heartbeat pattern (scripts/ops/reaper-heartbeat-watchdog.sh).
+    - almanac-vision-keeper (the 'eyes', an unsupervised bash proc) is in the registry and revived by the loop.
+    - A check-script asserts against live CJ ambient.jsonl that an organ_watchdog_tick appeared within the last cycle-interval; verified by systemctl/pgrep on the TARGET node, never merged=running.
+    - "DEPTH: wiring/liveness tier stated explicitly; gaps named."
+  closed_date: '2026-08-22'
+  closed_pr: 4132
+  outcome_id: MISSION-010
+

@@ -9,5 +9,6 @@
     - The daemon executes 'gh pr merge --admin --squash <PR_NUMBER>' using the bot's PAT ONLY if all policy conditions (consensus, fix-class, no conflict, no T-trigger, no HOLD label) are met for a PR.
     - Logging confirms each merge attempt (success or failure) and the reason for policy failure if not merged.
   depends_on: [META-228, META-229, META-231, META-232, META-233, META-234]
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

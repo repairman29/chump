@@ -1,0 +1,26 @@
+- id: INFRA-4181
+  domain: INFRA
+  title: "INFRA: Update CI pipeline YAML: remove old jobs and integrate the new unified job (INFRA-3422 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Old clippy, cargo‑test, and fast‑checks jobs are removed from the pipeline
+    - New unified job and optional aarch64 leg are present
+    - Pipeline graph reflects the new dependencies
+  depends_on: [INFRA-4174, INFRA-4180]
+  notes: |
+    [chump harvest check 'streamline']
+    === primitives_index match for 'streamline' ===
+    
+    === cluster keyword match for 'streamline' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'streamline' ===
+    
+    === repo-description match for 'streamline' ===
+      smuggler: Core Smugglers RPG game - streamlined version without AI utilities
+    
+    === HARVEST_ROADMAP.md mention of 'streamline' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'streamline' ===
+

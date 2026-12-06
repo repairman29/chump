@@ -1,0 +1,12 @@
+- id: INFRA-3885
+  domain: INFRA
+  title: "INFRA: Add reversible close (requeue) mechanism for furnace‑closed gaps (INFRA-3619 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - Closed gaps with reason=furnaced can be re‑opened via a new CLI command `gap requeue <gap_id>`
+    - Requeue restores the gap to its pre‑close status (needs‑prep) and clears furnace metadata
+    - Requeue operation is idempotent and logged as a separate audit event
+  depends_on: [INFRA-3884]
+

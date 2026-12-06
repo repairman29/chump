@@ -1,0 +1,38 @@
+- id: CREDIBLE-609
+  domain: CREDIBLE
+  title: "CREDIBLE: Add configurable model‑tier selection to the harness (CREDIBLE-230 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Add a `ModelTier` enum and a `model_tier` field to the harness `Config` struct, register a new CLI flag `--model-tier` (allowed values: free, cheap, best) in the argument parser, defaulting to `free`; store the parsed value in `config.model_tier`; and modify the model‑invocation entry point (e.g., `seed_starter_cases` or the function that builds the model client) to forward `config.model_tier` to all downstream model‑calling components, logging the selected tier at startup.
+    
+    Target file(s):
+    - crates/chump-eval-harness/src/eval_harness.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "In `crates/chump-eval-harness/src/eval_harness.rs`, the `Config` struct includes a `model_tier: ModelTier` field with a default of `ModelTier::Free`."
+    - The command‑line parser in `main` (or the harness entry function) registers a `--model-tier <tier>` flag that only accepts `free`, `cheap`, or `best` and populates `config.model_tier` accordingly.
+    - The function `seed_starter_cases` (or the central model‑invocation helper) now receives `config.model_tier` and passes it to the underlying model‑calling component; a unit test in the `mod tests` block asserts that the tier value received by the mock model client matches the flag value.
+    - "Running the harness with `cargo run -- --model-tier cheap` prints a line `Model tier: cheap` to stdout before any evaluation begins."
+  depends_on: [CREDIBLE-608]
+  notes: |
+    [chump harvest check 'inference']
+    === primitives_index match for 'inference' ===
+    
+    === cluster keyword match for 'inference' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'inference' ===
+      chump/src/inference_router.rs:8 — llm_router (//! See docs/arsenal/cross-pollination/CP-011-bicameral-mind.md for the)
+    
+    === repo-description match for 'inference' ===
+    
+    === HARVEST_ROADMAP.md mention of 'inference' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'inference' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

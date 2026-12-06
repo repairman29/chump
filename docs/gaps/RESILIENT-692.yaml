@@ -1,0 +1,27 @@
+- id: RESILIENT-692
+  domain: RESILIENT
+  title: "RESILIENT: Implement fail‑fast error handling with clear message (RESILIENT-203 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - "If the init timeout fires, the worker exits with exit code 1 and prints a concise error: \"Init timed out after X ms\""
+    - Error is logged to both stdout and a structured log file
+    - Existing error‑handling paths remain unchanged for non‑timeout failures
+  depends_on: [RESILIENT-691]
+  notes: |
+    [chump harvest check 'opencode']
+    === primitives_index match for 'opencode' ===
+    
+    === cluster keyword match for 'opencode' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'opencode' ===
+    
+    === repo-description match for 'opencode' ===
+    
+    === HARVEST_ROADMAP.md mention of 'opencode' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'opencode' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+

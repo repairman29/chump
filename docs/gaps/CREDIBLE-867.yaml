@@ -1,0 +1,35 @@
+- id: CREDIBLE-867
+  domain: CREDIBLE
+  title: "CREDIBLE: Update project documentation with new CI gate pattern and guidelines (CREDIBLE-237 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Update `chump_system_prompt` in `src/system_prompt.rs` to include a section documenting the CI gate pattern, detailing the runtime dispatch pattern, pre-checks for negative assertions, and illustrative examples.
+    
+    Target file(s):
+    - src/system_prompt.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - The `chump_system_prompt` function in `src/system_prompt.rs` includes explicit guidelines for the runtime dispatch pattern and negative assertion pre-checks.
+    - Concrete examples illustrating runtime dispatch and negative assertion pre-checks are present in `src/system_prompt.rs`.
+    - Running `cargo test` passes without compilation or test failures.
+  depends_on: [CREDIBLE-866]
+  notes: |
+    [chump harvest check 'gates']
+    === primitives_index match for 'gates' ===
+    
+    === cluster keyword match for 'gates' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'gates' ===
+    
+    === repo-description match for 'gates' ===
+    
+    === HARVEST_ROADMAP.md mention of 'gates' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'gates' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

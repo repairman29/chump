@@ -1,0 +1,16 @@
+- id: INFRA-3622
+  domain: INFRA
+  title: "MISSION: TREK-03 —  node-install BINARY phase: build chump from the cloned repo + warm-smoke when no binary found"
+  status: done
+  priority: P0
+  effort: m
+  description: |
+    [RESILIENT/m] Part of the install-a-Trek-from-0 epic (outcome MISSION-010). Mines: scripts/setup/chump-node-install.sh ensure_binary (:132); scripts/setup/refresh-runner-binary.sh (cargo resolve + build --release --bin chump); scripts/setup/build-android.sh + deploy-pixel-node.sh (WARM smoke). Depends on: node-install toolchain preflight + host-agnostic rustup provisioning before BINARY.
+  acceptance_criteria:
+    - "ensure_binary(), when no binary is found (today it just returns 1 at chump-node-install.sh:132), builds from $NODE_DIR/repo: `cargo build --release --bin chump` on linux/macos, build-android.sh cross-compile on termux — reusing refresh-runner-binary.sh's resolve+build logic, not reimplementing it"
+    - A WARM smoke (built binary answers a trivial prompt / --version) must exit 0 before the artifact is symlinked to $BIN, mirroring deploy-pixel-node.sh's warm gate
+    - Fails loud with the exact build-log path on cargo failure; --dry-run prints the build command only; a fresh box with repo+toolchain reaches the green INSTALLED banner with no external build step
+  closed_date: '2026-08-22'
+  closed_pr: 4098
+  outcome_id: MISSION-010
+

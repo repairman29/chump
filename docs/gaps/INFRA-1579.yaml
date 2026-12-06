@@ -1,7 +1,7 @@
 - id: INFRA-1579
   domain: INFRA
   title: "RESILIENT: port runner-orchestration shell scripts to Rust — migration pipeline + autoscale daemon in crates/chump-runner-orchestrator/, exposed as 'chump runners' subcommand"
-  status: open
+  status: blocked
   priority: P2
   effort: l
   acceptance_criteria:
@@ -16,6 +16,8 @@
     - "After landing: shell scripts archived under scripts/coord/legacy/ for 30 days, then removed; no Rust-First-Bypass needed on the Rust crate"
     - "Cross-link: today's INFRA-1538 (gate query bug) shipped because the shell version had no test suite — its bypass rationale skipped the regression-test maintenance bullet. The Rust port closes that hole."
   notes: |
-    Demoted P1→P2 2026-07-19 re-rank: open >60 days with no ship activity; P1 now reserved for current-cycle critical path (docs/ROADMAP.md). Re-promote freely if picked up.
+    Decomposed into 12 slices: INFRA-5721, INFRA-5722, INFRA-5723, INFRA-5724, INFRA-5725, INFRA-5726, INFRA-5727, INFRA-5728, INFRA-5729, INFRA-5730, INFRA-5731, INFRA-5732
+    [2026-09-10T08:43:59Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=3622B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

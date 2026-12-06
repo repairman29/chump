@@ -1,0 +1,37 @@
+- id: CREDIBLE-569
+  domain: CREDIBLE
+  title: "CREDIBLE: Set up data extraction pipeline for chump drift flags (CREDIBLE-222 slice)"
+  status: done
+  priority: P2
+  effort: s
+  description: |
+    Add a new `run_chump_flags` function to `scripts/ci/test-gap-dep-clean.sh` that invokes the chump service endpoint to fetch the latest drift‑flag data, writes the raw response to a temporary JSON file (e.g., `/tmp/chump_flags.json`), counts the number of flag objects, logs the count with a clear message, and integrates this function into the script’s main execution flow so the pipeline runs without errors.
+    
+    Target file(s):
+    - scripts/ci/test-gap-dep-clean.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In `scripts/ci/test-gap-dep-clean.sh`, the `run_chump_flags` function creates a file `/tmp/chump_flags.json` containing valid JSON retrieved from the chump service.
+    - The script outputs a line matching the regex `Retrieved [0-9]+ drift flags` where the number equals the count of top‑level objects in `/tmp/chump_flags.json`.
+    - Executing `scripts/ci/test-gap-dep-clean.sh` locally exits with status code 0 and produces no uncaught errors or stack traces.
+    - After successful execution, the temporary file `/tmp/chump_flags.json` is either removed or left in a known location, and its presence (or absence) can be verified as part of the test.
+  notes: |
+    [chump harvest check 'almanac']
+    === primitives_index match for 'almanac' ===
+    
+    === cluster keyword match for 'almanac' ===
+      cluster misc (28 repos): workspace-docs, almanac, games-workspace, machine-substrate, grave-dancer, jeffadkins-dev, holler, privateer, opportunity-library, posse, realm-of-shadows, upshift-cli, space-shooter, crystal-rush, inversion, roblox-game-manager, kosmos, fulcrum, okr, project-2026-case, pixi-game, jeffadkins-me, bulwark, choose, derelict, registry, project-forge, project_forge
+    
+    === extracted_primitives (per-file, line-refd) match for 'almanac' ===
+    
+    === repo-description match for 'almanac' ===
+    
+    === HARVEST_ROADMAP.md mention of 'almanac' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'almanac' ===
+  closed_date: '2026-09-08'
+  closed_pr: 4541
+  evidence: |
+    merged-pr-title closure (EFFECTIVE-1543): PR #4541 titled 'CREDIBLE-569: ...' merged 2026-09-08; canonical gap was left open (closed_pr NULL). Auto-closed by gap-doctor-reconcile --check-merged-pr-titles.
+

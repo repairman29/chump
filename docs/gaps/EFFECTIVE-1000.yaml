@@ -1,0 +1,39 @@
+- id: EFFECTIVE-1000
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Settle outcomes handling after dispatch (EFFECTIVE-510 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Extend the `SpawnResult` type in `dispatch.rs` with an `Outcome` enum, modify the dispatch handling function to construct an `Outcome` (success, failure, escalation) and invoke `monitor::record_reflection` with this outcome before returning, and update `monitor.rs` so that `record_reflection` writes a JSON line containing `dispatch_id`, `outcome`, and a timestamp to the persistent outcomes log.  Add a concrete unit test in `reflect.rs` that simulates a dispatch and asserts that the expected outcome entry appears in the log.
+    
+    Target file(s):
+    - crates/chump-orchestrator/src/dispatch.rs
+    - crates/chump-orchestrator/src/monitor.rs
+    - crates/chump-orchestrator/src/reflect.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "In `crates/chump-orchestrator/src/dispatch.rs`, the function that processes a `SpawnResult` must call `monitor::record_reflection` with an `Outcome` value before completing."
+    - In `crates/chump-orchestrator/src/monitor.rs`, `record_reflection` must append a JSON object with keys `dispatch_id`, `outcome`, and `timestamp` to the file `var/log/effective/outcomes.log`.
+    - "Executing `scripts/coord/nba-dispatch-beat.sh` for a successful dispatch must create a new line in `var/log/effective/outcomes.log` whose `outcome` field is `\"success\"`."
+    - The test `test_settle_outcome_persistence` in `crates/chump-orchestrator/src/reflect.rs` must pass, confirming that a mock dispatch results in a correctly formatted entry in the outcomes log.
+  depends_on: [EFFECTIVE-999]
+  notes: |
+    [chump harvest check 'phase']
+    === primitives_index match for 'phase' ===
+    
+    === cluster keyword match for 'phase' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'phase' ===
+    
+    === repo-description match for 'phase' ===
+      chump-proprietary: Autonomous swarm coordination system for Chump (Phase-1 simulation complete; not production).
+    
+    === HARVEST_ROADMAP.md mention of 'phase' (deep-scan findings) ===
+      186:- `mythseeker2` — ACTIVE refactor in progress (Feb 7, "75% REFACTORED — PHASE 2 COMPLETE"). Firebase Cloud Functions + Vertex AI → OpenAI fallback. Worth re-checking quarterly.
+    
+    === cross-pollination briefs mentioning 'phase' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+

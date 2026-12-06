@@ -1,0 +1,15 @@
+- id: RESILIENT-359
+  domain: RESILIENT
+  title: "BARNACLE BUSTING — the OS immune system: preventive-maintenance twin of the Roll Call (RESILIENT-358). Principle: a barnacle forms wherever a gradient has no drain (stale worktrees, index drift, dup gaps, disk fill, bypass-debt, binary rot). Guarantee EVERY accumulating surface has an always-on drain that fires at a THRESHOLD, before breakdown — auto-detect buildup, auto-file a gap, fleet fixes it, no build-up. Compose the fragmented+half-dead substrate that already exists (reapers, ambient+duty-officer, almanac impact/why/neighbors, holler->gap bridge, Posse crawlers, disk/version monitors) into ONE immune system with a shared health model. Evidence 2026-08-20: worktree-reaper was OFF -> 182 stale /tmp worktrees -> ship path failed on disk-quota (a barnacle cascade). Frame the OS fitness questions as continuous self-assessment: INTEGRITY (resilience/impenetrability/health) + GROWTH (mastery/cutting-edge/self-improvement/exploration). AC: every known accumulating surface has a registered drain + threshold detector; a surface crossing threshold auto-files a gap; the busters are themselves Roll-Called; a monthly-scale buildup that used to break the fleet is caught+drained hands-off."
+  status: done
+  priority: P1
+  effort: m
+  acceptance_criteria:
+    - "The change described by \"preventive-maintenance twin of the Roll Call (RESILIENT-358). Principle: a barnacle forms wherever a gradient has no drain (stale worktrees, index drift, dup gaps, disk fill, bypass-debt, binary rot). Guarantee EVERY accumulating surface has an always-on drain that fires at a THRESHOLD, before breakdown — auto-detect buildup, auto-file a gap, fleet fixes it, no build-up. Compose the fragmented+half-dead substrate that already exists (reapers, ambient+duty-officer, almanac impact/why/neighbors, holler->gap bridge, Posse crawlers, disk/version monitors) into ONE immune system with a shared health model. Evidence 2026-08-20: worktree-reaper was OFF -> 182 stale /tmp worktrees -> ship path failed on disk-quota (a barnacle cascade). Frame the OS fitness questions as continuous self-assessment: INTEGRITY (resilience/impenetrability/health) + GROWTH (mastery/cutting-edge/self-improvement/exploration). AC: every known accumulating surface has a registered drain + threshold detector; a surface crossing threshold auto-files a gap; the busters are themselves Roll-Called; a monthly-scale buildup that used to break the fleet is caught+drained hands-off.\" is implemented in the relevant RESILIENT code path(s)."
+    - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
+    - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  notes: |
+    [2026-08-21T16:23:20Z] rot-reaper: PR #4067 auto-closed (CONFLICTING, 4h) 2026-08-21; re-attempt on fresh main.
+  opened_date: '2026-08-20'
+  closed_pr: 4354
+

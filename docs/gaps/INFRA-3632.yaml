@@ -1,0 +1,16 @@
+- id: INFRA-3632
+  domain: INFRA
+  title: "MISSION: TREK-08 —  node-install pins the canonical-store env so no shell or organ falls back to repo-local state.db"
+  status: open
+  priority: P2
+  effort: m
+  description: |
+    [INFRA/s] Part of the install-a-Trek-from-0 epic (outcome MISSION-010). Mines: scripts/setup/chump-node-install.sh:32 (STATE_DIR computed, never exported); INFRA-3618 AC5 (CHUMP_TEAM_URL/API_KEY wiring); auto-memory: gap-store split-brain swamp (CLI ignores CHUMP_STATE_DIR). Depends on: Substrate provisioner: reproduce S0 self-hosted Postgres + PostgREST canonical gap store as an idempotent script.
+  acceptance_criteria:
+    - "chump-node-install.sh writes one node env file (~/.chump/node.env) exporting CHUMP_STATE_DIR, CHUMP_TEAM_URL (local PostgREST :3000), CHUMP_TEAM_API_KEY, CHUMP_STORE_BACKEND, sourced by every organ's Environment=/EnvironmentFile= and an interactive-shell hook"
+    - After install a bare `chump gap list` from ANY cwd (including inside a git worktree) resolves the ONE canonical store, never a repo-local .chump/state.db; self_test asserts the resolved store equals canonical and fails on mismatch
+    - "VERIFY-LIVE: `chump gap list` from two worktrees returns identical counts"
+  notes: |
+    Decomposed into 4 slices: INFRA-7566, INFRA-7567, INFRA-7568, INFRA-7569
+  opened_date: '2026-08-21'
+

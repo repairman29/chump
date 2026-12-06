@@ -1,0 +1,11 @@
+- id: INFRA-4297
+  domain: INFRA
+  title: "INFRA: Add unit test for cooldown JSON validity (INFRA-3808 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Test invokes cooldown path and asserts the output parses as valid JSON.
+    - Test fails before the fix and passes after.
+  depends_on: [INFRA-4295]
+

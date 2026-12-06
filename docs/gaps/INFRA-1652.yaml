@@ -4,10 +4,20 @@
   status: open
   priority: P2
   effort: xs
+  description: |
+    Modify `run_claim` in `atomic_claim.rs` to emit structured `ClaimCompleted` events with outcome, cost, and failure classification; update `discover_test_scripts` in `preflight.rs` to log discovered scripts for operator visibility; and add a smoke test in `gap-store`'s test module that runs a debug-chump claim and asserts the emitted observability data.
+    
+    Target file(s):
+    - crates/chump-atomic-claim/src/atomic_claim.rs
+    - crates/chump-preflight/src/preflight.rs
+    - crates/chump-gap-store/src/lib.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - "TODO: what events emitted on success/failure/timeout"
-    - "TODO: how cost tracked and reported to operator"
-    - "TODO: failure-class taxonomy (distinguish transient vs permanent)"
-    - "TODO: smoke test command to verify observability"
+    - "`crates/chump-atomic-claim/src/atomic_claim.rs:run_claim` emits a `ClaimCompleted` event containing `outcome` (one of `success`, `failure`, `timeout`), `cost_ms` (elapsed wall-clock time), and `failure_class` (`transient`, `permanent`, or `none`) to the event bus."
+    - "`crates/chump-preflight/src/preflight.rs:discover_test_scripts` logs the total count and full paths of discovered test scripts at INFO level so the operator can audit what will be executed."
+    - Running `cargo test -p chump-gap-store -- smoke_debug_chump_observability` passes, verifying that a debug-chump claim run produces a `ClaimCompleted` event with the correct fields in the event log.
+    - Executing `cargo run --bin chump-debug-helper -- --smoke` prints a human-readable summary on stdout showing the last claim's outcome, cost, and failure classification.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

@@ -1,0 +1,16 @@
+- id: CREDIBLE-787
+  domain: CREDIBLE
+  title: "CREDIBLE: Implement CI grep target sweep (detect missing grep targets) (CREDIBLE-274 slice)"
+  status: already_satisfied
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - A script scans all files under scripts/ci for grep commands and extracts the target path argument.
+    - For each extracted target, the script checks that the file or directory exists in the repository.
+    - The script outputs a JSON report containing the total count of missing targets and a list of each missing target with its source file and line number.
+    - Running the script on the current main branch completes without error and returns an empty list when no missing targets exist.
+  closed_date: '2026-09-04'
+  closed_pr: 4451
+  evidence: |
+    already-satisfied backstop (INFRA-3826): worker cycle log agent-2-cycle1-CREDIBLE-787.log reports the work already shipped in PR #4451 (merged 2026-09-04); worktree had no diff to ship. Auto-closed by gap-doctor-reconcile --check-already-satisfied.
+

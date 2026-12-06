@@ -1,0 +1,12 @@
+- id: EFFECTIVE-757
+  domain: EFFECTIVE
+  title: "EFFECTIVE: File sub‑gaps for core feature areas (EFFECTIVE-596) (EFFECTIVE-136 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - At least one sub‑gap is created for each core feature area of the project
+    - Each sub‑gap includes a clear title, priority, and acceptance criteria
+    - All sub‑gaps are linked to the parent gap EFFECTIVE-136
+  depends_on: [EFFECTIVE-755]
+

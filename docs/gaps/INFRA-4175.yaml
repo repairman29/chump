@@ -1,0 +1,26 @@
+- id: INFRA-4175
+  domain: INFRA
+  title: "INFRA: Configure shared CARGO_TARGET_DIR and adjust clippy command (INFRA-3422 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - CI job sets CARGO_TARGET_DIR to a shared workspace directory
+    - Clippy runs with `cargo clippy --workspace --all-targets` and succeeds
+    - Artifacts from clippy are persisted for later steps
+  depends_on: [INFRA-4174]
+  notes: |
+    [chump harvest check 'streamline']
+    === primitives_index match for 'streamline' ===
+    
+    === cluster keyword match for 'streamline' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'streamline' ===
+    
+    === repo-description match for 'streamline' ===
+      smuggler: Core Smugglers RPG game - streamlined version without AI utilities
+    
+    === HARVEST_ROADMAP.md mention of 'streamline' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'streamline' ===
+

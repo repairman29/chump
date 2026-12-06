@@ -1,0 +1,19 @@
+- id: CREDIBLE-581
+  domain: CREDIBLE
+  title: "CREDIBLE: CREDIBLE-395: Impact analysis for tmp change (CREDIBLE-225 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Add a `const TMP_IMPACT_ANALYSIS: &str` in `atomic_claim.rs` that documents the exact code paths (e.g., `rating_picker_demotion`) affected by the upcoming “tmp” change, and add a corresponding unit test in `reflect.rs` that verifies the constant contains the expected identifiers, thereby providing a concrete, searchable impact‑analysis artifact within the codebase.
+    
+    Target file(s):
+    - crates/chump-atomic-claim/src/atomic_claim.rs
+    - crates/chump-orchestrator/src/reflect.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - atomic_claim.rs defines a `const TMP_IMPACT_ANALYSIS` string that explicitly lists the `rating_picker_demotion` function as an affected path.
+    - reflect.rs includes a unit test `test_tmp_impact_analysis` that asserts the `TMP_IMPACT_ANALYSIS` constant contains the substring “tmp”.
+    - Both files compile without warnings and the new constant is publicly re‑exported (e.g., via `pub(crate)`) so that `cargo test` exercises the new test.
+

@@ -1,0 +1,25 @@
+- id: INFRA-4104
+  domain: INFRA
+  title: "INFRA: Run smoke test and verify all gates are reachable (INFRA-3376 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Execution of test-preflight-observability-mirrors.sh passes all assertions.
+    - Any failures are logged and traced to the corresponding gate implementation.
+  depends_on: [INFRA-4103]
+  notes: |
+    [chump harvest check 'META-070']
+    === primitives_index match for 'META-070' ===
+    
+    === cluster keyword match for 'META-070' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'META-070' ===
+    
+    === repo-description match for 'META-070' ===
+    
+    === HARVEST_ROADMAP.md mention of 'META-070' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'META-070' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

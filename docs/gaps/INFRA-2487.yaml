@@ -1,7 +1,7 @@
 - id: INFRA-2487
   domain: INFRA
   title: "CI blocker: audit-required failing on 6+ open PRs"
-  status: open
+  status: blocked
   priority: P1
   effort: s
   description: |
@@ -22,5 +22,8 @@
       4. Once root cause resolved, re-arm affected PRs via bot-merge.sh.
   acceptance_criteria:
     - audit-required passes on all currently-open PRs; no open PR is blocked by an audit-required failure.
+  notes: |
+    [2026-09-08T03:04:09Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=76, rc=76, cycle_log=836B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

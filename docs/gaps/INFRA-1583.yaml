@@ -54,5 +54,6 @@
   depends_on: [INFRA-1582]
   notes: |
     wave: 4+ (chump-mcp-code; depends on Wave 0/0b/1/2 stability)
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

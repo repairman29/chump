@@ -1,0 +1,35 @@
+- id: CREDIBLE-785
+  domain: CREDIBLE
+  title: "CREDIBLE: Write unit tests for the dispatch helper and existence guard (CREDIBLE-237 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Add unit tests in `src/dispatch.rs` within `mod tests` to validate the dispatch helper and existence guard functions. The tests must explicitly cover scenarios where the source file exists, where the source file does not exist (asserting that the fallback path is executed), and where the existence guard detects missing target paths.
+    
+    Target file(s):
+    - src/dispatch.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "`src/dispatch.rs` contains new unit test cases inside `mod tests` exercising dispatch helper logic when target files exist, when target files are missing (triggering fallback), and when the existence guard detects invalid targets."
+    - Running `cargo test --lib dispatch` completes with 0 failures.
+    - All added unit tests in `src/dispatch.rs` assert observable return values or side effects for existing, missing, and fallback file paths.
+  depends_on: [CREDIBLE-780, CREDIBLE-782]
+  notes: |
+    [chump harvest check 'gates']
+    === primitives_index match for 'gates' ===
+    
+    === cluster keyword match for 'gates' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'gates' ===
+    
+    === repo-description match for 'gates' ===
+    
+    === HARVEST_ROADMAP.md mention of 'gates' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'gates' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

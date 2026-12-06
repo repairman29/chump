@@ -1,7 +1,7 @@
 - id: INFRA-2269
   domain: INFRA
   title: "EFFECTIVE: chump keys — per-org Anthropic + GitHub key vault with scope isolation (encrypted local store; scope precedence repo>user>org>global; multi-tenant substrate prerequisite)"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   description: |
@@ -17,6 +17,9 @@
     - "Smoke test scripts/ci/test-keys-vault.sh: <60s, asserts add/list/get/remove + scope precedence + no plaintext key value in vault file at rest (file read + grep -c <value> == 0)"
     - chump preflight runs smoke when crates/chump-keys/* OR src/web_server.rs SECRET_KEYS list touched
     - README + CLAUDE.md Auth modes section updated with vault path; cross-link to existing CHUMP_AUTH_MODE knob
+  notes: |
+    [2026-08-29T01:24:15Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=0B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
   source_doc: docs/gaps/META-067.yaml
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

@@ -1,0 +1,37 @@
+- id: RESILIENT-471
+  domain: RESILIENT
+  title: "RESILIENT: Implement storage access pattern and growth rate observer (RESILIENT-323 slice)"
+  status: blocked
+  priority: P1
+  effort: s
+  description: |
+    Add a new Bash function `observe_storage_pattern` to `scripts/dev/mission-scoreboard.sh` that (1) accepts a target directory and a configurable time‑window, (2) walks the directory to collect each file’s last access timestamp and size, (3) classifies files accessed within the window as “active” and older ones as “stale”, (4) computes the total size growth since the previous observation (persisting prior totals in a temporary state file), and (5) emits a single JSON line with fields `active_files`, `stale_files`, and `size_growth_bytes` to stdout for consumption by the internal telemetry API, while preserving existing script behavior.
+    
+    Target file(s):
+    - scripts/dev/mission-scoreboard.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `scripts/dev/mission-scoreboard.sh --storage-observe /tmp/testdir --window 5m` prints a JSON object that includes the keys `active_files`, `stale_files`, and `size_growth_bytes`.
+    - In the JSON output, any file in `/tmp/testdir` whose atime is within the last 5 minutes is counted in `active_files` and not in `stale_files`.
+    - The `size_growth_bytes` value equals the difference between the current total size of `/tmp/testdir` and the size recorded in the temporary state file from the previous invocation of `observe_storage_pattern`.
+    - The script exits with status 0 and the original `list_tracked_repos` functionality remains unchanged when `--storage-observe` is not supplied.
+  depends_on: [RESILIENT-470]
+  notes: |
+    [chump harvest check 'beyond']
+    === primitives_index match for 'beyond' ===
+    
+    === cluster keyword match for 'beyond' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'beyond' ===
+    
+    === repo-description match for 'beyond' ===
+    
+    === HARVEST_ROADMAP.md mention of 'beyond' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'beyond' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+    [2026-09-11T00:34:32Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=3126B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+

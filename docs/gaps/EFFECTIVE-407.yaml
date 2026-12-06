@@ -1,7 +1,7 @@
 - id: EFFECTIVE-407
   domain: EFFECTIVE
   title: "run the queue through write-ac: 74 open gaps carry the generic template and audit-ac reports only 6"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   acceptance_criteria:
@@ -12,5 +12,9 @@
     - "Ordering matters for cost: run highest-value first (P0/P1, then unblocking-bonus per chump-planner scoring) rather than newest-first, so the LLM spend lands where a claimable gap actually moves the fleet"
     - "MEASURE THE OUTCOME, not the run: report the template-AC count before and after, and re-run audit-ac to prove the number moved. 'the pass ran' is a signal, not an outcome"
     - "WORKED EXAMPLE from tonight: ZERO-WASTE-036 — the systematic fix for the built-not-wired pattern itself — sat at P2 with pure template ACs and was effectively unclaimable until they were hand-written. The most important gap in the queue was invisible because of this exact problem"
+  notes: |
+    Decomposed into 3 slices: EFFECTIVE-579, EFFECTIVE-580, EFFECTIVE-581
+    [2026-09-03T19:12:22Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=1084B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-19'
   outcome_id: EFFECTIVE-000
 

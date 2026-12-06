@@ -5,8 +5,16 @@
   priority: P2
   effort: s
   acceptance_criteria:
-    - "[\"Audit each of the 16 INFRA-2396 reserved emit-without-register kinds against the source emit site\",\"For each: write proper EVENT_REGISTRY.yaml entry (with effect_metric, description, scanner-anchor) OR confirm dead-and-remove from emit site\",\"After backfill: remove the INFRA-2396 reservations from scripts/ci/event-registry-reserved.txt\",\"Smoke test the new EVENT_REGISTRY entries via existing scripts/ci/test-event-registry-coverage.sh\"]"
+    - Audit each of the 16 INFRA-2396 reserved emit-without-register kinds against the source emit site
+    - "For each: write proper EVENT_REGISTRY.yaml entry (with effect_metric, description, scanner-anchor) OR confirm dead-and-remove from emit site"
+    - "After backfill: remove the INFRA-2396 reservations from scripts/ci/event-registry-reserved.txt"
+    - Smoke test the new EVENT_REGISTRY entries via existing scripts/ci/test-event-registry-coverage.sh
+  notes: |
+    [2026-08-29T17:24:13Z] rot-reaper: PR #4304 auto-closed (required-check-red, 24h) 2026-08-29; re-attempt on fresh main.
+    [2026-08-29T17:26:28Z] rot-reaper: PR #4304 auto-closed (required-check-red, 24h) 2026-08-29; re-attempt on fresh main.
+    [2026-08-31T03:42:35Z] CREDIBLE-178: closed via PR #4332 with UNCOVERED acceptance criteria "misses":[0,1,2,3]. Verify the work is complete before trusting status=done.
+  opened_date: '2026-07-26'
   closed_date: '2026-08-31'
-  closed_pr: 4304
+  closed_pr: 4332
   outcome_id: MISSION-010
 

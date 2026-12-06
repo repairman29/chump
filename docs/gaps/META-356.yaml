@@ -1,0 +1,27 @@
+- id: META-356
+  domain: META
+  title: "META: Execute 5‑PR sample session and evaluate metrics (META-038 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Run a 5‑PR sample session after all refactors are merged
+    - Collect (a) claim‑to‑first‑edit time, (b) % of shell scripts touched per PR, (c) lines deleted in scripts/coord and scripts/dispatch
+    - Achieve ≥40% reduction in shell‑script touch rate versus baseline
+  depends_on: [META-348, META-350, META-351, META-352, META-353, META-354, META-355]
+  notes: |
+    [chump harvest check 'collapse']
+    === primitives_index match for 'collapse' ===
+    
+    === cluster keyword match for 'collapse' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'collapse' ===
+    
+    === repo-description match for 'collapse' ===
+    
+    === HARVEST_ROADMAP.md mention of 'collapse' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'collapse' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

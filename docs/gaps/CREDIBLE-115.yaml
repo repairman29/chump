@@ -1,16 +1,26 @@
 - id: CREDIBLE-115
   domain: CREDIBLE
   title: "chump-reviewer-routing::compute_unions_codeowners_with_override — passes in isolation, FAILS in workspace cargo-test (test-ordering / shared-state flake)"
-  status: open
+  status: blocked
   priority: P2
   effort: s
+  description: |
+    In `crates/chump-reviewer-routing/src/lib.rs`, modify the test function `compute_unions_codeowners_with_override` to be self-contained by adding the `#[serial_test::serial]` attribute and creating a temporary directory with `tempfile::tempdir()`, then setting the `HOME` and `CARGO_HOME` environment variables to that directory before invoking the code under test, ensuring no shared state leakage across test runs. If not already present, add `serial_test` and `tempfile` as dev-dependencies in `Cargo.toml`.
+    
+    Target file(s):
+    - crates/chump-reviewer-routing/src/lib.rs
+    - crates/chump-reviewer-routing/Cargo.toml
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - "Test passes in isolation: `cargo test -p chump-reviewer-routing --lib compute_unions_codeowners_with_override` returns ok."
-    - "Test FAILS in workspace context: `cargo test --workspace --no-fail-fast` reports `tests::compute_unions_codeowners_with_override ... FAILED` in some runs. Suspected: shared $HOME/$CARGO_HOME state across test bins, or filesystem-time dependency."
-    - "Root cause: identify why isolation matters (likely env var leak, tempfile collision, or order-dependent global state in compute_reviewer_set)."
-    - "Fix: make test self-contained (env::set_var with serial_test guard, or explicit working dir) so workspace order does not affect outcome."
-    - "Verify: 5 consecutive `cargo test --workspace --no-fail-fast` runs all green."
+    - "The test function `compute_unions_codeowners_with_override` in `crates/chump-reviewer-routing/src/lib.rs` is annotated with `#[serial_test::serial]`."
+    - Running `cargo test -p chump-reviewer-routing --lib compute_unions_codeowners_with_override` exits with code 0.
+    - Running `cargo test --workspace --no-fail-fast` five times consecutively shows no `FAILED` for `compute_unions_codeowners_with_override`.
+    - The `Cargo.toml` of `chump-reviewer-routing` lists `serial_test` and `tempfile` under `[dev-dependencies]`.
   notes: |
     First observed 2026-06-05T23:50Z during RESILIENT-118 preflight. crates/chump-reviewer-routing/src/lib.rs:601. Blocked RESILIENT-118 ship; bypassed via CHUMP_PREFLIGHT_SKIP=1 with trailer per CREDIBLE-105.
+    
+    [2026-08-29T11:51:35Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=6003B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: CREDIBLE-000
 

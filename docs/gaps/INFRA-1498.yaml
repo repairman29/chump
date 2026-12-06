@@ -1,7 +1,7 @@
 - id: INFRA-1498
   domain: INFRA
   title: "RESILIENT: INFRA-1485 follow-up — refactor build_dashboard_snapshot fn signature to async (web_server.rs:1998 pgrep)"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   acceptance_criteria:
@@ -13,5 +13,8 @@
     - "Manual repro: with `sleep 1; pgrep` injected (slow), /api/health latency does NOT regress on patched build"
     - No new clippy warnings; existing dashboard tests still pass
     - "Cross-link: INFRA-1485 — this is the most complex of the named residual sites because the fn is called from multiple handlers"
+  notes: |
+    [2026-08-28T21:10:09Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=143, rc=143, cycle_log=0B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

@@ -4,7 +4,16 @@
   status: open
   priority: P2
   effort: xs
+  description: |
+    In presence.rs, the mark_terminal function is extended to delete the worker's presence key from the NATS KV bucket after setting the terminal flag, ensuring deregistration occurs when a worker is marked as terminal (including on exit).
+    
+    Target file(s):
+    - crates/chump-coord/src/presence.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - A worker is deregistered when it exits or is marked as terminal
-    - The worker's presence record is removed from the NATS-KV bucket
+    - In crates/chump-coord/src/presence.rs, after mark_terminal completes, the NATS KV bucket no longer contains the worker’s key (e.g., `workers.<worker_id>`).
+    - A new unit test in crates/chump-coord/src/presence.rs verifies that calling mark_terminal removes the KV entry and does not panic or error if the entry was already absent.
+    - Running a manual scenario (start a worker, trigger mark_terminal via the coordinator’s RPC) results in the presence record being absent from the bucket when checking with `nats kv get` on the `presence` bucket.
+  opened_date: '2026-08-19'
 

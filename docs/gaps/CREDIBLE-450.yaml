@@ -1,0 +1,35 @@
+- id: CREDIBLE-450
+  domain: CREDIBLE
+  title: "CREDIBLE: Emit actionable guidance and fleet_credit_exhausted ambient event on probe failure (CREDIBLE-130 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Extend the `classify_probe_error` function in `scripts/dispatch/run-fleet.sh` to detect a credit‑exhaustion error, print the exact actionable guidance “Credit exhausted: top‑up your fleet credits or set CHUMP_AUTH_MODE=oauth”, and emit an ambient telemetry event with kind `fleet_credit_exhausted` via the existing telemetry emitter. Update the CI test `scripts/ci/test-run-fleet-credit-exhausted-ambient-kind.sh` to assert both the console message and the presence of the `fleet_credit_exhausted` kind in the emitted telemetry.
+    
+    Target file(s):
+    - scripts/dispatch/run-fleet.sh
+    - scripts/ci/test-run-fleet-credit-exhausted-ambient-kind.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "? In `scripts/dispatch/run-fleet.sh`, `classify_probe_error` contains a branch that matches a credit‑exhaustion pattern and calls the telemetry emitter with kind `fleet_credit_exhausted` and prints the exact string “Credit exhausted : top‑up your fleet credits or set CHUMP_AUTH_MODE=oauth”."
+    - Executing `run-fleet.sh` with a simulated credit‑exhausted probe (e.g., by setting `PROBE_ERROR=credit_exhausted`) writes the actionable guidance line to stdout.
+    - "The CI test `scripts/ci/test-run-fleet-credit-exhausted-ambient-kind.sh` checks that the generated telemetry JSON includes `\"kind\":\"fleet_credit_exhausted\"`."
+    - The same CI test verifies that the captured console output contains the exact actionable guidance string.
+  depends_on: [CREDIBLE-449]
+  notes: |
+    [chump harvest check 'run-fleet']
+    === primitives_index match for 'run-fleet' ===
+    
+    === cluster keyword match for 'run-fleet' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'run-fleet' ===
+    
+    === repo-description match for 'run-fleet' ===
+    
+    === HARVEST_ROADMAP.md mention of 'run-fleet' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'run-fleet' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+

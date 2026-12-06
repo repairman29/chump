@@ -1,7 +1,7 @@
 - id: INFRA-1319
   domain: INFRA
   title: "ZERO-WASTE: GitHub Liaison Phase 3 — mutation routing via NATS request/reply (workers never call GitHub directly)"
-  status: open
+  status: blocked
   priority: P2
   effort: l
   acceptance_criteria:
@@ -14,6 +14,8 @@
     - "Smoke test scripts/ci/test-github-liaison-phase3.sh: mock NATS + mock gh; 5 concurrent workers send pr.create mutations; assert all 5 requests serialized through the liaison, rate limit enforced, responses correlated by request_id"
     - "Events: github_mutation_queued, github_mutation_sent, github_mutation_failed, github_liaison_fallback registered in EVENT_REGISTRY.yaml before code ships"
   notes: |
-    [2026-05-30T04:21:08Z] [2026-05-29 offline-first classification] Public-side, Phase 6 (longer-term) of INFRA-2246 offline-first roadmap. Workers never call GitHub directly; all mutations via NATS request/reply to a Liaison node. Depends on Phase 1-5 being stable.
+    Decomposed into 23 slices: INFRA-5698, INFRA-5699, INFRA-5700, INFRA-5701, INFRA-5702, INFRA-5703, INFRA-5704, INFRA-5705, INFRA-5706, INFRA-5707, INFRA-5708, INFRA-5709, INFRA-5710, INFRA-5711, INFRA-5712, INFRA-5713, INFRA-5714, INFRA-5715, INFRA-5716, INFRA-5717, INFRA-5718, INFRA-5719, INFRA-5720
+    [2026-09-10T08:36:33Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=5447B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

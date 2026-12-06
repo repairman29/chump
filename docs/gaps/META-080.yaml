@@ -4,9 +4,18 @@
   status: open
   priority: P3
   effort: s
+  description: |
+    Add two new handler functions `handle_lesson_share` (POST) and `handle_lesson_get` (GET) in src/web_server.rs, register them in `build_api_router` at `/api/lessons`, and implement an in-memory store (a `HashMap<String, Vec<Lesson>>` keyed by task tag) with a 24-hour expiration check on retrieval.
+    
+    Target file(s):
+    - src/web_server.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - Agents can POST lessons to shared endpoint
-    - Agents can GET relevant lessons by task tag
-    - Lessons expire after 24 hours by default
+    - "POST to /api/lessons with JSON `{\"task_tag\":\"build\",\"lesson\":\"...\"}` returns HTTP 201 and the lesson is retrievable via GET /api/lessons?tag=build."
+    - GET /api/lessons?tag=build returns a JSON array of lessons for that tag; if none exist or all are expired, the array is empty.
+    - When a stored lesson's timestamp is older than 24 hours (e.g., injected in a test), GET /api/lessons?tag=build excludes it from the response.
+    - "The `build_api_router` function in src/web_server.rs contains `.route(\"/api/lessons\", post(handle_lesson_share))` and `.route(\"/api/lessons\", get(handle_lesson_get))`."
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

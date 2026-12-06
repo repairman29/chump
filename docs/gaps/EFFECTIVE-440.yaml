@@ -1,11 +1,18 @@
 - id: EFFECTIVE-440
   domain: EFFECTIVE
   title: "PILOT scaffold-and-holes: architect emits a MERGED skeleton (traits + todo!() holes + failing tests) as ONE stable PR, then N leaf fill-this-hole gaps each pointing at one todo!()+its test — makes agent diffs tiny+disjoint+mechanically-verifiable (structural fix for merge-race + definition-of-ready). Measure CI-time + collision-rate vs open-ended gaps"
-  status: open
+  status: done
   priority: P2
   effort: m
   acceptance_criteria:
     - "The change described by \"architect emits a MERGED skeleton (traits + todo!() holes + failing tests) as ONE stable PR, then N leaf fill-this-hole gaps each pointing at one todo!()+its test — makes agent diffs tiny+disjoint+mechanically-verifiable (structural fix for merge-race + definition-of-ready). Measure CI-time + collision-rate vs open-ended gaps\" is implemented in the relevant EFFECTIVE code path(s)."
     - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
     - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  notes: |
+    Decomposed into 10 slices: EFFECTIVE-1447, EFFECTIVE-1448, EFFECTIVE-1449, EFFECTIVE-1450, EFFECTIVE-1451, EFFECTIVE-1452, EFFECTIVE-1453, EFFECTIVE-1454, EFFECTIVE-1455, EFFECTIVE-1456
+  opened_date: '2026-08-19'
+  closed_date: '2026-09-03'
+  closed_pr: 4440
+  evidence: |
+    merged-pr-title closure (EFFECTIVE-1543): PR #4440 titled 'EFFECTIVE-440: ...' merged 2026-09-03; canonical gap was left open (closed_pr NULL). Auto-closed by gap-doctor-reconcile --check-merged-pr-titles.
 

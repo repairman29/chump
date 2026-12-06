@@ -1,0 +1,12 @@
+- id: INFRA-5787
+  domain: INFRA
+  title: "INFRA: Introduce configuration toggles and environment variables (INFRA-3619 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - Feature flag CHUMP_GAP_FAIRY_ENABLED (default OFF) controls whether the timer/service runs; when OFF, no furnace cycles are executed.
+    - Environment variable CHUMP_FAIRY_FURNACE_CAP sets the daily furnace limit; defaults to 50 if unset.
+    - Changes to these variables are read at service start and logged to docs/process/CAPABILITY_DECISIONS.md.
+  depends_on: [INFRA-5786]
+

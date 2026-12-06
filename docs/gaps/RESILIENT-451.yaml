@@ -1,0 +1,28 @@
+- id: RESILIENT-451
+  domain: RESILIENT
+  title: "RESILIENT: Update documentation with business‑instantiation guide and example config (RESILIENT-274 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - Docs/RESILIENT-274_usage.md added
+    - Provides step‑by‑step instructions for a business to create `registry.json`, enable the `duty_officer` feature, and deploy the standing loop
+    - Includes a minimal example `registry_example.json` and a snippet showing how to call `run_duty_officer_loop` from the binary
+  depends_on: [RESILIENT-441]
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

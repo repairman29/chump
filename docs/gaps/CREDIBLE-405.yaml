@@ -1,0 +1,41 @@
+- id: CREDIBLE-405
+  domain: CREDIBLE
+  title: "CREDIBLE: Validate slot metadata completeness: reject or warn on slots missing RPM/TIER/PRIORITY/CONTEXT_K (CREDIBLE-227 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Add a validation step in the slot‑parsing logic (in contracts.rs) that checks each loaded slot for the presence of the required metadata fields RPM, TIER, PRIORITY, and CONTEXT_K; if any are missing the code logs a warning and marks the slot as invalid. Then update `first_valid_token` in onboard.rs to filter out slots flagged invalid, ensuring they are excluded from request routing while still being reported by the diagnostics endpoint.
+    
+    Target file(s):
+    - crates/chump-handoff/src/contracts.rs
+    - src/onboard.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In `crates/chump-handoff/src/contracts.rs`, the slot‑construction function now returns an error or sets an `is_valid` flag when RPM, TIER, PRIORITY, or CONTEXT_K is absent and emits a warning log containing the slot identifier.
+    - In `src/onboard.rs`, the function `first_valid_token` skips any slot whose `is_valid` flag is false and returns `None` if no valid slots remain.
+    - Starting the service with a slot missing one of the required fields produces a startup log entry matching the pattern `WARN.*Slot .* missing required field` and the diagnostics HTTP endpoint `/diagnostics/slots` lists that slot with a status of “invalid”.
+    - A request that would be routed to an invalid slot receives a 404 response (or is not routed), verified by an integration test that asserts the response code for such a request.
+  notes: |
+    [chump harvest check 'provider']
+    === primitives_index match for 'provider' ===
+    
+    === cluster keyword match for 'provider' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'provider' ===
+    
+    === repo-description match for 'provider' ===
+      jarvis-gateway: Clawdbot-based multi-provider LLM gateway (Railway), routing across ~12 model providers. Currently dormant.
+    
+    === HARVEST_ROADMAP.md mention of 'provider' (deep-scan findings) ===
+      144:| `ai-gm-service` `aiGMMultiModelEnsembleService.js` + `togetherAIService.js` (Together.ai → Qwen 72B → Mistral fallback chain, 45+ service files) | Chump LLM abstraction layer (provider-agnostic routing) | Vendor or Microservice | not yet filed (consider) |
+    
+    === cross-pollination briefs mentioning 'provider' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-018-smugglers-context-pipeline.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-019-mythseeker2-cascade-convergent.md
+

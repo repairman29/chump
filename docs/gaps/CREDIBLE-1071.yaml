@@ -1,0 +1,38 @@
+- id: CREDIBLE-1071
+  domain: CREDIBLE
+  title: "CREDIBLE: Document findings and update policy artifact (CREDIBLE-230 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Insert a new top‑level section titled “## Findings and Recommendations” at the end of docs/architecture/POLICY-sandbox-tool-routing.md that enumerates the experiment results, cost analysis, failure map, and routing policy, provides a concise summary recommendation, and includes markdown links to the raw data artifacts hosted on Confluence.
+    
+    Target file(s):
+    - docs/architecture/POLICY-sandbox-tool-routing.md
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "? Running `grep -A5 '## Findings and Recommendations' docs/architecture/POLICY-sandbox-tool-routing.md` returns a heading followed by a bullet list containing the four items : Experiment results, Cost analysis, Failure map, Routing policy."
+    - "Each bullet in the new section contains a markdown link whose URL matches the regex `^https://confluence\\.example\\.com/.+` pointing to the corresponding raw data artifact."
+    - "The file docs/architecture/POLICY-sandbox-tool-routing.md now includes a paragraph beginning with “**Recommendation:**” that summarizes the overall recommendation."
+    - After building the documentation (`make docs`), the generated HTML contains a heading “Findings and Recommendations” and the linked artifacts are rendered as clickable links.
+  depends_on: [CREDIBLE-1070]
+  notes: |
+    [chump harvest check 'inference']
+    === primitives_index match for 'inference' ===
+    
+    === cluster keyword match for 'inference' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'inference' ===
+      chump/src/inference_router.rs:8 — llm_router (//! See docs/arsenal/cross-pollination/CP-011-bicameral-mind.md for the)
+    
+    === repo-description match for 'inference' ===
+    
+    === HARVEST_ROADMAP.md mention of 'inference' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'inference' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

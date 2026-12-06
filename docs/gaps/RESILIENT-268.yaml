@@ -1,9 +1,13 @@
 - id: RESILIENT-268
   domain: RESILIENT
   title: local disk at 99% (7.8GB free) on /System/Volumes/Data — disk_critical alert firing
-  status: open
+  status: blocked
   priority: P2
   effort: m
   acceptance_criteria:
     - 1. Identify what's consuming disk on /System/Volumes/Data (likely cargo target dirs, worktrees, or claude/docker caches). 2. Free space back above 15% (69GB) via targeted cleanup (cargo-target-reaper, worktree reaper, docker prune) not blind deletion. 3. If a specific runaway consumer is found, file a follow-up to cap/rotate it so this doesn't recur.
+  notes: |
+    Decomposed into 6 slices: RESILIENT-705, RESILIENT-706, RESILIENT-707, RESILIENT-708, RESILIENT-709, RESILIENT-710
+    [2026-09-03T20:57:00Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=1084B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-19'
 

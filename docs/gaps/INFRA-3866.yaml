@@ -1,0 +1,17 @@
+- id: INFRA-3866
+  domain: INFRA
+  title: Rename install-helsinki-atc.sh -> node-generic name (install path off dead node)
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    install-helsinki-atc.sh is named for helsinki, a DECOMMISSIONED node; the install path must be node-generic. git mv it to a generic name (e.g. install-fleet-node.sh) and update ALL references repo-wide (grep -rl install-helsinki-atc = ~40 files: organ-deploy.sh, node-refresh-chump.sh, node-orchestrator.sh, chump-node-install.sh, fleet-doctor-strict.sh, docs/process/*, scripts/ci/test-install-helsinki-atc.sh + test-organ-deploy/watchdog/roll-call + the new test-manifest-installer-parity.sh, and organ .service ExecStart lines). Verify grep -rl install-helsinki-atc returns ZERO afterward.
+  acceptance_criteria:
+    - install-helsinki-atc.sh is git mv-renamed to a node-generic name
+    - every repo-wide reference is updated to the new name
+    - grep -rl install-helsinki-atc returns ZERO
+    - the renamed installer still passes bash -n
+    - scripts/ci/test-manifest-installer-parity.sh + test-resilient-366-organ-roll-call.sh reference the new path and pass
+  notes: |
+    Deferred from the 2026-08-30 manifest->installer parity fix for SAFETY: rename after digest/nba PRs settle. At that time install-helsinki-atc.sh was a LIVE high-churn merge target — OPEN PRs #4326 (RESILIENT-376 digest organ, itself adding to the roster) and #4307 both touched it, and #4327 had just merged into it. A repo-wide git mv + 40-file rewrite would have conflicted with in-flight work. Do this once the installer-touching PR queue is quiet. Tasks 1+2 (roster drift patch + test-manifest-installer-parity.sh CI gate) landed separately.
+

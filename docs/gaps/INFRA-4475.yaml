@@ -1,0 +1,13 @@
+- id: INFRA-4475
+  domain: INFRA
+  title: "INFRA: Implement Prime step: tighten vague/empty AC and split oversized gaps (INFRA-3619 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - Gaps with empty or placeholder AC are automatically populated with a generated template and marked `needs-prep`
+    - Gaps whose description exceeds 500 characters are split into logical sub‑gaps, each inheriting priority and tags
+    - Resulting sub‑gaps are inserted with status `ready` if they pass the assay
+    - Metric `primed_count` reflects number of gaps transformed per cycle
+  depends_on: [INFRA-4472]
+

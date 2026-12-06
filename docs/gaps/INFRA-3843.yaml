@@ -1,0 +1,18 @@
+- id: INFRA-3843
+  domain: INFRA
+  title: "reconcile 1/9 — canonical merges_24h: retire 3 divergent computations"
+  status: already_satisfied
+  priority: P0
+  effort: s
+  description: |
+    Files: scripts/ops/vital-signs.sh:153, crates/chump-fleet-server/src/dashboard.rs:95, scripts/ops/faculty-collector.sh:113. Canonical: merges_24h. AC: all 3 read one shared 24h merge-count helper; test asserts identical value across the 3; faculty stops capping at 60. Parent INFRA-3841.
+  acceptance_criteria:
+    - "The change described by \"retire 3 divergent computations\" is implemented in the relevant INFRA code path(s)."
+    - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
+    - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  closed_date: '2026-08-30'
+  closed_pr: 4312
+  outcome_id: CHUMPOS
+  evidence: |
+    already-satisfied backstop (INFRA-3826): worker cycle log agent-2-cycle1930-INFRA-3843.log reports the work already shipped in PR #4312 (merged 2026-08-30); worktree had no diff to ship. Auto-closed by gap-doctor-reconcile --check-already-satisfied.
+

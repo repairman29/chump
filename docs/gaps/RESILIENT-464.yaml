@@ -1,0 +1,33 @@
+- id: RESILIENT-464
+  domain: RESILIENT
+  title: "RESILIENT: Add AUTOPLACE configuration flag (enabled by default after forced‑pressure test) (RESILIENT-322 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  description: |
+    Add reading of an `AUTOPLACE` environment variable (defaulting to `1`) at the start of `scripts/coord/broadcast.sh`; modify the `route_by_urgency` function (around line 297) to check this flag and, when a high‑pressure condition is detected, invoke the existing `place()` routine and emit the log entry `AUTOPLACE enabled – automatic relocation engaged`.
+    
+    Target file(s):
+    - scripts/coord/broadcast.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In `scripts/coord/broadcast.sh` the variable `AUTOPLACE` is set to `1` when the environment does not define it, and can be overridden by exporting a different value before script execution.
+    - The `route_by_urgency` function in `scripts/coord/broadcast.sh` reads the `AUTOPLACE` flag and, on a simulated high‑pressure condition, calls the `place()` command.
+    - When the high‑pressure branch is taken, `scripts/coord/broadcast.sh` outputs the exact log line `AUTOPLACE enabled – automatic relocation engaged` to stdout (or the configured logger).
+    - Executing `scripts/ci/test-default-flip-guard.sh` without setting `AUTOPLACE` results in the log line from the previous criterion appearing in the test output, confirming the flag is enabled by default.
+  notes: |
+    [chump harvest check 'orchestrator']
+    === primitives_index match for 'orchestrator' ===
+    
+    === cluster keyword match for 'orchestrator' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'orchestrator' ===
+    
+    === repo-description match for 'orchestrator' ===
+    
+    === HARVEST_ROADMAP.md mention of 'orchestrator' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'orchestrator' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-019-mythseeker2-cascade-convergent.md
+

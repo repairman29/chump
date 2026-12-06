@@ -1,0 +1,36 @@
+- id: CREDIBLE-1160
+  domain: CREDIBLE
+  title: "CREDIBLE: Apply target-existence precondition to all negative CI greps identified in sweep (CREDIBLE-237 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Modify the `curator_decisions` function in `scripts/coord/opus-curator.sh` so that every negative `grep` check now invokes the `target_existence_precondition` helper first; the helper is called with the intended target path and, if the precondition fails, the script aborts with a clear error instead of silently passing the grep.
+    
+    Target file(s):
+    - scripts/coord/opus-curator.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In `scripts/coord/opus-curator.sh`, each line that performs a negative `grep` (e.g., `if ! grep -q …`) now includes a preceding call to `target_existence_precondition <target_path>` and the grep is wrapped in an `if` that only runs when the precondition returns success.
+    - "? Executing `scripts/coord/opus-curator.sh` with a missing target file causes the script to exit with a non‑zero status and prints exactly `Precondition failed : target does not exist` before any grep evaluation."
+    - Executing the same script with the target file present allows the negative grep to run and the script proceeds to the next step without emitting the precondition error message.
+    - A positive `grep` statement elsewhere in `scripts/coord/opus-curator.sh` (e.g., `if grep -q …`) remains unchanged; its output and exit code are identical to the pre‑change behavior.
+  depends_on: [CREDIBLE-1153, CREDIBLE-1154, CREDIBLE-1158]
+  notes: |
+    [chump harvest check 'gates']
+    === primitives_index match for 'gates' ===
+    
+    === cluster keyword match for 'gates' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'gates' ===
+    
+    === repo-description match for 'gates' ===
+    
+    === HARVEST_ROADMAP.md mention of 'gates' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'gates' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

@@ -1,0 +1,38 @@
+- id: EFFECTIVE-1299
+  domain: EFFECTIVE
+  title: "EFFECTIVE: EFFECTIVE-1197: Filter models for tool capability (EFFECTIVE-409 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    In crates/chump-perception/src/lib.rs and src/agent_loop/orchestrator.rs, update the model routing and slot selection logic in route_tools and run_inner to inspect each model's supported_parameters metadata and exclude any model whose supported_parameters list lacks the string "tools" when routing tasks requiring tool calls.
+    
+    Target file(s):
+    - crates/chump-perception/src/lib.rs
+    - src/agent_loop/orchestrator.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "Model selection logic in crates/chump-perception/src/lib.rs checks supported_parameters and ignores models where \"tools\" is absent when routing tool requests."
+    - "A unit test in crates/chump-perception/src/lib.rs verifies that a model lacking \"tools\" in supported_parameters is omitted from candidates during tool routing."
+    - Running `cargo test --package chump-perception` succeeds and passes all model selection capability tests.
+  depends_on: [EFFECTIVE-1298]
+  notes: |
+    [chump harvest check 'inference']
+    === primitives_index match for 'inference' ===
+    
+    === cluster keyword match for 'inference' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'inference' ===
+      chump/src/inference_router.rs:8 — llm_router (//! See docs/arsenal/cross-pollination/CP-011-bicameral-mind.md for the)
+    
+    === repo-description match for 'inference' ===
+    
+    === HARVEST_ROADMAP.md mention of 'inference' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'inference' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

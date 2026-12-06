@@ -1,0 +1,32 @@
+- id: CREDIBLE-315
+  domain: CREDIBLE
+  title: "CREDIBLE: Implement reachability classifier in src/commands/reachability.rs (CREDIBLE-215 slice)"
+  status: done
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - Given a gap target (file/symbol) and a list of changed files, the classifier returns REACHES with citations when any changed file has a resolved import path to the target (transitively).
+    - Returns TEST-ONLY when every changed file is a test, fixture, or snapshot, and correctly does NOT fire when the gap's own acceptance criteria asked only for tests.
+    - Returns UNRELATED when no changed file has any resolved path to the target, with citations explaining the lack of reachability.
+    - Handles empty changed file list and missing target gracefully.
+    - Unit tests cover each verdict, edge cases, and the TEST-ONLY exclusion for test-only gaps.
+  notes: |
+    [chump harvest check 'mechanical']
+    === primitives_index match for 'mechanical' ===
+    
+    === cluster keyword match for 'mechanical' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'mechanical' ===
+    
+    === repo-description match for 'mechanical' ===
+    
+    === HARVEST_ROADMAP.md mention of 'mechanical' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'mechanical' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+  closed_date: '2026-08-26'
+  closed_pr: 4232
+  outcome_id: CREDIBLE-000
+

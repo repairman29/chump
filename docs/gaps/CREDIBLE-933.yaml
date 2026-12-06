@@ -1,0 +1,34 @@
+- id: CREDIBLE-933
+  domain: CREDIBLE
+  title: "CREDIBLE: Audit state.db for collaterally closed gaps missing closed_date (CREDIBLE-268 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Edit the `test-gap-audit-ac-open.sh` script to add a concrete audit routine that queries `state.db` for rows in the `gaps` table where `closed_pr` is populated but `closed_date` is empty, joins these rows to the `gap_flipped_done_on_merge` event records, and prints a concise list of candidate falsely‑closed gaps (gap ID and merge timestamp). The script now reports “No falsely‑closed gaps found” when none exist and exits with status 0.
+    
+    Target file(s):
+    - scripts/ci/test-gap-audit-ac-open.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "scripts/ci/test-gap-audit-ac-open.sh: the script runs a SQLite query `SELECT id FROM gaps WHERE closed_pr IS NOT NULL AND (closed_date IS NULL OR closed_date = '')` and captures the resulting gap IDs."
+    - "scripts/ci/test-gap-audit-ac-open.sh: for each captured gap ID the script performs a join to the `gap_flipped_done_on_merge` event table and prints a line `gap_id <TAB> merge_timestamp`."
+    - "scripts/ci/test-gap-audit-ac-open.sh: when executed against a test `state.db` containing at least one gap with `closed_pr` set and `closed_date` empty, the script outputs the corresponding `gap_id` and merge timestamp and exits with code 0."
+    - "scripts/ci/test-gap-audit-ac-open.sh: when no such gaps are present, the script outputs exactly `No falsely-closed gaps found` and exits with code 0."
+  notes: |
+    [chump harvest check 'merging']
+    === primitives_index match for 'merging' ===
+    
+    === cluster keyword match for 'merging' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'merging' ===
+    
+    === repo-description match for 'merging' ===
+    
+    === HARVEST_ROADMAP.md mention of 'merging' (deep-scan findings) ===
+      31:**This is exactly the failure mode the Harvester exists to prevent.** The investigation (INFRA-1812) confirmed the catalog *did* have a discovery-failure footprint — echeo was listed as a repo but `shredder.rs` was never indexed as a primitive — but the two implementations turned out to be fit-to-purpose for different consumers (INFRA-1719 feeds `chump gap decompose`'s LLM prompt context; echeo's shredder feeds a vector-embedding bounty matchmaker), with disjoint output schemas, incompatible tree-sitter ABI generations, and no code shared between them. Vendoring or merging would have cost more than it saved. The gap in the catalog itself is tracked as a follow-up: **INFRA-3526** (index per-file primitives, not just per-repo metadata, so this class of question surfaces automatically next time).
+    
+    === cross-pollination briefs mentioning 'merging' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-002-treesitter-lineage.md
+

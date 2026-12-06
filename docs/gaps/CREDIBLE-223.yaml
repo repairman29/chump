@@ -1,11 +1,14 @@
 - id: CREDIBLE-223
   domain: CREDIBLE
   title: "CREDIBLE: [almanac] impact/neighbors under-report Rust coupling — inline crate:: path refs arent edges, so blast radius is a silent lower bound"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   acceptance_criteria:
     - "almanac impact/neighbors resolve inline Rust crate::/super:: path references as graph edges so a file coupled only via an inline path appears in its blast radius; a Rust fixture with an inline crate:: reference returns the coupled file in impact output."
+  notes: |
+    [2026-08-29T10:58:26Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=6003B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-19'
   outcome_id: CHUMPOS
   evidence: |
     COMMAND: validating the EFFECTIVE-394 crate extraction, ran almanac_impact on src/pr_ac_coverage.rs and almanac_neighbors on the 3 files being extracted, cross-checked against grep 'crate::pr_ac_coverage' over src/ plus the cargo compiler.

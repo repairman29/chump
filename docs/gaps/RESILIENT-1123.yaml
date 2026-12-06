@@ -1,0 +1,25 @@
+- id: RESILIENT-1123
+  domain: RESILIENT
+  title: "RESILIENT: RESILIENT-427: Detect sustained main‑sat red condition (RESILIENT-416 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - The system monitors the main‑sat gate status and flags a sustained red condition when it persists for longer than the configured threshold (e.g., 48 hours).
+    - The detection logic emits a diagnostic event without altering system state.
+    - No false‑positive detections occur in simulated normal operation scenarios.
+  notes: |
+    [chump harvest check 'organ']
+    === primitives_index match for 'organ' ===
+    
+    === cluster keyword match for 'organ' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'organ' ===
+    
+    === repo-description match for 'organ' ===
+    
+    === HARVEST_ROADMAP.md mention of 'organ' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'organ' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

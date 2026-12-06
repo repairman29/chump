@@ -1,0 +1,34 @@
+- id: CREDIBLE-1046
+  domain: CREDIBLE
+  title: "CREDIBLE: CREDIBLE-892: Add test verifying summarized_pct > 95% enforcement and run lint checks (CREDIBLE-300 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Insert a new `#[test]` function named `test_summarized_pct_enforcement` inside the existing `mod open_pr_dup_tests` in `crates/chump-atomic-claim/src/atomic_claim.rs`. The test calls the public API that computes `summarized_pct` under the current enforcement settings and asserts that the returned value is greater than 95.0, causing the test to fail on the baseline code and succeed after the enforcement fix from CREDIBLE‑891.
+    
+    Target file(s):
+    - crates/chump-atomic-claim/src/atomic_claim.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `cargo test` prints a failure for `test_summarized_pct_enforcement` on the current baseline commit and passes after the enforcement change is applied.
+    - "The file `crates/chump-atomic-claim/src/atomic_claim.rs` contains a function `fn test_summarized_pct_enforcement()` annotated with `#[test]` that asserts `summarized_pct > 95.0`."
+    - Executing `cargo fmt -- --check` exits with status 0 and reports no formatting differences.
+    - Executing `cargo clippy --all-targets -D warnings` exits with status 0 and reports no lint warnings.
+  depends_on: [CREDIBLE-1045]
+  notes: |
+    [chump harvest check 'Almanac']
+    === primitives_index match for 'Almanac' ===
+    
+    === cluster keyword match for 'Almanac' ===
+      cluster misc (28 repos): workspace-docs, almanac, games-workspace, machine-substrate, grave-dancer, jeffadkins-dev, holler, privateer, opportunity-library, posse, realm-of-shadows, upshift-cli, space-shooter, crystal-rush, inversion, roblox-game-manager, kosmos, fulcrum, okr, project-2026-case, pixi-game, jeffadkins-me, bulwark, choose, derelict, registry, project-forge, project_forge
+    
+    === extracted_primitives (per-file, line-refd) match for 'Almanac' ===
+    
+    === repo-description match for 'Almanac' ===
+    
+    === HARVEST_ROADMAP.md mention of 'Almanac' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'Almanac' ===
+

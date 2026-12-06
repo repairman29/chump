@@ -1,0 +1,36 @@
+- id: CREDIBLE-382
+  domain: CREDIBLE
+  title: "CREDIBLE: Display 'ship-count unavailable' message on failure (CREDIBLE-129 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  description: |
+    Update the fleet summary formatting in src/cartographer.rs and src/evangelist.rs so that when ship discovery fails after retries, the fleet-brief outputs "Ships: unavailable (<reason>)" incorporating the underlying error string instead of printing "Ships: 0" in both console output and generated logs.
+    
+    Target file(s):
+    - src/cartographer.rs
+    - src/evangelist.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "When the error flag is set after retries in src/cartographer.rs, fleet-brief prints 'Ships: unavailable (<reason>)' containing the underlying failure message instead of 'Ships: 0'."
+    - "When no error is present during fleet scan, fleet-brief continues to output the numerical ship count line 'Ships: <count>'."
+    - "The 'Ships: unavailable (<reason>)' string is written to stdout as well as log outputs during failed scan runs."
+  depends_on: [CREDIBLE-380, CREDIBLE-381]
+  notes: |
+    [chump harvest check 'fleet-brief']
+    === primitives_index match for 'fleet-brief' ===
+    
+    === cluster keyword match for 'fleet-brief' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'fleet-brief' ===
+    
+    === repo-description match for 'fleet-brief' ===
+    
+    === HARVEST_ROADMAP.md mention of 'fleet-brief' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'fleet-brief' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

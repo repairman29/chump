@@ -1,0 +1,26 @@
+- id: ZERO-WASTE-102
+  domain: ZERO-WASTE
+  title: "ZERO-WASTE: Add test verifying dedup uses the canonical consolidate path and false-clean facade is gone (ZERO-WASTE-061 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - A new cargo test (or scripts/ci/test-*.sh) asserts that dedup behavior matches consolidate output
+    - The test fails on the current codebase before the change and passes after the change
+    - "The test explicitly checks that no \"no-dupes\" false‑positive facade is reported at fleet scale"
+  depends_on: [ZERO-WASTE-099, ZERO-WASTE-100]
+  notes: |
+    [chump harvest check 'redundant']
+    === primitives_index match for 'redundant' ===
+    
+    === cluster keyword match for 'redundant' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'redundant' ===
+    
+    === repo-description match for 'redundant' ===
+    
+    === HARVEST_ROADMAP.md mention of 'redundant' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'redundant' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

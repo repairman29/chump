@@ -1,7 +1,7 @@
 - id: EFFECTIVE-178
   domain: EFFECTIVE
   title: "EFFECTIVE: chump harness-parity command surface — recovery/orchestration VERBS the fleet can call to self-heal, so autonomy doesn't depend on a human-in-Claude-Code (umbrella)"
-  status: open
+  status: blocked
   priority: P2
   effort: l
   description: |
@@ -20,7 +20,8 @@
     - "chump ship --manual <gap>: blessed manual-fallback ship (push + PR + auto-merge) for when bot-merge wedges, instead of falling into raw git/gh"
     - "chump commit --bypass <gate> --reason '<>=10 words>' --followup <gap>: emit the INFRA-2407 compliant bypass-trailer quad automatically (Tier/Class/Reason/Followup) instead of hand-typing 4 trailers"
   notes: |
-    Grounded in this session's transcript: shipping INFRA-2744 required ~5 manual rescues, each of which is a missing verb above. Recovery faces cross-ref RESILIENT-099 (reaper), RESILIENT-100 (bot-merge wedge), RESILIENT-103 (triple-store lease). The loop/wait/daemons verbs are net-new. Each verb must work harness-neutral (callable from worker.sh / chump --rpc / a cron, not just Claude Code) per AGENTS.md + docs/process/AGENT_API.md. Decompose into per-verb sub-gaps; claim-recover + lease-reconcile are highest leverage (turn a human rescue back into a 2-min self-heal).
-    MISSION-010 Gate0 cluster — co-prioritized 2026-06-05; mission-linked for the MISSION-011 picker boost (mission_rank=0 → sorts ahead of non-mission gaps within its priority band).
+    Decomposed into 15 slices: EFFECTIVE-1547, EFFECTIVE-1548, EFFECTIVE-1549, EFFECTIVE-1550, EFFECTIVE-1551, EFFECTIVE-1552, EFFECTIVE-1553, EFFECTIVE-1554, EFFECTIVE-1555, EFFECTIVE-1556, EFFECTIVE-1557, EFFECTIVE-1558, EFFECTIVE-1559, EFFECTIVE-1560, EFFECTIVE-1561
+    [2026-09-10T15:02:48Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=5456B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: EFFECTIVE-000
 

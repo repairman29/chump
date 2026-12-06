@@ -1,10 +1,14 @@
 - id: INFRA-2199
   domain: INFRA
   title: "EFFECTIVE P2: META-128/C8 NATS routing by disk headroom (chump-coord assign daemon extension, Bet 5 multi-node)"
-  status: open
-  priority: P3
+  status: blocked
+  priority: P2
   effort: m
   acceptance_criteria:
     - chump-coord assign daemon routes work to nodes by available disk headroom; a test with two mock nodes routes to the higher-headroom node.
+  notes: |
+    Decomposed into 10 slices: INFRA-5965, INFRA-5966, INFRA-5967, INFRA-5968, INFRA-5969, INFRA-5970, INFRA-5971, INFRA-5972, INFRA-5973, INFRA-5974
+    [2026-09-11T14:51:48Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=76, rc=76, cycle_log=2200B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

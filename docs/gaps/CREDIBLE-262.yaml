@@ -4,6 +4,17 @@
   status: open
   priority: P2
   effort: xs
+  description: |
+    Extend `register_worker_rpc_handlers_with_presence` in `crates/chump-coord/src/rpc.rs` to register a new RPC handler named `refresh_worker_presence` that receives a heartbeat request and calls a newly added `Presence::refresh(&mut self, now: Instant)` method; implement the `refresh` method in `crates/chump-coord/src/presence.rs` to set `last_heartbeat` to the supplied instant and mark the worker as alive.
+    
+    Target file(s):
+    - crates/chump-coord/src/rpc.rs
+    - crates/chump-coord/src/presence.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - The worker presence record is refreshed with the correct heartbeat information
+    - "In `crates/chump-coord/src/rpc.rs`, `register_worker_rpc_handlers_with_presence` now contains a line registering the `\"refresh_worker_presence\"` handler that invokes `presence.refresh(Instant::now())`."
+    - "In `crates/chump-coord/src/presence.rs`, a public method `fn refresh(&mut self, now: Instant)` exists and updates the struct’s `last_heartbeat` field and sets its `alive` flag to `true`."
+    - An integration test that sends a `refresh_worker_presence` RPC and then asserts that the `Presence` object’s `last_heartbeat` is later than the timestamp recorded before the call passes.
+  opened_date: '2026-08-19'
 

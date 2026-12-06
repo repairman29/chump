@@ -4,7 +4,17 @@
   status: open
   priority: P2
   effort: xs
+  description: |
+    Add a reference to `bypass-var-ceiling.txt` in the Lane scope section or Cross-references table of `.claude/agents/curator-opus-target.md` so the role doc explicitly covers the var ceiling bypass configuration.
+    
+    Target file(s):
+    - .claude/agents/curator-opus-target.md
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - "1. Edit the role-doc for curator-opus-target to reference bypass-var-ceiling.txt (shipped in CREDIBLE-085) — add it to the Lane scope section or the Cross-references table. 2. Verify with: grep -l 'bypass-var-ceiling.txt' .claude/agents/*.md CLAUDE.md AGENTS.md docs/process/*.md — must return at least one hit. 3. Smoke-test: bash scripts/ci/test-quartermaster-audit-loop.sh."
+    - The file `.claude/agents/curator-opus-target.md` contains the text `bypass-var-ceiling.txt`.
+    - Running `grep -l 'bypass-var-ceiling.txt' .claude/agents/*.md CLAUDE.md AGENTS.md docs/process/*.md` produces at least one match.
+    - Running `bash scripts/ci/test-quartermaster-audit-loop.sh` completes with an exit code of 0.
+  opened_date: '2026-07-26'
   outcome_id: EFFECTIVE-000
 

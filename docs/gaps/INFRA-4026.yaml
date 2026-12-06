@@ -1,0 +1,25 @@
+- id: INFRA-4026
+  domain: INFRA
+  title: "INFRA: Verify CI parity test passes locally (INFRA-3354 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - Running `scripts/ci/test-preflight-ci-parity.sh` on a clean checkout completes with exit code 0.
+    - All 19 scripts are executed and no failures are observed.
+  depends_on: [INFRA-4025]
+  notes: |
+    [chump harvest check 'META-070']
+    === primitives_index match for 'META-070' ===
+    
+    === cluster keyword match for 'META-070' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'META-070' ===
+    
+    === repo-description match for 'META-070' ===
+    
+    === HARVEST_ROADMAP.md mention of 'META-070' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'META-070' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

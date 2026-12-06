@@ -1,0 +1,15 @@
+- id: RESILIENT-1327
+  domain: RESILIENT
+  title: "Oracle-node deploy-drift: chump-organ-reconcile runs as User=ubuntu on cuphead+mugman (not User=root as the repo unit declares), so it no-ops every cycle instead of enforcing the manifest — which is why the health-sentinel became the actual resurrector in RESILIENT-1309. Currently HARMLESS (the 1309 role-aware sentinel fix + CHUMP_NODE_ROLE=muscle now keep coordination organs retired regardless), but the reconciler running with the wrong privilege is a latent enforcement hole. Fix when reprovisioning Oracle: reinstall the reconcile unit as root so it actually converges systemd state to the manifest. LOW PRIORITY, folds into Jeff deferred Oracle rethink; do NOT touch the boxes before that. Found by the RESILIENT-1309 retire agent 2026-09-16"
+  status: done
+  priority: P2
+  effort: m
+  acceptance_criteria:
+    - "The change described by \"chump-organ-reconcile runs as User=ubuntu on cuphead+mugman (not User=root as the repo unit declares), so it no-ops every cycle instead of enforcing the manifest — which is why the health-sentinel became the actual resurrector in RESILIENT-1309. Currently HARMLESS (the 1309 role-aware sentinel fix + CHUMP_NODE_ROLE=muscle now keep coordination organs retired regardless), but the reconciler running with the wrong privilege is a latent enforcement hole. Fix when reprovisioning Oracle: reinstall the reconcile unit as root so it actually converges systemd state to the manifest. LOW PRIORITY, folds into Jeff deferred Oracle rethink; do NOT touch the boxes before that. Found by the RESILIENT-1309 retire agent 2026-09-16\" is implemented in the relevant RESILIENT code path(s)."
+    - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
+    - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  closed_date: '2026-09-16'
+  closed_pr: 4706
+  evidence: |
+    merged-pr-title closure (EFFECTIVE-1543): PR #4706 titled 'RESILIENT-1327: ...' merged 2026-09-16; canonical gap was left open (closed_pr NULL). Auto-closed by gap-doctor-reconcile --check-merged-pr-titles.
+

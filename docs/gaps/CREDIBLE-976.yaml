@@ -1,0 +1,36 @@
+- id: CREDIBLE-976
+  domain: CREDIBLE
+  title: "CREDIBLE: CREDIBLE-887: Resolve REACHES via almanac graph (CREDIBLE-215 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Update `scripts/coord/gap-doctor-reconcile.py` to resolve REACHES dependencies by querying the almanac graph API for intra-repo import edges corresponding to changed files. Implement a transitive graph traversal function `resolve_reaches_relation()` that checks if an import path exists from any changed file to the target gap, returning `True` when a path is found and `False` when no path exists, supported by mocked unit tests verifying both graph outcomes.
+    
+    Target file(s):
+    - scripts/coord/gap-doctor-reconcile.py
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "`scripts/coord/gap-doctor-reconcile.py` queries the almanac graph API to fetch intra-repo import edges for changed files."
+    - "`resolve_reaches_relation()` in `scripts/coord/gap-doctor-reconcile.py` returns `True` when a transitive import path connects a changed file to the target gap."
+    - "`resolve_reaches_relation()` in `scripts/coord/gap-doctor-reconcile.py` returns `False` when no transitive import path exists between the changed files and the target gap."
+    - Executing `python3 scripts/coord/gap-doctor-reconcile.py --test` passes mocked graph integration tests simulating both connected and disconnected import paths.
+  depends_on: [CREDIBLE-974]
+  notes: |
+    [chump harvest check 'mechanical']
+    === primitives_index match for 'mechanical' ===
+    
+    === cluster keyword match for 'mechanical' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'mechanical' ===
+    
+    === repo-description match for 'mechanical' ===
+    
+    === HARVEST_ROADMAP.md mention of 'mechanical' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'mechanical' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+

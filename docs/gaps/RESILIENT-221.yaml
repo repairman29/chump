@@ -1,7 +1,7 @@
 - id: RESILIENT-221
   domain: RESILIENT
   title: "Flaky test dial_zero_halts: #[serial] env-race on CHUMP_AUTONOMY_LEVEL_FILE (got Proposed, expected Halted) — false-red in full-suite cargo-test"
-  status: open
+  status: blocked
   priority: P3
   effort: s
   description: |
@@ -12,4 +12,7 @@
     - "The change described by \"#[serial] env-race on CHUMP_AUTONOMY_LEVEL_FILE (got Proposed, expected Halted) — false-red in full-suite cargo-test\" is implemented in the relevant RESILIENT code path(s)."
     - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
     - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  notes: |
+    [2026-09-11T18:25:59Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=76, rc=76, cycle_log=2210B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-19'
 

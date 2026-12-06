@@ -1,0 +1,25 @@
+- id: INFRA-5623
+  domain: INFRA
+  title: "INFRA: INFRA-5316: Deploy polling configuration and add monitoring alerts (INFRA-2342 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - Polling interval and URGENT-INBOX credentials are stored in config and deployed
+    - Monitoring alerts fire if polling fails three consecutive times
+  depends_on: [INFRA-5622]
+  notes: |
+    [chump harvest check 'polling']
+    === primitives_index match for 'polling' ===
+    
+    === cluster keyword match for 'polling' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'polling' ===
+    
+    === repo-description match for 'polling' ===
+    
+    === HARVEST_ROADMAP.md mention of 'polling' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'polling' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+

@@ -1,0 +1,37 @@
+- id: EFFECTIVE-1335
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Add end‑to‑end test suite and CI validation for full registry display (EFFECTIVE-508 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Add end-to-end integration tests in `crates/chump-preflight/src/preflight.rs` and `crates/chump-bench/src/bench.rs` to validate full registry display rendering and cockpit metrics output during `preflight::run` and `bench::drive_engine` execution.
+    
+    Target file(s):
+    - crates/chump-preflight/src/preflight.rs
+    - crates/chump-bench/src/bench.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `cargo test -p chump-preflight` executes tests asserting full registry display and cockpit metrics formatting in `preflight.rs`.
+    - Running `cargo test -p chump-bench` succeeds with assertions validating engine registry metrics in `bench.rs`.
+    - Executing `cargo clippy --all-targets` and `cargo fmt --check` completes cleanly with no warnings or errors.
+  depends_on: [EFFECTIVE-1334]
+  notes: |
+    [chump harvest check 'phase']
+    === primitives_index match for 'phase' ===
+    
+    === cluster keyword match for 'phase' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'phase' ===
+    
+    === repo-description match for 'phase' ===
+      chump-proprietary: Autonomous swarm coordination system for Chump (Phase-1 simulation complete; not production).
+    
+    === HARVEST_ROADMAP.md mention of 'phase' (deep-scan findings) ===
+      186:- `mythseeker2` — ACTIVE refactor in progress (Feb 7, "75% REFACTORED — PHASE 2 COMPLETE"). Firebase Cloud Functions + Vertex AI → OpenAI fallback. Worth re-checking quarterly.
+    
+    === cross-pollination briefs mentioning 'phase' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+

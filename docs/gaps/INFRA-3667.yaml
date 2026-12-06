@@ -1,0 +1,15 @@
+- id: INFRA-3667
+  domain: INFRA
+  title: "Unify worker unit naming: instantiate node-neutral chump-worker@N template on CJ, retire cj-worker aliases"
+  status: blocked
+  priority: P2
+  effort: m
+  acceptance_criteria:
+    - "The change described by \"instantiate node-neutral chump-worker@N template on CJ, retire cj-worker aliases\" is implemented in the relevant INFRA code path(s)."
+    - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
+    - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  notes: |
+    Decomposed into 9 slices: INFRA-4274, INFRA-4275, INFRA-4276, INFRA-4277, INFRA-4278, INFRA-4279, INFRA-4280, INFRA-4281, INFRA-4282
+    [2026-09-04T00:31:36Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=1075B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-22'
+

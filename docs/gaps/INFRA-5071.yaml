@@ -1,0 +1,13 @@
+- id: INFRA-5071
+  domain: INFRA
+  title: "INFRA: Implement deduplication step in furnace (INFRA-3619 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - For each near‑duplicate cluster, keep the gap with highest priority / most AC / oldest creation date
+    - Migrate any unique acceptance criteria from losers to the winner
+    - Auto‑close loser gaps with status=closed and reason=duplicate
+    - Deduplication runs only on gaps with status=needs-prep or ready
+  depends_on: [INFRA-5070, INFRA-5069]
+

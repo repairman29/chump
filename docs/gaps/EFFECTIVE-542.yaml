@@ -1,0 +1,38 @@
+- id: EFFECTIVE-542
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Parse and validate incoming mission payload (EFFECTIVE-513 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Edit `post_mission` in `crates/chump-fleet-server/src/routes.rs` to deserialize the incoming request body directly into a `Mission` using `axum::Json<Mission>` (or equivalent), returning 400 Bad Request when JSON parsing or `Mission` validation fails and 200 OK with the parsed payload when it succeeds. If `Mission` in `crates/chump-fleet-server/src/mission.rs` does not already support deserialization, add the serde `Deserialize` derive or equivalent so the route can bind JSON into that struct.
+    
+    Target file(s):
+    - crates/chump-fleet-server/src/routes.rs
+    - crates/chump-fleet-server/src/mission.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "`crates/chump-fleet-server/src/routes.rs::post_mission` returns `StatusCode::BAD_REQUEST` when the request body is malformed JSON, such as `{\"mission_id\":`."
+    - "`crates/chump-fleet-server/src/routes.rs::post_mission` returns `StatusCode::OK` for a valid JSON body containing the fields required by `Mission`."
+    - "`crates/chump-fleet-server/src/mission.rs::Mission` derives `serde::Deserialize` or has an equivalent deserialization implementation so `axum::Json<Mission>` compiles."
+    - Running `cargo test -p chump-fleet-server` passes a unit test in `crates/chump-fleet-server/src/routes.rs` that calls `post_mission` with invalid JSON and asserts the response status is 400 Bad Request.
+  depends_on: [EFFECTIVE-541]
+  notes: |
+    [chump harvest check 'external']
+    === primitives_index match for 'external' ===
+    
+    === cluster keyword match for 'external' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'external' ===
+    
+    === repo-description match for 'external' ===
+    
+    === HARVEST_ROADMAP.md mention of 'external' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'external' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-019-mythseeker2-cascade-convergent.md
+

@@ -4,11 +4,26 @@
   status: open
   priority: P2
   effort: s
+  description: |
+    Add a new internal crate at `crates/coord-mesh` with a minimal `Cargo.toml` that declares the crate name and a git‑based dependency on `mesh-bridge`, implement a public `MeshBridge` struct with a `new()` constructor in `crates/coord-mesh/src/lib.rs`, and modify `src/dispatch.rs` (specifically the `create_dispatch_worktree` function) to import and instantiate this `MeshBridge` so the dependency is activated in the build.
+    
+    Target file(s):
+    - crates/coord-mesh/Cargo.toml
+    - crates/coord-mesh/src/lib.rs
+    - src/dispatch.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "crates/coord-mesh/Cargo.toml contains a `[package]` section with `name = \"coord-mesh\"` and a `[dependencies]` entry `mesh-bridge = { git = \"https://github.com/infra/mesh-bridge.git\" }`."
+    - crates/coord-mesh/src/lib.rs defines `pub struct MeshBridge;` and implements `impl MeshBridge { pub fn new() -> Self { Self } }`.
+    - "src/dispatch.rs’s `create_dispatch_worktree` function includes `use coord_mesh::MeshBridge;` and creates a variable `let _bridge = MeshBridge::new();` without compilation errors."
+    - Executing `cargo test` at the repository root completes successfully, confirming that the new crate builds and the `mesh-bridge` git dependency is resolved.
   notes: |
     Depends on: INFRA-1815 (Side B scaffold — already shipped, PR in flight).
     The internal sibling repo work (step 1) does not touch the public Chump git tree.
     Consumption mechanism decision is already recorded in CP-008: git dep with SHA pin.
     Internal sibling repo path: /Users/jeffadkins/Projects/chump-proprietary (local clone exists).
     Do NOT push internal repo changes to public Chump remote.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

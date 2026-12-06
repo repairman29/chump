@@ -1,7 +1,7 @@
 - id: EFFECTIVE-382
   domain: EFFECTIVE
   title: "EFFECTIVE: [almanac] recon packet — one command that orients an agent in an unfamiliar repo (architecture + comprehend + coverage)"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   description: |
@@ -13,5 +13,8 @@
     - the output names what it could not see — unsupported languages per CREDIBLE-214, unindexed SQL per INFRA-3530 — so an agent knows the shape of its blind spot before it starts
     - "dogfood receipt: run against one real external repo (codebase-memory-mcp is already indexed) and record the packet in the gap notes"
     - DEPTH.md updated same commit
+  notes: |
+    [2026-08-29T10:56:59Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=6004B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-19'
   skills_required: "external_repo:repairman29/almanac"
 

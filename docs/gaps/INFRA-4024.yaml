@@ -1,0 +1,26 @@
+- id: INFRA-4024
+  domain: INFRA
+  title: "INFRA: Add aggregate error handling to preflight runner (INFRA-3354 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - "`run_all_audit_scripts()` returns an Err if any individual script exits with non‑zero status."
+    - When a script fails, the error includes the script name and exit code.
+    - The `chump preflight` CLI exits with a non‑zero status when any script fails.
+  depends_on: [INFRA-4022, INFRA-4023]
+  notes: |
+    [chump harvest check 'META-070']
+    === primitives_index match for 'META-070' ===
+    
+    === cluster keyword match for 'META-070' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'META-070' ===
+    
+    === repo-description match for 'META-070' ===
+    
+    === HARVEST_ROADMAP.md mention of 'META-070' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'META-070' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

@@ -14,4 +14,5 @@
     Evidence:
     - "launchctl list: com.chump.oauth-refresh exit=1"
     See docs/voice/VOA-005-FULL.yaml for full report.
+  opened_date: '2026-08-14'
 

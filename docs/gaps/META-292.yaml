@@ -1,7 +1,7 @@
 - id: META-292
   domain: META
   title: SessionStart doctrine-delta injection — surface 'CLAUDE.md/AGENTS.md/docs/process/* changes since session's last commit' in the digest, so agents see what doctrine just shipped (today CREDIBLE-105 shipped during my session; tomorrow's agent has no reason to know unless they re-read the whole file)
-  status: open
+  status: blocked
   priority: P2
   effort: s
   acceptance_criteria:
@@ -12,5 +12,8 @@
     - "Smoke test scripts/ci/test-doctrine-delta-inject.sh: seed a fake last-doctrine-commit pointing at 2 commits ago; run inject; assert digest contains the 2 doctrine commits in human-readable form."
   notes: |
     Origin: operator 2026-06-09 framing #8 "doctrine ships faster than CLAUDE.md updates". Real example: CREDIBLE-105 (no-band-aids) was filed AND shipped during my Jun 5 session. Jun 6 agents had no copy; Jun 7 agents only saw it because I had MEMORY.md context. Without this, every doctrine change has a multi-day visibility lag. Paired with META-290 + META-291 to close the discoverability cliff named in operator framing #3.
+    
+    [2026-08-28T17:44:09Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=143, rc=143, cycle_log=12288B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

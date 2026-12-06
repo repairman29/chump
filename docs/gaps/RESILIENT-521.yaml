@@ -1,0 +1,26 @@
+- id: RESILIENT-521
+  domain: RESILIENT
+  title: "RESILIENT: Run `cargo fmt` and `cargo clippy` and fix any warnings (RESILIENT-376 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  acceptance_criteria:
+    - "`cargo fmt --all` reports no changes needed."
+    - "`cargo clippy --all-targets -D warnings` exits with status 0."
+  depends_on: [RESILIENT-518]
+  notes: |
+    [chump harvest check 'monitoring']
+    === primitives_index match for 'monitoring' ===
+    
+    === cluster keyword match for 'monitoring' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'monitoring' ===
+    
+    === repo-description match for 'monitoring' ===
+      analytics-platform-service: Comprehensive game analytics and monitoring platform with real-time metrics and player behavior analysis
+      services-dashboard: Services Dashboard - Monitoring and management interface for Smuggler RPG enterprise platform
+    
+    === HARVEST_ROADMAP.md mention of 'monitoring' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'monitoring' ===
+

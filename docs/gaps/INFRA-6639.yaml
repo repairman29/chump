@@ -1,0 +1,25 @@
+- id: INFRA-6639
+  domain: INFRA
+  title: "INFRA: Update CI pipeline to run the new integration test (INFRA-6613 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - The CI configuration (e.g., .github/workflows/ci.yml) includes a step that runs the integration test script.
+    - The pipeline fails if the integration test does not pass.
+  depends_on: [INFRA-6638]
+  notes: |
+    [chump harvest check 'bootstrap']
+    === primitives_index match for 'bootstrap' ===
+    
+    === cluster keyword match for 'bootstrap' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'bootstrap' ===
+    
+    === repo-description match for 'bootstrap' ===
+    
+    === HARVEST_ROADMAP.md mention of 'bootstrap' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'bootstrap' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+

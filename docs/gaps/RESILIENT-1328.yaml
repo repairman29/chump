@@ -1,0 +1,14 @@
+- id: RESILIENT-1328
+  domain: RESILIENT
+  title: "Auto-block (INFRA-3832) has NO capability-vs-transient distinction or escalation lane — HARD high-value gaps the weak fleet-worker floor cannot do get auto-blocked after N failed cycles and rot INVISIBLY in blocked-limbo. Proven 2026-09-16: RESILIENT-1247 (SPOF), INFRA-6613/6614/6738/6752 all show worker_timeout_scaled + model_tier_escalated + failed x4 -> gap_auto_blocked; the equivalents that SHIPPED this session were all Opus-class dispatched agents, not the fleet floor. The self-heal that stops the loop also silently kills the work. Fix: on auto-block, classify reason — transient (timeout/wedge -> retry) vs CAPABILITY (repeated fail with model-tier ALREADY escalated) — and on capability-failure route to a capable-agent escalation lane OR flag on an operator needs-escalation surface, never silent blocked. Verify: a gap the fleet fails N times with model-tier escalated is SURFACED for escalation, high-value blocked gaps visible not lost"
+  status: blocked
+  priority: P2
+  effort: m
+  acceptance_criteria:
+    - "The change described by \"RESILIENT-1247 (SPOF), INFRA-6613/6614/6738/6752 all show worker_timeout_scaled + model_tier_escalated + failed x4 -> gap_auto_blocked; the equivalents that SHIPPED this session were all Opus-class dispatched agents, not the fleet floor. The self-heal that stops the loop also silently kills the work. Fix: on auto-block, classify reason — transient (timeout/wedge -> retry) vs CAPABILITY (repeated fail with model-tier ALREADY escalated) — and on capability-failure route to a capable-agent escalation lane OR flag on an operator needs-escalation surface, never silent blocked. Verify: a gap the fleet fails N times with model-tier escalated is SURFACED for escalation, high-value blocked gaps visible not lost\" is implemented in the relevant RESILIENT code path(s)."
+    - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
+    - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  notes: |
+    Decomposed into 9 slices: RESILIENT-1342, RESILIENT-1343, RESILIENT-1344, RESILIENT-1345, RESILIENT-1346, RESILIENT-1347, RESILIENT-1348, RESILIENT-1349, RESILIENT-1350
+    [2026-09-17T05:56:28Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=3032B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+

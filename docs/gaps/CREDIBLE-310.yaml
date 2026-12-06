@@ -1,0 +1,42 @@
+- id: CREDIBLE-310
+  domain: CREDIBLE
+  title: "CREDIBLE: Combine grounding checks into unified engine (CREDIBLE-208 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Modify the `check_property` function in `crates/chump-eval-harness/src/eval_harness.rs` to accept a list of extracted claims, run all applicable grounding checks (source existence, factuality, consistency), and return a vector of ungrounded claims each with a specific reason string. Ensure the total execution time for a typical PR's claims is under 15 seconds.
+    
+    Target file(s):
+    - crates/chump-eval-harness/src/eval_harness.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Calling `check_property` with a list of claims returns a `Vec<UngroundedClaim>` where each entry has a non-empty `reason` field.
+    - When all claims are grounded, `check_property` returns an empty vector.
+    - Running `check_property` on a benchmark of 50 claims completes in under 15 seconds as measured by `cargo bench` in `crates/chump-bench`.
+    - Each ungrounded claim's reason string identifies which grounding check failed (e.g., 'source not found', 'factuality score < 0.5').
+  depends_on: [CREDIBLE-307, CREDIBLE-308, CREDIBLE-309]
+  notes: |
+    [chump harvest check 'pipeline']
+    === primitives_index match for 'pipeline' ===
+    
+    === cluster keyword match for 'pipeline' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'pipeline' ===
+    
+    === repo-description match for 'pipeline' ===
+    
+    === HARVEST_ROADMAP.md mention of 'pipeline' (deep-scan findings) ===
+      159:2. `mixdown` — Python+Flask audio recording with AI metadata. Harvest candidate: audio pipeline if a content-bot needs it.
+      173:| **1** | `project-forge` (misc cluster) | 149 MB ACTIVE OKR platform (Next.js + Node + Postgres + AI insights + GCloud deploy) — not the dormant marketing-named thing the cluster label implied | **HIGH** — initiative hierarchy schema overlaps Chump's `state.db` gap registry; harvest the schema + AI-insights pipeline |
+      187:- `mission-engine-service` — Supabase + Redis + LLM choreographer pattern. **Directly applicable to Chump's gap-decompose pipeline.**
+      196:- `echeovid` — Multi-channel content-repurposing pipeline (NOT the 7-personas system the description implied).
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'pipeline' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-002-treesitter-lineage.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-018-smugglers-context-pipeline.md
+  opened_date: '2026-08-24'
+

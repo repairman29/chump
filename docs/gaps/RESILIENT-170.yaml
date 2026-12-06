@@ -1,7 +1,7 @@
 - id: RESILIENT-170
   domain: RESILIENT
   title: "RESILIENT: nightly cargo-audit red on yanked aes 0.9.0 (RUSTSEC-2026-0186) — add --ignore in cargo-audit-nightly.yml"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   description: |
@@ -11,5 +11,8 @@
     - cargo deny check advisories passes locally
     - the required 'audit' check goes green on the PR
     - no other deny.toml advisory is silently added or removed
+  notes: |
+    [2026-08-29T10:03:44Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=6004B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: RESILIENT-000
 

@@ -1,0 +1,13 @@
+- id: INFRA-4761
+  domain: INFRA
+  title: "INFRA: Add admission gate to gap intake pipeline (INFRA-3619 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - When a new gap is reserved, the gate runs the assay function
+    - If assay PASS, gap status is set to READY and is pickable
+    - If assay FAIL, gap status is set to NEEDS-PREP and is not pickable
+    - Gate execution is skipped when CHUMP_GAP_FAIRY_ENABLED is OFF
+  depends_on: [INFRA-4760]
+

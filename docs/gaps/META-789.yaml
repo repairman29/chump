@@ -1,0 +1,27 @@
+- id: META-789
+  domain: META
+  title: "META: Create launchd job skeleton for system-invariants-monitor.sh (10 min cadence) (META-033 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  acceptance_criteria:
+    - A launchd plist is generated in ~/Library/LaunchAgents with correct label and RunAtLoad=false
+    - The plist schedules scripts/ops/system-invariants-monitor.sh to run every 10 minutes
+    - Running `launchctl list` shows the job in a stopped state without errors
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

@@ -1,7 +1,7 @@
 - id: CREDIBLE-185
   domain: CREDIBLE
   title: "Model-class tags have no committed home: opus/sonnet/haiku slot tags live only in gitignored/drifted .env — need a tracked provider manifest (or fix apply-mabel-badass-env.sh drift) so routing config survives a fresh checkout"
-  status: closed
+  status: blocked
   priority: P2
   effort: m
   acceptance_criteria:
@@ -9,11 +9,7 @@
     - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
     - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
   notes: |
-    CLOSED 2026-09-03: already shipped in #4421 (commit 8feda08). scripts/setup/provider-model-classes.env
-    is now the tracked manifest sourced by apply-mabel-badass-env.sh, so opus/sonnet/haiku
-    CHUMP_PROVIDER_N_MODEL_CLASS tags survive a fresh checkout instead of living only in
-    gitignored/drifted .env. Regression coverage: scripts/ci/test-provider-model-class-manifest.sh
-    (7 cases, verified passing on main). All 3 acceptance criteria satisfied. This gap record
-    was left open after the code shipped; closing to match reality.
-  closed_pr: 4421
+    Decomposed into 10 slices: CREDIBLE-687, CREDIBLE-688, CREDIBLE-689, CREDIBLE-690, CREDIBLE-691, CREDIBLE-692, CREDIBLE-693, CREDIBLE-694, CREDIBLE-695, CREDIBLE-696
+    [2026-09-03T15:50:51Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=1081B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-19'
 

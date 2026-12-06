@@ -1,0 +1,25 @@
+- id: INFRA-4134
+  domain: INFRA
+  title: "INFRA: Benchmark Scripts‑scope preflight speed after gate additions (INFRA-3377 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Execute `preflight --scope Scripts` with the new gates and record total runtime
+    - Runtime does not exceed the documented speed‑target budget (e.g., ≤ X seconds) and is not a regression compared to baseline
+  depends_on: [INFRA-4131]
+  notes: |
+    [chump harvest check 'META-070']
+    === primitives_index match for 'META-070' ===
+    
+    === cluster keyword match for 'META-070' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'META-070' ===
+    
+    === repo-description match for 'META-070' ===
+    
+    === HARVEST_ROADMAP.md mention of 'META-070' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'META-070' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

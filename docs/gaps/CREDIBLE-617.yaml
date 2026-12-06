@@ -1,0 +1,39 @@
+- id: CREDIBLE-617
+  domain: CREDIBLE
+  title: "CREDIBLE: Run full end‑to‑end harness for the best model tier (CREDIBLE-230 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Add a `--tier` command‑line option (defaulting to "best") to the argument parser in `run-binary-ablation.py`, propagate the parsed tier through `run-cloud-v2.py`’s `main` function into the harness driver, and adjust the result‑writing logic so that when the tier is "best" the harness executes every defined gap, runs all stages, and writes the JSON result file into a `best/` sub‑directory.
+    
+    Target file(s):
+    - scripts/ab-harness/run-binary-ablation.py
+    - scripts/ab-harness/run-cloud-v2.py
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "In `scripts/ab-harness/run-binary-ablation.py`, the `parse_args` function defines a `--tier` flag of type string with default value \"best\"."
+    - "In `scripts/ab-harness/run-cloud-v2.py`, the `main` function reads the `tier` argument and passes it to the harness execution path, causing all stages for every gap to be run when the value is \"best\"."
+    - After executing `python scripts/ab-harness/run-cloud-v2.py --tier best`, a JSON result file is created under the `best/` directory (e.g., `results/best/<run_id>.json`) and its structure matches the JSON files generated for other tiers.
+    - The command `python scripts/ab-harness/run-cloud-v2.py --tier best` exits with status code 0 and produces no uncaught traceback or error messages.
+  depends_on: [CREDIBLE-607, CREDIBLE-608, CREDIBLE-609, CREDIBLE-610, CREDIBLE-611, CREDIBLE-612, CREDIBLE-613, CREDIBLE-614]
+  notes: |
+    [chump harvest check 'inference']
+    === primitives_index match for 'inference' ===
+    
+    === cluster keyword match for 'inference' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'inference' ===
+      chump/src/inference_router.rs:8 — llm_router (//! See docs/arsenal/cross-pollination/CP-011-bicameral-mind.md for the)
+    
+    === repo-description match for 'inference' ===
+    
+    === HARVEST_ROADMAP.md mention of 'inference' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'inference' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

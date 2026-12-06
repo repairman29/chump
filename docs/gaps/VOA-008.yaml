@@ -16,4 +16,5 @@
     - "no cargo-sweep installed; helsinki has the GC (ZERO-WASTE-053)"
     - "closetjunky does not; both nodes ran an idle ollama holding 2.2-2.8G"
     See docs/voice/VOA-008-FULL.yaml for full report.
+  opened_date: '2026-08-10'
 

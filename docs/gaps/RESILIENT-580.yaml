@@ -1,0 +1,32 @@
+- id: RESILIENT-580
+  domain: RESILIENT
+  title: "RESILIENT: Skip cool‑down block for gaps when fallback is active (RESILIENT-575 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  acceptance_criteria:
+    - When a worker is in fallback mode, gaps are processed normally without entering INFRA‑3832 auto‑block state
+    - Logs show that cool‑down was bypassed due to fallback
+  depends_on: [RESILIENT-578]
+  notes: |
+    [chump harvest check 'workers']
+    === primitives_index match for 'workers' ===
+    
+    === cluster keyword match for 'workers' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'workers' ===
+    
+    === repo-description match for 'workers' ===
+    
+    === HARVEST_ROADMAP.md mention of 'workers' (deep-scan findings) ===
+      70:| `upshift` | Active (43d) | **Future Microservice** for gap workers — `upshift fix --dry-run --json` exposes a clean integration surface for "is this dep upgrade safe?" decisions. Not P0 today, but worth a CP brief once Marcus arc lands and Chump touches more Cargo.toml/package.json changes |
+    
+    === cross-pollination briefs mentioning 'workers' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-005-echeo-ship-velocity-score.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

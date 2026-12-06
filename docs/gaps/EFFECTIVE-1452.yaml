@@ -1,0 +1,35 @@
+- id: EFFECTIVE-1452
+  domain: EFFECTIVE
+  title: "EFFECTIVE: EFFECTIVE-1315: Implement leaf‑gap generation (individual PRs per `todo!()`) (EFFECTIVE-440 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Refactor the `ship` function in `crates/chump-gap-store/src/lib.rs` so that it iterates over each manifest entry and creates a distinct pull request for the single `todo!()` hole and its associated failing test, instead of bundling multiple holes into one PR. The function now returns a collection of PR descriptors, each limited to one changed file, and logs the PR URL immediately after creation.
+    
+    Target file(s):
+    - crates/chump-gap-store/src/lib.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "crates/chump-gap-store/src/lib.rs::ship returns a vector whose length equals the number of manifest entries supplied in the test fixture."
+    - For each element returned by `ship`, the `changed_files` field contains exactly one path that points to a source file containing a `todo!()` macro.
+    - Running the CLI command `cargo run --bin gap-store ship --manifest tests/fixtures/manifest_multi.toml` produces console output with one PR URL per manifest entry, and each URL links to a PR whose diff modifies only the single `todo!()` line and its corresponding test file.
+    - No other source files in the repository are modified in any of the generated PRs; a `git diff --name-only` on each PR lists only the leaf file identified in the manifest.
+  depends_on: [EFFECTIVE-1451]
+  notes: |
+    [chump harvest check 'PILOT']
+    === primitives_index match for 'PILOT' ===
+    
+    === cluster keyword match for 'PILOT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'PILOT' ===
+    
+    === repo-description match for 'PILOT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'PILOT' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'PILOT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

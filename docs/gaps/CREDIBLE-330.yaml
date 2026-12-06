@@ -1,0 +1,36 @@
+- id: CREDIBLE-330
+  domain: CREDIBLE
+  title: "CREDIBLE: Guard CREDIBLE-275 consumer from reclosing recovered stale_post_merge_gaps (CREDIBLE-268 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    In events.rs, within the run_degraded function (the gap-processing loop that fires closure events), add an explicit guard that checks if a gap has status=open and a non-null closed_pr field (indicating a stale post-merge recovery), and if so, skips emitting a closure event and logs a message referencing INFRA-3580. In test-conflict-resolution-consumer.sh, add a test case that inserts a recovered gap with status=open and a stale closed_pr, then asserts that no closure event is published.
+    
+    Target file(s):
+    - .claude/worktrees/infra-3643-fleet-1-20260822-081649/crates/chump-coord/src/events.rs
+    - scripts/ci/test-conflict-resolution-consumer.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "In events.rs, function run_degraded contains a conditional that checks `gap.status == \"open\" && gap.closed_pr.is_some()` and, when true, logs a message containing \"INFRA-3580\" and does not call the closure-event publisher."
+    - The test script scripts/ci/test-conflict-resolution-consumer.sh includes a test that creates a gap with status=open and a non-null closed_pr, then verifies that the consumer does not emit a closure event for that gap.
+    - Running `scripts/ci/test-conflict-resolution-consumer.sh` exits with code 0 and the test output shows the INFRA-3580 log line for the skipped gap.
+  depends_on: [CREDIBLE-329]
+  notes: |
+    [chump harvest check 'merging']
+    === primitives_index match for 'merging' ===
+    
+    === cluster keyword match for 'merging' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'merging' ===
+    
+    === repo-description match for 'merging' ===
+    
+    === HARVEST_ROADMAP.md mention of 'merging' (deep-scan findings) ===
+      31:**This is exactly the failure mode the Harvester exists to prevent.** The investigation (INFRA-1812) confirmed the catalog *did* have a discovery-failure footprint — echeo was listed as a repo but `shredder.rs` was never indexed as a primitive — but the two implementations turned out to be fit-to-purpose for different consumers (INFRA-1719 feeds `chump gap decompose`'s LLM prompt context; echeo's shredder feeds a vector-embedding bounty matchmaker), with disjoint output schemas, incompatible tree-sitter ABI generations, and no code shared between them. Vendoring or merging would have cost more than it saved. The gap in the catalog itself is tracked as a follow-up: **INFRA-3526** (index per-file primitives, not just per-repo metadata, so this class of question surfaces automatically next time).
+    
+    === cross-pollination briefs mentioning 'merging' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-002-treesitter-lineage.md
+  opened_date: '2026-08-24'
+

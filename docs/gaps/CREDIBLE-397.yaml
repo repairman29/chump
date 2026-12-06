@@ -1,0 +1,20 @@
+- id: CREDIBLE-397
+  domain: CREDIBLE
+  title: "CREDIBLE: Add a test that validates the new \"tmp\" behavior (CREDIBLE-225 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Add a new test function `test_tmp_behavior` to `scripts/ci/test-docs-delta-worktree.sh` that invokes the Credible binary with the `--tmp` flag, captures its stdout, and asserts that the string “tmp mode active” appears; the function is hooked into the script’s main execution flow so the CI run exercises the changed code path.
+    
+    Target file(s):
+    - scripts/ci/test-docs-delta-worktree.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - The file `scripts/ci/test-docs-delta-worktree.sh` contains a function named `test_tmp_behavior` that runs `cargo run --quiet --bin credible -- --tmp` and checks that its output includes the literal “tmp mode active”.
+    - Running `scripts/ci/test-docs-delta-worktree.sh` on the current (pre‑change) code base exits with a non‑zero status because the expected “tmp mode active” string is not present.
+    - After the implementation of the new `--tmp` behavior, the same script exits with status 0, indicating the test passes.
+    - CI logs show the line “test_tmp_behavior … ok” (or “FAIL”) when the script is executed, confirming the test is being executed as part of the CI suite.
+  depends_on: [CREDIBLE-396]
+

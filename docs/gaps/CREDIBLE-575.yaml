@@ -1,0 +1,34 @@
+- id: CREDIBLE-575
+  domain: CREDIBLE
+  title: "CREDIBLE: Develop filter rule for CHUMP_AMBIENT_LOG path variants (CREDIBLE-222 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Extend the `PathFilterAllowlist` implementation in `src/verify/rules/path_filter_allowlist.rs` by adding a new rule that matches all 44 `CHUMP_AMBIENT_LOG` path variants, normalizes them to the canonical path `"CHUMP_AMBIENT_LOG"`, and marks the resulting entry as `noise`. Implement a helper matcher (e.g., a static `HashSet` of the variants) and update `PathFilterAllowlist::is_noise` and `PathFilterAllowlist::canonicalize` accordingly, ensuring the new rule is included in the default allowlist and passes the repository lint step.
+    
+    Target file(s):
+    - src/verify/rules/path_filter_allowlist.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "In `src/verify/rules/path_filter_allowlist.rs`, the function `PathFilterAllowlist::is_noise` returns `true` for each of the 44 `CHUMP_AMBIENT_LOG` variants."
+    - "The function `PathFilterAllowlist::canonicalize` in the same file maps every `CHUMP_AMBIENT_LOG` variant to the exact string `\"CHUMP_AMBIENT_LOG\"`."
+    - Running the unit test `test_chump_ambient_log_normalization` (added to `src/verify/rules/path_filter_allowlist.rs`) with `cargo test` produces a single filtered entry when all 44 variants are supplied as input.
+    - Executing the lint script `scripts/coord/emergency-fast-path.sh` exits with status 0, confirming that the updated filtering configuration passes linting.
+  depends_on: [CREDIBLE-572]
+  notes: |
+    [chump harvest check 'almanac']
+    === primitives_index match for 'almanac' ===
+    
+    === cluster keyword match for 'almanac' ===
+      cluster misc (28 repos): workspace-docs, almanac, games-workspace, machine-substrate, grave-dancer, jeffadkins-dev, holler, privateer, opportunity-library, posse, realm-of-shadows, upshift-cli, space-shooter, crystal-rush, inversion, roblox-game-manager, kosmos, fulcrum, okr, project-2026-case, pixi-game, jeffadkins-me, bulwark, choose, derelict, registry, project-forge, project_forge
+    
+    === extracted_primitives (per-file, line-refd) match for 'almanac' ===
+    
+    === repo-description match for 'almanac' ===
+    
+    === HARVEST_ROADMAP.md mention of 'almanac' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'almanac' ===
+

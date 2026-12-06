@@ -1,0 +1,26 @@
+- id: INFRA-5356
+  domain: INFRA
+  title: "INFRA: INFRA-5039: Add regression test for effective priority propagation (INFRA-3612 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - Test case (picker_priority_infra3616.rs) creates a P3 gap that `depends_on` a P0 gap, plus unrelated P1 and P2 gaps
+    - Running the picker selects the P0 gap before any P1/P2 gaps, confirming effective priority is the primary sort band
+    - The test also verifies no deadlock occurs where a blocked P0 waits behind all P1s while its own P2 prerequisite remains unworked
+  depends_on: [INFRA-5354, INFRA-5355]
+  notes: |
+    [chump harvest check 'Picker']
+    === primitives_index match for 'Picker' ===
+    
+    === cluster keyword match for 'Picker' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'Picker' ===
+    
+    === repo-description match for 'Picker' ===
+    
+    === HARVEST_ROADMAP.md mention of 'Picker' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'Picker' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-005-echeo-ship-velocity-score.md
+

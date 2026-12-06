@@ -13,5 +13,6 @@
   depends_on: [META-291, META-292]
   notes: |
     Origin: operator 2026-06-09T04:30Z "we never seem to get to this work". Inventory shows 20+ open umbrellas (MISSION-009 A2A, CREDIBLE-106 enforcement, EFFECTIVE-222 ignition, CREDIBLE-114 oxygen-hook, INFRA-2465 substrate-deprecation, META-033 invariants-cron, META-038 coord-tax, META-039 learning-loop, META-042 coord-cull, META-051 fix-one-wave) — most untouched for >7d while fleet ships 24 features/day. The gaps are not missing; the forcing function is missing. Closing this without changing the rate = not closed.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

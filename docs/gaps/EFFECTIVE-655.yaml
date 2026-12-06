@@ -1,0 +1,26 @@
+- id: EFFECTIVE-655
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Scope preflight BLOCKING gate to changed crate only (EFFECTIVE-372 slice)"
+  status: blocked
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Modify src/preflight.rs to detect the changed crate (e.g., via git diff) and run `cargo check -p <crate>` instead of `cargo check --workspace`.
+    - Fallback to full workspace check if no crate change is detected.
+    - The gate remains blocking (i.e., fails the preflight if check fails).
+  notes: |
+    [chump harvest check 'local-first']
+    === primitives_index match for 'local-first' ===
+    
+    === cluster keyword match for 'local-first' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'local-first' ===
+    
+    === repo-description match for 'local-first' ===
+      chump: Self-hosted AI coding agent with persistent memory and bounded autonomy. Local-first, your keys, your data. Written in Rust.
+    
+    === HARVEST_ROADMAP.md mention of 'local-first' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'local-first' ===
+    [2026-09-02T02:49:49Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=5025B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+

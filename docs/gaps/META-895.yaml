@@ -1,0 +1,12 @@
+- id: META-895
+  domain: META
+  title: "META: Handle INFRA‑2274 mode flip (shadow → enforce) in bot-merge.sh (META-195 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - Script reads env `CHUMP_INFRA_2274_MODE` and treats value `enforce` as mandatory consensus enforcement
+    - When in enforce mode, merge aborts with a clear error if quorum/threshold not satisfied
+    - When in shadow mode, original behavior (operator fallback) remains unchanged
+  depends_on: [META-894]
+

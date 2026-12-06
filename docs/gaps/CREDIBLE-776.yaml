@@ -1,0 +1,36 @@
+- id: CREDIBLE-776
+  domain: CREDIBLE
+  title: "CREDIBLE: Monitor production for 24 h to confirm zero false closures and proper closed_date handling (CREDIBLE-268 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Modify `crates/chump-gap-store/src/lib.rs::fn ship` to validate that any gap transitioned to the `Done` state has a non‑empty `closed_date`; if the field is empty the function returns an error and logs a telemetry event. Extend `src/telemetry_energy.rs::trait EnergyMonitor` with a new counter method `record_gap_done_without_date` and invoke it from `ship` when the validation fails, so the production dashboard can observe the metric.
+    
+    Target file(s):
+    - crates/chump-gap-store/src/lib.rs
+    - src/telemetry_energy.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "crates/chump-gap-store/src/lib.rs::fn ship returns an Err when a gap is marked Done and its `closed_date` field is empty."
+    - "src/telemetry_energy.rs::EnergyMonitor includes a `record_gap_done_without_date` counter that increments each time the above error path is taken."
+    - The `ship` implementation calls `record_gap_done_without_date` exactly once for each invalid Done transition.
+    - Running `scripts/coord/gap-doctor.py cmd_safe_sweep` over a 24 h production window produces zero “gap_flipped_done_on_merge” anomalies in its output.
+  depends_on: [CREDIBLE-775]
+  notes: |
+    [chump harvest check 'merging']
+    === primitives_index match for 'merging' ===
+    
+    === cluster keyword match for 'merging' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'merging' ===
+    
+    === repo-description match for 'merging' ===
+    
+    === HARVEST_ROADMAP.md mention of 'merging' (deep-scan findings) ===
+      31:**This is exactly the failure mode the Harvester exists to prevent.** The investigation (INFRA-1812) confirmed the catalog *did* have a discovery-failure footprint — echeo was listed as a repo but `shredder.rs` was never indexed as a primitive — but the two implementations turned out to be fit-to-purpose for different consumers (INFRA-1719 feeds `chump gap decompose`'s LLM prompt context; echeo's shredder feeds a vector-embedding bounty matchmaker), with disjoint output schemas, incompatible tree-sitter ABI generations, and no code shared between them. Vendoring or merging would have cost more than it saved. The gap in the catalog itself is tracked as a follow-up: **INFRA-3526** (index per-file primitives, not just per-repo metadata, so this class of question surfaces automatically next time).
+    
+    === cross-pollination briefs mentioning 'merging' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-002-treesitter-lineage.md
+

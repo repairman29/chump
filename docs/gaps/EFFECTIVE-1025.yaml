@@ -1,0 +1,12 @@
+- id: EFFECTIVE-1025
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Write unit test for healthy + default behavior (EFFECTIVE-427 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - "A new `#[test]` verifies that with the default configuration the integrator runs without skipping"
+    - The test fails when the conflict‑skip code is disabled
+    - Test runs via `cargo test` and passes
+  depends_on: [EFFECTIVE-1024]
+

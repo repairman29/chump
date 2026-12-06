@@ -1,0 +1,32 @@
+- id: EFFECTIVE-1300
+  domain: EFFECTIVE
+  title: "EFFECTIVE: EFFECTIVE-1198: Verify rate‑limit and context limits, report drift (EFFECTIVE-409 slice)"
+  status: blocked
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - For each configured slot the job probes the /v1/models endpoint and reads rate‑limit headers (RPM, RPD, CONTEXT_K)
+    - The observed limits are compared against the limits declared in the slot configuration
+    - Any discrepancy is recorded as a finding in the system (no automatic .env mutation)
+    - Findings include slot identifier, declared limits, observed limits, and timestamp
+  depends_on: [EFFECTIVE-1298]
+  notes: |
+    [chump harvest check 'inference']
+    === primitives_index match for 'inference' ===
+    
+    === cluster keyword match for 'inference' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'inference' ===
+      chump/src/inference_router.rs:8 — llm_router (//! See docs/arsenal/cross-pollination/CP-011-bicameral-mind.md for the)
+    
+    === repo-description match for 'inference' ===
+    
+    === HARVEST_ROADMAP.md mention of 'inference' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'inference' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+    [2026-09-11T07:37:30Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=4850B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+

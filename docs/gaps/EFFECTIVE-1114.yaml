@@ -1,0 +1,36 @@
+- id: EFFECTIVE-1114
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Add PR‑Book bands metric to cockpit pane (EFFECTIVE-508 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Update ChumpViewCockpit in web/v2/cockpit.js and ChumpOperatorPagePanel in web/cockpit/operator-page-panel.js to extract the PR-Book bands metric value from the operator payload response and render it in the cockpit pane using existing metric card styling and formatting helpers.
+    
+    Target file(s):
+    - web/v2/cockpit.js
+    - web/cockpit/operator-page-panel.js
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - web/v2/cockpit.js contains a 'PR-Book Bands' metric card element within ChumpViewCockpit using standard metric CSS classes.
+    - web/cockpit/operator-page-panel.js binds the pr_book_bands property from the state response object to the metric display node.
+    - Instantiating ChumpOperatorPagePanel with a pr_book_bands field populates the metric value element without runtime errors.
+  notes: |
+    [chump harvest check 'phase']
+    === primitives_index match for 'phase' ===
+    
+    === cluster keyword match for 'phase' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'phase' ===
+    
+    === repo-description match for 'phase' ===
+      chump-proprietary: Autonomous swarm coordination system for Chump (Phase-1 simulation complete; not production).
+    
+    === HARVEST_ROADMAP.md mention of 'phase' (deep-scan findings) ===
+      186:- `mythseeker2` — ACTIVE refactor in progress (Feb 7, "75% REFACTORED — PHASE 2 COMPLETE"). Firebase Cloud Functions + Vertex AI → OpenAI fallback. Worth re-checking quarterly.
+    
+    === cross-pollination briefs mentioning 'phase' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+

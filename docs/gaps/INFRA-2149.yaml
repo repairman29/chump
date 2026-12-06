@@ -6,5 +6,6 @@
   effort: xs
   acceptance_criteria:
     - "Add --dry-run flag to broadcast.sh. With --dry-run: prints what would be emitted (target list expansion, event payload, inbox writes) and exits 0 without actual side effects. Test: bash scripts/coord/broadcast.sh --dry-run --to 'curator-opus-*' WARN 'test' prints target list + payload but does not append to ambient.jsonl or any inbox."
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

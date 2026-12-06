@@ -1,0 +1,44 @@
+- id: CREDIBLE-1182
+  domain: CREDIBLE
+  title: "CREDIBLE: Add registry columns for live_pct, debt, prune_ledger (CREDIBLE-356 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Extend the Registry schema in `crates/chump-gap-store/src/lib.rs` by adding the columns `live_pct` (float), `debt` (integer) and `prune_ledger` (boolean); modify the `import_from_yaml` function in the same file to deserialize these fields; and adjust `run_claim` in `crates/chump-atomic-claim/src/atomic_claim.rs` to read and write the new `debt` column when processing a claim.
+    
+    Target file(s):
+    - crates/chump-gap-store/src/lib.rs
+    - crates/chump-atomic-claim/src/atomic_claim.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `cargo test --package chump-gap-store` passes a test that inspects the generated SQL migration and confirms that the `registry` table now includes columns `live_pct`, `debt`, and `prune_ledger`.
+    - The function `import_from_yaml` in `crates/chump-gap-store/src/lib.rs` successfully parses a YAML snippet containing `live_pct`, `debt`, and `prune_ledger` without error and populates the corresponding struct fields.
+    - The function `run_claim` in `crates/chump-atomic-claim/src/atomic_claim.rs` can set a non‑zero `debt` value on a Registry record, persist it via the store, and retrieve the same value on a subsequent read.
+    - Executing `scripts/ci/test-no-new-bypass-env-vars.sh` reports “0 new bypass debt entries”, demonstrating that the `debt` column is correctly accounted for in the bypass‑debt counting logic.
+  notes: |
+    [chump harvest check 'Index']
+    === primitives_index match for 'Index' ===
+    
+    === cluster keyword match for 'Index' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'Index' ===
+    
+    === repo-description match for 'Index' ===
+      almanac: A grounded, persistent knowledge index over a massive codebase that agents query over MCP instead of doing their own file-by-file research. Every answer carries a file:line receipt.
+    
+    === HARVEST_ROADMAP.md mention of 'Index' (deep-scan findings) ===
+      31:**This is exactly the failure mode the Harvester exists to prevent.** The investigation (INFRA-1812) confirmed the catalog *did* have a discovery-failure footprint — echeo was listed as a repo but `shredder.rs` was never indexed as a primitive — but the two implementations turned out to be fit-to-purpose for different consumers (INFRA-1719 feeds `chump gap decompose`'s LLM prompt context; echeo's shredder feeds a vector-embedding bounty matchmaker), with disjoint output schemas, incompatible tree-sitter ABI generations, and no code shared between them. Vendoring or merging would have cost more than it saved. The gap in the catalog itself is tracked as a follow-up: **INFRA-3526** (index per-file primitives, not just per-repo metadata, so this class of question surfaces automatically next time).
+    
+    === cross-pollination briefs mentioning 'Index' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-002-treesitter-lineage.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+    [2026-09-14T02:41:45Z] EFFECTIVE-441: escalated required_model -> opus after 3 consecutive unverified_ship attempts
+  required_model: opus
+

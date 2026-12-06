@@ -1,7 +1,7 @@
 - id: INFRA-1476
   domain: INFRA
   title: "EFFECTIVE: chump nudge mid-run intervene + course-correct primitive"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   description: |
@@ -13,5 +13,8 @@
     - Operator can also chump nudge --abort <gap-id> to scrap without correction
     - Cockpit (chump --web) shows soft-paused agents with a one-line input field for the nudge
     - "CI test: agent intentionally enters soft-pause; chump nudge with a correction resumes execution with the hint applied; verify hint appears in the agent's LLM call history"
+  notes: |
+    [2026-08-28T20:46:00Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=143, rc=143, cycle_log=0B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

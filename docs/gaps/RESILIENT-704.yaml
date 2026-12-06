@@ -1,0 +1,28 @@
+- id: RESILIENT-704
+  domain: RESILIENT
+  title: "RESILIENT: Add automated tests for new security controls (RESILIENT-241 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - Test suite includes integration tests that verify rate limiting behavior (exceeds threshold → 429)
+    - Tests confirm Origin validation rejects disallowed origins and accepts allowed ones
+    - Proof‑of‑work tests validate that valid tokens succeed and invalid tokens fail
+    - Input sanitization tests ensure malformed rows are rejected and that rows are never used for auth decisions
+    - All new tests pass in CI
+  depends_on: [RESILIENT-698, RESILIENT-699, RESILIENT-700, RESILIENT-701]
+  notes: |
+    [chump harvest check 'holler']
+    === primitives_index match for 'holler' ===
+    
+    === cluster keyword match for 'holler' ===
+      cluster misc (28 repos): workspace-docs, almanac, games-workspace, machine-substrate, grave-dancer, jeffadkins-dev, holler, privateer, opportunity-library, posse, realm-of-shadows, upshift-cli, space-shooter, crystal-rush, inversion, roblox-game-manager, kosmos, fulcrum, okr, project-2026-case, pixi-game, jeffadkins-me, bulwark, choose, derelict, registry, project-forge, project_forge
+    
+    === extracted_primitives (per-file, line-refd) match for 'holler' ===
+    
+    === repo-description match for 'holler' ===
+    
+    === HARVEST_ROADMAP.md mention of 'holler' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'holler' ===
+

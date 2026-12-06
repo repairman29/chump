@@ -1,0 +1,26 @@
+- id: EFFECTIVE-976
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Implement edit‑nudge injection when zero edits detected (EFFECTIVE-448 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - When `zero_edit_detected` is true, the controller injects an edit‑nudge tool call containing an explicit instruction to stop investigating and emit a `str_replace`.
+    - The injection occurs regardless of the existing `model_calls_count` cap (i.e., the <=2 limit is ignored for the zero‑edit case).
+    - The injected nudge is added to the tool call queue and processed like any other tool call.
+  depends_on: [EFFECTIVE-975]
+  notes: |
+    [chump harvest check 'execute-gap']
+    === primitives_index match for 'execute-gap' ===
+    
+    === cluster keyword match for 'execute-gap' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'execute-gap' ===
+    
+    === repo-description match for 'execute-gap' ===
+    
+    === HARVEST_ROADMAP.md mention of 'execute-gap' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'execute-gap' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+

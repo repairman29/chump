@@ -1,0 +1,25 @@
+- id: INFRA-5316
+  domain: INFRA
+  title: "INFRA: INFRA-4995: End-to-end integration test with test fix_trunk signal (INFRA-2342 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - A test signal placed in URGENT-INBOX is picked up by a running session within the bounded interval
+    - The session handles the signal correctly without requiring a restart
+  depends_on: [INFRA-5313, INFRA-5314, INFRA-5315]
+  notes: |
+    [chump harvest check 'polling']
+    === primitives_index match for 'polling' ===
+    
+    === cluster keyword match for 'polling' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'polling' ===
+    
+    === repo-description match for 'polling' ===
+    
+    === HARVEST_ROADMAP.md mention of 'polling' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'polling' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+

@@ -1,7 +1,7 @@
 - id: INFRA-1345
   domain: INFRA
   title: "INFRA-1329: finalize stuck-PR recovery AC"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   acceptance_criteria:
@@ -9,5 +9,8 @@
     - "The AC for INFRA-1329 covers: (a) detection criterion for 'stuck' (PR open > 2h with no CI progress), (b) specific recovery actions attempted (retrigger, rebase, force-reassign), (c) escalation path when auto-recovery fails (operator notification), (d) idempotency guarantee (running recovery twice on same PR is safe)"
     - "Smoke test for INFRA-1329: `scripts/ci/test-stuck-pr-recovery.sh` exists and covers the detection + recovery + escalation paths against a mock PR fixture"
     - INFRA-1345 closes when INFRA-1329's AC is finalized (this gap is a meta-AC-fix, not an implementation gap)
+  notes: |
+    [2026-08-29T03:03:27Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=0B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

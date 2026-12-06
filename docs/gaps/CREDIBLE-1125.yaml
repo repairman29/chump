@@ -1,0 +1,38 @@
+- id: CREDIBLE-1125
+  domain: CREDIBLE
+  title: "CREDIBLE: Run harness for free‑tier model on all defined gaps (CREDIBLE-230 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Add a new command/option to `scripts/dispatch/run-fleet.sh` that implements a free‑tier harness: a function `run_free_tier_harness` reads the list of gap IDs from `docs/eval/CREDIBLE-845-representative-gaps.md`, sequentially executes the claim → edit → commit → PR → CI → merge pipeline for each gap using the existing pipeline helpers, records the success/failure of each stage, forces at least one gap to fail (e.g., by including a deliberately invalid gap ID), and writes the aggregated results as JSON objects to `free_tier_results.json`.
+    
+    Target file(s):
+    - scripts/dispatch/run-fleet.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - scripts/dispatch/run-fleet.sh defines a function `run_free_tier_harness` that parses gap identifiers from `docs/eval/CREDIBLE-845-representative-gaps.md` and invokes the pipeline steps for each.
+    - The function creates or overwrites `free_tier_results.json` at the repository root, with each entry containing the gap_id and boolean fields `claim`, `edit`, `commit`, `pr`, `ci`, and `merge`.
+    - Running `bash scripts/dispatch/run-fleet.sh run-free-tier` results in `free_tier_results.json` existing and containing at least one entry where `merge` is `false`, confirming a measured failure.
+    - The script exits with status code 0 after processing all gaps, regardless of individual stage outcomes.
+  depends_on: [CREDIBLE-1124]
+  notes: |
+    [chump harvest check 'inference']
+    === primitives_index match for 'inference' ===
+    
+    === cluster keyword match for 'inference' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'inference' ===
+      chump/src/inference_router.rs:8 — llm_router (//! See docs/arsenal/cross-pollination/CP-011-bicameral-mind.md for the)
+    
+    === repo-description match for 'inference' ===
+    
+    === HARVEST_ROADMAP.md mention of 'inference' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'inference' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

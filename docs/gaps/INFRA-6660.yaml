@@ -1,0 +1,25 @@
+- id: INFRA-6660
+  domain: INFRA
+  title: "INFRA: Add unit test for bootstrap_organ_deploy_via_sudo wrapper without sudo (INFRA-6613 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - Unit test calls the wrapper function and asserts successful return without sudo
+    - Test is included in `cargo test` suite and fails before the change
+  depends_on: [INFRA-6655]
+  notes: |
+    [chump harvest check 'bootstrap']
+    === primitives_index match for 'bootstrap' ===
+    
+    === cluster keyword match for 'bootstrap' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'bootstrap' ===
+    
+    === repo-description match for 'bootstrap' ===
+    
+    === HARVEST_ROADMAP.md mention of 'bootstrap' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'bootstrap' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+

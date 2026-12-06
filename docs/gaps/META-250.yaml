@@ -1,12 +1,15 @@
 - id: META-250
   domain: META
   title: "META: Synthesize SHIP_ASSIST_PLAYBOOK.md wedge classes into PR_RESCUE_PROCEDURE.md §5 (META-247 slice)"
-  status: open
+  status: blocked
   priority: P3
   effort: s
   acceptance_criteria:
     - Update `PR_RESCUE_PROCEDURE.md` §5 to include synthesized content from `SHIP_ASSIST_PLAYBOOK.md`.
     - The synthesized content summarizes the 7 wedge classes concisely and actionably.
     - The updated §5 maintains a coherent and readable flow.
+  notes: |
+    [2026-09-11T13:23:16Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=76, rc=76, cycle_log=2195B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

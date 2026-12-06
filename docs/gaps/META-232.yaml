@@ -9,5 +9,6 @@
     - The script parses the output of 'chump consensus-tally' to determine if 'consensus_resolved' is true and 'quorum>=3'.
     - Logging indicates the consensus status (resolved/not resolved, quorum met/not met) for each PR.
   depends_on: [META-229, META-230]
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

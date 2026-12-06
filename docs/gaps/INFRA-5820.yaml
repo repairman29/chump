@@ -1,0 +1,35 @@
+- id: INFRA-5820
+  domain: INFRA
+  title: "INFRA: Update chump-node-install script to copy and enable ATC organ unit files (INFRA-3867 slice)"
+  status: superseded
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - The script copies all new unit files to /etc/systemd/system on the target box.
+    - The script runs `systemctl enable --now <service>` for each ATC organ service.
+    - The script exits with status 0 when all operations succeed.
+  depends_on: [INFRA-5819]
+  notes: |
+    [chump harvest check 'becomes']
+    === primitives_index match for 'becomes' ===
+    
+    === cluster keyword match for 'becomes' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'becomes' ===
+    
+    === repo-description match for 'becomes' ===
+    
+    === HARVEST_ROADMAP.md mention of 'becomes' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'becomes' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-002-treesitter-lineage.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-005-echeo-ship-velocity-score.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-018-smugglers-context-pipeline.md
+

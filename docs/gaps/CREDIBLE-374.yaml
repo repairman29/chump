@@ -1,0 +1,11 @@
+- id: CREDIBLE-374
+  domain: CREDIBLE
+  title: "CREDIBLE: Document cost tracking and reporting format (CREDIBLE-109 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - A markdown file (COST_TRACKING.md) is added under docs/observability
+    - The document describes which cost metrics are captured (e.g., CPU‑seconds, memory‑MB‑seconds)
+    - It defines the reporting payload (JSON) and where operators can retrieve it
+

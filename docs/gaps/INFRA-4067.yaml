@@ -1,0 +1,25 @@
+- id: INFRA-4067
+  domain: INFRA
+  title: "INFRA: Ensure the gate runs by default under `chump preflight` (INFRA-3372 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - "`chump preflight` invokes the `DocsHygieneGuard` without additional flags"
+    - The gate can be disabled only via the skip env var
+  depends_on: [INFRA-4063]
+  notes: |
+    [chump harvest check 'META-070']
+    === primitives_index match for 'META-070' ===
+    
+    === cluster keyword match for 'META-070' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'META-070' ===
+    
+    === repo-description match for 'META-070' ===
+    
+    === HARVEST_ROADMAP.md mention of 'META-070' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'META-070' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

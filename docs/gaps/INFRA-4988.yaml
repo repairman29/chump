@@ -1,0 +1,27 @@
+- id: INFRA-4988
+  domain: INFRA
+  title: "INFRA: Implement fix_trunk signal detection within poll (INFRA-2342 slice)"
+  status: blocked
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Poll reads messages from URGENT-INBOX
+    - "When a message with type \"fix_trunk\" is found, a flag `fixTrunkDetected` is set to true"
+    - Detection logic is covered by a unit test that injects a mock fix_trunk message
+  depends_on: [INFRA-4987]
+  notes: |
+    [chump harvest check 'polling']
+    === primitives_index match for 'polling' ===
+    
+    === cluster keyword match for 'polling' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'polling' ===
+    
+    === repo-description match for 'polling' ===
+    
+    === HARVEST_ROADMAP.md mention of 'polling' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'polling' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+    [2026-09-11T10:24:15Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=5708B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+

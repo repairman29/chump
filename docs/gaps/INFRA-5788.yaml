@@ -1,0 +1,13 @@
+- id: INFRA-5788
+  domain: INFRA
+  title: "INFRA: Create systemd timer and service (chump-gap-fairy.timer/.service) (INFRA-3619 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - A systemd timer triggers the chump-gap-fairy.service every 15 minutes.
+    - The service executes the furnace pipeline (slices 2‑4) respecting the guardrails and config flags.
+    - Service status can be queried with `systemctl status chump-gap-fairy` and shows active/running state.
+    - When CHUMP_GAP_FAIRY_ENABLED=OFF the timer is still loaded but the service exits immediately with a logged message.
+  depends_on: [INFRA-5787]
+

@@ -6,5 +6,8 @@
   effort: m
   acceptance_criteria:
     - Running Claude Code sessions poll URGENT-INBOX mid-session and act on fix_trunk signals within a bounded interval; a test signal is picked up without a session restart.
+  notes: |
+    Decomposed into 9 slices: INFRA-7730, INFRA-7731, INFRA-7732, INFRA-7733, INFRA-7734, INFRA-7735, INFRA-7736, INFRA-7737, INFRA-7738
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

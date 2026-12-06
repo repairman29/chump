@@ -1,7 +1,7 @@
 - id: RESILIENT-045
   domain: RESILIENT
   title: "RESILIENT P0: ci-health-gate trunk-RED pattern detector — auto-fire operator_recall when same CI failure cluster appears on 3+ PRs in 30min"
-  status: open
+  status: blocked
   priority: P3
   effort: s
   description: |
@@ -17,5 +17,8 @@
   notes: |
     [2026-05-30T10:10:30Z] [2026-05-30T10:13Z] Demoted P0→P1 after honest review: this gap is still valid (ci-health cluster detection IS a real missing capability), but P0 promotion was based on emotional reaction to having JUST missed a 10h trunk-RED. The actual incident's failure mode was 'r2detect accepts garbage input' which is being fixed in PR #2858 — orthogonal to the cluster-detector this gap proposes. Filing this at P1 is enough; it doesn't compete with the existing 5 P0s for picker attention.
     [2026-05-30T10:11:08Z] [2026-05-30T10:15Z] SUPERSEDED. Discovered post-filing that META-179 (trunk-red-detector daemon, 5-min poll WARN broadcast, META-177 Lane C sub-gap) + INFRA-2066 (pr_stuck_cluster auto-mitigation, today's top waste class) + INFRA-2288 (sccache CI health probe with no-cache fallback) + INFRA-2012 (cluster-v2 detection, already v2) collectively cover this gap's scope. Filing this was the EXACT FAFO failure pattern that RESILIENT-048 is designed to prevent. Demoting to P3; operator/curator can close as superseded or fold any unique-aspect AC into META-179.
+    
+    [2026-09-11T18:24:35Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=76, rc=76, cycle_log=2209B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: RESILIENT-000
 

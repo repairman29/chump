@@ -1,7 +1,7 @@
 - id: INFRA-3293
   domain: INFRA
   title: "PR #3183 stuck [CI-RED] — CI red for 38m"
-  status: open
+  status: closed
   priority: P3
   effort: xs
   description: |
@@ -23,5 +23,8 @@
     Stuck class: CI-RED — ci-flake-rerun or human investigation required
   acceptance_criteria:
     - "Stale dated stuck-PR alarm for PR #3183; confirm the PR is merged/closed and close this alarm."
+  notes: |
+    [2026-08-23T03:33:23Z] auto-closed by stuck-pr-filer: PR #3183 resolved (MERGED)
+  closed_pr: 3183
   outcome_id: MISSION-010
 

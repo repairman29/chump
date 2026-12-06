@@ -1,0 +1,13 @@
+- id: RESILIENT-759
+  domain: RESILIENT
+  title: "RESILIENT: Add test: preserving a recent empty‑branch worktree (RESILIENT-380 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Test creates an empty‑branch worktree with a timestamp newer than `EMPTY_BRANCH_GRACE`
+    - Invokes the worktree‑reaper
+    - Asserts that the worktree directory still exists
+    - Test fails without the new age‑check implementation
+  depends_on: [RESILIENT-757]
+

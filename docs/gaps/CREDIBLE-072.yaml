@@ -13,5 +13,6 @@
     - "Smoke test scripts/ci/test-pillar-cap-auto-demote.sh: seed state.db with synthetic merges putting RESILIENT at 50%, file a new RESILIENT P1 gap, assert auto-demoted to P2 + ambient event present."
     - Wave-3-or-4 work; file now, claim after Wave 0+1.
     - "Out of scope: time-window tuning (7d hardcoded for now), cross-week smoothing (rolling 14d as parameter for later)."
+  opened_date: '2026-07-26'
   outcome_id: CREDIBLE-000
 

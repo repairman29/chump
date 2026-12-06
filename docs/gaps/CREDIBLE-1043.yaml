@@ -1,0 +1,38 @@
+- id: CREDIBLE-1043
+  domain: CREDIBLE
+  title: "CREDIBLE: CREDIBLE-978: Early CI integration hook (CREDIBLE-215 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Add a new CLI entry point `credible-stub-check` as a function `credible_stub_check` in `scripts/ci/run-local-ci.sh` that reads a gap ID and PR diff JSON from stdin or arguments, calls the existing `determineVerdict` routine, and prints a JSON payload with `verdict`, `citations`, `edgeRate`, and `reviewSignal:true` (when verdict is UNRELATED). Wire this function into the pre‑push test script `scripts/ci/test-pre-push-preflight-hook.sh` so the hook executes the CLI and validates its output, and extend `docs/process/CI_GATES_GENERATED_INVENTORY.md` with documentation on adding the hook to pre‑push or bot‑merge stages.
+    
+    Target file(s):
+    - scripts/ci/run-local-ci.sh
+    - scripts/ci/test-pre-push-preflight-hook.sh
+    - docs/process/CI_GATES_GENERATED_INVENTORY.md
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - scripts/ci/run-local-ci.sh defines a function `credible_stub_check` that parses `--gap-id` and `--pr-diff` flags (or reads from stdin), invokes `determineVerdict`, and echoes a single‑line JSON object containing the keys `verdict`, `citations`, `edgeRate`, and `reviewSignal` (set to true when verdict is UNRELATED).
+    - "scripts/ci/test-pre-push-preflight-hook.sh runs `credible-stub-check` with a mock gap ID and a minimal PR diff JSON, asserts that the process exits with status 0, that the printed JSON includes `\"verdict\":\"UNRELATED\"` and `\"reviewSignal\":true`, and that the command completes in under 30 seconds."
+    - scripts/ci/test-pre-push-preflight-hook.sh verifies that when the verdict is UNRELATED the CLI logs the exact message `Verdict UNRELATED – no action required` to stdout.
+    - docs/process/CI_GATES_GENERATED_INVENTORY.md contains a new bullet under the “CI Gate → Preflight Mirror Inventory (generated)” heading describing how to register `credible-stub-check` in the repository’s CI configuration for the pre‑push and bot‑merge stages.
+  depends_on: [CREDIBLE-1043]
+  notes: |
+    [chump harvest check 'mechanical']
+    === primitives_index match for 'mechanical' ===
+    
+    === cluster keyword match for 'mechanical' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'mechanical' ===
+    
+    === repo-description match for 'mechanical' ===
+    
+    === HARVEST_ROADMAP.md mention of 'mechanical' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'mechanical' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+

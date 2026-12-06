@@ -13,5 +13,6 @@
     - Operator can override the settings via chump init or a future chump config repo subcommand (follow-up gap if relevant)
   notes: |
     wave: 4 (/api/settings/repo backend — Marcus-shaped PWA welcome flow)
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

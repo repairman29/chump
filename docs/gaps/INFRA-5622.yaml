@@ -1,0 +1,26 @@
+- id: INFRA-5622
+  domain: INFRA
+  title: "INFRA: INFRA-5315: Integration test for end‑to‑end polling and fix_trunk handling (INFRA-2342 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Test starts a Claude session, sends a mock fix_trunk message to URGENT-INBOX
+    - Session polls, detects the signal, runs fix_trunk handler, and continues processing
+    - Test verifies that the session does not restart and the handler was executed
+  depends_on: [INFRA-5620, INFRA-5621]
+  notes: |
+    [chump harvest check 'polling']
+    === primitives_index match for 'polling' ===
+    
+    === cluster keyword match for 'polling' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'polling' ===
+    
+    === repo-description match for 'polling' ===
+    
+    === HARVEST_ROADMAP.md mention of 'polling' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'polling' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+

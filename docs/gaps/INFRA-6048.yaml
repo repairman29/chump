@@ -1,0 +1,28 @@
+- id: INFRA-6048
+  domain: INFRA
+  title: "INFRA: Add per‑directive adoption grading using compounding memory (INFRA-3501 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - "`emit_lesson_grade` now includes a grade field derived from the historical adoption count stored in `CompoundingMemory`."
+    - Grades are emitted as part of the `lesson_applied` event JSON and match the expected schema.
+    - Existing tests for `emit_lesson_grade` continue to pass.
+  depends_on: [INFRA-6044, INFRA-6046]
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

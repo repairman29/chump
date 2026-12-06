@@ -1,0 +1,11 @@
+- id: RESILIENT-510
+  domain: RESILIENT
+  title: "RESILIENT: Add documentation for worktree path configuration (RESILIENT-348 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  acceptance_criteria:
+    - README or ops guide includes a section describing CHUNK_BINARY_REFRESH_WORKTREE, default selection logic, and how to override it
+    - Documentation is version‑controlled and passes spell‑check
+  depends_on: [RESILIENT-507, RESILIENT-508]
+

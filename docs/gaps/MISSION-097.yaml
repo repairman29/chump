@@ -1,0 +1,32 @@
+- id: MISSION-097
+  domain: MISSION
+  title: "MISSION: Add execution contract fields to repos table schema (MISSION-076 slice)"
+  status: blocked
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Add `test_command`, `build_command`, and `merge_policy` columns to the `repos` table in `chump-gap-store`.
+    - Existing repos table queries and upserts continue to function without errors.
+    - Default `merge_policy` is initialized to 'human_review'.
+  notes: |
+    [chump harvest check 'execution']
+    === primitives_index match for 'execution' ===
+    
+    === cluster keyword match for 'execution' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'execution' ===
+    
+    === repo-description match for 'execution' ===
+    
+    === HARVEST_ROADMAP.md mention of 'execution' (deep-scan findings) ===
+      15:| **1** | `BEAST-MODE` HITL approval flow (Approve/Reject endpoints + `requiresHumanApproval` flag + `executionMode: DRAFT\|SOVEREIGN`) | [INFRA-1486](../gaps/INFRA-1486.yaml) Marcus trust gate (P0, open, next pickup) | **Vendor** the endpoint shape & state machine | Direct, production-ready, near-perfect fit for per-gap budgets |
+    
+    === cross-pollination briefs mentioning 'execution' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-003-beast-mode-hitl.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+    [2026-09-10T14:54:42Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=1578B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+

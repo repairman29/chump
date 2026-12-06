@@ -1,0 +1,25 @@
+- id: RESILIENT-1209
+  domain: RESILIENT
+  title: "RESILIENT: Add unit test verifying organ merge behavior on CJ (RESILIENT-1205 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - "A new `#[test]` in the RESILIENT crate exercises the CJ code path and asserts successful install/fire."
+    - The test passes with the fix and fails when the fix is reverted.
+  depends_on: [RESILIENT-1208]
+  notes: |
+    [chump harvest check 'organ']
+    === primitives_index match for 'organ' ===
+    
+    === cluster keyword match for 'organ' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'organ' ===
+    
+    === repo-description match for 'organ' ===
+    
+    === HARVEST_ROADMAP.md mention of 'organ' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'organ' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

@@ -1,8 +1,11 @@
 - id: INFRA-706
   domain: INFRA
   title: "ZERO-WASTE: investigate 0-byte wedge pattern — agents stuck before producing output"
-  status: open
+  status: blocked
   priority: P2
   effort: m
+  notes: |
+    [2026-08-28T19:00:22Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=143, rc=143, cycle_log=0B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

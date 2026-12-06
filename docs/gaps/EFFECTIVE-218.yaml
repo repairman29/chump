@@ -10,5 +10,6 @@
     - "Test scripts/ci/test-chump-commit-argv-scope.sh: create untracked .chump-no-reap; run chump-commit foo.rs -m '...' with cargo fmt touching foo.rs; verify commit contains foo.rs ONLY (not .chump-no-reap)"
     - If cargo fmt touches a file OUTSIDE the declared argv (e.g. an unrelated .rs file in workspace), chump-commit FAILS LOUD with a diagnostic rather than silently re-staging it
     - "Doctrine cross-ref: this gap is a CASE STUDY referenced in docs/process/DURABLE_FIX_DOCTRINE.md (CREDIBLE-105) — the 2026-06-05 RESILIENT-110 ship attempt was forced into a soft-reset cycle by this bug"
+  opened_date: '2026-07-26'
   outcome_id: EFFECTIVE-000
 

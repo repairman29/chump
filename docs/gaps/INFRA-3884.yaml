@@ -1,0 +1,14 @@
+- id: INFRA-3884
+  domain: INFRA
+  title: "INFRA: Implement unsalvageable furnace auto‑close with guardrails (INFRA-3619 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - Gaps that remain needs‑prep after N_MAX_ATTEMPTS (configurable) are auto‑closed with status=closed, reason=furnaced
+    - Guardrails prevent auto‑closing any gap with priority P0 or P1
+    - Daily furnace cap respects CHUMP_FAIRY_FURNACE_CAP; excess gaps are left untouched and logged
+    - Dry‑run mode (CHUMP_GAP_FAIRY_DRY_RUN=true) reports actions without persisting changes
+    - All auto‑close actions are recorded in audit logs with reason and original gap ID
+  depends_on: [INFRA-3882, INFRA-3883, INFRA-3877]
+

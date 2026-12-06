@@ -1,0 +1,26 @@
+- id: INFRA-4017
+  domain: INFRA
+  title: "INFRA: Implement remaining Cluster‑C gates (gh‑api‑probe, graphql‑debounce, velocity‑trending, waste‑tally, known‑flake, etc.) (INFRA-3356 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - "`register_cluster_c_gates()` invokes all remaining 20+ scripts listed in AUDIT_JOB_DECOMPOSITION.md for Cluster‑C."
+    - Each script is run through the common runner and any non‑zero exit aborts the preflight.
+    - End‑to‑end test `test_remaining_gates` validates that all scripts are called.
+  depends_on: [INFRA-4013]
+  notes: |
+    [chump harvest check 'META-070']
+    === primitives_index match for 'META-070' ===
+    
+    === cluster keyword match for 'META-070' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'META-070' ===
+    
+    === repo-description match for 'META-070' ===
+    
+    === HARVEST_ROADMAP.md mention of 'META-070' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'META-070' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

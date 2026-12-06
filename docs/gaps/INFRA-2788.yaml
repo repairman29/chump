@@ -4,7 +4,19 @@
   status: open
   priority: P3
   effort: s
+  description: |
+    In `_pick_gap.py` main() and `_pick_and_claim_gap.py` main(), adjust the gap-filtering logic so that RESILIENT-pillar gaps tagged "xs", "s", or "m" are no longer excluded by the starvation check. Ensure the picker considers at least 3 such gaps available when scanning, so the starvation signal clears.
+    
+    Target file(s):
+    - scripts/dispatch/_pick_and_claim_gap.py
+    - scripts/dispatch/_pick_gap.py
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - Picker reports >=3 pickable xs/s/m RESILIENT-pillar gaps; starvation signal clears.
+    - Running `_pick_gap.py --pillar RESILIENT --size xs,s,m` returns a list containing 3 or more gap IDs that belong to the RESILIENT pillar and are sized xs, s, or m.
+    - Running `_pick_and_claim_gap.py --pillar RESILIENT --size xs,s,m` claims at least one gap without emitting the starvation signal.
+    - The function `main()` in `_pick_gap.py` logs, at debug level, the count of RESILIENT xs/s/m gaps considered before picking.
+    - Picker dashboard (accessed via `src/web_server.rs` `handle_health_pillars`) shows >=3 pickable RESILIENT gaps in the xs/s/m slots within 60 seconds of the change deploying.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

@@ -1,13 +1,24 @@
 - id: CREDIBLE-219
   domain: CREDIBLE
   title: "[almanac] index reports no semantic-layer delta — an expected regeneration and a real wipe look identical"
-  status: open
+  status: blocked
   priority: P3
   effort: s
+  description: |
+    Modify the `almanac_directive` function to print file_summaries and embeddings counts before and after the almanac index operation, compute a delta, and automatically label large expected drops (e.g., markdown cache invalidation) so that a real data wipe is distinguishable from expected cache clearing.
+    
+    Target file(s):
+    - src/context_assembly.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - almanac index prints the file_summaries / embeddings counts BEFORE and AFTER (a delta), not just the restored-from-cache line, so a drop is visible at the console
-    - "Rationale with receipt: on 2026-08-07 opportunity-library went 193 -> 0 summaries and workspace-docs 26 -> 0 after an INFRA-3529 reindex. That was EXPECTED markdown-cache invalidation, but nothing in the output distinguished it from data loss, and it was misdiagnosed as a regression and wrongly filed before the language-split check corrected it"
-    - A large expected drop should be self-labelling (e.g. name the markdown share) so the next reader does not have to re-derive the distinction
+    - "Running `almanac index` prints a line like 'file_summaries: N -> M (delta: D)' and 'embeddings: X -> Y (delta: Z)' before the restored-from-cache line."
+    - When the drop is caused by markdown cache invalidation, the output includes the label 'markdown cache invalidation' next to the delta, and the command exits with code 0.
+    - When a real semantic-layer wipe occurs (e.g., embeddings count drops without markdown invalidation), the output shows the delta without the markdown label and exits with a non-zero code or prints a warning.
+    - The `almanac_directive` function in `src/context_assembly.rs` is updated to compute and emit these delta lines.
+  notes: |
+    [2026-09-11T19:24:11Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=76, rc=76, cycle_log=2206B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-19'
   skills_required: "external_repo:repairman29/almanac"
   outcome_id: CREDIBLE-000
 

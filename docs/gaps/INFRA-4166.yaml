@@ -1,0 +1,26 @@
+- id: INFRA-4166
+  domain: INFRA
+  title: "INFRA: Add mirror gates for next 6 guard scripts in preflight.rs (INFRA-3387 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - src/preflight.rs includes mirror gate calls for test-doc-freshness.sh, test-docs-delta-commit-msg.sh, test-docs-delta-guard.sh, test-git-identity-guard.sh, test-hardcoded-date-guard.sh, test-infra-124-docs-delta-trailer.sh following the existing pattern
+    - preflight builds without compilation errors
+    - When chump preflight is executed, the newly added six scripts are invoked and their pass/fail results match the CI fast‑check job semantics
+  depends_on: [INFRA-4165]
+  notes: |
+    [chump harvest check 'META-070']
+    === primitives_index match for 'META-070' ===
+    
+    === cluster keyword match for 'META-070' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'META-070' ===
+    
+    === repo-description match for 'META-070' ===
+    
+    === HARVEST_ROADMAP.md mention of 'META-070' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'META-070' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

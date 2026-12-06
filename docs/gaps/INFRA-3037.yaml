@@ -4,7 +4,17 @@
   status: open
   priority: P3
   effort: xs
+  description: |
+    Add a "balance-a" entry to the primitives section of the capabilities registry with a status field set to "non-work" so that the scheduler balance test fixture, which expects this primitive to exist, no longer fails due to a missing key.
+    
+    Target file(s):
+    - docs/CAPABILITIES_REGISTRY.json
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - Test-fixture gap; close as non-work once identified as scheduler balance test noise.
+    - The file docs/CAPABILITIES_REGISTRY.json contains a key 'balance-a' under 'primitives' with a 'status' field equal to 'non-work'.
+    - Running `pytest -k balance` exits with code 0 and does not print 'KeyError' or 'balance-a' in its stderr.
+    - The test collection includes the scheduler balance tests and they all pass (no failures, no errors).
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

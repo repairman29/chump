@@ -1,0 +1,20 @@
+- id: CREDIBLE-790
+  domain: CREDIBLE
+  title: "CREDIBLE: Add regression test to verify sweep detects known dead instruments (CREDIBLE-274 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Add a new integration test function `test_grep_sweep_detects_known_dead_instruments` inside the existing `#[cfg(test)] mod tests` block of `src/model_overlay.rs`. The test checks out the repository at commit 2026‑08‑08 in a temporary directory, runs the CI grep‑sweep command against that historic tree, captures its report, and asserts that the strings “operator‑recall” and “stale‑binary” appear in the output.
+    
+    Target file(s):
+    - src/model_overlay.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "src/model_overlay.rs contains a `#[test] fn test_grep_sweep_detects_known_dead_instruments()` that compiles without errors."
+    - Executing `cargo test --test model_overlay` runs the new test and reports it as passed on the current codebase.
+    - The test creates a temporary clone, runs `git checkout 2026-08-08`, then invokes the sweep command (e.g., `cargo run --bin ci-grep-sweep`) and captures its stdout.
+    - "The test fails if the captured stdout does not contain the exact substrings `\"operator‑recall\"` and `\"stale‑binary\"`; otherwise it succeeds."
+  depends_on: [CREDIBLE-787]
+

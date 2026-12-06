@@ -1,0 +1,11 @@
+- id: DOC-137
+  domain: DOC
+  title: "DOC: Update ROADMAP doc to reference plan (DOC-095 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - docs/ROADMAP.md contains a markdown link to FLEET_BUILD_SPEED_2026-08-09.md
+    - The link is placed under the appropriate roadmap section
+  depends_on: [DOC-135]
+

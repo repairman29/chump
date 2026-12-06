@@ -1,0 +1,36 @@
+- id: CREDIBLE-360
+  domain: CREDIBLE
+  title: "CREDIBLE: Implement chump fleet dispatch-hygiene CLI subcommand (CREDIBLE-074 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Add a new `dispatch-hygiene` subcommand to the chump fleet CLI by extending the command‑dispatch logic in `src/harvester_cli.rs`. Implement the handler in a new module `src/dispatch_hygiene.rs` that queries the `sub_agent_dispatched` table, emits an error to stderr and exits 1 when no rows exist, otherwise aggregates per‑curator `opus_only` and `sonnet_delegated` counts, computes the `ratio`, prints a formatted table with columns `curator_name`, `opus_only_count`, `sonnet_delegated_count`, `ratio`, and exits 0. Update the help output to list the new subcommand.
+    
+    Target file(s):
+    - src/harvester_cli.rs
+    - src/dispatch_hygiene.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "? Running `chump fleet dispatch-hygiene` in an environment where `sub_agent_dispatched` contains zero rows writes the exact string `error : no dispatch records found` to stderr and the process exits with status code 1 (checked in `src/harvester_cli.rs`)."
+    - "When the database holds dispatch records for at least two distinct curators, executing `chump fleet dispatch-hygiene` prints a table whose header line is exactly `curator_name | opus_only_count | sonnet_delegated_count | ratio` and includes one data row per curator, then exits with status code 0 (validated by the output of `src/dispatch_hygiene.rs::run`)."
+    - "The new subcommand appears in the output of `chump fleet --help` under the “dispatch-hygiene” entry, confirming that `src/harvester_cli.rs::print_help` was updated."
+    - "The implementation compiles without adding new crate dependencies and uses the existing data‑access function `crate::db::get_sub_agent_dispatched()` (or its equivalent) to retrieve rows (verified by a successful `cargo test`)."
+  depends_on: [CREDIBLE-359]
+  notes: |
+    [chump harvest check 'curator']
+    === primitives_index match for 'curator' ===
+    
+    === cluster keyword match for 'curator' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'curator' ===
+    
+    === repo-description match for 'curator' ===
+    
+    === HARVEST_ROADMAP.md mention of 'curator' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'curator' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+

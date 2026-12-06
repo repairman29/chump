@@ -1,0 +1,30 @@
+- id: EFFECTIVE-1589
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Add status‑coloring for metric values (EFFECTIVE-508 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Each metric value is colored according to its status (e.g., green for OK, yellow for warning, red for critical).
+    - Color rules are applied consistently across all metric groups.
+    - A visual regression test confirms correct colors for sample data.
+    - cargo fmt, clippy and existing tests pass.
+  depends_on: [EFFECTIVE-1588]
+  notes: |
+    [chump harvest check 'phase']
+    === primitives_index match for 'phase' ===
+    
+    === cluster keyword match for 'phase' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'phase' ===
+    
+    === repo-description match for 'phase' ===
+      chump-proprietary: Autonomous swarm coordination system for Chump (Phase-1 simulation complete; not production).
+    
+    === HARVEST_ROADMAP.md mention of 'phase' (deep-scan findings) ===
+      186:- `mythseeker2` — ACTIVE refactor in progress (Feb 7, "75% REFACTORED — PHASE 2 COMPLETE"). Firebase Cloud Functions + Vertex AI → OpenAI fallback. Worth re-checking quarterly.
+    
+    === cross-pollination briefs mentioning 'phase' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+

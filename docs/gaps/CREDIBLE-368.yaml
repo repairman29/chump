@@ -1,0 +1,21 @@
+- id: CREDIBLE-368
+  domain: CREDIBLE
+  title: "CREDIBLE: Add smoke test script for halt-class emission observability (CREDIBLE-108 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Add a new smoke‑test script `scripts/ci/test-halt-emission-smoke.sh` that exercises the halt‑class emission binary in four modes (transient failure, permanent failure, timeout, success) and validates that the emitted JSON logs conform to the taxonomy and cost‑reporting schema; extend `discover_test_scripts` in `crates/chump-preflight/src/preflight.rs` to include this script in the list of discovered test scripts.
+    
+    Target file(s):
+    - crates/chump-preflight/src/preflight.rs
+    - scripts/ci/test-halt-emission-smoke.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `scripts/ci/test-halt-emission-smoke.sh` exits with status code 0.
+    - "The script invokes the emission binary with `--mode transient-failure` and asserts that the resulting log contains `\"type\":\"transient_failure\"` and a valid `cost` field per the schema."
+    - "The script invokes the emission binary with `--mode permanent-failure` and asserts that the resulting log contains `\"type\":\"permanent_failure\"` and matches the taxonomy schema."
+    - The function `discover_test_scripts` in `crates/chump-preflight/src/preflight.rs` returns the path `scripts/ci/test-halt-emission-smoke.sh` as part of its discovered test script collection.
+  depends_on: [CREDIBLE-367]
+

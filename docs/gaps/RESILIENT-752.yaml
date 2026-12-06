@@ -1,0 +1,26 @@
+- id: RESILIENT-752
+  domain: RESILIENT
+  title: "RESILIENT: Write integration test verifying admin‑merge count reaches zero after recovery (RESILIENT-279 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - An integration test runs the full ship‑pipeline with a simulated broken gate, triggers recovery, and asserts the admin‑merge count ends at 0
+    - The test fails without the reset logic from slice 4
+  depends_on: [RESILIENT-751]
+  notes: |
+    [chump harvest check 'OWNERSHIP']
+    === primitives_index match for 'OWNERSHIP' ===
+    
+    === cluster keyword match for 'OWNERSHIP' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'OWNERSHIP' ===
+    
+    === repo-description match for 'OWNERSHIP' ===
+    
+    === HARVEST_ROADMAP.md mention of 'OWNERSHIP' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'OWNERSHIP' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

@@ -1,0 +1,27 @@
+- id: CREDIBLE-1352
+  domain: CREDIBLE
+  title: "CREDIBLE: Classify each identified script as behavior‑assertion or location‑assertion (CREDIBLE-237 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  acceptance_criteria:
+    - Each script from the previous list is labeled in ci_path_grep_report.md as either 'behavior' or 'location'
+    - Classification rationale is documented for every entry
+  depends_on: [CREDIBLE-1351]
+  notes: |
+    [chump harvest check 'gates']
+    === primitives_index match for 'gates' ===
+    
+    === cluster keyword match for 'gates' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'gates' ===
+    
+    === repo-description match for 'gates' ===
+    
+    === HARVEST_ROADMAP.md mention of 'gates' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'gates' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

@@ -1,0 +1,37 @@
+- id: RESILIENT-473
+  domain: RESILIENT
+  title: "RESILIENT: Verify bounded storage plateau on long-running node under sustained workload (RESILIENT-323 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Add a hard storage‑capacity guard to the `reserve_with_external` function in `crates/chump-gap-store/src/lib.rs` that rejects reservations which would push total reserved bytes past a new `MAX_STORAGE_BYTES` constant, and introduce an integration test `test_storage_plateau_under_longitudinal_load` in `crates/chump-fleet-recorder/src/main.rs` that drives the engine for a sustained workload, records disk usage periodically, and asserts that usage stabilises within a bounded plateau below the emergency reaper threshold.
+    
+    Target file(s):
+    - crates/chump-gap-store/src/lib.rs
+    - crates/chump-fleet-recorder/src/main.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In `crates/chump-gap-store/src/lib.rs`, `reserve_with_external` returns an `Err` and logs a warning when a reservation would cause total reserved storage to exceed `MAX_STORAGE_BYTES`.
+    - In `crates/chump-fleet-recorder/src/main.rs`, the new test `test_storage_plateau_under_longitudinal_load` runs the engine for ≥10 000 cycles, records disk usage every 1 000 cycles, and asserts that the usage delta after the first 2 000 cycles does not exceed 5 % of the initial plateau value.
+    - Executing `cargo test --test storage_plateau` prints the line `storage plateau verified` to stdout, confirming the test passed.
+    - The script `scripts/dispatch/board-cycle-beat.sh` now includes a log entry `storage_usage=<bytes>` on each beat, and the CI log contains at least three such entries during a long‑running node simulation.
+  depends_on: [RESILIENT-467, RESILIENT-468, RESILIENT-472]
+  notes: |
+    [chump harvest check 'beyond']
+    === primitives_index match for 'beyond' ===
+    
+    === cluster keyword match for 'beyond' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'beyond' ===
+    
+    === repo-description match for 'beyond' ===
+    
+    === HARVEST_ROADMAP.md mention of 'beyond' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'beyond' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+

@@ -1,0 +1,14 @@
+- id: CREDIBLE-431
+  domain: CREDIBLE
+  title: "CREDIBLE: CREDIBLE-365: Implement halt-class-emit.sh wrapper script (CREDIBLE-108 slice)"
+  status: blocked
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - scripts/lib/halt-class-emit.sh exists and is executable
+    - Wrapper accepts the same CLI arguments as existing halt-class emitters and forwards them unchanged
+    - Invocation of the wrapper logs a timestamped entry to the standard log file
+    - Unit test verifies that the script returns the same exit code as the underlying emitter
+  notes: |
+    [2026-09-01T11:46:48Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=0B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+

@@ -1,0 +1,28 @@
+- id: RESILIENT-1117
+  domain: RESILIENT
+  title: "RESILIENT: Add strict‑gate logic to shared rebase helper (RESILIENT-083 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - "`pr_rebase_if_strict` now reads the cached strict flag and skips the rebase when the flag is false, logging a clear \"skip rebase – strict=false\" message."
+    - When the flag is true, `pr_rebase_if_strict` invokes `gh pr update-branch --rebase` exactly as before.
+    - No rebase is performed under strict=false for any PR, verified by a test harness that forces the flag false and asserts no `gh` calls are made.
+  depends_on: [RESILIENT-1116]
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

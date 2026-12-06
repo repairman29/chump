@@ -1,0 +1,25 @@
+- id: INFRA-7029
+  domain: INFRA
+  title: "INFRA: Integration test for mid‑session polling and signal handling (INFRA-2342 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Starts a Claude session, injects a fix_trunk signal after 1 minute, and verifies the session processes the signal without restart
+    - Ensures the bounded interval constraint is respected during processing
+  depends_on: [INFRA-7027, INFRA-7028]
+  notes: |
+    [chump harvest check 'polling']
+    === primitives_index match for 'polling' ===
+    
+    === cluster keyword match for 'polling' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'polling' ===
+    
+    === repo-description match for 'polling' ===
+    
+    === HARVEST_ROADMAP.md mention of 'polling' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'polling' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+

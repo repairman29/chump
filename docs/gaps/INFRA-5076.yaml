@@ -1,0 +1,11 @@
+- id: INFRA-5076
+  domain: INFRA
+  title: "INFRA: Log toggle changes to CAPABILITY_DECISIONS.md (INFRA-3619 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - Any change to CHUMP_GAP_FAIRY_ENABLED or CHUMP_FAIRY_FURNACE_CAP appends a timestamped entry to docs/process/CAPABILITY_DECISIONS.md
+    - Entry records previous value, new value, and author (git commit author)
+  depends_on: [INFRA-5074]
+

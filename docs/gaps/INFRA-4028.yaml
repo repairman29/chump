@@ -1,0 +1,26 @@
+- id: INFRA-4028
+  domain: INFRA
+  title: "INFRA: Add integration test exercising all 19 scripts via `chump preflight` (INFRA-3354 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - A new test `tests/preflight_integration.rs` invokes the CLI with `--dry-run` (or equivalent) and asserts that the process exits 0 when all scripts succeed.
+    - The test fails if any script returns a non‑zero status.
+    - The test is part of `cargo test` suite and passes on CI.
+  depends_on: [INFRA-4022, INFRA-4023, INFRA-4024]
+  notes: |
+    [chump harvest check 'META-070']
+    === primitives_index match for 'META-070' ===
+    
+    === cluster keyword match for 'META-070' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'META-070' ===
+    
+    === repo-description match for 'META-070' ===
+    
+    === HARVEST_ROADMAP.md mention of 'META-070' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'META-070' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

@@ -1,0 +1,28 @@
+- id: RESILIENT-650
+  domain: RESILIENT
+  title: "RESILIENT: Integrate all substrate checks into farmer tick loop (RESILIENT-078 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - Farmer executes NATS, webhook, and deliberator checks each tick when AUTONOMY_LEVEL >= 1
+    - Each failed check triggers its corresponding restart event within the same tick
+    - No check is executed when AUTONOMY_LEVEL is 0
+  depends_on: [RESILIENT-639, RESILIENT-640, RESILIENT-641, RESILIENT-642, RESILIENT-643, RESILIENT-644, RESILIENT-645, RESILIENT-647, RESILIENT-648, RESILIENT-649]
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

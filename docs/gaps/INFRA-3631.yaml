@@ -1,0 +1,16 @@
+- id: INFRA-3631
+  domain: INFRA
+  title: "MISSION: TREK-07 —  Substrate provisioner: reproduce S0 self-hosted Postgres + PostgREST canonical gap store as an idempotent script"
+  status: open
+  priority: P2
+  effort: m
+  description: |
+    [INFRA/m] Part of the install-a-Trek-from-0 epic (outcome MISSION-010). Mines: /etc/systemd/system/chump-postgrest.service + ~/.chump/postgrest.conf on CJ (hand-cranked artifacts to codify); crates/chump-gap-store/src/backend/postgres.rs init_schema(); scripts/setup/chump-node-install.sh svc_install abstraction; INFRA-3618 S0/S1 acceptance criteria. Depends on: node-install BINARY phase: build chump from the cloned repo + warm-smoke when no binary found.
+  acceptance_criteria:
+    - New scripts/setup/install-gap-substrate.sh idempotently ensures Postgres, creates chump_fleet DB + authenticator/anon roles (password from providers.env, never hardcoded), applies the shared_gaps/shared_claims(CAS)/worker_capabilities schema from a CHECKED-IN migration (crates/chump-gap-store/backend/postgres.rs init_schema), installs postgrest + writes postgrest.conf, and installs chump-postgrest via the node-install svc_install abstraction (systemd/launchd/runit)
+    - "Self-test proves a real round-trip: insert a probe gap via PostgREST, read it back, delete it; NON-ZERO exit if public/shared_gaps is missing or unqueryable — must catch the up-but-empty facade"
+    - "Re-run on an already-provisioned box is a no-op that still passes; VERIFY-LIVE on a fresh user/DB: curl the REST endpoint returns an empty-but-present gaps collection (200, not PGRST205)"
+  notes: |
+    Decomposed into 7 slices: INFRA-7817, INFRA-7818, INFRA-7819, INFRA-7820, INFRA-7821, INFRA-7822, INFRA-7823
+  opened_date: '2026-08-21'
+

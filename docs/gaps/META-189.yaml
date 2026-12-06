@@ -1,11 +1,14 @@
 - id: META-189
   domain: META
   title: "META: Implement consensus vote arming for MERGEABLE PRs (requires INFRA-2274) (META-180 slice)"
-  status: open
+  status: done
   priority: P2
   effort: s
   acceptance_criteria:
     - PRs classified as `MERGEABLE` trigger broadcast of `FEEDBACK kind=vote-request` with `corr_id=pr-N`.
     - Consensus votes are tracked per PR, keyed by `corr_id`.
+  opened_date: '2026-07-26'
+  closed_date: '2026-08-28'
+  closed_pr: 4295
   outcome_id: MISSION-010
 

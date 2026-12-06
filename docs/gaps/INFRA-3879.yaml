@@ -1,0 +1,20 @@
+- id: INFRA-3879
+  domain: INFRA
+  title: "INFRA: Implement assay checks (empty, vague, size, false‑deps, duplicate detection) (INFRA-3619 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Add comprehensive assay validation inside the `execute_tool_calls_sequential` function in `src/task_executor.rs` to reject gaps that have empty or placeholder descriptions, empty or placeholder acceptance‑criteria lists, estimated effort exceeding a configurable `MAX_GAP_SIZE`, references to non‑existent dependency IDs, or that are near‑duplicate of an existing open gap; on rejection the gap remains in `needs-prep` status and a detailed failure reason is recorded.
+    
+    Target file(s):
+    - src/task_executor.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "In `src/task_executor.rs::execute_tool_calls_sequential`, processing a gap whose `description` field is empty or contains only a TODO placeholder returns an error with the message “description empty” and leaves the gap status as `needs-prep`."
+    - "In `src/task_executor.rs::execute_tool_calls_sequential`, processing a gap whose `acceptance_criteria` list is empty or contains only generic placeholders returns an error with the message “acceptance criteria empty” and leaves the gap status as `needs-prep`."
+    - "In `src/task_executor.rs::execute_tool_calls_sequential`, if a gap’s `estimated_effort` exceeds the constant `MAX_GAP_SIZE` defined in the same file, the function returns an error with the message “effort exceeds limit” and the gap status stays `needs-prep`."
+    - "In `src/task_executor.rs::execute_tool_calls_sequential`, providing a dependency ID that does not exist in the current gap index causes an error with the message “false dependency” and retains `needs-prep`; similarly, when the existing duplicate‑detection logic flags a near‑duplicate open gap, the function returns an error with the message “duplicate gap detected” and the status remains `needs-prep`."
+  depends_on: [INFRA-3878]
+

@@ -1,0 +1,11 @@
+- id: INFRA-4300
+  domain: INFRA
+  title: "INFRA: Execute full test suite to confirm no regressions (INFRA-3808 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - All existing cargo tests pass.
+    - New tests from slices 4 and 5 are included in the suite.
+  depends_on: [INFRA-4299]
+

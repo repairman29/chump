@@ -10,5 +10,6 @@
     - three patterns added to SHIP_ASSIST_PLAYBOOK with receipts
     - cancelled-required diagnosis includes the exact gh commands
     - re-mint pattern cross-references INFRA-3532's gate message
+  opened_date: '2026-08-19'
   outcome_id: CREDIBLE-000
 

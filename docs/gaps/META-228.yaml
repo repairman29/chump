@@ -4,9 +4,18 @@
   status: open
   priority: P2
   effort: xs
+  description: |
+    Add a step-by-step guide in CHUMP_FLEET_BOT_PROVISIONING.md to create the chump-fleet-bot GitHub account, generate a PAT with 'admin:repo' scope on repairman29/chump, and store the PAT in the 'chump-fleet-bot-pat' secret. Update the get_fleet_bot_pat function in scripts/lib/fleet-bot-pat.sh to read the secret from the project's secret store and fail with a clear error if missing.
+    
+    Target file(s):
+    - docs/process/CHUMP_FLEET_BOT_PROVISIONING.md
+    - scripts/lib/fleet-bot-pat.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - chump-fleet-bot GitHub account is created.
-    - "A Personal Access Token (PAT) with 'admin:repo' scope for 'repairman29/chump' is generated."
-    - The PAT is securely stored in the 'chump-fleet-bot-pat' secret (e.g., GitHub Secrets, Vault).
+    - "In CHUMP_FLEET_BOT_PROVISIONING.md, the section \"Chump Fleet Bot Provisioning\" contains a numbered list: (1) create GitHub user 'chump-fleet-bot', (2) generate a PAT with 'admin:repo' on repairman29/chump, (3) store the token as secret 'chump-fleet-bot-pat' in the project's secret store."
+    - "? The function get_fleet_bot_pat in scripts/lib/fleet-bot-pat.sh returns the PAT when the secret 'chump-fleet-bot-pat' is available via the configured secret provider (e.g., environment variable CHUMP_FLEET_BOT_PAT) and prints \"Error : chump-fleet-bot-pat secret not set\" if it is missing."
+    - The provisioning document explicitly references running `source scripts/lib/fleet-bot-pat.sh && get_fleet_bot_pat` to verify the PAT is correctly stored.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

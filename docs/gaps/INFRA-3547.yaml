@@ -4,7 +4,16 @@
   status: open
   priority: P2
   effort: s
+  description: |
+    In the section "Queue contention investigation (2026-08-11, INFRA-3547 slice)" at line 657, document the outcome of investigating queue contention as a root cause by adding concrete findings, ruling it in or out with supporting evidence, and capturing recommended queue configuration adjustments.
+    
+    Target file(s):
+    - docs/process/SELF_HOSTED_RUNNERS.md
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - Queue contention is identified or ruled out as a root cause
-    - Recommendations for queue configuration adjustments are provided
+    - "The \"Queue contention investigation (2026-08-11, INFRA-3547 slice)\" section in docs/process/SELF_HOSTED_RUNNERS.md contains an explicit statement that queue contention IS or IS NOT a root cause."
+    - The same section includes at least one specific data point or observation (timestamp, metric, log excerpt) that supports the conclusion.
+    - The section contains one or more actionable recommendations for queue configuration adjustments (parameter name, proposed value, or range).
+  opened_date: '2026-08-19'
 

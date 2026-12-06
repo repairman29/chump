@@ -1,0 +1,13 @@
+- id: INFRA-7774
+  domain: INFRA
+  title: "[TEST-DRY] holler-to-chump API smoke test -- safe to delete, filed by INFRA-7773 verification"
+  status: closed
+  priority: P2
+  effort: l
+  description: test desc via array AC
+  acceptance_criteria:
+    - AC one
+    - AC two
+  notes: |
+    [2026-09-20T04:47:53Z] Smoke test for INFRA-7773 (holler-to-chump API migration) -- verified POST /api/gap reserve works end-to-end with the bearer token from providers.env. Closing immediately, not real work.
+

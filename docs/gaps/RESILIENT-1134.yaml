@@ -1,0 +1,26 @@
+- id: RESILIENT-1134
+  domain: RESILIENT
+  title: "RESILIENT: Write integration test for full gate‑medic flow (RESILIENT-417 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - End‑to‑end test triggers sustained red, verifies diagnostic identification, and confirms that the dispatch mechanism records the expected remediation action.
+    - Test fails if any of the three components (detect, diagnose, dispatch) are missing.
+    - Test is executable via CI script `scripts/ci/test-gate-medic.sh`.
+  depends_on: [RESILIENT-1131]
+  notes: |
+    [chump harvest check 'organ']
+    === primitives_index match for 'organ' ===
+    
+    === cluster keyword match for 'organ' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'organ' ===
+    
+    === repo-description match for 'organ' ===
+    
+    === HARVEST_ROADMAP.md mention of 'organ' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'organ' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

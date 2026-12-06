@@ -1,0 +1,22 @@
+- id: CREDIBLE-434
+  domain: CREDIBLE
+  title: "CREDIBLE: CREDIBLE-368: Provide smoke‑test command to verify observability of halt‑class emitters (CREDIBLE-108 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Add a new CLI subcommand `credible-halt-smoke-test` in `src/commands/roadmap_from_vision.rs`, implement a `run_halt_smoke_test` function that invokes the halt‑emitter wrapper, exercises success, failure, and timeout paths, validates that each emitted event contains a `cost_usd` field and that failure events carry the correct `failure_class`, and register the subcommand in the CLI dispatcher. Extend `scripts/ci/test-recurring-gap-pattern-detector.sh` to invoke this command and fail the CI job on a non‑zero exit. Add a unit test in `crates/chump-gap-store/src/sync.rs` that runs the smoke‑test logic and asserts the required event fields.
+    
+    Target file(s):
+    - src/commands/roadmap_from_vision.rs
+    - scripts/ci/test-recurring-gap-pattern-detector.sh
+    - crates/chump-gap-store/src/sync.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - src/commands/roadmap_from_vision.rs defines a `run_halt_smoke_test` function and registers the `credible-halt-smoke-test` subcommand to call it.
+    - Executing `credible-halt-smoke-test` from the command line exits with status 0 and prints a concise summary line reporting the counts of success, failure, and timeout events.
+    - scripts/ci/test-recurring-gap-pattern-detector.sh includes a step that runs `credible-halt-smoke-test` and aborts the CI job if the command returns a non‑zero exit code.
+    - crates/chump-gap-store/src/sync.rs contains a test `test_halt_smoke_test_events` that invokes the smoke‑test logic and asserts each emitted event JSON includes a numeric `cost_usd` field and that failure events contain the expected `failure_class` value.
+  depends_on: [CREDIBLE-433]
+

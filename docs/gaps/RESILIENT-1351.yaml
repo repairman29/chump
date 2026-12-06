@@ -1,0 +1,15 @@
+- id: RESILIENT-1351
+  domain: RESILIENT
+  title: "Make CJ the fleet canonical almanac index home (decision 2026-09-17): today CJ only indexes its 2 local repos; the fleet mine-before-build memory needs ALL ~95 repairman29 repos but no box holds them (Mac=29 @93% disk, CJ=2) — the ~95 is the GitHub-org total. Build: on CJ, a niced/off-peak sweep that (a) gh repo list repairman29 -> shallow-clone (--depth 1, no history) each repo into a dedicated index tree, (b) git pull the shallow clones each cycle + discover-new-repos, (c) run almanac AST index over all of them (NO embeds — embed/summarize is a separate deferred subcommand; plain index gives the file:line receipts that ARE mine-before-build), (d) serve the fleet almanac MCP/CLI queries from this canonical CJ index. GUARDRAILS: shallow-only; MONITOR disk (29GB free, ~95 shallow clones ~few GB but watch big repos like games monorepo/chump — if it wont fit, escalate: needs a dedicated indexer box, loops into the Oracle rethink); nice the sweep so it never fights the coordinator/workers; keep single-writer. Verify: almanac_search_fleet returns hits across many repos (not just 2), fleet-doctor almanac-freshness stays green on a REAL fleet-wide index"
+  status: done
+  priority: P2
+  effort: m
+  acceptance_criteria:
+    - "The change described by \"today CJ only indexes its 2 local repos; the fleet mine-before-build memory needs ALL ~95 repairman29 repos but no box holds them (Mac=29 @93% disk, CJ=2) — the ~95 is the GitHub-org total. Build: on CJ, a niced/off-peak sweep that (a) gh repo list repairman29 -> shallow-clone (--depth 1, no history) each repo into a dedicated index tree, (b) git pull the shallow clones each cycle + discover-new-repos, (c) run almanac AST index over all of them (NO embeds — embed/summarize is a separate deferred subcommand; plain index gives the file:line receipts that ARE mine-before-build), (d) serve the fleet almanac MCP/CLI queries from this canonical CJ index. GUARDRAILS: shallow-only; MONITOR disk (29GB free, ~95 shallow clones ~few GB but watch big repos like games monorepo/chump — if it wont fit, escalate: needs a dedicated indexer box, loops into the Oracle rethink); nice the sweep so it never fights the coordinator/workers; keep single-writer. Verify: almanac_search_fleet returns hits across many repos (not just 2), fleet-doctor almanac-freshness stays green on a REAL fleet-wide index\" is implemented in the relevant RESILIENT code path(s)."
+    - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
+    - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  closed_date: '2026-09-17'
+  closed_pr: 4729
+  evidence: |
+    merged-pr-title closure (EFFECTIVE-1543): PR #4729 titled 'RESILIENT-1351: ...' merged 2026-09-17; canonical gap was left open (closed_pr NULL). Auto-closed by gap-doctor-reconcile --check-merged-pr-titles.
+

@@ -1,0 +1,11 @@
+- id: INFRA-4295
+  domain: INFRA
+  title: "INFRA: Fix cooldown JSON generation to produce valid JSON or no‑op (INFRA-3808 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - When cooldown is triggered, the infra code emits well‑formed JSON (or no output) without causing a silent no‑op.
+    - Running the reproduction script now yields valid JSON.
+  depends_on: [INFRA-4294]
+

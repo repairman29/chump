@@ -1,0 +1,26 @@
+- id: RESILIENT-515
+  domain: RESILIENT
+  title: "RESILIENT: Define data model for node health, placement, and Pixel node metadata (RESILIENT-376 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  acceptance_criteria:
+    - "A new struct `NodeInfo` (or equivalent) is added with fields: id, health_status, placement, is_pixel."
+    - The struct derives Serialize/Deserialize and compiles without warnings.
+  depends_on: [RESILIENT-514]
+  notes: |
+    [chump harvest check 'monitoring']
+    === primitives_index match for 'monitoring' ===
+    
+    === cluster keyword match for 'monitoring' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'monitoring' ===
+    
+    === repo-description match for 'monitoring' ===
+      analytics-platform-service: Comprehensive game analytics and monitoring platform with real-time metrics and player behavior analysis
+      services-dashboard: Services Dashboard - Monitoring and management interface for Smuggler RPG enterprise platform
+    
+    === HARVEST_ROADMAP.md mention of 'monitoring' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'monitoring' ===
+

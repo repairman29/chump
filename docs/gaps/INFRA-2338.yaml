@@ -1,10 +1,13 @@
 - id: INFRA-2338
   domain: INFRA
   title: extend install-trunk-sentinel.sh to also install fix-trunk-dispatcher plist with REPO_ROOT substitution
-  status: open
+  status: blocked
   priority: P2
   effort: m
   acceptance_criteria:
     - install-trunk-sentinel.sh also installs the fix-trunk-dispatcher plist with REPO_ROOT substituted; both daemons show loaded after install.
+  notes: |
+    [2026-08-29T06:24:09Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=6001B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

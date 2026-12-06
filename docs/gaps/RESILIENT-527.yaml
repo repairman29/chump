@@ -1,0 +1,29 @@
+- id: RESILIENT-527
+  domain: RESILIENT
+  title: "RESILIENT: Add validate‑before‑use logic to `resolve_for_spawn` (RESILIENT-054 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - "`resolve_for_spawn` invokes `cached_validation` (or performs a fresh validation if cache expired) before returning an `ActiveAuth`"
+    - If validation fails, the function returns an `ActiveAuth` that uses the floor API key instead of attempting a spawn with the bad token
+    - "Network or timeout errors are classified as `AuthFailureKind::Transient` and result in a fail‑open (continue using the primary token)"
+    - Integration test verifies that an expired primary token triggers fallback to the floor without spawning a failing `claude -p` call
+  depends_on: [RESILIENT-526]
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

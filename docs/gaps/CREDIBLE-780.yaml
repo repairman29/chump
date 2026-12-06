@@ -1,0 +1,27 @@
+- id: CREDIBLE-780
+  domain: CREDIBLE
+  title: "CREDIBLE: Create reusable helper to resolve dispatch source at runtime with fallback (CREDIBLE-237 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - A new Rust module (e.g., src/ci_dispatch.rs) provides `resolve_source()` returning the current file containing the command
+    - Function falls back to the old hard‑coded path when the new location is unavailable
+    - Helper is covered by unit tests exercising both paths
+  notes: |
+    [chump harvest check 'gates']
+    === primitives_index match for 'gates' ===
+    
+    === cluster keyword match for 'gates' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'gates' ===
+    
+    === repo-description match for 'gates' ===
+    
+    === HARVEST_ROADMAP.md mention of 'gates' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'gates' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

@@ -1,0 +1,35 @@
+- id: CREDIBLE-454
+  domain: CREDIBLE
+  title: "CREDIBLE: Integrate scoreboard generation and publication into ship-pipeline CI (CREDIBLE-272 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Extend `fn ship` in `crates/chump-gap-store/src/lib.rs` to serialize the run‑event summary into a `scoreboard.json` file placed in the CI artifacts directory and return its path, and augment `scripts/ci/test-cli-integration.sh` to verify that this file is produced and conforms to the expected JSON schema via the existing `check_json` helper.
+    
+    Target file(s):
+    - crates/chump-gap-store/src/lib.rs
+    - scripts/ci/test-cli-integration.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In `crates/chump-gap-store/src/lib.rs`, `fn ship` creates a file named `scoreboard.json` under the `$CI_ARTIFACTS` path and includes the file path in its returned `ShipResult`.
+    - In `scripts/ci/test-cli-integration.sh`, after invoking the ship command, the script asserts that `$CI_ARTIFACTS/scoreboard.json` exists and calls `check_json` on it without error.
+    - Executing `cargo fmt`, `cargo clippy --all-targets -- -D warnings`, and `cargo check` completes with zero warnings or errors.
+    - Running `scripts/ci/test-cli-integration.sh` exits with status 0, confirming successful scoreboard generation and validation.
+  depends_on: [CREDIBLE-453]
+  notes: |
+    [chump harvest check 'scoreboard']
+    === primitives_index match for 'scoreboard' ===
+    
+    === cluster keyword match for 'scoreboard' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'scoreboard' ===
+    
+    === repo-description match for 'scoreboard' ===
+    
+    === HARVEST_ROADMAP.md mention of 'scoreboard' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'scoreboard' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

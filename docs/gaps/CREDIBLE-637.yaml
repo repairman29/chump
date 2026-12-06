@@ -1,0 +1,12 @@
+- id: CREDIBLE-637
+  domain: CREDIBLE
+  title: "CREDIBLE: Add auto‑vote step to other curator loops (ci-audit-loop.sh, handoff-loop.sh) (CREDIBLE-179 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Insert a call to _nudge_curators_to_vote (or equivalent) in ci-audit-loop.sh and handoff-loop.sh for each FEEDBACK proposal.
+    - Run each script in audit mode and verify that a vote line is emitted for a newly created proposal.
+    - "No regression: existing non‑proposal handling remains unchanged."
+  depends_on: [CREDIBLE-635]
+

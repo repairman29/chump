@@ -1,0 +1,32 @@
+- id: EFFECTIVE-608
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Initialize Git repository and create scaffold commit (EFFECTIVE-265 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  description: |
+    Modify the `run_bootstrap` function in `src/commands/bootstrap.rs` to initialize a Git repository at the target directory and create an initial scaffold commit containing a `.gitkeep` file.
+    
+    Target file(s):
+    - src/commands/bootstrap.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Executing `run_bootstrap` with a directory path results in a `.git` directory inside that path.
+    - The repository's commit history contains exactly one commit with a message indicating a scaffold.
+    - The commit's tree includes a `.gitkeep` file at the root.
+  notes: |
+    [chump harvest check 'Bootstrap']
+    === primitives_index match for 'Bootstrap' ===
+    
+    === cluster keyword match for 'Bootstrap' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'Bootstrap' ===
+    
+    === repo-description match for 'Bootstrap' ===
+    
+    === HARVEST_ROADMAP.md mention of 'Bootstrap' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'Bootstrap' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+

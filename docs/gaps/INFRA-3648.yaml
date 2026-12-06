@@ -1,0 +1,18 @@
+- id: INFRA-3648
+  domain: INFRA
+  title: "MISSION: PEER-HEAL-01 —  Process-organ revivable registry + Roll-Call (extend heal detection beyond systemd)"
+  status: open
+  priority: P2
+  effort: m
+  description: |
+    [RESILIENT/m] capability=heal — raise the factory toward peer-grade (Repeatable/Executable/Measurable, outcome MISSION-010). Mines: scripts/ops/organ-manifest.txt; scripts/ci/test-resilient-366-organ-roll-call.sh; scripts/ops/organ-reconcile.sh (applicability + backoff, RESILIENT-347); scripts/ops/node-orchestrator.sh:34 (HOUSEKEEPING list). Depends on: none.
+  acceptance_criteria:
+    - "A repo-declared registry lists every process-organ that must be alive on a node: organ name, launcher path (~/.chump/organs/<name>.sh or tracked scripts/ path), a pgrep detector, optional heartbeat-file+max-age — mirroring organ-manifest.txt's enabled/paging_off format in a sibling node-organ-manifest.txt."
+    - Every wrapper installed into ~/.chump/organs/ must resolve to a registry line; a roll-call test (extending scripts/ci/test-resilient-366-organ-roll-call.sh) FAILS when a launched organ is absent from the registry.
+    - A --check mode reports per organ DETECTED-ALIVE / DEAD / UNKNOWN via the declared detector and exits non-zero on any required DEAD, with no systemctl dependency.
+    - The 9 live CJ organs (cargo-sweep-gc, disk-monitor, main-health-watchdog, node-orchestrator, pr-lander, pr-stuck-live-scan, reviver, rot-reaper, worktree-reaper) each get a registry line with a working pgrep detector, verified against live pgrep -f on closetjunky.
+    - "DEPTH: happy-path + one adversarial (a launched organ missing from the registry); gaps named."
+  notes: |
+    Decomposed into 3 slices: INFRA-7838, INFRA-7839, INFRA-7840
+  opened_date: '2026-08-21'
+

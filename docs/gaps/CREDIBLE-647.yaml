@@ -1,0 +1,20 @@
+- id: CREDIBLE-647
+  domain: CREDIBLE
+  title: "CREDIBLE: Add unit test for manifest loading and routing config generation (CREDIBLE-185 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Add a `#[cfg(test)]` module to `crates/chump-bench/src/bench.rs` that defines two concrete unit tests. The first test loads a known good manifest file (e.g., `tests/fixtures/valid_manifest.yaml`) using the existing `load_manifest` function, verifies that the returned `Manifest` struct contains the expected in‑memory data, and then calls `generate_routing_config(&manifest)` to assert the output matches a hard‑coded expected routing configuration string. The second test attempts to load a non‑existent or malformed manifest and asserts that `load_manifest` returns an `Err`. The module imports the fixture file and uses `assert_eq!` / `assert!(matches!(...))` for verification.
+    
+    Target file(s):
+    - crates/chump-bench/src/bench.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "Running `cargo test --package chump-bench` executes a test named `test_load_valid_manifest` that calls `load_manifest(\"tests/fixtures/valid_manifest.yaml\")` and asserts the returned `Manifest.services` vector is non‑empty."
+    - "? The same `test_load_valid_manifest` asserts that `generate_routing_config(&manifest)` returns exactly the string defined in the test (e.g., `\"route : /api/v1 -> service_a\"`)."
+    - "Running `cargo test --package chump-bench` executes a test named `test_load_missing_manifest` that calls `load_manifest(\"tests/fixtures/missing.yaml\")` and asserts the function returns an `Err` variant."
+    - "The test output includes `test result: ok. 2 passed; 0 failed` indicating both new tests compiled and ran successfully."
+  depends_on: [CREDIBLE-645, CREDIBLE-646]
+

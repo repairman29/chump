@@ -1,0 +1,12 @@
+- id: META-429
+  domain: META
+  title: "META: Configure CI workflow to execute fast-checks in parallel matrix jobs (META-202 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - CI workflow definition uses matrix strategy to execute `test-*.sh` scripts concurrently.
+    - Fast-check step runs matrix jobs in parallel instead of sequentially in a single job execution.
+    - Fast-check total wall-clock execution time decreases compared to sequential baseline.
+  depends_on: [META-428]
+

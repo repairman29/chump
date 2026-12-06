@@ -1,0 +1,18 @@
+- id: INFRA-3649
+  domain: INFRA
+  title: "MISSION: PEER-HEAL-02 —  Heal loop detects + respawns dead process-organs (revive muscle for non-systemd nodes)"
+  status: open
+  priority: P2
+  effort: m
+  description: |
+    [RESILIENT/m] capability=heal — raise the factory toward peer-grade (Repeatable/Executable/Measurable, outcome MISSION-010). Mines: scripts/ops/organ-watchdog.sh (reset-failed+restart, backoff, emit, systemctl-unavailable branch); scripts/ops/node-orchestrator.sh:137 (heal()); ~/.chump/organs/*.sh (while-true+cd+source wrapper pattern); scripts/ops/organ-reconcile.sh (RESILIENT-347). Depends on: Process-organ revivable registry + Roll-Call (extend heal detection beyond systemd).
+  acceptance_criteria:
+    - "An svc-abstraction (svc_is_alive / svc_revive) chooses supervisor by node capability: systemd path (existing reset-failed+restart) for unit organs, process path (detector-dead -> re-exec ~/.chump/organs/<name>.sh detached via setsid/nohup, logged) for process-organs from the registry."
+    - Every revive emits kind=organ_self_healed (organ, node, mechanism=systemd|process) to ambient.jsonl, matching organ-watchdog.sh's existing contract.
+    - "node-orchestrator.sh heal() (scripts/ops/node-orchestrator.sh:137) is fixed so its HOUSEKEEPING organs revive via the correct supervisor on CJ (today systemctl is-active on bash-loop 'units' fails and restart no-ops); verified by killing a rot-reaper wrapper on CJ and observing respawn within one tick."
+    - Revive is backoff-guarded (reuse organ-reconcile CHUMP_ORGAN_RECONCILE_BACKOFF_DIR) so an organ that dies again immediately is not respawn-looped every tick.
+    - "DEPTH: happy-path revive + adversarial repeated-death backoff, stubbed detector/launcher; gaps named."
+  notes: |
+    Decomposed into 5 slices: INFRA-7841, INFRA-7842, INFRA-7843, INFRA-7844, INFRA-7845
+  opened_date: '2026-08-21'
+

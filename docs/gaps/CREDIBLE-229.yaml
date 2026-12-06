@@ -8,6 +8,7 @@
     - Set ollama_url (almanac init --ollama-url already persists it machine-wide) so summarization resolves to helsinki like embeddings do
     - "Make the fallback LOUD: summarize states which host it resolved and why, so a silent downgrade to a flaky local box is never mistaken for normal operation"
     - "'ollama list' on this Mac shows exactly one model (llama3.2:3b) — nomic-embed-text is NOT pulled locally, so embeddings have no local fallback if helsinki is unreachable. Either pull it or record the hard dependency in DEPTH.md"
+  opened_date: '2026-08-19'
   skills_required: "external_repo:repairman29/almanac"
   outcome_id: CREDIBLE-000
   evidence: |

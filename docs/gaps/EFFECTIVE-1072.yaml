@@ -1,0 +1,33 @@
+- id: EFFECTIVE-1072
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Add bounded retry cap for edit‑nudges (EFFECTIVE-448 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Modify the `execute` function in `src/agent_loop/iteration_controller.rs` to introduce a local counter that tracks consecutive edit‑nudges. Increment the counter each time an edit‑nudge is issued, reset it when a different action occurs, and abort further nudging after the counter reaches 2, causing the controller to terminate the current iteration without additional nudges.
+    
+    Target file(s):
+    - src/agent_loop/iteration_controller.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "In `src/agent_loop/iteration_controller.rs::execute`, a counter variable is incremented on each edit‑nudge and the function returns a termination result after the second consecutive nudge."
+    - A test that simulates three consecutive edit‑nudge conditions asserts that the nudge sender is called exactly twice and that the third cycle triggers early termination.
+    - The log output contains the exact message “Edit‑nudge cap reached, terminating iteration” when the counter hits the limit.
+  depends_on: [EFFECTIVE-1071]
+  notes: |
+    [chump harvest check 'execute-gap']
+    === primitives_index match for 'execute-gap' ===
+    
+    === cluster keyword match for 'execute-gap' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'execute-gap' ===
+    
+    === repo-description match for 'execute-gap' ===
+    
+    === HARVEST_ROADMAP.md mention of 'execute-gap' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'execute-gap' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+

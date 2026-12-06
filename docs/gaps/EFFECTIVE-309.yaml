@@ -1,7 +1,7 @@
 - id: EFFECTIVE-309
   domain: EFFECTIVE
   title: "EFFECTIVE: OpenRouter frontier-open tier — Kimi K2.7-code serves xs/s cascade with two-week honest ship-rate scorecard vs sonnet"
-  status: open
+  status: done
   priority: P2
   effort: m
   description: |
@@ -12,4 +12,6 @@
     - chumpd children see OPENROUTER_API_KEY from providers.env, and ps -ef shows NO key material in argv
     - one real xs gap ships end-to-end via the OpenRouter tier (PR merged, cycle_end model=kimi)
     - tier-scorecard.sh prints ships/attempts/rc-classes per model for the last N days
+  opened_date: '2026-07-26'
+  closed_pr: 3329
 

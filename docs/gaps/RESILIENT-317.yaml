@@ -1,10 +1,14 @@
 - id: RESILIENT-317
   domain: RESILIENT
   title: reap-orphan-claude-procs.sh is macOS-only (Claude.app via launchctl) — Linux port for owned worker nodes
-  status: open
+  status: blocked
   priority: P2
   effort: m
   acceptance_criteria:
     - a Linux variant reaps orphaned claude subprocesses on systemd nodes (parent reparented to pid 1, or not under the live worker process tree) older than REAP_AGE (default 1h), while PROTECTING active leased worker claude -p procs — the macOS version keys off the Claude.app PID which does not exist on Linux
     - installed via the COTG housekeeping suite (RESILIENT-318 sibling); guards against the hung-child wedge class (a no-timeout child froze both workers 4h40m on 2026-08-17)
+  notes: |
+    Decomposed into 10 slices: RESILIENT-721, RESILIENT-722, RESILIENT-723, RESILIENT-724, RESILIENT-725, RESILIENT-726, RESILIENT-727, RESILIENT-728, RESILIENT-729, RESILIENT-730
+    [2026-09-03T22:38:02Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=1080B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-19'
 

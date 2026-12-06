@@ -4,7 +4,17 @@
   status: open
   priority: P3
   effort: xs
+  description: |
+    Add a `non_work` flag to the primitive entry responsible for the scheduler balance test 'balance-a' in the capabilities registry, so the test harness skips it and the gap can be closed as test noise.
+    
+    Target file(s):
+    - docs/CAPABILITIES_REGISTRY.json
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - Test-fixture gap; close as non-work once identified as scheduler balance test noise.
+    - "In docs/CAPABILITIES_REGISTRY.json, the object whose `primitive_id` contains `balance-a` now includes `\"non_work\": true`."
+    - Running `pytest --collect-only` (or the project's test collection command) shows zero test nodes with `balance_a` in their ID.
+    - The INFRA-3035 issue can be closed with a comment pointing to the registry change as the resolution.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

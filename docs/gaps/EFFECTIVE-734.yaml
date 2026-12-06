@@ -1,0 +1,25 @@
+- id: EFFECTIVE-734
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Locate and document current intent‑document detection logic (EFFECTIVE-416 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - "Source files and functions that enforce the \"no readable intent documents\" rule are identified"
+    - A short markdown note is added to the repo summarizing the code path and its current behavior
+  notes: |
+    [chump harvest check 'readable']
+    === primitives_index match for 'readable' ===
+    
+    === cluster keyword match for 'readable' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'readable' ===
+    
+    === repo-description match for 'readable' ===
+      oracle: Machine-readable knowledge layer for AI development tools
+    
+    === HARVEST_ROADMAP.md mention of 'readable' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'readable' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-005-echeo-ship-velocity-score.md
+

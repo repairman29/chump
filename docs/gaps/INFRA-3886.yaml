@@ -1,0 +1,12 @@
+- id: INFRA-3886
+  domain: INFRA
+  title: "INFRA: Emit gap_assay_report metric each furnace cycle (INFRA-3619 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - At the end of each furnace run, a JSON event with kind=gap_assay_report is sent to the existing telemetry pipeline
+    - "Event includes fields: primed_count, deduped_count, furnaced_count, pickable_pool_percent"
+    - Metric is visible in Race Control dashboard and documented in docs/metrics.md
+  depends_on: [INFRA-3882, INFRA-3883, INFRA-3884]
+

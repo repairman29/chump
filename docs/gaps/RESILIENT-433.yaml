@@ -1,0 +1,35 @@
+- id: RESILIENT-433
+  domain: RESILIENT
+  title: "RESILIENT: Define junk/pillar‑starvation gap criteria (RESILIENT-272 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  description: |
+    Add a new helper function `is_junk_gap` to `crates/chump-gap-store/src/sync.rs` that evaluates a `Gap` against three concrete junk criteria (missing pillar ID, zero work units, placeholder tags) and update the existing `mod tests` block in the same file with unit tests that assert the function returns true for each junk condition and false for a valid gap.
+    
+    Target file(s):
+    - crates/chump-gap-store/src/sync.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In `crates/chump-gap-store/src/sync.rs`, the function `is_junk_gap` returns `true` when the `Gap` has a missing `pillar_id`.
+    - In `crates/chump-gap-store/src/sync.rs`, the function `is_junk_gap` returns `true` when the `Gap` has `work_units == 0`.
+    - "In `crates/chump-gap-store/src/sync.rs`, the function `is_junk_gap` returns `true` when the `Gap` contains placeholder tags such as `\"TODO\"` or `\"FIXME\"`."
+    - In `crates/chump-gap-store/src/sync.rs` tests, a unit test verifies that a fully populated, non‑junk `Gap` yields `false` from `is_junk_gap`.
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

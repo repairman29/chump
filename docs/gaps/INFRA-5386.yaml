@@ -1,0 +1,19 @@
+- id: INFRA-5386
+  domain: INFRA
+  title: "INFRA: Implement admission‑gate validation function (INFRA-3619 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Add a new function `fn validate_gap_admission(gap: &mut Gap) -> bool` to src/provider_cascade.rs that inspects a Gap's fields (acceptance_criteria, size, outcome, evidence, and similarity to open gaps) and returns false while setting `gap.status` to `GapStatus::NeedsPrep` for any violation; otherwise it returns true and leaves the status unchanged.
+    
+    Target file(s):
+    - src/provider_cascade.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "In src/provider_cascade.rs, `validate_gap_admission` returns false and sets `gap.status` to `GapStatus::NeedsPrep` when the gap's acceptance_criteria is empty, contains the token \"TODO\", exceeds the constant `MAX_GAP_SIZE`, lacks an outcome or evidence, or is a near‑duplicate of an open gap."
+    - "When all validation checks pass, `validate_gap_admission` returns true and leaves `gap.status` unchanged (e.g., remains `GapStatus::Ready`)."
+    - Running `cargo test` executes the new unit tests in src/provider_cascade.rs that individually verify each failure condition and the success path, and all tests succeed.
+  depends_on: [INFRA-5385]
+

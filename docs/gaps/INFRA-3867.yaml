@@ -1,0 +1,15 @@
+- id: INFRA-3867
+  domain: INFRA
+  title: "Ribbon: a bare box becomes a real ChumpOS node in one command"
+  status: blocked
+  priority: P2
+  effort: l
+  description: |
+    Land the fresh-box FTUE fixes so chump-node-install on a genuinely fresh owned box produces a real ATC/worker node, not a crippled muscle node — the switch that makes factory-2 real.
+  acceptance_criteria:
+    - On a genuinely fresh box, git clone plus one command yields a node whose self-test is GREEN and whose systemd lists the full ATC organ plane (board-cycle, organ-watchdog, duty-officer, gap-drain, discord-gateway, pr-lander, nba-dispatch, chump-digest), not just heartbeat/worker/process-organ-heal.
+  notes: |
+    Decomposed into 8 slices: INFRA-5817, INFRA-5818, INFRA-5819, INFRA-5820, INFRA-5821, INFRA-5822, INFRA-5823, INFRA-5824
+    [2026-09-10T22:00:23Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=76, rc=76, cycle_log=2361B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+    [2026-09-20T04:11:07Z] Design note landed: docs/strategy/ONE_COMMAND_INSTALL.md (INFRA-7755, merged PR #4772). Ratified decomposition (ordered, non-colliding, A before B): A=INFRA-7756 (unify organ-manifest.txt + bootstrap-manifest.yaml + install-node-housekeeping.sh roster), B=INFRA-7757 depends_on A (rootless systemd --user + linger placement -- fixes both place_role_unit_files and svc_install/svc_up root gates), C=INFRA-7758 depends_on B (bring-up build staging: cap+serialize chump-build then almanac-build, early rootless node-orchestrator start), D=INFRA-7759 (chump-mcp.json hardcoded macOS path, standalone), E=INFRA-7760 (CHUMP_STORE_BACKEND defaults to broken postgrest, standalone, sequence after B/C to reduce diff churn in the shared file). SUPERSEDES the shape of existing sub-gaps INFRA-5817..INFRA-5824, which describe copying units to /etc/systemd/system + sudo systemctl enable -- the root-requiring approach explicitly rejected by the operator decision this design implements. Those 8 gaps are left open (not closed in this design-only pass) but should NOT be picked up as-is; a claimer should read ONE_COMMAND_INSTALL.md first.
+

@@ -1,7 +1,7 @@
 - id: INFRA-2253
   domain: INFRA
   title: "EFFECTIVE: lift behavior-tree runtime (composites/decorators/leaves/runtime/sensors) into crates/chump-coord — Pattern 15 curator loops are natural BT consumers"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   acceptance_criteria:
@@ -13,5 +13,8 @@
     - "Module attribution: internal sibling repo crates/behavior/ is named as source in each file's header comment with 2026-05-29 vendor date"
   notes: |
     [2026-05-30T04:31:38Z] Filed by curator-opus-shepherd-2026-05-29 after operator clarified that vendoring internal code is FINE if fit-for-purpose. Originally listed as 'out of scope' in INFRA-2246 roadmap; the relaxation moves it back on the table as a P2 experiment. Curator loops (Pattern 15 'no idle curators') are natural BT consumers — the always-pick-something invariant maps onto Selector/Fallback root. Not blocking the offline-first ship; complements it.
+    
+    [2026-08-29T01:16:33Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=0B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

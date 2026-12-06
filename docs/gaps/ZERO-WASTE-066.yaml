@@ -1,0 +1,39 @@
+- id: ZERO-WASTE-066
+  domain: ZERO-WASTE
+  title: "ZERO-WASTE: Run quality gates: fmt, clippy, check, full test suite (ZERO-WASTE-056 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  description: |
+    Extend the `full_suite_command` function in `crates/chump-verify/src/external_verify_merge.rs` so that the generated command sequence runs the four quality‑gate commands (`cargo fmt --all -- --check`, `cargo clippy --all-targets --all-features -- -D warnings`, `cargo check --all-targets --all-features`, and `cargo test --all-targets --all-features`). The change also updates `run_full_suite_delta` to invoke this expanded command and to fail if any step returns a non‑zero exit code.
+    
+    Target file(s):
+    - crates/chump-verify/src/external_verify_merge.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In `crates/chump-verify/src/external_verify_merge.rs`, the `full_suite_command` string contains the exact substring `cargo fmt --all -- --check`.
+    - In the same file, the `full_suite_command` string contains the exact substring `cargo clippy --all-targets --all-features -- -D warnings`.
+    - In the same file, the `full_suite_command` string contains the exact substrings `cargo check --all-targets --all-features` and `cargo test --all-targets --all-features`.
+    - Executing the binary that calls `run_full_suite_delta` (e.g., `cargo run --bin chump-verify -- run_full_suite_delta`) exits with status code 0 when all four commands succeed and exits with a non‑zero status when any of them fails.
+  depends_on: [ZERO-WASTE-063, ZERO-WASTE-064, ZERO-WASTE-065]
+  notes: |
+    [chump harvest check 'ATOMIC']
+    === primitives_index match for 'ATOMIC' ===
+    
+    === cluster keyword match for 'ATOMIC' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'ATOMIC' ===
+    
+    === repo-description match for 'ATOMIC' ===
+    
+    === HARVEST_ROADMAP.md mention of 'ATOMIC' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'ATOMIC' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-003-beast-mode-hitl.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-005-echeo-ship-velocity-score.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+  opened_date: '2026-08-24'
+

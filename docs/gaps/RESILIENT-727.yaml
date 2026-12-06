@@ -1,0 +1,12 @@
+- id: RESILIENT-727
+  domain: RESILIENT
+  title: "RESILIENT: Hung‑child wedge detection and safe handling (RESILIENT-317 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Script detects any Claude child process that has been running > 4h40m without a timeout.
+    - When such a wedge is found, script logs a warning and skips reaping to avoid killing active workers.
+    - No false positives in unit tests.
+  depends_on: [RESILIENT-724]
+

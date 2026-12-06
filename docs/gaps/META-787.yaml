@@ -1,0 +1,12 @@
+- id: META-787
+  domain: META
+  title: "META: META-658: Update aggregator to collect parallel results (META-202 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Modify the result‑aggregation step to ingest results from all parallel jobs.
+    - Aggregated report includes each test‑*.sh outcome and matches the format of the previous sequential report.
+    - No duplicate or missing entries appear in the final aggregated output.
+  depends_on: [META-786]
+

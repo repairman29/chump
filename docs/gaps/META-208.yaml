@@ -4,12 +4,25 @@
   status: done
   priority: P2
   effort: s
+  description: |
+    Add a new `run_flake_import` function in `atomic_claim.rs` that reads cargo-nextest's machine-readable JSON output (e.g., `nextest list --message-format json` or the test results JSON), extracts flaky test outcomes, and upserts them into the existing `flake_tracker.db` schema. Then wire a new step `"flake-ingest"` into `preflight.rs`'s `run_step` dispatch so that after a successful `"test"` step the pipeline automatically invokes the flake import.
+    
+    Target file(s):
+    - crates/chump-atomic-claim/src/atomic_claim.rs
+    - crates/chump-preflight/src/preflight.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - "TODO: what events emitted on success/failure/timeout"
-    - "TODO: how cost tracked and reported to operator"
-    - "TODO: failure-class taxonomy (distinguish transient vs permanent)"
-    - "TODO: smoke test command to verify observability"
+    - Command `cargo run --bin chump-atomic-claim -- flake-import --input tests/fixtures/nextest-flaky.json` inserts exactly one row per flaky test case into `flake_tracker.db` with columns `test_name`, `outcome='flaky'`, and a non-null `run_timestamp`.
+    - "In `crates/chump-preflight/src/preflight.rs`, the `run_step` function contains a new arm `\"flake-ingest\"` that calls `chump_atomic_claim::run_flake_import` with the path to the nextest output file produced by the preceding `\"test\"` step."
+    - "Running `cargo test --test flake_ingestion` (a new integration test) passes: it invokes `run_flake_import` on a checked-in `nextest-flaky.json` fixture and asserts that `flake_tracker.db` contains the expected rows and no rows for non-flaky tests."
+  notes: |
+    [2026-08-29T17:07:49Z] rot-reaper: PR #4301 auto-closed (required-check-red, 24h) 2026-08-29; re-attempt on fresh main.
+    [2026-08-29T17:10:26Z] rot-reaper: PR #4301 auto-closed (required-check-red, 24h) 2026-08-29; re-attempt on fresh main.
+    [2026-08-29T17:12:39Z] rot-reaper: PR #4301 auto-closed (required-check-red, 24h) 2026-08-29; re-attempt on fresh main.
+    [2026-08-31T03:08:42Z] CREDIBLE-178: closed via PR #4331 with UNCOVERED acceptance criteria "misses":[0,1,2]. Verify the work is complete before trusting status=done.
+  opened_date: '2026-07-26'
   closed_date: '2026-08-31'
-  closed_pr: 4301
+  closed_pr: 4331
   outcome_id: MISSION-010
 

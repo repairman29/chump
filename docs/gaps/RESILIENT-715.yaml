@@ -1,0 +1,26 @@
+- id: RESILIENT-715
+  domain: RESILIENT
+  title: "RESILIENT: Integrate incident payload with RESILIENT INCIDENT tracking system (RESILIENT-278 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - "`raise_admin_merge_incident` sends the incident payload to the existing INCIDENT API endpoint"
+    - The incident is recorded with a unique ID, timestamp, and a tag `admin_merge_blocked`
+    - Metrics for incidents are incremented and can be queried to show a trend toward zero
+  depends_on: [RESILIENT-714]
+  notes: |
+    [chump harvest check 'guarantee']
+    === primitives_index match for 'guarantee' ===
+    
+    === cluster keyword match for 'guarantee' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'guarantee' ===
+    
+    === repo-description match for 'guarantee' ===
+    
+    === HARVEST_ROADMAP.md mention of 'guarantee' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'guarantee' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-003-beast-mode-hitl.md
+

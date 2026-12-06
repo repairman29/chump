@@ -1,0 +1,12 @@
+- id: META-430
+  domain: META
+  title: "META: Update aggregator to collect and report results from parallel matrix jobs (META-202 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - Matrix job status and artifacts from all parallel runs are collected by the central aggregator.
+    - A single aggregated fast-checks status report is produced in the final CI summary.
+    - Any individual matrix job failure properly marks the overall fast-checks run as failed.
+  depends_on: [META-429]
+

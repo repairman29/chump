@@ -4,7 +4,17 @@
   status: open
   priority: P2
   effort: xs
+  description: |
+    Add a reference to test-bootstrap-smoke.sh in the Lane scope or Cross-references section of .claude/agents/curator-opus-ci-audit.md so the role document explicitly includes the bootstrap smoke test script.
+    
+    Target file(s):
+    - .claude/agents/curator-opus-ci-audit.md
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - "1. Edit the role-doc for curator-opus-ci-audit to reference test-bootstrap-smoke.sh (shipped in INFRA-2265) — add it to the Lane scope section or the Cross-references table. 2. Verify with: grep -l 'test-bootstrap-smoke.sh' .claude/agents/*.md CLAUDE.md AGENTS.md docs/process/*.md — must return at least one hit. 3. Smoke-test: bash scripts/ci/test-quartermaster-audit-loop.sh."
+    - Add a reference to test-bootstrap-smoke.sh within .claude/agents/curator-opus-ci-audit.md in the Lane scope or Cross-references table.
+    - Running `grep -l 'test-bootstrap-smoke.sh' .claude/agents/*.md CLAUDE.md AGENTS.md docs/process/*.md` outputs at least one matching file.
+    - Running `bash scripts/ci/test-quartermaster-audit-loop.sh` completes with exit code 0.
+  opened_date: '2026-07-26'
   outcome_id: EFFECTIVE-000
 

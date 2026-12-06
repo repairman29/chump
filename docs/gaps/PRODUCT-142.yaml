@@ -1,7 +1,7 @@
 - id: PRODUCT-142
   domain: PRODUCT
   title: "feedback-triage: judge holler inbox rows before gap creation (valid/noise/needs-human/harmful)"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   description: |
@@ -17,4 +17,6 @@
     - False-negative risk on the harmful axis is explicitly documented (what this catches vs. what it doesn't), not silently assumed complete
   notes: |
     Filed 2026-08-02 from a first-mate session scaling holler to olive + designing this feed at the operator's explicit direction: 'it's a chump thing not a holler thing... I think chump can actually do the spiritual heavy lifting of is this feedback even valid.' Higher scrutiny than typical P2 work given the harm-axis false-negative stakes -- do not treat this as routine triage tooling.
+    [2026-09-03T18:25:14Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=timeout, rc=124, cycle_log=3924581B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-19'
 

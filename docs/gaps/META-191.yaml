@@ -4,9 +4,18 @@
   status: open
   priority: P2
   effort: xs
+  description: |
+    In `fn ship` (around line 2390), add a conditional block before the normal merge path that checks if the PR status is `BLOCKED` and all CI checks are green; if so, invoke the `CHUMP_OPERATOR_CONSENSUS_BYPASS` flow to perform an admin-merge, log the bypass event to the audit trail, and emit a `pr_action_taken` event, then return early to skip standard merge logic.
+    
+    Target file(s):
+    - crates/chump-gap-store/src/lib.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - PRs classified as `BLOCKED + all checks green` trigger an `admin-merge bypass` via `CHUMP_OPERATOR_CONSENSUS_BYPASS`.
-    - An audit trail is emitted for this action.
-    - "`pr_action_taken` event is emitted."
+    - Calling `fn ship` with a PR whose status is `BLOCKED` and `all_checks_green == true` triggers the `CHUMP_OPERATOR_CONSENSUS_BYPASS` code path and does not enter the normal merge branch.
+    - After the bypass merge executes, a structured audit record containing the PR identifier, timestamp, and `admin-merge bypass` reason is written to the audit trail (observable in the audit log output).
+    - A `pr_action_taken` event with action type `admin_merge_bypass` is emitted and visible in the event stream or log output immediately after the bypass completes.
+    - A PR that is `BLOCKED` but has at least one failing or pending check proceeds through the normal `fn ship` logic without triggering the bypass.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

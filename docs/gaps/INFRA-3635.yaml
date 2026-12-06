@@ -1,0 +1,16 @@
+- id: INFRA-3635
+  domain: INFRA
+  title: "MISSION: TREK-11 —  install-almanac-organ.sh: clone+build the eyes on a bare factory node (the missing from-0 step)"
+  status: open
+  priority: P2
+  effort: m
+  description: |
+    [INFRA/s] Part of the install-a-Trek-from-0 epic (outcome MISSION-010). Mines: scripts/setup/chump-node-install.sh (detect_host + host-agnostic build); scripts/setup/refresh-runner-binary.sh (cargo build + hardcopy + SHA-idempotent skip); ~/Projects/almanac/scripts/chump-ftue-hook.sh (env contract). Depends on: node-install toolchain preflight + host-agnostic rustup provisioning before BINARY.
+  acceptance_criteria:
+    - scripts/setup/install-almanac-organ.sh exists and, on a box with NO ~/Projects/almanac, git-clones repairman29/almanac to a stable path, `cargo build --release`, and hardcopies the binary to ~/.cargo/bin/almanac
+    - "Idempotent: if the installed binary's build SHA already matches origin/main HEAD it skips cargo entirely, mirroring refresh-runner-binary.sh's SHA-skip; host-agnostic via detect_host()"
+    - "VERIFY-LIVE: re-running on CJ leaves `almanac repos` resolvable and `almanac stats <slug>` >0 files; no side effects"
+  notes: |
+    Decomposed into 5 slices: INFRA-7570, INFRA-7571, INFRA-7572, INFRA-7573, INFRA-7574
+  opened_date: '2026-08-21'
+

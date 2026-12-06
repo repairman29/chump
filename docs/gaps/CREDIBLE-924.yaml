@@ -1,0 +1,38 @@
+- id: CREDIBLE-924
+  domain: CREDIBLE
+  title: "CREDIBLE: Run harness on best‑tier models (e.g., GPT‑4o) (CREDIBLE-230 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Modify the `run_one` function in `scripts/eval/run-multi-model-study.sh` to detect when a gap belongs to the CREDIBLE domain and automatically select the best‑tier model (e.g., `gpt-4o`) for its execution, while preserving the existing result‑serialization logic so that the output is written to the standard results schema used by all other runs.
+    
+    Target file(s):
+    - scripts/eval/run-multi-model-study.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "Running `scripts/eval/run-multi-model-study.sh` with a CREDIBLE gap ID (e.g., `CREDIBLE-924`) produces a result file whose JSON payload includes `\"model\":\"gpt-4o\"` (or the configured best‑tier model) under the `model` field."
+    - The `run_one` function in `scripts/eval/run-multi-model-study.sh` contains a conditional branch that checks the gap’s domain (`CREDIBLE`) and sets the variable `model_name` to the best‑tier model before invoking the harness.
+    - The generated result file is stored in the same directory and filename pattern as other runs (e.g., `results/<run_id>.json`) and conforms to the existing result schema (including fields `gap_id`, `model`, `output`, `timestamp`).
+    - No changes are made to other scripts; a unit test that invokes `run_one` with a non‑CREDIBLE gap still uses the originally specified model, confirming the change is scoped only to CREDIBLE gaps.
+  depends_on: [CREDIBLE-921]
+  notes: |
+    [chump harvest check 'inference']
+    === primitives_index match for 'inference' ===
+    
+    === cluster keyword match for 'inference' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'inference' ===
+      chump/src/inference_router.rs:8 — llm_router (//! See docs/arsenal/cross-pollination/CP-011-bicameral-mind.md for the)
+    
+    === repo-description match for 'inference' ===
+    
+    === HARVEST_ROADMAP.md mention of 'inference' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'inference' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

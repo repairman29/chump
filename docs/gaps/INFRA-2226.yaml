@@ -1,13 +1,23 @@
 - id: INFRA-2226
   domain: INFRA
   title: "RESILIENT P2: ci-runner-saturation throttle — when N PRs in-flight without merges > 20 min, chump fleet dispatch refuses new code-touching Sonnets (docs-only allowed); auto-resume when avg merge gap < 10 min"
-  status: open
+  status: blocked
   priority: P2
   effort: s
+  description: |
+    In the main function of _pick_and_claim_gap.py, add a throttle guard before claiming a gap: query the number of open PRs that have not been merged for more than 20 minutes; if that count exceeds a configurable threshold, refuse to claim any gap that touches non-documentation files (code-touching Sonnets) and only allow documentation-only gaps. Automatically lift the throttle when the average time since last merge across the most recent N PRs drops below 10 minutes.
+    
+    Target file(s):
+    - scripts/dispatch/_pick_and_claim_gap.py
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - "TODO: what events emitted on success/failure/timeout"
-    - "TODO: how cost tracked and reported to operator"
-    - "TODO: failure-class taxonomy (distinguish transient vs permanent)"
-    - "TODO: smoke test command to verify observability"
+    - "? Run `scripts/dispatch/_pick_and_claim_gap.py --dry-run --gap-id INFRA-9999` with a mocked GitHub state where 5 PRs have been open >20 min without a merge and the gap touches `src/main.rs`; the script prints \"THROTTLED : code changes blocked (5 PRs stuck >20m)\" to stdout and exits 0 without claiming the gap."
+    - Run the same command with a gap that only touches `docs/README.md`; the script claims the gap normally and prints the claim confirmation.
+    - After simulating a state where the average merge gap of the last 5 merged PRs is 8 minutes, run the script again with the code-touching gap; it claims the gap and prints no throttle message.
+    - The script writes a structured log line to stderr containing `event=throttle_check`, `throttled=true|false`, `stuck_pr_count`, and `avg_merge_gap_min` on every invocation.
+  notes: |
+    [2026-08-29T02:33:36Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=0B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

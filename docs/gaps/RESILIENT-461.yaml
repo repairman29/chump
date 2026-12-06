@@ -1,0 +1,27 @@
+- id: RESILIENT-461
+  domain: RESILIENT
+  title: "RESILIENT: Background rsync copy with atomic symlink swap (RESILIENT-322 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - Data (cargo, worktrees, TMPDIR) is copied to the target volume using `rsync` launched in the background.
+    - Upon successful rsync completion, an atomic `ln -sfn` swaps the original path symlink to the new location.
+    - During copy, the original path remains fully accessible; after swap, all reads are served from the new location without interruption.
+    - Test harness validates that no partial files are visible at any point.
+  depends_on: [RESILIENT-458]
+  notes: |
+    [chump harvest check 'orchestrator']
+    === primitives_index match for 'orchestrator' ===
+    
+    === cluster keyword match for 'orchestrator' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'orchestrator' ===
+    
+    === repo-description match for 'orchestrator' ===
+    
+    === HARVEST_ROADMAP.md mention of 'orchestrator' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'orchestrator' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-019-mythseeker2-cascade-convergent.md
+

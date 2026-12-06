@@ -1,0 +1,11 @@
+- id: CREDIBLE-367
+  domain: CREDIBLE
+  title: "CREDIBLE: Retrofit existing script emitters to use halt-class-emit.sh wrapper (CREDIBLE-108 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Existing halt-class emission call-sites updated to invoke scripts/lib/halt-class-emit.sh
+    - All success, timeout, and failure exit paths trigger expected emitter calls
+  depends_on: [CREDIBLE-365, CREDIBLE-366]
+

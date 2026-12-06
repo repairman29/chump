@@ -1,0 +1,21 @@
+- id: CREDIBLE-1022
+  domain: CREDIBLE
+  title: "CREDIBLE: Schedule daily sweep and generate non‑blocking report (CREDIBLE-274 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Extend `scripts/coord/gap-doctor.py` to register a launchd job (com.project.rotdetector.daily) that invokes the three sweep scripts each day, collects their stdout JSON fragments, merges them into a single JSON report at `$PROJECT_ROOT/rot-detector/report.json` containing a timestamp, total count, and an array of finding objects (type, source, details).  Update `scripts/ci/test-log-triage.sh` to invoke the new daily‑sweep entry point, treat any non‑zero exit as a warning (logging it) but always exit 0 so CI builds never fail.
+    
+    Target file(s):
+    - scripts/coord/gap-doctor.py
+    - scripts/ci/test-log-triage.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `launchctl list | grep com.project.rotdetector.daily` shows the job is loaded after executing `scripts/coord/gap-doctor.py --install-launchd`.
+    - Executing `scripts/coord/gap-doctor.py --run-sweeps` creates `$PROJECT_ROOT/rot-detector/report.json` whose top‑level keys are `timestamp`, `total_findings`, and `findings` (array of objects with `type`, `source`, `details`).
+    - Invoking `scripts/ci/test-log-triage.sh` on the repository snapshot dated 2026‑08‑08 logs warnings for the dead instrument (`operator-recall`) and the stale‑binary assertion, exits with status 0, and leaves the merged report unchanged.
+    - CI pipeline logs contain the line “Sweep completed – report generated” and no step fails due to the sweep, confirming the report generation is non‑blocking.
+  depends_on: [CREDIBLE-1019, CREDIBLE-1020, CREDIBLE-1021]
+

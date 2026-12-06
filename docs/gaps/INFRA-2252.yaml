@@ -12,6 +12,7 @@
     - "Smoke test scripts/ci/test-local-merge-queue.sh: synth 3 pending merges, run local-merge-queue, assert all 3 merge into local main in order, no GitHub calls made"
     - Emit kind=local_merge_queued / kind=local_merge_landed / kind=local_merge_blocked ambient events
   notes: |
-    [2026-05-30T04:21:56Z] Filed by curator-opus-shepherd-2026-05-29 — operator question surfaced that OFFLINE_FIRST.md references INFRA-1321 as the gap ID for this work but the gap was never filed. This is the previously-mythical INFRA-1321. Phase 3 of INFRA-2246 offline-first roadmap. Depends on INFRA-2247 (mission types) shipping first.
+    Decomposed into 8 slices: INFRA-7714, INFRA-7715, INFRA-7716, INFRA-7717, INFRA-7718, INFRA-7719, INFRA-7720, INFRA-7721
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

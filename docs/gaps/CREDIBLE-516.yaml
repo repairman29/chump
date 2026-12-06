@@ -1,0 +1,11 @@
+- id: CREDIBLE-516
+  domain: CREDIBLE
+  title: "CREDIBLE: Add smoke test command to verify halt-class emitter observability (CREDIBLE-108 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - Executable smoke test command added to verify halt-class observability
+    - Smoke test validates event output across success, timeout, transient failure, and permanent failure scenarios
+  depends_on: [CREDIBLE-513, CREDIBLE-514, CREDIBLE-515]
+

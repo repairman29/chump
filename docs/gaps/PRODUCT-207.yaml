@@ -1,0 +1,26 @@
+- id: PRODUCT-207
+  domain: PRODUCT
+  title: "PRODUCT: Send Discord DM to Jeff with generated content (PRODUCT-200 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - When `send_golden_ticket()` is called, the system uses the Discord bot client to DM the configured user ID for Jeff.
+    - The DM payload contains the string returned by `generate_delightful_message()`.
+    - The DM is only sent if `evaluate_message_delight` returns `true` and the `golden_ticket_enabled` flag is on.
+  depends_on: [PRODUCT-204, PRODUCT-206]
+  notes: |
+    [chump harvest check 'TICKET']
+    === primitives_index match for 'TICKET' ===
+    
+    === cluster keyword match for 'TICKET' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'TICKET' ===
+    
+    === repo-description match for 'TICKET' ===
+    
+    === HARVEST_ROADMAP.md mention of 'TICKET' (deep-scan findings) ===
+      188:- `zendesk-background-agent` — Vercel + OpenAI embeddings for semantic ticket matching. Pattern reference for operator-recall de-duplication.
+    
+    === cross-pollination briefs mentioning 'TICKET' ===
+

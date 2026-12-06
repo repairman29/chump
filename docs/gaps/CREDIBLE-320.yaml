@@ -1,0 +1,36 @@
+- id: CREDIBLE-320
+  domain: CREDIBLE
+  title: "CREDIBLE: Document linkage to EFFECTIVE-354 and CREDIBLE-200 (CREDIBLE-215 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Add a new subsection under the existing CREDIBLE-215 slice documentation in OFF_LAPTOP_SUBSTRATE.md that explains the CREDIBLE-320 mechanical stub detection check, explicitly references EFFECTIVE-354 and CREDIBLE-200, and clarifies that it detects mechanical stubs but does not evaluate fix quality.
+    
+    Target file(s):
+    - docs/process/OFF_LAPTOP_SUBSTRATE.md
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "In docs/process/OFF_LAPTOP_SUBSTRATE.md, a subsection titled 'CREDIBLE-320: Mechanical stub detection' is present and contains the exact strings 'EFFECTIVE-354' and 'CREDIBLE-200'."
+    - The subsection includes a sentence stating that the check identifies mechanical stubs and a sentence stating it does not assess the quality of the fix.
+    - The subsection is located immediately after the existing CREDIBLE-215 slice content, ensuring the linkage is visible regardless of which slice ships first.
+  depends_on: [CREDIBLE-317]
+  notes: |
+    [chump harvest check 'mechanical']
+    === primitives_index match for 'mechanical' ===
+    
+    === cluster keyword match for 'mechanical' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'mechanical' ===
+    
+    === repo-description match for 'mechanical' ===
+    
+    === HARVEST_ROADMAP.md mention of 'mechanical' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'mechanical' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+  opened_date: '2026-08-24'
+

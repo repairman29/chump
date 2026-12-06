@@ -1,7 +1,7 @@
 - id: INFRA-2062
   domain: INFRA
   title: "ZERO-WASTE: cutover INFRA-1999 chump-github-cache — decommission scripts/ops/github-webhook-receiver.py (656 LOC) + remove scripts/coord/lib/github_cache.sh (493 LOC) after 2-week parallel-run + DNS cutover"
-  status: open
+  status: blocked
   priority: P2
   effort: s
   acceptance_criteria:
@@ -11,7 +11,12 @@
     - "Backward-compat: all bash callsites of cache_lookup_pr / cache_query_open_prs / cache_query_behind_prs / cache_lookup_checks updated to call chump-github-cache-cli binary directly OR migrated to call the chump-coord crate via FFI-free CLI (no PyO3, no in-process FFI); verified by smoke test scripts/ci/test-github-cache-callsite-migration.sh"
     - Ambient emit kind=rust_migration_landed gap=INFRA-1999 lines_out=1149 lines_in=0 on cutover commit; bump python_loc counter in fleet stats since this is the LAST Python in the orchestration hot-path
     - "Rollback plan documented: if Rust receiver regression detected, DNS / proxy flip back to Python; Python receiver is restored from git (PR was atomic delete); 24h hot-rollback window"
+  depends_on: [INFRA-3833]
   notes: |
     Phase 2 cutover of META-107 sub-gap INFRA-1999 (chump-github-cache). LONGER parallel-run window (14 days vs 7) because webhook receivers are externally-driven and miss-the-event divergence is silent. Sibling cutovers: INFRA-2060/2061/2063/2064/2065.
+    
+    [2026-08-28T01:23:32Z] 2026-08-28 investigation: this gap's premise is unmet. Verified via ps aux, launchd plist search, and repo grep: neither scripts/ops/github-webhook-receiver.py NOR chump-webhook-receiver has EVER run continuously / in parallel in this environment (no process, no plist, .chump/github_cache.db does not even exist in a fresh worktree). No sqlite_diff/divergence-audit tooling exists to measure AC1's 14-day zero-divergence window. chump-github-cache-cli's refresh-open-prs is still an explicit Phase 1 stub (source doc comment: 'NO bulk-refill REST loop ... real refill comes in a follow-up sub-gap'), so AC4 backward-compat parity is not there yet either. Sibling gap INFRA-2060 was found closed with closed_pr=2662 pointing at the PR that FILED the whole cutover-gap arc, not one that did any real cutover work (scripts/git-hooks/pre-push is still 1628 LOC, unremoved) -- i.e. that sibling was marked done without the underlying work happening. Declining to repeat that pattern here: NOT closing INFRA-2062, NOT deleting the Python receiver or bash lib without real validation data (that would be reckless -- ~40 scripts still call scripts/coord/lib/github_cache.sh directly). Filed INFRA-3833 to build the missing prerequisite (real refresh-open-prs bulk fill + divergence-audit infra) so a genuine 14-day window can actually start being measured. Also filed INFRA-3834: found a worktree-local vs canonical state.db gap-ID collision bug during this investigation (chump gap reserve inside this worktree silently reused an already-assigned ID). INFRA-2062 stays open, now depends_on INFRA-3833, and cannot ship as literally specified until INFRA-3833 lands + 14 real consecutive days of zero-divergence data accrue after that.
+    [2026-09-11T01:23:36Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=3483B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

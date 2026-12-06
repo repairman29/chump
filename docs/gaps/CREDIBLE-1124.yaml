@@ -1,0 +1,38 @@
+- id: CREDIBLE-1124
+  domain: CREDIBLE
+  title: "CREDIBLE: Add model‑tier selection and execution wrapper (CREDIBLE-230 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Modify scripts/arsenal/build.py to extend its configuration loader with tier identifiers (free, mid, best), introduce a TIER_MODELS mapping, wrap each stage execution so it selects the model defined for the active tier, and augment every model invocation log entry with the tier name.
+    
+    Target file(s):
+    - scripts/arsenal/build.py
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In scripts/arsenal/build.py, the configuration parsing function now reads a top‑level “tiers” object containing keys “free”, “mid”, and “best” and populates a TIER_MODELS dictionary accordingly.
+    - In scripts/arsenal/build.py, the stage‑execution wrapper selects the model from TIER_MODELS based on the currently selected tier and passes that model to the underlying stage function.
+    - "In scripts/arsenal/build.py, every call to a model now logs a line that includes the literal text “Tier: <tier_name>” using the existing logger."
+    - "Executing the harness with a config that sets the active tier to “mid” produces a log file that contains at least one line matching the regex `Tier:\\s*mid`."
+  depends_on: [CREDIBLE-1123]
+  notes: |
+    [chump harvest check 'inference']
+    === primitives_index match for 'inference' ===
+    
+    === cluster keyword match for 'inference' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'inference' ===
+      chump/src/inference_router.rs:8 — llm_router (//! See docs/arsenal/cross-pollination/CP-011-bicameral-mind.md for the)
+    
+    === repo-description match for 'inference' ===
+    
+    === HARVEST_ROADMAP.md mention of 'inference' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'inference' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

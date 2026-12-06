@@ -10,5 +10,6 @@
     - "broker-down path unchanged: assign logs the condition and exits 0 (existing FLEET-034 fail-open preserved); a test asserts exit 0 against a dead CHUMP_NATS_URL."
     - "unit test in assign.rs: fixed gap set across two cycles -> cycle 2 publishes 0; adding one open gap -> publishes exactly 1; claiming one -> publishes 0 (or 1 tombstone)."
     - delta-publish semantics documented in scripts/coord/README.md or A2A_ROADMAP.md so future consumer authors know the bus is no longer a full-backlog firehose.
+  opened_date: '2026-07-26'
   outcome_id: ZERO-WASTE-000
 

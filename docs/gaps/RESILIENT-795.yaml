@@ -1,0 +1,25 @@
+- id: RESILIENT-795
+  domain: RESILIENT
+  title: "RESILIENT: Implement dynamic CARGO_BUILD_JOBS calculation based on RAM and CPU (RESILIENT-614 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  acceptance_criteria:
+    - A function reads free RAM and CPU count (nproc) and computes a safe job count (e.g., floor(free_ram_gb / 2))
+    - The computed value is exported as CARGO_BUILD_JOBS for the build process
+    - "Unit tests cover scenarios: 7 GiB free RAM → 2 jobs, 12 GiB → 4 jobs, etc."
+  notes: |
+    [chump harvest check 'concurrent']
+    === primitives_index match for 'concurrent' ===
+    
+    === cluster keyword match for 'concurrent' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'concurrent' ===
+    
+    === repo-description match for 'concurrent' ===
+    
+    === HARVEST_ROADMAP.md mention of 'concurrent' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'concurrent' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

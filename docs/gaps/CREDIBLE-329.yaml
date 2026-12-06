@@ -1,0 +1,36 @@
+- id: CREDIBLE-329
+  domain: CREDIBLE
+  title: "CREDIBLE: Reopen collateral gaps and clear stale closed_pr per INFRA-3580 (CREDIBLE-268 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Modify the `set_fields` function to reopen collateral gaps from the incident report by setting their status to 'open' and clearing the `closed_pr` field, unless the gap is explicitly accepted by INFRA-3580 repair. Ensure that gaps legitimately closed via a merged PR remain unchanged.
+    
+    Target file(s):
+    - crates/chump-gap-store/src/lib.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In `crates/chump-gap-store/src/lib.rs`, the `set_fields` function sets `status` to `open` and `closed_pr` to `None` for gaps tagged as collateral in the incident report, except those with an explicit INFRA-3580 acceptance marker.
+    - Run `cargo test --package chump-gap-store` and confirm a new test `test_reopen_collateral_gaps` passes, which imports an incident YAML and asserts that reopened gaps have `status='open'` and `closed_pr IS NULL`.
+    - "Execute a post-repair SQL query: `SELECT COUNT(*) FROM gaps WHERE status='done' AND closed_date IS NULL AND incident_id = '<incident_id>'` and verify it returns 0."
+    - "Verify that gaps with a non-null `closed_pr` and `status='closed'` (merged PR) are not altered by the repair: their `status` remains 'closed' and `closed_pr` unchanged."
+  depends_on: [CREDIBLE-327, CREDIBLE-328]
+  notes: |
+    [chump harvest check 'merging']
+    === primitives_index match for 'merging' ===
+    
+    === cluster keyword match for 'merging' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'merging' ===
+    
+    === repo-description match for 'merging' ===
+    
+    === HARVEST_ROADMAP.md mention of 'merging' (deep-scan findings) ===
+      31:**This is exactly the failure mode the Harvester exists to prevent.** The investigation (INFRA-1812) confirmed the catalog *did* have a discovery-failure footprint — echeo was listed as a repo but `shredder.rs` was never indexed as a primitive — but the two implementations turned out to be fit-to-purpose for different consumers (INFRA-1719 feeds `chump gap decompose`'s LLM prompt context; echeo's shredder feeds a vector-embedding bounty matchmaker), with disjoint output schemas, incompatible tree-sitter ABI generations, and no code shared between them. Vendoring or merging would have cost more than it saved. The gap in the catalog itself is tracked as a follow-up: **INFRA-3526** (index per-file primitives, not just per-repo metadata, so this class of question surfaces automatically next time).
+    
+    === cross-pollination briefs mentioning 'merging' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-002-treesitter-lineage.md
+  opened_date: '2026-08-24'
+

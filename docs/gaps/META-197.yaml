@@ -6,5 +6,6 @@
   effort: s
   acceptance_criteria:
     - actionlint runs as a CI check on every PR touching .github/workflows/**; a workflow with a broken rustup-component/apt-get step fails the check.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

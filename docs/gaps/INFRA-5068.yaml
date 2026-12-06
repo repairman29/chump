@@ -1,0 +1,11 @@
+- id: INFRA-5068
+  domain: INFRA
+  title: "INFRA: Implement Admission Gate for new gaps (INFRA-3619 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - When a gap is newly reserved, its status is set to needs-prep
+    - Gap does not become pickable until it passes the assay validation
+    - Implementation is idempotent and runs on file-time events
+

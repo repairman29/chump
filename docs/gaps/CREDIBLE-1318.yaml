@@ -1,0 +1,28 @@
+- id: CREDIBLE-1318
+  domain: CREDIBLE
+  title: "CREDIBLE: CREDIBLE-1288: Implement runtime dispatch fix for location‑based assertions (CREDIBLE-237 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Each CI gate identified as location‑based now determines the source file at runtime (new home first, old path as fallback)
+    - The gate passes whether the code resides in src/main.rs or src/commands/gap.rs
+    - All modified CI scripts have unit tests confirming the fallback logic works
+  depends_on: [CREDIBLE-1315, CREDIBLE-1316]
+  notes: |
+    [chump harvest check 'gates']
+    === primitives_index match for 'gates' ===
+    
+    === cluster keyword match for 'gates' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'gates' ===
+    
+    === repo-description match for 'gates' ===
+    
+    === HARVEST_ROADMAP.md mention of 'gates' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'gates' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

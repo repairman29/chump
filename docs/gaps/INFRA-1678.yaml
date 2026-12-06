@@ -1,7 +1,7 @@
 - id: INFRA-1678
   domain: INFRA
   title: "EFFECTIVE: Custodian Phase 6.2 — promote repairman29.github.io/chump from single-repo docs to federated multi-repo discovery hub"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   description: |
@@ -12,5 +12,8 @@
     - static site generator config (mdBook or similar) updated to consume docs/federation/topology.json from INFRA-1677
     - deploy via existing GitHub Pages workflow .github/workflows/docs.yml
     - "smoke test: curl https://repairman29.github.io/chump returns 200 with all 3 repos listed in DOM"
+  notes: |
+    [2026-08-28T23:45:07Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=0B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

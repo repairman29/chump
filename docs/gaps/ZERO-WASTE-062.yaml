@@ -1,0 +1,38 @@
+- id: ZERO-WASTE-062
+  domain: ZERO-WASTE
+  title: "ZERO-WASTE: Add regression test: gap-ship updates state.db and docs/gaps/<ID>.yaml without drift (ZERO-WASTE-056 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Add a new Rust integration test `gap_ship_updates_state_db_and_gap_yaml_without_drift` in `tests/main_dispatch.rs` that uses `tempfile::tempdir()` to set up an isolated environment with a mock gap file at `docs/gaps/<ID>.yaml` and an initialized `state.db`. The test invokes `gap-ship` for the gap ID with a closed PR number, then asserts that both `state.db` (`status='done'`, `closed_pr=N`) and `docs/gaps/<ID>.yaml` (`status: done`, `closed_pr: N`) are updated synchronously without metadata drift.
+    
+    Target file(s):
+    - tests/main_dispatch.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "`tests/main_dispatch.rs` defines test function `gap_ship_updates_state_db_and_gap_yaml_without_drift` using a temporary directory for test artifacts."
+    - The test executes `gap-ship` for test gap `GAP-TEST-062` passing PR number `42`.
+    - "The test asserts `state.db` contains `status = 'done'` and `closed_pr = 42` for `GAP-TEST-062`, and `docs/gaps/GAP-TEST-062.yaml` contains `status: done` and `closed_pr: 42`."
+    - Running `cargo test --test main_dispatch gap_ship_updates_state_db_and_gap_yaml_without_drift` passes cleanly without workspace pollution.
+  notes: |
+    [chump harvest check 'ATOMIC']
+    === primitives_index match for 'ATOMIC' ===
+    
+    === cluster keyword match for 'ATOMIC' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'ATOMIC' ===
+    
+    === repo-description match for 'ATOMIC' ===
+    
+    === HARVEST_ROADMAP.md mention of 'ATOMIC' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'ATOMIC' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-003-beast-mode-hitl.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-005-echeo-ship-velocity-score.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+  opened_date: '2026-08-24'
+

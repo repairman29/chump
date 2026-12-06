@@ -1,0 +1,25 @@
+- id: RESILIENT-1214
+  domain: RESILIENT
+  title: "RESILIENT: RESILIENT-1206: Reproduce failure of auto‑converge organ merge on CJ (RESILIENT-1205 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  acceptance_criteria:
+    - Running the current RESILIENT code on a CJ environment reproduces the missing install/fire behavior.
+    - Relevant log output shows the organ merge is performed but the install step is skipped.
+    - A failing test (e.g., a temporary cargo test) is added to capture the reproduced failure.
+  notes: |
+    [chump harvest check 'organ']
+    === primitives_index match for 'organ' ===
+    
+    === cluster keyword match for 'organ' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'organ' ===
+    
+    === repo-description match for 'organ' ===
+    
+    === HARVEST_ROADMAP.md mention of 'organ' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'organ' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

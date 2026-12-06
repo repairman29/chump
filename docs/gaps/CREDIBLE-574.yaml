@@ -1,0 +1,33 @@
+- id: CREDIBLE-574
+  domain: CREDIBLE
+  title: "CREDIBLE: Develop filter rule for CARGO_* noise variants (CREDIBLE-222 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Add a new noise‑filter clause inside `install_patch_panic_filter_once` that matches default or unknown values of `CARGO_MANIFEST_DIR` and any path variant of `CARGO_TARGET_DIR`, classifying those matches as `noise` and skipping them from panic‑filter processing.
+    
+    Target file(s):
+    - src/patch_apply.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "src/patch_apply.rs:install_patch_panic_filter_once returns `false` (i.e., treats as noise) when given a panic message containing a default/unknown `CARGO_MANIFEST_DIR` value."
+    - "src/patch_apply.rs:install_patch_panic_filter_once returns `false` for a panic message that includes any `CARGO_TARGET_DIR` path variant."
+    - Running `cargo test --quiet` on the repository filters out all 15 `CARGO_TARGET_DIR` reads from the panic‑filter output, confirming they are classified as noise.
+  depends_on: [CREDIBLE-571, CREDIBLE-572]
+  notes: |
+    [chump harvest check 'almanac']
+    === primitives_index match for 'almanac' ===
+    
+    === cluster keyword match for 'almanac' ===
+      cluster misc (28 repos): workspace-docs, almanac, games-workspace, machine-substrate, grave-dancer, jeffadkins-dev, holler, privateer, opportunity-library, posse, realm-of-shadows, upshift-cli, space-shooter, crystal-rush, inversion, roblox-game-manager, kosmos, fulcrum, okr, project-2026-case, pixi-game, jeffadkins-me, bulwark, choose, derelict, registry, project-forge, project_forge
+    
+    === extracted_primitives (per-file, line-refd) match for 'almanac' ===
+    
+    === repo-description match for 'almanac' ===
+    
+    === HARVEST_ROADMAP.md mention of 'almanac' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'almanac' ===
+

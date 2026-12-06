@@ -1,0 +1,37 @@
+- id: EFFECTIVE-533
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Add integration test verifying full registry appears in the cockpit (EFFECTIVE-508 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Add a new integration test function within the `discover_test_scripts` block (near line 873) that starts the application, performs an HTTP GET on the cockpit page endpoint, and asserts the response body contains at least 45 distinct metric tile elements matching the registry metric identifiers.
+    
+    Target file(s):
+    - crates/chump-preflight/src/preflight.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `cargo test --test integration` executes a test named `effective_533_full_registry_in_cockpit` discovered by `discover_test_scripts` in `crates/chump-preflight/src/preflight.rs`.
+    - The test sends an HTTP GET to the cockpit page URL and the response status is 200 OK.
+    - The test parses the response body and counts distinct metric tile elements; the count is >= 45.
+    - When the cockpit page renders fewer than 45 metric tiles, the test fails with an assertion message containing 'expected at least 45 metric tiles'.
+  depends_on: [EFFECTIVE-532]
+  notes: |
+    [chump harvest check 'phase']
+    === primitives_index match for 'phase' ===
+    
+    === cluster keyword match for 'phase' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'phase' ===
+    
+    === repo-description match for 'phase' ===
+      chump-proprietary: Autonomous swarm coordination system for Chump (Phase-1 simulation complete; not production).
+    
+    === HARVEST_ROADMAP.md mention of 'phase' (deep-scan findings) ===
+      186:- `mythseeker2` — ACTIVE refactor in progress (Feb 7, "75% REFACTORED — PHASE 2 COMPLETE"). Firebase Cloud Functions + Vertex AI → OpenAI fallback. Worth re-checking quarterly.
+    
+    === cross-pollination briefs mentioning 'phase' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+

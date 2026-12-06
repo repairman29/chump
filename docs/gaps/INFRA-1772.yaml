@@ -4,10 +4,18 @@
   status: open
   priority: P2
   effort: s
+  description: |
+    Extend `detect_unreferenced_gaps` (line 1740) to emit a structured event per unreferenced doc, then add a 90-day staleness gate that auto-refreshes or archives strategy docs under `docs/strategy/` when no gap references them.
+    
+    Target file(s):
+    - crates/chump-inventory/src/inventory.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - "TODO: what events emitted on success/failure/timeout"
-    - "TODO: how cost tracked and reported to operator"
-    - "TODO: failure-class taxonomy (distinguish transient vs permanent)"
-    - "TODO: smoke test command to verify observability"
+    - Running `cargo test detect_unreferenced_gaps` asserts that a doc at `docs/strategy/` with mtime >90 days and zero gap references emits an `UnreferencedStrategyDoc` event containing the file path and staleness days.
+    - Running `cargo test detect_unreferenced_gaps` asserts that a doc at `docs/strategy/` with mtime >90 days and zero gap references is moved to `docs/strategy/archive/` and its original path is removed.
+    - Running `cargo test detect_unreferenced_gaps` asserts that a doc at `docs/strategy/` with mtime ≤90 days or with ≥1 gap reference emits no event and is not moved.
+    - The `UnreferencedStrategyDoc` event struct includes a `failure_class` field set to `Transient` when the archive move fails due to permissions and `Permanent` when the source file is absent.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

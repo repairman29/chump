@@ -1,0 +1,12 @@
+- id: RESILIENT-1240
+  domain: RESILIENT
+  title: "RESILIENT: Integrate pager notification for T3 escalation (RESILIENT-1230 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - "When escalation reaches T3, a call to the paging service (`pager::notify_human`) is made with the appropriate payload."
+    - The paging call is mockable for testing.
+    - "Unit test asserts that `pager::notify_human` is invoked exactly once when tier transitions to T3."
+  depends_on: [RESILIENT-1239]
+

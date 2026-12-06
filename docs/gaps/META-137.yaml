@@ -4,9 +4,22 @@
   status: open
   priority: P2
   effort: s
+  description: |
+    Modify the `classify_lane` function in `scripts/ci/aggregator-verified.sh` to add a new lane classification entry for each of the six specified lane checks (audit, test, ACP, clippy, cargo-test, e2e-pwa) so that their statuses are recognized and reported to the Verified aggregator service, while ensuring the existing required-status reporting paths remain unchanged.
+    
+    Target file(s):
+    - scripts/ci/aggregator-verified.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - All specified lane checks (audit, test, ACP, clippy, cargo-test, e2e-pwa) successfully report their statuses to the new 'Verified' aggregator service.
-    - All lane checks continue to report their statuses as before (existing required statuses are unaffected).
+    - Running `scripts/ci/aggregator-verified.sh` with a lane name matching 'audit' returns the aggregator's expected classification string for that lane.
+    - Running `scripts/ci/aggregator-verified.sh` with a lane name matching 'test' (but not 'cargo-test' or 'e2e-pwa') returns the aggregator's expected classification string for that lane.
+    - Running `scripts/ci/aggregator-verified.sh` with a lane name matching 'ACP' returns the aggregator's expected classification string for that lane.
+    - Running `scripts/ci/aggregator-verified.sh` with a lane name matching 'clippy' returns the aggregator's expected classification string for that lane.
+    - Running `scripts/ci/aggregator-verified.sh` with a lane name matching 'cargo-test' returns the aggregator's expected classification string for that lane.
+    - Running `scripts/ci/aggregator-verified.sh` with a lane name matching 'e2e-pwa' returns the aggregator's expected classification string for that lane.
+    - Running `scripts/ci/aggregator-verified.sh` with a lane name that was previously classified (e.g., an existing required status) still returns its original classification string unchanged.
   depends_on: [META-136]
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

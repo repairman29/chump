@@ -1,0 +1,25 @@
+- id: INFRA-4109
+  domain: INFRA
+  title: "INFRA: Update preflight coverage documentation table with new gates (INFRA-3374 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - docs/process/PREFLIGHT_COVERAGE_AUDIT.md table includes rows for all 15 newly added gates
+    - Table entries correctly reference the gate names and script identifiers
+  depends_on: [INFRA-4106, INFRA-4107, INFRA-4108]
+  notes: |
+    [chump harvest check 'META-070']
+    === primitives_index match for 'META-070' ===
+    
+    === cluster keyword match for 'META-070' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'META-070' ===
+    
+    === repo-description match for 'META-070' ===
+    
+    === HARVEST_ROADMAP.md mention of 'META-070' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'META-070' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

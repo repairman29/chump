@@ -1,0 +1,12 @@
+- id: INFRA-5077
+  domain: INFRA
+  title: "INFRA: Create integration test fixture for dirty backlog processing (INFRA-3619 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Fixture seeds the system with 573 near‑duplicate clusters, vague AC gaps, and mixed priorities
+    - "Running the furnace on the fixture results in: all duplicates closed, all vague AC primed, no P0/P1 closed, and at least one gap requeued successfully"
+    - Test asserts final pickable‑pool percentage increased compared to baseline
+  depends_on: [INFRA-5068, INFRA-5069, INFRA-5071, INFRA-5072, INFRA-5073, INFRA-5074, INFRA-5075]
+

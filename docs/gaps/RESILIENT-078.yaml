@@ -1,7 +1,7 @@
 - id: RESILIENT-078
   domain: RESILIENT
   title: "RESILIENT P1: farmer guards coordination substrate — NATS + smee/webhook/cache + deliberator liveness (playbook #6)"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   description: |
@@ -11,5 +11,9 @@
     - farmer detects stale github_cache.db (no update in > N min while PRs are open) and restarts the webhook path
     - farmer detects the deliberator down or stuck heartbeat-only (not emitting consensus_result) and restarts it so consensus can decide
     - all checks are skipped when AUTONOMY_LEVEL=0
+  notes: |
+    Decomposed into 15 slices: RESILIENT-639, RESILIENT-640, RESILIENT-641, RESILIENT-642, RESILIENT-643, RESILIENT-644, RESILIENT-645, RESILIENT-646, RESILIENT-647, RESILIENT-648, RESILIENT-649, RESILIENT-650, RESILIENT-651, RESILIENT-652, RESILIENT-653
+    [2026-09-02T16:25:37Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=4808B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: RESILIENT-000
 

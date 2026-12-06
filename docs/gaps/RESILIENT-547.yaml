@@ -1,0 +1,14 @@
+- id: RESILIENT-547
+  domain: RESILIENT
+  title: "RESILIENT: parity gate fails a PR on its OWN newly-added CI gate — false-kill GENERATOR that auto-closes good PRs"
+  status: superseded
+  priority: P2
+  effort: m
+  acceptance_criteria:
+    - "The change described by \"parity gate fails a PR on its OWN newly-added CI gate — false-kill GENERATOR that auto-closes good PRs\" is implemented in the relevant RESILIENT code path(s)."
+    - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
+    - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  notes: |
+    DEDUPE-CHECK (ZERO-WASTE-045): state.db near-match RESILIENT-545 (score 1.00) considered at reserve time — proceeded (advisory-only, no override flag used).
+    [2026-09-01T02:37:39Z] duplicate of RESILIENT-545 (ID-parse bug during filing); canonical gap is RESILIENT-545
+

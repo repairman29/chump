@@ -1,0 +1,43 @@
+- id: EFFECTIVE-1138
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Implement `chump loop <cmd> --interval N [--max-iters M]` (ephemeral scheduler) (EFFECTIVE-178 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Add a new `run_ephemeral_loop` function to `src/agent_loop/iteration_controller.rs` that parses `--interval` and optional `--max-iters`, repeatedly spawns the supplied `<cmd>` using `std::process::Command`, sleeps the requested number of seconds between runs, respects the iteration limit, handles SIGINT/SIGTERM for graceful shutdown, and writes a JSON line to stdout after each iteration containing the run count, exit status, start timestamp, and end timestamp. Register this function as the handler for the `chump loop` RPC command in `crates/chump-coord/src/rpc.rs` via `register_worker_rpc_handlers`.
+    
+    Target file(s):
+    - src/agent_loop/iteration_controller.rs
+    - crates/chump-coord/src/rpc.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "src/agent_loop/iteration_controller.rs:run_ephemeral_loop executes `<cmd>` every N seconds and stops after M iterations when `--max-iters M` is supplied."
+    - "src/agent_loop/iteration_controller.rs:run_ephemeral_loop exits cleanly on receipt of SIGINT or SIGTERM, returning exit code 0."
+    - "src/agent_loop/iteration_controller.rs:run_ephemeral_loop prints a single JSON object per iteration to stdout with fields `run`, `status`, `start_ts`, and `end_ts`."
+    - "crates/chump-coord/src/rpc.rs:register_worker_rpc_handlers registers the new `chump loop` RPC handler that invokes `run_ephemeral_loop`."
+  notes: |
+    [chump harvest check 'EFFECTIVE']
+    === primitives_index match for 'EFFECTIVE' ===
+    
+    === cluster keyword match for 'EFFECTIVE' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'EFFECTIVE' ===
+    
+    === repo-description match for 'EFFECTIVE' ===
+    
+    === HARVEST_ROADMAP.md mention of 'EFFECTIVE' (deep-scan findings) ===
+      102:| **G1** | `EFFECTIVE: investigate INFRA-1719 vs echeo/src/shredder.rs — confirm harvest lineage or file consolidation` | INFRA | EFFECTIVE | P1 |
+      103:| **G2** | `EFFECTIVE: vendor BEAST-MODE HITL approval flow into chump preflight + bot-merge (Marcus trust gate)` | INFRA | EFFECTIVE | P0 (Marcus blocker) |
+      104:| **G3** | `EFFECTIVE: extract chump-coord-mesh crate from chump-proprietary, consumed by both private + public mesh layer` | INFRA | EFFECTIVE | P1 |
+      105:| **G4** | `EFFECTIVE: vendor echeo::ShipVelocityScore as Chump gap-value scorer for routing_outcomes (INFRA-1764)` | INFRA | EFFECTIVE | P1 |
+      214:| `EFFECTIVE: harvest bot-simulation-service synthetic-load generator into Chump fleet test harness (CP-008)` | EFFECTIVE | P2 |
+      215:| `EFFECTIVE: vendor mock-services (Anthropic / OpenAI / Stripe / Supabase containers) into Chump CI fixture layer (CP-009)` | EFFECTIVE | P1 |
+      216:| `EFFECTIVE: compare project-forge OKR schema vs Chump state.db gap schema — extract any superior primitives (CP-010)` | EFFECTIVE | P2 |
+    
+    === cross-pollination briefs mentioning 'EFFECTIVE' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

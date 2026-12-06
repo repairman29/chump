@@ -1,0 +1,26 @@
+- id: INFRA-4019
+  domain: INFRA
+  title: "INFRA: Extend scripts/ci/test-preflight-ci-parity.sh to include Cluster‑C (INFRA-3356 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - The CI parity script runs `src/preflight.rs` with the Cluster‑C gate set and asserts exit code 0 when all 41 scripts succeed.
+    - The script fails when any Cluster‑C script returns a non‑zero code.
+    - Running the script locally reproduces the same result as the CI job.
+  depends_on: [INFRA-4014, INFRA-4015, INFRA-4016, INFRA-4017]
+  notes: |
+    [chump harvest check 'META-070']
+    === primitives_index match for 'META-070' ===
+    
+    === cluster keyword match for 'META-070' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'META-070' ===
+    
+    === repo-description match for 'META-070' ===
+    
+    === HARVEST_ROADMAP.md mention of 'META-070' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'META-070' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

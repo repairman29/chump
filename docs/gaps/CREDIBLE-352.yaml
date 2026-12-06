@@ -1,0 +1,36 @@
+- id: CREDIBLE-352
+  domain: CREDIBLE
+  title: "CREDIBLE: Implement almanac summarized_pct metric (CREDIBLE-300 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Add a `compute_summarized_pct` function to `scripts/dev/almanac-census.py` that returns the ratio of summarized items to total items from the site data, expose the value through a new CLI option `--summarize-pct` which prints `almanac_coverage_summarized_pct: <value>`; modify `scripts/ops/almanac-summarize-watchdog.sh` to invoke the script with that flag and emit a Prometheus‑compatible line `almanac_coverage_summarized_pct <value>`; and create a unit test `test_compute_summarized_pct` in `scripts/dev/almanac_census_test.py` that feeds a deterministic sample dataset and asserts the expected percentage.
+    
+    Target file(s):
+    - scripts/dev/almanac-census.py
+    - scripts/ops/almanac-summarize-watchdog.sh
+    - scripts/dev/almanac_census_test.py
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "? Running `scripts/dev/almanac-census.py --summarize-pct` exits with status 0 and prints a line matching `almanac_coverage_summarized_pct : \\d+(\\.\\d+)?`."
+    - The function `compute_summarized_pct` in `scripts/dev/almanac-census.py` returns `0.75` when given the sample dataset defined in the unit test.
+    - The unit test `test_compute_summarized_pct` in `scripts/dev/almanac_census_test.py` passes (`cargo test` or `pytest` succeeds) confirming the correct ratio.
+    - Executing `scripts/ops/almanac-summarize-watchdog.sh` outputs a Prometheus metric line `almanac_coverage_summarized_pct <value>` to stdout.
+  notes: |
+    [chump harvest check 'Almanac']
+    === primitives_index match for 'Almanac' ===
+    
+    === cluster keyword match for 'Almanac' ===
+      cluster misc (28 repos): workspace-docs, almanac, games-workspace, machine-substrate, grave-dancer, jeffadkins-dev, holler, privateer, opportunity-library, posse, realm-of-shadows, upshift-cli, space-shooter, crystal-rush, inversion, roblox-game-manager, kosmos, fulcrum, okr, project-2026-case, pixi-game, jeffadkins-me, bulwark, choose, derelict, registry, project-forge, project_forge
+    
+    === extracted_primitives (per-file, line-refd) match for 'Almanac' ===
+    
+    === repo-description match for 'Almanac' ===
+    
+    === HARVEST_ROADMAP.md mention of 'Almanac' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'Almanac' ===
+  opened_date: '2026-08-24'
+

@@ -1,0 +1,26 @@
+- id: INFRA-4016
+  domain: INFRA
+  title: "INFRA: Implement cost & credential gate invocations for Cluster‑C (INFRA-3356 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - "`register_cluster_c_gates()` calls `cost-enforcement` and `credential-lifecycle` scripts."
+    - Failure of either script results in a non‑zero preflight exit code.
+    - Test `test_cost_credential_gates` confirms proper error propagation.
+  depends_on: [INFRA-4013]
+  notes: |
+    [chump harvest check 'META-070']
+    === primitives_index match for 'META-070' ===
+    
+    === cluster keyword match for 'META-070' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'META-070' ===
+    
+    === repo-description match for 'META-070' ===
+    
+    === HARVEST_ROADMAP.md mention of 'META-070' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'META-070' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

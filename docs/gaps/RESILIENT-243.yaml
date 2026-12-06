@@ -13,4 +13,5 @@
     - "AUDIT the sibling assumption: grep the gate scripts for other hardcoded <repo>/target paths and fix them in the same pass"
   notes: |
     Found 2026-08-07 while shipping INFRA-1965 slice 2. Workaround that unblocked it: CARGO_TARGET_DIR=/Users/jeffadkins/.cargo/chump-shared-target chump preflight
+  opened_date: '2026-08-19'
 

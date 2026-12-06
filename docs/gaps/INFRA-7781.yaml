@@ -1,0 +1,27 @@
+- id: INFRA-7781
+  domain: INFRA
+  title: "INFRA: INFRA-7767: Create audit document ORGAN_ROSTER_AUDIT.md with Linux‑equivalence verdicts (INFRA-7756 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - docs/ops/ORGAN_ROSTER_AUDIT.md lists every installer id from bootstrap-manifest.yaml
+    - "Each entry includes a verdict: matched-organ, renamed-organ, or confirmed-absent"
+    - The document cites the ExecStart line or script that was traced to reach the verdict
+  depends_on: [INFRA-7777]
+  notes: |
+    [chump harvest check 'install']
+    === primitives_index match for 'install' ===
+    
+    === cluster keyword match for 'install' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'install' ===
+    
+    === repo-description match for 'install' ===
+    
+    === HARVEST_ROADMAP.md mention of 'install' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'install' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+

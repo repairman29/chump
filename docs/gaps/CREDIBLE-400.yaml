@@ -1,0 +1,38 @@
+- id: CREDIBLE-400
+  domain: CREDIBLE
+  title: "CREDIBLE: Add unit test to detect duplicate model declarations with mismatched limits (CREDIBLE-227 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  description: |
+    Add two new test functions to `scripts/ci/test-gap-consolidate.sh` – `test_duplicate_model_limits_mismatch` which creates a temporary `.env` containing two identical `MODEL` entries with differing RPM/RPD values, runs the existing environment‑parsing command, and asserts that the script exits with a non‑zero status and prints an explicit error message; and `test_duplicate_model_limits_consistent` which creates a `.env` with duplicate `MODEL` entries that share the same RPM/RPD limits, runs the same parser, and asserts a zero exit status with a success message.
+    
+    Target file(s):
+    - scripts/ci/test-gap-consolidate.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "? Running `scripts/ci/test-gap-consolidate.sh test_duplicate_model_limits_mismatch` exits with status 1 and the output contains the string “Error : duplicate MODEL with mismatched limits”."
+    - "? Running `scripts/ci/test-gap-consolidate.sh test_duplicate_model_limits_consistent` exits with status 0 and the output contains the string “PASS : duplicate MODEL limits consistent”."
+  notes: |
+    [chump harvest check 'provider']
+    === primitives_index match for 'provider' ===
+    
+    === cluster keyword match for 'provider' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'provider' ===
+    
+    === repo-description match for 'provider' ===
+      jarvis-gateway: Clawdbot-based multi-provider LLM gateway (Railway), routing across ~12 model providers. Currently dormant.
+    
+    === HARVEST_ROADMAP.md mention of 'provider' (deep-scan findings) ===
+      144:| `ai-gm-service` `aiGMMultiModelEnsembleService.js` + `togetherAIService.js` (Together.ai → Qwen 72B → Mistral fallback chain, 45+ service files) | Chump LLM abstraction layer (provider-agnostic routing) | Vendor or Microservice | not yet filed (consider) |
+    
+    === cross-pollination briefs mentioning 'provider' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-018-smugglers-context-pipeline.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-019-mythseeker2-cascade-convergent.md
+

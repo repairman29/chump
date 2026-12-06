@@ -1,7 +1,7 @@
 - id: INFRA-1521
   domain: INFRA
   title: "RESILIENT: docs-delta pre-commit hook reads wrong COMMIT_EDITMSG path in linked worktrees"
-  status: open
+  status: already_satisfied
   priority: P2
   effort: s
   description: |
@@ -23,5 +23,6 @@
     - "Smoke test scripts/ci/test-docs-delta-linked-worktree.sh: creates temp linked worktree, makes a commit that triggers docs-delta logic, asserts hook exits 0 AND that the message file was actually read (verify via debug log or stdout marker)"
     - Existing pre-commit tests in scripts/ci/ still pass
     - "Cross-link: workaround was CHUMP_DOCS_DELTA_CHECK=0 on every commit during 2026-05-16 session — landing this kills the workaround"
+  closed_pr: 4266
   outcome_id: MISSION-010
 

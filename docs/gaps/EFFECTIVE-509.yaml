@@ -1,0 +1,13 @@
+- id: EFFECTIVE-509
+  domain: EFFECTIVE
+  title: NBA spine phase 4 — NBA engine reads the metrics bus, scores candidate actions by EV=impact x P(success) x urgency - cost, ranks, populates the already-registered next_best_action ambient kind; generalizes pr-book casino from one table to every table
+  status: done
+  priority: P1
+  effort: l
+  acceptance_criteria:
+    - "The change described by \"NBA spine phase 4 — NBA engine reads the metrics bus, scores candidate actions by EV=impact x P(success) x urgency - cost, ranks, populates the already-registered next_best_action ambient kind; generalizes pr-book casino from one table to every table\" is implemented in the relevant EFFECTIVE code path(s)."
+    - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
+    - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  closed_pr: 4327
+  outcome_id: CHUMPOS
+

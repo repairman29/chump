@@ -1,0 +1,21 @@
+- id: CREDIBLE-520
+  domain: CREDIBLE
+  title: "CREDIBLE: Add observability smoke test command and wire manifest validation into CI (CREDIBLE-109 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Extend the `discover_test_scripts` function in `crates/chump-preflight/src/preflight.rs` to register a new observability smoke‑test command named `observability-smoke-test` that points to a script under `scripts/ci/observability-smoke-test.sh`; and augment `scripts/ci/test-fanout-reference-flag.sh` with a `validate_manifest` function that checks for a `manifest.yaml` file and invoke this function so the CI job runs manifest validation on every push or PR.
+    
+    Target file(s):
+    - crates/chump-preflight/src/preflight.rs
+    - scripts/ci/test-fanout-reference-flag.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "In `crates/chump-preflight/src/preflight.rs`, the `discover_test_scripts` function includes a new entry mapping the identifier `\"observability-smoke-test\"` to the script path `scripts/ci/observability-smoke-test.sh`."
+    - Executing the preflight binary with the argument `observability-smoke-test` (`cargo run --bin preflight observability-smoke-test`) exits with status 0 and prints the exact line `Observability smoke test passed`.
+    - In `scripts/ci/test-fanout-reference-flag.sh`, a new function `validate_manifest` is defined that returns a non‑zero exit code and prints `Manifest validation failed` when `manifest.yaml` is absent, and prints `Manifest validation succeeded` when the file exists.
+    - The CI workflow (triggered on push or PR) runs `scripts/ci/test-fanout-reference-flag.sh`, which calls `validate_manifest`; the CI job log contains the string `Manifest validation succeeded` for a repository that includes a valid `manifest.yaml`.
+  depends_on: [CREDIBLE-519]
+

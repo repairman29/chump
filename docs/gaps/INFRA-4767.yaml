@@ -1,0 +1,13 @@
+- id: INFRA-4767
+  domain: INFRA
+  title: "INFRA: Emit gap_assay_report event each cycle (INFRA-3619 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - After each timer run, a JSON event of kind=gap_assay_report is published to the event bus
+    - "Event includes counts: primed, deduped, furnaced, and current pickable‑pool percentage"
+    - Race Control can consume the event and display health metrics
+    - Event schema is documented in docs/events.md
+  depends_on: [INFRA-4766]
+

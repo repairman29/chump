@@ -1,0 +1,14 @@
+- id: RESILIENT-1258
+  domain: RESILIENT
+  title: "#4688 watch-sentinel false-positive: it checks is-active on the sentinel .SERVICE (line 248), but chump-fleet-health-sentinel is a TIMER-driven oneshot whose .service is correctly inactive between runs — so watch-sentinel concludes dead, reset-failed+starts every tick, and T3-pages could-not-revive (19:40:43Z) even though the .timer is active and firing every 5min. Fix: treat a timer-driven oneshot as healthy when its .timer is-active; only page if the TIMER is dead/stalled. Verify: 0 sentinel T3 pages while the timer is active"
+  status: done
+  priority: P1
+  effort: m
+  acceptance_criteria:
+    - "The change described by \"it checks is-active on the sentinel .SERVICE (line 248), but chump-fleet-health-sentinel is a TIMER-driven oneshot whose .service is correctly inactive between runs — so watch-sentinel concludes dead, reset-failed+starts every tick, and T3-pages could-not-revive (19:40:43Z) even though the .timer is active and firing every 5min. Fix: treat a timer-driven oneshot as healthy when its .timer is-active; only page if the TIMER is dead/stalled. Verify: 0 sentinel T3 pages while the timer is active\" is implemented in the relevant RESILIENT code path(s)."
+    - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
+    - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  notes: |
+    Decomposed into 8 slices: RESILIENT-1286, RESILIENT-1287, RESILIENT-1288, RESILIENT-1289, RESILIENT-1290, RESILIENT-1291, RESILIENT-1292, RESILIENT-1293
+  closed_pr: 4690
+

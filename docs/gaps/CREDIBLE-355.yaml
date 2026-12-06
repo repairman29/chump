@@ -1,0 +1,17 @@
+- id: CREDIBLE-355
+  domain: CREDIBLE
+  title: Debt Index 2/5 — Crit scorer (Need x Value), Almanac-derived
+  status: blocked
+  priority: P2
+  effort: l
+  description: |
+    AC: every registry entry carries Crit=Need x Value; Value=fan-in centrality + ambient emission freq; Need=still-wired vs orphaned; orphaned/unused score ~0; test asserts a known dormant-champion scores high, a dead CLI scores low.
+  acceptance_criteria:
+    - "The change described by \"Debt Index 2/5 — Crit scorer (Need x Value), Almanac-derived\" is implemented in the relevant CREDIBLE code path(s)."
+    - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
+    - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  notes: |
+    Decomposed into 11 slices: CREDIBLE-1135, CREDIBLE-1136, CREDIBLE-1137, CREDIBLE-1138, CREDIBLE-1139, CREDIBLE-1140, CREDIBLE-1141, CREDIBLE-1142, CREDIBLE-1143, CREDIBLE-1144, CREDIBLE-1145
+    [2026-09-10T21:45:25Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=76, rc=76, cycle_log=4432B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  outcome_id: CREDIBLE-000
+

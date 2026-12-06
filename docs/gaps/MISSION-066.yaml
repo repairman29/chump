@@ -6,6 +6,7 @@
   effort: m
   acceptance_criteria:
     - Each of MISSION-019 through MISSION-024 has at least one implementation commit landed; the BEAST-MODE external-repo prerequisite chain is claimable end-to-end with no prereq blocking on 0-commit status.
+  opened_date: '2026-08-17'
   outcome_id: CHUMPOS
   evidence: |
     Mission scoreboard 2026-07-27: THE BINARY shows YES (2 BEAST merges/7d) but flagged 'verify zero-touch + repeatable until instrumented' — the core mission proof is unverified/uninstrumented.

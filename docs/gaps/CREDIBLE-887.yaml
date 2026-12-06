@@ -1,0 +1,36 @@
+- id: CREDIBLE-887
+  domain: CREDIBLE
+  title: "CREDIBLE: CREDIBLE-818: Integrate Almanac graph lookup for import‑path resolution (CREDIBLE-215 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Add Almanac graph lookup integration to the import‑path resolution logic in `src/commands/dispatch_external.rs` by implementing a new helper function `fn query_almanac(repo_path: &Path) -> Result<(Vec<String>, f64), Error>` that performs an HTTP request to the Almanac service and returns the transitive import targets and the repository's edge‑resolution rate, and modify the existing `try_dispatch` function to invoke this helper and propagate its results.
+    
+    Target file(s):
+    - src/commands/dispatch_external.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In `src/commands/dispatch_external.rs`, the new function `query_almanac` sends an HTTP GET to the configured Almanac endpoint with the repository path and correctly parses a JSON response containing a list of reachable target strings and a float representing the edge‑resolution rate.
+    - "The `try_dispatch` function now logs a line beginning with `AlmanacLookup:` followed by the number of reachable targets and the resolution‑rate percentage, and returns these values in its result struct."
+    - A unit test `test_query_almanac_integration` in `src/commands/dispatch_external.rs` mocks the Almanac HTTP response for a sample repository and asserts that `try_dispatch` returns the exact list of targets and the correct resolution rate.
+    - Running the CLI command `credible-cli dispatch /path/to/repo` on a repository with ≤ 500 files completes in ≤ 200 ms, verified by the benchmark script `scripts/ops/faculty-collector.sh` checking the command’s elapsed time.
+  depends_on: [CREDIBLE-885]
+  notes: |
+    [chump harvest check 'mechanical']
+    === primitives_index match for 'mechanical' ===
+    
+    === cluster keyword match for 'mechanical' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'mechanical' ===
+    
+    === repo-description match for 'mechanical' ===
+    
+    === HARVEST_ROADMAP.md mention of 'mechanical' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'mechanical' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+

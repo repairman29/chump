@@ -1,0 +1,12 @@
+- id: RESILIENT-760
+  domain: RESILIENT
+  title: "RESILIENT: Integrate new tests into CI (scripts/ci/test-*.sh) if needed (RESILIENT-380 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - New tests are executed by the CI test script
+    - CI logs show the tests running and passing
+    - No duplicate test execution occurs
+  depends_on: [RESILIENT-758, RESILIENT-759]
+

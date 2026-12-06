@@ -1,0 +1,11 @@
+- id: INFRA-3877
+  domain: INFRA
+  title: "INFRA: Add feature flags and furnace cap configuration (INFRA-3619 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - CHUMP_GAP_FAIRY_ENABLED flag exists in config with default OFF
+    - CHUMP_FAIRY_FURNACE_CAP flag exists with default value 50
+    - Flags are readable via the existing config loader and documented in docs/config.md
+

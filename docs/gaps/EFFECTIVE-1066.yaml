@@ -1,0 +1,35 @@
+- id: EFFECTIVE-1066
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Integration test: dispatch INFRA‑3679 surgical gap through chump‑local DeepSeek (EFFECTIVE-465 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Update the `execute_gap` function in `src/execute_gap.rs` to dispatch the INFRA‑3679 surgical gap via the `chump‑local` CLI using the DeepSeek model by replacing the default model flag with `--model deepseek`, ensuring the generated diff includes a concrete `str_replace` edit of the model flag.
+    
+    Target file(s):
+    - src/execute_gap.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In `src/execute_gap.rs`, the `execute_gap` function constructs the `chump‑local` command with the argument `--model deepseek` for gap ID `INFRA‑3679`.
+    - Running the integration test produces a non‑empty diff that contains a line where the original `model=default` (or similar) is replaced by `model=deepseek`.
+    - The preflight gate (`run` function in `.claude/worktrees/infra-3643-fleet-1-20260822-081649/crates/chump-preflight/src/preflight.rs`) completes without triggering an empty‑diff rejection.
+    - Log output after the run shows the circuit breaker status as `closed`, confirming it remains closed throughout the execution.
+  depends_on: [EFFECTIVE-1065]
+  notes: |
+    [chump harvest check 'floor']
+    === primitives_index match for 'floor' ===
+    
+    === cluster keyword match for 'floor' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'floor' ===
+    
+    === repo-description match for 'floor' ===
+    
+    === HARVEST_ROADMAP.md mention of 'floor' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'floor' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+

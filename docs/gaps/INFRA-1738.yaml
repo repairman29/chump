@@ -1,13 +1,17 @@
 - id: INFRA-1738
   domain: INFRA
   title: "ZERO-WASTE: webhook mirror generalization to Linear/Stripe/Notion/Slack — offline-first SaaS layer (from 2026-05-22 Ordnance audit, backlog until demand-pull)"
-  status: open
-  priority: P3
+  status: blocked
+  priority: P2
   effort: l
   acceptance_criteria:
     - "TODO: what events emitted on success/failure/timeout"
     - "TODO: how cost tracked and reported to operator"
     - "TODO: failure-class taxonomy (distinguish transient vs permanent)"
     - "TODO: smoke test command to verify observability"
+  notes: |
+    Decomposed into 12 slices: INFRA-5911, INFRA-5912, INFRA-5913, INFRA-5914, INFRA-5915, INFRA-5916, INFRA-5917, INFRA-5918, INFRA-5919, INFRA-5920, INFRA-5921, INFRA-5922
+    [2026-09-11T12:50:02Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=76, rc=76, cycle_log=2359B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

@@ -1,0 +1,38 @@
+- id: EFFECTIVE-1080
+  domain: EFFECTIVE
+  title: "EFFECTIVE: EFFECTIVE-892: Implement per‑task‑class ranking using CascadeStrategy::TaskAware & provider_bandit (EFFECTIVE-409 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    In src/improve.rs and docs/design/ADAPTIVE_ROUTING.md, implement per-task-class slot ranking using CascadeStrategy::TaskAware and provider_bandit scoring across all 7 task classes (work, cursor_improve, doc_hygiene, battle_qa, research, opportunity, discovery). The ranking logic evaluates candidate slots using fitness_score, tool capability flags, and declared execution limits, while supporting an optional Thompson Sampling bandit score adjustment that defaults to disabled unless explicitly toggled.
+    
+    Target file(s):
+    - docs/design/ADAPTIVE_ROUTING.md
+    - src/improve.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "In src/improve.rs, slot ranking under CascadeStrategy::TaskAware evaluates slots for work, cursor_improve, doc_hygiene, battle_qa, research, opportunity, and discovery task classes using fitness_score, tool capability flags, and declared limits."
+    - The Thompson Sampling bandit score modifier in src/improve.rs defaults to false/disabled unless explicitly enabled via configuration flag.
+    - cargo test passes for all task-aware routing and bandit ranking unit tests in src/improve.rs.
+  depends_on: [EFFECTIVE-1079, EFFECTIVE-1076]
+  notes: |
+    [chump harvest check 'inference']
+    === primitives_index match for 'inference' ===
+    
+    === cluster keyword match for 'inference' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'inference' ===
+      chump/src/inference_router.rs:8 — llm_router (//! See docs/arsenal/cross-pollination/CP-011-bicameral-mind.md for the)
+    
+    === repo-description match for 'inference' ===
+    
+    === HARVEST_ROADMAP.md mention of 'inference' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'inference' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

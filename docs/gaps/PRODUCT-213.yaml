@@ -1,0 +1,25 @@
+- id: PRODUCT-213
+  domain: PRODUCT
+  title: "PRODUCT: Run cargo fmt, clippy, and ensure no warnings (PRODUCT-200 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  acceptance_criteria:
+    - "`cargo fmt --all` runs without changes needed."
+    - "`cargo clippy --all-targets -- -D warnings` completes with zero warnings."
+    - All existing and new tests continue to pass after formatting and linting.
+  notes: |
+    [chump harvest check 'TICKET']
+    === primitives_index match for 'TICKET' ===
+    
+    === cluster keyword match for 'TICKET' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'TICKET' ===
+    
+    === repo-description match for 'TICKET' ===
+    
+    === HARVEST_ROADMAP.md mention of 'TICKET' (deep-scan findings) ===
+      188:- `zendesk-background-agent` — Vercel + OpenAI embeddings for semantic ticket matching. Pattern reference for operator-recall de-duplication.
+    
+    === cross-pollination briefs mentioning 'TICKET' ===
+

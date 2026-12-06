@@ -1,0 +1,16 @@
+- id: INFRA-3626
+  domain: INFRA
+  title: "MISSION: TREK-04 —  Turn install CREDS phase from check-only into acquire: interactive `chump setup-creds`"
+  status: open
+  priority: P2
+  effort: m
+  description: |
+    [INFRA/m] Part of the install-a-Trek-from-0 epic (outcome MISSION-010). Mines: scripts/setup/chump-node-install.sh:116-124 (check_creds); docs/process/LINUX_NODE_ONBOARDING.md:94-98 (providers.env template); src/onboard.rs:1164-1367 (GH_TOKEN validation). Depends on: node-install BINARY phase: build chump from the cloned repo + warm-smoke when no binary found.
+  acceptance_criteria:
+    - "When ~/.chump/providers.env is missing or lacks a required key, the CREDS phase invokes an acquisition step instead of only failing (chump-node-install.sh:116-124 check_creds)"
+    - Acquires GitHub auth via `gh auth login` (device flow) or a pasted GH_TOKEN, and CLAUDE_CODE_OAUTH_TOKEN via `claude setup-token`; writes providers.env at mode 0600 with CHUMP_AUTH_MODE=oauth, never echoing secret values to stdout/logs
+    - "Idempotent: existing valid keys preserved, only missing ones prompted; check_creds() then passes and self-test reports creds ok on a box that started with no providers.env"
+  notes: |
+    Decomposed into 4 slices: INFRA-6238, INFRA-6239, INFRA-6240, INFRA-6241
+  opened_date: '2026-08-21'
+

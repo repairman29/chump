@@ -1,0 +1,40 @@
+- id: EFFECTIVE-1039
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Update CI pipeline to run new tests and enforce formatting (EFFECTIVE-514 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Modify the CI helper script `scripts/ops/distill-pr-skills.sh` to invoke the full workspace test suite (`cargo test --workspace` including the new integration test), enforce code formatting by running `cargo fmt -- --check`, and enforce linting by running `cargo clippy -- -D warnings` for all targets, causing the script (and thus the pipeline) to exit with a non‑zero status if any of these steps fail.
+    
+    Target file(s):
+    - scripts/ops/distill-pr-skills.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In `scripts/ops/distill-pr-skills.sh`, a command line `cargo test --workspace` is added and the script verifies that the new integration test binary is executed as part of the test run.
+    - The script includes a step that runs `cargo fmt -- --check` and aborts with a non‑zero exit code when formatting discrepancies are detected.
+    - The script includes a step that runs `cargo clippy -- -D warnings` for all targets and aborts with a non‑zero exit code when any clippy warnings are emitted.
+    - The overall exit status of `scripts/ops/distill-pr-skills.sh` is zero only when the three commands above all succeed, which can be validated by a CI run that reports “pipeline passed” only under those conditions.
+  depends_on: [EFFECTIVE-1038]
+  notes: |
+    [chump harvest check 'sonnet']
+    === primitives_index match for 'sonnet' ===
+    
+    === cluster keyword match for 'sonnet' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'sonnet' ===
+    
+    === repo-description match for 'sonnet' ===
+    
+    === HARVEST_ROADMAP.md mention of 'sonnet' (deep-scan findings) ===
+      238:The single most important finding from this entire pass isn't any individual primitive. It's the **echeo tree-sitter DRY catch**. We just shipped a tree-sitter crawler in INFRA-1719 (Sonnet's work, 2 days ago) while an existing one sat in echeo. Whether it was harvested-but-unacknowledged or reinvented, **the Harvester catalog would have flagged it at decompose time** if it had been live.
+    
+    === cross-pollination briefs mentioning 'sonnet' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-003-beast-mode-hitl.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

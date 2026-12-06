@@ -1,0 +1,20 @@
+- id: CREDIBLE-656
+  domain: CREDIBLE
+  title: "CREDIBLE: Validate KPI report reads snapshot log and shows a non‑empty trend (CREDIBLE-421 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Add a new function `verify_kpi_trend` to `scripts/dev/mission-scoreboard.sh` that reads `data/mission_snapshots.log`, counts the number of snapshot entries, prints "KPI trend available" when two or more entries exist (otherwise prints "No mission‑grade snapshots recorded yet"), and exits with status 0 only in the former case. Wire the function into the script’s CLI so that invoking the script with the flag `--verify-kpi` executes this verification step.
+    
+    Target file(s):
+    - scripts/dev/mission-scoreboard.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `scripts/dev/mission-scoreboard.sh --verify-kpi` on a repository where `data/mission_snapshots.log` contains at least two newline‑separated entries prints the exact string `KPI trend available` and the process exits with status 0.
+    - Running `scripts/dev/mission-scoreboard.sh --verify-kpi` when `data/mission_snapshots.log` contains fewer than two entries prints the exact string `No mission‑grade snapshots recorded yet` and the process exits with a non‑zero status.
+    - Running `scripts/dev/mission-scoreboard.sh --verify-kpi` when `data/mission_snapshots.log` is missing prints an error message containing `mission_snapshots.log not found` and exits with a non‑zero status.
+    - The function `verify_kpi_trend` is defined in `scripts/dev/mission-scoreboard.sh` (after the existing `list_tracked_repos` function) and is invoked only when the `--verify-kpi` flag is present.
+  depends_on: [CREDIBLE-654]
+

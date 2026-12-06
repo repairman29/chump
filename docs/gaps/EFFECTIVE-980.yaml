@@ -1,0 +1,25 @@
+- id: EFFECTIVE-980
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Run regression suite and fix any failures (EFFECTIVE-448 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - All existing iteration_controller tests pass after the new changes.
+    - Any failing tests are investigated and corrected without altering the new functionality.
+  depends_on: [EFFECTIVE-979]
+  notes: |
+    [chump harvest check 'execute-gap']
+    === primitives_index match for 'execute-gap' ===
+    
+    === cluster keyword match for 'execute-gap' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'execute-gap' ===
+    
+    === repo-description match for 'execute-gap' ===
+    
+    === HARVEST_ROADMAP.md mention of 'execute-gap' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'execute-gap' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+

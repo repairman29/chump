@@ -1,0 +1,26 @@
+- id: INFRA-4157
+  domain: INFRA
+  title: "INFRA: Implement mirror gates for second batch of 5 scripts (INFRA-3385 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - preflight.rs invokes test-install-pr-auto-rebase.sh, test-open-pr-dup-detection.sh, test-pr-auto-rebase.sh, test-pr-blocked-watch.sh, test-pr-explain-block.sh via the helper
+    - Pass/fail semantics match CI fast‑checks
+    - All unit tests for this batch pass
+  depends_on: [INFRA-4155]
+  notes: |
+    [chump harvest check 'META-070']
+    === primitives_index match for 'META-070' ===
+    
+    === cluster keyword match for 'META-070' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'META-070' ===
+    
+    === repo-description match for 'META-070' ===
+    
+    === HARVEST_ROADMAP.md mention of 'META-070' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'META-070' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

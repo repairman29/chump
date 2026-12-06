@@ -1,0 +1,48 @@
+- id: INFRA-3889
+  domain: INFRA
+  title: "INFRA: Add requires= spec evaluation and invoke svc_install / svc_up for each applicable organ (INFRA-3641 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Extend the `_organ_roll_call_is_applicable` function in `scripts/coord/fleet-doctor-strict.sh` to parse an organ's `requires=` specifications (bin:, env:, dep:), verify that each required binary exists in `$PATH`, each required environment variable is defined, and each dependent organ is already installed; when all checks pass, have `install_organs` invoke `svc_install <organ>` followed by `svc_up <organ>`, otherwise log a clear “requirements not met” message and skip the organ without aborting the overall install process.
+    
+    Target file(s):
+    - scripts/coord/fleet-doctor-strict.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "? In `scripts/coord/fleet-doctor-strict.sh`, `_organ_roll_call_is_applicable` returns a non‑zero status and logs “Organ <name> skipped : missing binary <bin>” when a binary listed in `requires=bin:` is not found on the host."
+    - In `scripts/coord/fleet-doctor-strict.sh`, when all `requires=` entries are satisfied, `install_organs` executes `svc_install <organ>` and then `svc_up <organ>` (verified by a test that captures the invoked commands).
+    - "? In `scripts/coord/fleet-doctor-strict.sh`, if a required environment variable listed in `requires=env:` is unset, the function logs “Organ <name> skipped : missing environment variable <VAR>” and does not call `svc_install` for that organ."
+    - "? In `scripts/coord/fleet-doctor-strict.sh`, when a required dependency listed in `requires=dep:` is not installed, the script logs “Organ <name> skipped : unmet dependency <dep>” and continues processing the remaining organs."
+  depends_on: [INFRA-3888]
+  notes: |
+    [chump harvest check 'MISSION']
+    === primitives_index match for 'MISSION' ===
+    
+    === cluster keyword match for 'MISSION' ===
+      cluster smugglers-rpg (25 repos): ai-gm-service, mythseeker2, MythSeeker, smuggler-discord-bot, smuggler, analytics-platform-service, zendesk-background-agent, services-dashboard, service-frontends, mock-services, bot-simulation-service, commercial-platform, internal-zendesk-tools, auth-platform-service, combat-system-service, character-system-service, mission-engine-service, chat-platform-service, payment-platform-service, economy-system-service, marketplace-system-service, code-generation-service, asset-management-service, audio-generation-service, smugglers
+    
+    === extracted_primitives (per-file, line-refd) match for 'MISSION' ===
+    
+    === repo-description match for 'MISSION' ===
+      mission-engine-service: Dynamic mission and quest generation system
+    
+    === HARVEST_ROADMAP.md mention of 'MISSION' (deep-scan findings) ===
+      19:| **5** | `neural-farm` OpenAI-compat `/v1` proxy + LiteLLM/InferrLM router | Local-LLM offline mission ([CP-001](cross-pollination/CP-001-neural-farm-into-chump.md)) | **Microservice** | Already drafted; just needs the gap filed and the env var wired |
+      187:- `mission-engine-service` — Supabase + Redis + LLM choreographer pattern. **Directly applicable to Chump's gap-decompose pipeline.**
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'MISSION' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-005-echeo-ship-velocity-score.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

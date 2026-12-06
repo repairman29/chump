@@ -1,0 +1,11 @@
+- id: CREDIBLE-513
+  domain: CREDIBLE
+  title: "CREDIBLE: Implement core scripts/lib/halt-class-emit.sh wrapper with failure taxonomy (CREDIBLE-108 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - scripts/lib/halt-class-emit.sh wrapper exists and is executable
+    - Emits structured events for success, failure, and timeout execution states
+    - Categorizes failures into transient vs permanent taxonomy via CLI arguments or flags
+

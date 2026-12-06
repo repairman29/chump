@@ -4,7 +4,17 @@
   status: open
   priority: P3
   effort: s
+  description: |
+    In the `main` function of `_pick_gap.py`, adjust the gap query logic so that the EFFECTIVE pillar is no longer filtered out when gathering pickable xs, s, and m gaps; if the query already includes all pillars, ensure the EFFECTIVE pillar's gaps are not being excluded by a size threshold or status filter that inadvertently removes them.
+    
+    Target file(s):
+    - scripts/dispatch/_pick_gap.py
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - Picker reports >=3 pickable xs/s/m EFFECTIVE-pillar gaps; starvation signal clears.
+    - Run `scripts/dispatch/_pick_gap.py --list-pickable --pillar EFFECTIVE` (or the equivalent flag) and verify the output contains >=3 gap entries with sizes xs, s, or m.
+    - Run `scripts/coord/fleet-doctor-strict.sh check_pillar_coverage` and confirm the starvation signal for EFFECTIVE pillar is absent from the report.
+    - Execute `scripts/ci/test-curator-auto-decompose.sh` (which invokes the curator and picker chain) and observe that the EFFECTIVE pillar receives at least one pickable gap of size xs, s, or m within the test run.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

@@ -1,0 +1,36 @@
+- id: EFFECTIVE-672
+  domain: EFFECTIVE
+  title: "EFFECTIVE: File findings through holler to chump bridge (EFFECTIVE-389 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Modify the `run_chump` function in `scripts/dev/heartbeat-ship.sh` to build a JSON payload for each new finding that includes `found_by="almanac-sweep"`, a `dedupe_hash` computed as the SHA‑256 of the finding text, and a `context.repo` field containing the repository slug (derived from the git top‑level directory). The function will POST this payload to the Holler endpoint, verify that the response contains `"security_pass":true`, and only then proceed with any downstream chump‑bridge updates.
+    
+    Target file(s):
+    - scripts/dev/heartbeat-ship.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "Running `scripts/dev/heartbeat-ship.sh` triggers a `curl` POST in `run_chump` to `$HOLLOW_URL` whose request body JSON contains `\"found_by\":\"almanac-sweep\"`."
+    - "The JSON body sent by `run_chump` includes a `\"dedupe_hash\"` field whose value equals `sha256sum` of the raw finding string."
+    - "The JSON body sent by `run_chump` includes `\"context\":{\"repo\":\"<repo‑slug>\"}` where `<repo‑slug>` matches the basename of the directory returned by `git rev-parse --show-toplevel`."
+    - "If the HTTP response from Holler does not contain `\"security_pass\":true`, `run_chunk` exits with a non‑zero status and no further chump‑bridge actions are performed."
+  depends_on: [EFFECTIVE-671]
+  notes: |
+    [chump harvest check 'schedule']
+    === primitives_index match for 'schedule' ===
+    
+    === cluster keyword match for 'schedule' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'schedule' ===
+    
+    === repo-description match for 'schedule' ===
+      bulwark: Zero-dependency resilience primitives for Node: circuit breaker, rate limiter, retry, fallback, scheduler, cache.
+    
+    === HARVEST_ROADMAP.md mention of 'schedule' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'schedule' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+

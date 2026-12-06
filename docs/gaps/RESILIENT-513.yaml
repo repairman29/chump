@@ -1,0 +1,11 @@
+- id: RESILIENT-513
+  domain: RESILIENT
+  title: "RESILIENT: Run cargo fmt, clippy and ensure no new warnings (RESILIENT-348 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  acceptance_criteria:
+    - cargo fmt formats all changed files without changes needed
+    - cargo clippy --all-targets -D warnings reports zero warnings
+    - All existing unit tests continue to pass
+

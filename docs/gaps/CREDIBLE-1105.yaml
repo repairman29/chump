@@ -1,0 +1,36 @@
+- id: CREDIBLE-1105
+  domain: CREDIBLE
+  title: "CREDIBLE: Add unit test verifying shell/doc PR auto‑close emits zero bot_merge_uncaught_error (CREDIBLE-295 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Add a new #[cfg(test)] module in `src/pr_rescue.rs` containing a unit test that builds a mock shell/doc pull‑request, runs the auto‑close routine (the function that performs the shell/doc PR auto‑close), and asserts that the `bot_merge_uncaught_error` signal/field is false after execution.
+    
+    Target file(s):
+    - src/pr_rescue.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `cargo test` executes the test `test_auto_close_shell_doc_pr_no_error` defined in `src/pr_rescue.rs` and reports it as passed.
+    - The test calls the auto‑close function (e.g., `auto_close_pr`) with a mock PR of type shell/doc and completes without panicking.
+    - After the function returns, the test asserts that the `bot_merge_uncaught_error` flag on the result (or global state) is `false`/zero.
+    - All pre‑existing tests in the repository continue to pass with zero failures when `cargo test` is run.
+  depends_on: [CREDIBLE-1102, CREDIBLE-1103]
+  notes: |
+    [chump harvest check 'bot-merge']
+    === primitives_index match for 'bot-merge' ===
+    
+    === cluster keyword match for 'bot-merge' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'bot-merge' ===
+    
+    === repo-description match for 'bot-merge' ===
+    
+    === HARVEST_ROADMAP.md mention of 'bot-merge' (deep-scan findings) ===
+      103:| **G2** | `EFFECTIVE: vendor BEAST-MODE HITL approval flow into chump preflight + bot-merge (Marcus trust gate)` | INFRA | EFFECTIVE | P0 (Marcus blocker) |
+    
+    === cross-pollination briefs mentioning 'bot-merge' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-003-beast-mode-hitl.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+

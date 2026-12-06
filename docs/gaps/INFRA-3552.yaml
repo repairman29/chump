@@ -4,7 +4,16 @@
   status: open
   priority: P2
   effort: xs
+  description: |
+    In the `discover_test_scripts` function at line 873 of `crates/chump-preflight/src/preflight.rs`, add a registration check that queries the GitHub Actions runner registration status for the machine `jeffs-macbook-air-10-X` and emits a warning log line if the registration is stale or missing.
+    
+    Target file(s):
+    - crates/chump-preflight/src/preflight.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - Runner registration on jeffs-macbook-air-10-X is checked
-    - Stale runner registration is identified as a potential root cause or ruled out
+    - Running `cargo run --bin chump-preflight` on `jeffs-macbook-air-10-X` prints a line containing the substring `runner registration` followed by a status word (`healthy`, `stale`, or `missing`).
+    - When the runner is not registered (e.g., after `./config.sh remove`), the status word is `missing` and the line is written to stderr.
+    - When the runner's registration timestamp is older than 24 hours, the status word is `stale` and the line is written to stderr.
+  opened_date: '2026-08-19'
 

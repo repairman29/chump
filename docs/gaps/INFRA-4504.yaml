@@ -1,0 +1,29 @@
+- id: INFRA-4504
+  domain: INFRA
+  title: "INFRA: Run cargo fmt, clippy, and full test suite to ensure no regressions (INFRA-3842 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  acceptance_criteria:
+    - Command `cargo fmt --all -- --check` passes without changes
+    - Command `cargo clippy --all-targets -- -D warnings` passes
+    - Full `cargo test` suite succeeds, including the new tests
+  depends_on: [INFRA-4493, INFRA-4494, INFRA-4495, INFRA-4496, INFRA-4497, INFRA-4498, INFRA-4499, INFRA-4500, INFRA-4501, INFRA-4502, INFRA-4503]
+  notes: |
+    [chump harvest check 'phase']
+    === primitives_index match for 'phase' ===
+    
+    === cluster keyword match for 'phase' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'phase' ===
+    
+    === repo-description match for 'phase' ===
+      chump-proprietary: Autonomous swarm coordination system for Chump (Phase-1 simulation complete; not production).
+    
+    === HARVEST_ROADMAP.md mention of 'phase' (deep-scan findings) ===
+      186:- `mythseeker2` — ACTIVE refactor in progress (Feb 7, "75% REFACTORED — PHASE 2 COMPLETE"). Firebase Cloud Functions + Vertex AI → OpenAI fallback. Worth re-checking quarterly.
+    
+    === cross-pollination briefs mentioning 'phase' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+

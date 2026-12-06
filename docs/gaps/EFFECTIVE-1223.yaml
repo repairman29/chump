@@ -1,0 +1,38 @@
+- id: EFFECTIVE-1223
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Measure MTTR metric (EFFECTIVE-510 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Add a `compute_mttr` function in `src/audit.rs` that walks the event registry to calculate the mean time from a dispatch‑start event to its corresponding outcome‑settlement event, expose the result via a new `mttr` field on the EV meta‑gauge struct, and modify `crates/chump-kpi-report/src/kpi_report.rs::build_impact_section` to render this MTTR value in the EV meta‑gauge output section.
+    
+    Target file(s):
+    - src/audit.rs
+    - crates/chump-kpi-report/src/kpi_report.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "src/audit.rs::compute_mttr returns a mean duration of 60 seconds for a synthetic event set with dispatch at t=0 and settlements at t=30, t=60, and t=90."
+    - "crates/chump-kpi-report/src/kpi_report.rs::build_impact_section outputs a line `MTTR: 60s` within the EV meta‑gauge string when fed the synthetic event set above."
+    - "crates/chump-kpi-report/src/kpi_report.rs::tests::build_impact_section_includes_mttr passes, asserting the presence and exact value of the MTTR line for the controlled timeline."
+    - "src/audit.rs::sweep_event_registry records dispatch‑start and settlement timestamps required by `compute_mttr` without altering existing event‑processing behavior."
+  depends_on: [EFFECTIVE-1222]
+  notes: |
+    [chump harvest check 'phase']
+    === primitives_index match for 'phase' ===
+    
+    === cluster keyword match for 'phase' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'phase' ===
+    
+    === repo-description match for 'phase' ===
+      chump-proprietary: Autonomous swarm coordination system for Chump (Phase-1 simulation complete; not production).
+    
+    === HARVEST_ROADMAP.md mention of 'phase' (deep-scan findings) ===
+      186:- `mythseeker2` — ACTIVE refactor in progress (Feb 7, "75% REFACTORED — PHASE 2 COMPLETE"). Firebase Cloud Functions + Vertex AI → OpenAI fallback. Worth re-checking quarterly.
+    
+    === cross-pollination briefs mentioning 'phase' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+

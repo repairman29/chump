@@ -1,7 +1,7 @@
 - id: INFRA-1545
   domain: INFRA
   title: "EFFECTIVE: wire latent statistical-routing layer — call build_reasoning_params, feed counterfactual lessons as cascade-arm priors, ship bandit-replay regret reporter"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   description: |
@@ -19,5 +19,8 @@
     - docs/design/ADAPTIVE_ROUTING.md describes how reasoning_mode + counterfactual + bandit-replay compose into live dispatch including the chosen trait-extension approach
   notes: |
     wave: 4+ (routing brain wire-up; agent quality, post Wave 0-3 plumbing)
+    
+    [2026-08-28T22:20:52Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=143, rc=143, cycle_log=0B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

@@ -1,7 +1,7 @@
 - id: INFRA-3493
   domain: INFRA
   title: "RESILIENT: [COTG-2.5] no-untracked-running-infra guard (reproducible fleet)"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   acceptance_criteria:
@@ -9,6 +9,8 @@
     - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
     - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
   notes: |
-    [2026-07-29T03:21:23Z] DISCOVERY NOT-STARTED (small) -> BUILD. add a 5th src/inventory.rs detector: launchctl list vs git ls-files (detect_stale_plists at inventory.rs:1395 is the reverse check).
+    Decomposed into 7 slices: INFRA-3932, INFRA-3933, INFRA-3934, INFRA-3935, INFRA-3936, INFRA-3937, INFRA-3938
+    [2026-09-01T14:06:59Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=4779B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-19'
   outcome_id: COTG
 

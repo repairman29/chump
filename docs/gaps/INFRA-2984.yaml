@@ -1,10 +1,14 @@
 - id: INFRA-2984
   domain: INFRA
   title: "EFFECTIVE: large-gap"
-  status: open
-  priority: P3
+  status: blocked
+  priority: P2
   effort: m
   acceptance_criteria:
     - Test-fixture gap; close as non-work once identified as scheduler picker test noise.
+  notes: |
+    Decomposed into 6 slices: INFRA-5889, INFRA-5890, INFRA-5891, INFRA-5892, INFRA-5893, INFRA-5894
+    [2026-09-11T12:26:18Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=76, rc=76, cycle_log=2199B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

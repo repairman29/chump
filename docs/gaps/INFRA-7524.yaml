@@ -1,0 +1,24 @@
+- id: INFRA-7524
+  domain: INFRA
+  title: "INFRA: Design polling architecture for URGENT‑INBOX within Claude Code sessions (INFRA-2342 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - Design document defines polling interval (default 30 seconds), integration points with the session runtime, and fix_trunk signal handling flow
+    - Document reviewed and approved by the infra lead
+  notes: |
+    [chump harvest check 'polling']
+    === primitives_index match for 'polling' ===
+    
+    === cluster keyword match for 'polling' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'polling' ===
+    
+    === repo-description match for 'polling' ===
+    
+    === HARVEST_ROADMAP.md mention of 'polling' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'polling' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+

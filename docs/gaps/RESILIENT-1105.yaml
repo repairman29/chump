@@ -1,0 +1,28 @@
+- id: RESILIENT-1105
+  domain: RESILIENT
+  title: "RESILIENT: Persist token expiry (`expires_at`) from OAuth JSON (RESILIENT-054 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - "`read_oauth_token_file` now extracts the `expires_at` field from the JSON token file and stores it alongside the token"
+    - A new helper `token_expires_at()` returns the parsed timestamp or `None` if unavailable
+    - Unit test confirms that a sample token JSON yields the correct `expires_at` value
+    - Existing token‑refresh logic continues to work unchanged
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

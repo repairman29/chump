@@ -1,8 +1,8 @@
 - id: INFRA-1480
   domain: INFRA
   title: "CREDIBLE: SAST + dependency-vulnerability scan in agent sandbox before PR opens"
-  status: open
-  priority: P3
+  status: blocked
+  priority: P2
   effort: m
   description: |
     Audit miss from 2026-05-15. Persona-1 SecOps-sign-off section: 'The orchestrator passes all generated code through our local Static Application Security Testing (SAST) tools and dependency vulnerability scanners inside the sandbox before a human ever sees the diff.' Growth-tier ($149) trust commitment — agents catching their own security issues before opening PRs. CREDIBLE pillar because the value is auditor/SecOps confidence in the agent output, not raw feature delivery.
@@ -18,5 +18,9 @@
     - Hard-fail worktree on any hallucinated-dep check failure; emit ambient event kind=agent_hallucinated_dep with package name + which check failed
     - "Mitigates the AI Hallucination Poisoning attack vector (Marcus's SecOps concern): agent invents nonexistent package, attacker pre-registers it as malicious"
     - "CI test: agent introduces a dep named e.g. lodash-helper-2025 (nonexistent); verify check fires, worktree fails, ambient event emitted with correct payload"
+  notes: |
+    Decomposed into 15 slices: INFRA-5832, INFRA-5833, INFRA-5834, INFRA-5835, INFRA-5836, INFRA-5837, INFRA-5838, INFRA-5839, INFRA-5840, INFRA-5841, INFRA-5842, INFRA-5843, INFRA-5844, INFRA-5845, INFRA-5846
+    [2026-09-10T23:42:48Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=76, rc=76, cycle_log=2200B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

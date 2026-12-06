@@ -1,0 +1,29 @@
+- id: INFRA-7517
+  domain: INFRA
+  title: "INFRA: Update bogus action versions in ci-advisory workflow (batch 2) (INFRA-2321 slice)"
+  status: closed_not_a_bug
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - All identified bogus/typo action versions in the second batch of ci-advisory workflow files are replaced with valid published versions
+    - Running actionlint on the updated ci-advisory workflow files reports no errors
+  notes: |
+    [chump harvest check 'sweep']
+    === primitives_index match for 'sweep' ===
+    
+    === cluster keyword match for 'sweep' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'sweep' ===
+    
+    === repo-description match for 'sweep' ===
+    
+    === HARVEST_ROADMAP.md mention of 'sweep' (deep-scan findings) ===
+      65:| The other 6 | **Archive on GitHub** — pure debt; recommend `gh repo archive` on a hygiene sweep |
+    
+    === cross-pollination briefs mentioning 'sweep' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-005-echeo-ship-velocity-score.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+    [2026-09-19T03:10:09Z] Verified already resolved: ci-advisory.yml action versions were fixed by INFRA-6184 (commit 2e27f0b33). Confirmed with actionlint v1.7.12 -- zero errors on .github/workflows/ci-advisory.yml. No bogus/typo action versions remain (checkout@v7, cache@v6, setup-node@v7, upload-artifact@v4, dtolnay/rust-toolchain@stable, Swatinem/rust-cache@v2 all match the repo-wide dominant/correct pins established in aa2112091). This gap is a stale duplicate from repeated re-decomposition of INFRA-2321 (siblings covering the same file: INFRA-4700, INFRA-5300, INFRA-6730, INFRA-7015, INFRA-7251, INFRA-7516). Closing as no-op rather than fabricating a diff.
+

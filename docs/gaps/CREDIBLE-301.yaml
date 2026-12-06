@@ -1,0 +1,17 @@
+- id: CREDIBLE-301
+  domain: CREDIBLE
+  title: "provider_cascade: DEFAULT_429_COOLDOWN_S doc comment omits the unit (seconds)"
+  status: open
+  priority: P0
+  effort: xs
+  description: |
+    The doc comment above the constant DEFAULT_429_COOLDOWN_S in src/provider_cascade.rs (line ~582) reads "Default cooldown when a 429 does not include a Retry-After hint." — it does not state the unit. This is a one-line str_replace to an EXISTING file: edit that doc comment so it states the value is in SECONDS.
+  acceptance_criteria:
+    - The doc comment immediately above DEFAULT_429_COOLDOWN_S in src/provider_cascade.rs mentions the unit seconds
+    - No other lines change
+  notes: |
+    [2026-08-24T05:53:54Z] EFF-465 receipt fuel: bumped P0 + pinned flash to prove restrict-tools-to-edit-only fix lands a real str_replace diff
+  opened_date: '2026-08-24'
+  required_model: deepseek/deepseek-v4-flash
+  outcome_id: META-067
+

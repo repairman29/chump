@@ -1,0 +1,25 @@
+- id: INFRA-6653
+  domain: INFRA
+  title: "INFRA: Review existing bootstrap_organ_deploy_via_sudo implementation (lines 906‑942) (INFRA-6613 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  acceptance_criteria:
+    - Source code for bootstrap_organ_deploy_via_sudo is read and documented
+    - Integration points where the function is invoked are identified
+    - Any sudo‑specific logic is highlighted for later removal
+  notes: |
+    [chump harvest check 'bootstrap']
+    === primitives_index match for 'bootstrap' ===
+    
+    === cluster keyword match for 'bootstrap' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'bootstrap' ===
+    
+    === repo-description match for 'bootstrap' ===
+    
+    === HARVEST_ROADMAP.md mention of 'bootstrap' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'bootstrap' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+

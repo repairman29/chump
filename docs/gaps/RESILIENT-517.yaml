@@ -1,0 +1,26 @@
+- id: RESILIENT-517
+  domain: RESILIENT
+  title: "RESILIENT: Extend node enumeration to include the Pixel node (RESILIENT-376 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - Pixel node appears in the collection returned by the existing node‑list API.
+    - Pixel node is marked with `is_pixel = true` in the new `NodeInfo` struct.
+  depends_on: [RESILIENT-515]
+  notes: |
+    [chump harvest check 'monitoring']
+    === primitives_index match for 'monitoring' ===
+    
+    === cluster keyword match for 'monitoring' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'monitoring' ===
+    
+    === repo-description match for 'monitoring' ===
+      analytics-platform-service: Comprehensive game analytics and monitoring platform with real-time metrics and player behavior analysis
+      services-dashboard: Services Dashboard - Monitoring and management interface for Smuggler RPG enterprise platform
+    
+    === HARVEST_ROADMAP.md mention of 'monitoring' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'monitoring' ===
+

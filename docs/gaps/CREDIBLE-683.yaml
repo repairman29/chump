@@ -1,0 +1,33 @@
+- id: CREDIBLE-683
+  domain: CREDIBLE
+  title: "CREDIBLE: Validate that real drift examples remain flagged after changes (CREDIBLE-222 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Add regression unit tests to `mod tests` in `crates/chump-orchestrator/src/reflect.rs` that pass real slice 0 drift examples (such as `BEAST_MODE_API` mismatches) through the drift evaluation pipeline and verify they remain explicitly flagged without being collapsed into noise filters.
+    
+    Target file(s):
+    - crates/chump-orchestrator/src/reflect.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "`cargo test -p chump-orchestrator --lib tests` passes with the new drift validation unit tests."
+    - The test in `crates/chump-orchestrator/src/reflect.rs` asserts that `BEAST_MODE_API` mismatches are present in the output report.
+    - The test in `crates/chump-orchestrator/src/reflect.rs` confirms zero slice 0 real drift examples are categorized as noise or suppressed.
+  depends_on: [CREDIBLE-680, CREDIBLE-682]
+  notes: |
+    [chump harvest check 'almanac']
+    === primitives_index match for 'almanac' ===
+    
+    === cluster keyword match for 'almanac' ===
+      cluster misc (28 repos): workspace-docs, almanac, games-workspace, machine-substrate, grave-dancer, jeffadkins-dev, holler, privateer, opportunity-library, posse, realm-of-shadows, upshift-cli, space-shooter, crystal-rush, inversion, roblox-game-manager, kosmos, fulcrum, okr, project-2026-case, pixi-game, jeffadkins-me, bulwark, choose, derelict, registry, project-forge, project_forge
+    
+    === extracted_primitives (per-file, line-refd) match for 'almanac' ===
+    
+    === repo-description match for 'almanac' ===
+    
+    === HARVEST_ROADMAP.md mention of 'almanac' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'almanac' ===
+

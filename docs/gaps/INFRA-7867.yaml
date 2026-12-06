@@ -1,0 +1,14 @@
+- id: INFRA-7867
+  domain: INFRA
+  title: "INFRA: Set SCCACHE_DIR to USB path when /home free space < 25 GB (INFRA-3661 slice)"
+  status: closed
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - The script computes free space on `/home` using `df`
+    - If free space is less than 25 GB, `SCCACHE_DIR` is set to a USB mount path such as `/mnt/usb/sccache`
+    - If free space is 25 GB or more, `SCCACHE_DIR` defaults to `$HOME/.cache/sccache` (or remains unchanged)
+    - A unit test mocking `df` output for low‑space and sufficient‑space scenarios verifies the correct environment variable assignment
+  notes: |
+    Already shipped: INFRA-3661 (PR #4124, commit faf4d733b) implements detect_sccache_dir() in scripts/setup/install-sccache.sh — df -Pk /home free-space check, 25GB threshold, USB/mnt fallback, $HOME default. INFRA-7113 added scripts/ci/test-sccache-dir-selection.sh covering all 4 ACs (explicit override, >=25G default, <25G USB fallback, no-candidates last-resort) — verified passing locally. Closing as duplicate, no new PR needed.
+

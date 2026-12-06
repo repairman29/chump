@@ -1,12 +1,15 @@
 - id: META-143
   domain: META
   title: "META: Implement Auto-Filing of Flake Gaps (META-131 slice)"
-  status: open
+  status: blocked
   priority: P2
   effort: s
   acceptance_criteria:
     - When a new test is automatically quarantined, a new follow-up gap (e.g., JIRA ticket) is automatically filed.
     - The filed gap includes relevant details such as test name, error fingerprint, and links to failing runs.
   depends_on: [META-141]
+  notes: |
+    [2026-09-11T03:28:29Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=1572B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

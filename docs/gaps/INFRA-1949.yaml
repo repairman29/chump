@@ -1,7 +1,7 @@
 - id: INFRA-1949
   domain: INFRA
   title: "RESILIENT P1: document operator-side caffeinate / no-screensaver requirement for Opus curator sessions — when macOS sleeps display, Claude Code Opus windows pause + foreground curators die (operator's 18:10Z diagnosis); launchd daemons keep running but cron-driven curators lose continuity"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   acceptance_criteria:
@@ -9,5 +9,8 @@
     - "TODO: how cost tracked and reported to operator"
     - "TODO: failure-class taxonomy (distinguish transient vs permanent)"
     - "TODO: smoke test command to verify observability"
+  notes: |
+    [2026-08-29T05:32:30Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=6001B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

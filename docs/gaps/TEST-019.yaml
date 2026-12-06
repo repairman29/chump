@@ -1,0 +1,24 @@
+- id: TEST-019
+  domain: TEST
+  title: "TEST: Define failure‑class taxonomy (transient vs permanent) (TEST-001 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - Taxonomy document listing failure classes with definitions and examples
+    - Decision matrix for mapping raw errors to taxonomy classes
+  notes: |
+    [chump harvest check 'no-anthropic']
+    === primitives_index match for 'no-anthropic' ===
+    
+    === cluster keyword match for 'no-anthropic' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'no-anthropic' ===
+    
+    === repo-description match for 'no-anthropic' ===
+    
+    === HARVEST_ROADMAP.md mention of 'no-anthropic' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'no-anthropic' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+

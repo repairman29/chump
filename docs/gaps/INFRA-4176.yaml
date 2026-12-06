@@ -1,0 +1,26 @@
+- id: INFRA-4176
+  domain: INFRA
+  title: "INFRA: Add cargo nextest step that reuses clippy artifacts (INFRA-3422 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Nextest runs with `cargo nextest run --workspace` after clippy
+    - Only linking and test execution occurs (no recompilation)
+    - Job passes when all tests succeed
+  depends_on: [INFRA-4175]
+  notes: |
+    [chump harvest check 'streamline']
+    === primitives_index match for 'streamline' ===
+    
+    === cluster keyword match for 'streamline' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'streamline' ===
+    
+    === repo-description match for 'streamline' ===
+      smuggler: Core Smugglers RPG game - streamlined version without AI utilities
+    
+    === HARVEST_ROADMAP.md mention of 'streamline' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'streamline' ===
+

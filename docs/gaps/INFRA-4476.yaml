@@ -1,0 +1,13 @@
+- id: INFRA-4476
+  domain: INFRA
+  title: "INFRA: Implement Furnace Unsalvageable step: auto‑close stale/cruft gaps (INFRA-3619 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Gaps that have failed the assay N (configurable, default 3) times are auto‑closed with reason `furnaced` and a human‑readable explanation
+    - Only gaps with priority P2 or lower are eligible; P0/P1 are never auto‑closed
+    - Closed gaps are archived and can be re‑queued via the requeue command
+    - Metric `furnaced_count` increments per run
+  depends_on: [INFRA-4472]
+

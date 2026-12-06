@@ -1,0 +1,28 @@
+- id: RESILIENT-524
+  domain: RESILIENT
+  title: "RESILIENT: Update documentation to describe durable subscription primary token model (RESILIENT-054 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - "README/CLAUDE.md includes a new section \"Authentication – Durable Subscription Token\""
+    - Section explains how to generate a long‑lived setup‑token via `claude setup-token` and store it in `~/.chump/config.toml` under `api.claude_code_oauth_token`
+    - Notes the optional `ANTHROPIC_API_KEY` floor and clarifies fallback behavior
+    - Docs reference the new watchdog and AUTH_DEAD behavior
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

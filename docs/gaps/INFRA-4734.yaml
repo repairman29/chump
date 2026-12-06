@@ -1,0 +1,31 @@
+- id: INFRA-4734
+  domain: INFRA
+  title: "INFRA: Add gonogo gate guard to bootstrap command (INFRA-3481 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - "commands/bootstrap.rs::run() calls gonogo before proceeding with scaffold creation"
+    - "When Verdict::blocks_build() is true, bootstrap exits non‑zero and does not create .git/ or Cargo.toml"
+    - CHUMP_GONOGO_SKIP=1 bypasses the gate and scaffolds as before
+    - CHUMP_GONOGO_FORCE_VERDICT forces the verdict and the corresponding exit behavior
+    - Plain‑language reason is printed on failure
+  depends_on: [INFRA-4733]
+  notes: |
+    [chump harvest check 'honest']
+    === primitives_index match for 'honest' ===
+    
+    === cluster keyword match for 'honest' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'honest' ===
+    
+    === repo-description match for 'honest' ===
+    
+    === HARVEST_ROADMAP.md mention of 'honest' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'honest' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-002-treesitter-lineage.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-018-smugglers-context-pipeline.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-019-mythseeker2-cascade-convergent.md
+

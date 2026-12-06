@@ -4,8 +4,6 @@
   status: done
   priority: P1
   effort: s
-  closed_pr: 3305
-  closed_date: '2026-08-17'
   description: |
     During the 2026-05-25 Cold Water cycle, chump gap reserve assigned IDs
     META-103, INFRA-1953, INFRA-1955, and INFRA-1957 — all of which had already
@@ -33,5 +31,7 @@
     - "Regression test: scripts/ci/test-gap-reserve-no-reuse.sh creates a dummy gap, ships it (moving YAML to closed/), then attempts reserve with same ID and asserts failure"
     - "Fix verified by running the Cold Water evidence sequence: four IDs (META-103, INFRA-1953, INFRA-1955, INFRA-1957) attempted reserve with chump gap reserve → all four rejected"
   opened_date: '2026-05-25'
+  closed_date: '2026-08-17'
+  closed_pr: 3305
   outcome_id: MISSION-010
 

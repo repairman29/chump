@@ -1,0 +1,39 @@
+- id: EFFECTIVE-718
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Add high‑value free models (longcat‑2.0‑free, mimo‑v2‑pro‑free, grok‑code, deepseek‑v4‑flash‑free) (EFFECTIVE-413 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Extend `fn free_tier_ship` in `src/execute_gap.rs` to insert four new free‑tier model definitions (longcat‑2.0‑free, mimo‑v2‑pro‑free, grok‑code, deepseek‑v4‑flash‑free) with their official context sizes and `tool_call=true`, and place them in the slot list according to the existing free‑tier priority ordering rule; also update `scripts/ab-harness/together_free_models.py::main` to emit these four identifiers in its free‑model enumeration output.
+    
+    Target file(s):
+    - src/execute_gap.rs
+    - scripts/ab-harness/together_free_models.py
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "? src/execute_gap.rs:free_tier_ship contains a struct entry for each of the four models with the correct `context_size` value and `tool_call : true`."
+    - "src/execute_gap.rs:free_tier_ship returns a slot list where the four new models appear in the free‑tier segment sorted by the established priority ordering (i.e., they are positioned between existing free models as defined by the ordering rule)."
+    - "scripts/ab-harness/together_free_models.py:main prints the identifiers `longcat-2.0-free`, `mimo-v2-pro-free`, `grok-code`, and `deepseek-v4-flash-free` in its generated free‑model list."
+    - Running the repository’s post‑change reachability test (`cargo test --test reachability`) reports each of the four new models as reachable.
+  depends_on: [EFFECTIVE-717]
+  notes: |
+    [chump harvest check 'inference']
+    === primitives_index match for 'inference' ===
+    
+    === cluster keyword match for 'inference' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'inference' ===
+      chump/src/inference_router.rs:8 — llm_router (//! See docs/arsenal/cross-pollination/CP-011-bicameral-mind.md for the)
+    
+    === repo-description match for 'inference' ===
+    
+    === HARVEST_ROADMAP.md mention of 'inference' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'inference' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

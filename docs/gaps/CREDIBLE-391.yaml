@@ -1,0 +1,35 @@
+- id: CREDIBLE-391
+  domain: CREDIBLE
+  title: "CREDIBLE: Emit distinct fleet_credit_exhausted ambient event and actionable operator remediation message (CREDIBLE-130 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Update `fn complete` in `src/provider_cascade.rs` to detect the `CreditExhausted` error, emit a distinct ambient event with kind `fleet_credit_exhausted`, and attach an actionable remediation message (“top up account or set CHUMP_AUTH_MODE=oauth”). Extend the `log` function in `scripts/dispatch/board-cycle-beat.sh` to record the new event kind and remediation text when it receives the payload.
+    
+    Target file(s):
+    - src/provider_cascade.rs
+    - scripts/dispatch/board-cycle-beat.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "In `src/provider_cascade.rs::complete`, when a `CreditExhausted` error is returned, the function creates and returns an `AmbientEvent` whose `kind` field equals `\"fleet_credit_exhausted\"`."
+    - "In `src/provider_cascade.rs::complete`, the same error path includes the exact remediation string `\"Top up account or set CHUMP_AUTH_MODE=oauth\"` in the event’s `message` field."
+    - Executing `scripts/dispatch/board-cycle-beat.sh` with a mocked `CreditExhausted` response produces a log line that contains both `fleet_credit_exhausted` and the remediation string.
+    - "Querying the ambient‑event collector (e.g., `curl http://localhost:8080/events`) after the script run returns a JSON object with `\"kind\":\"fleet_credit_exhausted\"` and the expected remediation message."
+  depends_on: [CREDIBLE-390]
+  notes: |
+    [chump harvest check 'run-fleet']
+    === primitives_index match for 'run-fleet' ===
+    
+    === cluster keyword match for 'run-fleet' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'run-fleet' ===
+    
+    === repo-description match for 'run-fleet' ===
+    
+    === HARVEST_ROADMAP.md mention of 'run-fleet' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'run-fleet' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+

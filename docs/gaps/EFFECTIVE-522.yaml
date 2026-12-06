@@ -1,0 +1,36 @@
+- id: EFFECTIVE-522
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Create integration test for bat‑phone decompose routing verification (EFFECTIVE-517 slice)"
+  status: wontfix
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - End‑to‑end test runs the bat‑phone free‑tier decompose path
+    - "Test asserts that the selected provider (captured via instrumentation) is \"gemini-3.6-flash\""
+    - Test asserts that at least one child slice is persisted in a real or in‑memory state.db
+    - "Test fails if provider is \"llama3.2:3b\" or if no child slice is recorded"
+  depends_on: [EFFECTIVE-519, EFFECTIVE-520, EFFECTIVE-521]
+  notes: |
+    [chump harvest check 'decompose']
+    === primitives_index match for 'decompose' ===
+    
+    === cluster keyword match for 'decompose' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'decompose' ===
+    
+    === repo-description match for 'decompose' ===
+    
+    === HARVEST_ROADMAP.md mention of 'decompose' (deep-scan findings) ===
+      29:The scout found that **`echeo/src/shredder.rs`** already implements tree-sitter AST extraction for TypeScript, Rust, Python, and Go with authorship metadata. Chump just shipped [#2385](https://github.com/repairman29/chump/pull/2385) — `feat(INFRA-1719): tree-sitter AST crawler + decompose integration` — two days ago.
+      31:**This is exactly the failure mode the Harvester exists to prevent.** The investigation (INFRA-1812) confirmed the catalog *did* have a discovery-failure footprint — echeo was listed as a repo but `shredder.rs` was never indexed as a primitive — but the two implementations turned out to be fit-to-purpose for different consumers (INFRA-1719 feeds `chump gap decompose`'s LLM prompt context; echeo's shredder feeds a vector-embedding bounty matchmaker), with disjoint output schemas, incompatible tree-sitter ABI generations, and no code shared between them. Vendoring or merging would have cost more than it saved. The gap in the catalog itself is tracked as a follow-up: **INFRA-3526** (index per-file primitives, not just per-repo metadata, so this class of question surfaces automatically next time).
+      187:- `mission-engine-service` — Supabase + Redis + LLM choreographer pattern. **Directly applicable to Chump's gap-decompose pipeline.**
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+      238:The single most important finding from this entire pass isn't any individual primitive. It's the **echeo tree-sitter DRY catch**. We just shipped a tree-sitter crawler in INFRA-1719 (Sonnet's work, 2 days ago) while an existing one sat in echeo. Whether it was harvested-but-unacknowledged or reinvented, **the Harvester catalog would have flagged it at decompose time** if it had been live.
+    
+    === cross-pollination briefs mentioning 'decompose' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-002-treesitter-lineage.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-003-beast-mode-hitl.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md | CLOSED(self-test): EFFECTIVE-513 bat-phone decompose routing verification artifact — not real backlog work
+  closed_date: '2026-08-31'
+

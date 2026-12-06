@@ -1,0 +1,12 @@
+- id: INFRA-5387
+  domain: INFRA
+  title: "INFRA: Hook admission‑gate into gap creation pipeline (INFRA-3619 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - Newly reserved gaps trigger the admission‑gate before status is set to ready
+    - If gate fails, gap appears in the system with status=needs‑prep
+    - "No regression: existing gaps created before the change keep their original status"
+  depends_on: [INFRA-5386]
+

@@ -1,0 +1,17 @@
+- id: INFRA-6073
+  domain: INFRA
+  title: "Bypass-var ceiling is string-mention based: self-defeating gate blocks fixes that merely NAME a var"
+  status: done
+  priority: P2
+  effort: m
+  acceptance_criteria:
+    - "The change described by \"self-defeating gate blocks fixes that merely NAME a var\" is implemented in the relevant INFRA code path(s)."
+    - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
+    - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  notes: |
+    Decomposed into 8 slices: INFRA-6074, INFRA-6075, INFRA-6076, INFRA-6077, INFRA-6078, INFRA-6079, INFRA-6080, INFRA-6081
+  closed_pr: 4639
+  outcome_id: META-067
+  evidence: |
+    CI no-new-bypass-env-vars (EFFECTIVE-094) counts CHUMP_*_BYPASS/SKIP mentions as STRINGS, including in comments/changelogs/allowlist prose. bypass-var-ceiling.txt itself admits string-mention counting double-counts and that documenting a sign-off raises the count it documents (RESILIENT-298). PR #4637 (the rot-reaper spare-good-PRs FIX) tripped 219>218 purely by mentioning CHUMP_ROT_REAPER_SPARE_RECOVERABLE in a comment. Net: the gate blocks the very fixes meant to reduce bypass debt, and is red fleet-wide -> every PR verified goes red. Fix: count real env::var read USE-SITES (AST/parse), not string mentions; exclude comments/docs/allowlist.
+

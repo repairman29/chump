@@ -1,0 +1,30 @@
+- id: INFRA-4730
+  domain: INFRA
+  title: "INFRA: Implement parse_verdict and unit test mapping fixture lines (INFRA-3481 slice)"
+  status: blocked
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - parse_verdict parses a fixture of 5 LLM‑shaped output lines (2 GO, 2 NO‑GO, 1 NEEDS‑NARROWING) into the correct Verdict for each line
+    - Unit test in src/gonogo.rs asserts the mapping for all five lines and passes
+    - parse_verdict is publicly exposed for CLI use
+  depends_on: [INFRA-4729]
+  notes: |
+    [chump harvest check 'honest']
+    === primitives_index match for 'honest' ===
+    
+    === cluster keyword match for 'honest' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'honest' ===
+    
+    === repo-description match for 'honest' ===
+    
+    === HARVEST_ROADMAP.md mention of 'honest' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'honest' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-002-treesitter-lineage.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-018-smugglers-context-pipeline.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-019-mythseeker2-cascade-convergent.md
+    [2026-09-11T08:38:11Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=1104B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+

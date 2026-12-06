@@ -1,0 +1,28 @@
+- id: DOC-120
+  domain: DOC
+  title: "DOC: Correct REDESIGN-PLAN.md sign‑off request and stale references (DOC-097 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - "Section 1 no longer asks for sign‑off on \"one app, not two\""
+    - All references to '/dashboard/next' are removed or updated to '/shop'
+    - The plan now acknowledges the two‑surface architecture
+  depends_on: [DOC-117]
+  notes: |
+    [chump harvest check 'olive']
+    === primitives_index match for 'olive' ===
+    
+    === cluster keyword match for 'olive' ===
+      cluster content-apps (13 repos): olive, slidemate, pvc, biomeweavers, coloringbook, postsub, trove-web, trove-app, berry-avenue-codes, dice, mixdown, messaging-demo, sheckleshare
+    
+    === extracted_primitives (per-file, line-refd) match for 'olive' ===
+    
+    === repo-description match for 'olive' ===
+      olive: Olive - multi-user shopping list at shopolive.xyz
+    
+    === HARVEST_ROADMAP.md mention of 'olive' (deep-scan findings) ===
+      151:- **content-apps (13 repos):** `postsub` Stripe pattern is the prize. `olive`, `trove-app`, `pvc` remain shelf (domain-coupled, governance docs, or claimed-but-absent rules engines).
+    
+    === cross-pollination briefs mentioning 'olive' ===
+

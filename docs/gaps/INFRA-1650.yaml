@@ -4,10 +4,19 @@
   status: open
   priority: P2
   effort: s
+  description: |
+    Add a `session-summary` subcommand to the chump CLI in `src/main.rs` by defining a new `run_session_summary` function that accepts `--session-id`, `--timeout`, and `--cost-limit` arguments, emits structured JSON events on success (`session_summary_completed` with a `cost` field), failure (`session_summary_failed` with a `failure_class` field), and timeout (`session_summary_timeout`), tracks cost via a `CostTracker` and reports it to stderr, and classifies failures using a `FailureClass` enum distinguishing `Transient` and `Permanent`. Update the smoke test script `scripts/ci/test-orchestrate-session-summary.sh` to invoke the command and verify the emitted events and exit codes.
+    
+    Target file(s):
+    - src/main.rs
+    - scripts/ci/test-orchestrate-session-summary.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - "TODO: what events emitted on success/failure/timeout"
-    - "TODO: how cost tracked and reported to operator"
-    - "TODO: failure-class taxonomy (distinguish transient vs permanent)"
-    - "TODO: smoke test command to verify observability"
+    - Running `chump session-summary --help` prints usage including `--session-id`, `--timeout`, and `--cost-limit` flags.
+    - "The command `chump session-summary --session-id test123` exits 0 and emits a JSON line with `event: session_summary_completed` and a `cost` field; the smoke test script `scripts/ci/test-orchestrate-session-summary.sh` asserts this behavior."
+    - "When the command times out, it exits 124 and emits `event: session_summary_timeout` to stderr."
+    - "On failure, the command emits `event: session_summary_failed` with a `failure_class` field set to `Transient` or `Permanent`, and exits 1 for transient, 2 for permanent."
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

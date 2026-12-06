@@ -1,0 +1,26 @@
+- id: INFRA-7780
+  domain: INFRA
+  title: "INFRA: INFRA-7766: Add role= tags for node‑housekeeping organs in organ-manifest.txt (INFRA-7756 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - All organs referenced by install-node-housekeeping.sh have a role=housekeeping tag in organ-manifest.txt
+    - No other organ entries are unintentionally modified
+  depends_on: [INFRA-7775]
+  notes: |
+    [chump harvest check 'install']
+    === primitives_index match for 'install' ===
+    
+    === cluster keyword match for 'install' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'install' ===
+    
+    === repo-description match for 'install' ===
+    
+    === HARVEST_ROADMAP.md mention of 'install' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'install' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+

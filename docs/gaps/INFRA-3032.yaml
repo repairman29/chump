@@ -6,5 +6,6 @@
   effort: xs
   acceptance_criteria:
     - Test-fixture gap; close as non-work once identified as scheduler balance test noise.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

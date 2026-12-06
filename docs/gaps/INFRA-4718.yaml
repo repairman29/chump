@@ -1,0 +1,27 @@
+- id: INFRA-4718
+  domain: INFRA
+  title: "INFRA: Implement gate execution, skip flag, and audit‑trail emission (INFRA-3373 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - When 'chump preflight' runs, the cli_observability_misc gate executes all 41 scripts by default
+    - Setting CHUMP_PREFLIGHT_SKIP_CLI_MISC=1 causes the gate to be skipped
+    - A distinct audit‑trail event 'preflight_cli_misc_skipped' is emitted when the gate is skipped
+    - Successful execution logs a success entry for each of the 41 scripts
+  depends_on: [INFRA-4717]
+  notes: |
+    [chump harvest check 'META-070']
+    === primitives_index match for 'META-070' ===
+    
+    === cluster keyword match for 'META-070' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'META-070' ===
+    
+    === repo-description match for 'META-070' ===
+    
+    === HARVEST_ROADMAP.md mention of 'META-070' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'META-070' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

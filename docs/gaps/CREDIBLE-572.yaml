@@ -1,0 +1,33 @@
+- id: CREDIBLE-572
+  domain: CREDIBLE
+  title: "CREDIBLE: Implement path normalization for $VAR‑interpolated values (CREDIBLE-222 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Add a new public function `normalize_path(path: &str) -> String` to `src/web_server.rs` that expands `$VAR` environment‑variable placeholders using `std::env::var`, replaces Windows‑style backslashes with forward slashes, collapses redundant components (e.g., `.` and `..`), and returns the canonical path string; update `seed_starter_gaps` in the same file to invoke this function on any path values before they are stored.
+    
+    Target file(s):
+    - src/web_server.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "A unit test `test_normalize_path_env_resolution` in `src/web_server.rs` asserts that `normalize_path(\"$HOME/project\")` and `normalize_path(\"$PROJECT_ROOT/project\")` produce identical strings when `HOME` and `PROJECT_ROOT` are set to the same directory."
+    - "The function `normalize_path` in `src/web_server.rs` returns a path containing only forward slashes and no trailing separator for inputs such as `\"C:\\\\Users\\\\Bob\\\\..\\\\Bob\\\\proj\"`; this is verified by a dedicated test case in the same file."
+    - The existing function `seed_starter_gaps` in `src/web_server.rs` now calls `normalize_path` on each incoming path, and a test `test_seed_starter_gaps_uses_normalization` confirms that the stored gap paths are the normalized forms produced by `normalize_path`.
+  depends_on: [CREDIBLE-570]
+  notes: |
+    [chump harvest check 'almanac']
+    === primitives_index match for 'almanac' ===
+    
+    === cluster keyword match for 'almanac' ===
+      cluster misc (28 repos): workspace-docs, almanac, games-workspace, machine-substrate, grave-dancer, jeffadkins-dev, holler, privateer, opportunity-library, posse, realm-of-shadows, upshift-cli, space-shooter, crystal-rush, inversion, roblox-game-manager, kosmos, fulcrum, okr, project-2026-case, pixi-game, jeffadkins-me, bulwark, choose, derelict, registry, project-forge, project_forge
+    
+    === extracted_primitives (per-file, line-refd) match for 'almanac' ===
+    
+    === repo-description match for 'almanac' ===
+    
+    === HARVEST_ROADMAP.md mention of 'almanac' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'almanac' ===
+

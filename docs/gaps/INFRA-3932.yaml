@@ -1,0 +1,34 @@
+- id: INFRA-3932
+  domain: INFRA
+  title: "INFRA: Review spec and locate relevant INFRA code paths (INFRA-3493 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    In the `run` function of `preflight.rs`, add a guard that checks for any untracked running INFRA processes before allowing the preflight to proceed, failing with a clear error message if any are found.
+    
+    Target file(s):
+    - crates/chump-preflight/src/preflight.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `cargo run -- preflight` on a system with an untracked INFRA process prints an error containing 'untracked-running-infra' and exits non-zero.
+    - Running `cargo run -- preflight` on a system with no untracked INFRA processes completes the preflight check without that error.
+    - The guard logic is implemented inside the `run` function in `crates/chump-preflight/src/preflight.rs`.
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

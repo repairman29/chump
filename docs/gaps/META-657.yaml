@@ -1,0 +1,11 @@
+- id: META-657
+  domain: META
+  title: "META: Update pipeline to invoke matrix jobs and pass necessary environment (META-202 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Each matrix job runs its assigned test-*.sh script
+    - Jobs complete without errors and exit codes are correctly propagated
+  depends_on: [META-656]
+

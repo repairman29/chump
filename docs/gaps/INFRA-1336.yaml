@@ -1,15 +1,24 @@
 - id: INFRA-1336
   domain: INFRA
   title: "CREDIBLE: backend instrument every reqwest/hyper outbound HTTP call with kind=outbound_http_call ambient event (host/path/bytes/initiated_by) — makes PRODUCT-112 air-gap claim actually verifiable"
-  status: open
+  status: blocked
   priority: P2
   effort: m
+  description: |
+    Add an `outbound_http_call` ambient event emission inside the `GapBriefing` struct's HTTP dispatch logic (around line 70), instrumenting every reqwest/hyper outbound call to capture host, path, bytes transferred, and the `initiated_by` caller context before the request is sent and after the response is received.
+    
+    Target file(s):
+    - src/briefing.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - "TODO: what events emitted on success/failure/timeout"
-    - "TODO: how cost tracked and reported to operator"
-    - "TODO: failure-class taxonomy (distinguish transient vs permanent)"
-    - "TODO: smoke test command to verify observability"
+    - "Running `cargo test briefing::tests::emits_outbound_http_call_event` passes, asserting that a mock HTTP call through `GapBriefing` produces a structured log line containing `kind=outbound_http_call`, `host`, `path`, `bytes`, and `initiated_by` fields."
+    - Executing `scripts/ci/test-pwa-network-audit.sh` exits 0 and its output includes at least one line matching the pattern `outbound_http_call` from a live instrumented call.
+    - The `web/v2/app.js` `ChumpViewNetworkAudit` component (line 2396) renders a new row in the network audit table for each `outbound_http_call` event received via the event stream, displaying host, path, bytes, and initiated_by columns.
   notes: |
     Demoted P1→P2 2026-07-19 re-rank: open >60 days with no ship activity; P1 now reserved for current-cycle critical path (docs/ROADMAP.md). Re-promote freely if picked up.
+    
+    [2026-08-28T18:49:49Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=143, rc=143, cycle_log=0B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

@@ -1,0 +1,12 @@
+- id: INFRA-5783
+  domain: INFRA
+  title: "INFRA: Create deduplication (consolidate) cycle for furnace (INFRA-3619 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Each furnace run groups gaps into near‑duplicate clusters using the detection from slice 1.
+    - Within each cluster, the gap with highest priority, most AC entries, and oldest creation date is kept; all others are auto‑closed with status=closed and reason=duplicate.
+    - Closed duplicates are reversible via the requeue command.
+  depends_on: [INFRA-5782]
+

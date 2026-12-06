@@ -1,0 +1,29 @@
+- id: EFFECTIVE-958
+  domain: EFFECTIVE
+  title: "EFFECTIVE: EFFECTIVE-754: Integrate new fields into intake flow and add verification test (EFFECTIVE-443 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - The intake code path captures and stores 'who', 'struggling-moment', and 'done-signal' for each request.
+    - A new test (cargo test or scripts/ci/test-*.sh) asserts that the new fields are correctly recorded and fails without the change.
+    - All linting (`cargo fmt`, `cargo clippy`) passes with `-D warnings` and no regression in existing test suite.
+  depends_on: [EFFECTIVE-957]
+  notes: |
+    [chump harvest check 'capture']
+    === primitives_index match for 'capture' ===
+    
+    === cluster keyword match for 'capture' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'capture' ===
+    
+    === repo-description match for 'capture' ===
+    
+    === HARVEST_ROADMAP.md mention of 'capture' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'capture' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-003-beast-mode-hitl.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

@@ -1,0 +1,15 @@
+- id: RESILIENT-1232
+  domain: RESILIENT
+  title: "RESILIENT: Implement per‑cycle mkdir -p for FLEET_LOG_DIR (RESILIENT-1229 slice)"
+  status: already_satisfied
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - "worker.sh now executes `mkdir -p \"$FLEET_LOG_DIR\"` immediately before each log write"
+    - When the directory is removed during runtime, the script no longer exits with rc=1
+    - All existing unit and integration tests still pass
+  depends_on: [RESILIENT-1231]
+  notes: |
+    Redundant auto-decomposition of RESILIENT-1229; the complete fix (per-cycle mkdir -p FLEET_LOG_DIR + test) landed whole in #4687. No separate work needed.
+  closed_pr: 4687
+

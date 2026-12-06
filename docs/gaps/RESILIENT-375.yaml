@@ -1,0 +1,15 @@
+- id: RESILIENT-375
+  domain: RESILIENT
+  title: gap reserve wedges forever on hung almanac dedupe — bound run_almanac_search with a timeout
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - "The change described by \"gap reserve wedges forever on hung almanac dedupe — bound run_almanac_search with a timeout\" is implemented in the relevant RESILIENT code path(s)."
+    - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
+    - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  opened_date: '2026-08-22'
+  outcome_id: RESILIENT-000
+  evidence: |
+    COMMAND: printf REQ | timeout 45 env ALMANAC_DB=~/.almanac/indexes/chump.db almanac-mcp (+ reserve blocked in anon_pipe_read on child almanac-mcp). OUTPUT: chump.db(319MB embeddings)->no output exit124 timeout, almanac-mcp futex_do_wait 0%%cpu; keyword ALMANAC_DB->instant count:0 no-embeddings. reserve hung >90s; live INFRA-3666 board reserve wedged same way. THEORY: src/almanac_tool.rs run_almanac_search unbounded BufReader::lines() read, no timeout; embeddings search on chump.db never responds->reserve/swe/trek wedge; ZERO-WASTE-045 skip path unreachable. ALT: fix-almanac-only rejected(client still unbounded); disable-dedupe rejected(loses value); bound-client-read+fallthrough CHOSEN.
+

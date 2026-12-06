@@ -9,5 +9,6 @@
     - All required fields ('role', 'pr_number', 'fix_class', 'consensus_corr_id', 'trigger_check_results') are populated correctly in the emitted event.
     - Logging confirms the emission of the 'agent_admin_merge' event.
   depends_on: [META-235, META-236]
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

@@ -14,5 +14,6 @@
     - Smoke test seeds ambient.jsonl with mock broadcasts + acks, asserts leaderboard renders correct counts
     - chump preflight green
   depends_on: [META-155]
+  opened_date: '2026-07-26'
   outcome_id: CREDIBLE-000
 

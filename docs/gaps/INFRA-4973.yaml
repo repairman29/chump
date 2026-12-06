@@ -1,0 +1,28 @@
+- id: INFRA-4973
+  domain: INFRA
+  title: "INFRA: Add r2d2 connection timeout and diagnostic for memory_db lock contention (INFRA-1809 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - "r2d2::Builder is configured with a connection_timeout matching CHUMP_STARTUP_TIMEOUT_MS"
+    - If a connection cannot be obtained within the timeout, a diagnostic message is logged and startup proceeds without blocking
+    - Startup under load no longer hangs due to memory_db lock contention
+  depends_on: [INFRA-4972]
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

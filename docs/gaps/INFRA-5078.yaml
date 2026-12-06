@@ -1,0 +1,12 @@
+- id: INFRA-5078
+  domain: INFRA
+  title: "INFRA: Verify live timer activation and report emission (INFRA-3619 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - On a CJ environment, chump-gap-fairy.timer is active after enabling the feature flag
+    - At least one gap_assay_report event appears in the system logs within the first two cycles
+    - Manual inspection confirms no P0/P1 gaps were auto‑closed
+  depends_on: [INFRA-5070, INFRA-5075]
+

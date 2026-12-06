@@ -1,0 +1,27 @@
+- id: INFRA-7779
+  domain: INFRA
+  title: "INFRA: INFRA-7765: Refactor install-node-housekeeping.sh to read ORGANS list from organ-manifest.txt (INFRA-7756 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - install-node-housekeeping.sh no longer contains a hard‑coded ORGANS= list
+    - The script parses organ-manifest.txt for entries with role=housekeeping (or appropriate tag) and builds the ORGANS list dynamically
+    - Behavior of the script (services installed, order, exit codes) is identical to the pre‑refactor version
+  depends_on: [INFRA-7775, INFRA-7780]
+  notes: |
+    [chump harvest check 'install']
+    === primitives_index match for 'install' ===
+    
+    === cluster keyword match for 'install' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'install' ===
+    
+    === repo-description match for 'install' ===
+    
+    === HARVEST_ROADMAP.md mention of 'install' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'install' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+

@@ -1,0 +1,27 @@
+- id: RESILIENT-1203
+  domain: RESILIENT
+  title: "RESILIENT: Validate full test suite and confirm no regressions (RESILIENT-1189 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  acceptance_criteria:
+    - All cargo tests and CI scripts pass
+    - No existing test failures are introduced
+  depends_on: [RESILIENT-1199, RESILIENT-1200, RESILIENT-1201, RESILIENT-1202]
+  notes: |
+    [chump harvest check 'merged']
+    === primitives_index match for 'merged' ===
+    
+    === cluster keyword match for 'merged' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'merged' ===
+    
+    === repo-description match for 'merged' ===
+    
+    === HARVEST_ROADMAP.md mention of 'merged' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'merged' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

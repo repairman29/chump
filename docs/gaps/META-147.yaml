@@ -4,10 +4,19 @@
   status: open
   priority: P2
   effort: xs
+  description: |
+    Modify the `envelope_for` function to compute an aggregated "Verified" status from all lane check results (treating path-skips as success and flake quarantines as ignored), then post it as a GitHub commit status with context "Verified" without registering it as a required check.
+    
+    Target file(s):
+    - crates/chump-coord/src/assign.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - The 'Verified' aggregator service is configured to calculate its final status based on all lane checks, including path-skips and flake quarantines.
-    - The aggregator's calculated status is visible (e.g., as a non-required GitHub status check).
-    - The aggregator's status is *not* yet configured as a required branch protection check for `main`.
+    - "Run `cargo test -p chump-coord` and confirm a new unit test in `assign.rs` passes: it mocks the GitHub API, feeds lane results including a path-skip and a quarantined flake, and asserts a single status POST with context 'Verified' and state 'success'."
+    - In a local integration run, open a PR with multiple lanes where one lane is skipped by path filtering and another has a quarantined flake; observe via `gh pr checks` that a 'Verified' status check appears with a green checkmark and is not listed in the required status checks for the `main` branch protection.
+    - Using the GitHub API, fetch the combined commit status for the PR head SHA and verify that the 'Verified' status state is 'failure' when any non-skipped, non-quarantined lane fails, and 'success' when all such lanes pass.
+    - Manually inspect the branch protection rules for `main` (Settings > Branches) and confirm that the 'Verified' context is absent from the 'Require status checks to pass before merging' list.
   depends_on: [META-137, META-139, META-142]
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

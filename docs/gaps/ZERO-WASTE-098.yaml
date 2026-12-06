@@ -1,0 +1,26 @@
+- id: ZERO-WASTE-098
+  domain: ZERO-WASTE
+  title: "ZERO-WASTE: Create a thin wrapper script gap-dedup-check.sh that forwards to chump gap consolidate (ZERO-WASTE-061 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - "gap-dedup-check.sh exists, is executable, and simply calls `chump gap consolidate \"$@\"`"
+    - The wrapper returns the same exit code and stdout/stderr as the underlying consolidate command
+    - Running the wrapper with a sample argument set produces identical behavior to calling consolidate directly
+  depends_on: [ZERO-WASTE-097]
+  notes: |
+    [chump harvest check 'redundant']
+    === primitives_index match for 'redundant' ===
+    
+    === cluster keyword match for 'redundant' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'redundant' ===
+    
+    === repo-description match for 'redundant' ===
+    
+    === HARVEST_ROADMAP.md mention of 'redundant' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'redundant' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

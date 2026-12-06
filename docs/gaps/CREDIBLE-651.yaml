@@ -1,0 +1,12 @@
+- id: CREDIBLE-651
+  domain: CREDIBLE
+  title: "CREDIBLE: Update documentation for provider manifest and env handling (CREDIBLE-185 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - README or docs folder includes a section describing the provider manifest format and its role
+    - Instructions for running apply-mabel-badass-env.sh after manifest changes are added
+    - Documentation is reviewed and approved
+  depends_on: [CREDIBLE-645]
+

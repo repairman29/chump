@@ -4,8 +4,18 @@
   status: open
   priority: P2
   effort: xs
+  description: |
+    In src/briefing.rs, add an optional `sync_overhead_ceiling` field (f64) to the GapBriefing struct and a method `sync_overhead_ratio(&self, repo_path: &Path) -> f64` that computes the proportion of recent commits (last 50) whose message matches an automated coherence sync pattern. In scripts/dispatch/_pick_gap.py, inside the main function after loading the briefing, call the new method and, if the ratio exceeds the ceiling, print a warning and exit with code 1 instead of picking a gap.
+    
+    Target file(s):
+    - src/briefing.rs
+    - scripts/dispatch/_pick_gap.py
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - "The change described by \"32 of 50 commits this cycle (64%) are automated coherence syncs; no metric exists for sync overhead ceiling or when it crowds out real work\" is implemented in the relevant CREDIBLE code path(s)."
-    - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
-    - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+    - "cargo test in the CREDIBLE crate passes a new unit test for GapBriefing::sync_overhead_ratio that uses a temporary git repo with 50 commits, 32 of which are automated syncs, and asserts the ratio is 0.64."
+    - Running scripts/dispatch/_pick_gap.py with a mock git history where 70% of the last 50 commits are automated coherence syncs and the briefing's sync_overhead_ceiling is set to 0.6 prints 'Sync overhead 70% exceeds ceiling 60%' to stderr and exits with code 1.
+    - cargo fmt --check and cargo clippy --all-targets -- -D warnings pass with no errors after the changes.
+  opened_date: '2026-08-17'
+  outcome_id: RESILIENT-000
 

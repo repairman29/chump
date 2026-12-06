@@ -1,0 +1,15 @@
+- id: INFRA-7772
+  domain: INFRA
+  title: tavily MCP server config points into Chump/target/release (chump-mcp-tavily missing, ENOENT every Claude session)
+  status: blocked
+  priority: P2
+  effort: s
+  description: |
+    Confidence: operator_verified 2026-09-19. holler row 6bd75df4. ~/.claude.json registers tavily at /Users/jeffadkins/Projects/Chump/target/release/chump-mcp-tavily; target/release has no chump-mcp-* binaries, so every session logs ENOENT and tavily search is silently unavailable. Root class: long-lived config pointing into a cargo build dir that any clean or target-dir relocation wipes. Install MCP binaries to a stable path outside target/ and point configs there.
+  acceptance_criteria:
+    - MCP server binaries install to a stable path outside target/ via a documented install step
+    - A fresh Claude session on the operator Mac shows tavily connected
+    - cargo clean in the Chump checkout does not break any registered MCP server
+  notes: |
+    [2026-09-20T07:46:19Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=1103B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+

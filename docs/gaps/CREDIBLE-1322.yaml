@@ -1,0 +1,30 @@
+- id: CREDIBLE-1322
+  domain: CREDIBLE
+  title: "CREDIBLE: CREDIBLE-1292: Document new CI gate pattern and guard requirements (CREDIBLE-237 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - "The CONTRIBUTING.md file includes a section \"CI Gate Writing Guidelines\" describing:"
+    - • Runtime dispatch fallback logic
+    - • Pre‑condition guard for negative assertions
+    - • Preference for binary‑behaviour checks over source greps
+    - The documentation is reviewed and approved by the team
+  depends_on: [CREDIBLE-1320, CREDIBLE-1321]
+  notes: |
+    [chump harvest check 'gates']
+    === primitives_index match for 'gates' ===
+    
+    === cluster keyword match for 'gates' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'gates' ===
+    
+    === repo-description match for 'gates' ===
+    
+    === HARVEST_ROADMAP.md mention of 'gates' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'gates' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

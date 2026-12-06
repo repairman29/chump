@@ -1,0 +1,34 @@
+- id: CREDIBLE-1045
+  domain: CREDIBLE
+  title: "CREDIBLE: CREDIBLE-891: Enforce summarized_pct > 95% in relevant code path (CREDIBLE-300 slice)"
+  status: already_satisfied
+  priority: P2
+  effort: s
+  description: |
+    Update the `build_briefing_at` function in `src/briefing.rs` to enforce that the `summarized_pct` value it computes is never less than 95 %. The edit adds a post‑calculation clamp (or assertion) that sets `summarized_pct` to 95 if the original calculation yields a lower percentage, ensuring the invariant holds for all execution paths that reach the return point.
+    
+    Target file(s):
+    - src/briefing.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In `src/briefing.rs`, the `build_briefing_at` function returns a `Briefing` whose `summarized_pct` field is always ≥ 95 % for any input, verified by a new unit test that feeds a case producing < 95 % before the change.
+    - Running `cargo build` completes successfully with no compilation errors introduced by the modification.
+    - All pre‑existing unit and integration tests in the repository pass unchanged after the change (`cargo test` reports zero failures).
+    - The new unit test for `build_briefing_at` is detected and passes, confirming the enforced lower bound on `summarized_pct`.
+  notes: |
+    [chump harvest check 'Almanac']
+    === primitives_index match for 'Almanac' ===
+    
+    === cluster keyword match for 'Almanac' ===
+      cluster misc (28 repos): workspace-docs, almanac, games-workspace, machine-substrate, grave-dancer, jeffadkins-dev, holler, privateer, opportunity-library, posse, realm-of-shadows, upshift-cli, space-shooter, crystal-rush, inversion, roblox-game-manager, kosmos, fulcrum, okr, project-2026-case, pixi-game, jeffadkins-me, bulwark, choose, derelict, registry, project-forge, project_forge
+    
+    === extracted_primitives (per-file, line-refd) match for 'Almanac' ===
+    
+    === repo-description match for 'Almanac' ===
+    
+    === HARVEST_ROADMAP.md mention of 'Almanac' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'Almanac' ===
+  closed_pr: 4501
+

@@ -9,5 +9,6 @@
   acceptance_criteria:
     - write_ambient (and sibling unguarded fs unwraps in kpi_report test helpers) either retry-on-transient or surface a clear message instead of bare unwrap; OR the test is classified in docs/process/KNOWN_FLAKES.yaml per INFRA-764
     - "kpi_report::tests::infra617_cost_savings_computes_baseline no longer intermittently EINVAL-panics in a full parallel cargo test run"
+  opened_date: '2026-07-26'
   outcome_id: RESILIENT-000
 

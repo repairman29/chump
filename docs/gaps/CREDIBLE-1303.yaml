@@ -1,0 +1,30 @@
+- id: CREDIBLE-1303
+  domain: CREDIBLE
+  title: "CREDIBLE: Implement summarized_pct guard in Almanac coverage owner logic (CREDIBLE-300 slice)"
+  status: done
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - The coverage owner code path calculates `summarized_pct` and enforces that it is > 95%; if not, it triggers the fallback behavior as defined in the specification.
+    - The change compiles without warnings (`cargo fmt` and `cargo clippy -- -D warnings` pass).
+    - All existing unit and integration tests continue to pass.
+  notes: |
+    [chump harvest check 'Almanac']
+    === primitives_index match for 'Almanac' ===
+    
+    === cluster keyword match for 'Almanac' ===
+      cluster misc (28 repos): workspace-docs, almanac, games-workspace, machine-substrate, grave-dancer, jeffadkins-dev, holler, privateer, opportunity-library, posse, realm-of-shadows, upshift-cli, space-shooter, crystal-rush, inversion, roblox-game-manager, kosmos, fulcrum, okr, project-2026-case, pixi-game, jeffadkins-me, bulwark, choose, derelict, registry, project-forge, project_forge
+    
+    === extracted_primitives (per-file, line-refd) match for 'Almanac' ===
+      almanac/crates/almanac-core/src/registry.rs:5 — vector_embedding (//! local tier of the scaling plan (see ROADMAP.md); the fleet pgvector tier is)
+    
+    === repo-description match for 'Almanac' ===
+    
+    === HARVEST_ROADMAP.md mention of 'Almanac' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'Almanac' ===
+  closed_date: '2026-09-17'
+  closed_pr: 4723
+  evidence: |
+    merged-pr-title closure (EFFECTIVE-1543): PR #4723 titled 'CREDIBLE-1303: ...' merged 2026-09-17; canonical gap was left open (closed_pr NULL). Auto-closed by gap-doctor-reconcile --check-merged-pr-titles.
+

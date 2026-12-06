@@ -1,7 +1,7 @@
 - id: CREDIBLE-109
   domain: CREDIBLE
   title: "CREDIBLE P1 (CREDIBLE-106 sub-gap): Gate 3 — docs/observability/HALT_CLASS_PREDICATES.yaml manifest + CI test (yaml + bash test, ~100 LOC)"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   acceptance_criteria:
@@ -9,5 +9,9 @@
     - "TODO: how cost tracked and reported to operator"
     - "TODO: failure-class taxonomy (distinguish transient vs permanent)"
     - "TODO: smoke test command to verify observability"
+  notes: |
+    Decomposed into 4 slices: CREDIBLE-517, CREDIBLE-518, CREDIBLE-519, CREDIBLE-520
+    [2026-09-02T17:54:30Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=4805B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: CREDIBLE-000
 

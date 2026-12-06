@@ -1,0 +1,12 @@
+- id: META-898
+  domain: META
+  title: "META: Create shadow‑mode observation reporting script (META-195 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - New script `scripts/coord/report_shadow_votes.sh` aggregates shadow‑mode vote records from the last 24 h
+    - Report file `admin_merge_shadow_report.txt` contains a count ≥ 10 votes
+    - Script exits with status 0 and prints a summary line
+  depends_on: [META-895]
+

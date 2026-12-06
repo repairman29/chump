@@ -1,0 +1,26 @@
+- id: INFRA-4022
+  domain: INFRA
+  title: "INFRA: Invoke first half (9) of cluster‑A audit scripts from preflight (INFRA-3354 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - "preflight.rs calls `run_audit_script` for the following scripts: test-gap-ac-requirement.sh, test-gap-add-note.sh, test-gap-audit-ac-open.sh, test-gap-closure-consistency-fixture.sh, test-gap-consolidate.sh, test-gap-impact-rating.sh, test-gap-lifecycle-manager.sh, test-gap-list-domain-summary.sh, test-gap-list-done-format.sh."
+    - Each script path is resolved relative to the repository root and passed to the runner.
+    - Compilation succeeds and `cargo test` passes (no preflight tests yet).
+  depends_on: [INFRA-4021]
+  notes: |
+    [chump harvest check 'META-070']
+    === primitives_index match for 'META-070' ===
+    
+    === cluster keyword match for 'META-070' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'META-070' ===
+    
+    === repo-description match for 'META-070' ===
+    
+    === HARVEST_ROADMAP.md mention of 'META-070' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'META-070' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

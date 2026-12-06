@@ -1,0 +1,43 @@
+- id: CREDIBLE-1310
+  domain: CREDIBLE
+  title: "CREDIBLE: Integrate live_pct computation into main processing pipeline (CREDIBLE-356 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Modify `build_impact_section` in `kpi_report.rs` to call `compute_live_pct`, store the returned value in the ledger state's `live_pct` field, and add the corresponding `live_pct: f64` member to the ledger state struct; also add a pipeline‑level test in `bench.rs` that runs the main pipeline and asserts that `ledger_state.live_pct` is populated and emitted by the ambient‑kind output routine.
+    
+    Target file(s):
+    - crates/chump-kpi-report/src/kpi_report.rs
+    - crates/chump-bench/src/bench.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In `crates/chump-kpi-report/src/kpi_report.rs`, the function `build_impact_section` must contain a call to `compute_live_pct` and assign its result to `ledger_state.live_pct`.
+    - "The ledger state struct defined in `kpi_report.rs` must include a new public field `pub live_pct: f64`."
+    - The ambient‑kind emission function (e.g., `emit_ledger_state`) in `kpi_report.rs` must serialize and output the `live_pct` field as part of its JSON payload.
+    - Running `cargo test --package chump-bench` must execute a test `test_live_pct_persistence` that invokes the main pipeline, retrieves the ledger state, and asserts that `ledger_state.live_pct` is a finite number greater than or equal to 0.0.
+  depends_on: [CREDIBLE-1305, CREDIBLE-1309]
+  notes: |
+    [chump harvest check 'Index']
+    === primitives_index match for 'Index' ===
+    
+    === cluster keyword match for 'Index' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'Index' ===
+    
+    === repo-description match for 'Index' ===
+      almanac: A grounded, persistent knowledge index over a massive codebase that agents query over MCP instead of doing their own file-by-file research. Every answer carries a file:line receipt.
+    
+    === HARVEST_ROADMAP.md mention of 'Index' (deep-scan findings) ===
+      31:**This is exactly the failure mode the Harvester exists to prevent.** The investigation (INFRA-1812) confirmed the catalog *did* have a discovery-failure footprint — echeo was listed as a repo but `shredder.rs` was never indexed as a primitive — but the two implementations turned out to be fit-to-purpose for different consumers (INFRA-1719 feeds `chump gap decompose`'s LLM prompt context; echeo's shredder feeds a vector-embedding bounty matchmaker), with disjoint output schemas, incompatible tree-sitter ABI generations, and no code shared between them. Vendoring or merging would have cost more than it saved. The gap in the catalog itself is tracked as a follow-up: **INFRA-3526** (index per-file primitives, not just per-repo metadata, so this class of question surfaces automatically next time).
+    
+    === cross-pollination briefs mentioning 'Index' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-002-treesitter-lineage.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

@@ -1,0 +1,35 @@
+- id: RESILIENT-540
+  domain: RESILIENT
+  title: "RESILIENT: Add timeout and retry logic for gh‑pr‑create GraphQL call (RESILIENT-140 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Update the gh GraphQL PR creation execution in scripts/coord/queue-driver.sh to wrap calls with a 60-second per-attempt timeout and a retry loop that attempts execution up to 3 times (initial attempt plus 2 retries) using exponential back-off (sleeping 2s and 4s between attempts). If all attempts fail, output a clear error message to stderr and exit with a non-zero exit status.
+    
+    Target file(s):
+    - scripts/coord/queue-driver.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - scripts/coord/queue-driver.sh executes the gh GraphQL PR creation request with a 60-second per-request timeout.
+    - On timeout or transient network failure, scripts/coord/queue-driver.sh retries up to 2 times with exponential back-off before escalating.
+    - "If all 3 attempts fail, scripts/coord/queue-driver.sh prints \"ERROR: gh-pr-create GraphQL call failed after 3 attempts\" to stderr and exits with status 1."
+  depends_on: [RESILIENT-539]
+  notes: |
+    [chump harvest check 'bot-merge']
+    === primitives_index match for 'bot-merge' ===
+    
+    === cluster keyword match for 'bot-merge' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'bot-merge' ===
+    
+    === repo-description match for 'bot-merge' ===
+    
+    === HARVEST_ROADMAP.md mention of 'bot-merge' (deep-scan findings) ===
+      103:| **G2** | `EFFECTIVE: vendor BEAST-MODE HITL approval flow into chump preflight + bot-merge (Marcus trust gate)` | INFRA | EFFECTIVE | P0 (Marcus blocker) |
+    
+    === cross-pollination briefs mentioning 'bot-merge' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-003-beast-mode-hitl.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+

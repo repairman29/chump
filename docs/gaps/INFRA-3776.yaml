@@ -1,0 +1,37 @@
+- id: INFRA-3776
+  domain: INFRA
+  title: "INFRA: Ensure backward compatibility for bare chump claim under blocking mode (INFRA-1688 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  description: |
+    Modify the `ship` function in `crates/chump-gap-store/src/lib.rs` to add a compatibility branch that, when `CHUMP_CLAIM_MODE` is set to its default value `blocking`, processes a bare chump claim exactly as the legacy implementation did (no extra lease creation, same status handling), while leaving all other claim‑mode logic untouched.
+    
+    Target file(s):
+    - crates/chump-gap-store/src/lib.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "In `crates/chump-gap-store/src/lib.rs::ship`, a bare chump claim under `CHUMP_CLAIM_MODE=blocking` returns the identical `ClaimResult` (status code, lease ID, and metadata) as the pre‑change version verified by a dedicated unit test."
+    - "The log output from `crates/chump-gap-store/src/lib.rs::ship` for a sibling‑lease alert remains unchanged; the exact string `Sibling lease alert:` appears with the same payload before and after the edit."
+    - Executing the legacy smoke‑test script `scripts/dispatch/board-ceo-briefing-beat.sh` exits with status 0 and produces no new or altered alert messages related to chump claims.
+    - All existing tests in the `chump-gap-store` crate (`cargo test --package chump-gap-store`) pass without any modifications to the test suite.
+  depends_on: [INFRA-3765]
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+  opened_date: '2026-08-24'
+

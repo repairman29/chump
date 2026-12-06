@@ -1,0 +1,28 @@
+- id: ZERO-WASTE-095
+  domain: ZERO-WASTE
+  title: "ZERO-WASTE: Self‑check: ensure triage does not exempt recent or self‑filed gaps (ZERO-WASTE-049 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - Triage runs on gaps created within the last 2 hours and does not skip them
+    - Gaps filed by the same author as the triage runner are processed like any other gap
+    - Unit test creates a recent self‑filed gap and asserts it appears in triage output
+  depends_on: [ZERO-WASTE-091]
+  notes: |
+    [chump harvest check 'curation']
+    === primitives_index match for 'curation' ===
+    
+    === cluster keyword match for 'curation' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'curation' ===
+    
+    === repo-description match for 'curation' ===
+    
+    === HARVEST_ROADMAP.md mention of 'curation' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'curation' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

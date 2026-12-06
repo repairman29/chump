@@ -2,9 +2,10 @@
   domain: INFRA
   title: "RESILIENT P1: mass-rebase triggers total CI re-run cascade — 30 PRs back to ok=1 after rebase batch; need 'preserve check state on rebase' OR 'skip-redundant-rerun' gate"
   status: done
-  closed_pr: 3807
   priority: P1
   effort: s
+  acceptance_criteria:
+    - After a mass-rebase batch, passing CI checks are preserved rather than fully re-run; a rebased PR that was green does not re-trigger the entire cargo-test suite from scratch.
   notes: |
     Verification receipt (2026-08-19): YAML/state.db were stale — this gap
     already shipped 2026-08-15 in commit b67ac09c / PR #3807
@@ -22,7 +23,6 @@
     force-bypass re-sweeps, post-window commit sweeps again). Re-closing
     to sync the registry; no code changes needed. Same pattern as
     INFRA-1890 / INFRA-1865 / INFRA-1811 stale-state syncs.
-  acceptance_criteria:
-    - After a mass-rebase batch, passing CI checks are preserved rather than fully re-run; a rebased PR that was green does not re-trigger the entire cargo-test suite from scratch.
+  closed_pr: 3807
   outcome_id: MISSION-010
 

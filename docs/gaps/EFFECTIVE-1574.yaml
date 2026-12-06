@@ -1,0 +1,33 @@
+- id: EFFECTIVE-1574
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Generate ranked, dated artifact for fleet consumption (EFFECTIVE-409 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - "A single artifact file (e.g., JSON or YAML) is written containing:"
+    - "  - timestamp of generation"
+    - "  - per‑task‑class ordered list of slot IDs"
+    - "  - fitness scores and any deprecation/limit warnings attached to each slot"
+    - File is stored in a location defined by ZERO‑WASTE‑036 and is readable by both automated fleet components and humans
+    - Artifact persists across user sessions and is overwritten only by the scheduled job
+  depends_on: [EFFECTIVE-1570, EFFECTIVE-1571, EFFECTIVE-1572, EFFECTIVE-1573]
+  notes: |
+    [chump harvest check 'inference']
+    === primitives_index match for 'inference' ===
+    
+    === cluster keyword match for 'inference' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'inference' ===
+      chump/src/inference_router.rs:8 — llm_router (//! See docs/arsenal/cross-pollination/CP-011-bicameral-mind.md for the)
+    
+    === repo-description match for 'inference' ===
+    
+    === HARVEST_ROADMAP.md mention of 'inference' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'inference' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

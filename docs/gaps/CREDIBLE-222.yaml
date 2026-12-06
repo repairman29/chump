@@ -1,7 +1,7 @@
 - id: CREDIBLE-222
   domain: CREDIBLE
   title: "[almanac] triage chump's 211-flag drift backlog — the flagship claim is mostly parser noise at scale"
-  status: done
+  status: blocked
   priority: P2
   effort: m
   acceptance_criteria:
@@ -12,8 +12,10 @@
     - " unknown'; CHUMP_AMBIENT_LOG with 44 variants that are nearly all the same path via different local variable names (307 reads); CARGO_TARGET_DIR 15 variants of $X/target"
     - "REAL examples that must survive triage: BEAST_MODE_API localhost:3000 vs https://beast-mode.com across 270 reads; BEAST_MODE_API_URL with 5 values including the typo domain beastmode.dev vs beast-mode.dev; BASE_URL 3000 vs 7777; BEAST_MODE_CLOUD_MODEL llama-3.3-70b vs gpt-4o-mini; CHUMPBAR_SSH_TIMEOUT 15 vs 6"
     - "Normalize before comparing: empty/unset spellings collapse to one value, and $VAR-interpolated paths compare by resolved shape not literal text. Then re-report the real count — ROADMAP O2 calls drift the organ's flagship claim and says it is unverified at scale; this is that verification"
-  closed_date: '2026-09-08'
-  closed_pr: 4549
+  notes: |
+    Decomposed into 12 slices: CREDIBLE-721, CREDIBLE-722, CREDIBLE-723, CREDIBLE-724, CREDIBLE-725, CREDIBLE-726, CREDIBLE-727, CREDIBLE-728, CREDIBLE-729, CREDIBLE-730, CREDIBLE-731, CREDIBLE-732
+    [2026-09-03T19:29:50Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=1081B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-19'
   skills_required: "external_repo:repairman29/almanac"
   outcome_id: CREDIBLE-000
 

@@ -1,0 +1,29 @@
+- id: INFRA-5229
+  domain: INFRA
+  title: "INFRA: Write smoke tests covering migration stages and autoscale decisions (INFRA-1579 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - tests/runner_orchestrator_test.rs exists
+    - All 6 migration stages exercised with synthetic GitHub API fixtures
+    - Autoscale decisions exercised with synthetic queue‑depth fixtures
+    - Test suite passes with `cargo test`
+  depends_on: [INFRA-5222, INFRA-5223, INFRA-5226, INFRA-5227]
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

@@ -1,0 +1,39 @@
+- id: CREDIBLE-850
+  domain: CREDIBLE
+  title: "CREDIBLE: Run pipeline for cheap‑tier models across all defined gaps (CREDIBLE-230 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Modify `spawn_worker` in `crates/chumpd/src/main.rs` to load the list of gaps defined in slice 0, launch a cheap‑tier model worker for each gap, and collect per‑stage Result values; extend the `_esc` function in `scripts/ops/chumpbar-status.sh` to emit a JSON log line for every gap‑stage combination indicating success or failure.
+    
+    Target file(s):
+    - crates/chumpd/src/main.rs
+    - scripts/ops/chumpbar-status.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In `crates/chumpd/src/main.rs`, `spawn_worker` reads the slice‑0 gap configuration and spawns exactly one cheap‑tier worker per gap; a unit test asserts that the number of spawned workers equals the number of slice‑0 gaps.
+    - In `crates/chumpd/src/main.rs`, each cheap‑tier worker returns a `Result` for every pipeline stage, and `spawn_worker` aggregates these into a `Vec<StageResult>` indexed by gap ID; a test verifies that the vector contains an entry for every stage of each gap.
+    - "In `scripts/ops/chumpbar-status.sh`, the `_esc` function writes a line to `/var/log/chumpbar_status.log` formatted as `{\"gap\":\"<id>\",\"stage\":\"<name>\",\"success\":true|false}` for each processed stage; after a test run, `grep` confirms a line exists for every stage of every slice‑0 gap."
+    - Executing the cheap‑tier pipeline (`cargo test --test cheap_tier_pipeline`) completes without panic and the generated log file contains entries for all slice‑0 gaps, demonstrating end‑to‑end stage‑by‑stage success/failure recording.
+  depends_on: [CREDIBLE-848]
+  notes: |
+    [chump harvest check 'inference']
+    === primitives_index match for 'inference' ===
+    
+    === cluster keyword match for 'inference' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'inference' ===
+      chump/src/inference_router.rs:8 — llm_router (//! See docs/arsenal/cross-pollination/CP-011-bicameral-mind.md for the)
+    
+    === repo-description match for 'inference' ===
+    
+    === HARVEST_ROADMAP.md mention of 'inference' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'inference' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

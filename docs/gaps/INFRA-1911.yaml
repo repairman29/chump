@@ -13,5 +13,6 @@
     - "6. Cadence: weekly cron OR run-on-demand from chump health; not blocking"
     - "7. Baseline 2026-05-24 evidence: 4 instances detected in single session — INFRA-1412 closed_pr=2283, INFRA-1458 closed_pr=2292, INFRA-1597 closed_pr=2268, INFRA-1598 closed_pr=2276 — all 4 PRs are CLOSED not MERGED"
     - 8. Pairs with INFRA-1909 (ghost-gap reaper for the merged case); this gap handles the NOT-merged closed_pr drift class (different remediation path)
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

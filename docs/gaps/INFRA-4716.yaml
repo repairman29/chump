@@ -1,0 +1,25 @@
+- id: INFRA-4716
+  domain: INFRA
+  title: "INFRA: Perform end‑to‑end smoke test and update documentation (INFRA-2342 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - A full smoke test runs a Claude session, sends a `fix_trunk` test signal, and confirms the session continues without restart.
+    - Documentation includes a new section describing URGENT‑INBOX polling behavior, configuration options, and troubleshooting steps.
+  depends_on: [INFRA-4713, INFRA-4714, INFRA-4715]
+  notes: |
+    [chump harvest check 'polling']
+    === primitives_index match for 'polling' ===
+    
+    === cluster keyword match for 'polling' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'polling' ===
+    
+    === repo-description match for 'polling' ===
+    
+    === HARVEST_ROADMAP.md mention of 'polling' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'polling' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+

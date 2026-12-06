@@ -1,0 +1,28 @@
+- id: META-795
+  domain: META
+  title: "META: Implement INV‑6: Required CI shard green status (last 4 h) (META-033 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  acceptance_criteria:
+    - Function `check_inv6` queries CI API for each required shard on origin/main within the last 4 hours
+    - Returns ok when all shards are green, otherwise violation with shard identifiers
+    - Test uses a stubbed CI response to cover both success and failure cases
+  depends_on: [META-789]
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

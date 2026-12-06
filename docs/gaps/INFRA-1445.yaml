@@ -12,5 +12,6 @@
     - "Output: per-line table (or --json) showing landed_commit / landed_pr / landed_gap_id / landed_at"
     - Used by INFRA-1416 chump pr explain-block to find sibling-fixes for the same file
     - CI test scripts/ci/test-pr-blame-file.sh fabricates a github_cache.db with a squash-merge that touched a path + asserts blame-file finds it
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

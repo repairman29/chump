@@ -1,0 +1,37 @@
+- id: CREDIBLE-920
+  domain: CREDIBLE
+  title: "CREDIBLE: Add CI trigger and green check verification (CREDIBLE-230 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Extend scripts/ci/test-pre-push-test-gate.sh to add a CI trigger and status verification helper function that polls for pipeline completion within a configurable timeout period and records whether the status reaches green.
+    
+    Target file(s):
+    - scripts/ci/test-pre-push-test-gate.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Executing `scripts/ci/test-pre-push-test-gate.sh` invokes `run_hook` and asserts that the CI pipeline trigger and status check complete successfully.
+    - The script records and outputs 'green' status when the CI pipeline finishes cleanly within `CI_TIMEOUT_SECONDS`.
+    - The script outputs a failure error and exits non-zero if the CI status check times out or fails to achieve a green state.
+  depends_on: [CREDIBLE-919]
+  notes: |
+    [chump harvest check 'inference']
+    === primitives_index match for 'inference' ===
+    
+    === cluster keyword match for 'inference' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'inference' ===
+      chump/src/inference_router.rs:8 — llm_router (//! See docs/arsenal/cross-pollination/CP-011-bicameral-mind.md for the)
+    
+    === repo-description match for 'inference' ===
+    
+    === HARVEST_ROADMAP.md mention of 'inference' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'inference' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

@@ -1,0 +1,20 @@
+- id: DOC-134
+  domain: DOC
+  title: "DOC: Format markdown and generate TOC (DOC-095 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Modify the `write_report` function in `src/bin/bandit-replay.rs` to enforce consistent markdown heading levels (all headings start with `## `), standardize bullet syntax to use the `-` character, and automatically generate a table of contents that is inserted immediately after any front‑matter block (lines delimited by `---`) in the produced report.
+    
+    Target file(s):
+    - src/bin/bandit-replay.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "In `src/bin/bandit-replay.rs`, the `write_report` function outputs every heading with the prefix `## ` (markdown level 2) regardless of source data."
+    - In `src/bin/bandit-replay.rs`, all list items in the generated report use the `-` bullet character; no `*` or `+` bullets appear.
+    - The markdown file produced by `write_report` contains a TOC section (a list of links to each heading) that appears directly after the front‑matter delimiter `---` and before the first heading.
+    - Executing `cargo run --bin bandit-replay` creates a report file that satisfies the three checks above when inspected with a plain‑text viewer.
+  depends_on: [DOC-127, DOC-128, DOC-129, DOC-130, DOC-131, DOC-132, DOC-133]
+

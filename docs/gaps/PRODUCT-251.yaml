@@ -1,0 +1,19 @@
+- id: PRODUCT-251
+  domain: PRODUCT
+  title: "[olive] shopolive.xyz: one script chunk ships without a CSP nonce and is blocked on every page load"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Confidence: operator_verified (first-mate reconcile 2026-09-19, real browser). holler row f39749c7. Landing HTML emits <script src=/_next/static/immutable/chunks/16kfolgprn8ts.js async> with NO nonce while the other 13 scripts have one; CSP script-src 'self' 'nonce-...' 'strict-dynamic' refuses it on every load. The chunk is the mobile install prompt (olive_install_dismissed, iOS/Android sniff). In the RSC payload it is a bare script tag beside the 'Loading Olive' fallback, so suspect a loading.tsx/Suspense boundary missing the nonce pass. Page, hydration and the Price-a-list demo are unaffected.
+  acceptance_criteria:
+    - "Zero CSP violations in the browser console on https://shopolive.xyz/ (desktop and mobile viewport)"
+    - Install prompt renders on a real iOS or Android device, or is deliberately removed
+    - e2e assertion added that the landing page logs no CSP errors; depth tier and gaps recorded in e2e/DEPTH.md
+    - "No regression: Price-a-list demo still returns live prices"
+  notes: |
+    [2026-09-20T08:53:33Z] Shipped in repairman29/olive#72 (merged 0101476): removed src/app/loading.tsx, the route-level Suspense fallback for the fully-client / and /shop pages. Next/React's chunk-preinit path for that Suspense boundary's preload <script> never reads the per-request CSP nonce header, so it shipped nonce-less while every other script tag carried one; strict-dynamic doesn't extend trust to parser-inserted tags, so the browser refused it. That chunk happened to bundle InstallPrompt.tsx (the iOS/Android install prompt), so the prompt lost its script on every load. Removing loading.tsx collapses the extra boundary; the chunk (same InstallPrompt code) now goes through Next's normal nonce-carrying script injection. Verified via next build && next start + raw HTML script-tag nonce audit: 1 of 14 script tags nonce-less before, 0 of 13 after, on both / and /shop. Added e2e/home.spec.ts assertion (PRODUCT-251) that the landing page logs no CSP-violation console errors; e2e/DEPTH.md updated with the new suite depth and its one known gap (not yet run through Playwright in the authoring sandbox — no supported Chromium build there; CI is the first live pass/fail). Price-a-list demo unaffected (untouched code path).
+    [2026-09-20T09:27:08Z] EFFECTIVE-441: escalated required_model -> opus after 3 consecutive unverified_ship attempts
+  skills_required: "external_repo:repairman29/olive"
+  required_model: opus
+

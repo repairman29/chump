@@ -1,0 +1,35 @@
+- id: EFFECTIVE-1071
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Integrate nudge instruction into controller flow (EFFECTIVE-448 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Update `src/agent_loop/iteration_controller.rs` so that `require_edit_mode` builds the edit‑nudge message using the instruction defined in slice 2 (the constant `EDIT_NUDGE_MESSAGE`) and modify `execute` to emit the nudge as a tool‑call payload that mirrors the structure of other tool invocations; also adjust `src/context_assembly.rs::assemble_context` to include this nudge instruction when constructing the context for edit mode.
+    
+    Target file(s):
+    - src/agent_loop/iteration_controller.rs
+    - src/context_assembly.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In `src/agent_loop/iteration_controller.rs`, the `require_edit_mode` function concatenates the slice‑2 instruction into the string sent to the model (verify by unit test inspecting the generated prompt).
+    - In `src/agent_loop/iteration_controller.rs`, the `execute` function creates a `ToolCall` object for the edit‑nudge with the same JSON schema (`name`, `arguments`) as other tool calls (verify by serializing the payload in a test).
+    - In `src/context_assembly.rs`, the `assemble_context` function adds the edit‑nudge instruction to the context when `edit_mode` is true (verify by checking the returned context slice contains the instruction string).
+    - "An integration test running the controller in edit mode logs a line `ToolCall: edit_nudge` with the exact payload generated in the previous step."
+  depends_on: [EFFECTIVE-1069, EFFECTIVE-1070]
+  notes: |
+    [chump harvest check 'execute-gap']
+    === primitives_index match for 'execute-gap' ===
+    
+    === cluster keyword match for 'execute-gap' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'execute-gap' ===
+    
+    === repo-description match for 'execute-gap' ===
+    
+    === HARVEST_ROADMAP.md mention of 'execute-gap' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'execute-gap' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+

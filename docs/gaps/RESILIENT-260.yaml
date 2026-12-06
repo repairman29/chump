@@ -1,7 +1,23 @@
 - id: RESILIENT-260
   domain: RESILIENT
   title: "RESILIENT: [self-heal COTG-2.1] ceremony-gap — 17 human intervention(s) in last 24h; make the ship/merge ceremony deterministic so no manual step is needed"
-  status: open
+  status: blocked
   priority: P2
   effort: s
+  description: |
+    Modify the `_bm_health_init` function in `scripts/coord/bot-merge.sh` to replace manual intervention prompts with a deterministic sequence of automated health checks and self-healing actions, and update the `heal_hint` function in `src/intervention_watchdog.rs` to return concrete recovery commands instead of `ask_human` for all previously manual intervention types, so the ship/merge ceremony completes without any human step.
+    
+    Target file(s):
+    - scripts/coord/bot-merge.sh
+    - src/intervention_watchdog.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "Run `bash scripts/coord/bot-merge.sh --dry-run` on a repository with a stale lock file; the script logs `auto-healing: removing stale lock` and proceeds without printing `manual intervention required`."
+    - "In `src/intervention_watchdog.rs`, the function `heal_hint` returns a non-empty `HealAction::Automated` variant for every intervention type that previously mapped to `InterventionClass::Manual`, verified by `cargo test intervention_watchdog::tests::no_manual_heal_hints`."
+    - "Execute `scripts/coord/bot-merge.sh` in an environment where a merge conflict exists; the script automatically retries the merge up to 3 times, then exits with code 2 and message `merge ceremony failed: max retries exceeded` without waiting for user input."
+    - The `_bm_health_init` function returns exit code 0 when all automated health checks pass, and a non-zero exit code only for unrecoverable conditions, with the specific failure reason written to stderr.
+  notes: |
+    [2026-08-29T08:48:17Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=6004B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-19'
 

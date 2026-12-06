@@ -4,7 +4,18 @@
   status: open
   priority: P3
   effort: xs
+  description: |
+    Update the `pickable_gaps` function in `crates/chump-orchestrator/src/lib.rs` to filter out any gap that fails the pre‑flight “pickable” check and return an empty vector instead of propagating an error; add logging for skipped gaps. Adjust the `step4_dispatch_pickable_gaps` function in `scripts/coord/wizard-daemon.sh` to handle an empty pickable‑gap list gracefully by emitting a “No pickable gaps found” message and exiting with status 0 rather than aborting the workflow.
+    
+    Target file(s):
+    - crates/chump-orchestrator/src/lib.rs
+    - scripts/coord/wizard-daemon.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - Test-fixture gap; close as non-work once identified as scheduler picker test noise.
+    - "? In `crates/chump-orchestrator/src/lib.rs`, `pickable_gaps` never panics and the returned vector contains only gaps for which the internal `preflight_is_pickable` check returns true; non‑pickable gaps are logged as “skipped : not pickable”."
+    - In `scripts/coord/wizard-daemon.sh`, `step4_dispatch_pickable_gaps` prints the exact line “No pickable gaps found” and exits with code 0 when `pickable_gaps` returns an empty list.
+    - Running the repository’s unit test suite includes a new test `test_pickable_gaps_filters_non_pickable` that asserts a known non‑pickable gap is excluded from the result of `pickable_gaps`.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

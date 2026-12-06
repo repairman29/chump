@@ -1,0 +1,41 @@
+- id: CREDIBLE-1099
+  domain: CREDIBLE
+  title: "CREDIBLE: CREDIBLE-1031: Remove tautological placeholder auto‑fill (CREDIBLE-284 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Update gap registration logic in `crates/chump-coord/src/rpc.rs` and gap generation utilities in `scripts/coord/code-reviewer-agent.sh` to remove tautological default placeholder values (e.g., "TODO" or "auto-filled") when creating gaps without explicit `--acceptance-criteria`. When criteria are omitted and `--no-ac-required` is not specified, store `acceptance_criteria` as an empty array or null so that audit tools like `audit-ac` accurately report missing criteria.
+    
+    Target file(s):
+    - crates/chump-coord/src/rpc.rs
+    - scripts/coord/code-reviewer-agent.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "Creating a gap without `--acceptance-criteria` stores an empty or null `acceptance_criteria` array in `crates/chump-coord/src/rpc.rs` instead of placeholder strings like \"TODO\" or \"auto-filled\"."
+    - Running `audit-ac` against gaps with empty `acceptance_criteria` reports them as missing acceptance criteria.
+    - New gap records emitted by `scripts/coord/code-reviewer-agent.sh` do not insert default placeholder text into `acceptance_criteria`.
+  notes: |
+    [chump harvest check 'reserve']
+    === primitives_index match for 'reserve' ===
+    
+    === cluster keyword match for 'reserve' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'reserve' ===
+    
+    === repo-description match for 'reserve' ===
+    
+    === HARVEST_ROADMAP.md mention of 'reserve' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'reserve' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-003-beast-mode-hitl.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

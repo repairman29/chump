@@ -1,0 +1,14 @@
+- id: RESILIENT-1229
+  domain: RESILIENT
+  title: "worker.sh mkdirs FLEET_LOG_DIR only at startup (L244) not per-cycle; if the dir is removed after start every cycle fails rc=1 on the missing log path (L1181) and the node darks out silently — caused a 13h CJ dark-out 2026-09-15 (last real merge 03:55Z, 147 No-such-file errors). Fix: mkdir -p FLEET_LOG_DIR before each cycle log write"
+  status: already_satisfied
+  priority: P0
+  effort: m
+  acceptance_criteria:
+    - "The change described by \"55Z, 147 No-such-file errors). Fix: mkdir -p FLEET_LOG_DIR before each cycle log write\" is implemented in the relevant RESILIENT code path(s)."
+    - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
+    - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  notes: |
+    Decomposed into 7 slices: RESILIENT-1231, RESILIENT-1232, RESILIENT-1233, RESILIENT-1234, RESILIENT-1235, RESILIENT-1236, RESILIENT-1237
+  closed_pr: 4687
+

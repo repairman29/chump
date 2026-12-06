@@ -14,5 +14,8 @@
     - Vendoring lineage comment in src/gap_scoring.rs cites repairman29/echeo at commit SHA original src/matchmaker.rs calculate_ship_velocity_score (CP-005)
     - Cross-pollination brief CP-005-echeo-ship-velocity-score.md documents harvest and gap-vs-need mapping
     - Coordinate with INFRA-1764 — routing layer reads this score, does not compute its own competing one
+  notes: |
+    Decomposed into 5 slices: INFRA-7657, INFRA-7658, INFRA-7659, INFRA-7660, INFRA-7661
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

@@ -1,0 +1,13 @@
+- id: CREDIBLE-433
+  domain: CREDIBLE
+  title: "CREDIBLE: CREDIBLE-367: Add cost tracking and failure‑class taxonomy to emitted events (CREDIBLE-108 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - "Emitted events now contain a numeric \"cost_usd\" field representing the estimated cost of the operation"
+    - "Failure events include a \"failure_class\" field with values \"transient\" or \"permanent\""
+    - Taxonomy definitions are documented in README.md and referenced in the code
+    - Integration test confirms that cost and failure_class fields are present and correctly populated for each event type
+  depends_on: [CREDIBLE-432]
+

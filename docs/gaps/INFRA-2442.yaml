@@ -4,10 +4,19 @@
   status: open
   priority: P3
   effort: s
+  description: |
+    Modify `check_pillar_coverage` in fleet-doctor-strict.sh to emit a JSON line with the count of pickable gaps; update the `main` function in `_pick_gap.py` to output structured events (status, cost, failure_class) and accept a `--cost-tracking` flag; add a smoke test in `test-curator-auto-decompose.sh` that invokes `check_pillar_coverage` and fails if the pickable gaps count is zero.
+    
+    Target file(s):
+    - scripts/coord/fleet-doctor-strict.sh
+    - scripts/dispatch/_pick_gap.py
+    - scripts/ci/test-curator-auto-decompose.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - "TODO: what events emitted on success/failure/timeout"
-    - "TODO: how cost tracked and reported to operator"
-    - "TODO: failure-class taxonomy (distinguish transient vs permanent)"
-    - "TODO: smoke test command to verify observability"
+    - "Running `scripts/coord/fleet-doctor-strict.sh check_pillar_coverage` prints a JSON line containing the key `\"pickable_gaps\"` with an integer value."
+    - "Executing `scripts/dispatch/_pick_gap.py --dry-run` prints a JSON object with keys `\"status\"`, `\"cost\"`, and `\"failure_class\"` to stdout."
+    - The command `scripts/ci/test-curator-auto-decompose.sh --smoke-pillar` exits with code 0 only when the `pickable_gaps` value from `check_pillar_coverage` is greater than 0.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

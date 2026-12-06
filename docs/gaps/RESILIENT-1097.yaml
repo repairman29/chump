@@ -1,0 +1,30 @@
+- id: RESILIENT-1097
+  domain: RESILIENT
+  title: "RESILIENT: RESILIENT-383: Refactor worker launch script to use headless-compatible detached tmux sessions (RESILIENT-087 slice)"
+  status: done
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - Worker launch script uses detached tmux session/window creation (`tmux new-session -d`) without requiring a controlling TTY
+    - "Direct invocation of worker launch in a TTY-less subshell succeeds without `fork failed: Device not configured`"
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+  closed_date: '2026-09-10'
+  closed_pr: 4610
+  evidence: |
+    merged-pr-title closure (EFFECTIVE-1543): PR #4610 titled 'RESILIENT-1097: ...' merged 2026-09-10; canonical gap was left open (closed_pr NULL). Auto-closed by gap-doctor-reconcile --check-merged-pr-titles.
+

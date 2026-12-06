@@ -1,0 +1,32 @@
+- id: INFRA-6155
+  domain: INFRA
+  title: "INFRA: INFRA-5521: Add parity assertion script (INFRA-2084 slice)"
+  status: done
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - scripts/ci/test-preflight-ci-parity.sh is added and executable
+    - The script exits with status 0 when all CI gates are covered (or allowlisted) and exits with non‑zero status when a gate is uncovered
+    - The script is invoked as part of the fast‑checks shard in CI and fails the CI run if parity is broken
+  depends_on: [INFRA-6154]
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+  closed_date: '2026-09-14'
+  closed_pr: 4664
+  evidence: |
+    merged-pr-title closure (EFFECTIVE-1543): PR #4664 titled 'INFRA-6155: ...' merged 2026-09-14; canonical gap was left open (closed_pr NULL). Auto-closed by gap-doctor-reconcile --check-merged-pr-titles.
+

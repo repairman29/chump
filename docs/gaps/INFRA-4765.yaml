@@ -1,0 +1,13 @@
+- id: INFRA-4765
+  domain: INFRA
+  title: "INFRA: Add guardrails around furnace operation (INFRA-3619 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Dry‑run mode (CHUMP_FAIRY_DRY_RUN) logs intended closures without performing them
+    - Daily furnace cap is enforced and logged
+    - Attempt to furnace a P0/P1 gap results in a warning and no action
+    - All auto‑close actions are recorded in audit log for later requeue
+  depends_on: [INFRA-4764]
+

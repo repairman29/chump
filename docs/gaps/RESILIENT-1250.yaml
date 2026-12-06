@@ -1,0 +1,12 @@
+- id: RESILIENT-1250
+  domain: RESILIENT
+  title: "RESILIENT: Implement escalation from T1 to T3 after error threshold (RESILIENT-1230 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - When the ERROR_1 counter reaches the configured threshold, the escalation path changes from tier‑1 to tier‑3.
+    - Escalation state is persisted in the duty‑officer context.
+    - A unit test verifies that the escalation occurs exactly at the threshold.
+  depends_on: [RESILIENT-1249]
+

@@ -1,0 +1,38 @@
+- id: INFRA-3766
+  domain: INFRA
+  title: "INFRA: Implement advisory claim logic in chump claim handler (INFRA-1688 slice)"
+  status: blocked
+  priority: P1
+  effort: s
+  description: |
+    Add advisory‑mode handling to the claim RPC registered in `register_worker_rpc_handlers` (crates/chump-coord/src/rpc.rs): when the environment variable `CHUMP_CLAIM_MODE` equals `advisory` and a lease overlap is detected, emit a structured JSON warning (`kind=lease_advisory_warning`) that includes the existing lease owner, the contested path, and the requesting PID, and return a successful claim response without acquiring an exclusive lock.
+    
+    Target file(s):
+    - crates/chump-coord/src/rpc.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "crates/chump-coord/src/rpc.rs: the claim handler emits a JSON log entry with `kind=\"lease_advisory_warning\"` and fields `lease_owner`, `path`, and `pid` when overlap is detected under advisory mode."
+    - "crates/chump-coord/src/rpc.rs: the claim handler returns a success RPC response (no error) for overlapping claims when `CHUMP_CLAIM_MODE=advisory`."
+    - Integration test `cargo test --test advisory_claim` passes, demonstrating that two workers can claim the same path concurrently and that the test output contains the advisory warning JSON line.
+    - "The warning log is produced via the structured logger (e.g., `tracing::info!`) and is not emitted when `CHUMP_CLAIM_MODE` is not set to `advisory`."
+  depends_on: [INFRA-3765]
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+    [2026-09-11T00:49:49Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=6434B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-24'
+

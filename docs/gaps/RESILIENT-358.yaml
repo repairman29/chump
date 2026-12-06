@@ -1,0 +1,14 @@
+- id: RESILIENT-358
+  domain: RESILIENT
+  title: "THE ROLL CALL — one supervised muster over a canonical organ registry, checking 4 gates per organ every cycle: (1) BUILT (the binary/script the unit calls exists+runs — catches integrator exit-127), (2) WIRED (installed+enabled+active — catches auto-merge-rearm not-found), (3) DETECTABLE (organ DID its job this interval via heartbeat/output, not just is-active — catches the green-facade class: almanac rc=0 0-reindexed, integrator active-but-0-merges), (4) REVIVABLE (auto-heal; if it cannot in N cycles, PAGE the board; and the muster is ITSELF supervised Restart=always + dead-mans-switch so the healer can never stay dead 16h again). Grow organ-manifest.txt into the registry (per organ: binary, expected heartbeat, heal action, node-applicability, page-after-N). Unifies RESILIENT-355/356/357/347. AC: kill any organ (incl the watchdog) -> auto-revive within one cycle OR a Discord page within N; a wired-but-inert organ (green facade) is flagged, not passed; roll-call output is one authoritative GREEN/ATTENTION/DOWN muster."
+  status: open
+  priority: P2
+  effort: m
+  acceptance_criteria:
+    - "The change described by \"(1) BUILT (the binary/script the unit calls exists+runs — catches integrator exit-127), (2) WIRED (installed+enabled+active — catches auto-merge-rearm not-found), (3) DETECTABLE (organ DID its job this interval via heartbeat/output, not just is-active — catches the green-facade class: almanac rc=0 0-reindexed, integrator active-but-0-merges), (4) REVIVABLE (auto-heal; if it cannot in N cycles, PAGE the board; and the muster is ITSELF supervised Restart=always + dead-mans-switch so the healer can never stay dead 16h again). Grow organ-manifest.txt into the registry (per organ: binary, expected heartbeat, heal action, node-applicability, page-after-N). Unifies RESILIENT-355/356/357/347. AC: kill any organ (incl the watchdog) -> auto-revive within one cycle OR a Discord page within N; a wired-but-inert organ (green facade) is flagged, not passed; roll-call output is one authoritative GREEN/ATTENTION/DOWN muster.\" is implemented in the relevant RESILIENT code path(s)."
+    - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
+    - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  notes: |
+    Decomposed into 8 slices: RESILIENT-395, RESILIENT-396, RESILIENT-397, RESILIENT-398, RESILIENT-399, RESILIENT-400, RESILIENT-401, RESILIENT-402
+  opened_date: '2026-08-20'
+

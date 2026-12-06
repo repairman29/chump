@@ -1,0 +1,12 @@
+- id: RESILIENT-1239
+  domain: RESILIENT
+  title: "RESILIENT: Implement escalation state machine (T1 → T3) based on error count (RESILIENT-1230 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - When the error counter reaches the configured threshold, the system transitions from T1 to T2, then to T3 on subsequent thresholds.
+    - The current escalation tier is exposed via a public function `current_escalation_tier()`.
+    - Unit test confirms correct tier transitions for a simulated error sequence.
+  depends_on: [RESILIENT-1238]
+

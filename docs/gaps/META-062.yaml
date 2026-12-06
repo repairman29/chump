@@ -6,5 +6,6 @@
   effort: xs
   acceptance_criteria:
     - 1. ACP_CAPABILITY_COMPARISON.md last_audited updated to within 7 days of 2026-08-13\n2. All ⚠️ verify cells checked against live registry and agent docs; cells updated or confirmed\n3. New agents added to registry since 2026-05-13 added to table\n4. re_audit_due bumped to 2026-11-13\n5. PR merged to main
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

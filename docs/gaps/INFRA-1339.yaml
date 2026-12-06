@@ -1,15 +1,27 @@
 - id: INFRA-1339
   domain: INFRA
   title: "CREDIBLE: backend mission-grade JSON endpoint /api/fleet/pillars returns {effective, credible, resilient, zero-waste} with grade + trend + breach_reasons — powers PRODUCT-107 pillar quadrant + INFRA-1203 grades"
-  status: open
+  status: blocked
   priority: P2
   effort: m
+  description: |
+    Add a new route handler for GET /api/fleet/pillars in src/main.rs that computes mission-grade metrics for the four pillars (effective, credible, resilient, zero-waste) and returns a JSON object with each pillar containing grade (string), trend (string), and breach_reasons (array of strings). Update the API reference doc to document the endpoint. Extend the fleet health integration test script to verify the new endpoint's response shape and status code.
+    
+    Target file(s):
+    - src/main.rs
+    - docs/api/WEB_API_REFERENCE.md
+    - scripts/ci/test-pwa-fleet-health.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - "TODO: what events emitted on success/failure/timeout"
-    - "TODO: how cost tracked and reported to operator"
-    - "TODO: failure-class taxonomy (distinguish transient vs permanent)"
-    - "TODO: smoke test command to verify observability"
+    - "curl http://localhost:PORT/api/fleet/pillars returns HTTP 200 and a JSON body with keys 'effective', 'credible', 'resilient', 'zero-waste', each containing 'grade', 'trend', 'breach_reasons'."
+    - The route handler function (e.g., fleet_pillars) in src/main.rs logs a structured event on success and on any error, using the existing logging framework.
+    - docs/api/WEB_API_REFERENCE.md includes a new section 'GET /api/fleet/pillars' with example request and response schema.
+    - Running scripts/ci/test-pwa-fleet-health.sh includes a test that calls /api/fleet/pillars and asserts the response contains all four pillars with non-empty grade strings.
   notes: |
     Demoted P1→P2 2026-07-19 re-rank: open >60 days with no ship activity; P1 now reserved for current-cycle critical path (docs/ROADMAP.md). Re-promote freely if picked up.
+    
+    [2026-08-28T18:51:17Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=143, rc=143, cycle_log=0B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

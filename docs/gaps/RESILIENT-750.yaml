@@ -1,0 +1,27 @@
+- id: RESILIENT-750
+  domain: RESILIENT
+  title: "RESILIENT: Integrate health monitor into ship‑pipeline execution flow (RESILIENT-279 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - The pipeline invokes `health_monitor` at the start of each run
+    - Existing pipeline functionality remains unchanged (all current tests still pass)
+    - Duty‑officer can view monitor status via the existing CLI output
+  depends_on: [RESILIENT-748, RESILIENT-749]
+  notes: |
+    [chump harvest check 'OWNERSHIP']
+    === primitives_index match for 'OWNERSHIP' ===
+    
+    === cluster keyword match for 'OWNERSHIP' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'OWNERSHIP' ===
+    
+    === repo-description match for 'OWNERSHIP' ===
+    
+    === HARVEST_ROADMAP.md mention of 'OWNERSHIP' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'OWNERSHIP' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

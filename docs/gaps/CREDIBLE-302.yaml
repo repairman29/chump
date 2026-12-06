@@ -1,0 +1,37 @@
+- id: CREDIBLE-302
+  domain: CREDIBLE
+  title: "CREDIBLE: Add nextest availability check to pre-push hook (CREDIBLE-175 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  description: |
+    Add a guard clause at the top of the pre-push hook script that uses `command -v cargo nextest` to verify the binary exists; if missing, print an installation message to stderr and exit with code 1.
+    
+    Target file(s):
+    - scripts/git-hooks/pre-push
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "When `cargo nextest` is not on PATH, running `scripts/git-hooks/pre-push` prints exactly 'cargo-nextest not found. Install it with: cargo install cargo-nextest' to stderr and exits with status 1."
+    - When `cargo nextest` is on PATH, running `scripts/git-hooks/pre-push` proceeds past the check and executes the existing test logic (no early exit, test output visible).
+    - The availability check is the first executable statement in the script, before any test runner invocation or other side effects.
+  notes: |
+    [chump harvest check 'preflight']
+    === primitives_index match for 'preflight' ===
+    
+    === cluster keyword match for 'preflight' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'preflight' ===
+    
+    === repo-description match for 'preflight' ===
+    
+    === HARVEST_ROADMAP.md mention of 'preflight' (deep-scan findings) ===
+      103:| **G2** | `EFFECTIVE: vendor BEAST-MODE HITL approval flow into chump preflight + bot-merge (Marcus trust gate)` | INFRA | EFFECTIVE | P0 (Marcus blocker) |
+    
+    === cross-pollination briefs mentioning 'preflight' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-003-beast-mode-hitl.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+  opened_date: '2026-08-24'
+

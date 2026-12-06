@@ -1,0 +1,39 @@
+- id: CREDIBLE-762
+  domain: CREDIBLE
+  title: "CREDIBLE: Execute harness for best‑tier model (CREDIBLE-230 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Extend `run-ablation-sweep.py` to accept a `--model best` flag that forces the harness to invoke the best‑tier model for every stage, and modify the JSON report generation in this script to record a per‑stage entry (name, status, raw result). Update `score.py` so that `call_claude_judge` and `call_ollama_judge` read those per‑stage entries and emit a `"stage_scores"` section in their output, thereby guaranteeing all stages run to completion (or log failure) and their results are captured.
+    
+    Target file(s):
+    - scripts/ab-harness/run-ablation-sweep.py
+    - scripts/ab-harness/score.py
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `python scripts/ab-harness/run-ablation-sweep.py --model best` completes every defined stage and exits with status 0, as evidenced by a final log line “All stages completed” in the console output.
+    - "The JSON report produced by `run-ablation-sweep.py` contains a top‑level `\"model\"` field whose value equals the identifier passed via `--model` (e.g., `\"best\"`)."
+    - "The JSON report includes a `\"stages\"` array where each element has `\"name\"`, `\"status\"` (either `\"completed\"` or `\"failed\"`), and `\"result\"` fields, matching the number of stages executed."
+    - "The functions `call_claude_judge` and `call_ollama_judge` in `scripts/ab-harness/score.py` read the `\"stages\"` array from the report and add a `\"stage_scores\"` object to their output JSON, verified by inspecting the score script’s output file."
+  depends_on: [CREDIBLE-761]
+  notes: |
+    [chump harvest check 'inference']
+    === primitives_index match for 'inference' ===
+    
+    === cluster keyword match for 'inference' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'inference' ===
+      chump/src/inference_router.rs:8 — llm_router (//! See docs/arsenal/cross-pollination/CP-011-bicameral-mind.md for the)
+    
+    === repo-description match for 'inference' ===
+    
+    === HARVEST_ROADMAP.md mention of 'inference' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'inference' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

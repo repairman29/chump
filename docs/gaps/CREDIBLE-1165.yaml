@@ -1,0 +1,36 @@
+- id: CREDIBLE-1165
+  domain: CREDIBLE
+  title: "CREDIBLE: CREDIBLE-1075: Add unit tests for webhook gap ID extraction and auto-flip handler (CREDIBLE-268 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Extend `scripts/ci/test-webhook-gap-flip.sh` with a new test case that constructs a synthetic `pull_request` “merged” webhook payload, invokes `Handler.do_POST` from `scripts/ops/github-webhook-receiver.py`, and asserts that `_extract_gap_ids` returns the expected gap IDs and that the handler subsequently calls the ship command with the `closed_pr` flag and the correct PR metadata.  Add a small helper in `github-webhook-receiver.py` to allow the ship command invocation to be intercepted (e.g., via an injectable command runner) so the test can verify the exact arguments without executing a real ship.
+    
+    Target file(s):
+    - scripts/ops/github-webhook-receiver.py
+    - scripts/ci/test-webhook-gap-flip.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `scripts/ci/test-webhook-gap-flip.sh` exits with status 0, indicating all new assertions passed.
+    - "The test script outputs the line `PASS: gap ID extraction` only when `_extract_gap_ids` returns the exact list of IDs present in the synthetic payload."
+    - "The test script outputs the line `PASS: auto‑flip handler invoked` only when the mocked ship command is called with the `closed_pr` flag and a JSON payload containing the correct PR number, author, and merge timestamp."
+    - The production `github-webhook-receiver.py` continues to call the real ship command when the injected command runner is not overridden (i.e., default behavior unchanged).
+  depends_on: [CREDIBLE-1163]
+  notes: |
+    [chump harvest check 'merging']
+    === primitives_index match for 'merging' ===
+    
+    === cluster keyword match for 'merging' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'merging' ===
+    
+    === repo-description match for 'merging' ===
+    
+    === HARVEST_ROADMAP.md mention of 'merging' (deep-scan findings) ===
+      31:**This is exactly the failure mode the Harvester exists to prevent.** The investigation (INFRA-1812) confirmed the catalog *did* have a discovery-failure footprint — echeo was listed as a repo but `shredder.rs` was never indexed as a primitive — but the two implementations turned out to be fit-to-purpose for different consumers (INFRA-1719 feeds `chump gap decompose`'s LLM prompt context; echeo's shredder feeds a vector-embedding bounty matchmaker), with disjoint output schemas, incompatible tree-sitter ABI generations, and no code shared between them. Vendoring or merging would have cost more than it saved. The gap in the catalog itself is tracked as a follow-up: **INFRA-3526** (index per-file primitives, not just per-repo metadata, so this class of question surfaces automatically next time).
+    
+    === cross-pollination briefs mentioning 'merging' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-002-treesitter-lineage.md
+

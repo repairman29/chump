@@ -1,0 +1,29 @@
+- id: META-419
+  domain: META
+  title: "META: Add CI gate step to GitHub workflow and preflight.rs to invoke freshness script (META-172 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - .github/workflows/ci.yml contains a step that runs scripts/ci/test-chump-playbook-freshness.sh on every push
+    - src/preflight.rs calls the same script for local preflight runs
+    - CI job triggers only when CHUMP_PLAYBOOK.md or any file referenced by it changes
+    - Build fails when the script exits non‑zero and passes when it exits zero
+  depends_on: [META-418]
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

@@ -1,0 +1,32 @@
+- id: RESILIENT-1356
+  domain: RESILIENT
+  title: "RESILIENT: Implement gap filing and deduplication (RESILIENT-1352 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - When called, creates a new gap with a tag matching the check identifier
+    - If an open gap with the same tag already exists, the call is a no‑op (deduped)
+    - Function returns a Result indicating success or reason for no‑op
+  depends_on: [RESILIENT-1355]
+  notes: |
+    [chump harvest check 'health']
+    === primitives_index match for 'health' ===
+    
+    === cluster keyword match for 'health' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'health' ===
+    
+    === repo-description match for 'health' ===
+    
+    === HARVEST_ROADMAP.md mention of 'health' (deep-scan findings) ===
+      38:| Repo | Health | Verdict |
+      47:| Repo | Health | Verdict |
+      68:| Repo | Health | Verdict |
+      73:| Repo | Health | Verdict |
+    
+    === cross-pollination briefs mentioning 'health' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

@@ -6,5 +6,8 @@
   effort: m
   acceptance_criteria:
     - "Failure: 33,730 LOC of bash in scripts/coord/ + scripts/dispatch/ does the orchestration-critical work (bot-merge, queue-driver, pr-rescue, pr-auto-rearm, pr-auto-rebase, worker.sh). Bash + concurrent subshells + git lock contention = unprovable race conditions."
+  notes: |
+    Decomposed into 10 slices: INFRA-7681, INFRA-7682, INFRA-7683, INFRA-7684, INFRA-7685, INFRA-7686, INFRA-7687, INFRA-7688, INFRA-7689, INFRA-7690
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

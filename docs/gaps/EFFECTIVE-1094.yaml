@@ -1,0 +1,37 @@
+- id: EFFECTIVE-1094
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Update .env.example with new slots and accurate comments (EFFECTIVE-413 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Edit the .env.example file to add entries for all 14 slots—including the 25 newly added free‑model slots and the three live‑key provider slots—and prepend each entry with a comment that clearly explains the free‑first, paid‑fallback ordering and the RPD cap for that slot.
+    
+    Target file(s):
+    - .env.example
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - .env.example contains entries for all 14 slots, including the 25 newly added free models and the three live‑key providers.
+    - Each slot entry in .env.example is preceded by a comment that accurately describes the free‑first, paid‑fallback ordering and the RPD cap for that slot.
+    - "Running the environment parser via src/web_server.rs::build_api_router (e.g., starting the server) loads .env.example without errors and registers 14 slot configurations."
+  depends_on: [EFFECTIVE-1093]
+  notes: |
+    [chump harvest check 'inference']
+    === primitives_index match for 'inference' ===
+    
+    === cluster keyword match for 'inference' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'inference' ===
+      chump/src/inference_router.rs:8 — llm_router (//! See docs/arsenal/cross-pollination/CP-011-bicameral-mind.md for the)
+    
+    === repo-description match for 'inference' ===
+    
+    === HARVEST_ROADMAP.md mention of 'inference' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'inference' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

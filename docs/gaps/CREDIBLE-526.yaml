@@ -1,0 +1,36 @@
+- id: CREDIBLE-526
+  domain: CREDIBLE
+  title: "CREDIBLE: CREDIBLE-444: Create regression integration test for ship‑count failure (CREDIBLE-129 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Add a new integration test function `test_ship_count_failure_regression` to `crates/chump-preflight/src/preflight.rs`. The test forces a git fetch failure (by mocking the fetch command to return an error), invokes the `fleet‑brief` command, and asserts that the command’s stdout contains the expected failure messages and does not contain the healthy‑state messages.
+    
+    Target file(s):
+    - crates/chump-preflight/src/preflight.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "? In crates/chump-preflight/src/preflight.rs, the function `test_ship_count_failure_regression` runs `fleet-brief` with a simulated git fetch failure and asserts that stdout includes the string \"Ships : unavailable\"."
+    - "The same test asserts that stdout includes the string \"measurement failed / investigate\"."
+    - "The test fails if stdout contains the string \"Ships: 0\"."
+    - "The test fails if stdout contains the string \"looks healthy\"."
+  depends_on: [CREDIBLE-523, CREDIBLE-524, CREDIBLE-525]
+  notes: |
+    [chump harvest check 'fleet-brief']
+    === primitives_index match for 'fleet-brief' ===
+    
+    === cluster keyword match for 'fleet-brief' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'fleet-brief' ===
+    
+    === repo-description match for 'fleet-brief' ===
+    
+    === HARVEST_ROADMAP.md mention of 'fleet-brief' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'fleet-brief' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

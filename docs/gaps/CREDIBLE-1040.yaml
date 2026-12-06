@@ -1,0 +1,37 @@
+- id: CREDIBLE-1040
+  domain: CREDIBLE
+  title: "CREDIBLE: CREDIBLE-975: Implement almanac edge‑resolution query (CREDIBLE-215 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Add an async helper `has_resolved_path(changed_file: &str, target: GapTarget) -> bool` to `src/commands/dispatch_external.rs` that queries the Almanac service for an intra‑repo edge, returns true only when the edge is resolved, logs any network error and returns false, and expose it for unit testing; also add a test suite in `src/commands/dispatch_external_test.rs` that mocks Almanac responses for reachable, unreachable, and error cases and verifies the boolean outcome.
+    
+    Target file(s):
+    - src/commands/dispatch_external.rs
+    - src/commands/dispatch_external_test.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In src/commands/dispatch_external.rs, the new function `has_resolved_path` calls the Almanac client, returns true only when the client reports a resolved edge, and returns false on any network error while logging the error.
+    - The function logs errors using the crate’s logger at the error level and does not propagate the error as a panic or Result.
+    - "src/commands/dispatch_external_test.rs contains three unit tests that mock the Almanac client: one where the edge is reachable (asserting true), one where the edge is not reachable (asserting false), and one where the client returns a network error (asserting false and that an error was logged)."
+    - Running `cargo test` passes all new tests without requiring external network access.
+  depends_on: [CREDIBLE-1039]
+  notes: |
+    [chump harvest check 'mechanical']
+    === primitives_index match for 'mechanical' ===
+    
+    === cluster keyword match for 'mechanical' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'mechanical' ===
+    
+    === repo-description match for 'mechanical' ===
+    
+    === HARVEST_ROADMAP.md mention of 'mechanical' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'mechanical' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+

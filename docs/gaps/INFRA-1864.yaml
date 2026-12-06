@@ -4,8 +4,6 @@
   status: done
   priority: P1
   effort: m
-  closed_pr: 3706
-  closed_date: '2026-08-17'
   acceptance_criteria:
     - scripts/arsenal/build.py extended to scan each repo's src/ tree for known-primitive signatures (e.g. 'use tree_sitter' in Rust, 'import tree-sitter' in TS/JS/Python, 'stripe.api_key' for Stripe primitive, 'jwt.verify' for JWT auth, etc) — produce per-file primitive index in GLOBAL_ARSENAL.json under repos_by_name[X].extracted_primitives
     - Primitive signature library lives at scripts/arsenal/primitive_signatures.json — language-keyed regex patterns mapping to primitive labels (auth, payment, ast, vector_embedding, llm_router, etc)
@@ -15,5 +13,7 @@
     - Document the per-file pattern in docs/arsenal/HARVESTER.md as the discipline that prevents the next CP-002-class miss
     - Coordinate with INFRA-1823 productization (per-file indexing extends the chump harvest CLI surface — the Rust port may want to do this at scan time)
     - "Performance budget: scan must complete under 30s for 76 repos when local clones available (use existing clones, gh api for remaining)"
+  closed_date: '2026-08-17'
+  closed_pr: 3706
   outcome_id: MISSION-010
 

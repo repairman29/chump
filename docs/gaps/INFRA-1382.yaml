@@ -4,13 +4,21 @@
   status: open
   priority: P2
   effort: s
+  description: |
+    Update the pickable‑gap determination logic so that gaps whose acceptance_criteria contain at least one concrete bullet are counted, and adjust the pillar‑coverage check to use this revised count; this involves adding a concrete‑AC filter in `scripts/dispatch/_pick_gap.py` → `main` and making `scripts/coord/fleet-doctor-strict.sh` → `check_pillar_coverage` evaluate the new pickable‑gap list when reporting pillar starvation.
+    
+    Target file(s):
+    - scripts/coord/fleet-doctor-strict.sh
+    - scripts/dispatch/_pick_gap.py
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - After this gap ships, `chump gap list --status open` shows zero ⚠ indicators on all P0 and P1 gaps (concrete AC present on every pickable gap)
-    - "`chump gap audit-priorities` exits 0 with no `vague_pickable` warnings on any pillar"
-    - At least 2 pickable (effort ≤ m, status open, no blocked deps, concrete AC) gaps exist per pillar at ship time; verified via `chump health --pillar-check` or equivalent
-    - "INFRA-1382 is self-closing: this gap ships when INFRA-1599 (batch AC fix) merges and the pillar-starvation condition is resolved"
-    - "Follow-up: if pillar starvation recurs within 7 days, a MISSION-PM maintenance gap is filed to add a `chump gap audit-priorities` CI gate that blocks ships when pickable-per-pillar < 2"
+    - Running `chump gap audit-priorities` exits with status 0 and produces no lines containing the string `vague_pickable`.
+    - "? Executing `chump health --pillar-check` outputs a line for every pillar that includes the phrase `≥2 pickable gaps` (e.g., “Pillar A : 2+ pickable gaps”)."
+    - The function `check_pillar_coverage` in `scripts/coord/fleet-doctor-strict.sh` returns exit code 0 when each pillar has at least two pickable gaps according to the updated logic.
+    - The `main` function in `scripts/dispatch/_pick_gap.py` now adds to the pickable‑gap list any gap whose `acceptance_criteria` array contains at least one concrete bullet (identified by a leading “- [x]” or similar marker); a unit test asserting that a gap with such a concrete criterion appears in the pickable set passes.
   notes: |
     Demoted P1→P2 2026-07-19 re-rank: open >60 days with no ship activity; P1 now reserved for current-cycle critical path (docs/ROADMAP.md). Re-promote freely if picked up.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

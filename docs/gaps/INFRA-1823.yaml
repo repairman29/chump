@@ -14,5 +14,8 @@
     - "Coverage push: deep-scan remaining 45 of 76 fleet repos via a one-time parallel-explorer pass; update GLOBAL_ARSENAL.json with extracted_primitives per repo"
     - Smoke test scripts/ci/test-harvester-cli.sh exercises scan, check, brief, deep-scan; each subcommand exits 0 on synthetic happy path and exit 2 on bad input
     - "Documentation: chump harvest --help, docs/arsenal/HARVESTER.md updated with CLI surface, CLAUDE.md references the CLI in addition to the slash command and agent"
+  notes: |
+    Decomposed into 9 slices: INFRA-7662, INFRA-7663, INFRA-7664, INFRA-7665, INFRA-7666, INFRA-7667, INFRA-7668, INFRA-7669, INFRA-7670
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

@@ -1,0 +1,33 @@
+- id: CREDIBLE-468
+  domain: CREDIBLE
+  title: "CREDIBLE: Log each invocation of `_nudge_curators_to_vote` (CREDIBLE-179 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Add a debug‑level log statement immediately before every call to `_nudge_curators_to_vote` inside the `discover_test_scripts` function, logging the `corr_id` argument being nudged, using the project's existing logging macro (e.g., `debug!` or `tracing::debug!`).
+    
+    Target file(s):
+    - crates/chump-preflight/src/preflight.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In `crates/chump-preflight/src/preflight.rs`, the `discover_test_scripts` function contains a `debug!` (or equivalent) line directly before each `_nudge_curators_to_vote` invocation that interpolates the `corr_id` value.
+    - Executing a full preflight loop (e.g., `cargo run --bin preflight` or the CI script that triggers it) produces log entries of the form `nudging curators for corr_id=<id>` for every proposal `corr_id` read from the inbox.
+    - A test that runs the loop, captures the log output, and asserts that the count of `nudging curators` log lines equals the count of distinct `corr_id`s processed in that cycle passes.
+  depends_on: [CREDIBLE-467]
+  notes: |
+    [chump harvest check 'votes']
+    === primitives_index match for 'votes' ===
+    
+    === cluster keyword match for 'votes' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'votes' ===
+    
+    === repo-description match for 'votes' ===
+    
+    === HARVEST_ROADMAP.md mention of 'votes' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'votes' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

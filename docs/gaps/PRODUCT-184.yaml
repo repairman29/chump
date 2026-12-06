@@ -8,4 +8,5 @@
     - Endpoint implements rate limiting per voice key to prevent abuse
     - Exceeding limit returns a spoken 'too many requests' hint
   depends_on: [PRODUCT-178]
+  opened_date: '2026-08-19'
 

@@ -4,7 +4,18 @@
   status: open
   priority: P3
   effort: xs
+  description: |
+    Add a synthetic bench fixture for combo-1 in `infra/benchmarks/combo1_bench.py` that implements a trivial no-op benchmark returning success, and register it in `infra/benchmarks/__init__.py` so the bench harness discovers and executes it.
+    
+    Target file(s):
+    - infra/benchmarks/combo1_bench.py
+    - infra/benchmarks/__init__.py
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - Synthetic bench fixture; close as non-actionable or confirm bench harness passes.
+    - File `infra/benchmarks/combo1_bench.py` exists and defines a function `run_benchmark()` that returns `True`.
+    - "Executing `python -m infra.benchmarks.combo1_bench` prints exactly \"combo-1 bench: PASS\" to stdout and exits with code 0."
+    - "The bench harness entry point `python -m infra.run_benchmarks` lists combo-1 in its discovered benchmarks and reports its result as \"PASS\" without errors."
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

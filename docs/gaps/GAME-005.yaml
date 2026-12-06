@@ -1,7 +1,7 @@
 - id: GAME-005
   domain: GAME
   title: "[realm-of-shadows] Stranger bot: milestone \"forest_west\" never reached (0/3 runs)"
-  status: open
+  status: blocked
   priority: P2
   effort: s
   description: |
@@ -16,6 +16,8 @@
     - realm DEPTH.md sweep rates updated in the same commit
   notes: |
     INVESTIGATED 2026-08-04 (same sweep). forest_west = 0/3, bot reaches depth 5-6 (maxProgress [5,5,6]) and gets STUCK (only 2 deaths in 3 runs) — navigation/progression blocked, not lethality. Same conclusion as GAME-004: cold-traverse navigation is the blocker; difficulty reduction does not move it (DEPTH.md Easy 0/3, warm-start 3/3). Also gated by switch/torch puzzles + root_cellar mini-boss key. REFRAME to deep-traverse legibility + puzzle/key reachability, not lethality. Stays OPEN.
+    [2026-08-29T12:21:51Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=5999B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
   source_doc: "holler:feedback_events"
+  opened_date: '2026-08-19'
   skills_required: "external_repo:repairman29/realm-of-shadows"
 

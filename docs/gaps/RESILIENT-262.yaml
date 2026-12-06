@@ -1,7 +1,7 @@
 - id: RESILIENT-262
   domain: RESILIENT
   title: "CI-failure triage + operator escalation: diagnose the red check, decide retry vs escalate, and reach Jeff's phone when a production line stops"
-  status: open
+  status: done
   priority: P1
   effort: l
   acceptance_criteria:
@@ -15,6 +15,8 @@
     - RATE-LIMIT AND SEVERITY-GATE THE PHONE CHANNEL. Only 'a production line is stopped' reaches the phone. Everything else goes to ambient/holler. An escalation channel that cries wolf gets muted, and a muted channel is the dead handler all over again
     - "VERIFY ON THE REAL INCIDENT: replay #3510's final state (armed PR, one red required check, that check green on main, check outside the flake wrapper) and assert triage classifies it as suspected-flake, retries, and does NOT close. That is the regression test for this whole gap"
   depends_on: [RESILIENT-266, CREDIBLE-266]
+  opened_date: '2026-08-19'
+  closed_date: '2026-08-09'
   closed_pr: 3544
   outcome_id: CHUMPOS
   evidence: |

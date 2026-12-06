@@ -1,7 +1,7 @@
 - id: META-327
   domain: META
   title: "CREDIBLE: Consolidate fragmented strategic roadmaps into canonical source"
-  status: open
+  status: blocked
   priority: P2
   effort: s
   description: |
@@ -10,4 +10,7 @@
     - Redundant roadmap files are archived or deleted
     - A single canonical ROADMAP.md (or similar) is established
     - All active mission and wave definitions are unified in the canonical doc
+  notes: |
+    [2026-08-29T07:55:27Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=6000B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
 

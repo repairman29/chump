@@ -1,0 +1,31 @@
+- id: EFFECTIVE-1207
+  domain: EFFECTIVE
+  title: "EFFECTIVE: End‑to‑end verification test for scheduled tender (EFFECTIVE-409 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Automated test triggers the launchd job, waits for artifact generation, and loads the JSON file
+    - Test asserts presence of per‑task‑class rankings, deprecation flags, and limit‑drift entries
+    - Test confirms that tool‑capable models are correctly filtered and that big‑context routing is reflected for a simulated large‑context task
+    - Test passes with zero runtime errors
+  depends_on: [EFFECTIVE-1205, EFFECTIVE-1206]
+  notes: |
+    [chump harvest check 'inference']
+    === primitives_index match for 'inference' ===
+    
+    === cluster keyword match for 'inference' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'inference' ===
+      chump/src/inference_router.rs:8 — llm_router (//! See docs/arsenal/cross-pollination/CP-011-bicameral-mind.md for the)
+    
+    === repo-description match for 'inference' ===
+    
+    === HARVEST_ROADMAP.md mention of 'inference' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'inference' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

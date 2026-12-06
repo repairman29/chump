@@ -1,0 +1,29 @@
+- id: META-1014
+  domain: META
+  title: "META: Add smoke test for freshness gate (META-172 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - A new script at scripts/ci/test-chump-playbook-freshness-smoke.sh exists and is executable.
+    - The smoke test creates a synthetic divergence (e.g., renames a referenced script), runs the freshness gate, and asserts that the exit code is non‑zero.
+    - It verifies that the error message contains the expected missing‑script description and that a playbook_drift_detected event is emitted.
+    - The test completes in <60 seconds.
+  depends_on: [META-1006, META-1009]
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

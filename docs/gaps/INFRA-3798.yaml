@@ -1,0 +1,16 @@
+- id: INFRA-3798
+  domain: INFRA
+  title: "INFRA: Implement basic claim-time path overlap check (file-level) with block and audit logging (INFRA-2434 slice)"
+  status: blocked
+  priority: P3
+  effort: s
+  acceptance_criteria:
+    - "When chump claim is invoked with --paths containing a file that exists in any open PR's file list, the claim is refused with a message: \"[claim] paths overlap with open PR #N (gap INFRA-Y, paths: <overlapping files>). Options: (a) coordinate with #N author and merge into that PR, (b) wait for #N to land then rebase, (c) --allow-overlap to proceed anyway (audit-logged).\""
+    - When no overlap, claim proceeds normally.
+    - "On block, emit kind=claim_path_overlap_blocked to ambient.jsonl with fields: claimed_gap, blocking_pr, blocking_gap, overlapping_paths."
+    - Smoke test script scripts/ci/test-claim-path-overlap.sh creates a mock open PR (e.g., draft) with a specific file, then runs claim with that file; asserts non-zero exit and redirect message, and that claim with a different file succeeds.
+  notes: |
+    timeout-looping: worker1 re-picked + timed out 3x/90min (worker_timeout_no_commit), too big for one 30min cycle. Deprioritized to unstick the floor; needs decomposition into smaller slices. (Follow-on: INFRA-3808 cooldown should also cover timeout-class, not just unverified_ship.)
+    [2026-09-11T18:54:35Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=76, rc=76, cycle_log=2201B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-24'
+

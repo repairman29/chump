@@ -1,0 +1,37 @@
+- id: CREDIBLE-1120
+  domain: CREDIBLE
+  title: "CREDIBLE: Implement commit stage in the harness (CREDIBLE-230 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    
+    
+    Target file(s):
+    - scripts/ci/test-bot-merge-recovery-pr-create.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In `scripts/ci/test-bot-merge-recovery-pr-create.sh`, the `build_harness` function creates a temporary git repository, runs `git add .`, and executes `git commit` with a message that includes the string `CREDIBLE-1120`.
+    - Running the harness script (e.g., `bash scripts/ci/test-bot-merge-recovery-pr-create.sh --dry-run`) creates a `.git` directory in the temporary worktree and `git log -1` in that directory contains a commit whose subject includes `CREDIBLE-1120`.
+    - "? A test that invokes the harness and then runs `git -C <temp-dir> log -1 --pretty=%B` asserts that the commit message exactly equals `CREDIBLE-1120 : commit edited changes`."
+  depends_on: [CREDIBLE-1119]
+  notes: |
+    [chump harvest check 'inference']
+    === primitives_index match for 'inference' ===
+    
+    === cluster keyword match for 'inference' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'inference' ===
+      chump/src/inference_router.rs:8 — llm_router (//! See docs/arsenal/cross-pollination/CP-011-bicameral-mind.md for the)
+    
+    === repo-description match for 'inference' ===
+    
+    === HARVEST_ROADMAP.md mention of 'inference' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'inference' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

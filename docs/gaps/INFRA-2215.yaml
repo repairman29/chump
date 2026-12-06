@@ -1,7 +1,7 @@
 - id: INFRA-2215
   domain: INFRA
   title: "EFFECTIVE: PWA cockpit dashboard tile UI (3-tile layout for INFRA-1883 endpoint) — Marcus-arc demo #3 render"
-  status: open
+  status: done
   priority: P2
   effort: s
   acceptance_criteria:
@@ -14,5 +14,10 @@
     - No tile mutates state — read-only surface (operator clicks gap_id to navigate, not to edit)
   notes: |
     Filed by curator-opus-shepherd-2026-05-29 as the UI follow-up to INFRA-1883 (the API surface, PR #2777). Sub-agent shipping INFRA-1883 (PR #2777) explicitly noted to file this. Marcus-arc 2026 outcome demo #3.
+  opened_date: '2026-07-26'
+  closed_date: '2026-08-28'
+  closed_pr: 4292
   outcome_id: MISSION-010
+  evidence: |
+    merged-pr-title closure (EFFECTIVE-1543): PR #4292 titled 'INFRA-2215: ...' merged 2026-08-28; canonical gap was left open (closed_pr NULL). Auto-closed by gap-doctor-reconcile --check-merged-pr-titles.
 

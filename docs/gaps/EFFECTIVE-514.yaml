@@ -1,7 +1,7 @@
 - id: EFFECTIVE-514
   domain: EFFECTIVE
   title: Mission-doc keeper — sonnet agent keeps the OS/mission HTML assets current from live state
-  status: done
+  status: blocked
   priority: P2
   effort: m
   description: |
@@ -10,7 +10,8 @@
     - "The change described by \"Mission-doc keeper — sonnet agent keeps the OS/mission HTML assets current from live state\" is implemented in the relevant EFFECTIVE code path(s)."
     - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
     - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
-  closed_date: '2026-09-08'
-  closed_pr: 4579
+  notes: |
+    Decomposed into 10 slices: EFFECTIVE-1031, EFFECTIVE-1032, EFFECTIVE-1033, EFFECTIVE-1034, EFFECTIVE-1035, EFFECTIVE-1036, EFFECTIVE-1037, EFFECTIVE-1038, EFFECTIVE-1039, EFFECTIVE-1040
+    [2026-09-04T01:52:23Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=1084B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
   outcome_id: CHUMPOS
 

@@ -1,0 +1,15 @@
+- id: INFRA-6362
+  domain: INFRA
+  title: "INFRA: Implement `chump harvest check` action (INFRA-1823 slice)"
+  status: already_satisfied
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - "`chump harvest check <GAP-ID>` or `chump harvest check \"free form topic\"` reads `docs/arsenal/GLOBAL_ARSENAL.json` and `primitives_index`"
+    - "Command outputs an overlap report that includes file:line citations for each matching primitive"
+    - Command exits with code 0 when report is generated, code 2 for malformed input
+  depends_on: [INFRA-6360]
+  notes: |
+    Already shipped in PR #3698 (INFRA-1823): src/harvester_cli.rs 'check' subcommand fully implements all 3 AC — reads GLOBAL_ARSENAL.json + primitives_index (AC1), emits file:line citations via extracted_primitives_by_file (AC2), exit 0 on report / exit 2 on malformed input verified (AC3). Covered by scripts/ci/test-harvester-cli.sh lines 82-96. Closing as duplicate of already-shipped work, no code change needed.
+  closed_pr: 3698
+

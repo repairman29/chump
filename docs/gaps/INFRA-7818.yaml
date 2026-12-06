@@ -1,0 +1,12 @@
+- id: INFRA-7818
+  domain: INFRA
+  title: "INFRA: Implement Postgres installation and database/role setup in install-gap-substrate.sh (INFRA-3631 slice)"
+  status: closed
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - scripts/setup/install-gap-substrate.sh idempotently ensures local Postgres engine is running
+    - Creates chump_fleet database and authenticator + anon roles fetching passwords from providers.env without hardcoding secrets
+  notes: |
+    Closed as already-implemented (ghost gap, no code change needed). Both AC are already live in scripts/setup/install-gap-substrate.sh on main: AC1 (idempotent local Postgres bring-up) via ensure_postgres(), AC2 (chump_fleet DB + chump_authenticator/chump_anon roles sourced from ~/.chump/providers.env, password generated via openssl rand and never hardcoded) via ensure_db_and_roles(). Shipped by INFRA-3631 (#4102) and INFRA-5402 (#4505); idempotency verified by scripts/ci/test-install-gap-substrate-idempotent.sh (INFRA-7301), which I re-ran locally against a live Postgres and confirmed passes (all assertions ok, exit 0). This is one of a cluster of duplicate/ghost sub-gaps (INFRA-3696, INFRA-4482, INFRA-5400, INFRA-6246, INFRA-6491, INFRA-6802, etc.) re-describing work already completed under earlier gap IDs in the same INFRA-3631 umbrella.
+

@@ -1,0 +1,36 @@
+- id: CREDIBLE-326
+  domain: CREDIBLE
+  title: "CREDIBLE: Add end-to-end webhook test for legitimate closure via gap ship (CREDIBLE-268 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Add a new Rust test in src/improve.rs inside the existing `mod tests` section near line 4067, specifically `#[test] fn webhook_legitimate_closure_via_gap_ship_sets_status_done_after_proof_of_merge()`. The test simulates a merged PR webhook payload whose title contains one `Closes <gap-id>` and whose body contains unrelated IDs, invokes the existing gap-ship webhook handler so the legitimate closure path executes after PROOF-OF-MERGE succeeds, and asserts the resulting gap record has `status=done` and `closed_date` set while unrelated body IDs remain unchanged.
+    
+    Target file(s):
+    - src/improve.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In src/improve.rs, the test function `webhook_legitimate_closure_via_gap_ship_sets_status_done_after_proof_of_merge` calls the gap-ship webhook handler with a simulated merged PR payload whose title contains exactly one `Closes <gap-id>` and whose body includes unrelated IDs; it asserts the matching gap record has `status=done` only after the PROOF-OF-MERGE check succeeds.
+    - The same test in src/improve.rs asserts the resulting gap record has a non-empty `closed_date` field.
+    - The same test in src/improve.rs asserts that unrelated IDs present only in the PR body are not changed to `status=done`.
+    - The test can be run with `cargo test webhook_legitimate_closure_via_gap_ship_sets_status_done_after_proof_of_merge` and passes deterministically without depending on live CI state or external webhook services.
+  depends_on: [CREDIBLE-323, CREDIBLE-325]
+  notes: |
+    [chump harvest check 'merging']
+    === primitives_index match for 'merging' ===
+    
+    === cluster keyword match for 'merging' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'merging' ===
+    
+    === repo-description match for 'merging' ===
+    
+    === HARVEST_ROADMAP.md mention of 'merging' (deep-scan findings) ===
+      31:**This is exactly the failure mode the Harvester exists to prevent.** The investigation (INFRA-1812) confirmed the catalog *did* have a discovery-failure footprint — echeo was listed as a repo but `shredder.rs` was never indexed as a primitive — but the two implementations turned out to be fit-to-purpose for different consumers (INFRA-1719 feeds `chump gap decompose`'s LLM prompt context; echeo's shredder feeds a vector-embedding bounty matchmaker), with disjoint output schemas, incompatible tree-sitter ABI generations, and no code shared between them. Vendoring or merging would have cost more than it saved. The gap in the catalog itself is tracked as a follow-up: **INFRA-3526** (index per-file primitives, not just per-repo metadata, so this class of question surfaces automatically next time).
+    
+    === cross-pollination briefs mentioning 'merging' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-002-treesitter-lineage.md
+  opened_date: '2026-08-24'
+

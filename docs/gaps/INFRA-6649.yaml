@@ -1,0 +1,28 @@
+- id: INFRA-6649
+  domain: INFRA
+  title: "INFRA: Remove hand‑patched edge code from reaper paths (INFRA-6614 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - All conditional blocks that manually patch dead‑PR edges are deleted from rot, stale‑pr, and disk reapers
+    - Compilation succeeds without those blocks
+    - No test failures related to missing hand‑patch logic
+  depends_on: [INFRA-6645, INFRA-6646, INFRA-6647]
+  notes: |
+    [chump harvest check 'churn']
+    === primitives_index match for 'churn' ===
+    
+    === cluster keyword match for 'churn' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'churn' ===
+    
+    === repo-description match for 'churn' ===
+    
+    === HARVEST_ROADMAP.md mention of 'churn' (deep-scan findings) ===
+      183:- `analytics-platform-service` — REAL ML-driven retention scoring (`aiInsightsEngine.js` with weighted models, conversion thresholds, churn risk). Relevant to **fleet telemetry layer (INFRA-721 adjacent)** if Chump grows behavioral analytics.
+    
+    === cross-pollination briefs mentioning 'churn' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

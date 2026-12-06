@@ -1,0 +1,32 @@
+- id: MISSION-098
+  domain: MISSION
+  title: "MISSION: Derive default test and build commands for external repos (MISSION-076 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Implement logic to inspect target repo files (e.g. `package.json`, `Cargo.toml`) and derive default `test_command` and `build_command`.
+    - Repositories without recognizable build configs derive empty test commands without failing.
+    - Unit tests verify correct derivation for Node, Rust, and empty repo fixtures.
+  depends_on: [MISSION-097]
+  notes: |
+    [chump harvest check 'execution']
+    === primitives_index match for 'execution' ===
+    
+    === cluster keyword match for 'execution' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'execution' ===
+    
+    === repo-description match for 'execution' ===
+    
+    === HARVEST_ROADMAP.md mention of 'execution' (deep-scan findings) ===
+      15:| **1** | `BEAST-MODE` HITL approval flow (Approve/Reject endpoints + `requiresHumanApproval` flag + `executionMode: DRAFT\|SOVEREIGN`) | [INFRA-1486](../gaps/INFRA-1486.yaml) Marcus trust gate (P0, open, next pickup) | **Vendor** the endpoint shape & state machine | Direct, production-ready, near-perfect fit for per-gap budgets |
+    
+    === cross-pollination briefs mentioning 'execution' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-003-beast-mode-hitl.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

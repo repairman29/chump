@@ -10,5 +10,6 @@
     - Smallest of the INFRA-1485 follow-ups (xs effort) — single line change + handler signature confirmation
     - "Smoke check: existing scripts/ci/test-server-survives-slow-endpoint.sh covers the pattern; verify it still passes; add a one-line case targeting this endpoint if it's not already covered"
     - No new clippy warnings
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

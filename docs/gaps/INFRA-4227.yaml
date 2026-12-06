@@ -1,0 +1,11 @@
+- id: INFRA-4227
+  domain: INFRA
+  title: "INFRA: Add CI script test to validate bot-merge.sh silent execution (INFRA-3582 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - A script under `scripts/ci/test-bot-merge.sh` runs `bot-merge.sh gh_api_probe --silent` and asserts execution <1 s
+    - The CI test fails on the original code and passes after the fix
+  depends_on: [INFRA-4225]
+

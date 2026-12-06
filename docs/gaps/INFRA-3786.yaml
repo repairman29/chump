@@ -1,0 +1,31 @@
+- id: INFRA-3786
+  domain: INFRA
+  title: "INFRA: Bisect and identify the hanging subsystem (INFRA-1809 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - Instrument tokio runtime init, memory_db r2d2 pool creation, and Anthropic SDK init with timing logs
+    - Reproduce hang under load (200 concurrent chump --version invocations) and capture which subsystem blocks
+    - Document root cause in commit body with evidence (logs, backtraces)
+    - If root cause is memory_db lock contention, confirm via r2d2 connection timeout behavior
+    - If root cause is Anthropic SDK init, confirm via network timeout or DNS resolution failure
+  depends_on: [INFRA-3785]
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+  opened_date: '2026-08-24'
+

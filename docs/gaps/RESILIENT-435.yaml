@@ -1,0 +1,36 @@
+- id: RESILIENT-435
+  domain: RESILIENT
+  title: "RESILIENT: Create unit tests for junk‑gap filter (RESILIENT-272 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Add a `#[cfg(test)]` module to `src/agent_loop/prompt_assembler.rs` that defines four unit tests for the `filter_junk_gaps` function: two tests feeding known junk‑gap strings and asserting the function returns `true`, and two tests feeding genuine gap strings and asserting it returns `false`. The tests are placed alongside the existing test module at line 313 and are written to be compiled by `cargo test` without affecting production code.
+    
+    Target file(s):
+    - src/agent_loop/prompt_assembler.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `cargo test` in the repository succeeds and reports all newly added `filter_junk_gaps` tests as passed.
+    - The file `src/agent_loop/prompt_assembler.rs` contains a test function `test_junk_gap_examples` that calls `filter_junk_gaps` with at least two junk‑gap inputs and asserts the result is `true`.
+    - The file `src/agent_loop/prompt_assembler.rs` contains a test function `test_real_gap_examples` that calls `filter_junk_gaps` with at least two real‑gap inputs and asserts the result is `false`.
+    - Executing a coverage command such as `cargo tarpaulin --out Xml` shows `filter_junk_gaps` line coverage ≥ 80 %.
+  depends_on: [RESILIENT-434]
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

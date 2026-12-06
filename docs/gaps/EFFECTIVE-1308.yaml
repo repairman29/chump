@@ -1,0 +1,38 @@
+- id: EFFECTIVE-1308
+  domain: EFFECTIVE
+  title: "EFFECTIVE: EFFECTIVE-1206: Add automated tests for tender pipeline (EFFECTIVE-409 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Extend the existing `mod tests` block in `src/model_overlay.rs` by adding a suite of deterministic unit tests that invoke the tender‑pipeline functions (metadata fetch, tool‑capability filter, limit‑drift detection, expiration check, fitness‑score calculation, per‑task‑class ranking, big‑context routing, and artifact generation) with mock inputs and assert the expected outputs.
+    
+    Target file(s):
+    - src/model_overlay.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `cargo test --workspace` executes at least eight new test functions in `src/model_overlay.rs` (one for each listed pipeline step) and all of them pass.
+    - The CI job that runs `cargo test` on the main branch succeeds after the change.
+    - A coverage run with `cargo tarpaulin` reports ≥ 80 % line coverage for the tender‑pipeline code in `src/model_overlay.rs`.
+    - The new tests compile and run without performing real network calls, using only in‑memory mock data defined within `src/model_overlay.rs`.
+  depends_on: [EFFECTIVE-1298, EFFECTIVE-1299, EFFECTIVE-1300, EFFECTIVE-1301, EFFECTIVE-1302, EFFECTIVE-1303, EFFECTIVE-1304, EFFECTIVE-1305]
+  notes: |
+    [chump harvest check 'inference']
+    === primitives_index match for 'inference' ===
+    
+    === cluster keyword match for 'inference' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'inference' ===
+      chump/src/inference_router.rs:8 — llm_router (//! See docs/arsenal/cross-pollination/CP-011-bicameral-mind.md for the)
+    
+    === repo-description match for 'inference' ===
+    
+    === HARVEST_ROADMAP.md mention of 'inference' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'inference' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

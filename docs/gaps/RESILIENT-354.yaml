@@ -1,0 +1,15 @@
+- id: RESILIENT-354
+  domain: RESILIENT
+  title: "Almanac summarize fleet must be a supervised auto-restart organ — the launcher died Aug 10 (SIGTERM), never restarted, chump stuck 68.6 pct summarized for 10 days (fusion NL leg blind on a third of the repo). Supervise + alarm on coverage drop. AC: kill it -> back within one cycle; served repos reach >=95pct summarized and hold; coverage-drop pages like any organ failure."
+  status: done
+  priority: P1
+  effort: m
+  acceptance_criteria:
+    - "The change described by \"kill it -> back within one cycle; served repos reach >=95pct summarized and hold; coverage-drop pages like any organ failure.\" is implemented in the relevant RESILIENT code path(s)."
+    - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
+    - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  notes: |
+    [2026-08-21T17:20:20Z] Already fully shipped via #4064 (watchdog+plist+installer) and #4078 (REQUIRED_DAEMONS wiring). scripts/ci/test-almanac-summarize-watchdog.sh 7/7 passing on main. state.db record was stale (open) after both PRs merged — no new implementation needed, closing the record. (fleet-2 duplicate dispatch)
+  closed_date: '2026-08-21'
+  closed_pr: 4078
+

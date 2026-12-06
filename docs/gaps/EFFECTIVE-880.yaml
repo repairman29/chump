@@ -1,0 +1,26 @@
+- id: EFFECTIVE-880
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Extend tracemap parser to include non‑gap‑run events in grouping logic (EFFECTIVE-397 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Tracer processes all event kinds, not only gap‑run events
+    - Grouped output now contains entries for previously ignored kinds such as farmer_auth_dead, farmer_heartbeat, etc.
+    - "No regression: existing gap‑run grouping output remains unchanged"
+  depends_on: [EFFECTIVE-879]
+  notes: |
+    [chump harvest check 'almanac']
+    === primitives_index match for 'almanac' ===
+    
+    === cluster keyword match for 'almanac' ===
+      cluster misc (28 repos): workspace-docs, almanac, games-workspace, machine-substrate, grave-dancer, jeffadkins-dev, holler, privateer, opportunity-library, posse, realm-of-shadows, upshift-cli, space-shooter, crystal-rush, inversion, roblox-game-manager, kosmos, fulcrum, okr, project-2026-case, pixi-game, jeffadkins-me, bulwark, choose, derelict, registry, project-forge, project_forge
+    
+    === extracted_primitives (per-file, line-refd) match for 'almanac' ===
+    
+    === repo-description match for 'almanac' ===
+    
+    === HARVEST_ROADMAP.md mention of 'almanac' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'almanac' ===
+

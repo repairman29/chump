@@ -1,0 +1,20 @@
+- id: CREDIBLE-584
+  domain: CREDIBLE
+  title: "CREDIBLE: CREDIBLE-398: Add integration/CI test script for \"tmp\" (CREDIBLE-225 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Add a new script `scripts/ci/test-tmp-behavior.sh` that exercises the repository’s “tmp” end‑to‑end behavior and exits with status 0 only when the behavior is present, and modify `scripts/ci/run-local-ci.sh` to ensure this script is invoked as part of the local CI run, propagating its exit status.
+    
+    Target file(s):
+    - scripts/ci/test-tmp-behavior.sh
+    - scripts/ci/run-local-ci.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - The file `scripts/ci/test-tmp-behavior.sh` exists, is executable, and contains commands that trigger the “tmp” behavior, exiting with status 0 on success and non‑zero on failure.
+    - Executing `./scripts/ci/run-local-ci.sh` runs `test-tmp-behavior.sh` and the overall script exits with the same status as `test-tmp-behavior.sh` when the “tmp” behavior is exercised.
+    - The CI workflow file (e.g., `.github/workflows/ci.yml`) includes a step that runs `./scripts/ci/run-local-ci.sh` on every push, ensuring the new test script is executed in CI.
+  depends_on: [CREDIBLE-582]
+

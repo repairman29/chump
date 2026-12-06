@@ -17,5 +17,6 @@
     - Every node is in scope including the Mac (operator decision 2026-08-09)
     - "Verification cadence is aggressive: on-change plus a short periodic floor, per operator decision 2026-08-09 to be as aggressive as needed to keep things running"
     - Node liveness is tracked independently of fleet ship-rate, because closetjunky was offline 5 days while the fleet shipped from other nodes and nothing paged
+  opened_date: '2026-08-19'
   outcome_id: MISSION-010
 

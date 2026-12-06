@@ -1,0 +1,14 @@
+- id: RESILIENT-1236
+  domain: RESILIENT
+  title: "RESILIENT: Update CI scripts to execute new tests (RESILIENT-1229 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - CI pipeline runs the newly added unit and integration tests
+    - CI passes on a clean checkout after the change
+    - No existing CI steps are broken
+  depends_on: [RESILIENT-1233, RESILIENT-1234]
+  notes: |
+    GENUINE remnant verified 2026-09-15: scripts/ci/test-resilient-1229-worker-per-cycle-log-mkdir.sh exists but is invoked by NO workflow/shard (audit.yml runs tests explicitly by name; this one is unlisted) — it never executes, so the 1229 fix is unguarded (green != covered). Scope: add it to an audit.yml test shard. #4687 shipped fix+test but not the CI wiring.
+

@@ -1,0 +1,37 @@
+- id: EFFECTIVE-1110
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Add test verifying capture of who, struggling-moment, and done-signal (EFFECTIVE-443 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Add a new unit test function `test_jtbd_intake_captures_fields` inside the existing `#[cfg(test)] mod tests` block of `src/patch_apply.rs` that builds a sample intake payload with explicit `who`, `struggling-moment`, and `done-signal` values, invokes the JTBD intake parsing logic, and asserts that the resulting struct contains exactly those values.
+    
+    Target file(s):
+    - src/patch_apply.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "The file `src/patch_apply.rs` contains a `#[test] fn test_jtbd_intake_captures_fields()` implementation under the `mod tests` section."
+    - "Executing `cargo test` prints a line `test src::patch_apply::tests::test_jtbd_intake_captures_fields ... ok` indicating the test ran and succeeded."
+    - "The test creates a payload with `\"who\":\"bob\"`, `\"struggling_moment\":\"checkout\"`, `\"done_signal\":false` and asserts that the parsed `JTBDIntake` struct fields equal `\"bob\"`, `\"checkout\"`, and `false` respectively."
+    - The CI script `scripts/ci/test-claim-nugget-prefetch.sh` runs `cargo test` and exits with status 0, confirming the new test is included in CI and passes.
+  depends_on: [EFFECTIVE-1109]
+  notes: |
+    [chump harvest check 'capture']
+    === primitives_index match for 'capture' ===
+    
+    === cluster keyword match for 'capture' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'capture' ===
+    
+    === repo-description match for 'capture' ===
+    
+    === HARVEST_ROADMAP.md mention of 'capture' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'capture' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-003-beast-mode-hitl.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

@@ -1,0 +1,16 @@
+- id: RESILIENT-546
+  domain: RESILIENT
+  title: "RESILIENT: rescue-class title lint substring-matches (kills non-rescue PRs) — 'unblock' in 'cascade-unblock-detector' false-flagged"
+  status: blocked
+  priority: P1
+  effort: m
+  description: |
+    PROVEN 2026-08-31 (closed/lost-PR sweep): the rescue-class title lint matched the SUBSTRING 'unblock' inside the legitimate name 'cascade-UNBLOCK-detector' and false-flagged PR #4307 (RESILIENT-418) as a rescue-class PR, contributing to its closure (recovered by hand as #4360). It is a false-kill generator: any PR whose title contains a flagged token as a substring of a larger word gets mislabeled. Fix: word-boundary matching (\brescue\b / \bunblock\b via grep -w or regex word boundaries), not naive substring match; audit the other rescue/lint token lists for the same substring bug.
+  acceptance_criteria:
+    - the rescue/class title lint uses word-boundary matching (grep -w or \b), so 'unblock' does not match inside 'cascade-unblock-detector'
+    - an audit of the lint's token list confirms no other token can substring-match a legitimate name
+    - "regression test: a PR titled with a flagged token embedded in a larger word is NOT flagged"
+  notes: |
+    [2026-09-01T08:20:22Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=0B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  outcome_id: ZERO-WASTE-000
+

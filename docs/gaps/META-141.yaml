@@ -4,9 +4,18 @@
   status: open
   priority: P2
   effort: s
+  description: |
+    In scripts/coord/pr-shepherd-daemon.sh, extend the cmd_tick function to count consecutive test failures with identical error fingerprints across PRs. When three or more consecutive runs of the same test produce the same fingerprint, record the test as a flake in a local SQLite database. Additionally, add a new subcommand `query-flakes` that reads and lists all currently tagged flakes from the database.
+    
+    Target file(s):
+    - scripts/coord/pr-shepherd-daemon.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - The aggregator service can detect when a test fails 3+ times consecutively across PRs with the same error fingerprint.
-    - Detected flakes are tagged as 'flake' and stored persistently (e.g., in a database).
-    - An API endpoint or mechanism exists to query currently tagged flakes.
+    - Invoking `scripts/coord/pr-shepherd-daemon.sh cmd_tick` on a repository where test T has failed with identical fingerprint on its last three consecutive PR runs results in row added to flake.db with status='flake'.
+    - Running `scripts/coord/pr-shepherd-daemon.sh query-flakes` prints each flake's test name and error fingerprint to stdout.
+    - A test that has failed only twice consecutively with the same fingerprint is not marked as flake after `cmd_tick`.
+    - The error fingerprint used in `cmd_tick` comes from `scripts/ci/test-half-impl-detector.sh extract_job`.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

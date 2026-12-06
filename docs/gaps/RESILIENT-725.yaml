@@ -1,0 +1,15 @@
+- id: RESILIENT-725
+  domain: RESILIENT
+  title: "RESILIENT: Unit tests for process identification and protection logic (RESILIENT-317 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - "Test suite runs with mocked /proc trees covering:"
+    - "  • Orphaned Claude process older than REAP_AGE (should be reaped)."
+    - "  • Orphaned Claude process younger than REAP_AGE (should not be reaped)."
+    - "  • Active leased worker with \"-p\" flag (should be protected)."
+    - All tests pass on CI.
+    - Coverage for identification functions ≥ 90%.
+  depends_on: [RESILIENT-723, RESILIENT-724]
+

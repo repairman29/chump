@@ -1,0 +1,11 @@
+- id: META-658
+  domain: META
+  title: "META: Integrate parallel job results with the existing aggregator (META-202 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Aggregator receives results from all parallel jobs
+    - Aggregated report matches the format of the previous sequential run
+  depends_on: [META-657]
+

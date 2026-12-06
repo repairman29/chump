@@ -12,6 +12,7 @@
     - "Eliminates the 60-second Selenium timeout that wastes 4+ min per failed run + every PR's CI bucket; root cause behind 8+ PR-blocking failures observed today (#2138, #2127, #2120, #2119, #2069 etc.)"
   depends_on: [INFRA-1425]
   notes: |
-    Demoted P1→P2 2026-07-19 re-rank: open >60 days with no ship activity; P1 now reserved for current-cycle critical path (docs/ROADMAP.md). Re-promote freely if picked up.
+    Decomposed into 10 slices: INFRA-7642, INFRA-7643, INFRA-7644, INFRA-7645, INFRA-7646, INFRA-7647, INFRA-7648, INFRA-7649, INFRA-7650, INFRA-7651
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

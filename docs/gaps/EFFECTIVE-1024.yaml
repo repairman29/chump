@@ -1,0 +1,20 @@
+- id: EFFECTIVE-1024
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Implement conflict‑skip logic in the batched integrator (EFFECTIVE-427 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Add conflict‑skip handling inside `ship_integration_branch` in `crates/chump-integrator/src/daemon.rs`; the function now checks `batched_integrator.healthy` and, when a merge conflict is detected, logs the conflict, skips the offending batch, and continues without aborting, while preserving the original abort behavior when the flag is false.
+    
+    Target file(s):
+    - crates/chump-integrator/src/daemon.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "crates/chump-integrator/src/daemon.rs::ship_integration_branch returns Ok and logs a 'conflict skipped' message when a merge conflict occurs and `batched_integrator.healthy` is true."
+    - "crates/chump-integrator/src/daemon.rs::ship_integration_branch returns an Err and aborts when a merge conflict occurs and `batched_integrator.healthy` is false."
+    - Running `cargo build` on the repository succeeds without compilation errors after the change.
+    - All existing unit tests (`cargo test`) pass unchanged, confirming no regression.
+  depends_on: [EFFECTIVE-1023]
+

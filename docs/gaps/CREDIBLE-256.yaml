@@ -4,7 +4,17 @@
   status: open
   priority: P3
   effort: s
+  description: |
+    Update the `mark_terminal` function in `crates/chump-coord/src/presence.rs` to perform worker deregistration on ship/exit by deleting the worker's presence record from the NATS‑KV bucket and removing the associated heartbeat file from the filesystem before completing.
+    
+    Target file(s):
+    - crates/chump-coord/src/presence.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - Worker presence record is removed from the NATS-KV bucket on ship/exit
-    - Heartbeat file is removed on ship/exit
+    - In `crates/chump-coord/src/presence.rs`, `mark_terminal` calls the NATS‑KV client to delete the worker's presence key and returns an error if the deletion fails.
+    - "In `crates/chump-coord/src/presence.rs`, `mark_terminal` removes the heartbeat file (using `std::fs::remove_file` or equivalent) and returns an error if the file removal fails."
+    - An automated test invoking `mark_terminal` asserts that the worker's key is absent from the NATS‑KV bucket after the call.
+    - An automated test invoking `mark_terminal` asserts that the heartbeat file path no longer exists on disk after the call.
+  opened_date: '2026-08-19'
 

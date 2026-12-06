@@ -1,7 +1,7 @@
 - id: INFRA-1122
   domain: INFRA
   title: "RESILIENT: A2A Layer 3e — multi-agent deliberation primitives with deterministic comparator (META-061)"
-  status: open
+  status: blocked
   priority: P2
   effort: l
   acceptance_criteria:
@@ -13,6 +13,8 @@
     - EVENT_REGISTRY.yaml entries for `deliberation_started`, `deliberation_resolved`, `deliberation_handoff`, `deliberation_fairness_violation` present before code ships
     - "Release gate: 7-day fleet run with > 5 deliberations resolved (verified via `kind=deliberation_resolved` events in ambient.jsonl), zero operator-interventions for overlap conflicts"
   notes: |
-    Demoted P1→P2 2026-07-19 re-rank: open >60 days with no ship activity; P1 now reserved for current-cycle critical path (docs/ROADMAP.md). Re-promote freely if picked up.
+    Decomposed into 14 slices: INFRA-5670, INFRA-5671, INFRA-5672, INFRA-5673, INFRA-5674, INFRA-5675, INFRA-5676, INFRA-5677, INFRA-5678, INFRA-5679, INFRA-5680, INFRA-5681, INFRA-5682, INFRA-5683
+    [2026-09-10T08:00:54Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=1104B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

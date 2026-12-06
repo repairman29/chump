@@ -1,0 +1,37 @@
+- id: CREDIBLE-348
+  domain: CREDIBLE
+  title: "CREDIBLE: Set DONE semantics to final lifecycle stage (CREDIBLE-299 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  description: |
+    Modify the `is_done` function (or equivalent) in `crates/chump-mcp-lifecycle/src/lib.rs` to return `true` only when the capability's `lifecycle_stage` is `DoingItsJob`, and update the corresponding unit test to assert that the DONE count equals the gauge count of capabilities in `DoingItsJob`.
+    
+    Target file(s):
+    - crates/chump-mcp-lifecycle/src/lib.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "In `crates/chump-mcp-lifecycle/src/lib.rs`, the function that computes DONE (e.g., `is_done`) returns `true` only when `lifecycle_stage == LifecycleStage::DoingItsJob`."
+    - In `crates/chump-mcp-lifecycle/src/lib.rs`, the unit test `test_done_semantics` (or similar) asserts that the count of capabilities with `is_done() == true` equals the count of capabilities with `lifecycle_stage == DoingItsJob`.
+    - Running `cargo test -p chump-mcp-lifecycle` passes with the updated test.
+  depends_on: [CREDIBLE-346]
+  notes: |
+    [chump harvest check 'lifecycle']
+    === primitives_index match for 'lifecycle' ===
+    
+    === cluster keyword match for 'lifecycle' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'lifecycle' ===
+    
+    === repo-description match for 'lifecycle' ===
+    
+    === HARVEST_ROADMAP.md mention of 'lifecycle' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'lifecycle' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-018-smugglers-context-pipeline.md
+  opened_date: '2026-08-24'
+

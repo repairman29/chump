@@ -1,0 +1,26 @@
+- id: INFRA-6081
+  domain: INFRA
+  title: "INFRA: Update documentation and CHANGELOG for INFRA‑6073 (INFRA-6073 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  acceptance_criteria:
+    - CHANGELOG contains an entry describing the bypass‑var ceiling fix.
+    - Relevant INFRA documentation reflects the new behavior.
+  depends_on: [INFRA-6076]
+  notes: |
+    [chump harvest check 'ceiling']
+    === primitives_index match for 'ceiling' ===
+    
+    === cluster keyword match for 'ceiling' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'ceiling' ===
+    
+    === repo-description match for 'ceiling' ===
+    
+    === HARVEST_ROADMAP.md mention of 'ceiling' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'ceiling' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-005-echeo-ship-velocity-score.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

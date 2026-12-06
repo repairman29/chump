@@ -1,0 +1,15 @@
+- id: PRODUCT-200
+  domain: PRODUCT
+  title: "GOLDEN TICKET — the Discord DM sidekick that makes Jeff\\x27s day, every day. Not notifications, not a firehose: ONE Opus companion Jeff talks to freely, that opens each day with something genuinely delightful + useful (what the fleet did overnight in his voice, a real win, a wry line, the one thing worth his attention) and answers anything conversationally. The daily-joy bar: he should WANT to open it. Parked till post-ribbon per Jeff, but logged so it is never lost. AC: a daily DM Jeff rates a delight (not a chore); real talk not status-spam; pages only when nuts; sustains on cheap inference with Opus only for judgment."
+  status: blocked
+  priority: P2
+  effort: m
+  acceptance_criteria:
+    - "The change described by \"ONE Opus companion Jeff talks to freely, that opens each day with something genuinely delightful + useful (what the fleet did overnight in his voice, a real win, a wry line, the one thing worth his attention) and answers anything conversationally. The daily-joy bar: he should WANT to open it. Parked till post-ribbon per Jeff, but logged so it is never lost. AC: a daily DM Jeff rates a delight (not a chore); real talk not status-spam; pages only when nuts; sustains on cheap inference with Opus only for judgment.\" is implemented in the relevant PRODUCT code path(s)."
+    - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
+    - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  notes: |
+    Decomposed into 11 slices: PRODUCT-203, PRODUCT-204, PRODUCT-205, PRODUCT-206, PRODUCT-207, PRODUCT-208, PRODUCT-209, PRODUCT-210, PRODUCT-211, PRODUCT-212, PRODUCT-213
+    [2026-09-04T00:29:46Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=1074B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-20'
+

@@ -1,0 +1,12 @@
+- id: INFRA-5075
+  domain: INFRA
+  title: "INFRA: Emit gap_assay_report metric each furnace cycle (INFRA-3619 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - At end of each furnace run, a structured event kind=gap_assay_report is emitted
+    - "Report includes counts: primed, deduped, furnaced, and pickable‑pool percentage"
+    - Event is consumable by Race Control and documented in docs/process/CAPABILITY_DECISIONS.md
+  depends_on: [INFRA-5070]
+

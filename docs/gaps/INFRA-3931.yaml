@@ -1,0 +1,37 @@
+- id: INFRA-3931
+  domain: INFRA
+  title: "INFRA: Validate end‑to‑end CI with new detection and ensure no regressions (INFRA-3491 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  description: |
+    Add a new CI test script (or extend an existing one) that invokes the double‑bump detection logic from `crates/chump-preflight/src/preflight.rs` (around `discover_test_scripts` at line 901 or 873) and fails via `fail_t` from `scripts/ci/test-freshness-preamble.sh` if the hazard is not correctly identified. Wire this script into the CI pipeline so it runs alongside existing tests.
+    
+    Target file(s):
+    - scripts/ci/test-freshness-preamble.sh
+    - crates/chump-preflight/src/preflight.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `scripts/ci/test-freshness-preamble.sh` directly exits 0 when no double‑bump hazard is present.
+    - Executing `cargo test` from the repository root passes all existing tests with zero failures.
+    - "Invoking the new double‑bump test script (or the extended preflight check) against a fixture with a simulated double‑bump causes `fail_t` to trigger a non‑zero exit and prints a message containing \"double‑bump\" to stderr."
+    - The full CI pipeline (e.g., `scripts/ci/test-all.sh` or equivalent aggregate runner) reports success and emits no new warnings when run on a clean branch.
+  depends_on: [INFRA-3929, INFRA-3930]
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

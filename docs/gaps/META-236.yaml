@@ -7,5 +7,6 @@
   acceptance_criteria:
     - A new event type 'kind=agent_admin_merge' is defined in the project's event schema (e.g., events.proto, JSON schema).
     - "The event schema includes fields: 'role', 'pr_number', 'fix_class', 'consensus_corr_id', 'trigger_check_results'."
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

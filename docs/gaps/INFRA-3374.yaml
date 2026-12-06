@@ -1,9 +1,13 @@
 - id: INFRA-3374
   domain: INFRA
   title: "META-070: mirror gap-state-consistency fast-checks scripts (15) into chump preflight"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   acceptance_criteria:
     - "1. For each of the 15 gap-state-consistency scripts listed under docs/process/AUDIT_JOB_DECOMPOSITION.md#gap-state-consistency-infra-3374, add a mirror gate in src/preflight.rs (GateKind::Scripts) following the established pattern (conditional CHUMP_PREFLIGHT_SKIP_<NAME> guard, audit-trail emit on bypass, steps.push).\n2. Update docs/process/PREFLIGHT_COVERAGE_AUDIT.md's already-mirrored table with the new gates.\n3. Smoke test scripts/ci/test-preflight-gap-state-mirrors.sh asserts all 15 gates are reachable from the preflight binary.\n4. chump preflight still completes within the documented speed-target budget for Scripts scope after the additions."
+  notes: |
+    Decomposed into 6 slices: INFRA-4106, INFRA-4107, INFRA-4108, INFRA-4109, INFRA-4110, INFRA-4111
+    [2026-09-03T06:24:49Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=76, rc=76, cycle_log=1002B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
 

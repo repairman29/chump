@@ -1,0 +1,26 @@
+- id: INFRA-3922
+  domain: INFRA
+  title: "INFRA: Modify green‑pin scanner to accept per‑arch success (INFRA-3836 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Scanner logic now treats a run as green for a node if the job matching the node's architecture succeeded, regardless of other arch failures
+    - Existing unit tests for the scanner still pass
+  depends_on: [INFRA-3921]
+  notes: |
+    [chump harvest check 'Fleet-wide']
+    === primitives_index match for 'Fleet-wide' ===
+    
+    === cluster keyword match for 'Fleet-wide' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'Fleet-wide' ===
+    
+    === repo-description match for 'Fleet-wide' ===
+    
+    === HARVEST_ROADMAP.md mention of 'Fleet-wide' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'Fleet-wide' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

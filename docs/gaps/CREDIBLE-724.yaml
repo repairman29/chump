@@ -1,0 +1,34 @@
+- id: CREDIBLE-724
+  domain: CREDIBLE
+  title: "CREDIBLE: Filter out ANTHROPIC_API_KEY noise variants (CREDIBLE-222 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Add a noise‑filter block inside the `install_patch_panic_filter_once` function in `src/patch_apply.rs` that detects the environment variable `ANTHROPIC_API_KEY` and drops any drift entry whose value is exactly one of the three noisy strings `"default= "`, `"(unset)"`, or `"<unset>"`, while leaving all other values untouched.
+    
+    Target file(s):
+    - src/patch_apply.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "In `src/patch_apply.rs`, the `install_patch_panic_filter_once` function must contain a new conditional that skips adding a drift entry when the key is `ANTHROPIC_API_KEY` and its value matches `\"default= \"`, `\"(unset)\"`, or `\"<unset>\"`."
+    - Running the drift‑report command (e.g., `cargo run --bin drift_report`) produces a report file where the number of lines containing `ANTHROPIC_API_KEY` is reduced by exactly 78 compared to the same command run without the new filter.
+    - "A unit test `tests::filter_anthropic_api_key_noise` added to `src/patch_apply.rs` verifies that a mixed list of 78 noise entries plus one legitimate entry (`\"sk-abc123\"`) is filtered down to only the legitimate entry."
+    - "The integration test suite `cargo test --test integration_drift` passes, confirming that no legitimate `ANTHROPIC_API_KEY` values (e.g., `\"sk-test-12345\"`) are removed from the drift report."
+  depends_on: [CREDIBLE-722]
+  notes: |
+    [chump harvest check 'almanac']
+    === primitives_index match for 'almanac' ===
+    
+    === cluster keyword match for 'almanac' ===
+      cluster misc (28 repos): workspace-docs, almanac, games-workspace, machine-substrate, grave-dancer, jeffadkins-dev, holler, privateer, opportunity-library, posse, realm-of-shadows, upshift-cli, space-shooter, crystal-rush, inversion, roblox-game-manager, kosmos, fulcrum, okr, project-2026-case, pixi-game, jeffadkins-me, bulwark, choose, derelict, registry, project-forge, project_forge
+    
+    === extracted_primitives (per-file, line-refd) match for 'almanac' ===
+    
+    === repo-description match for 'almanac' ===
+    
+    === HARVEST_ROADMAP.md mention of 'almanac' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'almanac' ===
+

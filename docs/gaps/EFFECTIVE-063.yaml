@@ -4,7 +4,17 @@
   status: open
   priority: P2
   effort: xs
+  description: |
+    Update .claude/agents/curator-opus-target.md to reference RESILIENT-058.yaml in the Lane scope section or Cross-references table, establishing the formal link between curator-opus-target and the RESILIENT-058 specification.
+    
+    Target file(s):
+    - .claude/agents/curator-opus-target.md
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - "1. Edit the role-doc for curator-opus-target to reference RESILIENT-058.yaml (shipped in RESILIENT-058) — add it to the Lane scope section or the Cross-references table. 2. Verify with: grep -l 'RESILIENT-058.yaml' .claude/agents/*.md CLAUDE.md AGENTS.md docs/process/*.md — must return at least one hit. 3. Smoke-test: bash scripts/ci/test-quartermaster-audit-loop.sh."
+    - .claude/agents/curator-opus-target.md includes an explicit text reference to RESILIENT-058.yaml
+    - Running `grep -l 'RESILIENT-058.yaml' .claude/agents/*.md CLAUDE.md AGENTS.md docs/process/*.md` returns at least one matching file
+    - Executing `bash scripts/ci/test-quartermaster-audit-loop.sh` exits with code 0
+  opened_date: '2026-07-26'
   outcome_id: EFFECTIVE-000
 

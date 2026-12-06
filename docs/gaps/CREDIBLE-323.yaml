@@ -1,0 +1,37 @@
+- id: CREDIBLE-323
+  domain: CREDIBLE
+  title: "CREDIBLE: Restrict gap ID extraction to PR title or explicit Closes trailer (CREDIBLE-268 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Update `_extract_gap_ids_for_closure` in scripts/ops/github-webhook-receiver.py so gap IDs are extracted only from the PR title or from body lines matching the explicit `Closes:` or `Closes <ID>` trailer format. Remove/ignore generic body scanning for gap references, and update the slice-1 regression expectations in scripts/ci/test-webhook-gap-flip.sh to match the restricted behavior.
+    
+    Target file(s):
+    - scripts/ops/github-webhook-receiver.py
+    - scripts/ci/test-webhook-gap-flip.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In scripts/ops/github-webhook-receiver.py, `_extract_gap_ids_for_closure` returns `['CREDIBLE-268']` when the PR title contains `CREDIBLE-268` and the body contains no `Closes` trailer.
+    - "In scripts/ops/github-webhook-receiver.py, `_extract_gap_ids_for_closure` returns the trailer ID when a body line matches `Closes: CREDIBLE-268` or `Closes CREDIBLE-268`."
+    - In scripts/ops/github-webhook-receiver.py, body lines such as `Fixes CREDIBLE-999`, `See CREDIBLE-999`, or `Part of CREDIBLE-999` without `Closes` produce no IDs from `_extract_gap_ids_for_closure`.
+    - Running `scripts/ci/test-webhook-gap-flip.sh` exits 0 with assertions that cover title-only extraction, explicit Closes trailer extraction, and non-Closes body cross-references excluded.
+  depends_on: [CREDIBLE-322]
+  notes: |
+    [chump harvest check 'merging']
+    === primitives_index match for 'merging' ===
+    
+    === cluster keyword match for 'merging' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'merging' ===
+    
+    === repo-description match for 'merging' ===
+    
+    === HARVEST_ROADMAP.md mention of 'merging' (deep-scan findings) ===
+      31:**This is exactly the failure mode the Harvester exists to prevent.** The investigation (INFRA-1812) confirmed the catalog *did* have a discovery-failure footprint — echeo was listed as a repo but `shredder.rs` was never indexed as a primitive — but the two implementations turned out to be fit-to-purpose for different consumers (INFRA-1719 feeds `chump gap decompose`'s LLM prompt context; echeo's shredder feeds a vector-embedding bounty matchmaker), with disjoint output schemas, incompatible tree-sitter ABI generations, and no code shared between them. Vendoring or merging would have cost more than it saved. The gap in the catalog itself is tracked as a follow-up: **INFRA-3526** (index per-file primitives, not just per-repo metadata, so this class of question surfaces automatically next time).
+    
+    === cross-pollination briefs mentioning 'merging' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-002-treesitter-lineage.md
+  opened_date: '2026-08-24'
+

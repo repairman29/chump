@@ -1,0 +1,29 @@
+- id: META-783
+  domain: META
+  title: "META: Update documentation with freshness contract overview and usage instructions (META-172 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - README or a new section in docs/process/CHUMP_PLAYBOOK.md describes the freshness contract, CI gate, weekly check, ownership responsibilities, and how to resolve drift
+    - Documentation includes links to the CI script, SECTION_OWNERS.md, and the event kinds
+    - All new files referenced in the contract are cross‑referenced correctly
+    - Documentation passes the CI gate validation (no missing owners, timestamp present, etc.)
+  depends_on: [META-776, META-777, META-778, META-779, META-780, META-781, META-782]
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

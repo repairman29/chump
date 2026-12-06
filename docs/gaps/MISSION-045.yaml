@@ -1,7 +1,7 @@
 - id: MISSION-045
   domain: MISSION
   title: "MISSION-008 follow-up: outcome_id REQUIRED at reserve for P0 (parallel to CREDIBLE-107 --evidence gate); picker tie-breaks toward traced; --status=done flip requires outcome_id"
-  status: open
+  status: blocked
   priority: P2
   effort: s
   acceptance_criteria:
@@ -13,5 +13,8 @@
     - "CLAUDE.md gains a Mission-Tracing section: \"Every P0/P1 gap belongs to an outcome. Filed without one → blocked at reserve. Closed without one → blocked at ship.\""
   notes: |
     Origin: operator 2026-06-09T04:45Z "WTF I thought all gaps belong to missions and we worked them top to bottom?" Diagnosis: MISSION-008 shipped the SCHEMA but HARD CONSTRAINT explicitly forbade enforcement until follow-up. Current state: 1159 open gaps, 232 untraced (20%), 5 untraced open P0s. The hook tells us; nothing acts. This gap closes that loop. The CREDIBLE-107 pattern (--evidence gate just shipped) is the template. Untraced gaps that pre-date this enforcement: backfilled via heuristic + operator review (no migration retroactive ban).
+    
+    [2026-08-28T17:55:02Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=143, rc=143, cycle_log=0B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: CREDIBLE-000
 

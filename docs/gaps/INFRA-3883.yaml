@@ -1,0 +1,13 @@
+- id: INFRA-3883
+  domain: INFRA
+  title: "INFRA: Implement priming step (decompose vague/empty AC, split oversized gaps) (INFRA-3619 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - Gaps with empty or placeholder AC are automatically populated with concrete AC derived from the gap title (using existing decompose LLM helper)
+    - Gaps whose estimated effort exceeds MAX_GAP_SIZE are split into multiple child gaps with proportional effort and linked via parent_id
+    - Primed gaps are transitioned to status=ready and emitted in the pickable pool
+    - All transformations are logged and reversible via the requeue path
+  depends_on: [INFRA-3878, INFRA-3881]
+

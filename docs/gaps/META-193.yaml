@@ -4,8 +4,38 @@
   status: open
   priority: P2
   effort: s
+  description: |
+    Add a private method `_enqueueOperatorAttention(outcome)` to the `ChumpViewCockpit` class and modify the existing daemon‑result handler (e.g. `handleDaemonOutcome`) so that it invokes this method only for outcomes `UNKNOWN`, `DIRTY`, and `real-fail`, while explicitly skipping `MERGEABLE` and `auto-rebased`, thereby surfacing the selected outcomes to the PWA cockpit operator‑attention queue.
+    
+    Target file(s):
+    - web/v2/cockpit.js
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - Daemon outcomes for `UNKNOWN`, `DIRTY`, and `real-fail` cases are surfaced to the PWA cockpit operator-attention queue.
-    - Outcomes for `MERGEABLE` and `auto-rebased` cases are explicitly *not* escalated to the operator queue.
+    - "In `web/v2/cockpit.js`, the `handleDaemonOutcome` function calls `_enqueueOperatorAttention` for the literals `\"UNKNOWN\"`, `\"DIRTY\"` and `\"real-fail\"` and does **not** call it for `\"MERGEABLE\"` or `\"auto-rebased\"`."
+    - "The newly added `_enqueueOperatorAttention` method appends an object `{type: outcome}` to the `this.operatorAttentionQueue` array of `ChumpViewCockpit`."
+    - A unit test in `test/web/v2/cockpit.test.js` asserts that after `handleDaemonOutcome('UNKNOWN')` the `operatorAttentionQueue.length` increments by one, and after `handleDaemonOutcome('MERGEABLE')` the length remains unchanged.
+    - The cockpit UI renders a list item with class `.operator-attention-item` for each entry in `operatorAttentionQueue`, displaying the outcome string (e.g., “UNKNOWN”) in the rendered DOM.
+  notes: |
+    [2026-08-29T16:56:03Z] rot-reaper: PR #4298 auto-closed (required-check-red, 24h) 2026-08-29; re-attempt on fresh main.
+    [2026-08-29T16:58:37Z] rot-reaper: PR #4298 auto-closed (required-check-red, 24h) 2026-08-29; re-attempt on fresh main.
+    [2026-08-30T14:27:59Z] rot-reaper: PR #4298 auto-closed (required-check-red, 45h) 2026-08-30; re-attempt on fresh main.
+    [2026-08-30T14:30:21Z] rot-reaper: PR #4298 auto-closed (required-check-red, 45h) 2026-08-30; RESPAWN CAP 3 reached (3 prior recycles) — NOT re-queued, escalating to operator.
+    [2026-08-30T15:04:47Z] rot-reaper: PR #4298 auto-closed (required-check-red, 46h) 2026-08-30; RESPAWN CAP 3 reached (4 prior recycles) — NOT re-queued, escalating to operator.
+    [2026-08-30T15:07:00Z] rot-reaper: PR #4298 auto-closed (required-check-red, 46h) 2026-08-30; RESPAWN CAP 3 reached (5 prior recycles) — NOT re-queued, escalating to operator.
+    [2026-08-30T16:01:52Z] rot-reaper: PR #4298 auto-closed (required-check-red, 47h) 2026-08-30; RESPAWN CAP 3 reached (6 prior recycles) — NOT re-queued, escalating to operator.
+    [2026-08-30T16:04:12Z] rot-reaper: PR #4298 auto-closed (required-check-red, 47h) 2026-08-30; RESPAWN CAP 3 reached (7 prior recycles) — NOT re-queued, escalating to operator.
+    [2026-08-30T18:02:10Z] rot-reaper: PR #4298 auto-closed (required-check-red, 49h) 2026-08-30; RESPAWN CAP 3 reached (8 prior recycles) — NOT re-queued, escalating to operator.
+    [2026-08-30T18:04:36Z] rot-reaper: PR #4298 auto-closed (required-check-red, 49h) 2026-08-30; RESPAWN CAP 3 reached (9 prior recycles) — NOT re-queued, escalating to operator.
+    [2026-08-30T19:27:35Z] rot-reaper: PR #4298 auto-closed (required-check-red, 50h) 2026-08-30; RESPAWN CAP 3 reached (10 prior recycles) — NOT re-queued, escalating to operator.
+    [2026-08-30T19:30:00Z] rot-reaper: PR #4298 auto-closed (required-check-red, 50h) 2026-08-30; RESPAWN CAP 3 reached (11 prior recycles) — NOT re-queued, escalating to operator.
+    [2026-08-30T20:17:08Z] rot-reaper: PR #4298 auto-closed (required-check-red, 51h) 2026-08-30; RESPAWN CAP 3 reached (12 prior recycles) — NOT re-queued, escalating to operator.
+    [2026-08-30T20:19:40Z] rot-reaper: PR #4298 auto-closed (required-check-red, 51h) 2026-08-30; RESPAWN CAP 3 reached (13 prior recycles) — NOT re-queued, escalating to operator.
+    [2026-08-30T21:31:38Z] rot-reaper: PR #4298 auto-closed (required-check-red, 52h) 2026-08-30; RESPAWN CAP 3 reached (14 prior recycles) — NOT re-queued, escalating to operator.
+    [2026-08-30T21:34:04Z] rot-reaper: PR #4298 auto-closed (required-check-red, 52h) 2026-08-30; RESPAWN CAP 3 reached (15 prior recycles) — NOT re-queued, escalating to operator.
+    [2026-08-30T22:15:24Z] rot-reaper: PR #4298 auto-closed (required-check-red, 53h) 2026-08-30; RESPAWN CAP 3 reached (16 prior recycles) — NOT re-queued, escalating to operator.
+    [2026-08-30T22:18:21Z] rot-reaper: PR #4298 auto-closed (required-check-red, 53h) 2026-08-30; RESPAWN CAP 3 reached (17 prior recycles) — NOT re-queued, escalating to operator.
+    [2026-08-30T23:27:34Z] rot-reaper: PR #4298 auto-closed (required-check-red, 54h) 2026-08-30; RESPAWN CAP 3 reached (18 prior recycles) — NOT re-queued, escalating to operator.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

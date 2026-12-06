@@ -1,0 +1,25 @@
+- id: INFRA-4096
+  domain: INFRA
+  title: "INFRA: Create a reusable template for adding a mirror gate (INFRA-3376 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - Add a function or code snippet that encapsulates the conditional guard, audit‑trail emission, and steps.push logic.
+    - Template is compiled without errors and passes rustfmt.
+  depends_on: [INFRA-4095]
+  notes: |
+    [chump harvest check 'META-070']
+    === primitives_index match for 'META-070' ===
+    
+    === cluster keyword match for 'META-070' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'META-070' ===
+    
+    === repo-description match for 'META-070' ===
+    
+    === HARVEST_ROADMAP.md mention of 'META-070' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'META-070' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

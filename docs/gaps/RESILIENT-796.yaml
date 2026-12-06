@@ -1,0 +1,27 @@
+- id: RESILIENT-796
+  domain: RESILIENT
+  title: "RESILIENT: Update chumpd main.rs to use dynamic job count and remove hard‑coded 24 GB comment (RESILIENT-614 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - chumpd now sets CARGO_BUILD_JOBS using the function from slice 2
+    - "The old hard‑coded \"CARGO_BUILD_JOBS=4\" line and 24 GB comment are removed or corrected"
+    - Code compiles and passes existing unit/integration tests
+    - Build logs show the derived job count rather than a static value
+  depends_on: [RESILIENT-795]
+  notes: |
+    [chump harvest check 'concurrent']
+    === primitives_index match for 'concurrent' ===
+    
+    === cluster keyword match for 'concurrent' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'concurrent' ===
+    
+    === repo-description match for 'concurrent' ===
+    
+    === HARVEST_ROADMAP.md mention of 'concurrent' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'concurrent' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

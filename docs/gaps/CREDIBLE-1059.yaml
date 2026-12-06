@@ -1,0 +1,39 @@
+- id: CREDIBLE-1059
+  domain: CREDIBLE
+  title: "CREDIBLE: Implement Rust gap execution in harness (CREDIBLE-230 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Extend the `_run_strict_gate_harness` function in `scripts/ci/test-pr-shepherd-daemon.sh` to detect Rust gap identifiers, invoke the Rust harness (e.g., `cargo run --bin credible_gap_runner -- <gap>`), capture its deterministic pass/fail exit code, and log the result; simultaneously update the `EXTRACTED_PRIMITIVES` constant in `scripts/arsenal/build.py` to include `.rs` gap entries so the harness knows which Rust gaps are available.
+    
+    Target file(s):
+    - scripts/ci/test-pr-shepherd-daemon.sh
+    - scripts/arsenal/build.py
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `scripts/ci/test-pr-shepherd-daemon.sh` with a Rust gap listed in `EXTRACTED_PRIMITIVES` produces a log line `Executing Rust gap <gap_name>` from `_run_strict_gate_harness`.
+    - After execution, `_run_strict_gate_harness` writes a line `gap <gap_name> PASS` (or `FAIL`) to the harness output file, reflecting the Rust harness exit status.
+    - The exit code of `_run_strict_gate_harness` is `0` when the Rust gap returns success and non‑zero when it returns failure.
+    - "The `EXTRACTED_PRIMITIVES` tuple in `scripts/arsenal/build.py` now contains entries with a `.rs` suffix (e.g., `\"my_rust_gap.rs\"`), and these entries are correctly parsed by the harness script."
+  depends_on: [CREDIBLE-1058]
+  notes: |
+    [chump harvest check 'inference']
+    === primitives_index match for 'inference' ===
+    
+    === cluster keyword match for 'inference' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'inference' ===
+      chump/src/inference_router.rs:8 — llm_router (//! See docs/arsenal/cross-pollination/CP-011-bicameral-mind.md for the)
+    
+    === repo-description match for 'inference' ===
+    
+    === HARVEST_ROADMAP.md mention of 'inference' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'inference' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

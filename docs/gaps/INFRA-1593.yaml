@@ -1,7 +1,7 @@
 - id: INFRA-1593
   domain: INFRA
   title: "CREDIBLE: PWA component inventory + design-system style guide — docs/design/PWA_STYLE_GUIDE.md with token reference, 32+ chump-* component inventory, composition rules, mobile breakpoints, a11y minimums"
-  status: open
+  status: done
   priority: P2
   effort: s
   description: |
@@ -45,5 +45,7 @@
     - Linked from CLAUDE.md 'On-demand docs' section
     - "PR template addition: 'Touched web/v2/**? Style guide checked?'"
     - Tech-writer agent prompt updated to maintain inventory section (per memory project_doc_infrastructure)
+  closed_date: '2026-08-27'
+  closed_pr: 4271
   outcome_id: MISSION-010
 

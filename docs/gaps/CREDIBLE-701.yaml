@@ -1,0 +1,35 @@
+- id: CREDIBLE-701
+  domain: CREDIBLE
+  title: "CREDIBLE: Write unit test asserting consistent verdict for identical diffs (CREDIBLE-207 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Add a `#[cfg(test)]` module to `crates/chump-verify/src/external_verify_merge.rs` containing a new unit test `test_identical_diff_consistent_verdict` that invokes the verdict‑generation logic (via `synth_ac_for_pr` or the underlying function) twice with the same diff input and asserts that both the `verdict` field and the `concern_reasons` collection are exactly equal, thereby guaranteeing deterministic output for identical diffs.
+    
+    Target file(s):
+    - crates/chump-verify/src/external_verify_merge.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `cargo test` prints a line `test test_identical_diff_consistent_verdict ... ok` indicating the new test is executed.
+    - The test calls `synth_ac_for_pr` (or the internal verdict function) twice with identical diff data and asserts `result1.verdict == result2.verdict` and `result1.concern_reasons == result2.concern_reasons`.
+    - On the pre‑change code base, executing `cargo test` fails with `test test_identical_diff_consistent_verdict ... FAILED`, demonstrating the inconsistency.
+    - After the change, executing `cargo test` succeeds with the test passing, confirming deterministic verdicts for identical diffs.
+  depends_on: [CREDIBLE-700]
+  notes: |
+    [chump harvest check 'opaque']
+    === primitives_index match for 'opaque' ===
+    
+    === cluster keyword match for 'opaque' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'opaque' ===
+    
+    === repo-description match for 'opaque' ===
+    
+    === HARVEST_ROADMAP.md mention of 'opaque' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'opaque' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-003-beast-mode-hitl.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

@@ -1,7 +1,7 @@
 - id: INFRA-3387
   domain: INFRA
   title: "META-070: preflight-mirror doc/content/security guard gates (30 scripts, audit-job decomposition cluster 4/5)"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   description: |
@@ -15,4 +15,8 @@
     - "docs/process/AUDIT_JOB_DECOMPOSITION.md updated: these 30 rows flip from mirrored=no to mirrored=yes"
     - scripts/ci/test-preflight-ci-parity.sh continues to pass (no new unmirrored-gate regressions introduced)
     - chump preflight still completes within the documented <60s warm / <120s cold budget (INFRA-1670)
+  notes: |
+    Decomposed into 8 slices: INFRA-4165, INFRA-4166, INFRA-4167, INFRA-4168, INFRA-4169, INFRA-4170, INFRA-4171, INFRA-4172
+    [2026-09-03T09:48:06Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=1076B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
 

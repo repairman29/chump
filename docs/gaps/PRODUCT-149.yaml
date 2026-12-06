@@ -1,7 +1,7 @@
 - id: PRODUCT-149
   domain: PRODUCT
   title: "[mytrove.app] Blog \"Read More\" links to a bare 404 (confirmed on the featured article, likely pattern-wide)"
-  status: open
+  status: blocked
   priority: P2
   effort: s
   description: |
@@ -17,6 +17,8 @@
     - "If this was a \"claims a capability that doesn't work\" finding (a live CTA/flow promising something broken), the fix either makes it true or removes the claim -- never ship with both the break and the promise still in place"
   notes: |
     [2026-08-05T05:02:56Z] Before writing a new fix: repairman29/trove-web PR #5 ('Fix broken blog links and api errors', https://github.com/repairman29/trove-web/pull/5) already implements a dynamic blog route (src/app/blog/[slug]/page.tsx, 536 lines) + a public collections API endpoint, opened over a year ago by a Cursor background agent, never merged, never reviewed. Directly on-topic for this gap -- check whether it still applies cleanly against current master before writing a fresh fix from scratch. Found 2026-08-05 checking open-PR state across repos with active gaps; the holler->chump pipeline has no PR-awareness of its own (see HOLLER_CHUMP_BRIDGE.md).
+    [2026-08-29T12:36:16Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=6002B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
   source_doc: "holler:feedback_events"
+  opened_date: '2026-08-19'
   skills_required: "external_repo:repairman29/trove-web"
 

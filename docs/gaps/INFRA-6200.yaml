@@ -1,0 +1,26 @@
+- id: INFRA-6200
+  domain: INFRA
+  title: "INFRA: Deploy changes to staging and perform smoke test (INFRA-2342 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Staging deployment completes without errors
+    - Smoke test confirms polling runs and fix_trunk signals are handled without session restarts
+    - No regressions observed in existing session functionality
+  depends_on: [INFRA-6198, INFRA-6199]
+  notes: |
+    [chump harvest check 'polling']
+    === primitives_index match for 'polling' ===
+    
+    === cluster keyword match for 'polling' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'polling' ===
+    
+    === repo-description match for 'polling' ===
+    
+    === HARVEST_ROADMAP.md mention of 'polling' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'polling' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+

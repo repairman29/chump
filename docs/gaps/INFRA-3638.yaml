@@ -1,0 +1,16 @@
+- id: INFRA-3638
+  domain: INFRA
+  title: "MISSION: TREK-13 —  almanac_health probe: emit measurable eyes-alive each cycle"
+  status: open
+  priority: P2
+  effort: m
+  description: |
+    [RESILIENT/s] Part of the install-a-Trek-from-0 epic (outcome MISSION-010). Mines: scripts/setup/refresh-runner-binary.sh emit() (ambient JSONL pattern); scripts/ci/event-registry-reserved.txt; almanac stats/repos subcommands. Depends on: Bring the eyes up on install: run clone+build FIRST, then index + wire chump-mcp.json + install refresh hooks (kill the silent no-op).
+  acceptance_criteria:
+    - A probe emits ambient kind=almanac_health with {indexed_files, last_index_age_s, binary_present, mcp_reachable} every liveness cycle (grep -rln almanac_health is currently 0)
+    - The kind is added to scripts/ci/event-registry-reserved.txt as a first-class ambient event
+    - "VERIFY-LIVE on CJ: after one cycle the ambient stream contains an almanac_health line with binary_present=true and indexed_files>0"
+  notes: |
+    Decomposed into 3 slices: INFRA-7830, INFRA-7831, INFRA-7832
+  opened_date: '2026-08-21'
+

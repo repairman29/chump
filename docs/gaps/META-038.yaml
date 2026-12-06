@@ -8,7 +8,7 @@
     - children INFRA-467/468/469/470 all shipped
     - "after all 4 land, run a 5-PR sample session and measure: (a) time from claim to first edit, (b) % of shell scripts touched per PR vs. coordination scripts, (c) shell-script lines deleted from scripts/coord/ + scripts/dispatch/. Target: 40% reduction in coord-script touch rate."
   notes: |
-    demoted P1->P2 by 2026-05-11 pillar audit: UMBRELLA gap with no concrete next-action
+    Decomposed into 10 slices: META-803, META-804, META-805, META-806, META-807, META-808, META-809, META-810, META-811, META-812
   opened_date: '2026-05-05'
   outcome_id: MISSION-010
 

@@ -1,11 +1,15 @@
 - id: INFRA-3372
   domain: INFRA
   title: "META-070: preflight mirror for docs/hygiene/commit-guard audit-job scripts (21 scripts, cluster 4/5)"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   description: |
     Sub-gap of META-086 audit-job decomposition survey (docs/process/AUDIT_JOB_DECOMPOSITION.md, cluster docs-hygiene-guard).
   acceptance_criteria:
     - "1. src/preflight.rs gains a docs_hygiene_guard gate covering the 21 unmirrored scripts: test-credential-pattern-guard.sh, test-cross-judge-guard.sh, test-css-token-discipline.sh, test-default-flip-guard.sh, test-doc-freshness.sh, test-docs-delta-commit-msg.sh, test-docs-delta-guard.sh, test-gate-promotion-no-regression.sh, test-git-identity-guard.sh, test-hardcoded-date-guard.sh, test-md-links-loop.sh, test-merge-driver-ci-yml.sh, test-merge-driver-pre-commit.sh, test-merge-driver-state-sql.sh, test-no-claude-leak.sh, test-no-verify-audit.sh, test-preflight-ci-parity.sh, test-prereg-content-guard.sh, test-raw-yaml-guard.sh, test-schema-version-assert.sh, test-submodule-guard.sh\n2. Gate runs by default under 'chump preflight', skippable via CHUMP_PREFLIGHT_SKIP_DOCS_HYGIENE=1, emits its own audit-trail event on skip\n3. scripts/ci/test-preflight-docs-hygiene.sh smoke asserts the gate runs all 21 scripts by default and is independently skippable\n4. docs/process/CI_PREFLIGHT_PARITY.md updated to mark this cluster mirrored"
+  notes: |
+    Decomposed into 8 slices: INFRA-4063, INFRA-4064, INFRA-4065, INFRA-4066, INFRA-4067, INFRA-4068, INFRA-4069, INFRA-4070
+    [2026-09-03T06:06:44Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=4999B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
 

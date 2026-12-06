@@ -1,0 +1,30 @@
+- id: CREDIBLE-1114
+  domain: CREDIBLE
+  title: "CREDIBLE: CREDIBLE-1046: Add test for summarized_pct >95% behavior (CREDIBLE-300 slice)"
+  status: done
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - A new automated test (cargo test or scripts/ci/test-*.sh) verifies that summarized_pct >95% is enforced.
+    - The test fails when the guard from CREDIBLE-1045 is removed, proving it validates the new behavior.
+    - The test passes in CI and does not introduce any new warnings.
+  depends_on: [CREDIBLE-1113]
+  notes: |
+    [chump harvest check 'Almanac']
+    === primitives_index match for 'Almanac' ===
+    
+    === cluster keyword match for 'Almanac' ===
+      cluster misc (28 repos): workspace-docs, almanac, games-workspace, machine-substrate, grave-dancer, jeffadkins-dev, holler, privateer, opportunity-library, posse, realm-of-shadows, upshift-cli, space-shooter, crystal-rush, inversion, roblox-game-manager, kosmos, fulcrum, okr, project-2026-case, pixi-game, jeffadkins-me, bulwark, choose, derelict, registry, project-forge, project_forge
+    
+    === extracted_primitives (per-file, line-refd) match for 'Almanac' ===
+    
+    === repo-description match for 'Almanac' ===
+    
+    === HARVEST_ROADMAP.md mention of 'Almanac' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'Almanac' ===
+  closed_date: '2026-09-08'
+  closed_pr: 4553
+  evidence: |
+    merged-pr-title closure (EFFECTIVE-1543): PR #4553 titled 'CREDIBLE-1114: ...' merged 2026-09-08; canonical gap was left open (closed_pr NULL). Auto-closed by gap-doctor-reconcile --check-merged-pr-titles.
+

@@ -12,5 +12,8 @@
     - "Non-goals for umbrella: full migration of all 20+ existing plists to chump-cron management (Phase 1 ships the surface + a representative 5); session-scoped Claude Code Cron/Monitor are NOT replaced (they remain the right tool for session-bounded work like operator-driven /loop windows)."
     - "Pillar mapping: EFFECTIVE (operator no longer sees Claude Code scheduling errors for fleet-durable work; clear surface for what runs and when) + RESILIENT (INFRA-1929-class plist-bugs detected systemically via chump cron health) + ZERO-WASTE (eliminates the bespoke install-*-launchd.sh script class entirely)."
   depends_on: [INFRA-2057, INFRA-2046]
+  notes: |
+    Decomposed into 16 slices: META-944, META-945, META-946, META-947, META-948, META-949, META-950, META-951, META-952, META-953, META-954, META-955, META-956, META-957, META-958, META-959
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

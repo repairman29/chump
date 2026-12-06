@@ -1,0 +1,11 @@
+- id: INFRA-4473
+  domain: INFRA
+  title: "INFRA: Wrap existing INFRA-935 consolidate tool as callable service (INFRA-3619 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  acceptance_criteria:
+    - A Python/Go wrapper exposing `consolidate(cluster)` returns the chosen keeper gap ID
+    - Wrapper returns `null` when cluster is empty and logs the decision
+    - Automated test verifies keeper selection criteria (priority, AC count, age)
+

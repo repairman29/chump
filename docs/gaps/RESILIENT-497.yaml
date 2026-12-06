@@ -1,0 +1,26 @@
+- id: RESILIENT-497
+  domain: RESILIENT
+  title: "RESILIENT: Write integration test for full rebuild‑restart‑self‑test flow (RESILIENT-345 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - Test simulates a main‑move by altering the stored commit hash
+    - Test asserts that git pull, cargo build, atomic swap, restart, and freshness self‑test all execute in order
+    - Test fails if any step is skipped or if the final binary commit does not match origin/main
+  depends_on: [RESILIENT-495, RESILIENT-496]
+  notes: |
+    [chump harvest check 'organ']
+    === primitives_index match for 'organ' ===
+    
+    === cluster keyword match for 'organ' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'organ' ===
+    
+    === repo-description match for 'organ' ===
+    
+    === HARVEST_ROADMAP.md mention of 'organ' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'organ' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

@@ -1,0 +1,19 @@
+- id: DOC-139
+  domain: DOC
+  title: "DOC: Add front‑matter metadata to plan document (DOC-095 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Add YAML front-matter metadata to the top of docs/process/CI_GATES_GENERATED_INVENTORY.md specifying the title "Fleet Build‑Speed Plan of Record", date "2026-08-09", and tags ["fleet", "build-speed", "strategy"].
+    
+    Target file(s):
+    - docs/process/CI_GATES_GENERATED_INVENTORY.md
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - The file docs/process/CI_GATES_GENERATED_INVENTORY.md starts with YAML front-matter enclosed in `---` lines.
+    - "The front-matter in docs/process/CI_GATES_GENERATED_INVENTORY.md includes `title: \"Fleet Build‑Speed Plan of Record\"`."
+    - "The front-matter in docs/process/CI_GATES_GENERATED_INVENTORY.md includes `date: 2026-08-09` and `tags: [\"fleet\", \"build-speed\", \"strategy\"]`."
+  depends_on: [DOC-127]
+

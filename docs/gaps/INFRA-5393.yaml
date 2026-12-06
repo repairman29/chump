@@ -1,0 +1,13 @@
+- id: INFRA-5393
+  domain: INFRA
+  title: "INFRA: Create systemd timer and service (chump‑gap‑fairy) (INFRA-3619 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - chump-gap-fairy.service runs the intake cycle once per hour
+    - chump-gap-fairy.timer enables the service and is active on CJ nodes
+    - Service logs start, end, and any errors to syslog and to the gap audit trail
+    - Service can be started, stopped, and reloaded without manual code changes
+  depends_on: [INFRA-5391, INFRA-5392]
+

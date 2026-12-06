@@ -4,6 +4,16 @@
   status: open
   priority: P3
   effort: xs
+  description: |
+    Add logic inside `fn register_worker_rpc_handlers_with_presence` to create a NATS JetStream key‑value bucket using the subject prefix defined for worker presence (e.g. `"worker.presence"`). The edit includes importing the necessary JetStream types, invoking `jetstream.create_key_value` with the correct bucket name, handling any errors, and logging a confirmation message.
+    
+    Target file(s):
+    - crates/chump-coord/src/rpc.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - NATS-KV bucket is created with the correct subject prefix
+    - "? In `crates/chump-coord/src/rpc.rs`, the function `register_worker_rpc_handlers_with_presence` calls `jetstream.create_key_value` (or equivalent) with the bucket name `\"worker.presence\"` and logs “Created NATS KV bucket : worker.presence”."
+    - "Executing `cargo test --test presence_bucket` runs a test that connects to NATS, invokes `register_worker_rpc_handlers_with_presence`, and asserts that the KV bucket `\"worker.presence\"` exists via the JetStream API."
+    - "Running the binary `cargo run --bin spawn_worker_tool` prints a line containing “Created NATS KV bucket: worker.presence” to stdout, confirming the bucket creation at runtime."
+  opened_date: '2026-08-19'
 

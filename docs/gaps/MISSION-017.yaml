@@ -10,5 +10,6 @@
     - "Each new `Gap` record has the `external_repo:repairman29/BEAST-MODE` tag."
     - The new gaps are visible in the admin dashboard with the correct external repo tag.
   depends_on: [MISSION-016]
+  opened_date: '2026-07-26'
   outcome_id: MISSION-032
 

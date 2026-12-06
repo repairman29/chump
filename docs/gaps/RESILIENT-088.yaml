@@ -2,7 +2,6 @@
   domain: RESILIENT
   title: "RESILIENT P1: run-fleet INFRA-621 auth-probe false-fails on VALID auth (retired model name → 404) — halts fleet launch unnecessarily"
   status: done
-  closed_pr: 4005
   priority: P1
   effort: s
   description: |
@@ -12,7 +11,6 @@
     - a retired-model 404 is never misread as auth failure
     - the fleet launches on valid credentials WITHOUT needing CHUMP_FLEET_FORCE_LAUNCH=1
     - "test: valid key + retired-model probe → launch proceeds"
-  outcome_id: RESILIENT-000
   notes: |
     [2026-08-20T00:00:00Z] RECONCILE: already shipped via PR #4005 (df4eb72b,
     "fix(RESILIENT-088): run-fleet auth probe misreads retired-model 404 as
@@ -21,4 +19,6 @@
     in this worktree only — state.db has no open row for RESILIENT-088.
     Same reconcile pattern as INFRA-3516 (#4006) / INFRA-3494 (#4002) /
     RESILIENT-296 (#4004).
+  closed_pr: 4005
+  outcome_id: RESILIENT-000
 

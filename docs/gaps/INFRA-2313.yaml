@@ -12,5 +12,6 @@
     - scripts/ci/test-quartermaster-auto-fixers.sh gains a new assertion (g) — synthetic main with fresh install + bot script, only installer on local disk, asserts cascade succeeds via extraction
     - "Doctrine: docs/process/SHEPHERD_AUTONOMY_LADDER.md gains note about this discovery + the dirty-main-worktree fallback being recursive (installer fallback PLUS bot-script fallback)"
     - On ship, run cascade locally and verify both ghost-pr-closer + main-worktree-drift-detector activate without manual git-show extraction
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

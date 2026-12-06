@@ -1,0 +1,38 @@
+- id: DOCS-028
+  domain: DOCS
+  title: "DOCS: Update DOCS code to include RUN half placeholders (DOCS-002 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Insert a clearly marked “RUN half placeholder” comment inside the `prompt` function in `crates/chump-handoff/src/contracts.rs` (around line 422) and add a matching placeholder comment inside the `build_prompt` function in `scripts/ci/test-dispatch-prompt-self-verify.sh` so that the DOCS codebase now contains explicit markers for the future RUN‑half logic without altering existing behavior.
+    
+    Target file(s):
+    - crates/chump-handoff/src/contracts.rs
+    - scripts/ci/test-dispatch-prompt-self-verify.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - The file `crates/chump-handoff/src/contracts.rs` contains a comment line `// RUN half placeholder` inside the `prompt` function.
+    - "The file `scripts/ci/test-dispatch-prompt-self-verify.sh` contains a comment line `# RUN half placeholder` inside the `build_prompt` function."
+    - Running `cargo build` for the repository completes without compilation errors.
+    - Executing `scripts/ci/test-dispatch-prompt-self-verify.sh` exits with status 0, indicating the placeholder does not break the script.
+  depends_on: [DOCS-027]
+  notes: |
+    [chump harvest check 'roadmap']
+    === primitives_index match for 'roadmap' ===
+    
+    === cluster keyword match for 'roadmap' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'roadmap' ===
+    
+    === repo-description match for 'roadmap' ===
+    
+    === HARVEST_ROADMAP.md mention of 'roadmap' (deep-scan findings) ===
+      1:# Harvest Roadmap for Chump
+      5:> _Sources: 3 waves of parallel cluster scans (74/76 = 97% coverage) + cross-check against [docs/ROADMAP.md](../ROADMAP.md) + [docs/strategy/PRODUCTIZATION_PLAN_2026-05-22.md](../strategy/PRODUCTIZATION_PLAN_2026-05-22.md)._
+      75:| `BEAST-MODE` | Active (67d) | **HIGHEST-leverage harvest of the entire arsenal** — see #1. Also: enterprise AuditLogger pattern for compliance, task hierarchy (Roadmap→Feature→Task) richer than Chump's current workthread model |
+    
+    === cross-pollination briefs mentioning 'roadmap' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

@@ -1,0 +1,25 @@
+- id: CREDIBLE-297
+  domain: CREDIBLE
+  title: trek/swe reports FAILED while the PR actually merges — inline bot-merge clippy(exit13) + wait-expiry lie about landed outcomes
+  status: done
+  priority: P1
+  effort: s
+  description: |
+    Edit the `count_json_events` function in `scripts/dev/outcomes-delivered.sh` to treat a JSON event whose `type` is `"bot-merge"` and whose `exit_code` is `13` (the clippy‑exit code used by the inline bot‑merge) as a successful merge, and to ignore the “wait‑expiry” flag when determining success, so that the script no longer reports a FAILED outcome for PRs that actually merged.
+    
+    Target file(s):
+    - scripts/dev/outcomes-delivered.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "In `scripts/dev/outcomes-delivered.sh`, `count_json_events` returns a success count ≥ 1 for a JSON line containing `\"type\":\"bot-merge\"` and `\"exit_code\":13`."
+    - Executing `scripts/dev/outcomes-delivered.sh` on a test fixture JSON file that includes a bot‑merge event with exit_code 13 exits with status 0 and prints a line containing the word `SUCCESS`.
+    - Running `cargo fmt` and `cargo clippy --all-targets -D warnings` on the repository completes without any formatting or clippy warnings.
+    - All existing repository tests (`cargo test` and any `scripts/ci/test-*.sh` scripts) pass unchanged.
+  opened_date: '2026-08-22'
+  closed_date: '2026-09-08'
+  closed_pr: 4523
+  outcome_id: MISSION-010
+  evidence: |
+    merged-pr-title closure (EFFECTIVE-1543): PR #4523 titled 'CREDIBLE-297: ...' merged 2026-09-08; canonical gap was left open (closed_pr NULL). Auto-closed by gap-doctor-reconcile --check-merged-pr-titles.
+

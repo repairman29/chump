@@ -1,0 +1,36 @@
+- id: CREDIBLE-381
+  domain: CREDIBLE
+  title: "CREDIBLE: Implement retry mechanism for transient ship-count errors (CREDIBLE-129 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  description: |
+    In crates/chump-orchestrator/src/monitor.rs, wrap the ship-count retrieval logic in a retry loop that makes up to 3 total attempts (initial attempt plus 2 retries) with a 2-second sleep backoff between transient failures. Return the ship-count upon any successful attempt, and if all attempts fail, retain the error flag set from slice 0 and return the failure.
+    
+    Target file(s):
+    - crates/chump-orchestrator/src/monitor.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - crates/chump-orchestrator/src/monitor.rs retries ship-count retrieval up to 2 additional times with a 2-second delay upon transient failures.
+    - If any retry attempt succeeds, the function returns the retrieved ship-count without raising an error.
+    - If all 3 attempts fail, the error flag from slice 0 remains set in the monitor state and the final failure is returned.
+    - "`cargo test` passes for the chump-orchestrator package."
+  depends_on: [CREDIBLE-380]
+  notes: |
+    [chump harvest check 'fleet-brief']
+    === primitives_index match for 'fleet-brief' ===
+    
+    === cluster keyword match for 'fleet-brief' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'fleet-brief' ===
+    
+    === repo-description match for 'fleet-brief' ===
+    
+    === HARVEST_ROADMAP.md mention of 'fleet-brief' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'fleet-brief' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

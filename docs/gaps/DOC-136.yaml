@@ -1,0 +1,20 @@
+- id: DOC-136
+  domain: DOC
+  title: "DOC: Update DISK_AWARE_FLEET doc to reference plan (DOC-095 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Insert a single sentence into the DISK_AWARE_FLEET section of DOC_HYGIENE_PLAN.md that directs readers to the new plan (DOC-095 slice 8) and embed a markdown link to that slice.
+    
+    Target file(s):
+    - .claude/worktrees/infra-3643-fleet-1-20260822-081649/docs/process/DOC_HYGIENE_PLAN.md
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "The file .claude/worktrees/infra-3643-fleet-1-20260822-081649/docs/process/DOC_HYGIENE_PLAN.md contains a new sentence in the DISK_AWARE_FLEET section that includes the phrase “see the new plan” and a markdown link `[DOC‑095 slice 8](#slice-8)`."
+    - "A `grep -i \"DISK_AWARE_FLEET\" -A2 .claude/worktrees/infra-3643-fleet-1-20260822-081649/docs/process/DOC_HYGIENE_PLAN.md` command outputs the newly added sentence."
+    - "The markdown link `#slice-8` points to an existing heading `## Slice 8 – New Plan` within the same DOC_HYGIENE_PLAN.md file."
+    - No other files in the repository are modified.
+  depends_on: [DOC-135]
+

@@ -1,0 +1,15 @@
+- id: RESILIENT-1233
+  domain: RESILIENT
+  title: "RESILIENT: Add unit test that simulates missing log directory during a cycle (RESILIENT-1229 slice)"
+  status: already_satisfied
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Test creates a temporary worker environment, removes FLEET_LOG_DIR after startup, runs one cycle
+    - Test fails on the original code (no mkdir per‑cycle) and passes after the change
+    - Test asserts that the cycle returns rc=0 and a log file is created
+  depends_on: [RESILIENT-1232]
+  notes: |
+    Redundant auto-decomposition of RESILIENT-1229; the complete fix (per-cycle mkdir -p FLEET_LOG_DIR + test) landed whole in #4687. No separate work needed.
+  closed_pr: 4687
+

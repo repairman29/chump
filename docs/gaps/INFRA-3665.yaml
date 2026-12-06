@@ -1,0 +1,17 @@
+- id: INFRA-3665
+  domain: INFRA
+  title: "Re-land INFRA-3659 worker-cap CI-env-safely: run-fleet.sh FLEET_SIZE clamp broke the INFRA-634 dry-run smoke in GitHub Actions (green on CJ), reverted in #4129"
+  status: blocked
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - "The change described by \"run-fleet.sh FLEET_SIZE clamp broke the INFRA-634 dry-run smoke in GitHub Actions (green on CJ), reverted in #4129\" is implemented in the relevant INFRA code path(s)."
+    - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
+    - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  notes: |
+    [2026-08-29T02:55:28Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=0B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-22'
+  outcome_id: MISSION-010
+  evidence: |
+    COMMAND: gh pr view <blocked> statusCheckRollup + gh run view --log-failed + git bisect main. OUTPUT: main went red at 14f3c32 (INFRA-3659 #4108); INFRA-634 test #7 'DRY_RUN smoke with fake --repo' → 'run-fleet.sh --repo failed in dry-run mode' (9 passed 1 failed) in ubuntu-latest runner, but 10/0 PASS on CJ. Cascaded fast-checks→verified red on EVERY open PR → 0 merges. THEORY: the FLEET_SIZE-to-nproc clamp added a codepath that exits nonzero in a CI container under set -euo pipefail (nproc/getconf read or (( )) arithmetic returning 1), which the dry-run smoke traverses. ALT: keep it reverted — rejected, the box still needs a durable per-script cap as belt-and-suspenders over cargo jobs=1. RE-LAND AC: clamp present AND the INFRA-634 dry-run smoke exits 0 in ubuntu-latest (add a CI-container test lane, not just CJ); guard every arithmetic/nproc read so set -e cannot kill the dry-run path.
+

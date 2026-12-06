@@ -1,0 +1,33 @@
+- id: CREDIBLE-1150
+  domain: CREDIBLE
+  title: "CREDIBLE: Add unit tests for remote‑cached handling (CREDIBLE-264 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Add two concrete unit tests inside the existing `mod tests` block of `src/hooks.rs` that exercise `almanac_search_fleet` with a mock remote‑cached repository and with a normal repository, asserting that the returned result contains `remote_cached == true` and a populated `reclone_instructions` for the cached case, and that `remote_cached` is false (or absent) and `reclone_instructions` is None for the normal case while the overall output matches the historic snapshot.
+    
+    Target file(s):
+    - src/hooks.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In src/hooks.rs, the new test `test_almanac_search_fleet_remote_cached` creates a mock repository marked as remote‑cached, calls `almanac_search_fleet`, and asserts that the returned struct’s `remote_cached` field is true and that `reclone_instructions` is `Some(_)`.
+    - In src/hooks.rs, the new test `test_almanac_search_fleet_normal_repo` creates a mock non‑cached repository, calls `almanac_search_fleet`, and asserts that `remote_cached` is false (or the field is absent) and that `reclone_instructions` is `None`, and that the textual output of the function matches the stored snapshot `tests/snapshots/normal_repo.txt`.
+  depends_on: [CREDIBLE-1148]
+  notes: |
+    [chump harvest check 'omits']
+    === primitives_index match for 'omits' ===
+    
+    === cluster keyword match for 'omits' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'omits' ===
+    
+    === repo-description match for 'omits' ===
+    
+    === HARVEST_ROADMAP.md mention of 'omits' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'omits' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+

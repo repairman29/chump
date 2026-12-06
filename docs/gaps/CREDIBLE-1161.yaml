@@ -1,0 +1,36 @@
+- id: CREDIBLE-1161
+  domain: CREDIBLE
+  title: "CREDIBLE: Add CI linter check for path-pinned assertions and unguarded negative greps (CREDIBLE-237 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Add two lint helper functions (`check_path_pinned_assertions` and `check_unguarded_negative_grep`) to `scripts/ci/test-required-checks-self-audit.sh`, integrate them into the script's main flow, and make the script exit with a non‑zero status when it finds hard‑coded `src/*.rs` paths or grep commands that negate output without first checking that the target file exists.
+    
+    Target file(s):
+    - scripts/ci/test-required-checks-self-audit.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "? In `scripts/ci/test-required-checks-self-audit.sh`, the function `check_path_pinned_assertions` scans all `scripts/ci/*.sh` files and exits with status 1, printing “ERROR : hardcoded src/*.rs path detected” if any line contains a literal `src/*.rs` path."
+    - "? In `scripts/ci/test-required-checks-self-audit.sh`, the function `check_unguarded_negative_grep` scans all `scripts/ci/*.sh` files and exits with status 1, printing “ERROR : unguarded negative grep detected” when a `grep -v` (or similar negative grep) appears without a preceding `[ -e <file> ]` existence guard."
+    - Running `scripts/ci/test-required-checks-self-audit.sh` on the current repository returns exit code 1 and outputs the appropriate error message for each detected violation.
+    - Running `scripts/ci/test-required-checks-self-audit.sh` on a repository that contains no hard‑coded `src/*.rs` paths and no unguarded negative greps returns exit code 0 and prints no error messages.
+  depends_on: [CREDIBLE-1159, CREDIBLE-1160]
+  notes: |
+    [chump harvest check 'gates']
+    === primitives_index match for 'gates' ===
+    
+    === cluster keyword match for 'gates' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'gates' ===
+    
+    === repo-description match for 'gates' ===
+    
+    === HARVEST_ROADMAP.md mention of 'gates' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'gates' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

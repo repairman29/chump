@@ -1,0 +1,38 @@
+- id: CREDIBLE-1123
+  domain: CREDIBLE
+  title: "CREDIBLE: Implement merge stage in the harness (CREDIBLE-230 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Extend the `make_harness` function in `scripts/ci/test-consensus-merge-gate.sh` to add a merge stage: after the CI checks report success, the harness will execute a `git fetch` followed by `git checkout <target-branch>` and `git merge --no-ff <pr-branch>`; it will then run the repository build command and fail the harness if the merge commit is missing or the build fails.
+    
+    Target file(s):
+    - scripts/ci/test-consensus-merge-gate.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In `scripts/ci/test-consensus-merge-gate.sh`, the `make_harness` function includes a `git merge --no-ff` command that runs only after CI passes.
+    - Executing the harness on a test PR creates a new merge commit on the target branch, verifiable with `git log --oneline` showing a commit whose message contains the PR identifier.
+    - After the merge, the harness runs the repository's build command (e.g., `cargo build`) and exits with status 0 only if the build succeeds.
+    - If the merge commit is not present or the build fails, the harness exits with a non‑zero status and prints an error message indicating the failure point.
+  depends_on: [CREDIBLE-1122]
+  notes: |
+    [chump harvest check 'inference']
+    === primitives_index match for 'inference' ===
+    
+    === cluster keyword match for 'inference' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'inference' ===
+      chump/src/inference_router.rs:8 — llm_router (//! See docs/arsenal/cross-pollination/CP-011-bicameral-mind.md for the)
+    
+    === repo-description match for 'inference' ===
+    
+    === HARVEST_ROADMAP.md mention of 'inference' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'inference' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

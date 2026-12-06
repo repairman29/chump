@@ -1,0 +1,25 @@
+- id: EFFECTIVE-879
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Analyze current tracemap gap‑run grouping and report unread event kinds (EFFECTIVE-397 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - Running tracemap on .chump-locks/ambient.jsonl produces a log listing all distinct event kinds present in the file
+    - Report shows that only gap‑run events are currently grouped and that at least 70 distinct event kinds exist
+    - Coverage metric indicating percentage of events interpreted is calculated and displayed
+  notes: |
+    [chump harvest check 'almanac']
+    === primitives_index match for 'almanac' ===
+    
+    === cluster keyword match for 'almanac' ===
+      cluster misc (28 repos): workspace-docs, almanac, games-workspace, machine-substrate, grave-dancer, jeffadkins-dev, holler, privateer, opportunity-library, posse, realm-of-shadows, upshift-cli, space-shooter, crystal-rush, inversion, roblox-game-manager, kosmos, fulcrum, okr, project-2026-case, pixi-game, jeffadkins-me, bulwark, choose, derelict, registry, project-forge, project_forge
+    
+    === extracted_primitives (per-file, line-refd) match for 'almanac' ===
+    
+    === repo-description match for 'almanac' ===
+    
+    === HARVEST_ROADMAP.md mention of 'almanac' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'almanac' ===
+

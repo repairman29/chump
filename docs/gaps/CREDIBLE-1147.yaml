@@ -1,0 +1,26 @@
+- id: CREDIBLE-1147
+  domain: CREDIBLE
+  title: "CREDIBLE: Define schema extension for remote‑cached disclosure (CREDIBLE-264 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - Add a boolean field `remote_cached` and an optional string field `reclone_instructions` to the citation struct definition.
+    - Update serialization (serde) annotations so the new fields are emitted only when relevant.
+  depends_on: [CREDIBLE-1146]
+  notes: |
+    [chump harvest check 'omits']
+    === primitives_index match for 'omits' ===
+    
+    === cluster keyword match for 'omits' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'omits' ===
+    
+    === repo-description match for 'omits' ===
+    
+    === HARVEST_ROADMAP.md mention of 'omits' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'omits' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+

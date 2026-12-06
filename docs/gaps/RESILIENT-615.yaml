@@ -1,0 +1,16 @@
+- id: RESILIENT-615
+  domain: RESILIENT
+  title: "decompose: keep free-tier floor, escalate to OpenRouter pro (deepseek-v4-pro) on FAILURE; retire vestigial Opus-tier declaration"
+  status: blocked
+  priority: P2
+  effort: s
+  description: |
+    DecomposeContract declares ModelTier::Opus (chump-handoff/src/contracts.rs:1481) but the LIVE decompose path is the sovereign free-tier selector (chump-fleet-server/src/mission.rs:295, pick_decompose_provider -> Gemini/Groq, never 3B) with COST-based fallback only, NOT quality escalation. OPERATOR DECISION 2026-09-01 (Jeff): do NOT honor the Opus tier. Keep free-tier as the decompose floor (produces clean slices -- proved RESILIENT-596->597..602), escalate to OpenRouter pro (deepseek-v4-pro) ONLY on failure. Same escalate-on-failure doctrine as the worker floor (RESILIENT-597).
+  acceptance_criteria:
+    - decompose runs on the free-tier selector by default (unchanged)
+    - on decompose failure (provider error or empty/unusable slices) it retries once on deepseek-v4-pro via OpenRouter before flagging human
+    - "the vestigial ModelTier::Opus decompose declaration is retired/reconciled to the live free+escalate reality"
+    - "documented decision-of-record: decompose floor=free-tier, ceiling-on-failure=OpenRouter pro, NOT Opus"
+  notes: |
+    [2026-09-02T12:49:34Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=5008B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+

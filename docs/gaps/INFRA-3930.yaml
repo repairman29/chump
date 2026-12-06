@@ -1,0 +1,35 @@
+- id: INFRA-3930
+  domain: INFRA
+  title: "INFRA: Run `cargo fmt` and `cargo clippy` across the repository and fix warnings (INFRA-3491 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  description: |
+    Add a new CI job step (or a separate job) after the existing build/test steps that runs `cargo fmt --all --check` and `cargo clippy --all-targets -- -D warnings`, failing the workflow if either produces output or warnings.
+    
+    Target file(s):
+    - .github/workflows/ci.yml
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "`.github/workflows/ci.yml` contains a step that executes `cargo fmt --all --check` and fails the workflow if any file is not properly formatted."
+    - "`.github/workflows/ci.yml` contains a step that executes `cargo clippy --all-targets -- -D warnings` and fails the workflow on any clippy warning."
+    - Running `cargo fmt --all` locally in the repository root produces zero changes after `cargo clippy --all-targets -- -D warnings` passes locally with zero warnings.
+    - All existing tests listed in the repository's CI test step continue to pass without modification.
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

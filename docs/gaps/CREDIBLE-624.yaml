@@ -1,0 +1,25 @@
+- id: CREDIBLE-624
+  domain: CREDIBLE
+  title: "CREDIBLE: Implement time‑to‑land metric collection (CREDIBLE-272 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - The pipeline records the elapsed time from PR creation to merge (time‑to‑land).
+    - A test script (scripts/ci/test‑time‑to‑land.sh) simulates PR lifecycles and asserts the reported time‑to‑land is within expected bounds.
+    - cargo fmt + clippy --all-targets -D warnings passes with no new warnings.
+  notes: |
+    [chump harvest check 'scoreboard']
+    === primitives_index match for 'scoreboard' ===
+    
+    === cluster keyword match for 'scoreboard' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'scoreboard' ===
+    
+    === repo-description match for 'scoreboard' ===
+    
+    === HARVEST_ROADMAP.md mention of 'scoreboard' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'scoreboard' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

@@ -1,0 +1,14 @@
+- id: MISSION-084
+  domain: MISSION
+  title: batphone deploy self-test (delete)
+  status: closed
+  priority: P3
+  effort: l
+  description: verify intake end to end
+  acceptance_criteria:
+    - "The change described by \"batphone deploy self-test (delete)\" is implemented in the relevant MISSION code path(s)."
+    - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
+    - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  notes: |
+    batphone deploy self-test (EFFECTIVE-513 verification) — route+intake confirmed live; closing, do not action
+

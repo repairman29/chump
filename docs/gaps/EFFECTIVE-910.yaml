@@ -1,0 +1,26 @@
+- id: EFFECTIVE-910
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Update autonomous scout to ignore repositories that have readable intent documents (EFFECTIVE-416 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Scout does not flag repositories containing any of the detected intent documents
+    - Existing scout behavior for repositories without intent docs remains unchanged
+  depends_on: [EFFECTIVE-909]
+  notes: |
+    [chump harvest check 'readable']
+    === primitives_index match for 'readable' ===
+    
+    === cluster keyword match for 'readable' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'readable' ===
+    
+    === repo-description match for 'readable' ===
+      oracle: Machine-readable knowledge layer for AI development tools
+    
+    === HARVEST_ROADMAP.md mention of 'readable' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'readable' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-005-echeo-ship-velocity-score.md
+

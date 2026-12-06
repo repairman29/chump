@@ -1,0 +1,11 @@
+- id: CREDIBLE-518
+  domain: CREDIBLE
+  title: "CREDIBLE: Add operator cost tracking specifications to HALT_CLASS_PREDICATES manifest (CREDIBLE-109 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - HALT_CLASS_PREDICATES.yaml contains schema for tracking execution costs.
+    - Defines cost reporting payload fields and units consumable by operators.
+  depends_on: [CREDIBLE-517]
+

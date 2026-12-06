@@ -1,0 +1,32 @@
+- id: DOC-122
+  domain: DOC
+  title: "DOC: Add two‑surface architecture note to README.md (DOC-097 slice)"
+  status: done
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - "README.md includes a top‑level paragraph stating the two first‑class surfaces: web (/shop) and MCP API (/api/mcp)"
+    - It mentions that monetisation decisions are deferred
+    - No mention of '/dashboard/next' remains
+  depends_on: [DOC-117]
+  notes: |
+    [chump harvest check 'olive']
+    === primitives_index match for 'olive' ===
+    
+    === cluster keyword match for 'olive' ===
+      cluster content-apps (13 repos): olive, slidemate, pvc, biomeweavers, coloringbook, postsub, trove-web, trove-app, berry-avenue-codes, dice, mixdown, messaging-demo, sheckleshare
+    
+    === extracted_primitives (per-file, line-refd) match for 'olive' ===
+    
+    === repo-description match for 'olive' ===
+      olive: Olive - multi-user shopping list at shopolive.xyz
+    
+    === HARVEST_ROADMAP.md mention of 'olive' (deep-scan findings) ===
+      151:- **content-apps (13 repos):** `postsub` Stripe pattern is the prize. `olive`, `trove-app`, `pvc` remain shelf (domain-coupled, governance docs, or claimed-but-absent rules engines).
+    
+    === cross-pollination briefs mentioning 'olive' ===
+  closed_date: '2026-09-02'
+  closed_pr: 4377
+  evidence: |
+    merged-pr-title closure (EFFECTIVE-1543): PR #4377 titled 'DOC-122: ...' merged 2026-09-02; canonical gap was left open (closed_pr NULL). Auto-closed by gap-doctor-reconcile --check-merged-pr-titles.
+

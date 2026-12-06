@@ -1,0 +1,12 @@
+- id: RESILIENT-378
+  domain: RESILIENT
+  title: merge-flow organs (merge-serializer + conflict-resolution-consumer) declared enabled in organ-manifest.txt but missing from install-helsinki-atc.sh roster, so never installed on owned nodes (merged-not-running)
+  status: duplicate
+  priority: P2
+  effort: m
+  acceptance_criteria:
+    - "The change described by \"merge-flow organs (merge-serializer + conflict-resolution-consumer) declared enabled in organ-manifest.txt but missing from install-helsinki-atc.sh roster, so never installed on owned nodes (merged-not-running)\" is implemented in the relevant RESILIENT code path(s)."
+    - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
+    - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  closed_date: '2026-08-23'
+

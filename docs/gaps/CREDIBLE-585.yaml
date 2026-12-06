@@ -1,0 +1,20 @@
+- id: CREDIBLE-585
+  domain: CREDIBLE
+  title: "CREDIBLE: CREDIBLE-399: Enforce formatting, clippy, and regression check (CREDIBLE-225 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Insert `cargo fmt --check` and `cargo clippy --all-targets -D warnings` invocations into the `run_check` function of `scripts/ci/test-infra-124-docs-delta-trailer.sh` (and similarly add the clippy invocation to `scripts/ci/test-infra-257-doc-only-guards.sh`) so that CI fails on any formatting issues or clippy warnings.
+    
+    Target file(s):
+    - scripts/ci/test-infra-124-docs-delta-trailer.sh
+    - scripts/ci/test-infra-257-doc-only-guards.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "`scripts/ci/test-infra-124-docs-delta-trailer.sh` exits with status 0 when both `cargo fmt --check` and `cargo clippy --all-targets -D warnings` report no problems."
+    - "`scripts/ci/test-infra-124-docs-delta-trailer.sh` exits with a non‑zero status if `cargo fmt --check` would report a formatting issue."
+    - "`scripts/ci/test-infra-257-doc-only-guards.sh` contains the exact command `cargo clippy --all-targets -D warnings` inside its `run_check` function."
+  depends_on: [CREDIBLE-583, CREDIBLE-584]
+

@@ -4,7 +4,18 @@
   status: open
   priority: P2
   effort: s
+  description: |
+    Add a `list-workers` CLI subcommand in main.rs that invokes a new `list_workers` RPC method in rpc.rs. The RPC handler queries the worker registry and returns a list of all registered workers with their live state: worker_id, backend, machine, skills, current_gap, heartbeat_age, ships_today.
+    
+    Target file(s):
+    - crates/chump-coord/src/main.rs
+    - crates/chump-coord/src/rpc.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - Verb lists registered workers with their live state
-    - Verb returns the required information (worker_id, backend, machine, skills, current_gap, heartbeat_age, ships_today)
+    - Running `chump-coord list-workers` prints a JSON array where each object has keys worker_id, backend, machine, skills, current_gap, heartbeat_age, ships_today.
+    - The `list_workers` RPC handler is added to `register_worker_rpc_handlers` in `crates/chump-coord/src/rpc.rs` and returns the same fields.
+    - The output includes every worker that has successfully called `register_worker`, and heartbeat_age is the elapsed time since the last heartbeat.
+    - The command exits with status 0 and writes valid JSON to stdout when the coordinator is running.
+  opened_date: '2026-08-19'
 

@@ -1,0 +1,36 @@
+- id: RESILIENT-450
+  domain: RESILIENT
+  title: "RESILIENT: End‑to‑end test harness exercising T1→T2→T3 routing and paging only at Tier 3 (RESILIENT-274 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Add a new end‑to‑end integration test in `src/execute_gap.rs` that constructs a temporary registry containing three signals (one mapped to Tier 1, one to Tier 2, and one to Tier 3), runs `run_duty_officer_loop` inside a Tokio test runtime with a mocked signal source, and asserts that `auto_heal` is invoked for the Tier 1 signal, the approval flow is executed for the Tier 2 signal, and exactly one DM is sent for the Tier 3 signal while no DM is sent for Tier 1 or Tier 2.
+    
+    Target file(s):
+    - src/execute_gap.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "src/execute_gap.rs defines a `#[tokio::test]` function named `test_resilient_end_to_end_routing_and_paging` that creates a temporary registry with signals mapped to Tier 1, Tier 2, and Tier 3."
+    - The test calls `run_duty_officer_loop` within a Tokio test runtime using a mocked signal source that emits the three signals.
+    - The test verifies that the `auto_heal` handler is called exactly once for the Tier 1 signal and that the approval‑flow handler is called exactly once for the Tier 2 signal.
+    - The test verifies that `send_dm` (or the DM‑sending component) is called exactly once for the Tier 3 signal and is not called for the Tier 1 or Tier 2 signals.
+  depends_on: [RESILIENT-445, RESILIENT-446, RESILIENT-447, RESILIENT-448, RESILIENT-449]
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

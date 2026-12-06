@@ -1,0 +1,25 @@
+- id: INFRA-4713
+  domain: INFRA
+  title: "INFRA: Write unit test to verify signal picked up mid‑session (INFRA-2342 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Test starts a Claude session, triggers the test harness to send a `fix_trunk` signal, and asserts that `handleFixTrunk()` is called within one polling interval.
+    - Test passes without restarting the session.
+  depends_on: [INFRA-4710, INFRA-4712]
+  notes: |
+    [chump harvest check 'polling']
+    === primitives_index match for 'polling' ===
+    
+    === cluster keyword match for 'polling' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'polling' ===
+    
+    === repo-description match for 'polling' ===
+    
+    === HARVEST_ROADMAP.md mention of 'polling' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'polling' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+

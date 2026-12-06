@@ -1,0 +1,29 @@
+- id: META-536
+  domain: META
+  title: "META: Create CI gate script test‑chump‑playbook‑freshness.sh (META-172 slice)"
+  status: blocked
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - The script runs in <30 s on a clean checkout.
+    - It asserts (1) curator role count matches the number of *.md files in .claude/agents/, (2) every plist named in the daemon table exists in launchd/ or ~/Library/LaunchAgents/, (3) every event kind in §5 exists in docs/observability/EVENT_REGISTRY.yaml, (4) every script path referenced in CHUMP_PLAYBOOK.md exists on disk, (5) every gap ID referenced exists in state.db.
+    - On failure the script prints a clear message with the divergent item and the line number in CHUMP_PLAYBOOK.md.
+    - Exit code is 0 when all assertions pass, non‑zero otherwise.
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+    [2026-09-15T18:36:43Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=1091B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+

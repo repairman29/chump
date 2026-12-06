@@ -1,0 +1,25 @@
+- id: RESILIENT-429
+  domain: RESILIENT
+  title: "RESILIENT: Build check failure diagnostic engine for CSS baseline drift and required checks (RESILIENT-416 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - Diagnoser parses failed CI check logs/outputs and identifies CSS baseline drift vs general build failures.
+    - Unit tests verify diagnosis classification against sample CSS baseline failure outputs.
+  depends_on: [RESILIENT-427]
+  notes: |
+    [chump harvest check 'organ']
+    === primitives_index match for 'organ' ===
+    
+    === cluster keyword match for 'organ' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'organ' ===
+    
+    === repo-description match for 'organ' ===
+    
+    === HARVEST_ROADMAP.md mention of 'organ' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'organ' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

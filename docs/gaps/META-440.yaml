@@ -1,0 +1,28 @@
+- id: META-440
+  domain: META
+  title: "META: Add ALERT emission and auto‑file cleanup gap logic (META-033 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - On any invariant violation, an ambient ALERT of kind=invariant_violation is emitted with inv id and details
+    - "If the same invariant fails two consecutive runs, a new INFRA gap is auto‑filed with title `invariant INV‑N broken: <details>`"
+    - Auto‑filed gaps appear in the CI backlog and are searchable
+  depends_on: [META-433, META-434, META-435, META-436, META-437, META-438, META-439]
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

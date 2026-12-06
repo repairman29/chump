@@ -1,0 +1,33 @@
+- id: RESILIENT-606
+  domain: RESILIENT
+  title: "RESILIENT: Integrate prebuilt binary download into safe-deploy.sh to replace cold compile (RESILIENT-523 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - The safe-deploy.sh script is modified to check for a prebuilt binary artifact for the target commit (from EFFECTIVE-450) and download it if available, skipping the cargo build step.
+    - The downloaded binary is verified (e.g., SHA256 checksum) before installation.
+    - A deploy using the download completes in under 60 seconds (excluding git fetch).
+    - If the prebuilt binary is not available, the script falls back to building from source.
+  depends_on: [RESILIENT-604]
+  notes: |
+    [chump harvest check 'times']
+    === primitives_index match for 'times' ===
+    
+    === cluster keyword match for 'times' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'times' ===
+    
+    === repo-description match for 'times' ===
+    
+    === HARVEST_ROADMAP.md mention of 'times' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'times' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-003-beast-mode-hitl.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+

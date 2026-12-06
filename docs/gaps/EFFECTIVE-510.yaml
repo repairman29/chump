@@ -1,0 +1,15 @@
+- id: EFFECTIVE-510
+  domain: EFFECTIVE
+  title: "NBA spine phase 5 — NBA dispatch + calibration loop: wire top action to dispatch/escalate (auto-file P0 for predicted breakage), settle outcomes + calibrate Brier; realized-EV meta-gauge (incidents prevented, MTTR, P0 caught pre-breakage)"
+  status: blocked
+  priority: P2
+  effort: l
+  acceptance_criteria:
+    - "The change described by \"wire top action to dispatch/escalate (auto-file P0 for predicted breakage), settle outcomes + calibrate Brier; realized-EV meta-gauge (incidents prevented, MTTR, P0 caught pre-breakage)\" is implemented in the relevant EFFECTIVE code path(s)."
+    - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
+    - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  notes: |
+    Decomposed into 8 slices: EFFECTIVE-1590, EFFECTIVE-1591, EFFECTIVE-1592, EFFECTIVE-1593, EFFECTIVE-1594, EFFECTIVE-1595, EFFECTIVE-1596, EFFECTIVE-1597
+    [2026-09-10T20:47:46Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=1431B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  outcome_id: CHUMPOS
+

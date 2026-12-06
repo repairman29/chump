@@ -1,0 +1,11 @@
+- id: CREDIBLE-435
+  domain: CREDIBLE
+  title: "CREDIBLE: Define HALT_CLASS_PREDICATES taxonomy and lifecycle events manifest (CREDIBLE-109 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  acceptance_criteria:
+    - Create docs/observability/HALT_CLASS_PREDICATES.yaml containing predicate definitions
+    - Explicitly distinguish failure-class taxonomy into transient vs permanent categories
+    - Define emitted event specifications for success, failure, and timeout states
+

@@ -1,0 +1,21 @@
+- id: INFRA-5389
+  domain: INFRA
+  title: "INFRA: Prime routine to tighten vague/empty AC and split oversized gaps (INFRA-3619 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Extend `parse_llm_gaps_tolerant` in **src/onboard.rs** to detect gaps whose `acceptance_criteria` field is empty or contains only a TODO marker, populate it with a standard placeholder string and set a `primed` flag.  Augment `handle_pr_ac_fit` in **src/web_server.rs** to split any gap whose size exceeds `MAX_GAP_SIZE` into child gaps each respecting the limit, promote gaps whose acceptance criteria become fully specified to `status = "ready"`, and emit a structured log entry for each transformation.
+    
+    Target file(s):
+    - src/onboard.rs
+    - src/web_server.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "In **src/onboard.rs** the function `parse_llm_gaps_tolerant` returns a Gap whose `acceptance_criteria` contains the placeholder \"[PLACEHOLDER]\" and `primed == true` when the input gap had an empty or TODO‑only AC."
+    - In **src/web_server.rs** the function `handle_pr_ac_fit` logs a line matching the regex `Split gap \d+ into \d+ parts` whenever it processes a gap larger than `MAX_GAP_SIZE`.
+    - "In **src/web_server.rs** after `handle_pr_ac_fit` runs, any Gap whose `acceptance_criteria` now includes at least one concrete criterion has its `status` field set to `\"ready\"`."
+    - In **src/web_server.rs** when a gap exceeding `MAX_GAP_SIZE` is processed, the resulting child Gap objects each have a `size` field ≤ `MAX_GAP_SIZE` and are returned in the response payload.
+  depends_on: [INFRA-5386]
+

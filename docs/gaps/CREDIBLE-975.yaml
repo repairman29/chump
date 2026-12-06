@@ -1,0 +1,28 @@
+- id: CREDIBLE-975
+  domain: CREDIBLE
+  title: "CREDIBLE: CREDIBLE-886: Detect TEST-ONLY changes (CREDIBLE-215 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - Given a list of changed files, the function returns true only when every file matches a test/fixture/snapshot naming pattern (e.g., *.test.js, *_test.py, __snapshots__).
+    - The function returns false when at least one changed file is a source file.
+    - "Unit tests cover: all test files → true, mixed test and source files → false, empty change set → false."
+  depends_on: [CREDIBLE-974]
+  notes: |
+    [chump harvest check 'mechanical']
+    === primitives_index match for 'mechanical' ===
+    
+    === cluster keyword match for 'mechanical' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'mechanical' ===
+    
+    === repo-description match for 'mechanical' ===
+    
+    === HARVEST_ROADMAP.md mention of 'mechanical' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'mechanical' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+

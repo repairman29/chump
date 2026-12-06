@@ -4,10 +4,19 @@
   status: open
   priority: P2
   effort: s
+  description: |
+    Add a check for the sentinel file `.chump-locks/loop-stop-requested` at the start of each iteration in the main dispatch loop of `scripts/dispatch/_pick_gap.py` (function `main`) and in the backoff loop of `scripts/ops/organ-watchdog.sh` (function `organ_watchdog_in_backoff`). If the file exists, log a clear message and exit with code 0, allowing an operator to stop the loop within one cycle by creating the file.
+    
+    Target file(s):
+    - scripts/dispatch/_pick_gap.py
+    - scripts/ops/organ-watchdog.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - "TODO: what events emitted on success/failure/timeout"
-    - "TODO: how cost tracked and reported to operator"
-    - "TODO: failure-class taxonomy (distinguish transient vs permanent)"
-    - "TODO: smoke test command to verify observability"
+    - Run `scripts/dispatch/_pick_gap.py` in a loop; while it is running, execute `touch .chump-locks/loop-stop-requested`; observe that the script prints 'stop requested' (or similar) to stdout/stderr and exits before processing the next gap.
+    - Run `scripts/ops/organ-watchdog.sh` in backoff mode; create the sentinel file; verify that the script prints 'stop requested' to stderr and exits with code 0 within one backoff interval.
+    - After the script exits, remove the sentinel file and restart the script; confirm it runs normally without exiting immediately.
+    - The sentinel file is checked using `os.path.exists` in Python and `test -f` in Bash at the top of the loop, not inside a nested function call.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

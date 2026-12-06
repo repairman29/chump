@@ -1,12 +1,15 @@
 - id: INFRA-2460
   domain: INFRA
   title: "RESILIENT: integrator aborts whole batch on already-merged ready_to_ship gaps (missing remote ref, git-fetch exit 128) + leaves merged gaps stale"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   acceptance_criteria:
     - "a gap merged via PR (closed_pr set or squash commit on main) but still status=ready_to_ship is reconciled to done — current stale examples: INFRA-1120 (#2821), INFRA-2188 (#2963)"
     - chump-integrator skips (warn+continue) a ready_to_ship gap whose origin branch no longer exists instead of failing the whole batch with git fetch exit 128
     - the dual ship-path split (bot-merge Mode A -> integrator queue vs direct PR auto-merge) is documented so an operator knows which path a gap is on and why Mode-A can leave a gap status=open in limbo
+  notes: |
+    [2026-08-29T01:39:48Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=0B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

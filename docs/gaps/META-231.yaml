@@ -9,5 +9,6 @@
     - A configurable allowlist for 'fix_class' (e.g., 'bugfix', 'refactor') is defined and used by the classification logic.
     - The daemon logs the classified 'fix_class' for each PR.
   depends_on: [META-229, META-230]
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

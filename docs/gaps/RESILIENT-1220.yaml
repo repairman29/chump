@@ -1,0 +1,26 @@
+- id: RESILIENT-1220
+  domain: RESILIENT
+  title: "RESILIENT: RESILIENT-1212: Run cargo fmt, clippy and enforce no warnings (RESILIENT-1205 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - Running `cargo fmt --all -- --check` passes without changes.
+    - Running `cargo clippy --all-targets -- -D warnings` passes with zero warnings.
+    - The CI job for linting succeeds.
+  depends_on: [RESILIENT-1218, RESILIENT-1219]
+  notes: |
+    [chump harvest check 'organ']
+    === primitives_index match for 'organ' ===
+    
+    === cluster keyword match for 'organ' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'organ' ===
+    
+    === repo-description match for 'organ' ===
+    
+    === HARVEST_ROADMAP.md mention of 'organ' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'organ' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

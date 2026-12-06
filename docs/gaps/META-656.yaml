@@ -1,0 +1,11 @@
+- id: META-656
+  domain: META
+  title: "META: Add CI matrix definition for parallel execution of test-*.sh (META-202 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - CI configuration (e.g., GitHub Actions workflow) includes a matrix that enumerates each test-*.sh script
+    - Matrix jobs can be triggered independently
+  depends_on: [META-655]
+

@@ -1,0 +1,34 @@
+- id: RESILIENT-428
+  domain: RESILIENT
+  title: "RESILIENT: Implement sustained main-red failure detector (RESILIENT-416 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Add a Bash function `detect_sustained_red` to `scripts/ci/test-half-impl-detector.sh` that parses the job‑status log, counts consecutive “red” entries, compares the accumulated red duration against a configurable threshold (default 5 minutes), and returns exit code 0 only when the sustained red period meets or exceeds the threshold; invoke this function from the script’s main detection flow so that the script’s overall exit status reflects a sustained‑red failure.
+    
+    Target file(s):
+    - scripts/ci/test-half-impl-detector.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In `scripts/ci/test-half-impl-detector.sh` the function `detect_sustained_red` is defined and can be called with arguments `<log_file>` and `<duration_threshold>` and returns exit code 0 only when the red period ≥ threshold.
+    - Running `detect_sustained_red` on a log where red lasts less than the threshold exits with a non‑zero status (observable via `$?`).
+    - Running `detect_sustained_red` on a log where red lasts exactly the threshold or longer exits with status 0 (observable via `$?`).
+    - The top‑level execution of `scripts/ci/test-half-impl-detector.sh` exits with a non‑zero code only when `detect_sustained_red` triggers, confirming the script reports a sustained main‑red failure.
+  depends_on: [RESILIENT-427]
+  notes: |
+    [chump harvest check 'organ']
+    === primitives_index match for 'organ' ===
+    
+    === cluster keyword match for 'organ' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'organ' ===
+    
+    === repo-description match for 'organ' ===
+    
+    === HARVEST_ROADMAP.md mention of 'organ' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'organ' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

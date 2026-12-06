@@ -1,0 +1,12 @@
+- id: CREDIBLE-653
+  domain: CREDIBLE
+  title: "CREDIBLE: Calculate 30‑day untagged ship percentage and add to JSON output (CREDIBLE-421 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - "scripts/dev/mission-scoreboard.sh includes a new key \"untagged_pct\" in its JSON output"
+    - The value is a number between 0 and 100 representing the percentage of ships without a pillar tag in the last 30 days
+    - Manual verification on a known data set matches the script’s calculation
+  depends_on: [CREDIBLE-652]
+

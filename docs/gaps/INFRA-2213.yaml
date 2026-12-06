@@ -13,5 +13,6 @@
     - Localhost-only (no auth needed; same as other /api/autopilot/* endpoints)
     - "Smoke test extends EFFECTIVE-026 test: hit endpoint with a known daemon label, assert 200 + non-empty lines array; hit with bogus label, assert 404"
     - cargo fmt + cargo clippy --workspace --all-targets -- -D warnings + cargo check --workspace GREEN
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

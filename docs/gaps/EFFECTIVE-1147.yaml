@@ -1,0 +1,37 @@
+- id: EFFECTIVE-1147
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Decompose mission into file via decompose‑at‑file (EFFECTIVE-513 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  description: |
+    Update the `create_mission_gap` function to persist the incoming `Mission` payload to the server‑configured missions directory by writing a file whose name follows the `mission_<timestamp>.json` pattern (UTC timestamp with second precision) and whose contents are the exact JSON serialization of the `Mission` struct using `serde_json`. The function should ensure the directory exists, handle I/O errors appropriately, and return a successful HTTP response only after the file is written.
+    
+    Target file(s):
+    - crates/chump-fleet-server/src/mission.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - A POST request that triggers `create_mission_gap` results in a new file appearing in the configured missions directory (as defined by the server config) after the request completes.
+    - The created file’s name matches the regex `^mission_\d{14}\.json$` (e.g., `mission_20260915123045.json`).
+    - "The file’s contents are byte‑for‑byte identical to `serde_json::to_string(&mission_payload).unwrap()` for the `Mission` payload supplied in the POST body."
+    - If the missions directory does not exist, `create_mission_gap` creates it before writing the file, and the HTTP response indicates success (e.g., 201 Created) only after the file is successfully persisted.
+  depends_on: [EFFECTIVE-1146]
+  notes: |
+    [chump harvest check 'external']
+    === primitives_index match for 'external' ===
+    
+    === cluster keyword match for 'external' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'external' ===
+    
+    === repo-description match for 'external' ===
+    
+    === HARVEST_ROADMAP.md mention of 'external' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'external' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-019-mythseeker2-cascade-convergent.md
+

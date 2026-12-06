@@ -1,0 +1,36 @@
+- id: META-418
+  domain: META
+  title: "META: Create CI gate script test-chump-playbook-freshness.sh with all assertions (META-172 slice)"
+  status: done
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - File scripts/ci/test-chump-playbook-freshness.sh exists in the repo
+    - Script runs in <30 seconds on a representative CHUMP_PLAYBOOK.md
+    - Assertion (1) verifies curator role count matches number of .claude/agents/*.md files and prints line numbers on mismatch
+    - Assertion (2) verifies every plist named in the daemon table exists in launchd/ or ~/Library/LaunchAgents/ and prints line numbers on mismatch
+    - Assertion (3) verifies every event kind in §5 is present in docs/observability/EVENT_REGISTRY.yaml and prints line numbers on mismatch
+    - Assertion (4) verifies every script path cited in CHUMP_PLAYBOOK.md exists on disk and prints line numbers on mismatch
+    - Assertion (5) verifies every gap ID cited in CHUMP_PLAYBOOK.md exists in state.db and prints line numbers on mismatch
+    - Script exits with status 0 when all assertions pass and non‑zero when any fail
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+  closed_date: '2026-09-14'
+  closed_pr: 4673
+  evidence: |
+    merged-pr-title closure (EFFECTIVE-1543): PR #4673 titled 'META-418: ...' merged 2026-09-14; canonical gap was left open (closed_pr NULL). Auto-closed by gap-doctor-reconcile --check-merged-pr-titles.
+

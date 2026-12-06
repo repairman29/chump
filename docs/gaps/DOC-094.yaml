@@ -1,7 +1,7 @@
 - id: DOC-094
   domain: DOC
   title: Discord gateway has FOUR independent opt-in gates and each one only reveals itself after you clear the previous
-  status: open
+  status: blocked
   priority: P3
   effort: s
   acceptance_criteria:
@@ -11,5 +11,8 @@
     - "THE SHIPPED FIX ALREADY EXISTS FOR TWO OF THEM: scripts/setup/install-discord-gateway.sh verifies the feature is compiled in before installing, and both it and discord-gateway-run.sh set CHUMP_DISCORD_ENABLED explicitly. Document that the supported path is the installer, not four hand-set variables"
     - "DO NOT COLLAPSE THE GATES. It is tempting to fold them into one flag. Resist: they gate different things (build size, product opt-in, and an unpatched CVE) and a single switch would let someone accept a HIGH security advisory while thinking they were only enabling a feature"
     - ALSO NOTE the r2d2 database is locked ERROR lines emitted twice at every gateway startup. They are non-fatal (startup continues) but they are logged at ERROR, so anyone reading the log while debugging will chase them first
+  notes: |
+    [2026-09-11T18:33:06Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=76, rc=76, cycle_log=2192B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-19'
   outcome_id: CHUMPOS
 

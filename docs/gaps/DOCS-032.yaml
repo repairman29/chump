@@ -1,0 +1,38 @@
+- id: DOCS-032
+  domain: DOCS
+  title: "DOCS: Update CI pipeline to run new tests (DOCS-002 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Extend the `run_ci_pipeline` function in `src/ci_summary.rs` to call the new unit‑test entry point defined in `crates/chump-gap-store/src/maintenance/enricher.rs` and to invoke a new helper `run_new_script_tests` added to `src/consciousness_exercise.rs`, which executes the script tests in `crates/chump-eval-harness/src/eval_harness.rs`; this makes the CI pipeline run both the new unit and script tests.
+    
+    Target file(s):
+    - src/ci_summary.rs
+    - src/consciousness_exercise.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `cargo run --bin ci_summary` prints the line “Running new unit tests” and exits with status code 0.
+    - The CI summary output includes the line “test new_enricher_tests ... ok” produced by the test module in `crates/chump-gap-store/src/maintenance/enricher.rs`.
+    - The function `run_new_script_tests` in `src/consciousness_exercise.rs` returns `Ok(())` when the script tests in `crates/chump-eval-harness/src/eval_harness.rs` succeed.
+    - The GitHub Actions CI job log contains the exact phrase “All new tests passed” after the pipeline execution.
+  depends_on: [DOCS-030, DOCS-031]
+  notes: |
+    [chump harvest check 'roadmap']
+    === primitives_index match for 'roadmap' ===
+    
+    === cluster keyword match for 'roadmap' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'roadmap' ===
+    
+    === repo-description match for 'roadmap' ===
+    
+    === HARVEST_ROADMAP.md mention of 'roadmap' (deep-scan findings) ===
+      1:# Harvest Roadmap for Chump
+      5:> _Sources: 3 waves of parallel cluster scans (74/76 = 97% coverage) + cross-check against [docs/ROADMAP.md](../ROADMAP.md) + [docs/strategy/PRODUCTIZATION_PLAN_2026-05-22.md](../strategy/PRODUCTIZATION_PLAN_2026-05-22.md)._
+      75:| `BEAST-MODE` | Active (67d) | **HIGHEST-leverage harvest of the entire arsenal** — see #1. Also: enterprise AuditLogger pattern for compliance, task hierarchy (Roadmap→Feature→Task) richer than Chump's current workthread model |
+    
+    === cross-pollination briefs mentioning 'roadmap' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

@@ -1,0 +1,31 @@
+- id: INFRA-5767
+  domain: INFRA
+  title: "INFRA: NATS Tier 1 transport with Tier 2 file inbox fallback (INFRA-1862 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - High-priority events (STUCK, ALERT, dispatch) publish directly to NATS subject a2a.events.<recipient>
+    - Low-priority events or failed NATS dispatches fall back to writing recipient's file inbox
+    - Delivery tier status is recorded in dispatch return output
+  depends_on: [INFRA-5763]
+  notes: |
+    [chump harvest check 'extend']
+    === primitives_index match for 'extend' ===
+    
+    === cluster keyword match for 'extend' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'extend' ===
+    
+    === repo-description match for 'extend' ===
+    
+    === HARVEST_ROADMAP.md mention of 'extend' (deep-scan findings) ===
+      176:| **4** | `economy-system-service` (smugglers-rpg) | REAL MarketSimulationEngine: elasticity-based pricing, sector-stratified, beginner-mode variant | **MEDIUM** — extends INFRA-1816 ShipVelocityScore substrate options; alternative gap-value scoring algorithm to evaluate |
+    
+    === cross-pollination briefs mentioning 'extend' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

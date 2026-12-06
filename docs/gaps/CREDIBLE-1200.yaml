@@ -1,0 +1,34 @@
+- id: CREDIBLE-1200
+  domain: CREDIBLE
+  title: "CREDIBLE: Update documentation and add interim lever note for disabling the receiver (CREDIBLE-268 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Add a top‑level comment block to `scripts/ops/github-webhook-receiver.py` that documents the new extraction and ship behavior, and insert an “Interim Lever: Disabling the Receiver” section with exact step‑by‑step commands to stop and start the webhook receiver process; also augment the docstring of `Handler.do_POST` to reference the new extraction behavior.
+    
+    Target file(s):
+    - scripts/ops/github-webhook-receiver.py
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "The file `scripts/ops/github-webhook-receiver.py` contains a comment block titled “Interim Lever: Disabling the Receiver” that lists the exact shell commands to stop (`pkill -f github-webhook-receiver`) and start (`systemctl start github-webhook-receiver.service`) the receiver."
+    - The docstring (or preceding comment) of the function `Handler.do_POST` in `scripts/ops/github-webhook-receiver.py` includes a line describing the new extraction and ship behavior.
+    - "Executing `grep -A3 \"Interim Lever: Disabling the Receiver\" scripts/ops/github-webhook-receiver.py` returns the three lines of stop/start instructions, confirming they are present in the source."
+  depends_on: [CREDIBLE-1199, CREDIBLE-1198]
+  notes: |
+    [chump harvest check 'merging']
+    === primitives_index match for 'merging' ===
+    
+    === cluster keyword match for 'merging' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'merging' ===
+    
+    === repo-description match for 'merging' ===
+    
+    === HARVEST_ROADMAP.md mention of 'merging' (deep-scan findings) ===
+      31:**This is exactly the failure mode the Harvester exists to prevent.** The investigation (INFRA-1812) confirmed the catalog *did* have a discovery-failure footprint — echeo was listed as a repo but `shredder.rs` was never indexed as a primitive — but the two implementations turned out to be fit-to-purpose for different consumers (INFRA-1719 feeds `chump gap decompose`'s LLM prompt context; echeo's shredder feeds a vector-embedding bounty matchmaker), with disjoint output schemas, incompatible tree-sitter ABI generations, and no code shared between them. Vendoring or merging would have cost more than it saved. The gap in the catalog itself is tracked as a follow-up: **INFRA-3526** (index per-file primitives, not just per-repo metadata, so this class of question surfaces automatically next time).
+    
+    === cross-pollination briefs mentioning 'merging' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-002-treesitter-lineage.md
+

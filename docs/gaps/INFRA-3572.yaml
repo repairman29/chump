@@ -4,8 +4,20 @@
   status: open
   priority: P3
   effort: xs
+  description: |
+    Update the test modules in artifact_gates.rs (mod tests), the test_command_specific function in external_verify_merge.rs, and the spawn_error_tests module in web_server.rs to fix clippy warnings and test failures introduced by the INFRA-3462 refactor. Apply cargo fmt formatting, remove unused imports, and adjust assertions to match the new function signatures and return types.
+    
+    Target file(s):
+    - crates/chump-preflight/src/artifact_gates.rs
+    - crates/chump-verify/src/external_verify_merge.rs
+    - src/web_server.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - cargo fmt + clippy --all-targets -D warnings + check pass
-    - No regression to existing tests
+    - Run `cargo fmt --check` from the repository root; the command exits with code 0 and produces no diff.
+    - Run `cargo clippy --all-targets -D warnings` from the repository root; the command exits with code 0 and emits no warnings.
+    - Run `cargo test --lib` and confirm that all test functions in `crates/chump-preflight/src/artifact_gates.rs`, `crates/chump-verify/src/external_verify_merge.rs`, and `src/web_server.rs` pass (no FAILED lines in output).
+    - Run `cargo test` (full suite) and verify zero test regressions compared to the baseline before INFRA-3462 changes.
   depends_on: [INFRA-3571]
+  opened_date: '2026-08-19'
 

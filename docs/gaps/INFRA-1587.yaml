@@ -51,5 +51,8 @@
     - No regression in DevTools Computed Styles for any chump-* element at 375/768/1440px
     - Migration shipped in 3-4 PRs (not one mega-PR), each ≤800 LOC of CSS moved
   depends_on: [INFRA-1591]
+  notes: |
+    Decomposed into 5 slices: INFRA-7652, INFRA-7653, INFRA-7654, INFRA-7655, INFRA-7656
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

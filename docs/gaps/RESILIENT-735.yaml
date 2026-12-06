@@ -1,0 +1,29 @@
+- id: RESILIENT-735
+  domain: RESILIENT
+  title: "RESILIENT: Add integration test script (scripts/ci/test-selfheal.sh) to verify end‑to‑end behavior (RESILIENT-333 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Script clones the node repo, checks out a stale integration branch, runs the RESILIENT binary, and verifies the repo is on main after execution.
+    - Script exits with code 0 on success and non‑zero on failure.
+    - Script is added to CI configuration and runs as part of the test suite.
+  depends_on: [RESILIENT-734]
+  notes: |
+    [chump harvest check 'hygiene']
+    === primitives_index match for 'hygiene' ===
+    
+    === cluster keyword match for 'hygiene' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'hygiene' ===
+    
+    === repo-description match for 'hygiene' ===
+    
+    === HARVEST_ROADMAP.md mention of 'hygiene' (deep-scan findings) ===
+      65:| The other 6 | **Archive on GitHub** — pure debt; recommend `gh repo archive` on a hygiene sweep |
+      92:None engine-relevant. **Skip.** Recommend an archive pass on the duplicate `2029-*` and `project-forge*` repos as a separate hygiene gap.
+      107:| **G6** | `ZERO-WASTE: archive 6 dead echeo-* variants + 3 dead 2029-* + 2 dead project_forge/-forge` | INFRA | ZERO-WASTE | P3 (hygiene) |
+    
+    === cross-pollination briefs mentioning 'hygiene' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+

@@ -1,0 +1,12 @@
+- id: RESILIENT-1255
+  domain: RESILIENT
+  title: "RESILIENT: Update duty‑officer logic for 13h dark‑out verdict (healed 57x) (RESILIENT-1230 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - "When a 13‑hour dark‑out is resolved, the duty‑officer records a verdict of \"healed 57x (0 pages)\"."
+    - The verdict is stored in the incident record and emitted as a log event.
+    - An integration test confirms that the verdict is correctly persisted after a simulated dark‑out recovery.
+  depends_on: [RESILIENT-1249, RESILIENT-1252]
+

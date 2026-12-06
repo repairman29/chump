@@ -1,0 +1,35 @@
+- id: CREDIBLE-684
+  domain: CREDIBLE
+  title: "CREDIBLE: Document normalization rules in the codebase README (CREDIBLE-222 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Add a new top‑level section “## Drift Normalization Rules” to README.md that explains empty/unset handling and path‑interpolation handling, includes concrete examples drawn from slices 0‑2 (e.g., the logic in src/onboard.rs:1633), and update scripts/eval/doc-hygiene-round-prompt.bash to contain a comment linking to this README section and to echo a confirmation line when run.
+    
+    Target file(s):
+    - README.md
+    - scripts/eval/doc-hygiene-round-prompt.bash
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "README.md contains a heading exactly matching “## Drift Normalization Rules” with subsections titled “Empty/Unset Handling” and “Path Interpolation Handling”."
+    - "The “Drift Normalization Rules” section in README.md includes at least one code snippet copied from src/onboard.rs:1633 (or an equivalent example from slices 0‑2) demonstrating the normalization behavior."
+    - "scripts/eval/doc-hygiene-round-prompt.bash includes a comment line that references the new README section (e.g., “# See README.md#drift-normalization-rules”)."
+    - Running scripts/eval/doc-hygiene-round-prompt.bash prints a line containing the text “Drift Normalization Rules documented in README.md”.
+  depends_on: [CREDIBLE-676, CREDIBLE-677]
+  notes: |
+    [chump harvest check 'almanac']
+    === primitives_index match for 'almanac' ===
+    
+    === cluster keyword match for 'almanac' ===
+      cluster misc (28 repos): workspace-docs, almanac, games-workspace, machine-substrate, grave-dancer, jeffadkins-dev, holler, privateer, opportunity-library, posse, realm-of-shadows, upshift-cli, space-shooter, crystal-rush, inversion, roblox-game-manager, kosmos, fulcrum, okr, project-2026-case, pixi-game, jeffadkins-me, bulwark, choose, derelict, registry, project-forge, project_forge
+    
+    === extracted_primitives (per-file, line-refd) match for 'almanac' ===
+    
+    === repo-description match for 'almanac' ===
+    
+    === HARVEST_ROADMAP.md mention of 'almanac' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'almanac' ===
+

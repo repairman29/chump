@@ -1,0 +1,25 @@
+- id: RESILIENT-700
+  domain: RESILIENT
+  title: "RESILIENT: Introduce lightweight proof‑of‑work challenge for inserts (RESILIENT-241 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - Client must submit a PoW token that satisfies a difficulty of at least 20 leading zero bits
+    - Missing or invalid PoW token results in HTTP 400 Bad Request
+    - Valid PoW token allows the insert to proceed
+  notes: |
+    [chump harvest check 'holler']
+    === primitives_index match for 'holler' ===
+    
+    === cluster keyword match for 'holler' ===
+      cluster misc (28 repos): workspace-docs, almanac, games-workspace, machine-substrate, grave-dancer, jeffadkins-dev, holler, privateer, opportunity-library, posse, realm-of-shadows, upshift-cli, space-shooter, crystal-rush, inversion, roblox-game-manager, kosmos, fulcrum, okr, project-2026-case, pixi-game, jeffadkins-me, bulwark, choose, derelict, registry, project-forge, project_forge
+    
+    === extracted_primitives (per-file, line-refd) match for 'holler' ===
+    
+    === repo-description match for 'holler' ===
+    
+    === HARVEST_ROADMAP.md mention of 'holler' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'holler' ===
+

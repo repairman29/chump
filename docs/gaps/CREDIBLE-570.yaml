@@ -1,0 +1,33 @@
+- id: CREDIBLE-570
+  domain: CREDIBLE
+  title: "CREDIBLE: Create classification schema for noise vs. real drift (CREDIBLE-222 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Add a new YAML file `schemas/drift_schema.yaml` that defines the required classification schema with top‑level `noise` and `real` categories, each containing `flag_name`, `example_values`, and `reason`.  Extend the `load_ci_lessons` function in `src/reflection_db.rs` to read this file at runtime and merge its contents into the lessons map so downstream steps can import the schema.
+    
+    Target file(s):
+    - schemas/drift_schema.yaml
+    - src/reflection_db.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - schemas/drift_schema.yaml exists and contains top‑level keys `noise` and `real`, each with the fields `flag_name`, `example_values`, and `reason`.
+    - "src/reflection_db.rs::load_ci_lessons includes code that opens `schemas/drift_schema.yaml`, parses it, and inserts the parsed structure under a `drift_schema` entry in the returned lessons map."
+    - Executing `scripts/ci/test-gap-doctor-safe-sweep.sh` completes with exit code 0, indicating the new schema can be written/read without errors.
+  notes: |
+    [chump harvest check 'almanac']
+    === primitives_index match for 'almanac' ===
+    
+    === cluster keyword match for 'almanac' ===
+      cluster misc (28 repos): workspace-docs, almanac, games-workspace, machine-substrate, grave-dancer, jeffadkins-dev, holler, privateer, opportunity-library, posse, realm-of-shadows, upshift-cli, space-shooter, crystal-rush, inversion, roblox-game-manager, kosmos, fulcrum, okr, project-2026-case, pixi-game, jeffadkins-me, bulwark, choose, derelict, registry, project-forge, project_forge
+    
+    === extracted_primitives (per-file, line-refd) match for 'almanac' ===
+    
+    === repo-description match for 'almanac' ===
+    
+    === HARVEST_ROADMAP.md mention of 'almanac' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'almanac' ===
+

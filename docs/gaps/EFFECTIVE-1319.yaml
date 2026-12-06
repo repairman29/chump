@@ -1,0 +1,35 @@
+- id: EFFECTIVE-1319
+  domain: EFFECTIVE
+  title: "EFFECTIVE: EFFECTIVE-1217: End‑to‑end verification and documentation (EFFECTIVE-440 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Update README.md to add a dedicated "Scaffold and Holes Process" section containing a step-by-step guide and FAQ covering the scaffold workflow, leaf-gap ticket generation, and CI behavior. Append a new verification entry in docs/process/SELF_HOSTED_RUNNERS.md documenting the end-to-end scaffold verification slice.
+    
+    Target file(s):
+    - README.md
+    - docs/process/SELF_HOSTED_RUNNERS.md
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - README.md contains a 'Scaffold and Holes Process' section with step-by-step instructions for running the scaffold workflow.
+    - README.md contains an FAQ section addressing common questions regarding scaffold ticket generation and intentional todo!() CI failures.
+    - docs/process/SELF_HOSTED_RUNNERS.md includes a section detailing the scaffold and holes end-to-end verification slice results.
+  depends_on: [EFFECTIVE-1316, EFFECTIVE-1318]
+  notes: |
+    [chump harvest check 'PILOT']
+    === primitives_index match for 'PILOT' ===
+    
+    === cluster keyword match for 'PILOT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'PILOT' ===
+    
+    === repo-description match for 'PILOT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'PILOT' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'PILOT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

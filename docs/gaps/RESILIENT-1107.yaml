@@ -1,0 +1,48 @@
+- id: RESILIENT-1107
+  domain: RESILIENT
+  title: "RESILIENT: Extend operator‑recall to fire AUTH_DEAD on token staleness (RESILIENT-054 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - "`operator-recall` now monitors the watchdog alarm for OAuth staleness and counts consecutive `oauth_token_refresh_failed` events"
+    - When the threshold is exceeded, it emits an `AUTH_DEAD` event (visible in logs and telemetry)
+    - Unit test triggers repeated staleness conditions and asserts that `AUTH_DEAD` is produced
+    - Existing worker‑exit storm detection remains unchanged
+  depends_on: [RESILIENT-1106]
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+    [2026-09-13T13:02:10Z] rot-reaper: PR #4621 auto-closed (required-check-red, 53h) 2026-09-13; re-attempt on fresh main.
+    [2026-09-13T13:27:26Z] rot-reaper: PR #4621 auto-closed (required-check-red, 53h) 2026-09-13; re-attempt on fresh main.
+    [2026-09-13T15:02:12Z] rot-reaper: PR #4621 auto-closed (required-check-red, 55h) 2026-09-13; re-attempt on fresh main.
+    [2026-09-13T15:16:58Z] rot-reaper: PR #4621 auto-closed (required-check-red, 55h) 2026-09-13; RESPAWN CAP 3 reached (3 prior recycles) — NOT re-queued, escalating to operator.
+    [2026-09-13T15:31:46Z] rot-reaper: PR #4621 auto-closed (required-check-red, 56h) 2026-09-13; RESPAWN CAP 3 reached (4 prior recycles) — NOT re-queued, escalating to operator.
+    [2026-09-13T15:46:38Z] rot-reaper: PR #4621 auto-closed (required-check-red, 56h) 2026-09-13; RESPAWN CAP 3 reached (5 prior recycles) — NOT re-queued, escalating to operator.
+    [2026-09-13T15:55:05Z] rot-reaper: PR #4621 auto-closed (required-check-red, 56h) 2026-09-13; RESPAWN CAP 3 reached (6 prior recycles) — NOT re-queued, escalating to operator.
+    [2026-09-13T16:31:02Z] rot-reaper: PR #4621 auto-closed (required-check-red, 57h) 2026-09-13; RESPAWN CAP 3 reached (7 prior recycles) — NOT re-queued, escalating to operator.
+    [2026-09-13T17:02:30Z] rot-reaper: PR #4621 auto-closed (required-check-red, 57h) 2026-09-13; RESPAWN CAP 3 reached (8 prior recycles) — NOT re-queued, escalating to operator.
+    [2026-09-13T17:04:41Z] rot-reaper: PR #4621 auto-closed (required-check-red, 57h) 2026-09-13; RESPAWN CAP 3 reached (9 prior recycles) — NOT re-queued, escalating to operator.
+    [2026-09-13T17:31:55Z] rot-reaper: PR #4621 auto-closed (required-check-red, 58h) 2026-09-13; RESPAWN CAP 3 reached (10 prior recycles) — NOT re-queued, escalating to operator.
+    [2026-09-13T18:03:14Z] rot-reaper: PR #4621 auto-closed (required-check-red, 58h) 2026-09-13; RESPAWN CAP 3 reached (11 prior recycles) — NOT re-queued, escalating to operator.
+    [2026-09-13T18:32:27Z] rot-reaper: PR #4621 auto-closed (required-check-red, 59h) 2026-09-13; RESPAWN CAP 3 reached (12 prior recycles) — NOT re-queued, escalating to operator.
+    [2026-09-13T19:02:14Z] rot-reaper: PR #4621 auto-closed (required-check-red, 59h) 2026-09-13; RESPAWN CAP 3 reached (13 prior recycles) — NOT re-queued, escalating to operator.
+    [2026-09-13T19:08:35Z] rot-reaper: PR #4621 auto-closed (required-check-red, 59h) 2026-09-13; RESPAWN CAP 3 reached (14 prior recycles) — NOT re-queued, escalating to operator.
+    [2026-09-13T19:46:03Z] rot-reaper: PR #4621 auto-closed (required-check-red, 60h) 2026-09-13; RESPAWN CAP 3 reached (15 prior recycles) — NOT re-queued, escalating to operator.
+    [2026-09-13T20:06:59Z] rot-reaper: PR #4621 auto-closed (required-check-red, 60h) 2026-09-13; RESPAWN CAP 3 reached (16 prior recycles) — NOT re-queued, escalating to operator.
+    [2026-09-13T20:46:30Z] rot-reaper: PR #4621 auto-closed (required-check-red, 61h) 2026-09-13; RESPAWN CAP 3 reached (17 prior recycles) — NOT re-queued, escalating to operator.
+    [2026-09-13T21:18:06Z] rot-reaper: PR #4621 auto-closed (required-check-red, 61h) 2026-09-13; RESPAWN CAP 3 reached (18 prior recycles) — NOT re-queued, escalating to operator.
+

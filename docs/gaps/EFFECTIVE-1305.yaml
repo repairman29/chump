@@ -1,0 +1,38 @@
+- id: EFFECTIVE-1305
+  domain: EFFECTIVE
+  title: "EFFECTIVE: EFFECTIVE-1203: Generate ranked, dated artifact (EFFECTIVE-409 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Add a new helper `generate_ranked_artifact()` to `scripts/arsenal/build.py` that, after the tender job computes the per‑task‑class ranking of model slots and their fitness scores, creates a timestamped JSON (or CSV) artifact containing `timestamp`, the ordered list of slots per task class, and each slot’s fitness score. The function writes the artifact to a persistent `artifacts/` directory and is invoked on every scheduled run of the tender job.
+    
+    Target file(s):
+    - scripts/arsenal/build.py
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In `scripts/arsenal/build.py` a function named `generate_ranked_artifact` is defined and called at the end of the main execution flow.
+    - "Executing `scripts/arsenal/build.py` creates a file `artifacts/ranked_models.json` (or `.csv`) that includes a top‑level `\"timestamp\"` field formatted as ISO‑8601."
+    - "The generated artifact contains, for each task‑class key, an ordered array where each element has `\"slot_id\"` and `\"fitness_score\"` fields reflecting the ranking computed by the tender job."
+    - "The file persists across script invocations and its `\"timestamp\"` value is newer on each run (i.e., the file is refreshed on every scheduled execution)."
+  depends_on: [EFFECTIVE-1303, EFFECTIVE-1304]
+  notes: |
+    [chump harvest check 'inference']
+    === primitives_index match for 'inference' ===
+    
+    === cluster keyword match for 'inference' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'inference' ===
+      chump/src/inference_router.rs:8 — llm_router (//! See docs/arsenal/cross-pollination/CP-011-bicameral-mind.md for the)
+    
+    === repo-description match for 'inference' ===
+    
+    === HARVEST_ROADMAP.md mention of 'inference' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'inference' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

@@ -4,7 +4,16 @@
   status: open
   priority: P2
   effort: xs
+  description: |
+    Add a disk-usage check inside `discover_test_scripts` (or a new helper called from it) that runs `df -h /` or an equivalent Rust std::fs/filesystem call, compares available space against a hardcoded threshold (e.g., 1 GB), and emits a structured warning or error log line when disk space is critically low, so that INFRA-1655 slice can rule disk-full in or out.
+    
+    Target file(s):
+    - crates/chump-preflight/src/preflight.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - Disk usage on jeffs-macbook-air-10-X is checked
-    - Disk full is identified as a potential root cause or ruled out
+    - Running `cargo test` in `crates/chump-preflight` passes a new unit test that calls the disk-check function on a temp dir with known free space and asserts the correct log level (warn/error) is emitted when free space is below the threshold.
+    - "Executing the preflight binary on jeffs-macbook-air-10-X prints a log line containing 'disk usage' and either 'OK' or 'WARNING: low disk space' to stderr, and exits 0 in both cases."
+    - The `discover_test_scripts` function in `crates/chump-preflight/src/preflight.rs` includes a call to the new disk-check routine before script discovery proceeds, and a comment references INFRA-3551.
+  opened_date: '2026-08-19'
 

@@ -4,6 +4,17 @@
   status: open
   priority: P2
   effort: xs
+  description: |
+    In the `connect` function in lib.rs, add a call to `jetstream.get_or_create_kv_store` (or equivalent) to ensure a NATS KV bucket named `worker_presence` exists with the subject prefix `chump.workers.*`, and store the resulting `kv::Store` handle in the coordinator state so that `register_worker_rpc_handlers_with_presence` in rpc.rs can use it for presence records.
+    
+    Target file(s):
+    - crates/chump-coord/src/lib.rs
+    - crates/chump-coord/src/rpc.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - A NATS-KV bucket is created with the correct subject prefix (chump.workers.*)
+    - After starting the coordinator, running `nats kv ls` against the connected NATS server shows a bucket named `worker_presence` with subjects matching `chump.workers.*`.
+    - The `connect` function in crates/chump-coord/src/lib.rs does not panic or return an error when the `worker_presence` bucket already exists (idempotent creation).
+    - The `register_worker_rpc_handlers_with_presence` function in crates/chump-coord/src/rpc.rs can successfully put and get a test key under `chump.workers.test` using the stored KV handle.
+  opened_date: '2026-08-19'
 

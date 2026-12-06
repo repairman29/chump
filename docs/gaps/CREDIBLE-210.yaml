@@ -14,4 +14,5 @@
   depends_on: [CREDIBLE-214]
   notes: |
     CORRECTION 2026-08-08: my earlier note on this gap said pixel-edge holds '835 Kotlin files' that are language-blind. WRONG — extrapolated from 851 total files minus 16 indexed, which is not how you count a language. Actual: 13 .kt. The other 838 are Android build output (150 xml, 133 json, 122 .flat, 87 .dex, 82 .class). The blind spot is real but far smaller there. The ACTUAL biggest unreadable source in the fleet, measured by 'almanac discover' built the same day: Maclawd at 692 files (575 .swift, 113 .kt, 4 .kts) — an entire Swift application invisible to the index. SQL is second at ~350 fleet-wide but is DELIBERATELY deferred (INFRA-3530). Fleet total of unparseable real source: 1,065 files across 8 top-level repos, no double-counting.
+  opened_date: '2026-08-19'
 

@@ -4,7 +4,17 @@
   status: open
   priority: P3
   effort: xs
+  description: |
+    Insert logic into the `register_worker_rpc_handlers_with_presence` function to create a NATS‑KV bucket named `"chump.workers"` (prefix `chump.workers.*`) using the NATS client, store the resulting `kv::Store` in the worker‑presence context, and expose it for subsequent put/get operations.
+    
+    Target file(s):
+    - crates/chump-coord/src/rpc.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - NATS-KV bucket is created with the correct prefix (chump.workers.*)
-    - Bucket is accessible for writing and reading
+    - "In `crates/chump-coord/src/rpc.rs`, the `register_worker_rpc_handlers_with_presence` function calls `kv::Store::create` (or equivalent) with the bucket name `\"chump.workers\"` and does not return an error."
+    - "A unit or integration test that invokes `register_worker_rpc_handlers_with_presence`, then calls `store.put(\"test-id\", b\"alive\")` succeeds without error."
+    - "A subsequent call to `store.get(\"test-id\")` in the same test returns a value whose payload equals `b\"alive\"`."
+    - "The bucket's reported name (e.g., via `store.bucket_name()`) matches the exact prefix `\"chump.workers\"` confirming the correct naming convention."
+  opened_date: '2026-08-19'
 

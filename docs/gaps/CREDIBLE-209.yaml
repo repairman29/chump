@@ -1,7 +1,7 @@
 - id: CREDIBLE-209
   domain: CREDIBLE
   title: "CREDIBLE: almanac fluff-audit — extract a repo's README/doc claims and ground each against its own index"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   description: |
@@ -14,6 +14,8 @@
     - DEPTH.md updated same commit
   notes: |
     Bumped P2->P1 2026-08-07: MOP-BUCKET is 0% (both children parked below the picker's P1 threshold), so the portfolio de-bullshitting campaign had a design and no motion. Outcome linkage to MOP-BUCKET pre-existed this bump — not a MISSION-045 side-door promotion (cf CREDIBLE-213). EFFECTIVE-374 (the sweep) deliberately STAYS P2 until this instrument exists: a sweep with no audit tool is just scheduling.
+    [2026-08-29T10:43:47Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=6003B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-19'
   skills_required: "external_repo:repairman29/almanac"
   outcome_id: MOP-BUCKET
 

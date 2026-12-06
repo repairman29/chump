@@ -1,0 +1,29 @@
+- id: INFRA-6043
+  domain: INFRA
+  title: "INFRA: Define TrustInfo struct (INFRA-3505 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  acceptance_criteria:
+    - TrustInfo struct is added to src/dashboard.rs
+    - "Struct has fields: works: Vec<String>, pending: Vec<String>, cost: f64"
+    - Struct derives Debug and PartialEq
+    - Code compiles without errors
+  notes: |
+    [chump harvest check 'trust']
+    === primitives_index match for 'trust' ===
+    
+    === cluster keyword match for 'trust' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'trust' ===
+    
+    === repo-description match for 'trust' ===
+    
+    === HARVEST_ROADMAP.md mention of 'trust' (deep-scan findings) ===
+      15:| **1** | `BEAST-MODE` HITL approval flow (Approve/Reject endpoints + `requiresHumanApproval` flag + `executionMode: DRAFT\|SOVEREIGN`) | [INFRA-1486](../gaps/INFRA-1486.yaml) Marcus trust gate (P0, open, next pickup) | **Vendor** the endpoint shape & state machine | Direct, production-ready, near-perfect fit for per-gap budgets |
+      103:| **G2** | `EFFECTIVE: vendor BEAST-MODE HITL approval flow into chump preflight + bot-merge (Marcus trust gate)` | INFRA | EFFECTIVE | P0 (Marcus blocker) |
+    
+    === cross-pollination briefs mentioning 'trust' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-003-beast-mode-hitl.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+

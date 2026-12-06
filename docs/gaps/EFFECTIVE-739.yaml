@@ -1,0 +1,35 @@
+- id: EFFECTIVE-739
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Run cargo fmt, clippy and ensure no new warnings (EFFECTIVE-416 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Modify the `run` function in `crates/chump-preflight/src/preflight.rs` to invoke `cargo fmt -- --check` and `cargo clippy --all-targets -D warnings` as part of its pre‑flight checks, propagating any non‑zero exit status as a failure of the `run` command.
+    
+    Target file(s):
+    - crates/chump-preflight/src/preflight.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In `crates/chump-preflight/src/preflight.rs`, the `run` function executes `cargo fmt -- --check` and aborts with an error if formatting changes are required.
+    - In `crates/chump-preflight/src/preflight.rs`, the `run` function executes `cargo clippy --all-targets -D warnings` and aborts with an error if any clippy warnings are emitted.
+    - Running the preflight command on a repository that is already formatted and clippy‑clean exits with status code 0.
+    - Introducing a formatting deviation or a new clippy warning causes the `run` function to exit with a non‑zero status and prints a descriptive error message.
+  depends_on: [EFFECTIVE-738]
+  notes: |
+    [chump harvest check 'readable']
+    === primitives_index match for 'readable' ===
+    
+    === cluster keyword match for 'readable' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'readable' ===
+    
+    === repo-description match for 'readable' ===
+      oracle: Machine-readable knowledge layer for AI development tools
+    
+    === HARVEST_ROADMAP.md mention of 'readable' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'readable' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-005-echeo-ship-velocity-score.md
+

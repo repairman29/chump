@@ -1,0 +1,27 @@
+- id: EFFECTIVE-1061
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Add edit‑nudge to encourage str_replace edits (EFFECTIVE-465 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - "After an empty‑diff detection, the model prompt is automatically augmented with a nudge phrase (e.g., \"Please make at least one code edit\")"
+    - For a gap that previously yielded an empty diff, the next model invocation produces at least one str_replace edit
+    - Log entry records that the nudge was applied
+  depends_on: [EFFECTIVE-1060]
+  notes: |
+    [chump harvest check 'floor']
+    === primitives_index match for 'floor' ===
+    
+    === cluster keyword match for 'floor' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'floor' ===
+    
+    === repo-description match for 'floor' ===
+    
+    === HARVEST_ROADMAP.md mention of 'floor' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'floor' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+

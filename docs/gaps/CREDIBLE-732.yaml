@@ -1,0 +1,35 @@
+- id: CREDIBLE-732
+  domain: CREDIBLE
+  title: "CREDIBLE: Re‑run drift detection and publish updated counts (CREDIBLE-222 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Extend the `main` function in `chump-gap-doctor.rs` to invoke the existing drift‑detection routine with all configured filters, compute the post‑noise‑removal flag count, populate a new `SyncReport` payload (adding `real_flags`, `noise_removed`, and `drift_count` fields in `sync.rs`), and serialize the report to the ROADMAP O2 dashboard location; also emit a concise summary line to stdout.
+    
+    Target file(s):
+    - crates/chump-gap-store/src/bin/chump-gap-doctor.rs
+    - crates/chump-gap-store/src/sync.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `cargo run --bin chump-gap-doctor` completes in ≤ 5 minutes and exits with status code 0.
+    - "The JSON file written to the ROADMAP O2 dashboard contains `\"real_flags\": 211` and `\"noise_removed\"` matching the expected noise count."
+    - The `SyncReport` struct in `sync.rs` now includes the fields `real_flags`, `noise_removed`, and `drift_count`, and the serialized report reflects `drift_count == 211`.
+    - "The console output of `chump-gap-doctor` includes the line `Drift detection: 211 real flags, <noise_removed> noise removed`."
+  depends_on: [CREDIBLE-728, CREDIBLE-729, CREDIBLE-730, CREDIBLE-731]
+  notes: |
+    [chump harvest check 'almanac']
+    === primitives_index match for 'almanac' ===
+    
+    === cluster keyword match for 'almanac' ===
+      cluster misc (28 repos): workspace-docs, almanac, games-workspace, machine-substrate, grave-dancer, jeffadkins-dev, holler, privateer, opportunity-library, posse, realm-of-shadows, upshift-cli, space-shooter, crystal-rush, inversion, roblox-game-manager, kosmos, fulcrum, okr, project-2026-case, pixi-game, jeffadkins-me, bulwark, choose, derelict, registry, project-forge, project_forge
+    
+    === extracted_primitives (per-file, line-refd) match for 'almanac' ===
+    
+    === repo-description match for 'almanac' ===
+    
+    === HARVEST_ROADMAP.md mention of 'almanac' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'almanac' ===
+

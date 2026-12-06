@@ -1,0 +1,23 @@
+- id: RESILIENT-1309
+  domain: RESILIENT
+  title: "Undocumented PARALLEL coordination layer: cuphead + mugman (Oracle) each run 7 active chump timers incl board-cycle, duty-officer, merge-serializer (RESILIENT-372), nba-dispatch — IN PARALLEL with CJ, 2+ weeks uptime, despite the fleet being framed as CJ+Pixel. A merge-serializer + duty-officer running on multiple nodes at once is a prime suspect for the cross-node merge races + duplicate paging in the merge-race-green-but-never-lands incident class. Investigate: which node is the INTENDED single coordination home, confirm the duplication is causing the races, then cleanly retire the coordination organs on the other node(s) so exactly one serializer/duty-officer drives merges. Also prune abandoned peers from CJ apex registry (dup of RESILIENT-1248). Verify: exactly one active merge-serializer + duty-officer across the whole fleet"
+  status: done
+  priority: P2
+  effort: m
+  acceptance_criteria:
+    - Stop coordination organs (merge-serializer
+    - duty-officer
+    - board-cycle
+    - nba-dispatch
+    - next-best-action) on cuphead+mugman
+    - Make it DURABLE past organ-reconcile (change node role/manifest so those nodes do not reconcile coordination organs back — a bare systemctl stop is restored within ~2min)
+    - Leave the boxes otherwise running and untouched (no decommission)
+    - Update docs/architecture/FLEET_ROLES.md to declare CJ the single coordination home
+    - VERIFY exactly ONE active merge-serializer + ONE active duty-officer fleet-wide (CJ), organs stay stopped on cuphead+mugman through >=2 reconcile cycles, cuphead emits no new board_cycle_page_sent
+  notes: |
+    Decomposed into 16 slices: RESILIENT-1310, RESILIENT-1311, RESILIENT-1312, RESILIENT-1313, RESILIENT-1314, RESILIENT-1315, RESILIENT-1316, RESILIENT-1317, RESILIENT-1318, RESILIENT-1319, RESILIENT-1320, RESILIENT-1321, RESILIENT-1322, RESILIENT-1323, RESILIENT-1324, RESILIENT-1325
+  closed_date: '2026-09-16'
+  closed_pr: 4701
+  evidence: |
+    merged-pr-title closure (EFFECTIVE-1543): PR #4701 titled 'RESILIENT-1309: ...' merged 2026-09-16; canonical gap was left open (closed_pr NULL). Auto-closed by gap-doctor-reconcile --check-merged-pr-titles.
+

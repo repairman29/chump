@@ -1,0 +1,43 @@
+- id: CREDIBLE-1179
+  domain: CREDIBLE
+  title: "CREDIBLE: Integrate live_pct into Debt Index pipeline (CREDIBLE-356 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Add a call to `compute_live_pct` inside the Debt Index processing flow (in `compute_crown_gauge` within `debt_index.rs`), store the returned percentage in the `DebtIndexResult` struct, and extend `build_debt_index_section` in `kpi_report.rs` to include this `live_pct` field when rendering the Debt Index section for later emission.
+    
+    Target file(s):
+    - crates/chump-kpi-report/src/debt_index.rs
+    - crates/chump-kpi-report/src/kpi_report.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In `crates/chump-kpi-report/src/debt_index.rs`, the function `compute_crown_gauge` now invokes `compute_live_pct` and populates a new `live_pct` field on the returned `DebtIndexResult` struct.
+    - "? In `crates/chump-kpi-report/src/kpi_report.rs`, the function `build_debt_index_section` reads the `live_pct` field from the `DebtIndexResult` and inserts a formatted line (e.g., `Live % : 42.3%`) into the generated report section."
+    - Executing `cargo test --package chump-kpi-report` completes with all existing pipeline tests passing (no new test failures introduced).
+    - "Running the binary that produces the Debt Index report (e.g., `cargo run --bin debt_index_report`) produces output containing the substring `Live %:` followed by a numeric percentage value."
+  depends_on: [CREDIBLE-1176]
+  notes: |
+    [chump harvest check 'Index']
+    === primitives_index match for 'Index' ===
+    
+    === cluster keyword match for 'Index' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'Index' ===
+    
+    === repo-description match for 'Index' ===
+      almanac: A grounded, persistent knowledge index over a massive codebase that agents query over MCP instead of doing their own file-by-file research. Every answer carries a file:line receipt.
+    
+    === HARVEST_ROADMAP.md mention of 'Index' (deep-scan findings) ===
+      31:**This is exactly the failure mode the Harvester exists to prevent.** The investigation (INFRA-1812) confirmed the catalog *did* have a discovery-failure footprint — echeo was listed as a repo but `shredder.rs` was never indexed as a primitive — but the two implementations turned out to be fit-to-purpose for different consumers (INFRA-1719 feeds `chump gap decompose`'s LLM prompt context; echeo's shredder feeds a vector-embedding bounty matchmaker), with disjoint output schemas, incompatible tree-sitter ABI generations, and no code shared between them. Vendoring or merging would have cost more than it saved. The gap in the catalog itself is tracked as a follow-up: **INFRA-3526** (index per-file primitives, not just per-repo metadata, so this class of question surfaces automatically next time).
+    
+    === cross-pollination briefs mentioning 'Index' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-002-treesitter-lineage.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

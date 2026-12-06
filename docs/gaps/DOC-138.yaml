@@ -1,0 +1,19 @@
+- id: DOC-138
+  domain: DOC
+  title: "DOC: Verify all markdown links resolve in local preview (DOC-095 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Update the `_scan_file_internal` function in `scripts/coord/md-links-loop.sh` to resolve each markdown link against the repository root, verify that the target file exists, emit a “Broken link:” warning with file and line number for missing targets, and cause the script to exit with status 1 when any broken link is detected (status 0 otherwise).
+    
+    Target file(s):
+    - scripts/coord/md-links-loop.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "Running `scripts/coord/md-links-loop.sh` on a docs tree that contains at least one nonexistent markdown link prints a line starting with “Broken link:” that includes the source file path and line number, and the process exits with a non‑zero status."
+    - Running `scripts/coord/md-links-loop.sh` on a docs tree where all markdown links point to existing files prints “All markdown links resolved.” and exits with status 0.
+    - For each valid link the script outputs a line containing the source file path, line number, and the resolved target path.
+  depends_on: [DOC-134, DOC-136, DOC-137]
+

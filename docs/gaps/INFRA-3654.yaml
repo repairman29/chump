@@ -1,0 +1,20 @@
+- id: INFRA-3654
+  domain: INFRA
+  title: "MISSION: PEER-VERI-07 —  Heal on failed live verification — wire a consumer for outcome_probe_failed / ac_coverage_proof_miss"
+  status: done
+  priority: P1
+  effort: m
+  description: |
+    [RESILIENT/s] capability=verify — raise the factory toward peer-grade (Repeatable/Executable/Measurable, outcome MISSION-010). Mines: crates/chump-verify/src/external_verify_merge.rs:2014-2033 (emit_outcome_probe); crates/chump-verify/src/pr_ac_coverage.rs:876-884 (ac_coverage_proof_miss emit); scripts/coord/discord-gateway-liveness.sh:33-62 (notify_operator + dedup); scripts/ci/event-registry-reserved.txt:105. Depends on: none.
+  acceptance_criteria:
+    - A tracked chump-*.service consumer tails the ambient log for outcome_probe_failed and ac_coverage_proof_miss and, on each, holds/reopens the named gap AND pages the duty-officer via notify-operator.
+    - It is organ-watchdog-visible (Roll-Call detectable/revivable), not a one-off.
+    - A synthetic outcome_probe_failed injected into a temp ambient log triggers exactly one page and one gap-hold (idempotent within the dedup window).
+    - "PROOF: emit a test event and show the notify-operator call fired and the gap moved to held."
+    - DEPTH tier + gaps named.
+  notes: |
+    [2026-08-22T14:02:25Z] rot-reaper: PR #4119 auto-closed (CONFLICTING, 4h) 2026-08-22; re-attempt on fresh main.
+  closed_date: '2026-08-22'
+  closed_pr: 4119
+  outcome_id: RESILIENT-000
+

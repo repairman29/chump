@@ -1,0 +1,30 @@
+- id: EFFECTIVE-1423
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Fetch live model registry from OpenRouter API and store in internal index (EFFECTIVE-409 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  acceptance_criteria:
+    - "GET https://openrouter.ai/api/v1/models returns 400 models with required fields"
+    - Response is parsed and stored in a local JSON file or in-memory cache
+    - Index update runs without errors and logs success
+    - Index refresh can be triggered manually for testing
+  notes: |
+    [chump harvest check 'inference']
+    === primitives_index match for 'inference' ===
+    
+    === cluster keyword match for 'inference' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'inference' ===
+      chump/src/inference_router.rs:8 — llm_router (//! See docs/arsenal/cross-pollination/CP-011-bicameral-mind.md for the)
+    
+    === repo-description match for 'inference' ===
+    
+    === HARVEST_ROADMAP.md mention of 'inference' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'inference' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

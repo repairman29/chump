@@ -6,5 +6,8 @@
   effort: m
   acceptance_criteria:
     - "Failure: src/main.rs is 14,450 LOC with 231 `mod` declarations (verified via wc -l + grep -c '^mod '). Every code change triggers full-binary recompile. INFRA-825 staleness gate then blocks destructive ops until rebuild."
+  notes: |
+    Decomposed into 10 slices: INFRA-7671, INFRA-7672, INFRA-7673, INFRA-7674, INFRA-7675, INFRA-7676, INFRA-7677, INFRA-7678, INFRA-7679, INFRA-7680
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

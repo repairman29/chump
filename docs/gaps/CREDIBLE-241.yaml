@@ -1,7 +1,7 @@
 - id: CREDIBLE-241
   domain: CREDIBLE
   title: "CREDIBLE: [almanac] non-git sources can never go stale because refresh has no HEAD to compare — and one is stamped with its parent repo's commit"
-  status: open
+  status: blocked
   priority: P2
   effort: s
   description: |
@@ -12,5 +12,8 @@
     - "a test covers the exact live shape: a non-git directory nested inside a git repo must NOT report the parent's commit and must NOT report 'fresh' after its files change"
     - the three currently-registered non-git sources re-index correctly after an edit, proven by editing one and running plain refresh
     - almanac repos or status shows which sources use which staleness mechanism, so 'this one cannot detect changes' is visible rather than inferred
+  notes: |
+    [2026-08-29T08:33:50Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=6003B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-19'
   skills_required: "external_repo:repairman29/almanac"
 
