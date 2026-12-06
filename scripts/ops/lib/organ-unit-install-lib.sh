@@ -283,3 +283,22 @@ organ_unit_run_home() {
   [[ -z "$h" ]] && h="/home/$run_user"
   echo "$h"
 }
+
+# organ_unit_identity_drift <unit-file> <run-user> <reason-var> — INFRA-8049.
+# Detects a placed unit whose identity points at an abandoned /root install on a
+# NON-root node: any active (non-comment) User=root / HOME=/root /
+# WorkingDirectory=/root... / any `/root/` path. organ-reconcile only ever
+# enabled/started units, so a unit placed by an old root bring-up kept running
+# stale /root/.chumpnode code that the run-user's deploy never updates, silently
+# (systemctl --failed stays 0). Returns 0 iff DRIFTED (reason written to the
+# nameref); 1 when clean or when the run-user is root (nothing to drift from).
+organ_unit_identity_drift() {
+  local unit_file="$1" run_user="$2" reason_var="$3" hits
+  [[ "$run_user" == "root" || -z "$run_user" ]] && return 1
+  [[ -f "$unit_file" ]] || return 1
+  hits="$(grep -nE '^[[:space:]]*(User=root|Environment=HOME=/root|WorkingDirectory=/root)|/root/' "$unit_file" 2>/dev/null \
+    | grep -vE '^[0-9]+:[[:space:]]*#' | head -3 | tr '\n' ' ' || true)"
+  [[ -z "$hits" ]] && return 1
+  printf -v "$reason_var" 'root_identity_on_%s_node:%s' "$run_user" "${hits% }"
+  return 0
+}
