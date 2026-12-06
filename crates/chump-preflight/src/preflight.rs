@@ -3124,6 +3124,15 @@ pub fn run(argv: &[String]) -> i32 {
             ],
             GateKind::Scripts,
         ));
+        // INFRA-8051: node-refresh verifies the worker-PATH chump sha post-install.
+        steps.push(step(
+            "node-refresh-worker-path-verify",
+            &[
+                "bash",
+                "scripts/ci/test-infra-8051-node-refresh-worker-path-verify.sh",
+            ],
+            GateKind::Scripts,
+        ));
         // CREDIBLE-1518: subagent pre-exit check reads autoMergeRequest, not
         // the REST-only merge_method field; stubbed gh, armed + unarmed fixtures.
         steps.push(step(
