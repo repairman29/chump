@@ -8830,6 +8830,41 @@ fn inspect_git_sync_status(repo_dir: &Path) -> serde_json::Value {
     })
 }
 
+/// CREDIBLE-1708: publish visibility is private unless the mode is explicitly `github_public`.
+fn github_visibility_flag(mode: &str) -> &'static str {
+    if mode == "github_public" {
+        "--public"
+    } else {
+        "--private"
+    }
+}
+
+/// CREDIBLE-1708: `vercel_preview` deploys a preview; only `vercel_prod` promotes to production.
+fn vercel_deploy_args(mode: &str) -> Vec<&'static str> {
+    if mode == "vercel_prod" {
+        vec!["deploy", "--prod", "--yes"]
+    } else {
+        vec!["deploy", "--yes"]
+    }
+}
+
+/// CREDIBLE-1708: modes that expose the tree publicly must pass the secret scan first.
+fn publish_mode_needs_secret_scan(mode: &str) -> bool {
+    matches!(mode, "github_public" | "vercel_preview" | "vercel_prod")
+}
+
+/// CREDIBLE-1708: classify a post-deploy HTTP probe; auth walls / failures are NOT verified.
+fn classify_deploy_probe(code: u16) -> Result<(), String> {
+    match code {
+        200..=399 => Ok(()),
+        401 | 403 => Err(format!(
+            "HTTP {code} (auth wall) — deployment NOT verified publicly reachable"
+        )),
+        0 => Err("no HTTP response — deployment NOT verified".to_string()),
+        c => Err(format!("HTTP {c} — deployment NOT verified")),
+    }
+}
+
 async fn execute_project_publish(
     repo_dir: &Path,
     raw_mode: &str,
@@ -8853,6 +8888,24 @@ async fn execute_project_publish(
         .unwrap_or("chump-project")
         .to_string();
 
+    if publish_mode_needs_secret_scan(&mode) {
+        let dir_cl = repo_dir.to_path_buf();
+        let scan = tokio::task::spawn_blocking(move || scan_worktree_for_secrets(&dir_cl))
+            .await
+            .map_err(|e| {
+                api_err(
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    format!("secret scan failed to run: {e}"),
+                )
+            })?;
+        if let Err(finding) = scan {
+            return Err(api_err(
+                StatusCode::UNPROCESSABLE_ENTITY,
+                format!("Publish refused: {finding}"),
+            ));
+        }
+    }
+
     // 0. 1-Click Cloud Live Preview Deploy via Vercel (`use-vercel` preview-first doctrine, #5831).
     if mode == "vercel_preview" || mode == "vercel_prod" {
         let Some(vercel_bin) = find_executable(&["vercel"]) else {
@@ -8867,7 +8920,7 @@ async fn execute_project_publish(
         let mut cmd = TokioCommand::new(vercel_bin);
         // Deploy with `--prod --yes` so the clean, public `https://<project>.vercel.app` alias
         // is updated and reachable without hitting Vercel SSO preview walls.
-        cmd.args(["deploy", "--prod", "--yes"])
+        cmd.args(vercel_deploy_args(&mode))
             .current_dir(repo_dir)
             .env("PATH", &path_env)
             .env("CI", "1")
@@ -8942,17 +8995,20 @@ async fn execute_project_publish(
             .output()
             .await;
 
-        if let Ok(po) = probe_out {
-            let code_num = String::from_utf8_lossy(&po.stdout)
-                .trim()
-                .parse::<u16>()
+        {
+            let code_num = probe_out
+                .ok()
+                .and_then(|po| {
+                    String::from_utf8_lossy(&po.stdout)
+                        .trim()
+                        .parse::<u16>()
+                        .ok()
+                })
                 .unwrap_or(0);
-            if code_num >= 500 || code_num == 404 {
+            if let Err(why) = classify_deploy_probe(code_num) {
                 return Err(api_err(
                     StatusCode::UNPROCESSABLE_ENTITY,
-                    format!(
-                        "Vercel deployed {deploy_url}, but the live endpoint returned HTTP {code_num} — ensure any Node/Express server exports a synchronous `express()` instance (`module.exports = app`) and writes runtime files under `os.tmpdir()` when `process.env.VERCEL` is set."
-                    ),
+                    format!("Vercel deployed {deploy_url}, but verification failed: {why}."),
                 ));
             }
         }
@@ -9010,11 +9066,7 @@ async fn execute_project_publish(
                 .unwrap_or_else(|_| "chump-app".to_string()),
         };
 
-        let visibility_flag = if mode == "github_public" {
-            "--public"
-        } else {
-            "--private"
-        };
+        let visibility_flag = github_visibility_flag(&mode);
 
         let desc_clean: String = mission_ctx
             .map(|(_, m)| m.summary.as_str())
@@ -10320,6 +10372,41 @@ mod tests {
         let err = scan_worktree_for_secrets(tmp.path()).expect_err("must block leaked token");
         assert!(err.contains("Security gate blocked merge"));
         assert!(err.contains("config.js"));
+    }
+
+    #[test]
+    fn publish_defaults_to_private_unless_public_mode() {
+        assert_eq!(github_visibility_flag("github_private"), "--private");
+        assert_eq!(github_visibility_flag(""), "--private");
+        assert_eq!(github_visibility_flag("push"), "--private");
+        assert_eq!(github_visibility_flag("github_public"), "--public");
+        assert_eq!(
+            vercel_deploy_args("vercel_preview"),
+            vec!["deploy", "--yes"]
+        );
+        assert!(vercel_deploy_args("vercel_prod").contains(&"--prod"));
+    }
+
+    #[test]
+    fn public_publish_with_planted_stripe_key_is_refused() {
+        assert!(publish_mode_needs_secret_scan("github_public"));
+        assert!(!publish_mode_needs_secret_scan("github_private"));
+        let tmp = tempfile::tempdir().expect("invariant: tempdir");
+        let key = ["sk", "_live_", "4eC39HqLyjWDarjtT1zdp7dc"].concat();
+        std::fs::write(tmp.path().join("pay.js"), format!("const K = '{key}';\n"))
+            .expect("invariant: write");
+        let err = scan_worktree_for_secrets(tmp.path()).expect_err("must refuse");
+        assert!(err.contains("Stripe live secret key"), "{err}");
+        assert!(err.contains("pay.js"));
+    }
+
+    #[test]
+    fn vercel_probe_401_reports_not_verified() {
+        let e = classify_deploy_probe(401).expect_err("401 must not verify");
+        assert!(e.contains("NOT verified"));
+        assert!(classify_deploy_probe(500).is_err());
+        assert!(classify_deploy_probe(0).is_err());
+        assert!(classify_deploy_probe(200).is_ok());
     }
 
     #[test]

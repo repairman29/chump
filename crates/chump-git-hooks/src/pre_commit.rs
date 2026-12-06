@@ -313,6 +313,8 @@ fn scan_line_for_secret(line: &str) -> Option<&'static str> {
         ("ghp_", "GitHub personal access token", 30, false),
         ("gho_", "GitHub OAuth token", 30, false),
         ("github_pat_", "GitHub fine-grained PAT", 30, true),
+        ("sk_live_", "Stripe live secret key", 16, false),
+        ("rk_live_", "Stripe live restricted key", 16, false),
     ];
     for &(prefix, family, min_tail, allow_ud) in prefixes {
         let mut rest = line;
