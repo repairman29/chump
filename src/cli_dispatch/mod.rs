@@ -1369,6 +1369,13 @@ pub async fn run() -> Result<()> {
         std::process::exit(commands::swe::run(&sub_args));
     }
 
+    // `chump assess <repo-path> [--almanac <slug>]` (PRODUCT-141) — check-then-generate
+    // roadmap assessment with a goal-honest % (refuses when no real goal exists).
+    if args.get(1).map(String::as_str) == Some("assess") {
+        let sub_args: Vec<String> = args.iter().skip(1).cloned().collect();
+        std::process::exit(crate::assess::run(&sub_args));
+    }
+
     // `chump roadmap-from-vision --vision <STR> --domain D [--outcome ID] [--max-gaps N] [--apply]`
     // (EFFECTIVE-425, COTG spine slice 1) — vision string -> validated Roadmap JSON;
     // with --apply, files each GapDraft via `chump gap reserve --outcome <id>` so
