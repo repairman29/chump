@@ -129,6 +129,44 @@ pub(crate) async fn dispatch_gap_audit(
                 }
             }
         }
+        "import"
+            if args
+                .iter()
+                .any(|a| a == "--from-approvals" || a == "--from-prs") =>
+        {
+            // CREDIBLE-1700: replay the cuphead registry delta.
+            let load = |f: &str| -> Option<serde_json::Value> {
+                flag(f).map(|p| {
+                    let raw = std::fs::read_to_string(&p).unwrap_or_else(|e| {
+                        eprintln!("chump gap import: cannot read {p}: {e}");
+                        std::process::exit(1);
+                    });
+                    serde_json::from_str(&raw).unwrap_or_else(|e| {
+                        eprintln!("chump gap import: {p} is not valid JSON: {e}");
+                        std::process::exit(1);
+                    })
+                })
+            };
+            let approvals = load("--from-approvals");
+            let prs = load("--from-prs");
+            let source = flag("--source").unwrap_or_else(|| "cuphead-delta-2026-10".to_string());
+            match store.replay_registry(approvals.as_ref(), prs.as_ref(), &source) {
+                Ok(r) => {
+                    println!(
+                        "replay complete: {} replayed rows (replayed-from:{source}) = {} proposals + {} PR-title gaps; \
+                         {} proposals skipped, {} PR gaps status-fixed, {} outcomes created, {} P1 pins, {} counters bumped",
+                        r.replayed_rows(), r.proposals_created, r.pr_gaps_created,
+                        r.proposals_skipped, r.pr_gaps_status_fixed, r.outcomes_created,
+                        r.p1_pinned, r.counters_bumped
+                    );
+                    return Ok(());
+                }
+                Err(e) => {
+                    eprintln!("chump gap import (replay): {e:#}");
+                    std::process::exit(1);
+                }
+            }
+        }
         "import" => {
             // RESILIENT-1651 AC2: when `--yaml <path>` is explicitly supplied,
             // resolve and import EXACTLY that file or directory — never ignore
