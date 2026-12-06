@@ -1,0 +1,17 @@
+- id: INFRA-4481
+  domain: INFRA
+  title: "INFRA: End‑to‑end test suite with seeded dirty‑backlog fixture (INFRA-3619 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Fixture contains 573 near‑duplicate clusters, vague AC gaps, oversized gaps, and a mix of P0‑P3 priorities
+    - "Running the furnace on the fixture results in:"
+    - "  • All duplicate clusters reduced to a single keeper"
+    - "  • All vague/empty AC gaps primed and promoted to `ready`"
+    - "  • No P0/P1 gaps are auto‑closed"
+    - "  • At least one gap is requeued successfully after being furnaced"
+    - Test asserts final `pickable_pool_percent` increased relative to initial state
+    - Test is automated in CI and fails if any guardrail is violated
+  depends_on: [INFRA-4471, INFRA-4472, INFRA-4474, INFRA-4475, INFRA-4476, INFRA-4477, INFRA-4478, INFRA-4479, INFRA-4480]
+

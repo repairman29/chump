@@ -1,0 +1,29 @@
+- id: RESILIENT-529
+  domain: RESILIENT
+  title: "RESILIENT: Add freshness watchdog to `infra-watcher-loop.sh` (RESILIENT-054 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - "`cmd_check_oauth_freshness` reads `api.claude_code_oauth_token_expires_at` from config.toml"
+    - If the token expires in < 30 days, the command emits a loud finding (`_emit_finding`) with severity `critical` and a message indicating weeks‑before‑expiry
+    - The watchdog runs on every tick and does not depend on worker activity
+    - Unit test (bash) confirms that a token expiring in 20 days triggers the finding, while a token expiring in 40 days does not
+  depends_on: [RESILIENT-525, RESILIENT-528]
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

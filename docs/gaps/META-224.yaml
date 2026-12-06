@@ -9,5 +9,6 @@
     - The script queries ambient events (specifically `kind=agent_admin_merge`) to display per-day counts of agent admin-merges.
     - The script provides a breakdown of admin-merges by relevant fields (e.g., `fix_class`, `consensus_corr_id`, `trigger_check_results`) to show reasons for merges.
   depends_on: [META-219]
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

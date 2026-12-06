@@ -4,9 +4,18 @@
   status: open
   priority: P2
   effort: s
+  description: |
+    Modify the `cmd_tick` function in `scripts/coord/decompose-loop.sh` to add a new dispatch branch that, when a PR reaches MERGEABLE state with consensus quorum, invokes the auto-admin-merge-daemon for policy evaluation and potential merge execution, passing the PR identifier and relevant metadata.
+    
+    Target file(s):
+    - scripts/coord/decompose-loop.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - The PR-shepherd daemon (from META-180) is modified to include the auto-admin-merge capability.
-    - When the PR-shepherd identifies a MERGEABLE PR with consensus quorum, its action dispatcher triggers or hands off the PR to the auto-admin-merge-daemon for policy evaluation and potential merge.
+    - Running `cmd_tick` with a MERGEABLE PR that has consensus quorum triggers a call to the auto-admin-merge-daemon binary or script, visible via a log line containing 'dispatching to auto-admin-merge-daemon' and the PR number in the daemon's stdout/stderr.
+    - The dispatch branch in `cmd_tick` passes at minimum the PR number and repository path as arguments to the auto-admin-merge-daemon invocation, verifiable by inspecting the command string in the shell function source.
+    - When the auto-admin-merge-daemon is not present or fails to execute, `cmd_tick` logs an error message with the phrase 'auto-admin-merge-daemon failed' and the PR number, and does not crash the shepherd loop.
   depends_on: [META-235]
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

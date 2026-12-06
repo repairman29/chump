@@ -1,10 +1,23 @@
 - id: META-299
   domain: META
   title: main worktree cleanup — 114 untracked yaml + 26 commits behind
-  status: open
+  status: blocked
   priority: P3
   effort: s
+  description: |
+    Update the `suggested_action` function in `scripts/coord/main-worktree-drift-detector.sh` to automatically handle the case where the worktree contains untracked YAML files: the function will add and commit those files with the message “chore: import accumulated gap yamls”, then perform a `git pull --rebase`. If no such files exist, it will fall back to the existing `git stash -u && git pull --rebase && git stash drop` workflow, ensuring the worktree ends clean.
+    
+    Target file(s):
+    - scripts/coord/main-worktree-drift-detector.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - "Run: cd /Users/jeffadkins/Projects/Chump && git stash -u && git pull --rebase && git stash drop. Or if too many untracked files: git add docs/gaps/*.yaml && git commit -m 'chore: import accumulated gap yamls'. Verify: git status shows clean working tree and HEAD matches origin/main."
+    - "? Running `scripts/coord/main-worktree-drift-detector.sh` in a repository that has untracked `*.yaml` files results in those files being added and committed with the exact commit message “chore : import accumulated gap yamls”."
+    - After the script completes, executing `git status` in the same repository reports a clean working tree (no staged, unstaged, or untracked changes).
+    - After the script completes, `git rev-parse HEAD` equals `git rev-parse @{u}` confirming that HEAD matches `origin/main`.
+    - When the repository has no untracked `*.yaml` files, the script performs `git stash -u && git pull --rebase && git stash drop` and leaves the working tree clean, as verified by `git status`.
+  notes: |
+    [2026-09-11T13:50:26Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=76, rc=76, cycle_log=2195B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

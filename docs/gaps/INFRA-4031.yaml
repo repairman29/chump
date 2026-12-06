@@ -1,0 +1,30 @@
+- id: INFRA-4031
+  domain: INFRA
+  title: "INFRA: Add preflight entries for scripts 1‑5 (INFRA-3363 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - DEFAULT_TEST_SCRIPTS whitelist in src/preflight.rs includes entries for scripts 1‑5 with exact command line, env vars, and CHUMP_BIN setup as defined in audit.yml.
+    - "`chump preflight --with-tests` runs these five scripts and mirrors their invocation correctly."
+    - Scripts that require `cargo build --bin chump` use the new reusable cargo‑build helper.
+  depends_on: [INFRA-4029, INFRA-4030]
+  notes: |
+    [chump harvest check 'preflight']
+    === primitives_index match for 'preflight' ===
+    
+    === cluster keyword match for 'preflight' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'preflight' ===
+    
+    === repo-description match for 'preflight' ===
+    
+    === HARVEST_ROADMAP.md mention of 'preflight' (deep-scan findings) ===
+      103:| **G2** | `EFFECTIVE: vendor BEAST-MODE HITL approval flow into chump preflight + bot-merge (Marcus trust gate)` | INFRA | EFFECTIVE | P0 (Marcus blocker) |
+    
+    === cross-pollination briefs mentioning 'preflight' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-003-beast-mode-hitl.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+

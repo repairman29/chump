@@ -1,0 +1,12 @@
+- id: CREDIBLE-379
+  domain: CREDIBLE
+  title: "CREDIBLE: Integrate smoke test into CI pipeline (CREDIBLE-109 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - The CI configuration (e.g., .github/workflows/ci.yml) includes a step that runs smoke_observability.sh
+    - The pipeline fails the build if the smoke test exits with a non‑zero code
+    - Build logs show the output of the smoke test for debugging
+  depends_on: [CREDIBLE-378, CREDIBLE-371]
+

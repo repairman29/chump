@@ -1,0 +1,45 @@
+- id: EFFECTIVE-479
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Create publication gaps from publish targets on ship (EFFECTIVE-364 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    In the `ship_integration_branch` function in `crates/chump-integrator/src/daemon.rs`, add after the successful ship logic a step that queries the artifact registry for publish targets matching the gap's `artifact_type`, then for each target inserts a new gap record of type 'publication' into the gap queue, tagged with the source gap ID and containing the target's platform and action. Update `scripts/ci/test-chump-outcome.sh` with an integration test that ships a gap with publish targets and asserts the creation of the corresponding publication gaps.
+    
+    Target file(s):
+    - crates/chump-integrator/src/daemon.rs
+    - scripts/ci/test-chump-outcome.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "In `crates/chump-integrator/src/daemon.rs`, after `ship_integration_branch` returns for a gap with a non‑null `artifact_type`, the code calls the registry’s `/targets` endpoint; for each target in the response a `gap` record is created with `type` set to `\"publication\"`, `status` set to `\"open\"`, and `source_gap_id` set to the shipped gap’s ID."
+    - Running `scripts/ci/test-chump-outcome.sh` with a test fixture that ships a gap whose artifact_type has two publish targets results in exactly two gaps of type `publication` in the test database, each tagged with the original gap ID, and the script exits with code 0.
+    - When the registry query returns an empty targets list, `ship_integration_branch` creates zero new gaps, logs no error, and the original gap is closed successfully; this is verified by a test run with a mock registry returning `[]` and observing 0 additional gaps.
+    - The resulting publication gaps are visible in the gap queue when filtered by `type=publication`, and their `target_details` payload contains the `platform` and `action` fields exactly as returned by the registry.
+  depends_on: [EFFECTIVE-477, EFFECTIVE-478]
+  notes: |
+    [chump harvest check 'EFFECTIVE']
+    === primitives_index match for 'EFFECTIVE' ===
+    
+    === cluster keyword match for 'EFFECTIVE' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'EFFECTIVE' ===
+    
+    === repo-description match for 'EFFECTIVE' ===
+    
+    === HARVEST_ROADMAP.md mention of 'EFFECTIVE' (deep-scan findings) ===
+      102:| **G1** | `EFFECTIVE: investigate INFRA-1719 vs echeo/src/shredder.rs — confirm harvest lineage or file consolidation` | INFRA | EFFECTIVE | P1 |
+      103:| **G2** | `EFFECTIVE: vendor BEAST-MODE HITL approval flow into chump preflight + bot-merge (Marcus trust gate)` | INFRA | EFFECTIVE | P0 (Marcus blocker) |
+      104:| **G3** | `EFFECTIVE: extract chump-coord-mesh crate from chump-proprietary, consumed by both private + public mesh layer` | INFRA | EFFECTIVE | P1 |
+      105:| **G4** | `EFFECTIVE: vendor echeo::ShipVelocityScore as Chump gap-value scorer for routing_outcomes (INFRA-1764)` | INFRA | EFFECTIVE | P1 |
+      214:| `EFFECTIVE: harvest bot-simulation-service synthetic-load generator into Chump fleet test harness (CP-008)` | EFFECTIVE | P2 |
+      215:| `EFFECTIVE: vendor mock-services (Anthropic / OpenAI / Stripe / Supabase containers) into Chump CI fixture layer (CP-009)` | EFFECTIVE | P1 |
+      216:| `EFFECTIVE: compare project-forge OKR schema vs Chump state.db gap schema — extract any superior primitives (CP-010)` | EFFECTIVE | P2 |
+    
+    === cross-pollination briefs mentioning 'EFFECTIVE' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+  opened_date: '2026-08-24'
+

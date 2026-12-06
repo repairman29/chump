@@ -1,0 +1,29 @@
+- id: INFRA-5877
+  domain: INFRA
+  title: "INFRA: Compare Chump coord against ACP spec and finalize Option C decision in CP-007 (INFRA-1822 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - "Analyze overlap/gaps between crates/chump-coord (NATS N:M worker architecture) and ACP spec (1:1 stdio editor-agent protocol)"
+    - Document decision (c) IGNORE with explicit architectural rationale in CP-007
+    - Specify potential future follow-up gaps (ACP-INBOUND-SHIM, CHUMP-IN-ACP-REGISTRY) in CP-007 without creating preemptive tasks
+  depends_on: [INFRA-5876]
+  notes: |
+    [chump harvest check 'INFRA-1822']
+    === primitives_index match for 'INFRA-1822' ===
+    
+    === cluster keyword match for 'INFRA-1822' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'INFRA-1822' ===
+    
+    === repo-description match for 'INFRA-1822' ===
+    
+    === HARVEST_ROADMAP.md mention of 'INFRA-1822' (deep-scan findings) ===
+      134:**Verdict from INFRA-1822 CP-007:** option (c) — Chump coord continues independent path. ACP is NOT a sequencing trap for the A2A layer work (INFRA-1118-1121). Narrow follow-up only if editor-side demand appears: an inbound shim that lets Zed/editor users drive Chump *as* an ACP agent.
+      142:| `registry` ACP fork (276 commits ahead of upstream, active 2026-05-23) | Architectural alignment decision — broader-ecosystem interop or stay independent | Investigation first | [INFRA-1822](../gaps/INFRA-1822.yaml) |
+    
+    === cross-pollination briefs mentioning 'INFRA-1822' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

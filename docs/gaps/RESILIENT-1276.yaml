@@ -1,0 +1,26 @@
+- id: RESILIENT-1276
+  domain: RESILIENT
+  title: "RESILIENT: Add new tests to CI pipeline (RESILIENT-1248 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - scripts/ci/test‑decommissioned‑nodes.sh added and invoked by CI
+    - CI run shows the new unit and integration tests executing and passing
+    - Failure of these tests blocks the pipeline
+  depends_on: [RESILIENT-1275]
+  notes: |
+    [chump harvest check 'peers']
+    === primitives_index match for 'peers' ===
+    
+    === cluster keyword match for 'peers' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'peers' ===
+    
+    === repo-description match for 'peers' ===
+    
+    === HARVEST_ROADMAP.md mention of 'peers' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'peers' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+

@@ -4,7 +4,19 @@
   status: open
   priority: P3
   effort: s
+  description: |
+    Modify the gap‑selection logic in `scripts/dispatch/_pick_gap.py` to stop filtering out RESILIENT‑pillar gaps of size xs, s, and m and to require at least three such gaps to be considered pickable. Then update the `check_pillar_coverage` function in `scripts/coord/fleet-doctor-strict.sh` to log “Pillar starvation cleared” and reset the starvation flag when the picker reports ≥3 pickable xs/s/m RESILIENT gaps.
+    
+    Target file(s):
+    - scripts/dispatch/_pick_gap.py
+    - scripts/coord/fleet-doctor-strict.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - Picker reports >=3 pickable xs/s/m RESILIENT-pillar gaps; starvation signal clears.
+    - Running `scripts/dispatch/_pick_gap.py` against a test dataset that contains three RESILIENT pillar gaps of sizes xs, s, and m returns a JSON array that includes all three gaps.
+    - The `check_pillar_coverage` function in `scripts/coord/fleet-doctor-strict.sh` writes the exact line “Pillar starvation cleared” to stdout when the picker output includes ≥3 xs/s/m RESILIENT gaps.
+    - "The health‑check handler `handle_health_pillars` in `src/web_server.rs` returns `\"starvation\": false` in its JSON response after the picker reports the gaps (observable via `curl http://localhost/health/pillars`)."
+    - The CI script `scripts/ci/test-curator-auto-decompose.sh` exits with status 0 and does not emit a starvation alert after the fix.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

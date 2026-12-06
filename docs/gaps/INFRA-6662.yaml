@@ -1,0 +1,27 @@
+- id: INFRA-6662
+  domain: INFRA
+  title: "INFRA: Update CI pipeline to run new tests and enforce failure on missing change (INFRA-6613 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - CI executes the integration and unit tests added in slices 6 and 7
+    - Pipeline shows a failing build when the code does not contain the new bootstrap logic
+    - Pipeline passes when the full change is present
+    - No regression of existing CI jobs
+  depends_on: [INFRA-6659, INFRA-6660, INFRA-6661]
+  notes: |
+    [chump harvest check 'bootstrap']
+    === primitives_index match for 'bootstrap' ===
+    
+    === cluster keyword match for 'bootstrap' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'bootstrap' ===
+    
+    === repo-description match for 'bootstrap' ===
+    
+    === HARVEST_ROADMAP.md mention of 'bootstrap' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'bootstrap' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+

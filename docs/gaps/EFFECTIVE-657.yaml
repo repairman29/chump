@@ -1,0 +1,26 @@
+- id: EFFECTIVE-657
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Write test for scoped preflight gate (EFFECTIVE-372 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Add a test in src/preflight.rs that simulates a changed crate.
+    - The test verifies that `cargo check -p <changed-crate>` is executed and the full workspace check is skipped.
+    - The test fails if the scoping logic is absent (i.e., it detects the full workspace check was run).
+  depends_on: [EFFECTIVE-655]
+  notes: |
+    [chump harvest check 'local-first']
+    === primitives_index match for 'local-first' ===
+    
+    === cluster keyword match for 'local-first' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'local-first' ===
+    
+    === repo-description match for 'local-first' ===
+      chump: Self-hosted AI coding agent with persistent memory and bounded autonomy. Local-first, your keys, your data. Written in Rust.
+    
+    === HARVEST_ROADMAP.md mention of 'local-first' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'local-first' ===
+

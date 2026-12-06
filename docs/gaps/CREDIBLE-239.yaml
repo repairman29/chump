@@ -1,7 +1,7 @@
 - id: CREDIBLE-239
   domain: CREDIBLE
   title: env-var coverage gate scans only src/, so every var read solely from crates/ is unchecked — and the fleet is mostly crates now
-  status: open
+  status: blocked
   priority: P2
   effort: s
   acceptance_criteria:
@@ -11,5 +11,8 @@
     - "WIDEN THE SCAN to crates/**/src/ as well as src/, then expect a backlog: run it once and record how many vars surface, because that count is the real size of the debt and it should be triaged, not bulk-allowlisted"
     - SAME FAILURE CLASS AS CREDIBLE-237 (CI gates pinned to src/main.rs) and EFFECTIVE-407 (audit-ac blind to template ACs). A detector whose scope does not follow the code reads as evidence of health. Consider whether these three warrant one sweep for scope-blind gates rather than three separate fixes
     - DO NOT bulk-add everything found to env-vars-internal.txt. Tier-1 operator-tunable vars belong in .env.example where operators can discover them; dumping them all in the internal list would preserve the green check and keep the actual documentation gap
+  notes: |
+    [2026-08-28T18:08:31Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=143, rc=143, cycle_log=0B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-19'
   outcome_id: MISSION-010
 

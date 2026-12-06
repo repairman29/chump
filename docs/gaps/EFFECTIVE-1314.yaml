@@ -1,0 +1,27 @@
+- id: EFFECTIVE-1314
+  domain: EFFECTIVE
+  title: "EFFECTIVE: EFFECTIVE-1212: Assemble merged skeleton into a single stable PR (EFFECTIVE-440 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - The generator creates a PR object that can be opened via `gh pr create` without manual edits.
+    - The PR description lists all generated holes and their associated failing tests.
+    - The PR passes CI linting steps (fmt, clippy) but fails the test step due to the holes.
+  depends_on: [EFFECTIVE-1311]
+  notes: |
+    [chump harvest check 'PILOT']
+    === primitives_index match for 'PILOT' ===
+    
+    === cluster keyword match for 'PILOT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'PILOT' ===
+    
+    === repo-description match for 'PILOT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'PILOT' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'PILOT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

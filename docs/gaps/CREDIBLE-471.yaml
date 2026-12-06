@@ -1,0 +1,27 @@
+- id: CREDIBLE-471
+  domain: CREDIBLE
+  title: "CREDIBLE: Create integration test for auto‑vote behavior (CREDIBLE-179 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Write a test script that injects a mock FEEDBACK proposal into a temporary inbox file.
+    - Execute `deliberator-loop.sh` once against the temporary data.
+    - Parse the resulting `feedback.jsonl` and assert that a vote line exists for the mock `corr_id` with `yes >= 1`.
+    - The test must pass on a clean checkout.
+  depends_on: [CREDIBLE-470]
+  notes: |
+    [chump harvest check 'votes']
+    === primitives_index match for 'votes' ===
+    
+    === cluster keyword match for 'votes' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'votes' ===
+    
+    === repo-description match for 'votes' ===
+    
+    === HARVEST_ROADMAP.md mention of 'votes' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'votes' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

@@ -1,0 +1,24 @@
+- id: CREDIBLE-466
+  domain: CREDIBLE
+  title: "CREDIBLE: Reproduce zero‑vote condition with deliberator‑loop audit (CREDIBLE-179 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - Run `scripts/coord/deliberator-loop.sh audit` against the production `.chump-locks/feedback.jsonl` file.
+    - Capture the audit output and verify that for every line where `kind=proposal`, the fields `yes`, `no`, `abstain`, and `total` are all zero.
+  notes: |
+    [chump harvest check 'votes']
+    === primitives_index match for 'votes' ===
+    
+    === cluster keyword match for 'votes' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'votes' ===
+    
+    === repo-description match for 'votes' ===
+    
+    === HARVEST_ROADMAP.md mention of 'votes' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'votes' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

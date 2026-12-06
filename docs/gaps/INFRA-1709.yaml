@@ -4,10 +4,19 @@
   status: open
   priority: P2
   effort: xs
+  description: |
+    Extend the GET /api/content-bots/status handler in web/v2/app.js to read the set of enabled content‑bot identifiers and their last‑run timestamps from the Scratchpad (crates/chump-coord/src/scratchpad.rs), emit a “contentBotsStatusSuccess” event on success (or “contentBotsStatusFailure” on error), record the request latency in the existing metrics collector under api.contentBots.status.duration, and return a JSON payload containing `enabledBots` and `lastRunTimestamps`.
+    
+    Target file(s):
+    - web/v2/app.js
+    - crates/chump-coord/src/scratchpad.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - "TODO: what events emitted on success/failure/timeout"
-    - "TODO: how cost tracked and reported to operator"
-    - "TODO: failure-class taxonomy (distinguish transient vs permanent)"
-    - "TODO: smoke test command to verify observability"
+    - In web/v2/app.js the `/api/content-bots/status` endpoint returns HTTP 200 with a JSON body that includes an `enabledBots` array and a `lastRunTimestamps` object whose keys are bot IDs and values are ISO‑8601 timestamps.
+    - The endpoint emits a `contentBotsStatusSuccess` event (observable via the event logger) when the response is sent, and emits a `contentBotsStatusFailure` event if any error occurs while reading from Scratchpad.
+    - The request handling duration is recorded in the metrics system under the metric name `api.contentBots.status.duration` with tags `status=success` or `status=failure` as appropriate.
+    - Executing the command `npm run smoke-test-status` runs a one‑off request against the local server and exits with code 0 while printing “STATUS OK” to stdout.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

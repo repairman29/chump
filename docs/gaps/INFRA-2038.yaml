@@ -13,5 +13,6 @@
     - "Smoke test scripts/ci/test-gap-ship-metadata-only-no-stale.sh — checkout 30 commits behind main; create gap with status:open + closed_pr=12345; run chump gap ship GAP-ID --closed-pr 12345 WITHOUT bypass env; assert exit 0."
     - Pairs with — META-046 (ghost-gap class, five today triggered this), INFRA-825 (closed_pr integrity guard), L2-SLO-5 ghost-gap target.
     - Done definition — chump gap ship on metadata-only flip succeeds without CHUMP_GAP_SHIP_SKIP_STALE_CHECK=1; smoke test green; ghost-gap cleanup is friction-free.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

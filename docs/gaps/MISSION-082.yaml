@@ -1,0 +1,10 @@
+- id: MISSION-082
+  domain: MISSION
+  title: "MISSION: Delete bat-phone live AC test (MISSION-079 slice)"
+  status: closed
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - bat-phone live AC test deleted successfully
+  notes: BATPHONE EFFECTIVE-513 live-test gap; closed by build agent
+

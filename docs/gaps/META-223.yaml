@@ -9,5 +9,6 @@
     - The script asserts that the single policy-passing PR is successfully admin-merged by the daemon.
     - The script asserts that the four policy-failing PRs are *not* admin-merged by the daemon, and logs the specific reason for each failure.
   depends_on: [META-222, META-219]
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

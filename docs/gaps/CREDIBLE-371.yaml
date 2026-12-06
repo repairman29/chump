@@ -1,0 +1,13 @@
+- id: CREDIBLE-371
+  domain: CREDIBLE
+  title: "CREDIBLE: Add CI test script to validate manifest against schema (CREDIBLE-109 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - A bash script (e.g., test_halt_predicates.sh) is added to the CI test suite
+    - The script invokes the YAML schema validator on HALT_CLASS_PREDICATES.yaml
+    - The script exits with code 0 for a valid manifest and non‑zero for an invalid one
+    - CI logs clearly show validation success or failure
+  depends_on: [CREDIBLE-369, CREDIBLE-370]
+

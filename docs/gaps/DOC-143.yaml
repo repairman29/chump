@@ -1,0 +1,19 @@
+- id: DOC-143
+  domain: DOC
+  title: "DOC: Merge PR after approval and CI success (DOC-095 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Add a Rust doc‑comment block to the `ship` function (located around line 2434 in `crates/chump-gap-store/src/lib.rs`) that explicitly states the required conditions for merging a PR – at least one approving review and a green CI status – and reference these rules in the surrounding module documentation so that the intent is visible in generated docs and code reviews.
+    
+    Target file(s):
+    - crates/chump-gap-store/src/lib.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "In `crates/chump-gap-store/src/lib.rs`, the `ship` function’s doc comment contains the exact bullet list: “* PR receives at least one approving review”, “* CI status is green”, and “* PR is merged into main”."
+    - Running `cargo test` executes the `proof_of_merge_tests` module (line 6142) and includes a test that fails if `ship` is called without an approving review or with a non‑green CI status, confirming the logic is enforced.
+    - Generating documentation with `cargo doc` produces HTML where the `ship` function page displays the new bullet list of merge criteria.
+  depends_on: [DOC-142]
+

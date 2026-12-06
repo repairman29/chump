@@ -1,0 +1,25 @@
+- id: INFRA-5314
+  domain: INFRA
+  title: "INFRA: INFRA-4993: Integrate polling into Claude Code session lifecycle (INFRA-2342 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - Polling automatically starts when a Claude Code session begins and stops on session termination
+    - Integration does not interfere with existing session functionality
+  depends_on: [INFRA-5309, INFRA-5311]
+  notes: |
+    [chump harvest check 'polling']
+    === primitives_index match for 'polling' ===
+    
+    === cluster keyword match for 'polling' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'polling' ===
+    
+    === repo-description match for 'polling' ===
+    
+    === HARVEST_ROADMAP.md mention of 'polling' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'polling' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+

@@ -9,5 +9,6 @@
     - The script checks for the presence of a specific 'HOLD' label on the PR.
     - Logging indicates the conflict status and 'HOLD' label status for each PR.
   depends_on: [META-229, META-230]
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

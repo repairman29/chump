@@ -1,0 +1,26 @@
+- id: RESILIENT-1218
+  domain: RESILIENT
+  title: "RESILIENT: RESILIENT-1210: Add unit test for auto‑converge organ merge (RESILIENT-1205 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - A cargo test validates that the organ merge occurs and returns the expected state.
+    - The test fails on the baseline code (pre‑change) and passes after slices 1‑3 are merged.
+    - Test runs in CI without flakiness.
+  depends_on: [RESILIENT-1215, RESILIENT-1216, RESILIENT-1217]
+  notes: |
+    [chump harvest check 'organ']
+    === primitives_index match for 'organ' ===
+    
+    === cluster keyword match for 'organ' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'organ' ===
+    
+    === repo-description match for 'organ' ===
+    
+    === HARVEST_ROADMAP.md mention of 'organ' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'organ' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

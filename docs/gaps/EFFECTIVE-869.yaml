@@ -1,0 +1,28 @@
+- id: EFFECTIVE-869
+  domain: EFFECTIVE
+  title: "EFFECTIVE: EFFECTIVE-674: Add noise‑suppression rules and expose them in output (EFFECTIVE-389 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - Findings matching known noise classes (AGENT_ID placeholders, empty‑string vs unset, build‑script path variance) are automatically suppressed
+    - Suppressed findings are listed in a `suppressed` section of the sweep output with the rule that caused suppression
+    - A unit test verifies that a sample noisy finding is omitted from Holler but appears in the suppression report
+  depends_on: [EFFECTIVE-868]
+  notes: |
+    [chump harvest check 'schedule']
+    === primitives_index match for 'schedule' ===
+    
+    === cluster keyword match for 'schedule' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'schedule' ===
+    
+    === repo-description match for 'schedule' ===
+      bulwark: Zero-dependency resilience primitives for Node: circuit breaker, rate limiter, retry, fallback, scheduler, cache.
+    
+    === HARVEST_ROADMAP.md mention of 'schedule' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'schedule' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+

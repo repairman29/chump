@@ -1,0 +1,31 @@
+- id: INFRA-6971
+  domain: INFRA
+  title: "INFRA: Document lock primitive usage and best‑practice guidelines (INFRA-1966 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - README (or infra docs) contains a section describing how to source lock.sh, acquire/release the lock, and handle failures
+    - Examples for bot‑merge, queue‑driver, pr‑rescue, and worker.sh are included
+    - Documentation is reviewed and merged
+    - Link to documentation is added to the CI job description
+  depends_on: [INFRA-6963, INFRA-6964, INFRA-6965, INFRA-6966, INFRA-6967]
+  notes: |
+    [chump harvest check 'CRITICAL']
+    === primitives_index match for 'CRITICAL' ===
+    
+    === cluster keyword match for 'CRITICAL' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'CRITICAL' ===
+    
+    === repo-description match for 'CRITICAL' ===
+    
+    === HARVEST_ROADMAP.md mention of 'CRITICAL' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'CRITICAL' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-018-smugglers-context-pipeline.md
+

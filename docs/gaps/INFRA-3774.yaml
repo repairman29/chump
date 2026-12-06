@@ -1,0 +1,38 @@
+- id: INFRA-3774
+  domain: INFRA
+  title: "INFRA: Implement auto-revert on operator-reported bad resolution within 24h (INFRA-1688 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Extend the ChumpViewFleetHealth class in web/v2/app.js (specifically the method that processes operator‑reported bad resolutions) to check the 24‑hour regression window, automatically switch CHUMP_CLAIM_MODE to blocking when a bad resolution occurs within that window, log a claim_mode_reverted event with the operator’s reason, and reset the consecutive clean‑resolution counter; add a corresponding unit test in scripts/ci/test-a2a-always-on.sh to verify the behavior.
+    
+    Target file(s):
+    - web/v2/app.js
+    - scripts/ci/test-a2a-always-on.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In web/v2/app.js, the method handling operator‑reported bad resolutions (e.g., ChumpViewFleetHealth.handleOperatorRevert) sets CHUMP_CLAIM_MODE to “blocking” when the resolution timestamp is within the last 24 hours.
+    - In web/v2/app.js, the same method creates a log entry with kind=claim_mode_reverted and includes the operator‑provided reason field.
+    - In web/v2/app.js, after the auto‑revert, the consecutive clean‑resolution counter stored on the fleet health object is reset to zero.
+    - The test script scripts/ci/test-a2a-always-on.sh contains a new unit test that simulates a bad resolution reported within 24 hours and asserts that claim mode becomes blocking, the log entry is created, and the clean‑resolution counter is reset.
+  depends_on: [INFRA-3773, INFRA-3772]
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+  opened_date: '2026-08-24'
+

@@ -1,0 +1,39 @@
+- id: CREDIBLE-621
+  domain: CREDIBLE
+  title: "CREDIBLE: Integrate routing policy into EFFECTIVE‑409 tender (CREDIBLE-230 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Add a public constant `ROUTING_POLICY` to `crates/chump-orchestrator/src/routing.rs` and modify the `discover_test_scripts` function in `crates/chump-preflight/src/preflight.rs` to filter discovered test scripts based on this policy, ensuring only scripts matching the "EFFECTIVE-409" policy are considered.
+    
+    Target file(s):
+    - crates/chump-orchestrator/src/routing.rs
+    - crates/chump-preflight/src/preflight.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "In `crates/chump-orchestrator/src/routing.rs` a `pub const ROUTING_POLICY: = \"EFFECTIVE-409\";` line is present and compiled without warnings."
+    - The function `discover_test_scripts` in `crates/chump-preflight/src/preflight.rs` contains logic that checks each script’s metadata against `ROUTING_POLICY` and excludes non‑matching scripts.
+    - "Executing `cargo test -p chump-orchestrator` runs a test that asserts `ROUTING_POLICY` equals \"EFFECTIVE-409\" and passes."
+    - The repository’s CI pipeline (`cargo test` and `cargo clippy`) completes successfully after the change.
+  depends_on: [CREDIBLE-620]
+  notes: |
+    [chump harvest check 'inference']
+    === primitives_index match for 'inference' ===
+    
+    === cluster keyword match for 'inference' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'inference' ===
+      chump/src/inference_router.rs:8 — llm_router (//! See docs/arsenal/cross-pollination/CP-011-bicameral-mind.md for the)
+    
+    === repo-description match for 'inference' ===
+    
+    === HARVEST_ROADMAP.md mention of 'inference' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'inference' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

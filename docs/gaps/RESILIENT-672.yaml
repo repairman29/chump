@@ -1,0 +1,28 @@
+- id: RESILIENT-672
+  domain: RESILIENT
+  title: "RESILIENT: End‑to‑end test: 60‑line docs change commits in a single attempt (RESILIENT-137 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - A synthetic 60‑line documentation change is committed using chump‑commit and succeeds on the first try
+    - No intermediate gate prompts block the flow; all required trailers are emitted in one message if validation fails
+    - Log output shows non‑tty defaults, bypass validator skip, and graceful mutex handling
+  depends_on: [RESILIENT-664, RESILIENT-666, RESILIENT-668, RESILIENT-670]
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

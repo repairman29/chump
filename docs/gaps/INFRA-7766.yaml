@@ -1,0 +1,27 @@
+- id: INFRA-7766
+  domain: INFRA
+  title: "INFRA: Migrate node‑housekeeping roster handling to use unified BOM (INFRA-7756 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - All code that previously consumed the node‑housekeeping roster now consumes the corresponding BOM section
+    - Node‑housekeeping tasks execute correctly with data from the BOM
+    - Compilation succeeds and existing node‑housekeeping tests pass
+  depends_on: [INFRA-7763]
+  notes: |
+    [chump harvest check 'install']
+    === primitives_index match for 'install' ===
+    
+    === cluster keyword match for 'install' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'install' ===
+    
+    === repo-description match for 'install' ===
+    
+    === HARVEST_ROADMAP.md mention of 'install' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'install' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+

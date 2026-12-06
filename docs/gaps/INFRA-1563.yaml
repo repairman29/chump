@@ -17,6 +17,7 @@
     - docs/process/CLAUDE_GOTCHAS.md gains a Decisions queue subsection documenting the contract
   notes: |
     wave: 0b (/api/decisions endpoint — operator-decision queue is the human-in-loop for self-doctor)
+  opened_date: '2026-07-26'
   skills_required: pwa,backend,rust
   outcome_id: MISSION-010
 

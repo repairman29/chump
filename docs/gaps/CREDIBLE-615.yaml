@@ -1,0 +1,39 @@
+- id: CREDIBLE-615
+  domain: CREDIBLE
+  title: "CREDIBLE: Run full end‑to‑end harness for the free model tier (CREDIBLE-230 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Extend the argument parser in `scripts/ab-harness/run-binary-ablation.py` (function `parse_args`) to accept a required `--tier` option with the value `free`, propagate this tier flag through `scripts/ab-harness/run-cloud-v2.py` (function `main`) to the harness runner, and modify the runner to execute every defined gap and stage when the tier is `free`, write a JSON result file `results/free_harness_results.json` containing per‑gap, per‑stage pass/fail flags, and retain all intermediate artifacts (claims, patches, CI logs) in the `artifacts/` directory for debugging.
+    
+    Target file(s):
+    - scripts/ab-harness/run-binary-ablation.py
+    - scripts/ab-harness/run-cloud-v2.py
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `python scripts/ab-harness/run-binary-ablation.py --tier free` exits with status 0 and the console output contains the line “All stages completed for tier free”.
+    - After the above command finishes, the file `results/free_harness_results.json` exists and its JSON structure includes an entry for each gap with a nested `stages` object that contains boolean `pass` fields.
+    - The directory `artifacts/claims` contains at least one claim file per gap, and similarly `artifacts/patches` and `artifacts/logs` contain corresponding files, confirming that intermediate artifacts are retained.
+    - The `main` function in `scripts/ab-harness/run-cloud-v2.py` calls the binary‑ablation runner with the parsed `--tier` argument and writes the same JSON result file to `results/free_harness_results.json`.
+  depends_on: [CREDIBLE-607, CREDIBLE-608, CREDIBLE-609, CREDIBLE-610, CREDIBLE-611, CREDIBLE-612, CREDIBLE-613, CREDIBLE-614]
+  notes: |
+    [chump harvest check 'inference']
+    === primitives_index match for 'inference' ===
+    
+    === cluster keyword match for 'inference' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'inference' ===
+      chump/src/inference_router.rs:8 — llm_router (//! See docs/arsenal/cross-pollination/CP-011-bicameral-mind.md for the)
+    
+    === repo-description match for 'inference' ===
+    
+    === HARVEST_ROADMAP.md mention of 'inference' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'inference' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

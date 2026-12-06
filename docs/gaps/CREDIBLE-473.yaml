@@ -1,0 +1,34 @@
+- id: CREDIBLE-473
+  domain: CREDIBLE
+  title: "CREDIBLE: Add fleet‑doctor check for stale zero‑vote proposals (CREDIBLE-179 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Add a new `check_stale_zero_vote` function to `scripts/coord/fleet-doctor-strict.sh` that reads `feedback.jsonl`, filters proposals whose `total` field is zero and whose `timestamp` is older than a configurable threshold (default 6 hours, overridable via `STALE_THRESHOLD_HOURS`), and emits a warning line containing the proposal’s `corr_id`. Invoke this function from the script’s main execution path so the check runs automatically when the fleet‑doctor is executed.
+    
+    Target file(s):
+    - scripts/coord/fleet-doctor-strict.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "? In `scripts/coord/fleet-doctor-strict.sh` a Bash function named `check_stale_zero_vote` is defined and parses `feedback.jsonl` to select rows with `total=0` and age > `$STALE_THRESHOLD_HOURS` (default 6) and prints `WARNING : stale zero‑vote proposal corr_id=<id>`."
+    - "? Running `scripts/coord/fleet-doctor-strict.sh` on a sample `feedback.jsonl` that contains a proposal older than the threshold with `total=0` produces a line matching `WARNING : stale zero‑vote proposal corr_id=` followed by the correct `corr_id`."
+    - Setting the environment variable `STALE_THRESHOLD_HOURS=1` before invoking the script causes a proposal that is 2 hours old and has `total=0` to be reported, confirming the threshold is configurable.
+    - The script exits with status 0 after completing the check, and no error messages are printed other than the expected warning line.
+  depends_on: [CREDIBLE-470]
+  notes: |
+    [chump harvest check 'votes']
+    === primitives_index match for 'votes' ===
+    
+    === cluster keyword match for 'votes' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'votes' ===
+    
+    === repo-description match for 'votes' ===
+    
+    === HARVEST_ROADMAP.md mention of 'votes' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'votes' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

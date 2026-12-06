@@ -1,0 +1,16 @@
+- id: CREDIBLE-421
+  domain: CREDIBLE
+  title: "mission-grade gauge dark: KPI report shows 'No mission-grade snapshots recorded yet' — the honest-measure gauge isn't recording"
+  status: blocked
+  priority: P2
+  effort: m
+  description: |
+    READ LIVE 2026-09-01 via chump kpi report: 'Mission Grade History (last 10): No mission-grade snapshots recorded yet.' The mission-grade gauge — the single honest measure of whether work advanced docs/MISSION.md — records nothing, so there's no trend to steer by. Separately, 182 of 259 (70%) of 30-day ships are UNTAGGED (no pillar prefix), so the KPI ship-rate-by-pillar breakdown is mostly blind. Contrast: the PR-casino/Brier instrument IS healthy (Brier 0.1418, settle-timer active) — the gap is specifically the mission-grade + pillar-attribution gauges. Fix: (a) wire a periodic mission-grade snapshot (scripts/dev/mission-scoreboard.sh output → a recorded series the KPI report reads); (b) enforce/backfill pillar tags so <20% of ships are untagged.
+  acceptance_criteria:
+    - chump kpi report shows a non-empty Mission Grade History trend (snapshots recording on a cadence)
+    - untagged 30d ships drop below 20% (tag enforcement or backfill)
+  notes: |
+    Decomposed into 5 slices: CREDIBLE-652, CREDIBLE-653, CREDIBLE-654, CREDIBLE-655, CREDIBLE-656
+    [2026-09-04T02:15:23Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=1081B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  outcome_id: CREDIBLE-000
+

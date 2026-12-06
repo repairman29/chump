@@ -10,5 +10,6 @@
     - "Fix: chump-commit's flock target uses repo-absolute git-dir path resolved via git rev-parse --git-dir without /tmp symlink interference; OR moves the mutex to a repo-rooted .chump-locks/index-mutex-<worktree>.lock"
     - "Validation test scripts/ci/test-chump-commit-cross-worktree-mutex.sh: 3 concurrent claims each running cargo build do NOT contend on each other's mutex (parallel commits succeed within 30s)"
     - CHUMP_INDEX_LOCK=0 escape hatch documented in CLAUDE.md as expressly conditional on this gap being open (advisory only, NOT a permanent license)
+  opened_date: '2026-07-26'
   outcome_id: RESILIENT-000
 

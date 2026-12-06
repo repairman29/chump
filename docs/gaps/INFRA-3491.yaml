@@ -1,7 +1,7 @@
 - id: INFRA-3491
   domain: INFRA
   title: "RESILIENT: [COTG-2.3] cross-PR coordination / merge-order hazard detection"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   acceptance_criteria:
@@ -9,6 +9,8 @@
     - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
     - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
   notes: |
-    [2026-07-29T03:21:23Z] DISCOVERY PARTIAL ~30% -> FINISH. collision_prediction.rs is a mock; better neighbor = contract-scan --in-flight (+ scripts/ci/test-cross-pr-contract.sh) which detects writer/reader key-mismatch across open PRs. Add a numeric double-bump detector there.
+    Decomposed into 5 slices: INFRA-3927, INFRA-3928, INFRA-3929, INFRA-3930, INFRA-3931
+    [2026-09-01T13:59:44Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=4779B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-19'
   outcome_id: COTG
 

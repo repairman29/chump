@@ -1,0 +1,36 @@
+- id: EFFECTIVE-1106
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Add collision‑rate measurement (merge‑race occurrences) in CI (EFFECTIVE-440 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Extend the CI merge‑driver script (`scripts/git/merge-driver-ci-yml-add-row.sh::_emit_ambient`) to emit a new JSON field `collision_count` in `collision_rate_metrics.json`, and augment the failure handler in `scripts/ci/test-infra-488-waste-tally.sh::fail` to increment a runtime counter whenever a merge‑conflict exit status is observed, persisting the final count to the same JSON file at the end of the CI run.
+    
+    Target file(s):
+    - scripts/git/merge-driver-ci-yml-add-row.sh
+    - scripts/ci/test-infra-488-waste-tally.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "In `scripts/git/merge-driver-ci-yml-add-row.sh`, after a CI run the file `collision_rate_metrics.json` exists and contains a top‑level key `\"collision_count\"` with an integer value."
+    - "In `scripts/ci/test-infra-488-waste-tally.sh::fail`, the function increments an internal `COLLISION_COUNT` variable each time it processes a merge‑conflict exit code (e.g., status 1) and writes the final count to `collision_rate_metrics.json` before exiting."
+    - "? Running the CI pipeline on a test repository that deliberately produces two merge‑conflict failures results in `collision_rate_metrics.json` showing `\"collision_count\" : 2`."
+    - The CI log output includes the line `Merge collision detected` for each conflict detected by the modified `fail` function.
+  depends_on: [EFFECTIVE-1105]
+  notes: |
+    [chump harvest check 'PILOT']
+    === primitives_index match for 'PILOT' ===
+    
+    === cluster keyword match for 'PILOT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'PILOT' ===
+    
+    === repo-description match for 'PILOT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'PILOT' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'PILOT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

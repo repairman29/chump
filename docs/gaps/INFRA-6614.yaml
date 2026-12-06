@@ -1,0 +1,14 @@
+- id: INFRA-6614
+  domain: INFRA
+  title: "Reaper churn: rot/stale-pr/disk reaper paths share no single is-this-PR-genuinely-dead predicate -> 4-6 PRs in 6 days re-patching over-reap edges (#4606/4615/4637/4648). Define ONE enforced-and-watched kill-invariant all reaper paths call; stop hand-patching edges"
+  status: blocked
+  priority: P2
+  effort: m
+  acceptance_criteria:
+    - "The change described by \"rot/stale-pr/disk reaper paths share no single is-this-PR-genuinely-dead predicate -> 4-6 PRs in 6 days re-patching over-reap edges (#4606/4615/4637/4648). Define ONE enforced-and-watched kill-invariant all reaper paths call; stop hand-patching edges\" is implemented in the relevant INFRA code path(s)."
+    - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
+    - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  notes: |
+    Decomposed into 11 slices: INFRA-6642, INFRA-6643, INFRA-6644, INFRA-6645, INFRA-6646, INFRA-6647, INFRA-6648, INFRA-6649, INFRA-6650, INFRA-6651, INFRA-6652
+    [2026-09-15T21:55:17Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=5988B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+

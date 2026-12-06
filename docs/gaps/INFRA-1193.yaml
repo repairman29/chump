@@ -5,6 +5,14 @@
   priority: P2
   effort: xs
   description: |
+    In the test function `nats_dual_write_conflict_emits_ambient_event` (within `crates/chump-atomic-claim/src/atomic_claim.rs`), add a spin-poll loop after the subprocess exits: repeatedly read the ambient file every 100ms for up to 2 seconds, then assert the expected event line (e.g., "NATS dual-write conflict") is present. This ensures the OS flushes the write buffer before the parent’s read.
+    
+    Target file(s):
+    - crates/chump-atomic-claim/src/atomic_claim.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+    
+    --- original ---
     The test spawns a coord-shim subprocess and then reads back ambient.jsonl to
     verify that a NATS dual-write conflict emits the expected event. Under high
     parallel cargo test load, the subprocess exit may race with the parent's file
@@ -18,6 +26,10 @@
     returns, or ensure the subprocess flushes before exit. If the race is between
     two parallel instances of the test mutating the same temp path (unlikely given
     tempdir), use serial_test.
+  acceptance_criteria:
+    - The test `nats_dual_write_conflict_emits_ambient_event` in `crates/chump-atomic-claim/src/atomic_claim.rs` contains a retry loop that reads the ambient file up to 20 times with 100ms sleeps and passes as soon as the expected event line is found.
+    - Running `cargo test nats_dual_write_conflict_emits_ambient_event -- --test-threads=8` (or higher) for 100 consecutive runs completes without any failure caused by missing ambient file content.
+    - If the expected event line is not found within the 2-second timeout, the test panics with a message stating the file content was not observed, not a generic file-not-found or empty-read error.
   opened_date: '2026-05-14'
   outcome_id: MISSION-010
 

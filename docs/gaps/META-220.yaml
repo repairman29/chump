@@ -8,5 +8,6 @@
     - The PR-shepherd daemon (from META-180) is modified to identify `MERGEABLE` PRs that also meet consensus quorum.
     - For such eligible PRs, the PR-shepherd daemon's action dispatcher hands off the merge decision to the `auto-admin-merge-daemon.sh`.
   depends_on: [META-218]
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

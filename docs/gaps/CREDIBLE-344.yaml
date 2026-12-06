@@ -1,0 +1,47 @@
+- id: CREDIBLE-344
+  domain: CREDIBLE
+  title: "CREDIBLE: Modify decompose to preserve authored acceptance_criteria and never overwrite (CREDIBLE-284 slice)"
+  status: done
+  priority: P1
+  effort: s
+  description: |
+    Modify the decompose gap handler (likely the `decompose_gap` function or equivalent) in `crates/chump-gap-store/src/lib.rs` so that when generating implementation sub-steps (the HOW) it never writes to or replaces the `acceptance_criteria` field of the gap row. The original criteria must be preserved verbatim, whether it is a non‑empty string or empty.
+    
+    Target file(s):
+    - crates/chump-gap-store/src/lib.rs
+    - crates/chump-gap-store/src/sync.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "Run `chump gap decompose <id>` on a gap that has `acceptance_criteria: 'The system must do X'`; afterwards run `chump gap show <id>` and verify the YAML output still shows `acceptance_criteria: The system must do X`."
+    - Check that decompose does create sub‑gaps (the HOW) by running `chump gap children <id>` and confirming new child gaps exist with descriptive short‑keys.
+    - Test with a gap that has an empty `acceptance_criteria` (empty string or null). Execute `chump gap decompose <id>`, then `chump gap show <id>` and confirm the field remains empty or not present and is not filled with any placeholder text.
+    - In `crates/chump-gap-store/src/lib.rs` inspect the decompose implementation (the function invoked by the CLI) and confirm there is no code that mutates `gap.acceptance_criteria` or sets it to a default value during decomposition.
+  notes: |
+    [chump harvest check 'reserve']
+    === primitives_index match for 'reserve' ===
+    
+    === cluster keyword match for 'reserve' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'reserve' ===
+    
+    === repo-description match for 'reserve' ===
+    
+    === HARVEST_ROADMAP.md mention of 'reserve' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'reserve' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-003-beast-mode-hitl.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+  opened_date: '2026-08-24'
+  closed_date: '2026-08-24'
+  closed_pr: 4235
+  evidence: |
+    merged-pr-title closure (EFFECTIVE-1543): PR #4235 titled 'CREDIBLE-344: ...' merged 2026-08-24; canonical gap was left open (closed_pr NULL). Auto-closed by gap-doctor-reconcile --check-merged-pr-titles.
+

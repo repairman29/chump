@@ -1,12 +1,21 @@
 - id: PRODUCT-136
   domain: PRODUCT
   title: "EFFECTIVE: ACP onboarding doc — Zed + JetBrains step-by-step for operators who already live in those editors"
-  status: open
+  status: blocked
   priority: P2
   effort: s
+  description: |
+    Add a new onboarding document for operators using Zed and JetBrains editors, providing step-by-step instructions to configure their environment for ACP, including how to observe emitted events via `run_trial` in scripts/ab-harness/run.sh, track cost using `print_help` in src/main.rs, distinguish failure types with `check_live_outcome` in crates/chump-verify/src/pr_ac_coverage.rs, and run a smoke test with `dry` in scripts/ops/rot-reaper.sh.
+    
+    Target file(s):
+    - docs/onboarding/acp-editor-setup.md
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - "TODO: what events emitted on success/failure/timeout"
-    - "TODO: how cost tracked and reported to operator"
-    - "TODO: failure-class taxonomy (distinguish transient vs permanent)"
-    - "TODO: smoke test command to verify observability"
+    - "The file docs/onboarding/acp-editor-setup.md exists and contains a section \"Zed Setup\" that references the `execute` function from src/tool_middleware.rs as the command to bind for ACP actions."
+    - "The file contains a \"JetBrains Setup\" section that instructs the operator to create an external tool configuration pointing to scripts/coord/bot-merge.sh and explains how to invoke `_run_cargo_with_lock_detect`."
+    - "The document includes a \"Smoke Test\" section with the exact command `cargo run --bin chump-verify -- check_live_outcome` and describes the expected success output \"live outcome OK\"."
+  notes: |
+    [2026-08-29T07:25:37Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=6002B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
 

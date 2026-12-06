@@ -1,0 +1,16 @@
+- id: INFRA-3658
+  domain: INFRA
+  title: "MISSION: RIBBON-03 —  Persist every Trek run as a Mission record + chump trek --list"
+  status: open
+  priority: P2
+  effort: m
+  description: |
+    The orphaned FileBackedMissionStore.save() (crates/chump-coord/src/mission/persistence.rs) has no consumer, so a walked-away operator can't see what a Trek produced. Wire it into the chump trek run path + add chump trek --list / status. outcome MISSION-010.
+  acceptance_criteria:
+    - chump trek writes one Mission record per run (job->engine->outcome pointer) via FileBackedMissionStore, states Pending->InProgress->Completed/Failed
+    - chump trek --list / status <id> reads the store back and prints job, mode, state, outcome pointer (PR URL / result)
+    - "Test: a completed run persists a Completed record with a non-empty outcome pointer that reloads identically"
+  notes: |
+    Decomposed into 3 slices: INFRA-7857, INFRA-7858, INFRA-7859
+  opened_date: '2026-08-22'
+

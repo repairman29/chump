@@ -1,0 +1,29 @@
+- id: INFRA-6591
+  domain: INFRA
+  title: "INFRA: INFRA-6329: Update developer documentation for .chump/state.db handling (INFRA-3834 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - Docs describe the new symlink behavior and the canonical‑DB resolution logic
+    - Instructions added for troubleshooting missing symlink
+    - Documentation versioned and linked from the project README
+  depends_on: [INFRA-6585, INFRA-6587]
+  notes: |
+    [chump harvest check 'chump/state.db']
+    === primitives_index match for 'chump/state.db' ===
+    
+    === cluster keyword match for 'chump/state.db' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'chump/state.db' ===
+    
+    === repo-description match for 'chump/state.db' ===
+    
+    === HARVEST_ROADMAP.md mention of 'chump/state.db' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'chump/state.db' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-003-beast-mode-hitl.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+

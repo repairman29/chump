@@ -1,0 +1,36 @@
+- id: RESILIENT-538
+  domain: RESILIENT
+  title: "RESILIENT: Implement timeout and fail‑fast for pre‑push hook (RESILIENT-140 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Wrap pre-push hook execution in .githooks/pre-push and scripts/dispatch/run-fleet.sh with a configurable timeout using PRE_PUSH_TIMEOUT (defaulting to 30 seconds). If the hook duration exceeds the timeout limit, terminate the hook process, output 'Pre-push hook timed out after ${PRE_PUSH_TIMEOUT}s' to stderr, and exit with a non-zero status code so bot-merge aborts immediately without hanging.
+    
+    Target file(s):
+    - .githooks/pre-push
+    - scripts/dispatch/run-fleet.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running .githooks/pre-push with a hanging subprocess and PRE_PUSH_TIMEOUT=1 terminates after 1 second with a non-zero exit code.
+    - When a pre-push timeout occurs, stderr contains the explicit message 'Pre-push hook timed out after'.
+    - PRE_PUSH_TIMEOUT in scripts/dispatch/run-fleet.sh defaults to 30 if unset in the environment.
+  depends_on: [RESILIENT-537]
+  notes: |
+    [chump harvest check 'bot-merge']
+    === primitives_index match for 'bot-merge' ===
+    
+    === cluster keyword match for 'bot-merge' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'bot-merge' ===
+    
+    === repo-description match for 'bot-merge' ===
+    
+    === HARVEST_ROADMAP.md mention of 'bot-merge' (deep-scan findings) ===
+      103:| **G2** | `EFFECTIVE: vendor BEAST-MODE HITL approval flow into chump preflight + bot-merge (Marcus trust gate)` | INFRA | EFFECTIVE | P0 (Marcus blocker) |
+    
+    === cross-pollination briefs mentioning 'bot-merge' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-003-beast-mode-hitl.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+

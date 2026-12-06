@@ -1,11 +1,31 @@
 - id: RESILIENT-1098
   domain: RESILIENT
-  title: apex watchdog-of-watchdog must be a node-external daemon, not the operator session
-  status: open
+  title: "RESILIENT: RESILIENT-384: Update `chump fleet up` and `chump fleet restart` commands for headless execution (RESILIENT-087 slice)"
+  status: done
   priority: P1
-  effort: m
+  effort: s
   acceptance_criteria:
-    - "The change described by \"apex watchdog-of-watchdog must be a node-external daemon, not the operator session\" is implemented in the relevant RESILIENT code path(s)."
-    - "At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change."
-    - "cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests."
-  outcome_id: RESILIENT-000
+    - "`chump fleet up` and `chump fleet restart` execute successfully in headless environments"
+    - All specified fleet workers are spawned into background tmux sessions when executed without a TTY
+  depends_on: [RESILIENT-1097]
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+  closed_date: '2026-09-10'
+  closed_pr: 4607
+  evidence: |
+    merged-pr-title closure (EFFECTIVE-1543): PR #4607 titled 'RESILIENT-1098: ...' merged 2026-09-10; canonical gap was left open (closed_pr NULL). Auto-closed by gap-doctor-reconcile --check-merged-pr-titles.
+

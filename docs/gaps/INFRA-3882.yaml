@@ -1,0 +1,13 @@
+- id: INFRA-3882
+  domain: INFRA
+  title: "INFRA: Implement deduplication furnace step (INFRA-3619 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - During each furnace run, consolidate_near_duplicates is called on all open gaps
+    - For each duplicate cluster, the best gap is kept (priority > AC count > oldest) and others are auto‑closed with status=closed, reason=duplicate
+    - Closed duplicates retain their full history and can be re‑opened via the requeue mechanism
+    - Deduplication logs summary counts (clusters processed, gaps closed)
+  depends_on: [INFRA-3880, INFRA-3881]
+

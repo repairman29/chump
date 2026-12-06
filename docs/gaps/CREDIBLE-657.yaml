@@ -1,0 +1,19 @@
+- id: CREDIBLE-657
+  domain: CREDIBLE
+  title: "CREDIBLE: Investigate current reviewer-agent concern handling logic (CREDIBLE-207 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  description: |
+    Modify the `info` function in `scripts/coord/code-reviewer-agent.sh` to emit a concise markdown file (`reviewer_concern_flow.md`) that lists the source files where concerns originate and describes the flow that can swallow or flip the concern list.  Add explicit debug `echo` statements in the same script at the point where concerns are generated.  In `crates/chump-gap-store/src/lib.rs`, augment the `reserve_verified` function with inline comments documenting the reservation‑and‑discard logic and insert `log::debug!` calls that record when a concern is successfully reserved and when it is dropped, making the handling path observable.
+    
+    Target file(s):
+    - scripts/coord/code-reviewer-agent.sh
+    - crates/chump-gap-store/src/lib.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "Running `scripts/coord/code-reviewer-agent.sh` on a sample PR prints a line containing “Generated concern:” to stdout, confirming the new echo statement."
+    - "The `reserve_verified` function in `crates/chump-gap-store/src/lib.rs` now contains a `log::debug!` call with the message “Reserved concern” when a concern is stored and another with “Discarded concern” when it is removed, and the function header includes a comment block summarizing the swallow/flip flow."
+    - Execution of `scripts/coord/code-reviewer-agent.sh` creates a file `reviewer_concern_flow.md` in the repository root that includes a markdown table listing `scripts/coord/code-reviewer-agent.sh` and `crates/chump-gap-store/src/lib.rs` as the sources of concerns and a brief description of the flow that can swallow or flip the concern list.
+

@@ -1,0 +1,19 @@
+- id: CREDIBLE-665
+  domain: CREDIBLE
+  title: "CREDIBLE: Update developer documentation to describe evidence requirement (CREDIBLE-207 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Insert a new top‑level documentation section titled “## Evidence Requirement” into docs/audits/RED_LETTER.md, placed immediately after the existing “## The Opportunity Cost” heading (line 2137), containing a concise paragraph that states concerns must include a `file:line` reference to the exact code location.
+    
+    Target file(s):
+    - docs/audits/RED_LETTER.md
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "docs/audits/RED_LETTER.md contains a level‑2 heading `## Evidence Requirement`."
+    - "The new section includes the exact sentence “All concerns must include `file:line` evidence pointing to the exact location of the issue.”"
+    - "The `## Evidence Requirement` heading appears directly after the `## The Opportunity Cost` heading (original line 2137) in the file."
+  depends_on: [CREDIBLE-659]
+

@@ -1,0 +1,13 @@
+- id: INFRA-4479
+  domain: INFRA
+  title: "INFRA: Emit gap_assay_report metric after each furnace cycle (INFRA-3619 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - After the service runs, a JSON event `gap_assay_report` is sent to the central logging pipeline
+    - "Event includes fields: `primed`, `deduped`, `furnaced`, `pickable_pool_percent`"
+    - Race Control dashboard can query the latest report and display health indicators
+    - Unit test verifies correct payload structure given mock counts
+  depends_on: [INFRA-4478]
+

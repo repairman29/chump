@@ -4,6 +4,17 @@
   status: open
   priority: P3
   effort: xs
+  description: |
+    Add the missing fields to the PRESENCE record by extending the `PresenceRecord` struct in `presence.rs` to include `worker_id`, `backend`, `machine`, `skills`, `harness`, `started_at`, and `current_gap`, and update the `register_worker_rpc_handlers_with_presence` function in `rpc.rs` to populate all of these fields when a worker registers.
+    
+    Target file(s):
+    - crates/chump-coord/src/presence.rs
+    - crates/chump-coord/src/rpc.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - "PRESENCE record has the required fields: worker_id, backend, machine, skills, harness, started_at, current_gap"
+    - In `crates/chump-coord/src/presence.rs` the `PresenceRecord` struct definition contains exactly the seven fields `worker_id`, `backend`, `machine`, `skills`, `harness`, `started_at`, and `current_gap` with appropriate Rust types and derives `Serialize`/`Deserialize`.
+    - In `crates/chump-coord/src/rpc.rs` the function `register_worker_rpc_handlers_with_presence` constructs a `PresenceRecord` instance and sets each of the seven required fields from the incoming registration request before storing or returning it.
+    - Running `cargo test --package chump-coord` succeeds and a test that serializes a `PresenceRecord` to JSON verifies that the output contains all seven keys (`worker_id`, `backend`, `machine`, `skills`, `harness`, `started_at`, `current_gap`).
+  opened_date: '2026-08-19'
 

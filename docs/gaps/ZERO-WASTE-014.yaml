@@ -2,12 +2,15 @@
   domain: ZERO-WASTE
   title: "ZERO-WASTE: convert noise auto-filers to ambient-only — kill the ~180/day make-work inflow at source"
   status: open
-  priority: P1
+  priority: P2
   effort: m
   acceptance_criteria:
     - "the 'PR #N failing on <check>' CI-failure filer + stuck-pr-filer + the shelfware 'Wire X into role Y' filer emit AMBIENT events (kind=ci_failure/stuck_pr/shelfware) instead of filing gaps"
     - files_24h drops from ~180 toward <40 (measure created_at epoch on state.db, 24h post-merge)
     - live signal preserved as ambient (shepherd/ci-audit still consume it) — only gap-accumulation stops
     - "context: ~35% of the backlog is auto-filed make-work with no off-ramp = root of unbounded growth blocking drain-to-complete"
+  notes: |
+    Decomposed into 11 slices: ZERO-WASTE-067, ZERO-WASTE-068, ZERO-WASTE-069, ZERO-WASTE-070, ZERO-WASTE-071, ZERO-WASTE-072, ZERO-WASTE-073, ZERO-WASTE-074, ZERO-WASTE-075, ZERO-WASTE-076, ZERO-WASTE-077
+  opened_date: '2026-07-26'
   outcome_id: ZERO-WASTE-000
 

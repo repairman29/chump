@@ -4,8 +4,17 @@
   status: open
   priority: P2
   effort: xs
+  description: |
+    Add a new subsection to docs/process/SELF_HOSTED_RUNNERS.md for the INFRA-1655 slice on jeffs-macbook-air-10-X. The subsection records three concrete system-information artifacts: a fenced `df -h /` output block for disk usage, a fenced `ifconfig -a` output block for network configuration, and a clearly labeled `Runner registration status: registered` line for registration status.
+    
+    Target file(s):
+    - docs/process/SELF_HOSTED_RUNNERS.md
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - Disk usage is recorded
-    - Network configuration is recorded
-    - Runner registration status is recorded
+    - docs/process/SELF_HOSTED_RUNNERS.md contains a new heading that includes both `jeffs-macbook-air-10-X` and `INFRA-1655`.
+    - The new section contains a `df -h /` output block showing a `/` line with used, available, and capacity percentage for the runner disk.
+    - The new section contains an `ifconfig -a` output block with at least one active interface, its `inet` address, and its netmask.
+    - "The new section contains a `Runner registration status:` line whose value is `registered` for `jeffs-macbook-air-10-X`."
+  opened_date: '2026-08-19'
 

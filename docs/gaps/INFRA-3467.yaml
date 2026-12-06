@@ -1,11 +1,15 @@
 - id: INFRA-3467
   domain: INFRA
   title: "RESILIENT: add multimodal (image) content to ProviderCascade/Provider so screen_vision can migrate off bespoke /chat/completions"
-  status: open
-  priority: P3
+  status: blocked
+  priority: P2
   effort: m
   acceptance_criteria:
     - "The change described by \"add multimodal (image) content to ProviderCascade/Provider so screen_vision can migrate off bespoke /chat/completions\" is implemented in the relevant INFRA code path(s)."
     - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
     - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  notes: |
+    Decomposed into 9 slices: INFRA-6022, INFRA-6023, INFRA-6024, INFRA-6025, INFRA-6026, INFRA-6027, INFRA-6028, INFRA-6029, INFRA-6030
+    [2026-09-11T17:02:05Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=76, rc=76, cycle_log=2201B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-19'
 

@@ -1,7 +1,7 @@
 - id: RESILIENT-070
   domain: RESILIENT
   title: "RESILIENT P1: ghost-gap-reaper — launchd cadence + actually-closes fix (manual run produced zero output)"
-  status: open
+  status: blocked
   priority: P2
   effort: s
   description: |
@@ -9,5 +9,8 @@
   acceptance_criteria:
     - ghost-gap-reaper closes every status=open gap with a numeric closed_pr (verified on a synthetic fixture)
     - runs on a launchd StartInterval so ghost-gap count stays under the SLO threshold
+  notes: |
+    [2026-08-29T11:50:07Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=6004B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: RESILIENT-000
 

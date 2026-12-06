@@ -1,0 +1,29 @@
+- id: INFRA-4987
+  domain: INFRA
+  title: "INFRA: Add URGENT-INBOX polling hook to Claude session start (INFRA-2342 slice)"
+  status: done
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Polling hook is registered when a Claude session is created
+    - Hook logs a message indicating it is active
+    - No runtime errors are introduced during session start
+  notes: |
+    [chump harvest check 'polling']
+    === primitives_index match for 'polling' ===
+    
+    === cluster keyword match for 'polling' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'polling' ===
+    
+    === repo-description match for 'polling' ===
+    
+    === HARVEST_ROADMAP.md mention of 'polling' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'polling' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+  closed_date: '2026-09-14'
+  closed_pr: 4649
+  evidence: |
+    merged-pr-title closure (EFFECTIVE-1543): PR #4649 titled 'INFRA-4987: ...' merged 2026-09-14; canonical gap was left open (closed_pr NULL). Auto-closed by gap-doctor-reconcile --check-merged-pr-titles.
+

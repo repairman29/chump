@@ -1,7 +1,7 @@
 - id: INFRA-3380
   domain: INFRA
   title: preflight-mirror worker/PR-lifecycle + merge-safety gates (~23 scripts, META-086 cluster 2/5)
-  status: open
+  status: blocked
   priority: P2
   effort: m
   description: |
@@ -11,4 +11,7 @@
     - chump preflight exits non-zero when any of these gates would fail, matching CI behavior
     - scripts/ci/preflight-ci-parity-exceptions.txt has no entries for scripts in this cluster (either mirrored or Tier-D documented in CI_GATES_INVENTORY.md)
     - cargo fmt/clippy/check pass; scripts/ci/test-preflight-ci-parity.sh passes
+  notes: |
+    [2026-09-03T08:46:05Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=1075B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
 

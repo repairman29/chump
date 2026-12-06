@@ -1,0 +1,25 @@
+- id: INFRA-5312
+  domain: INFRA
+  title: "INFRA: INFRA-4991: Configure bounded interval for polling (INFRA-2342 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - Polling interval can be set via configuration and respects a maximum bound (e.g., ≤ 5 seconds)
+    - Changing the interval does not require a session restart
+  depends_on: [INFRA-5308]
+  notes: |
+    [chump harvest check 'polling']
+    === primitives_index match for 'polling' ===
+    
+    === cluster keyword match for 'polling' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'polling' ===
+    
+    === repo-description match for 'polling' ===
+    
+    === HARVEST_ROADMAP.md mention of 'polling' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'polling' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+

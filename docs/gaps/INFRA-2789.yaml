@@ -4,7 +4,17 @@
   status: open
   priority: P3
   effort: s
+  description: |
+    Modify the `main` function in `_pick_gap.py` to adjust the gap-selection scoring logic so that ZERO-WASTE-pillar gaps with xs, s, or m sizing are prioritized and returned as pickable, ensuring at least three such gaps are available for claiming by the picker.
+    
+    Target file(s):
+    - scripts/dispatch/_pick_gap.py
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - Picker reports >=3 pickable xs/s/m ZERO-WASTE-pillar gaps; starvation signal clears.
+    - "Running `scripts/dispatch/_pick_gap.py --pillar ZERO-WASTE --size xs,s,m` returns a JSON list containing at least 3 gap objects with `pickable: true`."
+    - The starvation signal emitted by `scripts/coord/fleet-doctor-strict.sh` check_pillar_coverage no longer fires for the ZERO-WASTE pillar when queried within 60 seconds of the pick script change.
+    - A manual invocation of `scripts/dispatch/_pick_and_claim_gap.py` for a ZERO-WASTE xs/s/m gap succeeds with exit code 0 and outputs a valid claim ID.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

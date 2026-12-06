@@ -1,0 +1,25 @@
+- id: RESILIENT-1207
+  domain: RESILIENT
+  title: "RESILIENT: Analyze code path causing auto‑converge organ merge failure on CJ (RESILIENT-1205 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - The function(s) and module(s) responsible for organ merge and wired install/fire on CJ are identified.
+    - A short design note documents the root cause and the intended fix.
+  depends_on: [RESILIENT-1206]
+  notes: |
+    [chump harvest check 'organ']
+    === primitives_index match for 'organ' ===
+    
+    === cluster keyword match for 'organ' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'organ' ===
+    
+    === repo-description match for 'organ' ===
+    
+    === HARVEST_ROADMAP.md mention of 'organ' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'organ' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

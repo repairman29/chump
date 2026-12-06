@@ -1,0 +1,26 @@
+- id: INFRA-4113
+  domain: INFRA
+  title: "INFRA: Add smoke test script for fleet daemon preflight gate (INFRA-3371 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - scripts/ci/test-preflight-fleet-daemon.sh is created and executable
+    - Smoke test asserts that the fleet_daemon_reaper gate runs all 14 scripts by default
+    - Smoke test asserts CHUMP_PREFLIGHT_SKIP_FLEET_DAEMON=1 skips the gate independently and emits the audit-trail skip event
+  depends_on: [INFRA-4112]
+  notes: |
+    [chump harvest check 'META-070']
+    === primitives_index match for 'META-070' ===
+    
+    === cluster keyword match for 'META-070' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'META-070' ===
+    
+    === repo-description match for 'META-070' ===
+    
+    === HARVEST_ROADMAP.md mention of 'META-070' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'META-070' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

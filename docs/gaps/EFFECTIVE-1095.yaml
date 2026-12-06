@@ -1,0 +1,31 @@
+- id: EFFECTIVE-1095
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Write unit tests for slot loading, ordering, and caps (EFFECTIVE-413 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - Test suite verifies that the reachable count is 48 after configuration changes
+    - Tests assert that free slots are selected before paid‑per‑token and subscription slots
+    - Tests confirm that slot 14 respects its RPD cap and is skipped after the limit is hit
+    - All tests pass in CI
+  depends_on: [EFFECTIVE-1088, EFFECTIVE-1090, EFFECTIVE-1091, EFFECTIVE-1093]
+  notes: |
+    [chump harvest check 'inference']
+    === primitives_index match for 'inference' ===
+    
+    === cluster keyword match for 'inference' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'inference' ===
+      chump/src/inference_router.rs:8 — llm_router (//! See docs/arsenal/cross-pollination/CP-011-bicameral-mind.md for the)
+    
+    === repo-description match for 'inference' ===
+    
+    === HARVEST_ROADMAP.md mention of 'inference' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'inference' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

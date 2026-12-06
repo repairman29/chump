@@ -1,7 +1,7 @@
 - id: PRODUCT-190
   domain: PRODUCT
   title: "[chump] Flag-default drift: three BEAST_MODE endpoint flags with 7 conflicting defaults (incl. typo-domain)"
-  status: open
+  status: done
   priority: P2
   effort: s
   description: |
@@ -16,5 +16,8 @@
     - No regression -- the rest of the page/flow that already worked still works
     - "If this was a \"claims a capability that doesn't work\" finding (a live CTA/flow promising something broken), the fix either makes it true or removes the claim -- never ship with both the break and the promise still in place"
   source_doc: "holler:feedback_events"
+  opened_date: '2026-08-19'
+  closed_date: '2026-09-02'
+  closed_pr: 4376
   skills_required: "external_repo:repairman29/chump"
 

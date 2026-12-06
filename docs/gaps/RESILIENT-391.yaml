@@ -1,0 +1,50 @@
+- id: RESILIENT-391
+  domain: RESILIENT
+  title: "RESILIENT: Factory role: compute worker count and set CHUMP_ORCH_WORKER_MAX (RESILIENT-320 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  acceptance_criteria:
+    - Worker N = clamp(1, logical_cores - 1)
+    - If node runs embedded components, subtract 1 more
+    - CHUMP_ORCH_WORKER_MAX env/conf set correctly (e.g., 4-core + embeds → 2)
+    - No static worker caps remain
+  depends_on: [RESILIENT-390]
+  notes: |
+    [chump harvest check 'factory|data|embed']
+    === primitives_index match for 'factory|data|embed' ===
+    
+    === cluster keyword match for 'factory|data|embed' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'factory|data|embed' ===
+    
+    === repo-description match for 'factory|data|embed' ===
+    
+    === HARVEST_ROADMAP.md mention of 'factory|data|embed' (deep-scan findings) ===
+      18:| **4** | `openclaw` memory pattern (SQLite + FTS + LanceDB embeddings cache + `memory-tool` integration into agent tool registry) | INFRA-1765 (cross-agent lesson propagation) + general `memory_db` deepening | **Vendor** the schema & lookup patterns | Openclaw's spawn contract was the production-ready inspiration for Chump's just-shipped INFRA-1720 — the memory layer is the next obvious port |
+      29:The scout found that **`echeo/src/shredder.rs`** already implements tree-sitter AST extraction for TypeScript, Rust, Python, and Go with authorship metadata. Chump just shipped [#2385](https://github.com/repairman29/chump/pull/2385) — `feat(INFRA-1719): tree-sitter AST crawler + decompose integration` — two days ago.
+      31:**This is exactly the failure mode the Harvester exists to prevent.** The investigation (INFRA-1812) confirmed the catalog *did* have a discovery-failure footprint — echeo was listed as a repo but `shredder.rs` was never indexed as a primitive — but the two implementations turned out to be fit-to-purpose for different consumers (INFRA-1719 feeds `chump gap decompose`'s LLM prompt context; echeo's shredder feeds a vector-embedding bounty matchmaker), with disjoint output schemas, incompatible tree-sitter ABI generations, and no code shared between them. Vendoring or merging would have cost more than it saved. The gap in the catalog itself is tracked as a follow-up: **INFRA-3526** (index per-file primitives, not just per-repo metadata, so this class of question surfaces automatically next time).
+      86:**Recommendation:** mark this cluster as a "future product factory" — primitives to revisit when Chump starts hosting customer-facing services. For now: **shelf**, with a single follow-up to confirm each service still builds (it'll be a pain to harvest dead code 18 months from now if nobody can compile it).
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      136:**Meta-lesson:** the Harvester's biggest find of Wave 2 was wrong because the `gh repo list` metadata didn't distinguish "ahead vs behind" — only "divergence count." Surface metadata can mislead; the load-bearing call is the explicit `gh api .../compare/<base>...<head>` query. CP-007 demonstrates the verification pattern.
+      159:2. `mixdown` — Python+Flask audio recording with AI metadata. Harvest candidate: audio pipeline if a content-bot needs it.
+      182:- `character-system-service`, `combat-system-service` — REAL multi-file domain logic with persistent state (data/ dirs). Not Chump-engine-relevant but proves the cluster has real code under the boilerplate descriptions.
+      188:- `zendesk-background-agent` — Vercel + OpenAI embeddings for semantic ticket matching. Pattern reference for operator-recall de-duplication.
+      195:- `mixdown` — Python + Flask + AI metadata enrichment.
+    
+    === cross-pollination briefs mentioning 'factory|data|embed' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-002-treesitter-lineage.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-003-beast-mode-hitl.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-005-echeo-ship-velocity-score.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-018-smugglers-context-pipeline.md
+  opened_date: '2026-08-24'
+

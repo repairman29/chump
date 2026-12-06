@@ -4,7 +4,18 @@
   status: open
   priority: P3
   effort: xs
+  description: |
+    Add a synthetic bench fixture for the `res-a` resilience component that either closes the gap as non-actionable or confirms the bench harness passes. The fixture will be a minimal pytest test function that imports the target component, runs a basic instantiation or health-check call, and asserts a passing result. If the component cannot be imported or instantiated, the test will be marked as skipped with a clear reason, allowing the gap to be closed as non-actionable.
+    
+    Target file(s):
+    - infra/resilience/bench/res_a_harness.py
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - Synthetic bench fixture; close as non-actionable or confirm bench harness passes.
+    - Running `pytest infra/resilience/bench/res_a_harness.py -v` exits with code 0 and shows either a passed test or a skipped test with a reason message containing 'non-actionable'.
+    - The test function in `infra/resilience/bench/res_a_harness.py` imports the `res-a` module (or attempts to) and does not raise an unhandled ImportError.
+    - If the `res-a` component is importable, the test calls a documented health-check or constructor and asserts the result is truthy or matches an expected success signature.
+    - The test file contains a module-level docstring explaining that this is a synthetic bench fixture for gap INFRA-3311 and the conditions under which the gap should be closed.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

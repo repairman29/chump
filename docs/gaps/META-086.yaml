@@ -15,5 +15,6 @@
   depends_on: [INFRA-3384, INFRA-3385, INFRA-3386, INFRA-3387, INFRA-3388]
   notes: |
     Pillar: META. Replaces INFRA-1856 after scope discovery. Demonstrates honest curator practice: when AC at filing turns out wrong on inspection, document the discovery + file a properly-scoped follow-up rather than ship a slim slice that misses the actual scope.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

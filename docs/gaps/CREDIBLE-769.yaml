@@ -1,0 +1,35 @@
+- id: CREDIBLE-769
+  domain: CREDIBLE
+  title: "CREDIBLE: Add integration test verifying merge triggers `gap ship` and writes closed_date (CREDIBLE-268 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Extend the `test-merge-driver-state-sql.sh` script by inserting a new test case in its main execution flow that checks out a fixture pull‑request containing gap ID CREDIBLE-769, runs the `gap ship` command, and then verifies (a) the script logs “gap ship triggered for CREDIBLE-769”, (b) the SQLite database `gap_state.db` now holds a non‑null `closed_date` for that gap, and (c) a “proof‑of‑merge” entry is written to the log file.
+    
+    Target file(s):
+    - scripts/ci/test-merge-driver-state-sql.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `scripts/ci/test-merge-driver-state-sql.sh` exits with status 0 after processing the fixture PR.
+    - The script’s log output contains the line `gap ship triggered for CREDIBLE-769`.
+    - The SQLite file `gap_state.db` contains a row where `gap_id = 'CREDIBLE-769'` and `closed_date` is not NULL.
+    - "The log file includes a line matching `proof‑of‑merge: CREDIBLE-769` after the merge simulation."
+  depends_on: [CREDIBLE-768]
+  notes: |
+    [chump harvest check 'merging']
+    === primitives_index match for 'merging' ===
+    
+    === cluster keyword match for 'merging' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'merging' ===
+    
+    === repo-description match for 'merging' ===
+    
+    === HARVEST_ROADMAP.md mention of 'merging' (deep-scan findings) ===
+      31:**This is exactly the failure mode the Harvester exists to prevent.** The investigation (INFRA-1812) confirmed the catalog *did* have a discovery-failure footprint — echeo was listed as a repo but `shredder.rs` was never indexed as a primitive — but the two implementations turned out to be fit-to-purpose for different consumers (INFRA-1719 feeds `chump gap decompose`'s LLM prompt context; echeo's shredder feeds a vector-embedding bounty matchmaker), with disjoint output schemas, incompatible tree-sitter ABI generations, and no code shared between them. Vendoring or merging would have cost more than it saved. The gap in the catalog itself is tracked as a follow-up: **INFRA-3526** (index per-file primitives, not just per-repo metadata, so this class of question surfaces automatically next time).
+    
+    === cross-pollination briefs mentioning 'merging' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-002-treesitter-lineage.md
+

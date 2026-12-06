@@ -1,6 +1,6 @@
 ---
 doc_tag: log
-last_audited: 2026-12-05
+last_audited: 2026-12-06
 ---
 
 # scripts/ci test census
@@ -13,29 +13,30 @@ Rule: a new scripts/ci test is wired or it is deleted. The shrink-only gate
 (`scripts/ci/test-census-shrink-only.sh`) fails any PR that adds an unwired
 test or grows the red count. See docs/process/CI_GATES_INVENTORY.md.
 
-- Run date: 2026-12-05 (generated 2026-12-05T13:49:52Z)
-- Mode: full on linux; tests run this time: 481
+- Run date: 2026-12-06 (generated 2026-12-06T14:01:54Z)
+- Mode: full on linux; tests run this time: 482
 - Per-test timeout: 240s; jobs: 6
 
 | total | wired | unwired | red | pass | fail | timeout | skip | not run |
 |---|---|---|---|---|---|---|---|---|
-| 481 | 481 | 0 | 11 | 470 | 10 | 1 | 0 | 0 |
+| 482 | 481 | 1 | 12 | 470 | 11 | 1 | 0 | 0 |
 
 | | green | red |
 |---|---|---|
-| wired | 470 | 11 |
-| unwired | 0 | 0 |
+| wired | 469 | 12 |
+| unwired | 1 | 0 |
 
-## wired-red (11)
+## wired-red (12)
 
 - `test-bot-merge-watchdog.sh` (fail, exit 1, run:linux)
 - `test-capabilities-registry.sh` (fail, exit 1, run:linux)
 - `test-cargo-target-reaper-class-d-open-idle.sh` (timeout, exit 124, run:linux)
+- `test-census-shrink-only.sh` (fail, exit 1, run:linux)
 - `test-docs-delta-commit-msg.sh` (fail, exit 1, run:linux)
-- `test-error-path-coverage.sh` (fail, exit 1, run:linux)
 - `test-fleet-kill-switch.sh` (fail, exit 1, run:linux)
 - `test-mock-services-integration.sh` (fail, exit 125, run:linux)
 - `test-mock-services.sh` (fail, exit 125, run:linux)
+- `test-organ-manifest-run-scope.sh` (fail, exit 1, run:linux)
 - `test-pr-stuck-auto-respawn.sh` (fail, exit 1, run:linux)
 - `test-pre-push-rebase-allow.sh` (fail, exit 1, run:linux)
 - `test-run-fleet-cross-repo.sh` (fail, exit 1, run:linux)
@@ -44,7 +45,7 @@ test or grows the red count. See docs/process/CI_GATES_INVENTORY.md.
 
 (none)
 
-## wired-green (470)
+## wired-green (469)
 
 - `test-a2a-rpc-observability.sh`
 - `test-acp-real-clients.sh`
@@ -117,7 +118,6 @@ test or grows the red count. See docs/process/CI_GATES_INVENTORY.md.
 - `test-cargo-target-reaper.sh`
 - `test-cascade-cancellation-status-description.sh`
 - `test-cascade-rebase-observability.sh`
-- `test-census-shrink-only.sh`
 - `test-change-approval.sh`
 - `test-changes-job-self-hosted.sh`
 - `test-check-agent-roles-registered.sh`
@@ -196,6 +196,7 @@ test or grows the red count. See docs/process/CI_GATES_INVENTORY.md.
 - `test-edit-replay.sh`
 - `test-effective-010-completion.sh`
 - `test-env-var-coverage.sh`
+- `test-error-path-coverage.sh`
 - `test-event-registry-audit-regression.sh`
 - `test-event-registry-coverage.sh`
 - `test-event-registry-effect-metric.sh`
@@ -357,7 +358,6 @@ test or grows the red count. See docs/process/CI_GATES_INVENTORY.md.
 - `test-ops-organ-census.sh`
 - `test-orchestrate-session-summary.sh`
 - `test-organ-manifest-bom-integration.sh`
-- `test-organ-manifest-run-scope.sh`
 - `test-orphan-branch-sweeper.sh`
 - `test-orphan-pr-closer.sh`
 - `test-orphan-worktree-prune.sh`
@@ -517,9 +517,9 @@ test or grows the red count. See docs/process/CI_GATES_INVENTORY.md.
 - `test-worktree-show-toplevel.sh`
 - `test-yaml-orphan-prune-state-aware.sh`
 
-## unwired-green (0)
+## unwired-green (1)
 
-(none)
+- `test-no-decommissioned-organ-units.sh`
 
 ## skipped or not run yet (0)
 

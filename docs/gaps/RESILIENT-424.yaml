@@ -1,0 +1,15 @@
+- id: RESILIENT-424
+  domain: RESILIENT
+  title: "organ-watchdog: heal active-but-unscheduled/stale timer-organs (silent-dark blind spot)"
+  status: blocked
+  priority: P2
+  effort: m
+  acceptance_criteria:
+    - "The change described by \"heal active-but-unscheduled/stale timer-organs (silent-dark blind spot)\" is implemented in the relevant RESILIENT code path(s)."
+    - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
+    - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  notes: |
+    Decomposed into 7 slices: RESILIENT-769, RESILIENT-770, RESILIENT-771, RESILIENT-772, RESILIENT-773, RESILIENT-774, RESILIENT-775
+    [2026-09-04T02:08:34Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=1080B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  outcome_id: CHUMPOS
+

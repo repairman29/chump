@@ -1,0 +1,20 @@
+- id: EFFECTIVE-1029
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Verify that all existing tests continue to pass (EFFECTIVE-427 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Verify test execution integrity for the EFFECTIVE slice by running `scripts/ci/test-ambient-schema-consistency.sh` and ensuring unit test assertions in `src/agent_loop/prompt_assembler.rs` (`mod tests`) execute and pass cleanly under cargo test.
+    
+    Target file(s):
+    - scripts/ci/test-ambient-schema-consistency.sh
+    - src/agent_loop/prompt_assembler.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `bash scripts/ci/test-ambient-schema-consistency.sh` executes the `check` function and exits with code 0.
+    - "`cargo test --lib` passes all tests in `src/agent_loop/prompt_assembler.rs` under `mod tests` with zero failures."
+    - "`cargo test` completes across the workspace with zero failing test cases."
+  depends_on: [EFFECTIVE-1028]
+

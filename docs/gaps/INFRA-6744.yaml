@@ -1,0 +1,25 @@
+- id: INFRA-6744
+  domain: INFRA
+  title: "INFRA: INFRA-6449: Integration test with mock Claude session and URGENT‑INBOX (INFRA-2342 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - A full end‑to‑end test runs a Claude session, sends a `fix_trunk` signal via a mocked URGENT‑INBOX service, and verifies the session applies the fix within one polling interval.
+    - Test fails if the session restarts or exceeds the bounded interval.
+  depends_on: [INFRA-6743]
+  notes: |
+    [chump harvest check 'polling']
+    === primitives_index match for 'polling' ===
+    
+    === cluster keyword match for 'polling' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'polling' ===
+    
+    === repo-description match for 'polling' ===
+    
+    === HARVEST_ROADMAP.md mention of 'polling' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'polling' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+

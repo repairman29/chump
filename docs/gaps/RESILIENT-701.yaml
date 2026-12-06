@@ -1,0 +1,27 @@
+- id: RESILIENT-701
+  domain: RESILIENT
+  title: "RESILIENT: Sanitize and treat incoming rows as untrusted input (RESILIENT-241 slice)"
+  status: blocked
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - All incoming row payloads are validated against the schema; unexpected fields cause rejection
+    - Malformed rows return HTTP 422 Unprocessable Entity
+    - No downstream component uses row content for authorization decisions (verified by a unit test)
+    - Rows are safely escaped before any rendering or storage
+  notes: |
+    [chump harvest check 'holler']
+    === primitives_index match for 'holler' ===
+    
+    === cluster keyword match for 'holler' ===
+      cluster misc (28 repos): workspace-docs, almanac, games-workspace, machine-substrate, grave-dancer, jeffadkins-dev, holler, privateer, opportunity-library, posse, realm-of-shadows, upshift-cli, space-shooter, crystal-rush, inversion, roblox-game-manager, kosmos, fulcrum, okr, project-2026-case, pixi-game, jeffadkins-me, bulwark, choose, derelict, registry, project-forge, project_forge
+    
+    === extracted_primitives (per-file, line-refd) match for 'holler' ===
+    
+    === repo-description match for 'holler' ===
+    
+    === HARVEST_ROADMAP.md mention of 'holler' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'holler' ===
+    [2026-09-03T19:27:58Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=1080B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+

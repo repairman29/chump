@@ -1,0 +1,11 @@
+- id: INFRA-5070
+  domain: INFRA
+  title: "INFRA: Create chump-gap-fairy systemd timer and service skeleton (INFRA-3619 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - Timer triggers the furnace service every configurable interval (default 1h)
+    - Service starts without error and logs start/stop to system journal
+    - Service respects CHUMP_GAP_FAIRY_ENABLED toggle (default OFF)
+

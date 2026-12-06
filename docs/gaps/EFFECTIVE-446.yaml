@@ -1,0 +1,19 @@
+- id: EFFECTIVE-446
+  domain: EFFECTIVE
+  title: "gap-spec enricher: thin open gaps -> concrete file-pointed specs the cheap DeepSeek floor can ship"
+  status: blocked
+  priority: P2
+  effort: m
+  description: |
+    Extend maintenance::architect patterns into a proactive gap-spec ENRICHER: detect thin-spec open gaps (no file pointer, vague/TODO AC, thin desc — reuse acceptance_criteria_is_vague), query Almanac (almanac search --json) for WHERE the target lives (file:line), call a capable model ONCE (deepseek-v4-pro via cascade) to rewrite the EXISTING gap in place (chump gap set: named target files + change intent + concrete testable AC). Ship as standalone bin chump-gap-enricher (precedent: chump-gap-architect) + module crates/chump-gap-store/src/maintenance/enricher.rs. Anti-bloat: enrich existing gaps, never manufacture new ones. Proof: thin gaps that flash SPINS on land concrete on flash after enrichment (before/after landing-rate + cost math). Extends EFFECTIVE-445 funded-ladder finding that the ceiling is gap-spec concreteness, not model power.
+  acceptance_criteria:
+    - crates/chump-gap-store/src/maintenance/enricher.rs exists with pure, unit-tested detect (classify_thinness) + build_enrich_prompt + parse_enriched_spec + to_field_update
+    - standalone bin crates/chump-gap-store/src/bin/chump-gap-enricher.rs registered in Cargo.toml runs detect->almanac->enrich->writeback with --apply/--dry-run and mockable LLM+almanac via env (CHUMP_ENRICH_LLM_CMD, CHUMP_ALMANAC_BIN)
+    - cargo test -p chump-gap-store passes new enricher unit tests (mock LLM/almanac, no live calls)
+    - docs/strategy/MODEL_ROUTING_LADDER_2026-07-22.md gains an enricher section (extends EFFECTIVE-445, no dup) documenting the mechanism + before/after proof
+  notes: |
+    Decomposed into 15 slices: EFFECTIVE-959, EFFECTIVE-960, EFFECTIVE-961, EFFECTIVE-962, EFFECTIVE-963, EFFECTIVE-964, EFFECTIVE-965, EFFECTIVE-966, EFFECTIVE-967, EFFECTIVE-968, EFFECTIVE-970, EFFECTIVE-971, EFFECTIVE-972, EFFECTIVE-973, EFFECTIVE-974
+    [2026-09-04T00:22:20Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=1084B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-23'
+  outcome_id: EFFECTIVE-000
+

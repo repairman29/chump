@@ -1,0 +1,24 @@
+- id: INFRA-6633
+  domain: INFRA
+  title: "INFRA: Identify default brain path handling for '--role brain/all' in chump-node-install.sh (INFRA-6613 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - The script section that processes the 'brain/all' role is located and its control flow is documented.
+    - A diagram or comment block points to the exact code location.
+  notes: |
+    [chump harvest check 'bootstrap']
+    === primitives_index match for 'bootstrap' ===
+    
+    === cluster keyword match for 'bootstrap' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'bootstrap' ===
+    
+    === repo-description match for 'bootstrap' ===
+    
+    === HARVEST_ROADMAP.md mention of 'bootstrap' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'bootstrap' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+

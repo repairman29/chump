@@ -1,0 +1,19 @@
+- id: DOC-133
+  domain: DOC
+  title: "DOC: Add executive summary to plan document (DOC-095 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Insert a top‑level executive‑summary paragraph at the very beginning of docs/process/CI_GATES_GENERATED_INVENTORY.md, positioned before the first markdown heading, that concisely states the document’s purpose, its scope, and the high‑level recommendations derived from the CI gate analysis.
+    
+    Target file(s):
+    - docs/process/CI_GATES_GENERATED_INVENTORY.md
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "The file docs/process/CI_GATES_GENERATED_INVENTORY.md contains a non‑heading paragraph on line 1 that precedes the first “#” heading."
+    - The inserted paragraph explicitly mentions the words “purpose”, “scope”, and “recommendation” (or “recommendations”) in a single concise statement.
+    - Rendering docs/process/CI_GATES_GENERATED_INVENTORY.md to HTML produces a first <p> element containing the executive summary before any <h1> element.
+  depends_on: [DOC-127, DOC-128, DOC-129, DOC-130, DOC-131, DOC-132]
+

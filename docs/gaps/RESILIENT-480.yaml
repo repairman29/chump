@@ -1,0 +1,34 @@
+- id: RESILIENT-480
+  domain: RESILIENT
+  title: "RESILIENT: Write integration test for diagnosis and auto‑fix flow (RESILIENT-417 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Add an integration‑test module to `crates/chump-preflight/src/preflight.rs` containing a new test function `test_diagnose_and_auto_fix_flow` that programmatically creates a sustained‑red condition, calls `diagnose_broken_check()` and asserts the expected broken result, then invokes `apply_auto_fix()` and asserts the red flag is cleared, and finally exercises the failure path by forcing `apply_auto_fix()` to error and verifying that `dispatch_alert()` is invoked.
+    
+    Target file(s):
+    - crates/chump-preflight/src/preflight.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `cargo test` prints a passing test named `test_diagnose_and_auto_fix_flow` defined in `crates/chump-preflight/src/preflight.rs`.
+    - "The test asserts that `diagnose_broken_check(&mut env)` returns the `CheckResult::Broken` variant for the simulated sustained‑red condition."
+    - After calling `apply_auto_fix(&mut env)`, the test asserts the function returns `Ok(())` and that `is_red(&env)` (or equivalent) returns `false`, confirming the red flag is cleared.
+    - In a sub‑test where `apply_auto_fix(&mut env)` is forced to return an error, the test asserts that `dispatch_alert(&mut env)` is called, e.g., by checking a `alert_sent` flag or captured log entry indicating the alert was dispatched.
+  depends_on: [RESILIENT-477, RESILIENT-478]
+  notes: |
+    [chump harvest check 'organ']
+    === primitives_index match for 'organ' ===
+    
+    === cluster keyword match for 'organ' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'organ' ===
+    
+    === repo-description match for 'organ' ===
+    
+    === HARVEST_ROADMAP.md mention of 'organ' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'organ' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

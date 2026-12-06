@@ -1,0 +1,21 @@
+- id: RESILIENT-1366
+  domain: RESILIENT
+  title: Wire chump gap close-decomposed to a scheduled organ — auto_close_decomposed_parents() is dark (never runs)
+  status: decomposed
+  priority: P2
+  effort: m
+  description: |
+    Follow-up to RESILIENT-1364 (#4753, SHA fdec58cf6). It added GapStore::auto_close_decomposed_parents() + CLI `chump gap close-decomposed`, but NOTHING invokes it on a schedule (verified: no timer/cron/organ/script references it outside lib.rs+main.rs). Decomposed parents will never auto-close — dark capability (signals-must-trigger-action). FIX: add a systemd --user timer on the coordinator (CJ) running `chump gap close-decomposed` on a niced ~15-30m cadence, plus install script + organ-manifest/FLEET_ROLES entry so node-refresh re-places it. Model on chump-merge-serializer.timer / chump-organ-success-verifier.timer. AC: (1) timer active on CJ (systemctl --user is-active); (2) a decomposed parent whose children all reach done auto-closes within one cycle, no human; (3) a test/scripted check proves it; (4) fmt+clippy -D warnings+check pass.
+  acceptance_criteria:
+    - "The change described by \"Wire chump gap close-decomposed to a scheduled organ — auto_close_decomposed_parents() is dark (never runs)\" is implemented in the relevant RESILIENT code path(s)."
+    - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
+    - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  notes: |
+    Decomposed into 9 slices: RESILIENT-1388, RESILIENT-1389, RESILIENT-1390, RESILIENT-1391, RESILIENT-1392, RESILIENT-1393, RESILIENT-1394, RESILIENT-1395, RESILIENT-1396
+  outcome_id: MISSION-010
+  evidence: |
+    COMMAND: systemctl list-timers --all | grep -iE "decompos"; grep -rl "close-decomposed|auto_close_decomposed" scripts/ systemd/ crates/*/src/ | grep -v "gap-store/src/lib.rs|main.rs"; crontab -l | grep close-decomp
+    OUTPUT: (all empty on CJ 2026-09-19) — no timer, no cron, no organ, no script references close-decomposed/auto_close_decomposed outside crates/chump-gap-store/src/lib.rs + src/main.rs.
+    THEORY: RESILIENT-1364 (#4753, SHA fdec58cf6) added GapStore::auto_close_decomposed_parents() and the CLI `chump gap close-decomposed`, but nothing invokes it on a schedule, so the auto-close never runs — the capability is dark (signals-must-trigger-action).
+    ALT: rely on manual/ad-hoc invocation — rejected: defeats the self-healing intent and will silently never fire; a scheduled niced --user timer on the coordinator is the durable fix.
+

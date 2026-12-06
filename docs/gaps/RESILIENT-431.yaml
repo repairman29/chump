@@ -1,0 +1,34 @@
+- id: RESILIENT-431
+  domain: RESILIENT
+  title: "RESILIENT: Integrate GateMedic monitoring loop with CLI/CI system (RESILIENT-416 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Add a new public async function `run_gate_medic_loop()` to `src/agent_loop/prompt_assembler.rs` that instantiates the Detector, Diagnoser, and Dispatcher, wires them together, and drives the monitoring loop until a stop condition; also add an integration test `test_gate_medic_full_workflow` in the same file that uses mock components to verify the end‑to‑end flow (red main → CSS‑drift diagnosis → fix dispatch) and prints a deterministic success message.
+    
+    Target file(s):
+    - src/agent_loop/prompt_assembler.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "src/agent_loop/prompt_assembler.rs defines a public async function `run_gate_medic_loop() -> Result<(), Box<dyn std::error::Error>>` that compiles without warnings."
+    - src/agent_loop/prompt_assembler.rs contains an integration test `test_gate_medic_full_workflow` that feeds a mock detector a sustained red main, asserts that the mock diagnoser’s `diagnose_css_drift` method is invoked, and asserts that the mock dispatcher’s `dispatch_fix` method is called.
+    - Executing `cargo test --test gate_medic_integration` (the test module added in `prompt_assembler.rs`) exits with status 0 and the test outputs the line “Workflow completed” to stdout.
+    - Running `cargo fmt` and `cargo clippy --all-targets -D warnings` on the repository produces no formatting changes or warnings.
+  depends_on: [RESILIENT-430]
+  notes: |
+    [chump harvest check 'organ']
+    === primitives_index match for 'organ' ===
+    
+    === cluster keyword match for 'organ' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'organ' ===
+    
+    === repo-description match for 'organ' ===
+    
+    === HARVEST_ROADMAP.md mention of 'organ' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'organ' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

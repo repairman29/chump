@@ -1,0 +1,26 @@
+- id: CREDIBLE-1148
+  domain: CREDIBLE
+  title: "CREDIBLE: Implement remote‑cached field population in almanac_search_fleet (CREDIBLE-264 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - "When a repo is identified as remote‑cached, set `remote_cached = true` and `reclone_instructions = \"re‑clone to read\"` in the returned citation."
+    - Leave the field unset for non‑remote‑cached repos.
+  depends_on: [CREDIBLE-1147]
+  notes: |
+    [chump harvest check 'omits']
+    === primitives_index match for 'omits' ===
+    
+    === cluster keyword match for 'omits' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'omits' ===
+    
+    === repo-description match for 'omits' ===
+    
+    === HARVEST_ROADMAP.md mention of 'omits' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'omits' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+

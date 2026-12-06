@@ -1,0 +1,38 @@
+- id: CREDIBLE-317
+  domain: CREDIBLE
+  title: "CREDIBLE: Integrate reachability check into improve ship path early (CREDIBLE-215 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    In `src/improve.rs`, inside the `fix_pr_dispatch` function (or an early hook called by it), add a call to the reachability classifier using the staged diff and the gap's target from the gap store, then conditionally log a review-signal message without blocking the ship when the verdict is UNRELATED or TEST-ONLY.
+    
+    Target file(s):
+    - src/improve.rs
+    - src/execute_gap.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `cargo test -- fix_pr_dispatch` passes with a new test that injects a staged diff producing an UNRELATED verdict and asserts a review-signal log entry is emitted without returning an error.
+    - "When the reachability classifier returns TEST-ONLY, the `fix_pr_dispatch` function in `src/improve.rs` logs 'review-signal: TEST-ONLY detected' to stderr and proceeds to ship."
+    - "The integration path obtains the gap target from `load_stored_gap` (called in `src/execute_gap.rs::verify_fix_before_ship`) and passes it into the classifier invoked in `fix_pr_dispatch`."
+    - "The existing stub-detection logic (CREDIBLE-200) in `src/improve.rs::run_inner` executes unchanged when the new check is present; a unit test confirms both checks run independently."
+  depends_on: [CREDIBLE-316]
+  notes: |
+    [chump harvest check 'mechanical']
+    === primitives_index match for 'mechanical' ===
+    
+    === cluster keyword match for 'mechanical' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'mechanical' ===
+    
+    === repo-description match for 'mechanical' ===
+    
+    === HARVEST_ROADMAP.md mention of 'mechanical' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'mechanical' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+  opened_date: '2026-08-24'
+

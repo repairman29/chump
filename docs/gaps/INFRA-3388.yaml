@@ -1,7 +1,7 @@
 - id: INFRA-3388
   domain: INFRA
   title: "META-070: preflight-mirror worker/CLI smoke gates (14 scripts, audit-job decomposition cluster 5/5)"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   description: |
@@ -15,4 +15,7 @@
     - "docs/process/AUDIT_JOB_DECOMPOSITION.md updated: these 14 rows flip from mirrored=no to mirrored=yes"
     - scripts/ci/test-preflight-ci-parity.sh continues to pass (no new unmirrored-gate regressions introduced)
     - chump preflight still completes within the documented <60s warm / <120s cold budget (INFRA-1670)
+  notes: |
+    [2026-09-03T11:58:46Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=1075B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
 

@@ -1,7 +1,7 @@
 - id: MISSION-001
   domain: MISSION
   title: "MISSION: agent visibility & cross-silo coordination — umbrella for INFRA-1139/1141/1144/1145/1146/1147 + silo-breakers"
-  status: open
+  status: blocked
   priority: P2
   effort: l
   acceptance_criteria:
@@ -10,6 +10,8 @@
     - "TODO: failure-class taxonomy (distinguish transient vs permanent)"
     - "TODO: smoke test command to verify observability"
   notes: |
-    Demoted P1→P2 2026-07-19 re-rank: open >60 days with no ship activity; P1 now reserved for current-cycle critical path (docs/ROADMAP.md). Re-promote freely if picked up.
+    Decomposed into 4 slices: MISSION-093, MISSION-094, MISSION-095, MISSION-096
+    [2026-09-10T06:54:02Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=6123B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

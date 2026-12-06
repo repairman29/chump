@@ -1,0 +1,37 @@
+- id: CREDIBLE-386
+  domain: CREDIBLE
+  title: "CREDIBLE: Integration regression test for fleet-brief zero‑count scenario (CREDIBLE-129 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Add a new integration scenario called “zero‑count” to the CI test runner. In `scripts/ci/test-pr-queue-processor.sh` a function `run_zero_count_scenario` is introduced that stubs the ship‑count subshell (by exporting a mock `ship-count` executable that exits with a non‑zero status), invokes the `fleet‑brief` binary, and asserts that its stdout contains the strings “Ships: unavailable” and “Verdict: non‑healthy”. The function is hooked into the main test loop so the scenario is executed on every CI run. No other behaviour is altered.
+    
+    Target file(s):
+    - scripts/ci/test-pr-queue-processor.sh
+    - crates/chump-preflight/src/preflight.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `scripts/ci/test-pr-queue-processor.sh run_zero_count_scenario` exits with status code 0.
+    - "The stdout of `scripts/ci/test-pr-queue-processor.sh run_zero_count_scenario` includes the exact line `Ships: unavailable`."
+    - "The stdout of the same command includes the exact line `Verdict: non-healthy`."
+    - "Calling `crates/chump-preflight/src/preflight.rs::discover_test_scripts()` returns a list that contains the path to the newly added `zero_count_scenario.sh` test script."
+  depends_on: [CREDIBLE-383, CREDIBLE-385]
+  notes: |
+    [chump harvest check 'fleet-brief']
+    === primitives_index match for 'fleet-brief' ===
+    
+    === cluster keyword match for 'fleet-brief' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'fleet-brief' ===
+    
+    === repo-description match for 'fleet-brief' ===
+    
+    === HARVEST_ROADMAP.md mention of 'fleet-brief' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'fleet-brief' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

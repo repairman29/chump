@@ -1,0 +1,13 @@
+- id: CREDIBLE-641
+  domain: CREDIBLE
+  title: "CREDIBLE: Release fix and monitor real proposal voting (CREDIBLE-179 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - Deploy the updated scripts to the production environment.
+    - Create a real FEEDBACK proposal (not fabricated) and record its corr_id.
+    - Within one curator‑loop cycle, verify via scripts/coord/deliberator-loop.sh audit --corr-id <corr_id> that the proposal has >=1 real vote.
+    - Log the observation and close the CREDIBLE-179 gap if the vote is present.
+  depends_on: [CREDIBLE-639]
+

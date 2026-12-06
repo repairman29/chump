@@ -1,0 +1,28 @@
+- id: RESILIENT-1206
+  domain: RESILIENT
+  title: "RESILIENT: Set up reproducible test environment for RESILIENT-1189 failure (RESILIENT-1205 slice)"
+  status: done
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - A local development environment can be started that runs the same steps as CI and reproduces the original failure.
+    - The failure logs are captured and can be referenced for debugging.
+  notes: |
+    [chump harvest check 'organ']
+    === primitives_index match for 'organ' ===
+    
+    === cluster keyword match for 'organ' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'organ' ===
+    
+    === repo-description match for 'organ' ===
+    
+    === HARVEST_ROADMAP.md mention of 'organ' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'organ' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+  closed_date: '2026-09-13'
+  closed_pr: 4645
+  evidence: |
+    merged-pr-title closure (EFFECTIVE-1543): PR #4645 titled 'RESILIENT-1206: ...' merged 2026-09-13; canonical gap was left open (closed_pr NULL). Auto-closed by gap-doctor-reconcile --check-merged-pr-titles.
+

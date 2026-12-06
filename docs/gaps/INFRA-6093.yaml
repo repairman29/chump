@@ -1,0 +1,31 @@
+- id: INFRA-6093
+  domain: INFRA
+  title: "INFRA: Investigate CI app‑init failure in headless Xvfb/D‑Bus environment (INFRA-1433 slice)"
+  status: done
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Reproduce the failure in a CI‑like headless environment
+    - Identify missing dependencies (e.g., D‑Bus, X11 libraries) causing the app not to mount
+    - Document the root cause and required packages
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+  closed_date: '2026-09-14'
+  closed_pr: 4659
+  evidence: |
+    merged-pr-title closure (EFFECTIVE-1543): PR #4659 titled 'INFRA-6093: ...' merged 2026-09-14; canonical gap was left open (closed_pr NULL). Auto-closed by gap-doctor-reconcile --check-merged-pr-titles.
+

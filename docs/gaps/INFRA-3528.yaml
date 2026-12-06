@@ -1,7 +1,7 @@
 - id: INFRA-3528
   domain: INFRA
   title: "proof-of-merge: external_repo gaps should verify against the registered repo's main, not chump's"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   description: |
@@ -10,4 +10,8 @@
     - chump gap ship succeeds for an external_repo gap whose fix commit (subject carrying the gap ID) is on the registered repo's main
     - no bypass env vars required
     - GAME-001 shippable as the worked example
+  notes: |
+    Decomposed into 9 slices: INFRA-4203, INFRA-4204, INFRA-4205, INFRA-4206, INFRA-4207, INFRA-4208, INFRA-4209, INFRA-4210, INFRA-4211
+    [2026-09-03T17:22:51Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=1075B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-19'
 

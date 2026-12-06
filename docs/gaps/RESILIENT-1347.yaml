@@ -1,0 +1,12 @@
+- id: RESILIENT-1347
+  domain: RESILIENT
+  title: "RESILIENT: Create integration test simulating N failed cycles with model‑tier escalated (RESILIENT-1328 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - The test spins up a mock fleet worker that fails the configured number of times with `model_tier_escalated`
+    - The gap ends up surfaced to the operator escalation lane (flag true) and is not silently blocked
+    - Test fails before the change and passes after
+  depends_on: [RESILIENT-1346]
+

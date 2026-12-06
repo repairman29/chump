@@ -1,0 +1,29 @@
+- id: RESILIENT-1291
+  domain: RESILIENT
+  title: "RESILIENT: RESILIENT-1283: Update logging for timer‑driven sentinel status (RESILIENT-1258 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - When a timer‑driven sentinel is evaluated, logs include a message indicating that health is based on the timer's active state.
+    - Log level is INFO and the message format matches existing watch‑sentinel logs.
+  depends_on: [RESILIENT-1288]
+  notes: |
+    [chump harvest check 'checks']
+    === primitives_index match for 'checks' ===
+    
+    === cluster keyword match for 'checks' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'checks' ===
+    
+    === repo-description match for 'checks' ===
+    
+    === HARVEST_ROADMAP.md mention of 'checks' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'checks' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-003-beast-mode-hitl.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

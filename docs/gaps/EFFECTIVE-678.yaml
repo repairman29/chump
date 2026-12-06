@@ -1,0 +1,28 @@
+- id: EFFECTIVE-678
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Regression check for no duplicate refiles and visible suppression/coverage (EFFECTIVE-389 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - Two back-to-back runs over the same fleet result in zero duplicate holler findings on the second run.
+    - The suppression rule and coverage note are visible in sweep output.
+    - One known standing finding from the first run is verified absent from the second run's filing payload.
+  depends_on: [EFFECTIVE-673, EFFECTIVE-675, EFFECTIVE-676]
+  notes: |
+    [chump harvest check 'schedule']
+    === primitives_index match for 'schedule' ===
+    
+    === cluster keyword match for 'schedule' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'schedule' ===
+    
+    === repo-description match for 'schedule' ===
+      bulwark: Zero-dependency resilience primitives for Node: circuit breaker, rate limiter, retry, fallback, scheduler, cache.
+    
+    === HARVEST_ROADMAP.md mention of 'schedule' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'schedule' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+

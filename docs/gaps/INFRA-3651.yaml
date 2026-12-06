@@ -1,0 +1,18 @@
+- id: INFRA-3651
+  domain: INFRA
+  title: "MISSION: PEER-HEAL-04 —  Self-heal a vanished/stale binary and a dead binary-refresh organ"
+  status: done
+  priority: P1
+  effort: m
+  description: |
+    [RESILIENT/s] capability=heal — raise the factory toward peer-grade (Repeatable/Executable/Measurable, outcome MISSION-010). Mines: scripts/setup/refresh-runner-binary.sh; scripts/ops/organ-watchdog.sh (unit-deploy/reinstall, INFRA-3598); ~/.config/systemd/user/chump-node-refresh.service (RESILIENT-200, live failed); scripts/setup/chump-node-install.sh. Depends on: Run the heal loop on closetjunky and make a dead heal loop self-detect.
+  acceptance_criteria:
+    - The heal loop detects a missing/stale chump (and almanac) release binary (no target/release/chump, or older than origin/main HEAD by refresh-runner-binary.sh's staleness rule) and triggers rebuild/reinstall, emitting kind=organ_binary_healed.
+    - It detects the binary-refresh organ itself failed/disabled (the live chump-node-refresh.service failed-11-days condition, RESILIENT-200) and revives it — systemd path reset-failed+restart, process path re-run the refresh wrapper — so it can never sit dead-and-silent again.
+    - "Verified on CJ: chump-node-refresh is brought out of failed (or replaced by the process-path refresh) and the binary is confirmed current against origin/main HEAD."
+    - A regression check reproduces the failed-refresh condition against a stubbed systemctl and asserts the loop clears it within one cycle.
+    - "DEPTH: happy-path heal + adversarial stale-binary; gaps named."
+  closed_date: '2026-08-22'
+  closed_pr: 4118
+  outcome_id: MISSION-010
+

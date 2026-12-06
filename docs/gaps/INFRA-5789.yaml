@@ -1,0 +1,12 @@
+- id: INFRA-5789
+  domain: INFRA
+  title: "INFRA: Emit gap_assay_report events after each furnace cycle (INFRA-3619 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - After each run, a JSON event of kind=gap_assay_report is published to the event bus.
+    - "The event includes fields: primed_count, deduped_count, furnaced_count, pickable_pool_percent."
+    - Race Control and the board can consume the event; a sample consumer test validates the payload structure.
+  depends_on: [INFRA-5788]
+

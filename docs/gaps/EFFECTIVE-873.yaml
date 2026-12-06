@@ -1,0 +1,29 @@
+- id: EFFECTIVE-873
+  domain: EFFECTIVE
+  title: "EFFECTIVE: EFFECTIVE-678: Deploy first sweep run and monitor for security screen compliance (EFFECTIVE-389 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - The scheduled job executes successfully on a CI/production runner
+    - All findings posted to Holler include the 2026‑08‑07 security screen tag
+    - Monitoring logs show no runtime errors for at least one full interval
+    - A brief post‑mortem note is created confirming successful deployment
+  depends_on: [EFFECTIVE-871, EFFECTIVE-864]
+  notes: |
+    [chump harvest check 'schedule']
+    === primitives_index match for 'schedule' ===
+    
+    === cluster keyword match for 'schedule' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'schedule' ===
+    
+    === repo-description match for 'schedule' ===
+      bulwark: Zero-dependency resilience primitives for Node: circuit breaker, rate limiter, retry, fallback, scheduler, cache.
+    
+    === HARVEST_ROADMAP.md mention of 'schedule' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'schedule' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+

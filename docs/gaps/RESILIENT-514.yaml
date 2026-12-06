@@ -1,0 +1,25 @@
+- id: RESILIENT-514
+  domain: RESILIENT
+  title: "RESILIENT: Identify RESILIENT code paths for node monitoring and scoreboard rendering (RESILIENT-376 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  acceptance_criteria:
+    - A short design doc (README snippet) lists the source files and functions that handle node enumeration, health checks, and scoreboard UI.
+    - Stakeholder review confirms the identified locations cover all existing node handling.
+  notes: |
+    [chump harvest check 'monitoring']
+    === primitives_index match for 'monitoring' ===
+    
+    === cluster keyword match for 'monitoring' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'monitoring' ===
+    
+    === repo-description match for 'monitoring' ===
+      analytics-platform-service: Comprehensive game analytics and monitoring platform with real-time metrics and player behavior analysis
+      services-dashboard: Services Dashboard - Monitoring and management interface for Smuggler RPG enterprise platform
+    
+    === HARVEST_ROADMAP.md mention of 'monitoring' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'monitoring' ===
+

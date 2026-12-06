@@ -1,0 +1,29 @@
+- id: INFRA-4348
+  domain: INFRA
+  title: "INFRA: Process pending merges: apply to local main, emit ambient events, handle failures (INFRA-2252 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - For each pending PersistentMission<MergeRequest>, script merges the change into the local main branch in order
+    - On successful merge, script emits kind=local_merge_landed event with merge metadata
+    - If a merge cannot be applied, script emits kind=local_merge_blocked event and leaves the mission in the store for retry
+    - Before processing each merge, script emits kind=local_merge_queued event
+  depends_on: [INFRA-4346, INFRA-4347]
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

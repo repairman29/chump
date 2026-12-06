@@ -1,0 +1,12 @@
+- id: RESILIENT-771
+  domain: RESILIENT
+  title: "RESILIENT: Implement healing logic for active‑but‑unscheduled (stale) timer‑organs (RESILIENT-424 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Stale timer‑organs are automatically removed or rescheduled so that they no longer appear as active but unscheduled.
+    - The healing path is exercised only for organs matching the stale condition and does not affect normal timer‑organ flow.
+    - No new warnings or errors are introduced in the build.
+  depends_on: [RESILIENT-770]
+

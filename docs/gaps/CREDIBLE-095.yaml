@@ -10,5 +10,6 @@
     - chump gap audit-priorities reports 0 phantom doc refs after fix when RESEARCH_INTEGRITY.md frontmatter declares allowlist
     - test-gap-audit-priorities.sh exercises both allowlist hit + miss
     - "doc updated with 'phantom_ref_allowlist: [EVAL-*, RESEARCH-*]' under existing doc_tag/owner_gap/last_audited frontmatter"
+  opened_date: '2026-07-26'
   outcome_id: CREDIBLE-000
 

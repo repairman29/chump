@@ -1,10 +1,23 @@
 - id: INFRA-2162
   domain: INFRA
   title: "EFFECTIVE P1: META-125/C3 9 new ambient event kinds for consensus pipeline — register + scanner anchors"
-  status: open
+  status: blocked
   priority: P3
   effort: s
+  description: |
+    Extend the ambient event registry by inserting the nine new consensus event kind identifiers into the registration block in `src/pe_suite_status.rs` (around line 273, inside `fn scan_ambient`) and update the `_kind_registered` helper in `scripts/dev/ambient-emit.sh` to include those identifiers, so the scanner no longer emits “unknown‑kind” warnings for them.
+    
+    Target file(s):
+    - src/pe_suite_status.rs
+    - scripts/dev/ambient-emit.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - 9 consensus event kinds are registered in the event registry and recognized by the scanner without unknown-kind warnings.
+    - "src/pe_suite_status.rs::scan_ambient runs against a test payload containing each of the nine new kinds and produces zero “unknown‑kind” warnings in its output."
+    - "scripts/dev/ambient-emit.sh::_kind_registered invoked with each new kind exits with status 0 and prints “registered” (e.g., `./ambient-emit.sh <new_kind>`)."
+    - The event‑registry data structure in `src/pe_suite_status.rs` contains entries for all nine new kinds (verified by a unit test that asserts the registry length increased by nine).
+  notes: |
+    [2026-09-11T13:27:00Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=76, rc=76, cycle_log=2200B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

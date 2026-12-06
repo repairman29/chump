@@ -1,0 +1,36 @@
+- id: CREDIBLE-442
+  domain: CREDIBLE
+  title: "CREDIBLE: Adjust health verdict to consider ship‑rate (CREDIBLE-129 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Update probe_health in scripts/setup/refresh-almanac-binary.sh to evaluate ship-count alongside active worker process status, outputting "measurement failed / investigate" when ship-count is missing or 0 while workers are running, and restricting "looks healthy" to cases where ship-count is >0 or worker count is 0. Update scripts/ci/test-refresh-almanac-binary.sh to cover these new health verdict rules.
+    
+    Target file(s):
+    - scripts/setup/refresh-almanac-binary.sh
+    - scripts/ci/test-refresh-almanac-binary.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - probe_health in scripts/setup/refresh-almanac-binary.sh outputs 'measurement failed / investigate' when ship-count is unavailable or equal to 0 while worker processes are active.
+    - probe_health in scripts/setup/refresh-almanac-binary.sh outputs 'looks healthy' only when ship-count is present and >0, or when zero worker processes are active.
+    - Running bash scripts/ci/test-refresh-almanac-binary.sh passes all health verdict assertion checks and exits with 0.
+  depends_on: [CREDIBLE-441]
+  notes: |
+    [chump harvest check 'fleet-brief']
+    === primitives_index match for 'fleet-brief' ===
+    
+    === cluster keyword match for 'fleet-brief' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'fleet-brief' ===
+    
+    === repo-description match for 'fleet-brief' ===
+    
+    === HARVEST_ROADMAP.md mention of 'fleet-brief' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'fleet-brief' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

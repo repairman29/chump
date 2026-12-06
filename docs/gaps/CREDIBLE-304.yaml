@@ -1,0 +1,31 @@
+- id: CREDIBLE-304
+  domain: CREDIBLE
+  title: "CREDIBLE: Add e2e test verifying pre-push hook uses nextest (CREDIBLE-175 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - In tests/git_safety_e2e.rs, add a test that invokes the pre-push hook in a controlled environment.
+    - The test asserts that the hook calls `cargo nextest run` and not `cargo test`.
+    - The test passes on CI and locally when nextest is installed.
+  depends_on: [CREDIBLE-303]
+  notes: |
+    [chump harvest check 'preflight']
+    === primitives_index match for 'preflight' ===
+    
+    === cluster keyword match for 'preflight' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'preflight' ===
+    
+    === repo-description match for 'preflight' ===
+    
+    === HARVEST_ROADMAP.md mention of 'preflight' (deep-scan findings) ===
+      103:| **G2** | `EFFECTIVE: vendor BEAST-MODE HITL approval flow into chump preflight + bot-merge (Marcus trust gate)` | INFRA | EFFECTIVE | P0 (Marcus blocker) |
+    
+    === cross-pollination briefs mentioning 'preflight' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-003-beast-mode-hitl.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+  opened_date: '2026-08-24'
+

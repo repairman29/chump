@@ -1,0 +1,39 @@
+- id: SOVEREIGN-007
+  domain: SOVEREIGN
+  title: "SOVEREIGN: Fallback to route‑only mode on stale binary or refresh failure (SOVEREIGN-001 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - If `IsBinaryStale` returns true and `chump-refresh` exits with non‑zero status, the process automatically sets `delegateOnly` true for the current session
+    - Log entry `Stale binary detected, switching to route‑only mode` is emitted
+    - No local canonical replica is written after the fallback
+  depends_on: [SOVEREIGN-002, SOVEREIGN-003, SOVEREIGN-005]
+  notes: |
+    [chump harvest check 'operator']
+    === primitives_index match for 'operator' ===
+    
+    === cluster keyword match for 'operator' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'operator' ===
+    
+    === repo-description match for 'operator' ===
+    
+    === HARVEST_ROADMAP.md mention of 'operator' (deep-scan findings) ===
+      167:Operator instruction: "you'd be surprised what you find in all of them." Dispatched 5 parallel Explore subagents to cover the 44 untouched repos via `gh api`. Coverage now **74/76 = 97%** (2 unreachable: `jarvis-android` 404, `homebrew-chump` skipped as trivial Ruby formula).
+      177:| **5** | `ims` (political-strat) | REAL Flask + SQLAlchemy Initiative Tracker with Chart.js dashboard + role-based auth + RESTful API — not the "political-strategy" lump the cluster label implied | **MEDIUM** — reference architecture for Chump's gap-priority operator UI (esp. dashboard schema + REST shape) |
+      188:- `zendesk-background-agent` — Vercel + OpenAI embeddings for semantic ticket matching. Pattern reference for operator-recall de-duplication.
+    
+    === cross-pollination briefs mentioning 'operator' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-002-treesitter-lineage.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-003-beast-mode-hitl.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

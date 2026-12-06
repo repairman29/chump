@@ -1,0 +1,21 @@
+- id: CREDIBLE-533
+  domain: CREDIBLE
+  title: "CREDIBLE: Create non‑blocking human‑readable report from sweep output (CREDIBLE-274 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Extend the `cmd_safe_sweep` function in `scripts/coord/gap-doctor.py` to parse the sweep JSON, generate a markdown report that lists each missing target with a clickable link to the source file and line, and dispatch the report non‑blocking to the Slack channel `#rot-detector` (via webhook) and as a GitHub issue labeled “rot-detector”.  Add a minimal test harness in `scripts/ci/test-gap-doctor-safe-sweep.sh` that validates the report file creation and the non‑zero‑exit‑code behavior.
+    
+    Target file(s):
+    - scripts/coord/gap-doctor.py
+    - scripts/ci/test-gap-doctor-safe-sweep.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In `scripts/coord/gap-doctor.py`, after processing the sweep JSON, a file `sweep_report.md` is written containing a markdown table where each row includes the missing target name, the repository file path, and a hyperlink to the exact line on GitHub.
+    - The `cmd_safe_sweep` implementation calls the configured Slack webhook URL and creates a GitHub issue titled “Sweep Report – <timestamp>” with label `rot-detector`; both actions complete without causing the function to exit with a non‑zero status.
+    - Running `scripts/ci/test-gap-doctor-safe-sweep.sh` against a fixture JSON produces `sweep_report.md`, posts to Slack, creates the GitHub issue, and the script exits with status 0.
+    - The generated markdown report is marked as informational only (no `fail` or `error` flags) and does not block PR merges or CI pipelines, as verified by the CI pipeline’s success status after the test script runs.
+  depends_on: [CREDIBLE-531]
+

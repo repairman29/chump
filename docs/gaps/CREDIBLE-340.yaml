@@ -1,0 +1,40 @@
+- id: CREDIBLE-340
+  domain: CREDIBLE
+  title: "CREDIBLE: Stop boilerplate acceptance criteria from corrupting audit-done coverage (CREDIBLE-279 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Update the acceptance‑criteria coverage calculation in `crates/chump-verify/src/pr_ac_coverage.rs` (specifically within the `AcCoverageResult` implementation) to filter out known boilerplate lines—such as the exact phrase “The change described by <title> is implemented in the relevant code path(s)”—so they are not counted in the AC‑coverage denominator, and add a unit test that verifies a diff containing only boilerplate AC text yields zero coverage.
+    
+    Target file(s):
+    - crates/chump-verify/src/pr_ac_coverage.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In `crates/chump-verify/src/pr_ac_coverage.rs`, the function that builds `AcCoverageResult` must exclude any line that exactly matches the boilerplate template “The change described by <title> is implemented in the relevant code path(s)” from the total count of acceptance‑criteria lines.
+    - "A new test `test_boilerplate_ac_is_excluded` added to the `mod tests` block of the same file must construct a PR diff containing only the boilerplate line and assert that `AcCoverageResult::coverage_percent()` returns `0.0` and that the internal `total_ac_lines` field is `0`."
+    - Executing `cargo test` must run the new test and report it as passed, confirming that boilerplate lines are not counted toward audit‑done coverage.
+  depends_on: [CREDIBLE-339]
+  notes: |
+    [chump harvest check 'closed']
+    === primitives_index match for 'closed' ===
+    
+    === cluster keyword match for 'closed' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'closed' ===
+    
+    === repo-description match for 'closed' ===
+    
+    === HARVEST_ROADMAP.md mention of 'closed' (deep-scan findings) ===
+      227:`EXTRACTED_PRIMITIVES` table only closed 16 of the 45 repos AC7 requires. Dispatched the
+    
+    === cross-pollination briefs mentioning 'closed' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-003-beast-mode-hitl.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+  opened_date: '2026-08-24'
+

@@ -1,0 +1,29 @@
+- id: INFRA-3768
+  domain: INFRA
+  title: "INFRA: Create synthetic conflict test suite for conflict-resolver-agent (INFRA-1688 slice)"
+  status: already_satisfied
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - scripts/ci/test-conflict-resolver-scenarios.sh exists and is executable
+    - "Suite contains ≥10 synthetic conflict scenarios: rust func-add, yaml row-add, ci.yml step-insert, EVENT_REGISTRY kind-add, plus 6+ others"
+    - Each scenario defines known-correct resolution and asserts actual merged output matches
+    - Test suite runs in CI and reports pass/fail per scenario
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+  closed_pr: 4257
+

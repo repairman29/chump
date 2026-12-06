@@ -1,0 +1,12 @@
+- id: META-545
+  domain: META
+  title: "META: Create design document for consensus‑based admin‑merge (META-195 slice)"
+  status: done
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - docs/design/CONSENSUS_ADMIN_MERGE.md exists in the repo
+    - Document describes decision type, auto‑vote rules, tally thresholds, mode switch procedure
+    - Design is reviewed and approved by the operator
+  closed_pr: 4685
+

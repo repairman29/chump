@@ -1,0 +1,11 @@
+- id: CREDIBLE-376
+  domain: CREDIBLE
+  title: "CREDIBLE: Document failure‑class taxonomy (transient vs permanent) (CREDIBLE-109 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - A markdown file (FAILURE_TAXONOMY.md) is added under docs/observability
+    - "The taxonomy defines at least two classes: TRANSIENT and PERMANENT"
+    - Each class includes criteria and example scenarios
+

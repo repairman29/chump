@@ -1,0 +1,17 @@
+- id: EFFECTIVE-445
+  domain: EFFECTIVE
+  title: "EFFECTIVE: DeepSeek V4 primary funded ladder (OpenRouter) + bare-ID escalation fix + reasoning-token headroom"
+  status: blocked
+  priority: P2
+  effort: m
+  description: |
+    Re-point the fleet paid model ladder to DeepSeek V4 primary now that OpenRouter is funded. Machine config (~/.chump/providers.env on CJ+Pixel): CHUMP_MODEL_ESCALATION_LADDER=deepseek/deepseek-v4-flash,deepseek/deepseek-v4-pro (BARE ids); CHUMP_FREE_TIER_PROVIDERS free-front-then-paid-DeepSeek; CHUMP_COMPLETION_MAX_TOKENS=8192 (V4 are reasoning models). Repo deliverable: enrich docs/strategy/MODEL_ROUTING_LADDER_2026-07-22.md with the decision + two wiring gotchas (bare-id ladder format; reasoning-token headroom) + live receipts, and update the provision-chumpd-host.sh example block off the dead minimax/glm defaults. Validation of the 100pct-DeepSeek hypothesis lives in the doc + report.
+  acceptance_criteria:
+    - "The change described by \"DeepSeek V4 primary funded ladder (OpenRouter) + bare-ID escalation fix + reasoning-token headroom\" is implemented in the relevant EFFECTIVE code path(s)."
+    - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
+    - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  notes: |
+    WORKER-FLOOR ORDER (PR #4193, branch effective-445-deepseek-floor-order): the fleet workers run FREE-TIER mode and read the CHUMP_FREE_TIER_PROVIDERS cascade (execute_gap.rs::parse_free_tier_providers), NOT the escalation ladder — so fixing the ladder alone does not reorder the floor. src DEFAULTS led with free tiers (429 under load -> floor STALLS). Reordered DEFAULTS to DeepSeek-primary: deepseek-v4-flash(1), deepseek-v4-pro(2), then nemotron:free/gpt-oss-20b only as last cheap escalation. Node ~/.chump/providers.env CHUMP_FREE_TIER_PROVIDERS reordered to the same DeepSeek-first order on CJ+Pixel, and the node-local free-tier-refresh.sh VALIDATED_CASCADE repointed so the daily CREDIBLE-185 timer no longer reverts it to free-only. Verified live: first worker model call hits deepseek-v4-flash on both nodes.
+    [2026-08-29T11:28:47Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=6004B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-23'
+

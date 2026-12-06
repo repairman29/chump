@@ -1,13 +1,26 @@
 - id: INFRA-3534
   domain: INFRA
   title: chumpd_repo_root OnceLock freezes first-call env state — poisons cargo-test process when daemon is live
-  status: open
+  status: done
   priority: P2
   effort: s
+  description: |
+    In `crates/repo_path/src/lib.rs`, modify `chumpd_repo_root` to stop caching the complete repository root in a OnceLock; instead, separate the pure socket lookup (cached once) from the environment variable resolution, re-reading `CHUMP_REPO` and `CHUMP_HOME` on every call so that a later env change is honored.
+    
+    Target file(s):
+    - crates/repo_path/src/lib.rs
+    - src/web_server.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - "repo_path::chumpd_repo_root re-checks CHUMP_REPO/CHUMP_HOME on every call (env precedence must hold at call time, not first-call time) while still caching only the socket lookup itself"
-    - "A regression test proves: set env after a first unset-env call, and repo_root() honors the env var (currently it returns the frozen daemon answer)"
-    - "The 2026-08-06 failure shape is documented in the fix: nextest (process-per-test) green 2734/2734 while pre-push cargo test failed 17 repo_path/repo_tools tests, because an unset-env window during api_battle_tests let a live chumpd's answer freeze into the cache"
+    - "Call `repo_path::chumpd_repo_root()` with `CHUMP_REPO` unset, then set `CHUMP_REPO=/tmp/test-root` and call again; the second invocation returns `/tmp/test-root` rather than a frozen daemon answer."
+    - "Inside `src/web_server.rs`, the `api_battle_tests` module contains a new `#[test]` function that spawns a chumpd daemon, unsets the env, calls `repo_root()`, then sets the env, calls `repo_root()` again, and asserts the second result reflects the env change."
+    - Running `cargo test --lib repo_path` passes all tests and the new regression test; `cargo test --test api_battle_tests` passes with zero failures from `repo_path`-related cache freeze.
   notes: |
     [2026-08-06T22:05:52Z] A/B receipt (2026-08-06): full cargo test --bin chump from a bare shell (no CHUMP_REPO), chumpd live (up since Jul 31): BASE d8287752 = 27 FAILED; PRODUCT-176 branch = 21 FAILED — same repo_path/repo_tools/tool_middleware/diff_review shape on both, so the branch is not the cause. Same subset passes standalone (repo_path::tests 5/5) because the first repo_root() call then happens with env set. Fleet tmux workers pass pre-push only because their env carries CHUMP_REPO from process start. Workaround for bare-shell ships: export CHUMP_REPO before bot-merge. Real fix per AC: re-check env on every chumpd_repo_root call, cache only the socket lookup.
+  opened_date: '2026-08-19'
+  closed_date: '2026-09-02'
+  closed_pr: 4391
+  evidence: |
+    merged-pr-title closure (EFFECTIVE-1543): PR #4391 titled 'INFRA-3534: ...' merged 2026-09-02; canonical gap was left open (closed_pr NULL). Auto-closed by gap-doctor-reconcile --check-merged-pr-titles.
 

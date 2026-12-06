@@ -1,7 +1,7 @@
 - id: INFRA-1689
   domain: INFRA
   title: "EFFECTIVE: AST-region claims via tree-sitter — sub-file lease granularity (contingent on hot-file decomposition outcome)"
-  status: open
+  status: blocked
   priority: P2
   effort: l
   description: |
@@ -22,8 +22,8 @@
     - "Bypass / additive: --paths CSV still works for cross-file claims; --region is additive (a claim may specify both); operator can opt out per-claim with --no-region"
     - "Sunset condition: gap can be closed without shipping if INFRA-1687 lands and 30-day post-decomposition window shows <0.1 collisions/day fleet-wide"
   notes: |
-    Hedge tier from 2026-05-22 architectural review. Real engineering
-    (~1 week per language parser) — do NOT pick up until INFRA-1687
-    metrics are in. Pillar EFFECTIVE.
+    Decomposed into 5 slices: INFRA-5758, INFRA-5759, INFRA-5760, INFRA-5761, INFRA-5762
+    [2026-09-10T10:15:32Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=5794B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

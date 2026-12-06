@@ -1,0 +1,26 @@
+- id: RESILIENT-713
+  domain: RESILIENT
+  title: "RESILIENT: Update auto‑merge logic to require green status (RESILIENT-278 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Auto‑merge now checks the `enforce_green_for_auto_merge` flag and proceeds only when the PR status is green
+    - When the flag is true and status is not green, auto‑merge is skipped and a debug log entry is emitted
+    - Existing auto‑merge behavior is unchanged when the flag is false
+  depends_on: [RESILIENT-712]
+  notes: |
+    [chump harvest check 'guarantee']
+    === primitives_index match for 'guarantee' ===
+    
+    === cluster keyword match for 'guarantee' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'guarantee' ===
+    
+    === repo-description match for 'guarantee' ===
+    
+    === HARVEST_ROADMAP.md mention of 'guarantee' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'guarantee' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-003-beast-mode-hitl.md
+

@@ -1,0 +1,37 @@
+- id: CREDIBLE-603
+  domain: CREDIBLE
+  title: "CREDIBLE: CREDIBLE-527: Add integration regression test simulating git fetch failure (CREDIBLE-129 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Add a new integration test script that forces `git fetch` to timeout and update `src/test_aware.rs::check_regression` to discover and invoke this script; modify `crates/chump-preflight/src/preflight.rs::run` to detect the `GIT_FETCH_TIMEOUT` environment variable, simulate the timeout, and emit the health verdict “measurement failed / investigate” with the word “unavailable” in its output.
+    
+    Target file(s):
+    - src/test_aware.rs
+    - crates/chump-preflight/src/preflight.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In `src/test_aware.rs`, the `check_regression` function includes the file `git_fetch_failure_test.sh` in the list of regression scripts it runs.
+    - In `crates/chump-preflight/src/preflight.rs`, the `run` function returns a health verdict string containing “measurement failed / investigate” when the environment variable `GIT_FETCH_TIMEOUT=1` is set.
+    - Executing the new integration test script (e.g., `./tests/integration/git_fetch_failure_test.sh`) prints a line that includes the word “unavailable”.
+    - Running the full regression suite (`cargo test --test regression`) exits with code 0 and reports the new test as passed.
+  depends_on: [CREDIBLE-602]
+  notes: |
+    [chump harvest check 'fleet-brief']
+    === primitives_index match for 'fleet-brief' ===
+    
+    === cluster keyword match for 'fleet-brief' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'fleet-brief' ===
+    
+    === repo-description match for 'fleet-brief' ===
+    
+    === HARVEST_ROADMAP.md mention of 'fleet-brief' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'fleet-brief' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

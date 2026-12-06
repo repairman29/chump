@@ -1,13 +1,22 @@
 - id: INFRA-2233
   domain: INFRA
   title: "RESILIENT P2: EVENT_REGISTRY.yaml is conflict-hotspot — every code-touching gap appends + parallel PRs collide; refactor to per-section files OR auto-merge script"
-  status: open
+  status: blocked
   priority: P2
   effort: s
+  description: |
+    Add a new function `_merge_event_registry` to bot-merge.sh that detects merge conflicts in EVENT_REGISTRY.yaml and resolves them by concatenating unique event entries from both sides, preserving YAML structure. The function is invoked before `_run_cargo_with_lock_detect` during auto-merge.
+    
+    Target file(s):
+    - scripts/coord/bot-merge.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - "TODO: what events emitted on success/failure/timeout"
-    - "TODO: how cost tracked and reported to operator"
-    - "TODO: failure-class taxonomy (distinguish transient vs permanent)"
-    - "TODO: smoke test command to verify observability"
+    - When bot-merge.sh processes a PR that introduces a merge conflict in EVENT_REGISTRY.yaml, the new function `_merge_event_registry` outputs 'Auto-resolved EVENT_REGISTRY.yaml conflict' to stderr and the resulting file contains all events from both branches without conflict markers.
+    - Running `bash scripts/coord/bot-merge.sh --conflict-test EVENT_REGISTRY.yaml` (a new flag) simulates two branches with conflicting appends and exits 0 only if the merged file matches the expected union.
+    - The existing function `_run_cargo_with_lock_detect` is not triggered for EVENT_REGISTRY.yaml conflicts after the change, as verified by `grep -L '_run_cargo_with_lock_detect'` on the merge log for such a conflict.
+  notes: |
+    [2026-08-29T02:40:19Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=0B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

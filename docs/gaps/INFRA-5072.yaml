@@ -1,0 +1,13 @@
+- id: INFRA-5072
+  domain: INFRA
+  title: "INFRA: Implement priming step (decompose vague/empty AC, split oversized gaps) (INFRA-3619 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Gaps with vague or empty acceptance criteria are automatically tightened using the decompose tool
+    - Gaps exceeding the size threshold are split into multiple child gaps with proportional priority
+    - Successfully primed gaps are promoted to status=ready
+    - No gap is promoted without at least one concrete acceptance criterion
+  depends_on: [INFRA-5070]
+

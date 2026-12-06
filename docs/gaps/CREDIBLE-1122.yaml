@@ -1,0 +1,39 @@
+- id: CREDIBLE-1122
+  domain: CREDIBLE
+  title: "CREDIBLE: Implement CI verification stage in the harness (CREDIBLE-230 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Extend the `run_inner` function in `src/improve.rs` to invoke a new CI simulation helper defined in `scripts/arsenal/build.py`; the helper (`simulate_ci_build`) runs `cargo build` on the sample Rust project in an isolated temporary directory, returns a success flag and captured output, and `run_inner` records this result as the CI verification stage of the harness, marking the PR as passed only when the build succeeds.
+    
+    Target file(s):
+    - src/improve.rs
+    - scripts/arsenal/build.py
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "src/improve.rs:run_inner calls `simulate_ci_build` with the PR identifier and stores the returned boolean status in the harness result object."
+    - "scripts/arsenal/build.py:adds a function `simulate_ci_build(pr_id: str) -> (bool, str)` that executes `cargo build` for the sample Rust project and returns `True` with empty error output on a green build, otherwise `False` with the compiler error text."
+    - Running the harness test suite (`cargo test --test harness`) on an unchanged sample project prints “CI verification passed” in the test output.
+    - After inserting a deliberate compile error into `crates/chump-bench/src/bench.rs` and rerunning the harness test suite, the output contains “CI verification failed” followed by the Rust compiler error message.
+  depends_on: [CREDIBLE-1121]
+  notes: |
+    [chump harvest check 'inference']
+    === primitives_index match for 'inference' ===
+    
+    === cluster keyword match for 'inference' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'inference' ===
+      chump/src/inference_router.rs:8 — llm_router (//! See docs/arsenal/cross-pollination/CP-011-bicameral-mind.md for the)
+    
+    === repo-description match for 'inference' ===
+    
+    === HARVEST_ROADMAP.md mention of 'inference' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'inference' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

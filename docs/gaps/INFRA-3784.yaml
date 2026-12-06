@@ -1,0 +1,30 @@
+- id: INFRA-3784
+  domain: INFRA
+  title: "INFRA: Add startup wallclock budget with timeout enforcement in main.rs (INFRA-1809 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - env CHUMP_STARTUP_TIMEOUT_MS is read at main.rs entry, defaulting to 5000ms
+    - "A tokio::time::timeout wraps the entire startup sequence after arg parsing"
+    - On timeout, the process dumps tokio runtime status, memory_db connection state, and active subsystems to stderr
+    - On timeout, the process exits with code 4 and emits kind=chump_startup_timeout to ambient.jsonl with cmd, args, elapsed_ms, and suspected_subsystem
+    - "Test: set CHUMP_STARTUP_TIMEOUT_MS=1 and verify chump --version triggers timeout and exits with code 4"
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+  opened_date: '2026-08-24'
+

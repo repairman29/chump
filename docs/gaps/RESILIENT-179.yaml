@@ -12,6 +12,6 @@
     - de-scaled slots removed from chumpd-status.json workers array
   notes: |
     Promoted P0 2026-07-22: confirmed #1 yield ceiling (2 real ships/day at 2 workers); wedge-kill tax measured across two nights.
-  opened_date: '2026-07-22'
+  opened_date: '2026-07-26'
   closed_pr: 3760
 

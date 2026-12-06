@@ -1,0 +1,26 @@
+- id: RESILIENT-1273
+  domain: RESILIENT
+  title: "RESILIENT: Skip decommissioned nodes in apex‑watchdog alert generation (RESILIENT-1248 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - apex‑watchdog no longer emits node_unreachable alerts for nodes where is_decommissioned() is true
+    - apex‑watchdog no longer emits ssh‑heal‑fail alerts for decommissioned nodes
+    - Log entries indicate that decommissioned nodes are being ignored
+  depends_on: [RESILIENT-1272]
+  notes: |
+    [chump harvest check 'peers']
+    === primitives_index match for 'peers' ===
+    
+    === cluster keyword match for 'peers' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'peers' ===
+    
+    === repo-description match for 'peers' ===
+    
+    === HARVEST_ROADMAP.md mention of 'peers' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'peers' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+

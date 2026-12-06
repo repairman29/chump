@@ -1,0 +1,20 @@
+- id: CREDIBLE-648
+  domain: CREDIBLE
+  title: "CREDIBLE: Add integration test ensuring routing works without .env (CREDIBLE-185 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Add a new async integration test function named `integration_routing_without_env` inside the existing `mod tests` block of `src/pr_rescue.rs`. The test will delete any existing `.env` file in a temporary checkout, start the application binary, issue HTTP GET requests to the `/opus`, `/sonnet`, and `/haiku` endpoints, assert that each returns a 200 status with expected payload, and verify that the slot‑tag configuration is sourced exclusively from the manifest by checking a manifest‑defined header in the responses. The test will also assert that the server starts successfully without loading a `.env` file, causing the test to fail if the application aborts due to missing environment variables.
+    
+    Target file(s):
+    - src/pr_rescue.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "src/pr_rescue.rs contains a `#[tokio::test] async fn integration_routing_without_env()` that compiles without errors."
+    - Running `cargo test --test integration_routing_without_env` on a fresh clone that has no `.env` file starts the server and receives HTTP 200 responses for `/opus`, `/sonnet`, and `/haiku` with bodies matching the expected static content.
+    - The test asserts that the response headers include `x-slot-tag` (or another manifest‑defined header) with the value defined in the manifest file, confirming the manifest is the sole source of slot‑tag configuration.
+    - If a `.env` file is present and contains a routing‑related variable, the test process exits with an error, causing the test to fail, thereby confirming that the application does not rely on `.env` for routing.
+  depends_on: [CREDIBLE-647]
+

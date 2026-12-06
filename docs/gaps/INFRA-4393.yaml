@@ -1,0 +1,25 @@
+- id: INFRA-4393
+  domain: INFRA
+  title: "INFRA: Design bounded interval requirements for mid‑session polling (INFRA-2342 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - A design doc specifies the polling interval (e.g., every 30 seconds) and maximum latency
+    - The design includes error‑handling and back‑off strategy
+  depends_on: [INFRA-4392]
+  notes: |
+    [chump harvest check 'polling']
+    === primitives_index match for 'polling' ===
+    
+    === cluster keyword match for 'polling' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'polling' ===
+    
+    === repo-description match for 'polling' ===
+    
+    === HARVEST_ROADMAP.md mention of 'polling' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'polling' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+

@@ -1,0 +1,37 @@
+- id: CREDIBLE-449
+  domain: CREDIBLE
+  title: "CREDIBLE: Parse Anthropic API probe errors into specific failure classes (auth vs credit vs rate-limit vs network) (CREDIBLE-130 slice)"
+  status: done
+  priority: P2
+  effort: s
+  description: |
+    Update the `classify_probe_error` function in `scripts/dispatch/run-fleet.sh` to inspect both the HTTP status code and the JSON error payload returned by the Anthropic API, mapping them to four distinct failure classes: `auth` (401 invalid‑API‑key), `credit` (credit‑balance‑too‑low errors), `rate-limit` (429 rate‑limit responses), and `network` (curl non‑zero exit or no HTTP response). The function will now emit one of these class strings instead of a generic error.
+    
+    Target file(s):
+    - scripts/dispatch/run-fleet.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "In `scripts/dispatch/run-fleet.sh`, invoking `classify_probe_error` with a simulated 401 response containing `{\"type\":\"invalid_request_error\",\"message\":\"Invalid API key\"}` returns the string `auth`."
+    - "In `scripts/dispatch/run-fleet.sh`, invoking `classify_probe_error` with a simulated 429 response containing `{\"type\":\"rate_limit_error\",\"message\":\"Rate limit exceeded\"}` returns the string `rate-limit`."
+    - "In `scripts/dispatch/run-fleet.sh`, invoking `classify_probe_error` with a simulated 400 response containing `{\"type\":\"insufficient_credits\",\"message\":\"Credit balance too low\"}` returns the string `credit`."
+    - In `scripts/dispatch/run-fleet.sh`, when the underlying `curl` command exits with a non‑zero status (network failure), `classify_probe_error` returns the string `network`.
+  notes: |
+    [chump harvest check 'run-fleet']
+    === primitives_index match for 'run-fleet' ===
+    
+    === cluster keyword match for 'run-fleet' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'run-fleet' ===
+    
+    === repo-description match for 'run-fleet' ===
+    
+    === HARVEST_ROADMAP.md mention of 'run-fleet' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'run-fleet' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+  closed_date: '2026-09-02'
+  closed_pr: 4393
+  evidence: |
+    merged-pr-title closure (EFFECTIVE-1543): PR #4393 titled 'CREDIBLE-449: ...' merged 2026-09-02; canonical gap was left open (closed_pr NULL). Auto-closed by gap-doctor-reconcile --check-merged-pr-titles.
+

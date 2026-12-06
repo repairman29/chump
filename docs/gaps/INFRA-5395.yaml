@@ -1,0 +1,12 @@
+- id: INFRA-5395
+  domain: INFRA
+  title: "INFRA: Integration test suite with seeded dirty‑backlog fixture (INFRA-3619 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Test loads a fixture containing 573 near‑duplicate clusters, vague AC gaps, oversized gaps, and P0/P1 gaps
+    - "After one cycle, asserts: all duplicates are closed with reason duplicate, all vague/empty AC are primed and promoted, no P0/P1 gaps are furnaced, furnace cap respected, and a requeue of a furnaced gap restores it to needs‑prep"
+    - Test also verifies that a gap_assay_report event is emitted with correct counts
+  depends_on: [INFRA-5393, INFRA-5394]
+

@@ -1,0 +1,35 @@
+- id: CREDIBLE-944
+  domain: CREDIBLE
+  title: "CREDIBLE: Update documentation with findings and new pattern description (CREDIBLE-237 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Insert a dedicated comment block in `scripts/coord/recurring-gap-pattern-detector.sh` (near the `is_stopword` function) that records the total count of location‑oriented assertions, explains the newly introduced dispatch pattern and existence‑guard mechanism, and provides a concrete example of their usage, thereby satisfying the documentation‑update requirement of CREDIBLE‑944.
+    
+    Target file(s):
+    - scripts/coord/recurring-gap-pattern-detector.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "? The file `scripts/coord/recurring-gap-pattern-detector.sh` contains a comment block titled “CREDIBLE Documentation Update” that includes a line matching the regex `Location‑oriented assertions found : \\d+`."
+    - Within the same comment block, a description of the new dispatch pattern and existence guard is present, followed by an example usage snippet exactly matching the provided sample (e.g., `dispatch(pattern, guard) -> result`).
+    - A search for the heading “CREDIBLE Documentation Update” in `scripts/coord/recurring-gap-pattern-detector.sh` returns the newly added block, confirming the documentation change is present in the source.
+  depends_on: [CREDIBLE-937, CREDIBLE-943]
+  notes: |
+    [chump harvest check 'gates']
+    === primitives_index match for 'gates' ===
+    
+    === cluster keyword match for 'gates' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'gates' ===
+    
+    === repo-description match for 'gates' ===
+    
+    === HARVEST_ROADMAP.md mention of 'gates' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'gates' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

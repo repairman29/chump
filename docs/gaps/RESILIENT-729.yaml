@@ -1,0 +1,11 @@
+- id: RESILIENT-729
+  domain: RESILIENT
+  title: "RESILIENT: Update documentation for Linux variant (RESILIENT-317 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - README includes usage example, REAP_AGE configuration, installation steps via COTG, and troubleshooting for wedge detection.
+    - Documentation is version‑controlled and rendered correctly in the project site.
+  depends_on: [RESILIENT-728]
+

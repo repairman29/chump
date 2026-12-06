@@ -1,8 +1,8 @@
 - id: CREDIBLE-274
   domain: CREDIBLE
   title: no standing detector for instruments that stopped reporting — four found by accident in one session, all zero-defect by every metric
-  status: open
-  priority: P1
+  status: blocked
+  priority: P2
   effort: l
   acceptance_criteria:
     - "THE CLASS, stated so it can be hunted rather than stumbled upon: a component that is configured, installed, or asserted — and is not actually running, not actually wired, or not actually checking what its name claims. Its signature is SILENCE, not failure, which is why no failure-based metric can find it"
@@ -12,6 +12,10 @@
     - RUN IT ON A SCHEDULE, not once. A one-time sweep finds today instruments; the class regenerates every time code moves. Per ZERO-WASTE-036 an unscheduled instrument does not count as shipped — and the irony of an unscheduled rot-detector should not be lost on the implementer
     - REPORT AS FINDINGS, NOT FAILURES. These are not CI failures and must not block PRs; they are a queue of suspected-dead instruments for a human or a triage agent to confirm. False positives are expected — a gate can legitimately assert something absent
     - "VERIFY BY REPLAY: run the sweep against the tree as of 2026-08-08 and assert it independently finds operator-recall dead and the vacuous stale-binary assertion. A rot-detector that cannot rediscover known rot is itself rot"
+  notes: |
+    Decomposed into 4 slices: CREDIBLE-1131, CREDIBLE-1132, CREDIBLE-1133, CREDIBLE-1134
+    [2026-09-10T19:29:53Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=1104B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-19'
   outcome_id: CHUMPOS
   evidence: |
     COMMAND: incidental discovery across one session 2026-08-09, not a search | OUTPUT: four instruments were silently not doing their job, each found only because something else was being worked on. (1) mold was apt-installed by INFRA-2242 and never wired to RUSTFLAGS — a fast linker sitting unused for weeks, found while reading a CI failure. (2) operator-recall has sat enabled=true in ~/.chump/operator-recall.toml with ZERO processes since 2026-05-08 against a stale pidfile — three months dead, found while looking for an escalation channel. (3) CI gates pinned to src/main.rs paths silently passed VACUOUSLY after a refactor moved the code (CREDIBLE-237). (4) the 15-slot provider cascade logs provider_ms but never which slot answered (CREDIBLE-266), found by asking a simple question about model usage | THEORY: every one of these is a ZERO-DEFECT state by any process metric — nothing fails, nothing alarms, CI is green. The fleet has no detector for the class "an instrument that stopped reporting", so discovery is entirely incidental | ALT: rejected "first-pass-yield or CI metrics would catch these" — CREDIBLE-273 measures rework and by construction can only see things that FAIL. All four were invisible to it, and that limitation is written into that script own header

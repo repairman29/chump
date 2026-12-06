@@ -1,0 +1,37 @@
+- id: RESILIENT-485
+  domain: RESILIENT
+  title: "RESILIENT: Extend PR‑book calibration to use generalized Brier scorer (RESILIENT-422 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Update the PR‑book calibration path inside `scripts/ab-harness/run-binary-ablation.py` by replacing the existing “this‑will‑break‑to‑P0” scoring call with a call to the generalized scorer `brier_scorer.compute_brier_score`. The edit adds the appropriate import, injects the new scorer in `run_trial`, and preserves the legacy branch so that when the `--legacy` flag (or equivalent legacy condition) is active the original scoring logic remains unchanged.
+    
+    Target file(s):
+    - scripts/ab-harness/run-binary-ablation.py
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In `scripts/ab-harness/run-binary-ablation.py`, the function `run_trial` must invoke `brier_scorer.compute_brier_score` for every non‑legacy calibration run (verified by a unit‑test that patches `brier_scorer.compute_brier_score` and asserts it was called).
+    - When the script is executed with the `--legacy` flag, `run_trial` must **not** call `brier_scorer.compute_brier_score` and must continue to use the previous scoring implementation (verified by a unit‑test that ensures the legacy path is taken).
+    - Running `scripts/ab-harness/run-binary-ablation.py --sample-data` must print calibrated scores that exactly match the pre‑computed Brier values for the provided sample PR‑book dataset (e.g., `0.1234` and `0.5678` appear in the output).
+    - Executing the full test suite (`pytest -q`) after the change must result in zero test failures, confirming that all prior unit tests still pass.
+  depends_on: [RESILIENT-484]
+  notes: |
+    [chump harvest check 'phase']
+    === primitives_index match for 'phase' ===
+    
+    === cluster keyword match for 'phase' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'phase' ===
+    
+    === repo-description match for 'phase' ===
+      chump-proprietary: Autonomous swarm coordination system for Chump (Phase-1 simulation complete; not production).
+    
+    === HARVEST_ROADMAP.md mention of 'phase' (deep-scan findings) ===
+      186:- `mythseeker2` — ACTIVE refactor in progress (Feb 7, "75% REFACTORED — PHASE 2 COMPLETE"). Firebase Cloud Functions + Vertex AI → OpenAI fallback. Worth re-checking quarterly.
+    
+    === cross-pollination briefs mentioning 'phase' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+

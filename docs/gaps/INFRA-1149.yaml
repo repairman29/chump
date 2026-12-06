@@ -4,11 +4,14 @@
   status: done
   priority: P1
   effort: s
+  description: |
+    PROVEN 2026-08-31 (closed/lost-PR sweep): a PR that adds a new run: step to .github/workflows/ci.yml must also register it in scripts/ci/preflight-ci-parity-exceptions.txt (INFRA-2120). When it doesn't, scripts/ci/test-preflight-ci-parity.sh FAILS on the PR's OWN new gate — a persistent (non-flake) red — and the rot-reaper (RESILIENT-311) then closes the PR as CONFLICTING/failing. This SILENTLY DESTROYS good work: it independently killed #4358 (RESILIENT-376 manifest->installer parity gate) AND #4289 (INFRA-3836 aarch64 openssl guard), both recovered by hand (#4361, #4362). It is a false-kill GENERATOR — it will keep closing every PR that adds a gate without the exceptions entry. Fix options: (a) make test-preflight-ci-parity.sh auto-recognize a gate DEFINED IN THE SAME DIFF (the PR adds both the ci.yml step and, implicitly, its own coverage) so a self-contained new gate doesn't fail parity; and/or (b) make the pre-commit/pre-push hook that fires on ci.yml changes AUTO-APPEND the exceptions entry (or hard-block the commit with the exact line to add) so the PR can never reach CI missing it; and (c) the rot-reaper must NOT auto-close a PR whose only failing check is its own unregistered-gate parity fail (a 1-line-fixable authoring miss, not a dead PR).
   acceptance_criteria:
-    - "TODO: what events emitted on success/failure/timeout"
-    - "TODO: how cost tracked and reported to operator"
-    - "TODO: failure-class taxonomy (distinguish transient vs permanent)"
-    - "TODO: smoke test command to verify observability"
+    - a PR that adds a new ci.yml gate does NOT fail test-preflight-ci-parity.sh on its own gate (auto-recognized in-diff, or the hook forces registration at commit time)
+    - the rot-reaper does not auto-close a PR whose sole failure is an unregistered-own-gate parity fail
+    - "regression test: a synthetic PR adding a ci.yml step + no exceptions entry either passes parity or is blocked at commit with the exact fix, never silently reaches CI-red-then-reaped"
+  notes: |
+    [2026-09-01T02:37:39Z] 2026-09-01: description/AC/outcome fields on this DONE gap were accidentally overwritten by an ID-parse bug (a set targeting the similarity-check ref instead of a new gap). Canonical content is intact in origin/main .chump/state.sql — re-sync/re-import to restore; no operational impact (gap is done).
   closed_date: '2026-05-15'
-  outcome_id: MISSION-010
+  outcome_id: ZERO-WASTE-000
 

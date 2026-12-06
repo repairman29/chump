@@ -1,0 +1,26 @@
+- id: EFFECTIVE-1043
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Add support for specific intent filenames (CLAUDE.md, MANIFESTO.md, README.md, docs/*.md) (EFFECTIVE-416 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - The validation logic recognises CLAUDE.md, MANIFESTO.md, README.md and any *.md file under a docs/ directory.
+    - Filename matching is case‑insensitive and works on both Unix and Windows paths.
+  depends_on: [EFFECTIVE-1042]
+  notes: |
+    [chump harvest check 'readable']
+    === primitives_index match for 'readable' ===
+    
+    === cluster keyword match for 'readable' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'readable' ===
+    
+    === repo-description match for 'readable' ===
+      oracle: Machine-readable knowledge layer for AI development tools
+    
+    === HARVEST_ROADMAP.md mention of 'readable' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'readable' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-005-echeo-ship-velocity-score.md
+

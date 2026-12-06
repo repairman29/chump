@@ -1,0 +1,19 @@
+- id: CREDIBLE-1088
+  domain: CREDIBLE
+  title: "CREDIBLE: Schedule periodic execution of the sweep (CREDIBLE-274 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  description: |
+    Extend `scripts/ab-harness/run-ablation-sweep.py` with a new CLI flag `--print-cron` that emits a ready‑to‑use daily cron line invoking the script with a `--log-file` argument, and enhance the main execution path to write a structured log entry (ISO‑8601 timestamp, count of findings, and error count) to the specified log file; the script now exits with status 0 regardless of logged errors to avoid blocking CI pipelines.
+    
+    Target file(s):
+    - scripts/ab-harness/run-ablation-sweep.py
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `python3 scripts/ab-harness/run-ablation-sweep.py --print-cron` outputs exactly `0 0 * * * /usr/bin/env python3 $(pwd)/scripts/ab-harness/run-ablation-sweep.py --log-file logs/sweep.log`.
+    - "Executing `python3 scripts/ab-harness/run-ablation-sweep.py --log-file logs/sweep.log` creates (or appends to) `logs/sweep.log` and adds a line matching the regex `^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}.*findings:\\s*\\d+.*errors:\\s*\\d+`."
+    - The script exits with status code 0 even when the internal sweep reports non‑zero error counts, verified by `echo $?` after a run that forces an error condition.
+  depends_on: [CREDIBLE-1087]
+

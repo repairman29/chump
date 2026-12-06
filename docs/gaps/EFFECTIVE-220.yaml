@@ -4,11 +4,20 @@
   status: open
   priority: P2
   effort: xs
+  description: |
+    Modify the per‑gate cargo output capture logic in chump preflight (in `crates/chump-preflight/src/preflight.rs`) so that when a gate’s combined stdout/stderr exceeds ~23 k bytes, the user‑visible truncated output is guaranteed to contain the last 5 lines of the full output (preserving the critical error conclusion). Additionally, write the complete, untruncated output to a deterministic file path (`target/preflight-logs/<gate>.log`) and, on gate failure, print that path to stderr so the operator can inspect the full diagnostic.
+    
+    Target file(s):
+    - crates/chump-preflight/src/preflight.rs
+    - crates/chump-preflight/tests/preflight_truncation.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - "`chump preflight` per-gate output capture must preserve the FINAL N lines (where errors usually live) rather than truncating mid-stream. Current behavior: each gate output truncated at ~23k bytes WITH the truncation midway, leaving the real error line cut off."
-    - "Alternative: write full per-gate output to a deterministic file path (e.g. `target/preflight-logs/<gate>.log`) and print the path on FAIL so the operator can `cat` it."
-    - "Regression repro: artificially produce a 30k-byte cargo error stream and verify the user-visible truncated output contains the LAST 5 lines (the conclusion + \"error: could not compile\" lines), not just the middle."
+    - "? Execute `chump preflight` on a crate that causes a gate’s cargo output to exceed 23 k bytes; confirm that the terminal output ends with the last 5 lines of the full output, including the line containing “error : could not compile”."
+    - After the gate fails, verify that a file `target/preflight-logs/<gate>.log` exists and contains the complete, untruncated output of that gate’s cargo run.
+    - Run `cargo test --test preflight_truncation` (a new test in `crates/chump-preflight/tests/preflight_truncation.rs`) that simulates a 30 k‑byte cargo error stream and asserts that the truncated output contains the last 5 lines and that the log file path is printed to stderr.
   notes: |
     Empirical evidence 2026-06-05: 4 preflight retries today (EFFECTIVE-216, RESILIENT-118) each showed truncated cargo output ending mid-"Checking" line, no error visible. Had to re-run cargo clippy --workspace directly to see the actual diagnostic (turned out clippy was fine; failures were sccache/reaper races). Truncation made root-cause diagnosis 10× slower than necessary.
+  opened_date: '2026-07-26'
   outcome_id: EFFECTIVE-000
 

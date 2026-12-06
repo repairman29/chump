@@ -1,0 +1,18 @@
+- id: CREDIBLE-361
+  domain: CREDIBLE
+  title: "CREDIBLE: Implement CI grep‑target rot detector (probe c) (CREDIBLE-274 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  description: |
+    Create `scripts/ci/grep-target-rot-detector.py` to parse all files in `scripts/ci/` for `grep` commands, extract target path arguments from those commands, verify whether each path exists in the repository, and output a JSON report containing any missing targets (with `file`, `line`, and `target_path` properties) while returning an exit code of 0.
+    
+    Target file(s):
+    - scripts/ci/grep-target-rot-detector.py
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `python3 scripts/ci/grep-target-rot-detector.py` scans all files in `scripts/ci/` and exits with code 0 regardless of findings.
+    - The script outputs a valid JSON report containing a `missing_targets` list where each entry specifies `file`, `line`, and `target_path`.
+    - Missing paths referenced in `grep` targets under `scripts/ci/` are accurately listed in the report, while existing repo paths are omitted from `missing_targets`.
+

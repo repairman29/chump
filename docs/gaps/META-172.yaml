@@ -16,6 +16,9 @@
     - Doc-freshness automaton (tech-writer agent per docs/agents/tech-writer.md) extended to scan CHUMP_PLAYBOOK.md during its hourly run; auto-files drift gaps using the same pattern it uses for other stale-reference detection (per project_doc_infrastructure memory note)
     - "Smoke test scripts/ci/test-chump-playbook-freshness-smoke.sh: <60s, creates a synthetic divergence (rename a referenced script), runs the freshness gate, asserts non-zero exit + correct error message + correct kind=playbook_drift_detected event emitted"
     - "Pillar tag: RESILIENT (reduces operator-overhead by catching doc rot before it misleads readers); META-domain because it is fleet-discipline doctrine, not feature work"
+  notes: |
+    Decomposed into 10 slices: META-1006, META-1007, META-1008, META-1009, META-1010, META-1011, META-1012, META-1013, META-1014, META-1015
   source_doc: docs/process/CHUMP_PLAYBOOK.md
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

@@ -1,0 +1,12 @@
+- id: RESILIENT-722
+  domain: RESILIENT
+  title: "RESILIENT: Implement REAP_AGE configuration handling (RESILIENT-317 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - Script reads REAP_AGE from environment variable or defaults to 1 hour.
+    - Value is parsed into seconds and validated (must be >0).
+    - Logs the effective REAP_AGE at start-up.
+  depends_on: [RESILIENT-721]
+

@@ -1,0 +1,29 @@
+- id: INFRA-7141
+  domain: INFRA
+  title: "INFRA: INFRA-6592: Remove legacy worktree‑local state.db handling (INFRA-3834 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - All code paths that directly opened a worktree‑local `.chump/state.db` are removed or guarded with a deprecation warning.
+    - Static analysis shows no remaining references to a worktree‑local state.db.
+    - Application builds and all tests (including the new regression test) pass.
+  depends_on: [INFRA-7136, INFRA-7138]
+  notes: |
+    [chump harvest check 'chump/state.db']
+    === primitives_index match for 'chump/state.db' ===
+    
+    === cluster keyword match for 'chump/state.db' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'chump/state.db' ===
+    
+    === repo-description match for 'chump/state.db' ===
+    
+    === HARVEST_ROADMAP.md mention of 'chump/state.db' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'chump/state.db' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-003-beast-mode-hitl.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+

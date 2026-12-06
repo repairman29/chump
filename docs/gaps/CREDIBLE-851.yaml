@@ -1,0 +1,37 @@
+- id: CREDIBLE-851
+  domain: CREDIBLE
+  title: "CREDIBLE: Run pipeline for best‑tier models across all defined gaps (CREDIBLE-230 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Record stage-by-stage pipeline execution results for best-tier models across all defined gaps in the CREDIBLE-230 slice by updating the evaluation matrix in docs/eval/CREDIBLE-845-representative-gaps.md and ensuring list_tracked_repos in scripts/dev/mission-scoreboard.sh tracks all slice 0 gap evaluation outputs.
+    
+    Target file(s):
+    - docs/eval/CREDIBLE-845-representative-gaps.md
+    - scripts/dev/mission-scoreboard.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - docs/eval/CREDIBLE-845-representative-gaps.md contains a stage-by-stage success/failure status matrix for all CREDIBLE-230 slice 0 gaps tested with best-tier models.
+    - Executing `bash scripts/dev/mission-scoreboard.sh` parses the slice 0 gap evaluation results without errors and prints the updated status report.
+  depends_on: [CREDIBLE-848]
+  notes: |
+    [chump harvest check 'inference']
+    === primitives_index match for 'inference' ===
+    
+    === cluster keyword match for 'inference' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'inference' ===
+      chump/src/inference_router.rs:8 — llm_router (//! See docs/arsenal/cross-pollination/CP-011-bicameral-mind.md for the)
+    
+    === repo-description match for 'inference' ===
+    
+    === HARVEST_ROADMAP.md mention of 'inference' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'inference' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

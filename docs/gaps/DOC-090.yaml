@@ -1,7 +1,7 @@
 - id: DOC-090
   domain: DOC
   title: teach the doc-freshness gate to see untagged docs and threshold by tag, then schedule it (DOC-089 slice 2)
-  status: open
+  status: blocked
   priority: P2
   effort: s
   acceptance_criteria:
@@ -12,5 +12,8 @@
     - THEN DROP WARN-ONLY for canonical docs specifically. The gate has been warn-only since DOC-041 'until the long-tail cleanup happens' — slice 1 IS that cleanup, so the justification is now spent. Do not make it fail for log docs
     - SCHEDULE IT via the existing curator-loop pattern (ci-audit / md-links / decompose). A one-time cleanup that is not scheduled is stale again within a quarter, which is precisely how the corpus reached 61% untagged. Per ZERO-WASTE-036 an unscheduled instrument does not count as shipped
     - "VERIFY AS SLICE 1 DID: run the gate before and after and record scanned/fresh/stale counts in the PR body. Slice 1 baseline to compare against: 208 scanned, 0 stale, exit 0"
+  notes: |
+    [2026-08-28T18:20:04Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=143, rc=143, cycle_log=0B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-19'
   outcome_id: MISSION-010
 

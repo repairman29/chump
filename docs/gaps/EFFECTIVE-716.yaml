@@ -1,0 +1,30 @@
+- id: EFFECTIVE-716
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Cap unbounded paid slot 14 with RPD limit (EFFECTIVE-413 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  acceptance_criteria:
+    - Add an `rpd_limit` value to slot 14 (e.g., 1000 requests per day)
+    - System enforces the limit and logs a warning when the cap is reached
+    - Test confirms that slot 14 no longer reports `rpd_limit = 0`
+  depends_on: [EFFECTIVE-714]
+  notes: |
+    [chump harvest check 'inference']
+    === primitives_index match for 'inference' ===
+    
+    === cluster keyword match for 'inference' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'inference' ===
+      chump/src/inference_router.rs:8 — llm_router (//! See docs/arsenal/cross-pollination/CP-011-bicameral-mind.md for the)
+    
+    === repo-description match for 'inference' ===
+    
+    === HARVEST_ROADMAP.md mention of 'inference' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'inference' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

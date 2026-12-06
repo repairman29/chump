@@ -1,0 +1,29 @@
+- id: INFRA-7271
+  domain: INFRA
+  title: "INFRA: Operator‑mode bypass and event emission for blocked/recovered claims (INFRA-2434 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - When environment variable `CHUMP_CLAIM_PATH_OVERLAP_OPERATOR=1` is set, the claim skips all overlap checks and proceeds.
+    - If a claim is blocked (no operator mode), an event `kind=claim_path_overlap_blocked` is emitted to `ambient.jsonl` with `{claimed_gap, blocking_pr, blocking_gap, overlapping_paths}`.
+    - When the same claim is later retried and succeeds, an event `kind=claim_path_overlap_recovered` is emitted with the same payload.
+    - A smoke test script `scripts/ci/test-claim-path-overlap.sh` mocks an open PR with file `a.sh` and verifies that a claim with `--paths a.sh` exits non‑zero with the correct message, while a claim with `--paths b.sh` succeeds.
+  depends_on: [INFRA-7268, INFRA-7269, INFRA-7270]
+  notes: |
+    [chump harvest check 'ZERO-WASTE']
+    === primitives_index match for 'ZERO-WASTE' ===
+    
+    === cluster keyword match for 'ZERO-WASTE' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'ZERO-WASTE' ===
+    
+    === repo-description match for 'ZERO-WASTE' ===
+    
+    === HARVEST_ROADMAP.md mention of 'ZERO-WASTE' (deep-scan findings) ===
+      107:| **G6** | `ZERO-WASTE: archive 6 dead echeo-* variants + 3 dead 2029-* + 2 dead project_forge/-forge` | INFRA | ZERO-WASTE | P3 (hygiene) |
+      218:| `ZERO-WASTE: update INFRA-1818 archive list with Wave 3 confirmations (+2 confirmed: services-dashboard, service-frontends; total 13)` | ZERO-WASTE | P3 |
+    
+    === cross-pollination briefs mentioning 'ZERO-WASTE' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+

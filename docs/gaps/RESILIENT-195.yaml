@@ -1,9 +1,12 @@
 - id: RESILIENT-195
   domain: RESILIENT
   title: daemonize ci-audit + shepherd + orchestrator curators on the hub (close autonomous ops loops)
-  status: open
+  status: blocked
   priority: P2
   effort: m
   acceptance_criteria:
     - ci-audit, shepherd, and orchestrator curators run as standing daemons on the hub (unit present + is-active), each writing a heartbeat, closing the ops loops without manual kicks.
+  notes: |
+    [2026-09-03T13:22:25Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=1083B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
 

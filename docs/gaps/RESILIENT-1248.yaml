@@ -1,0 +1,14 @@
+- id: RESILIENT-1248
+  domain: RESILIENT
+  title: "Prune abandoned peers from node registry: docs/fleet/nodes/*.json still lists cuphead/mugman/pixel (offline) so apex-watchdog emits node_unreachable 938x/day + 610 ssh-heal-fails/24h against ghosts, drowning any real signal. Mark decommissioned so apex noise drops to ~0 on healthy state and a genuine peer death is one clear alert"
+  status: blocked
+  priority: P2
+  effort: m
+  acceptance_criteria:
+    - "The change described by \"docs/fleet/nodes/*.json still lists cuphead/mugman/pixel (offline) so apex-watchdog emits node_unreachable 938x/day + 610 ssh-heal-fails/24h against ghosts, drowning any real signal. Mark decommissioned so apex noise drops to ~0 on healthy state and a genuine peer death is one clear alert\" is implemented in the relevant RESILIENT code path(s)."
+    - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
+    - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  notes: |
+    Decomposed into 8 slices: RESILIENT-1270, RESILIENT-1271, RESILIENT-1272, RESILIENT-1273, RESILIENT-1274, RESILIENT-1275, RESILIENT-1276, RESILIENT-1277
+    [2026-09-15T21:15:08Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=1581B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+

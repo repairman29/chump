@@ -12,5 +12,6 @@
     - Add to chump fleet doctor --strict gate (INFRA-1427) so fleet up refuses to start if no runners online.
     - "Smoke test scripts/ci/test-fleet-doctor-self-hosted-check.sh: mock gh api response with 0 runners, assert non-zero exit; with 1+ runners, assert clean exit."
     - "Telemetry: emit kind=fleet_doctor_runner_count {online, offline, busy, total} once per check run."
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

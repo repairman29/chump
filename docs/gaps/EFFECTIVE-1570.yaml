@@ -1,0 +1,31 @@
+- id: EFFECTIVE-1570
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Join measured fitness data with model metadata for ranking (EFFECTIVE-409 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - provider_quality.rs records (success, failure, latency, tool_call_success) are read for each slot
+    - A composite fitness score is calculated (e.g., weighted success rate minus latency penalty)
+    - Models that advertise tools but have low tool_call_success are demoted relative to models with higher observed success
+    - Fitness scores are merged into the per‑task‑class ranking produced in the previous slice
+  depends_on: [EFFECTIVE-1569, EFFECTIVE-1570]
+  notes: |
+    [chump harvest check 'inference']
+    === primitives_index match for 'inference' ===
+    
+    === cluster keyword match for 'inference' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'inference' ===
+      chump/src/inference_router.rs:8 — llm_router (//! See docs/arsenal/cross-pollination/CP-011-bicameral-mind.md for the)
+    
+    === repo-description match for 'inference' ===
+    
+    === HARVEST_ROADMAP.md mention of 'inference' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'inference' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

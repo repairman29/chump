@@ -1,0 +1,27 @@
+- id: RESILIENT-1199
+  domain: RESILIENT
+  title: "RESILIENT: Add unit test confirming merged fix reaches the node (RESILIENT-1189 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - New cargo test case fails without the implementation and passes with it
+    - Test covers the scenario where merged != deployed before the fix
+  depends_on: [RESILIENT-1198]
+  notes: |
+    [chump harvest check 'merged']
+    === primitives_index match for 'merged' ===
+    
+    === cluster keyword match for 'merged' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'merged' ===
+    
+    === repo-description match for 'merged' ===
+    
+    === HARVEST_ROADMAP.md mention of 'merged' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'merged' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

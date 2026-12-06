@@ -1,0 +1,20 @@
+- id: CREDIBLE-1132
+  domain: CREDIBLE
+  title: "CREDIBLE: Implement launchd/plist job sweep (detect zero‑running processes) (CREDIBLE-274 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Extend the `action_advance_to_design_pass` function in `scripts/coord/chump-runner-migration-pipeline.sh` to invoke a new helper that walks all `*.plist` files under `scripts/launchd` and `~/Library/LaunchAgents`, extracts each plist’s `Label`, checks `launchctl list` (or `ps`) for a running process with that label, and, when the count is zero, appends a line to the dead‑instrument report containing the plist path, the expected label, and the process count (0).
+    
+    Target file(s):
+    - scripts/coord/chump-runner-migration-pipeline.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In `scripts/coord/chump-runner-migration-pipeline.sh`, the function `action_advance_to_design_pass` calls a new `sweep_dead_launchd_jobs` helper and logs “dead‑instrument” entries.
+    - Executing the script with a test plist whose label has no running process creates or appends a line to `dead-instrument-report.txt` that includes the exact plist file path, the label string, and the literal “0”.
+    - Executing the script with a plist whose label corresponds to an active process does **not** add any line for that plist to `dead-instrument-report.txt`.
+    - The script exits with status 0 and the `dead-instrument-report.txt` file is present after a run, even if no dead jobs were found.
+  depends_on: [CREDIBLE-1131]
+

@@ -1,0 +1,15 @@
+- id: RESILIENT-1234
+  domain: RESILIENT
+  title: "RESILIENT: Add integration test for dark‑out scenario (RESILIENT-1229 slice)"
+  status: already_satisfied
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Integration test runs worker.sh for multiple cycles, deletes FLEET_LOG_DIR between cycles
+    - Test verifies that the node does not enter a silent dark‑out state and continues processing
+    - Test is included in the CI suite and passes
+  depends_on: [RESILIENT-1232, RESILIENT-1233]
+  notes: |
+    Redundant auto-decomposition of RESILIENT-1229; the complete fix (per-cycle mkdir -p FLEET_LOG_DIR + test) landed whole in #4687. No separate work needed.
+  closed_pr: 4687
+

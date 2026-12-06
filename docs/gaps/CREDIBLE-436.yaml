@@ -1,0 +1,11 @@
+- id: CREDIBLE-436
+  domain: CREDIBLE
+  title: "CREDIBLE: Add cost tracking and operator reporting specification to predicate manifest (CREDIBLE-109 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - Update docs/observability/HALT_CLASS_PREDICATES.yaml with cost tracking metadata fields
+    - Specify how execution costs are measured and reported to the operator
+  depends_on: [CREDIBLE-435]
+

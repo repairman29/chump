@@ -1,0 +1,37 @@
+- id: CREDIBLE-1159
+  domain: CREDIBLE
+  title: "CREDIBLE: Remediate remaining positive location-pinned path greps identified in sweep (CREDIBLE-237 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Replace the hard‑coded location‑pinned path assertion inside the `_chump_gh_rate_remaining` function in `scripts/ci/test-graphql-exhausted-false-positive-guard.sh` with a dynamic resolution that first checks for the path via a CLI `test -e` call and falls back to an environment‑provided override; add a small guard in `src/ingest_librarian.rs::run_sweep` that validates the resolved path before proceeding, ensuring the CI gate that invokes the script still passes.
+    
+    Target file(s):
+    - scripts/ci/test-graphql-exhausted-false-positive-guard.sh
+    - src/ingest_librarian.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "? Running `scripts/ci/test-graphql-exhausted-false-positive-guard.sh` with `TEST_PATH_OVERRIDE=/tmp/mock/path` creates no assertion failure and exits with status 0, printing “Resolved path : /tmp/mock/path”."
+    - "? Invoking `scripts/ci/test-graphql-exhausted-false-positive-guard.sh` without the override but with an existing file at the original hard‑coded location also exits with status 0 and prints “Resolved path : <original‑path>”."
+    - "Executing `cargo test --bin ingest_librarian` (which calls `src/ingest_librarian.rs::run_sweep`) succeeds (exit 0) and logs “Path validated” when the resolved path exists."
+    - The CI job that runs the script and then `run_sweep` reports “All checks passed” in its console output, confirming that moving code between Rust modules did not break the gate.
+  depends_on: [CREDIBLE-1153, CREDIBLE-1155, CREDIBLE-1156, CREDIBLE-1157]
+  notes: |
+    [chump harvest check 'gates']
+    === primitives_index match for 'gates' ===
+    
+    === cluster keyword match for 'gates' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'gates' ===
+    
+    === repo-description match for 'gates' ===
+    
+    === HARVEST_ROADMAP.md mention of 'gates' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'gates' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

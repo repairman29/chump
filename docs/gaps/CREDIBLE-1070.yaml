@@ -1,0 +1,39 @@
+- id: CREDIBLE-1070
+  domain: CREDIBLE
+  title: "CREDIBLE: Derive routing policy: tier X sufficient for effort ≤ s in language Y (CREDIBLE-230 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Introduce a static POLICY_MATRIX constant that maps each supported language (e.g., "Rust", "TypeScript") and effort class ("xs", "s") to a minimum required model tier. Extend the `RoutingOutcomeRow` struct in `crates/chump-gap-store/src/lib.rs` with a `required_tier: u8` field (serde‑serializable). Update the `resolve_for_gap` function in `crates/chump-orchestrator/src/dispatch.rs` to look up the appropriate tier from the matrix based on the gap's language and effort, populate `required_tier` in the returned `RoutingOutcomeRow`, and ensure the JSON schema emitted for EFFECTIVE‑409 includes this new field.
+    
+    Target file(s):
+    - crates/chump-orchestrator/src/dispatch.rs
+    - crates/chump-gap-store/src/lib.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "crates/chump-gap-store/src/lib.rs::RoutingOutcomeRow includes a `required_tier: u8` field that is serialized in its JSON representation."
+    - "crates/chump-orchestrator/src/dispatch.rs::resolve_for_gap reads the language and effort from the input gap, looks up the tier in the new POLICY_MATRIX, and sets `required_tier` on the returned RoutingOutcomeRow."
+    - The generated JSON schema for the routing policy (produced by the build or a dedicated schema generation step) contains an entry for `required_tier` with type integer and a description linking it to the policy matrix.
+    - "Executing `scripts/dispatch/lib/decompose-provider.sh` with a test case for language \"Rust\" and effort \"s\" outputs a JSON object where `\"required_tier\"` equals the tier defined in POLICY_MATRIX for that pair."
+  depends_on: [CREDIBLE-1069]
+  notes: |
+    [chump harvest check 'inference']
+    === primitives_index match for 'inference' ===
+    
+    === cluster keyword match for 'inference' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'inference' ===
+      chump/src/inference_router.rs:8 — llm_router (//! See docs/arsenal/cross-pollination/CP-011-bicameral-mind.md for the)
+    
+    === repo-description match for 'inference' ===
+    
+    === HARVEST_ROADMAP.md mention of 'inference' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'inference' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

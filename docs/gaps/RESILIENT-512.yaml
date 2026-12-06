@@ -1,0 +1,11 @@
+- id: RESILIENT-512
+  domain: RESILIENT
+  title: "RESILIENT: Add CI step to execute the new integration test and verify failure without change (RESILIENT-348 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  acceptance_criteria:
+    - CI pipeline runs the integration test and marks the build green only when the test passes
+    - Running the pipeline on the pre‑change code results in a test failure
+  depends_on: [RESILIENT-511]
+

@@ -1,7 +1,7 @@
 - id: INFRA-2243
   domain: INFRA
   title: "EFFECTIVE P1: nextest matrix sharding — split cargo-test across 4 ubuntu-latest runners via cargo-nextest --partition; 4× test wall-clock parallelism"
-  status: open
+  status: blocked
   priority: P2
   effort: s
   acceptance_criteria:
@@ -11,5 +11,8 @@
     - 4. Coverage job stays single-runner (llvm-cov harder to merge across shards; can re-fan-out later if needed)
     - "5. Measurement: median cargo-test wall-clock before vs after — target 60-75% reduction (limited by longest shard's tests)"
     - "6. Test: scripts/ci/test-nextest-sharding.sh — assert matrix syntax, all 4 shards have stubs, required-check name aggregates"
+  notes: |
+    [2026-08-29T02:41:05Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=0B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

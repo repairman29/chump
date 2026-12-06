@@ -1,7 +1,7 @@
 - id: INFRA-3540
   domain: INFRA
   title: "audit.yml has no docs-only lane: a 3-file .md PR pays two full cargo builds (~4.5m each) for gates that test nothing it changed"
-  status: open
+  status: blocked
   priority: P2
   effort: s
   acceptance_criteria:
@@ -12,5 +12,8 @@
     - "SAFETY IS NON-NEGOTIABLE AND THE PATTERN ALREADY EXISTS: audit is branch-protection required, so skipping must use the needs + if:always() aggregator so 'audit' and 'audit-required' still report SUCCESS on a skipped lane. This is proven in-repo — clippy-required and cargo-test-required did exactly this on PR #3489 while their lanes skipped. Do not invent a new mechanism"
     - "SCOPE THE LANE NARROWLY: Chump gaps are YAML, so 'documentation' is NOT the test — gap-integrity and gap-status gates MUST still run whenever any gap YAML changes. Gate on 'touched only docs/**/*.md and no .rs/.toml/.sh/gap YAML', and prove it with a fixture PR that touches a gap YAML and confirms the cargo gates still fire"
     - "SEPARATE, SMALLER LEVER (file as follow-up if it does not fit here): sccache hit rate is 31% on that run — 901 compile requests, 714 executed, only 281 hits. Improving it cuts BOTH build shards on every PR, including the Rust PRs a docs-only lane can never help. Record the hit rate in the run so it is trendable rather than rediscovered"
+  notes: |
+    [2026-08-29T02:54:30Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=0B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-19'
   outcome_id: MISSION-010
 

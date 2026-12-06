@@ -1,0 +1,30 @@
+- id: INFRA-7043
+  domain: INFRA
+  title: "INFRA: Integrate go/no‑go gate into bootstrap flow and mirror logic in preflight (INFRA-3481 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - "When CHOMP_GONOGO_FORCE_VERDICT=NO‑GO, `chump bootstrap \"x\" --dir <tmp> --skip-arch-decision` exits non‑zero, creates no .git/ or Cargo.toml in <tmp>, and prints the plain‑language reason."
+    - When CHUMP_GONOGO_SKIP=1, bootstrap scaffolds as before (creates .git/ and Cargo.toml).
+    - "`chump preflight` runs the same gate logic as CI; parity test in scripts/ci/test-gonogo.sh passes."
+    - "No regression: existing bootstrap paths without the env vars behave unchanged."
+  depends_on: [INFRA-7042]
+  notes: |
+    [chump harvest check 'honest']
+    === primitives_index match for 'honest' ===
+    
+    === cluster keyword match for 'honest' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'honest' ===
+    
+    === repo-description match for 'honest' ===
+    
+    === HARVEST_ROADMAP.md mention of 'honest' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'honest' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-002-treesitter-lineage.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-018-smugglers-context-pipeline.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-019-mythseeker2-cascade-convergent.md
+

@@ -1,7 +1,7 @@
 - id: MISSION-044
   domain: MISSION
   title: "MISSION UMBRELLA: Cut the Friction — eliminate the toil + papercuts that slow every agent and the operator"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   description: |
@@ -12,5 +12,8 @@
     - a legitimate small (1-file/docs) change lands in ONE commit attempt + one ship
     - RESILIENT-132/133/134/137/138/139 tracked under this umbrella; new friction filed here
     - a friction metric (attempts-per-ship or turns-to-first-ship) is surfaced so the trend is visible
+  notes: |
+    [2026-08-29T01:47:29Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=0B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

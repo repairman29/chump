@@ -1,7 +1,7 @@
 - id: INFRA-3589
   domain: INFRA
   title: "code-reviewer-agent.sh: pipefail+grep-no-match crashes as false CONCERN instead of ESCALATE fallback"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   description: |
@@ -30,4 +30,7 @@
     instead of crashing the whole script with a misleading exit code.
   acceptance_criteria:
     - "1. scripts/coord/code-reviewer-agent.sh's VERDICT_LINE grep no longer aborts\n   the script under set -euo pipefail when the LLM response doesn't contain\n   an APPROVE:/CONCERN:/ESCALATE: prefixed line.\n2. A malformed/non-matching LLM response reaches the existing \"ESCALATE:\n   code-reviewer response did not match expected format\" fallback (exit 2),\n   not a silent crash reported upstream as CONCERN (exit 1).\n3. Regression test in scripts/ci/test-code-reviewer-agent.sh covering a\n   RESPONSE value with no colon-suffixed verdict line on its own."
+  notes: |
+    [2026-09-03T22:32:10Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=1075B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-19'
 

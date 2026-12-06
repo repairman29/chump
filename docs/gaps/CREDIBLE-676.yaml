@@ -1,0 +1,33 @@
+- id: CREDIBLE-676
+  domain: CREDIBLE
+  title: "CREDIBLE: Implement normalization for empty/unset value spellings (CREDIBLE-222 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  description: |
+    Update the `yaml_block_scalar` function in `crates/chump-gap-store/src/lib.rs` to recognize the spellings `"default= "`, `"(unset)"`, and `"<unset>"` as equivalent and normalize them to the canonical string `"<unset>"`. Add a new unit test in `crates/chump-gap-store/tests/normalization.rs` that feeds each of the three spellings to the parser and asserts the returned value is exactly `"<unset>"`.
+    
+    Target file(s):
+    - crates/chump-gap-store/src/lib.rs
+    - crates/chump-gap-store/tests/normalization.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "In `crates/chump-gap-store/src/lib.rs`, calling `yaml_block_scalar` with the literal strings `\"default= \"`, `\"(unset)\"`, or `\"<unset>\"` returns the string `\"<unset>\"` (case‑exact match)."
+    - "The test `test_unset_normalization` in `crates/chump-gap-store/tests/normalization.rs` passes, confirming that all three spellings are collapsed to `\"<unset>\"` without panics or errors."
+  depends_on: [CREDIBLE-675]
+  notes: |
+    [chump harvest check 'almanac']
+    === primitives_index match for 'almanac' ===
+    
+    === cluster keyword match for 'almanac' ===
+      cluster misc (28 repos): workspace-docs, almanac, games-workspace, machine-substrate, grave-dancer, jeffadkins-dev, holler, privateer, opportunity-library, posse, realm-of-shadows, upshift-cli, space-shooter, crystal-rush, inversion, roblox-game-manager, kosmos, fulcrum, okr, project-2026-case, pixi-game, jeffadkins-me, bulwark, choose, derelict, registry, project-forge, project_forge
+    
+    === extracted_primitives (per-file, line-refd) match for 'almanac' ===
+    
+    === repo-description match for 'almanac' ===
+    
+    === HARVEST_ROADMAP.md mention of 'almanac' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'almanac' ===
+

@@ -1,0 +1,11 @@
+- id: MISSION-080
+  domain: MISSION
+  title: "MISSION: Verify bat-phone intake (MISSION-079 slice)"
+  status: closed
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - bat-phone intake created successfully
+    - decomposition end-to-end verified
+  notes: BATPHONE EFFECTIVE-513 live-test gap; closed by build agent
+

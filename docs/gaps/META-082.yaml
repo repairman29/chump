@@ -1,12 +1,15 @@
 - id: META-082
   domain: META
   title: "META: Implement cost tracking for coordination actions (META-073 slice)"
-  status: open
+  status: blocked
   priority: P2
   effort: s
   acceptance_criteria:
     - Each coordination action (route change, lesson fetch, etc.) logs CPU/time/cost metrics
     - Metrics include agent ID, action type, duration, estimated resource cost
     - Data available via /metrics endpoint
+  notes: |
+    [2026-08-28T18:20:00Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=143, rc=143, cycle_log=0B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

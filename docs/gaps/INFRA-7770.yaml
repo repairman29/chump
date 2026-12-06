@@ -1,0 +1,27 @@
+- id: INFRA-7770
+  domain: INFRA
+  title: "INFRA: Run cargo fmt, clippy, and fix warnings across the repo (INFRA-7756 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  acceptance_criteria:
+    - "`cargo fmt --all` runs with no changes pending"
+    - "`cargo clippy --all-targets -D warnings` runs with zero warnings"
+    - All new code complies with formatting and linting rules
+  depends_on: [INFRA-7764, INFRA-7765, INFRA-7766, INFRA-7767, INFRA-7768, INFRA-7769]
+  notes: |
+    [chump harvest check 'install']
+    === primitives_index match for 'install' ===
+    
+    === cluster keyword match for 'install' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'install' ===
+    
+    === repo-description match for 'install' ===
+    
+    === HARVEST_ROADMAP.md mention of 'install' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'install' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+

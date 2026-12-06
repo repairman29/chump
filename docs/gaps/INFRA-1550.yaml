@@ -1,7 +1,7 @@
 - id: INFRA-1550
   domain: INFRA
   title: "CREDIBLE: EVENT_REGISTRY truth audit — 416 declared event kinds vs <20 actually firing; emitters wired, gated, or removed; dashboards stop displaying scaffolding"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   description: |
@@ -17,5 +17,8 @@
     - "Post-merge: chump-ambient-glance.sh shows no widgets for permanently-zero kinds"
   notes: |
     Demoted P1→P2 2026-07-19 re-rank: open >60 days with no ship activity; P1 now reserved for current-cycle critical path (docs/ROADMAP.md). Re-promote freely if picked up.
+    
+    [2026-08-28T22:41:57Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=143, rc=143, cycle_log=0B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

@@ -1,0 +1,28 @@
+- id: EFFECTIVE-461
+  domain: EFFECTIVE
+  title: "EFFECTIVE: fence stripping implementation (EFFECTIVE-446 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - crates/chump-gap-store/src/maintenance/enricher.rs implements strip_fences
+  depends_on: [EFFECTIVE-449]
+  notes: |
+    [chump harvest check 'concrete']
+    === primitives_index match for 'concrete' ===
+    
+    === cluster keyword match for 'concrete' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'concrete' ===
+    
+    === repo-description match for 'concrete' ===
+    
+    === HARVEST_ROADMAP.md mention of 'concrete' (deep-scan findings) ===
+      98:Each below is concrete enough to file with full AC. Want me to file any/all?
+    
+    === cross-pollination briefs mentioning 'concrete' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-002-treesitter-lineage.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+  opened_date: '2026-08-24'
+

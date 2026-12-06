@@ -1,0 +1,27 @@
+- id: INFRA-7174
+  domain: INFRA
+  title: "INFRA: INFRA-6936: Add chump harvest CLI subcommand with scan, check, brief, deep-scan actions (INFRA-1823 slice)"
+  status: blocked
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - A new CLI entry point `chump harvest` is available when invoking the chump binary
+    - "`chump harvest --help` lists the subcommands: scan, check, brief, deep-scan"
+    - The subcommand can be invoked from any harness (Claude Code, opencode, codex, manual) without errors
+  notes: |
+    [chump harvest check 'INFRA-1823']
+    === primitives_index match for 'INFRA-1823' ===
+    
+    === cluster keyword match for 'INFRA-1823' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'INFRA-1823' ===
+    
+    === repo-description match for 'INFRA-1823' ===
+    
+    === HARVEST_ROADMAP.md mention of 'INFRA-1823' (deep-scan findings) ===
+      206:Wave 2 sampled 5 of 24 Smugglers services and concluded the cluster was "all dormant, low harvest signal." Wave 3 sampled 14 more and found **6 of them REAL with extractable primitives**. The pre-filter dropped real signal. INFRA-1823's "Coverage push: deep-scan remaining 45 of 76 fleet repos" was exactly the right gap to file; this Wave 3 work executes that AC.
+      222:## Wave 4 — INFRA-1823 AC7 close-out (2026-08-13)
+    
+    === cross-pollination briefs mentioning 'INFRA-1823' ===
+    [2026-09-18T00:29:46Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=1584B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+

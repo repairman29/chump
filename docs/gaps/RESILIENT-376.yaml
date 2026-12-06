@@ -1,0 +1,22 @@
+- id: RESILIENT-376
+  domain: RESILIENT
+  title: "Node monitoring & management on the scoreboard (JTBD): SEE + health + place every node, incl. the Pixel"
+  status: done
+  priority: P2
+  effort: m
+  acceptance_criteria:
+    - "The change described by \"SEE + health + place every node, incl. the Pixel\" is implemented in the relevant RESILIENT code path(s)."
+    - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
+    - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  notes: |
+    Decomposed into 9 slices: RESILIENT-514, RESILIENT-515, RESILIENT-516, RESILIENT-517, RESILIENT-518, RESILIENT-519, RESILIENT-520, RESILIENT-521, RESILIENT-522
+    [2026-08-31T05:55:10Z] rot-reaper: PR #4330 auto-closed (CONFLICTING, 4h) 2026-08-31; re-attempt on fresh main.
+    [2026-08-31T21:36:30Z] rot-reaper: PR #4358 auto-closed (CONFLICTING, 4h) 2026-08-31; re-attempt on fresh main.
+    [2026-09-01T06:25:06Z] rot-reaper: PR #4361 auto-closed (CONFLICTING, 4h) 2026-09-01; re-attempt on fresh main.
+  opened_date: '2026-08-23'
+  closed_date: '2026-08-31'
+  closed_pr: 4326
+  outcome_id: MISSION-010
+  evidence: |
+    merged-pr-title closure (EFFECTIVE-1543): PR #4326 titled 'RESILIENT-376: ...' merged 2026-08-31; canonical gap was left open (closed_pr NULL). Auto-closed by gap-doctor-reconcile --check-merged-pr-titles.
+

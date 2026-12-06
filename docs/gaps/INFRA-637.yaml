@@ -15,5 +15,6 @@
     - scripts/setup/install-gap-curate-launchd.sh installs the launchd job
     - scripts/ci/test-nightly-gap-curate.sh passes (8 tests)
     - gap_store_curated registered in EVENT_REGISTRY.yaml
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

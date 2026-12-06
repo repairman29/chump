@@ -1,0 +1,12 @@
+- id: RESILIENT-1245
+  domain: RESILIENT
+  title: "RESILIENT: Update CI pipeline to run new unit and integration tests (RESILIENT-1230 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - CI script `scripts/ci/test-resilient.sh` includes commands to execute the new tests.
+    - Pipeline passes when all new tests succeed and fails when any new test fails.
+    - Documentation in the CI README is updated with the new test script reference.
+  depends_on: [RESILIENT-1243, RESILIENT-1244]
+

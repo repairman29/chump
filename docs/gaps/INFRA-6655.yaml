@@ -1,0 +1,26 @@
+- id: INFRA-6655
+  domain: INFRA
+  title: "INFRA: Integrate bootstrap_organ_deploy_via_sudo logic into the default brain path (INFRA-6613 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - Default brain path calls the bootstrap logic directly
+    - No sudo invocation is required for the brain role
+    - Code compiles and passes existing unit tests
+  depends_on: [INFRA-6653, INFRA-6654]
+  notes: |
+    [chump harvest check 'bootstrap']
+    === primitives_index match for 'bootstrap' ===
+    
+    === cluster keyword match for 'bootstrap' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'bootstrap' ===
+    
+    === repo-description match for 'bootstrap' ===
+    
+    === HARVEST_ROADMAP.md mention of 'bootstrap' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'bootstrap' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+

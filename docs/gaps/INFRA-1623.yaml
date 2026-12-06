@@ -13,6 +13,7 @@
     - "Done test: a reader who has not seen the codebase before can read this section and (a) file a correctly-named PWA gap, (b) know how it'll decompose, (c) know which gates will run."
   notes: |
     Demoted P1→P2 2026-07-19 re-rank: open >60 days with no ship activity; P1 now reserved for current-cycle critical path (docs/ROADMAP.md). Re-promote freely if picked up.
+  opened_date: '2026-07-26'
   skills_required: pwa,docs
   outcome_id: MISSION-010
 

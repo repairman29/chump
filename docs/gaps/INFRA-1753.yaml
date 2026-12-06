@@ -1,10 +1,13 @@
 - id: INFRA-1753
   domain: INFRA
   title: "RESILIENT: wrap bare claude -p in opus-curator.sh with timeout"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   acceptance_criteria:
     - opus-curator.sh line 475 (AC drafting call) wrapped with timeout; 60s is reasonable for draft-only context
+  notes: |
+    [2026-08-29T00:23:40Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=0B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

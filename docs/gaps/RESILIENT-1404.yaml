@@ -1,0 +1,28 @@
+- id: RESILIENT-1404
+  domain: RESILIENT
+  title: "RESILIENT: Update project documentation to describe advisory check handling (RESILIENT-1365 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - Documentation (e.g., `docs/verification.md`) includes a section explaining that advisory/non‑required checks no longer block `verified` and describes the new signal.
+    - Docs build without errors.
+  depends_on: [RESILIENT-1399]
+  notes: |
+    [chump harvest check 'verified']
+    === primitives_index match for 'verified' ===
+    
+    === cluster keyword match for 'verified' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'verified' ===
+    
+    === repo-description match for 'verified' ===
+    
+    === HARVEST_ROADMAP.md mention of 'verified' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'verified' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-018-smugglers-context-pipeline.md
+

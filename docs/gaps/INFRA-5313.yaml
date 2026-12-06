@@ -1,0 +1,25 @@
+- id: INFRA-5313
+  domain: INFRA
+  title: "INFRA: INFRA-4992: Write unit tests for polling and fix_trunk signal handling (INFRA-2342 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Unit tests simulate receipt of a fix_trunk signal and verify the handling logic is executed
+    - Tests confirm the polling loop can be started and stopped in isolation
+  depends_on: [INFRA-5311, INFRA-5312]
+  notes: |
+    [chump harvest check 'polling']
+    === primitives_index match for 'polling' ===
+    
+    === cluster keyword match for 'polling' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'polling' ===
+    
+    === repo-description match for 'polling' ===
+    
+    === HARVEST_ROADMAP.md mention of 'polling' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'polling' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+

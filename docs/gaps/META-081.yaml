@@ -4,10 +4,20 @@
   status: open
   priority: P2
   effort: s
+  description: |
+    Add a new `handle_collision_prediction` handler (or extend the existing event loop) in `crates/chump-curator-supervisor/src/main.rs` that subscribes to the CollisionPrediction event, removes any flagged path segments from the routing engine’s candidate routes, and then emits a `route_adjusted` event via the event bus while leaving the skill‑aware routing priority untouched; also document the new `route_adjusted` event schema in `docs/design/COLLISION_PREDICTION_SCHEMA.md`.
+    
+    Target file(s):
+    - crates/chump-curator-supervisor/src/main.rs
+    - docs/design/COLLISION_PREDICTION_SCHEMA.md
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - Routing engine avoids paths flagged by collision predictor
-    - Emits 'route_adjusted' event when collision avoidance triggered
-    - Preserves skill-aware routing priority
+    - "crates/chump-curator-supervisor/src/main.rs: the `handle_collision_prediction` function calls `routing_engine.avoid_path` with the segment IDs supplied by the CollisionPrediction event."
+    - "crates/chump-curator-supervisor/src/main.rs: after avoidance, the function publishes a `route_adjusted` event on the event bus containing both the original and adjusted route identifiers."
+    - "docs/design/COLLISION_PREDICTION_SCHEMA.md: a new `route_adjusted` event entry is added with fields `original_route_id`, `adjusted_route_id`, and `timestamp`."
+    - Running `cargo test --test collision_routing` reports a passing test that verifies a route containing a flagged segment is excluded from the final computed route.
   depends_on: [META-076, META-078]
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

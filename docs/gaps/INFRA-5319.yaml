@@ -1,0 +1,27 @@
+- id: INFRA-5319
+  domain: INFRA
+  title: "INFRA: INFRA-5002: Add smoke test script for the cli‑observability‑misc gate (INFRA-3373 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - A new script `scripts/ci/test-preflight-cli-misc.sh` is added
+    - The script runs `chump preflight` and asserts that all 41 scripts are executed when the skip env var is unset
+    - The script sets `CHUMP_PREFLIGHT_SKIP_CLI_MISC=1` and asserts that the gate is skipped and the audit‑trail skip event is recorded
+    - The script exits with status 0 on success and non‑zero on failure
+  depends_on: [INFRA-5318]
+  notes: |
+    [chump harvest check 'META-070']
+    === primitives_index match for 'META-070' ===
+    
+    === cluster keyword match for 'META-070' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'META-070' ===
+    
+    === repo-description match for 'META-070' ===
+    
+    === HARVEST_ROADMAP.md mention of 'META-070' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'META-070' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

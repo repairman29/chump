@@ -1,0 +1,43 @@
+- id: CREDIBLE-1032
+  domain: CREDIBLE
+  title: "CREDIBLE: CREDIBLE-958: Preserve authored acceptance criteria during decompose and update CI smoke test (CREDIBLE-284 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Update the `decompose` logic in `crates/chump-gap-store/src/sync.rs` to copy the `acceptance_criteria` field verbatim (leaving it empty when the source gap has none) and add concrete assertions to `scripts/ci/test-chump-worker-rust.sh` that verify (a) reserving a P1 gap without AC is rejected, (b) reserving with AC stores the exact text, and (c) a decompose operation preserves that stored AC unchanged.
+    
+    Target file(s):
+    - crates/chump-gap-store/src/sync.rs
+    - scripts/ci/test-chump-worker-rust.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In `crates/chump-gap-store/src/sync.rs`, the `decompose` function must assign `new_gap.acceptance_criteria = original_gap.acceptance_criteria.clone()` without any modification.
+    - In `crates/chump-gap-store/src/sync.rs`, when `original_gap.acceptance_criteria` is empty, the resulting gap from `decompose` must also have an empty `acceptance_criteria` field (no placeholder string is inserted).
+    - In `scripts/ci/test-chump-worker-rust.sh`, the `seed_gap` routine must attempt to reserve a P1 gap lacking `acceptance_criteria` and assert that the reservation command exits with a non‑zero status (failure).
+    - In `scripts/ci/test-chump-worker-rust.sh`, after successfully reserving a gap with a non‑empty `acceptance_criteria`, the script must retrieve the gap and assert that the stored `acceptance_criteria` exactly matches the input text, then run `decompose` on that gap and assert that the `acceptance_criteria` remains unchanged.
+  depends_on: [CREDIBLE-1030, CREDIBLE-1031]
+  notes: |
+    [chump harvest check 'reserve']
+    === primitives_index match for 'reserve' ===
+    
+    === cluster keyword match for 'reserve' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'reserve' ===
+    
+    === repo-description match for 'reserve' ===
+    
+    === HARVEST_ROADMAP.md mention of 'reserve' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'reserve' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-003-beast-mode-hitl.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

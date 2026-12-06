@@ -2,7 +2,6 @@
   domain: EFFECTIVE
   title: "EFFECTIVE: A2A L2 — task state machine with input_required + auth_required (suspended, not failed)"
   status: done
-  closed_pr: 3962
   priority: P1
   effort: m
   description: |
@@ -14,5 +13,6 @@
     - an ambiguous-decision case suspends to waiting_operator instead of guessing-wrong or filing a follow-up gap
   notes: |
     [2026-06-08T01:09:35Z] CUTTING-EDGE (research 2026-06): input_required/auth_required EXACTLY match Google A2A v1.0 task lifecycle — validated. BUT A2A proves they're SIGNALING not ENFORCEMENT: task hangs FOREVER if no agent responds (A2A has no timeout). ADD: SLA on input_required — max_wait_seconds; on elapse auto-transition failed + emit task_stalled (no silent hang). Wire: task→input_required emits a P0 inbox msg to the responder, whose CREDIBLE-114 hook drains it first. Refs: a2a-protocol.org spec, arXiv 2604.02369.
+  closed_pr: 3962
   outcome_id: EFFECTIVE-000
 

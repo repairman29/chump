@@ -1,0 +1,49 @@
+- id: INFRA-3702
+  domain: INFRA
+  title: "INFRA: Self-test: round-trip probe gap and verify idempotent re-run (INFRA-3631 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Update `scripts/ci/test-gap-outcome-migration.sh` to include a PostgREST probe gap self-test and idempotency check for the `public.shared_gaps` endpoint. The script uses `curl` to POST a probe gap record to `/shared_gaps`, GETs it to verify creation, DELETEs it, and asserts that the endpoint returns an empty array `[]` with HTTP 200. If the endpoint is missing, errors, or fails any step, the script exits immediately with a non-zero status code.
+    
+    Target file(s):
+    - scripts/ci/test-gap-outcome-migration.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "`scripts/ci/test-gap-outcome-migration.sh` issues `curl` commands to POST a probe gap to `/shared_gaps`, GETs the created record, and DELETEs it, asserting HTTP 200/201 response codes for each step."
+    - "`scripts/ci/test-gap-outcome-migration.sh` verifies that `/shared_gaps` returns HTTP 200 with an empty JSON array `[]` both before the probe insertion and after probe deletion."
+    - "`scripts/ci/test-gap-outcome-migration.sh` exits with a non-zero exit code if PostgREST `/shared_gaps` is unreachable, missing, or returns an HTTP error code."
+    - Executing `scripts/ci/test-gap-outcome-migration.sh` a second time against an already installed environment succeeds without applying schema mutations and passes all self-test probe assertions.
+  depends_on: [INFRA-3696, INFRA-3697, INFRA-3698, INFRA-3699, INFRA-3700, INFRA-3701]
+  notes: |
+    [chump harvest check 'MISSION']
+    === primitives_index match for 'MISSION' ===
+    
+    === cluster keyword match for 'MISSION' ===
+      cluster smugglers-rpg (25 repos): ai-gm-service, mythseeker2, MythSeeker, smuggler-discord-bot, smuggler, analytics-platform-service, zendesk-background-agent, services-dashboard, service-frontends, mock-services, bot-simulation-service, commercial-platform, internal-zendesk-tools, auth-platform-service, combat-system-service, character-system-service, mission-engine-service, chat-platform-service, payment-platform-service, economy-system-service, marketplace-system-service, code-generation-service, asset-management-service, audio-generation-service, smugglers
+    
+    === extracted_primitives (per-file, line-refd) match for 'MISSION' ===
+    
+    === repo-description match for 'MISSION' ===
+      mission-engine-service: Dynamic mission and quest generation system
+    
+    === HARVEST_ROADMAP.md mention of 'MISSION' (deep-scan findings) ===
+      19:| **5** | `neural-farm` OpenAI-compat `/v1` proxy + LiteLLM/InferrLM router | Local-LLM offline mission ([CP-001](cross-pollination/CP-001-neural-farm-into-chump.md)) | **Microservice** | Already drafted; just needs the gap filed and the env var wired |
+      187:- `mission-engine-service` — Supabase + Redis + LLM choreographer pattern. **Directly applicable to Chump's gap-decompose pipeline.**
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'MISSION' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-005-echeo-ship-velocity-score.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+  opened_date: '2026-08-24'
+

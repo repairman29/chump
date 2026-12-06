@@ -1,0 +1,37 @@
+- id: EFFECTIVE-1222
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Calculate incidents prevented metric (EFFECTIVE-510 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Add calculation and tracking for auto-filed P0 prevented incidents in crates/chump-waste-tally/src/waste_tally.rs by expanding the waste tally aggregator to count actions flagged as prevented incidents, and update src/health.rs in build_week_summary to expose this incidents_prevented count within the EV meta-gauge API payload response.
+    
+    Target file(s):
+    - crates/chump-waste-tally/src/waste_tally.rs
+    - src/health.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - crates/chump-waste-tally/src/waste_tally.rs tracks and increments a counter when auto-filed P0 prevented incident actions are recorded in WasteEntry tallies.
+    - src/health.rs includes the incidents_prevented field in the payload returned by build_week_summary for the EV meta-gauge API.
+    - Running cargo test --package chump-waste-tally passes with unit test coverage verifying that simulated P0 prevented incident scenarios increment the metric count.
+  depends_on: [EFFECTIVE-1221]
+  notes: |
+    [chump harvest check 'phase']
+    === primitives_index match for 'phase' ===
+    
+    === cluster keyword match for 'phase' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'phase' ===
+    
+    === repo-description match for 'phase' ===
+      chump-proprietary: Autonomous swarm coordination system for Chump (Phase-1 simulation complete; not production).
+    
+    === HARVEST_ROADMAP.md mention of 'phase' (deep-scan findings) ===
+      186:- `mythseeker2` — ACTIVE refactor in progress (Feb 7, "75% REFACTORED — PHASE 2 COMPLETE"). Firebase Cloud Functions + Vertex AI → OpenAI fallback. Worth re-checking quarterly.
+    
+    === cross-pollination briefs mentioning 'phase' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+

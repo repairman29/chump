@@ -1,0 +1,31 @@
+- id: CREDIBLE-1155
+  domain: CREDIBLE
+  title: "CREDIBLE: Unpin test-gap-impact-rating.sh from hardcoded src/main.rs path (CREDIBLE-237 slice)"
+  status: done
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - test-gap-impact-rating.sh (FLEET-048) is updated to assert binary CLI behavior or fallback path dispatch
+    - Test passes when gap subcommand logic is in src/commands/gap.rs or src/main.rs
+    - Test fails cleanly if gap rate subcommand is genuinely missing from binary
+  notes: |
+    [chump harvest check 'gates']
+    === primitives_index match for 'gates' ===
+    
+    === cluster keyword match for 'gates' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'gates' ===
+    
+    === repo-description match for 'gates' ===
+    
+    === HARVEST_ROADMAP.md mention of 'gates' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'gates' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+  closed_date: '2026-09-13'
+  closed_pr: 4642
+  evidence: |
+    merged-pr-title closure (EFFECTIVE-1543): PR #4642 titled 'CREDIBLE-1155: ...' merged 2026-09-13; canonical gap was left open (closed_pr NULL). Auto-closed by gap-doctor-reconcile --check-merged-pr-titles.
+

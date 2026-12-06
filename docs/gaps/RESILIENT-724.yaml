@@ -1,0 +1,12 @@
+- id: RESILIENT-724
+  domain: RESILIENT
+  title: "RESILIENT: Protection logic: exclude active leased worker Claude processes (-p flag) (RESILIENT-317 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - "Active leased workers identified via command‑line flag \"-p\" are never selected for reaping."
+    - Protection rule is applied after orphan detection and before kill.
+    - "Protected PIDs are logged with a \"protected\" tag."
+  depends_on: [RESILIENT-723]
+

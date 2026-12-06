@@ -1,0 +1,34 @@
+- id: RESILIENT-462
+  domain: RESILIENT
+  title: "RESILIENT: Validate copied data integrity (RESILIENT-322 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  description: |
+    Add a new subsection titled “## Checksum Validation after Atomic Swap” to docs/process/RESEARCH_INTEGRITY.md that describes computing a SHA‑256 checksum for each relocated directory, comparing it to the source checksum, rolling back the symlink on mismatch, and logging the outcome; also insert a reference to this new validation step within the Data Poisoning section of docs/archive/2026-04/THREAT_MODEL.md.
+    
+    Target file(s):
+    - docs/process/RESEARCH_INTEGRITY.md
+    - docs/archive/2026-04/THREAT_MODEL.md
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "docs/process/RESEARCH_INTEGRITY.md contains a heading exactly matching “## Checksum Validation after Atomic Swap”."
+    - The new subsection in docs/process/RESEARCH_INTEGRITY.md includes a code block with the command `sha256sum -c checksums.txt` and a description of rollback behavior on checksum mismatch.
+    - docs/archive/2026-04/THREAT_MODEL.md’s Data Poisoning section (heading 2.2) now contains a sentence referencing the “Checksum Validation after Atomic Swap” procedure.
+  depends_on: [RESILIENT-461]
+  notes: |
+    [chump harvest check 'orchestrator']
+    === primitives_index match for 'orchestrator' ===
+    
+    === cluster keyword match for 'orchestrator' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'orchestrator' ===
+    
+    === repo-description match for 'orchestrator' ===
+    
+    === HARVEST_ROADMAP.md mention of 'orchestrator' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'orchestrator' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-019-mythseeker2-cascade-convergent.md
+

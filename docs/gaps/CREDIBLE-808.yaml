@@ -1,0 +1,36 @@
+- id: CREDIBLE-808
+  domain: CREDIBLE
+  title: "CREDIBLE: Run cargo fmt and clippy, fix any warnings (CREDIBLE-295 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Refactor the `run` function in `crates/chump-preflight/src/preflight.rs` to eliminate all Clippy warnings (replace `unwrap`/`expect` with proper error propagation, address naming and unused-result warnings, and add any necessary `#[allow(...)]` annotations) and apply `rustfmt` so the file conforms to the project's formatting standards.
+    
+    Target file(s):
+    - crates/chump-preflight/src/preflight.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Executing `cargo fmt --all` reports no formatting changes in `crates/chump-preflight/src/preflight.rs`.
+    - "Executing `cargo clippy --all-targets -- -D warnings` exits with status 0 and produces no warnings that reference `crates/chump-preflight/src/preflight.rs::run`."
+    - The `run` function compiles without any `unwrap` or `expect` calls and returns a `Result` that propagates errors using `?`.
+    - All existing unit and integration tests in the repository pass (`cargo test` returns success) after the modifications.
+  depends_on: [CREDIBLE-807]
+  notes: |
+    [chump harvest check 'bot-merge']
+    === primitives_index match for 'bot-merge' ===
+    
+    === cluster keyword match for 'bot-merge' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'bot-merge' ===
+    
+    === repo-description match for 'bot-merge' ===
+    
+    === HARVEST_ROADMAP.md mention of 'bot-merge' (deep-scan findings) ===
+      103:| **G2** | `EFFECTIVE: vendor BEAST-MODE HITL approval flow into chump preflight + bot-merge (Marcus trust gate)` | INFRA | EFFECTIVE | P0 (Marcus blocker) |
+    
+    === cross-pollination briefs mentioning 'bot-merge' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-003-beast-mode-hitl.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+

@@ -1,0 +1,41 @@
+- id: CREDIBLE-337
+  domain: CREDIBLE
+  title: "CREDIBLE: Generate an evidence report for all 79 bookkeeping-closed gaps (CREDIBLE-279 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Add a new function `generate_evidence_report` to `scripts/dev/mission-scoreboard.sh` that reads the false-done sweeper output (e.g., a JSON file of closed gaps) and emits a machine-readable triage report (YAML) containing for each of the 79 bookkeeping-closed gaps in the CREDIBLE-279 slice: gap ID, current closed_pr, touched files, candidate alternative PRs, and preliminary evidence.
+    
+    Target file(s):
+    - scripts/dev/mission-scoreboard.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `bash scripts/dev/mission-scoreboard.sh generate-evidence-report --slice CREDIBLE-279 --output report.yaml` creates `report.yaml` with exactly 79 top-level entries.
+    - Every entry in `report.yaml` contains the keys `gap_id`, `closed_pr`, `touched_files`, `candidate_prs`, `preliminary_evidence` and all values are non-null (strings or lists).
+    - The script exits with code 0 and prints the absolute path of the generated report to stdout.
+    - The generated `report.yaml` is valid YAML; `yq eval '.' report.yaml` exits 0 and returns the full document.
+  depends_on: [CREDIBLE-336]
+  notes: |
+    [chump harvest check 'closed']
+    === primitives_index match for 'closed' ===
+    
+    === cluster keyword match for 'closed' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'closed' ===
+    
+    === repo-description match for 'closed' ===
+    
+    === HARVEST_ROADMAP.md mention of 'closed' (deep-scan findings) ===
+      227:`EXTRACTED_PRIMITIVES` table only closed 16 of the 45 repos AC7 requires. Dispatched the
+    
+    === cross-pollination briefs mentioning 'closed' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-003-beast-mode-hitl.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+  opened_date: '2026-08-24'
+

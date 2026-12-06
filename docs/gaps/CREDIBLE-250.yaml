@@ -1,10 +1,21 @@
 - id: CREDIBLE-250
   domain: CREDIBLE
   title: "CREDIBLE: Implement worker registration RPC handler (CREDIBLE-099 slice)"
-  status: open
+  status: blocked
   priority: P2
   effort: s
+  description: |
+    Inside `register_worker_rpc_handlers_with_presence` (line ~707), add the NATS-KV store operation that persists the worker presence record after receiving the registration request, so the handler returns a success response only after the record is written.
+    
+    Target file(s):
+    - crates/chump-coord/src/rpc.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - Worker registration RPC handler is implemented and returns a success response
-    - Handler stores the worker presence record in the NATS-KV bucket
+    - Calling the worker registration RPC endpoint returns a success response containing the worker ID and registered_at timestamp.
+    - After a successful registration call, querying the NATS-KV bucket for the worker's key returns the stored presence record with matching worker ID.
+    - "The handler in crates/chump-coord/src/rpc.rs::register_worker_rpc_handlers_with_presence contains a kv.put or equivalent store call before returning the response."
+  notes: |
+    [2026-08-29T08:42:27Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=6003B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-19'
 

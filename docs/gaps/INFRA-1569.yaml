@@ -1,7 +1,7 @@
 - id: INFRA-1569
   domain: INFRA
   title: "ZERO-WASTE: dead-route triage — 27 backend routes registered in src/web_server.rs with zero production callers (file ingestion, inbox, PR review trio, Apple Shortcuts, TTS, brain graph viewer, et al)"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   description: |
@@ -16,5 +16,8 @@
     - Re-running the audit script after the cleanup produces zero genuinely-dead routes
   notes: |
     wave: noise (dead-route triage — noise tag per MISSION_YIELD; fold pieces into Wave 4 if features get wired)
+    
+    [2026-08-28T23:09:05Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=143, rc=143, cycle_log=0B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

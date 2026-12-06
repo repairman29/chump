@@ -1,0 +1,31 @@
+- id: EFFECTIVE-890
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Probe rate‑limit headers and compare against configured limits (EFFECTIVE-409 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - For each configured slot, the tender calls /v1/models and extracts RPM, RPD, and CONTEXT_K from response headers
+    - Extracted values are compared to the slot's declared limits in .env
+    - Any mismatch generates a finding record with slot id, expected value, observed value, and timestamp
+    - Test confirms that a deliberately mismatched slot (e.g., slot 4) produces a finding
+  depends_on: [EFFECTIVE-886]
+  notes: |
+    [chump harvest check 'inference']
+    === primitives_index match for 'inference' ===
+    
+    === cluster keyword match for 'inference' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'inference' ===
+      chump/src/inference_router.rs:8 — llm_router (//! See docs/arsenal/cross-pollination/CP-011-bicameral-mind.md for the)
+    
+    === repo-description match for 'inference' ===
+    
+    === HARVEST_ROADMAP.md mention of 'inference' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'inference' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

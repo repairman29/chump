@@ -1,11 +1,21 @@
 - id: INFRA-3546
   domain: INFRA
   title: "INFRA: Analyze system information for potential root causes (INFRA-1655 slice)"
-  status: open
+  status: blocked
   priority: P2
   effort: s
+  description: |
+    Add a diagnostic checklist under the "System-information root-cause analysis (2026-08-11, INFRA-3546 slice)" section in docs/process/SELF_HOSTED_RUNNERS.md. The checklist adds exact commands and pass/fail conditions for disk full (`df -h /`, `df -i /`), stale runner registration (`systemctl --no-pager status 'actions.runner-*'` or `./svc.sh status`), and network issues (`curl -I --max-time 10 https://github.com`).
+    
+    Target file(s):
+    - docs/process/SELF_HOSTED_RUNNERS.md
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - Disk full condition is identified or ruled out
-    - Stale runner registration is identified or ruled out
-    - Network issues are identified or ruled out
+    - "In docs/process/SELF_HOSTED_RUNNERS.md under \"System-information root-cause analysis (2026-08-11, INFRA-3546 slice)\", the text includes `df -h /` and `df -i /` with an explicit condition such as usage above 90% identifying disk full."
+    - In docs/process/SELF_HOSTED_RUNNERS.md under the same section, the text includes a runner-service status command (`systemctl --no-pager status 'actions.runner-*'` or `./svc.sh status`) and states stale runner registration is ruled out only when output reports an active/running runner service.
+    - "In docs/process/SELF_HOSTED_RUNNERS.md under the same section, the text includes a network reachability command such as `curl -I --max-time 10 https://github.com` and states a non-zero exit or timeout identifies a network issue."
+  notes: |
+    [2026-09-02T06:18:47Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=4999B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-19'
 

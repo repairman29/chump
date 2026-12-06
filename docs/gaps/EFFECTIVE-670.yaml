@@ -1,0 +1,28 @@
+- id: EFFECTIVE-670
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Add scheduled sweep runner in almanac/scripts (EFFECTIVE-389 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - A cron or launchd pattern under almanac/scripts schedules the sweep to run automatically at a defined interval (e.g. daily).
+    - Runner accepts a registered repo list via configuration and logs run start, finish, and per-organ status.
+    - Runner supports targeting a single repo via flag or env for local end-to-end proof.
+  depends_on: [EFFECTIVE-669]
+  notes: |
+    [chump harvest check 'schedule']
+    === primitives_index match for 'schedule' ===
+    
+    === cluster keyword match for 'schedule' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'schedule' ===
+    
+    === repo-description match for 'schedule' ===
+      bulwark: Zero-dependency resilience primitives for Node: circuit breaker, rate limiter, retry, fallback, scheduler, cache.
+    
+    === HARVEST_ROADMAP.md mention of 'schedule' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'schedule' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+

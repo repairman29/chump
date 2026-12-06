@@ -1,0 +1,12 @@
+- id: DOC-150
+  domain: DOC
+  title: "DOC: Create CONSENT.md documenting MCP trust boundary and consent flow for add_to_cart (DOC-097 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - CONSENT.md explains that Olive never handles money and that add_to_cart writes a real Kroger cart via a third‑party assistant.
+    - The document describes how the key‑gate obtains user consent and links to the relevant code (oliveKey.ts).
+    - The file is linked from the MCP section of ROADMAP.md.
+  depends_on: [DOC-144]
+

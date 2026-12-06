@@ -1,0 +1,24 @@
+- id: INFRA-4021
+  domain: INFRA
+  title: "INFRA: Add script runner utility to src/preflight.rs (INFRA-3354 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - "src/preflight.rs contains a function `run_audit_script(path: &str) -> Result<(), std::process::ExitStatus>` that executes a given script and returns success or failure."
+    - The function is unit‑testable (exposed as pub) and compiles without errors.
+  notes: |
+    [chump harvest check 'META-070']
+    === primitives_index match for 'META-070' ===
+    
+    === cluster keyword match for 'META-070' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'META-070' ===
+    
+    === repo-description match for 'META-070' ===
+    
+    === HARVEST_ROADMAP.md mention of 'META-070' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'META-070' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

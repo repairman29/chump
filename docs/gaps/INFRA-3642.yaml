@@ -1,0 +1,16 @@
+- id: INFRA-3642
+  domain: INFRA
+  title: "MISSION: TREK-16 —  Declare the owned-node factory organs (workers, coherence-sync, farmer, self-hosted gap-store) in organ-manifest.txt"
+  status: done
+  priority: P0
+  effort: m
+  description: |
+    [RESILIENT/s] Part of the install-a-Trek-from-0 epic (outcome MISSION-010). Mines: scripts/ops/organ-manifest.txt (enabled/role=/requires=); scripts/ops/node-orchestrator.sh (chump-cj-worker/cj-sync unit-name source of truth); /home/jeff/cj-farmer-run.sh on CJ (the hand-placed script to fold in); scripts/ops/organ-reconcile.sh. Depends on: node-install ORGANS phase installs the real roster from organ-manifest.txt (incl worker.sh), not 2 hardcoded organs.
+  acceptance_criteria:
+    - "organ-manifest.txt gains 'enabled' lines for the muscle/data organs that today run only as hand-installed CJ units: strong worker(s) (role=muscle), coherence-sync (role=data), farmer (role=brain), self-hosted gap-store/postgrest (role=data), each with requires= guards (bin:chump, bin:git)"
+    - Unit names are node-neutral or the manifest documents how the cj-* named units map, so one line covers CJ and any future muscle node without a per-host fork
+    - test-resilient-366-organ-roll-call.sh verifies these are present so they cannot silently drop out; organ-reconcile treats each as applicable and re-enables it if inactive (verified by kill-then-reconcile)
+  closed_date: '2026-08-22'
+  closed_pr: 4104
+  outcome_id: MISSION-010
+

@@ -1,0 +1,28 @@
+- id: CREDIBLE-886
+  domain: CREDIBLE
+  title: "CREDIBLE: CREDIBLE-817: Implement test‑only file classification (CREDIBLE-215 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - All changed files are classified as test, fixture, or snapshot based on path patterns and file extensions
+    - When every changed file is classified as test‑only, the API returns the TEST‑ONLY verdict
+    - The classification does NOT trigger TEST‑ONLY for gaps whose acceptance criteria explicitly require source changes
+  depends_on: [CREDIBLE-885]
+  notes: |
+    [chump harvest check 'mechanical']
+    === primitives_index match for 'mechanical' ===
+    
+    === cluster keyword match for 'mechanical' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'mechanical' ===
+    
+    === repo-description match for 'mechanical' ===
+    
+    === HARVEST_ROADMAP.md mention of 'mechanical' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'mechanical' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+

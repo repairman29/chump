@@ -10,5 +10,6 @@
     - After install, run scripts/coord/wedge-watch.sh — daemon_silent + reaper_silent ALERTs should not fire for these 3 daemons in subsequent 30min window
     - Add the 3 install scripts to AUTOPILOT_LAYERS in scripts/coord/fleet-autopilot.sh so the autopilot start covers them too (CREDIBLE substrate completeness)
     - Pairs with META-090 (autopilot orchestrator), MISSION-006 (wedge-watch detection)
+  opened_date: '2026-07-26'
   outcome_id: RESILIENT-000
 

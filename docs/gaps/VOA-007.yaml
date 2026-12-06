@@ -14,4 +14,5 @@
     Evidence:
     - "almanac_status: indexed=false files=0 repo_root=''; almanac_search returned 0 for a real known issue"
     See docs/voice/VOA-007-FULL.yaml for full report.
+  opened_date: '2026-08-14'
 

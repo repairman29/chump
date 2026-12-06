@@ -1,0 +1,27 @@
+- id: CREDIBLE-1162
+  domain: CREDIBLE
+  title: "CREDIBLE: CREDIBLE-1072: Restrict gap ID extraction in webhook receiver to PR title and explicit trailers (CREDIBLE-268 slice)"
+  status: blocked
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - "Update _extract_gap_ids in scripts/ops/github-webhook-receiver.py to parse gap IDs only from the PR title or explicit Closes:/Fixes:/Resolves: trailers in the body."
+    - Ensure body prose references to gap IDs are ignored and not returned as auto-closure targets.
+    - Unit tests pass verifying title extractions, trailer extractions, and rejection of body prose cross-references.
+  notes: |
+    [chump harvest check 'merging']
+    === primitives_index match for 'merging' ===
+    
+    === cluster keyword match for 'merging' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'merging' ===
+    
+    === repo-description match for 'merging' ===
+    
+    === HARVEST_ROADMAP.md mention of 'merging' (deep-scan findings) ===
+      31:**This is exactly the failure mode the Harvester exists to prevent.** The investigation (INFRA-1812) confirmed the catalog *did* have a discovery-failure footprint — echeo was listed as a repo but `shredder.rs` was never indexed as a primitive — but the two implementations turned out to be fit-to-purpose for different consumers (INFRA-1719 feeds `chump gap decompose`'s LLM prompt context; echeo's shredder feeds a vector-embedding bounty matchmaker), with disjoint output schemas, incompatible tree-sitter ABI generations, and no code shared between them. Vendoring or merging would have cost more than it saved. The gap in the catalog itself is tracked as a follow-up: **INFRA-3526** (index per-file primitives, not just per-repo metadata, so this class of question surfaces automatically next time).
+    
+    === cross-pollination briefs mentioning 'merging' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-002-treesitter-lineage.md
+    [2026-09-13T15:31:11Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=11219B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+

@@ -1,0 +1,35 @@
+- id: CREDIBLE-452
+  domain: CREDIBLE
+  title: "CREDIBLE: Implement metric calculators for time-to-land and gate false-positive rate (CREDIBLE-272 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Extend the `check_ops_defect_selfdiag` function in `scripts/coord/fleet-doctor-strict.sh` to parse PR creation and merge timestamps from the provided logs, compute the time‑to‑land duration (in seconds), and calculate the gate false‑positive rate using rerun and override entries; the function now prints `time_to_land_seconds=<value>` and `gate_fp_rate=<value>` to stdout. Add corresponding assertions in `scripts/ci/test-preflight-main-red-aware.sh` that invoke the script with a mock fixture and verify the metric lines appear with the expected numeric values.
+    
+    Target file(s):
+    - scripts/coord/fleet-doctor-strict.sh
+    - scripts/ci/test-preflight-main-red-aware.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `scripts/coord/fleet-doctor-strict.sh` with the mock log fixture prints a line matching `time_to_land_seconds=` with a numeric value derived from the fixture timestamps.
+    - Running the same script prints a line matching `gate_fp_rate=` with a numeric value calculated as false‑positives divided by total gate checks from the fixture logs.
+    - The test script `scripts/ci/test-preflight-main-red-aware.sh` includes a command that executes `fleet-doctor-strict.sh` and asserts that the output contains `time_to_land_seconds=42` for the supplied mock PR events.
+    - The test script `scripts/ci/test-preflight-main-red-aware.sh` asserts that the output contains `gate_fp_rate=0.125` for the supplied mock rerun/override logs.
+  depends_on: [CREDIBLE-451]
+  notes: |
+    [chump harvest check 'scoreboard']
+    === primitives_index match for 'scoreboard' ===
+    
+    === cluster keyword match for 'scoreboard' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'scoreboard' ===
+    
+    === repo-description match for 'scoreboard' ===
+    
+    === HARVEST_ROADMAP.md mention of 'scoreboard' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'scoreboard' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

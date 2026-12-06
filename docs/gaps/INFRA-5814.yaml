@@ -1,0 +1,28 @@
+- id: INFRA-5814
+  domain: INFRA
+  title: "INFRA: Integrate registry with NBA engine reading path (INFRA-3842 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - NBA engine consumes gauges from the central registry for its decision logic.
+    - Engine unit tests that previously stubbed JSON now pass using the registry.
+  depends_on: [INFRA-5806, INFRA-5808, INFRA-5809, INFRA-5810, INFRA-5811, INFRA-5812]
+  notes: |
+    [chump harvest check 'phase']
+    === primitives_index match for 'phase' ===
+    
+    === cluster keyword match for 'phase' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'phase' ===
+    
+    === repo-description match for 'phase' ===
+      chump-proprietary: Autonomous swarm coordination system for Chump (Phase-1 simulation complete; not production).
+    
+    === HARVEST_ROADMAP.md mention of 'phase' (deep-scan findings) ===
+      186:- `mythseeker2` — ACTIVE refactor in progress (Feb 7, "75% REFACTORED — PHASE 2 COMPLETE"). Firebase Cloud Functions + Vertex AI → OpenAI fallback. Worth re-checking quarterly.
+    
+    === cross-pollination briefs mentioning 'phase' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+

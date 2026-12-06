@@ -4,7 +4,17 @@
   status: open
   priority: P3
   effort: xs
+  description: |
+    Add a synthetic bench fixture for the 'combo-1' scenario that exercises the combination logic path, and ensure the test harness either marks the gap as non-actionable or confirms the bench harness passes by asserting a defined expected output.
+    
+    Target file(s):
+    - tests/infra/test_combo_fixtures.py
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - Synthetic bench fixture; close as non-actionable or confirm bench harness passes.
+    - "Run `pytest tests/infra/test_combo_fixtures.py::test_combo_1_bench_harness` and verify it either returns exit code 0 with a passed assertion or explicitly marks the test as skipped with reason 'non-actionable'."
+    - The test function `test_combo_1_bench_harness` must call a fixture named `combo_1_bench` and assert its result equals a predefined expected value or raises `NotImplementedError`.
+    - The fixture `combo_1_bench` in `tests/infra/test_combo_fixtures.py` must produce a deterministic output (e.g., a dict with keys 'status' and 'result') that the test can inspect.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

@@ -4,7 +4,18 @@
   status: open
   priority: P3
   effort: s
+  description: |
+    Modify the curator_decisions function in scripts/coord/opus-curator.sh to detect when the ZERO-WASTE pillar has fewer than 3 pickable gaps of size xs, s, or m, and if so, decompose the smallest available larger gap (or create new small gaps) to reach at least 3 such gaps.
+    
+    Target file(s):
+    - scripts/coord/opus-curator.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - Picker reports >=3 pickable xs/s/m ZERO-WASTE-pillar gaps; starvation signal clears.
+    - Running `scripts/coord/opus-curator.sh curator_decisions` with a ZERO-WASTE pillar that has 0 xs/s/m gaps results in the pillar having at least 3 such gaps after execution.
+    - The fleet-doctor check_pillar_coverage function in scripts/coord/fleet-doctor-strict.sh no longer emits a starvation alert for the ZERO-WASTE pillar when the curator has run.
+    - The picker script `scripts/dispatch/_pick_gap.py` when invoked for the ZERO-WASTE pillar lists at least 3 gaps with size in {xs, s, m}.
+    - The health endpoint `handle_health_pillars` in src/web_server.rs returns a healthy status for the ZERO-WASTE pillar after curator run.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

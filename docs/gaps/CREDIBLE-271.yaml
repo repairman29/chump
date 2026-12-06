@@ -8,6 +8,9 @@
     - "The change described by \"gate false-positive audit — every gate a real signal or DELETED (farmer_auth_dead, phantom required checks, reapers freeing 0 bytes, grace-guards that don't guard); measure per-gate FP rate\" is implemented in the relevant CREDIBLE code path(s)."
     - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
     - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  notes: |
+    Decomposed into 9 slices: CREDIBLE-504, CREDIBLE-505, CREDIBLE-506, CREDIBLE-507, CREDIBLE-508, CREDIBLE-509, CREDIBLE-510, CREDIBLE-511, CREDIBLE-512
+  opened_date: '2026-08-19'
   closed_date: '2026-09-03'
   closed_pr: 4445
   outcome_id: SHIP-INFRA

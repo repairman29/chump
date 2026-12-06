@@ -1,0 +1,12 @@
+- id: META-1019
+  domain: META
+  title: "META: META-787: Integrate parallel job results with the aggregator (META-202 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Aggregator receives results from all parallel fast‑check jobs
+    - Aggregated report matches the format of the previous sequential run
+    - No missing or duplicate entries in the aggregated output
+  depends_on: [META-1018]
+

@@ -4,10 +4,18 @@
   status: open
   priority: P2
   effort: xs
+  description: |
+    In `sync_pull` (around line 160), add a guard that compares the incoming YAML mirror's acceptance_criteria against a known boilerplate/placeholder pattern (e.g., "TODO: what events emitted...") and, when the local `state.db` already holds a non-empty, non-placeholder acceptance_criteria, preserves the local concrete value instead of overwriting it with the template.
+    
+    Target file(s):
+    - crates/chump-gap-store/src/sync.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - "TODO: what events emitted on success/failure/timeout"
-    - "TODO: how cost tracked and reported to operator"
-    - "TODO: failure-class taxonomy (distinguish transient vs permanent)"
-    - "TODO: smoke test command to verify observability"
+    - "`crates/chump-gap-store/src/sync.rs::sync_pull` returns a result where `ac_preserved` count increments by 1 when the YAML mirror AC is the placeholder string 'TODO: what events emitted...' and the local state.db AC is a non-empty, non-placeholder string."
+    - Unit test `pull_preserves_concrete_db_ac_over_template_yaml` in `crates/chump-gap-store/src/sync.rs` (mod tests around line 722) asserts that after sync_pull, the gap's acceptance_criteria field equals the original concrete value, not the placeholder.
+    - Unit test `pull_preserves_concrete_ac_but_still_pulls_other_fields` in the same module asserts that non-AC fields (e.g., title, description) are updated from the YAML mirror even when AC preservation triggers.
+    - "Running `chump gap sync --pull --json` outputs a JSON object containing `ac_preserved: <N>` where N ≥ 1 after processing a gap with the placeholder AC scenario."
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

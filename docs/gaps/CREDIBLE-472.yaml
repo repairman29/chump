@@ -1,0 +1,26 @@
+- id: CREDIBLE-472
+  domain: CREDIBLE
+  title: "CREDIBLE: Deploy the fixed `deliberator-loop.sh` to production and verify real vote flow (CREDIBLE-179 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Push the updated `deliberator-loop.sh` to the production repository and restart any relevant services.
+    - Create a real FEEDBACK proposal in production, trigger one curator‑loop cycle, and run `deliberator-loop.sh audit` with the new `corr_id`.
+    - Confirm that the audit shows `yes >= 1` for the proposal within the same cycle.
+  depends_on: [CREDIBLE-471]
+  notes: |
+    [chump harvest check 'votes']
+    === primitives_index match for 'votes' ===
+    
+    === cluster keyword match for 'votes' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'votes' ===
+    
+    === repo-description match for 'votes' ===
+    
+    === HARVEST_ROADMAP.md mention of 'votes' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'votes' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

@@ -1,0 +1,41 @@
+- id: CREDIBLE-540
+  domain: CREDIBLE
+  title: "CREDIBLE: Add unit test for crown gauge behavior (CREDIBLE-357 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Add a new `#[test]` function named `crown_gauge_updates_correctly` to `tests/assertion_test.rs` that creates a mock CrownGauge provider, attempts to update the gauge without wiring (expecting a panic or error), then wires the gauge, feeds it sample provider output, and asserts that the gauge's displayed values exactly match the mocked provider data.
+    
+    Target file(s):
+    - tests/assertion_test.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `cargo test --test assertion_test` initially fails with a test named `crown_gauge_updates_correctly` reporting an error when the gauge is not wired.
+    - After the gauge wiring code is correctly implemented, the same `cargo test` run passes and the test asserts `assert_eq!(gauge.displayed_value(), mock_output)` where `mock_output` is the provider’s sample data.
+    - "The file `tests/assertion_test.rs` contains a function `fn crown_gauge_updates_correctly() { … }` annotated with `#[test]` and uses `assert_eq!` (or equivalent) to compare the gauge’s displayed values to the mock provider output."
+  depends_on: [CREDIBLE-538]
+  notes: |
+    [chump harvest check 'Index']
+    === primitives_index match for 'Index' ===
+    
+    === cluster keyword match for 'Index' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'Index' ===
+    
+    === repo-description match for 'Index' ===
+      almanac: A grounded, persistent knowledge index over a massive codebase that agents query over MCP instead of doing their own file-by-file research. Every answer carries a file:line receipt.
+    
+    === HARVEST_ROADMAP.md mention of 'Index' (deep-scan findings) ===
+      31:**This is exactly the failure mode the Harvester exists to prevent.** The investigation (INFRA-1812) confirmed the catalog *did* have a discovery-failure footprint — echeo was listed as a repo but `shredder.rs` was never indexed as a primitive — but the two implementations turned out to be fit-to-purpose for different consumers (INFRA-1719 feeds `chump gap decompose`'s LLM prompt context; echeo's shredder feeds a vector-embedding bounty matchmaker), with disjoint output schemas, incompatible tree-sitter ABI generations, and no code shared between them. Vendoring or merging would have cost more than it saved. The gap in the catalog itself is tracked as a follow-up: **INFRA-3526** (index per-file primitives, not just per-repo metadata, so this class of question surfaces automatically next time).
+    
+    === cross-pollination briefs mentioning 'Index' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-002-treesitter-lineage.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

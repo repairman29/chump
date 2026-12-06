@@ -1,0 +1,25 @@
+- id: RESILIENT-1385
+  domain: RESILIENT
+  title: "RESILIENT: Add integration test script verifying end‑to‑end migration (RESILIENT-1367 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Script `scripts/ci/test-migration.sh` sets up a temporary RESILIENT DB with sample gaps, runs the CLI subcommand, and asserts the expected final statuses.
+    - The script exits with status 0 on success and is executable by CI.
+  depends_on: [RESILIENT-1383, RESILIENT-1384]
+  notes: |
+    [chump harvest check 'Migrate']
+    === primitives_index match for 'Migrate' ===
+    
+    === cluster keyword match for 'Migrate' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'Migrate' ===
+    
+    === repo-description match for 'Migrate' ===
+    
+    === HARVEST_ROADMAP.md mention of 'Migrate' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'Migrate' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

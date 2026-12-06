@@ -1,0 +1,28 @@
+- id: EFFECTIVE-870
+  domain: EFFECTIVE
+  title: "EFFECTIVE: EFFECTIVE-675: Report organ coverage for non‑Rust repositories (EFFECTIVE-389 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - For each repo the sweep output includes a `coverage` field indicating which organs ran fully and which ran shallowly (e.g., JS/TS, Python adapters)
+    - When an organ cannot fully inspect a repo, the coverage note lists the limitation reason
+    - A test case confirms that a repo without a Rust adapter produces a shallow coverage entry
+  depends_on: [EFFECTIVE-866]
+  notes: |
+    [chump harvest check 'schedule']
+    === primitives_index match for 'schedule' ===
+    
+    === cluster keyword match for 'schedule' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'schedule' ===
+    
+    === repo-description match for 'schedule' ===
+      bulwark: Zero-dependency resilience primitives for Node: circuit breaker, rate limiter, retry, fallback, scheduler, cache.
+    
+    === HARVEST_ROADMAP.md mention of 'schedule' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'schedule' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+

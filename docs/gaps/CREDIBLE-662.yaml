@@ -1,0 +1,19 @@
+- id: CREDIBLE-662
+  domain: CREDIBLE
+  title: "CREDIBLE: Add integration test verifying evidence (file:line) is present (CREDIBLE-207 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Add a new integration test function `test_evidence_file_and_line` inside the existing `mod tests` block of `crates/chump-integrator/src/cycle/merge_branch.rs` that constructs a minimal diff which triggers a known concern, runs the reviewer on that diff, and asserts that the resulting concern’s `evidence.file` and `evidence.line` fields exactly match the expected source file path and line number.
+    
+    Target file(s):
+    - crates/chump-integrator/src/cycle/merge_branch.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "Running `cargo test --package chump-integrator` executes `test_evidence_file_and_line` and the test passes after the fix, confirming that `concern.evidence.file` equals the expected relative path (e.g., \"src/main.rs\") and `concern.evidence.line` equals the expected line number (e.g., 57)."
+    - Running the same command before the fix fails with an assertion error because `concern.evidence.file` or `concern.evidence.line` is missing or does not match the expected values.
+    - The new test resides within the `mod tests` section of `crates/chump-integrator/src/cycle/merge_branch.rs` and does not alter any production code outside that file.
+  depends_on: [CREDIBLE-659]
+

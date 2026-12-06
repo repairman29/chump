@@ -1,0 +1,14 @@
+- id: RESILIENT-1204
+  domain: RESILIENT
+  title: "node-orchestrator active but never auto-scales cj-worker2: CJ stuck at 1 worker despite 4 cores"
+  status: done
+  priority: P2
+  effort: m
+  acceptance_criteria:
+    - "The change described by \"CJ stuck at 1 worker despite 4 cores\" is implemented in the relevant RESILIENT code path(s)."
+    - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
+    - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  closed_pr: 4643
+  evidence: |
+    chump-node-orchestrator.service is active on CJ across multiple ticks, but chump-cj-worker2.service stays inactive - the orchestrator never scales a 2nd worker even though CJ is 4-core with spare capacity and the backlog is large. NODE_FABRIC (RESILIENT-291) says node-orchestrator auto-scales cj-worker2/3 off the base worker; it is not doing so. Throughput is capped at 1 worker. Fix: orchestrator must size worker count to nproc-1 and start/enable the extra chump-cj-worker@N units (and organ-reconcile must keep them enabled). Verify by systemctl is-active cj-worker2 after an orchestrator tick.
+

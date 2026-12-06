@@ -1,0 +1,12 @@
+- id: RESILIENT-1251
+  domain: RESILIENT
+  title: "RESILIENT: Page a human operator on T3 escalation (RESILIENT-1230 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - On tier‑3 escalation, a paging request is sent to the configured on‑call user.
+    - The paging payload includes the error details and current dark‑out verdict.
+    - A test double confirms that the paging API is invoked when escalation occurs.
+  depends_on: [RESILIENT-1250]
+

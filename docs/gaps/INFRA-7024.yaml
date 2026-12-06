@@ -1,0 +1,25 @@
+- id: INFRA-7024
+  domain: INFRA
+  title: "INFRA: Implement polling timer within Claude session runtime (INFRA-2342 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - A timer fires every configurable interval (default 30 seconds) while a session is active
+    - Timer does not start when no session is running
+  depends_on: [INFRA-7023]
+  notes: |
+    [chump harvest check 'polling']
+    === primitives_index match for 'polling' ===
+    
+    === cluster keyword match for 'polling' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'polling' ===
+    
+    === repo-description match for 'polling' ===
+    
+    === HARVEST_ROADMAP.md mention of 'polling' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'polling' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+

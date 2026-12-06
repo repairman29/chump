@@ -1,0 +1,26 @@
+- id: INFRA-4055
+  domain: INFRA
+  title: "INFRA: Update AUDIT_JOB_DECOMPOSITION.md C3 table with new scripts (INFRA-3361 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - The C3 table in docs/process/AUDIT_JOB_DECOMPOSITION.md lists the newly mirrored scripts
+    - Entries include script names, purpose, and reference to the preflight guard
+    - Documentation builds without warnings
+  depends_on: [INFRA-4050]
+  notes: |
+    [chump harvest check 'META-070']
+    === primitives_index match for 'META-070' ===
+    
+    === cluster keyword match for 'META-070' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'META-070' ===
+    
+    === repo-description match for 'META-070' ===
+    
+    === HARVEST_ROADMAP.md mention of 'META-070' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'META-070' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

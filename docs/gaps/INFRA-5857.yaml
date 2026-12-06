@@ -1,0 +1,28 @@
+- id: INFRA-5857
+  domain: INFRA
+  title: "INFRA: Develop smoke‑test CLI command for observability verification (INFRA-1740 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Command triggers a minimal injection and waits for event emission
+    - Command verifies that cost metrics and failure classification are recorded
+    - Command returns exit code 0 on success and prints a concise summary
+  depends_on: [INFRA-5852, INFRA-5854, INFRA-5856]
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

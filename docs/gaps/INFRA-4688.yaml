@@ -1,0 +1,27 @@
+- id: INFRA-4688
+  domain: INFRA
+  title: "INFRA: Configure connection timeout and diagnostics for memory_db r2d2 pool (INFRA-1809 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - "Set `r2d2::Builder::connection_timeout` for `memory_db` connection pool"
+    - Produce diagnostic stderr output when DB connection pool acquisition times out instead of hanging indefinitely
+  depends_on: [INFRA-4686]
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

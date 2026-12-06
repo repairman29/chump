@@ -11,5 +11,6 @@
     - Smoke test scripts/ci/test-chump-commit-set-u.sh — run chump-commit.sh against (a) single-file change, (b) multi-file change, (c) commit message referencing gap-IDs (triggers auto-lease path); assert no unbound-variable warnings on stderr.
     - Pairs with — INFRA-1715 (worker.sh similar pattern, line 1481 _pre_cycle_sha unbound), INFRA-1853 (chump-commit.sh CHUMP_ env auto-append), INFRA-1902 (chump-commit.sh auto-lease side-effect, same area).
     - Done definition — no unbound-variable warnings on stderr across single/multi/zero-file invocations including gap-ID-mention commit messages; smoke test green.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

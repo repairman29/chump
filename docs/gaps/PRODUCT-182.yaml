@@ -10,5 +10,6 @@
   depends_on: [PRODUCT-179]
   notes: |
     bumped P2->P1: turn logging is the receipts leg of the voice contract (shop rule 1) — parent AC requires a queryable turn log
+  opened_date: '2026-08-19'
   outcome_id: EFFECTIVE-000
 

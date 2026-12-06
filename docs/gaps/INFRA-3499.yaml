@@ -1,7 +1,7 @@
 - id: INFRA-3499
   domain: INFRA
   title: "CREDIBLE: [COTG-4.2] the do -> reflect loop (the OS reviews its own work)"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   acceptance_criteria:
@@ -10,5 +10,7 @@
     - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
   notes: |
     [2026-07-29T03:21:23Z] DISCOVERY PARTIAL ~50% -> FINISH. reflect hook is WIRED (autonomy_loop.rs:1352 reflect_heuristic->reflection_db). Compose reality-check+durable-fix+anti-over-claim at the hook, route findings to gap_store (src/reflection.rs:34 lists feed-back-as-gaps as future).
+    [2026-09-01T14:08:02Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=4779B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-19'
   outcome_id: COTG
 

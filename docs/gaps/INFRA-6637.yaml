@@ -1,0 +1,25 @@
+- id: INFRA-6637
+  domain: INFRA
+  title: "INFRA: Add unit test for the new bootstrap function verifying 26‑unit ATC roster creation (INFRA-6613 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - A cargo test (or equivalent) asserts that calling bootstrap_organ_deploy results in exactly 26 ATC roster entries.
+    - The test fails when the refactored function is reverted to the old sudo‑dependent implementation.
+  depends_on: [INFRA-6634]
+  notes: |
+    [chump harvest check 'bootstrap']
+    === primitives_index match for 'bootstrap' ===
+    
+    === cluster keyword match for 'bootstrap' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'bootstrap' ===
+    
+    === repo-description match for 'bootstrap' ===
+    
+    === HARVEST_ROADMAP.md mention of 'bootstrap' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'bootstrap' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+

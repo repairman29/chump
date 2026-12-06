@@ -1,0 +1,12 @@
+- id: CREDIBLE-654
+  domain: CREDIBLE
+  title: "CREDIBLE: Persist snapshot JSON to a rolling log file (CREDIBLE-421 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Each execution of scripts/dev/mission-scoreboard.sh appends its JSON output as a new line to data/mission_snapshots.log
+    - The log file is created if it does not exist and is readable by the KPI report process
+    - After two consecutive runs, the log contains at least two distinct JSON lines
+  depends_on: [CREDIBLE-652, CREDIBLE-653]
+

@@ -1,0 +1,25 @@
+- id: CREDIBLE-680
+  domain: CREDIBLE
+  title: "CREDIBLE: Add unit tests for real drift examples (CREDIBLE-222 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - Test suite includes cases for BEAST_MODE_API, BEAST_MODE_API_URL typo, BASE_URL port differences, BEAST_MODE_CLOUD_MODEL model differences, CHUMPBAR_SSH_TIMEOUT variance
+    - Tests confirm that these real differences are still reported as drift after normalization
+  depends_on: [CREDIBLE-678]
+  notes: |
+    [chump harvest check 'almanac']
+    === primitives_index match for 'almanac' ===
+    
+    === cluster keyword match for 'almanac' ===
+      cluster misc (28 repos): workspace-docs, almanac, games-workspace, machine-substrate, grave-dancer, jeffadkins-dev, holler, privateer, opportunity-library, posse, realm-of-shadows, upshift-cli, space-shooter, crystal-rush, inversion, roblox-game-manager, kosmos, fulcrum, okr, project-2026-case, pixi-game, jeffadkins-me, bulwark, choose, derelict, registry, project-forge, project_forge
+    
+    === extracted_primitives (per-file, line-refd) match for 'almanac' ===
+    
+    === repo-description match for 'almanac' ===
+    
+    === HARVEST_ROADMAP.md mention of 'almanac' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'almanac' ===
+

@@ -1,0 +1,30 @@
+- id: EFFECTIVE-760
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Implement classify_thinness function (EFFECTIVE-446 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - "`fn classify_thinness(gap: &GapRow) -> Thinness` is pure (no I/O)"
+    - Function uses ThinReason signals (e.g., missing file pointer, vague AC) to populate Thinness
+    - Unit test verifies thin and non‑thin cases (added in later test slice)
+    - Function is publicly exported
+  depends_on: [EFFECTIVE-759]
+  notes: |
+    [chump harvest check 'concrete']
+    === primitives_index match for 'concrete' ===
+    
+    === cluster keyword match for 'concrete' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'concrete' ===
+    
+    === repo-description match for 'concrete' ===
+    
+    === HARVEST_ROADMAP.md mention of 'concrete' (deep-scan findings) ===
+      98:Each below is concrete enough to file with full AC. Want me to file any/all?
+    
+    === cross-pollination briefs mentioning 'concrete' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-002-treesitter-lineage.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

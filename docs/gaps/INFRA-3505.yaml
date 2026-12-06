@@ -1,14 +1,16 @@
 - id: INFRA-3505
   domain: INFRA
   title: "CREDIBLE: [COTG-6.1] the trust panel (what works, what's pending, what it costs)"
-  status: open
-  priority: P3
+  status: blocked
+  priority: P2
   effort: m
   acceptance_criteria:
     - "The change described by \"[COTG-6.1] the trust panel (what works, what's pending, what it costs)\" is implemented in the relevant INFRA code path(s)."
     - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
     - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
   notes: |
-    [2026-07-29T03:21:24Z] DISCOVERY PARTIAL ~35% -> FINISH. project a plain-language USER view over existing operator telemetry (src/dashboard.rs, fleet_status.rs, kpi_report.rs); add honest test-depth.
+    Decomposed into 5 slices: INFRA-6043, INFRA-6045, INFRA-6047, INFRA-6049, INFRA-6050
+    [2026-09-11T17:15:53Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=76, rc=76, cycle_log=2359B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-19'
   outcome_id: COTG
 

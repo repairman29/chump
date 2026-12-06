@@ -1,0 +1,33 @@
+- id: EFFECTIVE-1208
+  domain: EFFECTIVE
+  title: "EFFECTIVE: EFFECTIVE-1098: Design merged skeleton emission strategy (EFFECTIVE-440 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Add a new section titled "Merged Skeleton Emission Strategy" to docs/design-pass-stage.md that documents how architect components emit a single merged skeleton containing Rust traits, todo!() placeholders, and failing unit/integration tests.
+    
+    Target file(s):
+    - docs/design-pass-stage.md
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - docs/design-pass-stage.md contains a section titled 'Merged Skeleton Emission Strategy'.
+    - docs/design-pass-stage.md specifies conventions for combining trait definitions, todo!() implementation holes, and failing test cases within a single emitted skeleton artifact.
+    - docs/design-pass-stage.md includes a Rust code snippet illustrating a merged skeleton layout with traits, todo!() functions, and failing tests.
+  notes: |
+    [chump harvest check 'PILOT']
+    === primitives_index match for 'PILOT' ===
+    
+    === cluster keyword match for 'PILOT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'PILOT' ===
+    
+    === repo-description match for 'PILOT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'PILOT' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'PILOT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

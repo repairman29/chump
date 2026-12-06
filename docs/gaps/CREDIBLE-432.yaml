@@ -1,0 +1,14 @@
+- id: CREDIBLE-432
+  domain: CREDIBLE
+  title: "CREDIBLE: CREDIBLE-366: Retrofit existing halt-class emitters to use the wrapper and emit success/failure/timeout events (CREDIBLE-108 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - All bash halt-class emitters are updated to call halt-class-emit.sh instead of their original implementation
+    - "On successful execution the emitter sends a \"halt_success\" event to the observability pipeline"
+    - "On failure the emitter sends a \"halt_failure\" event"
+    - "On timeout the emitter sends a \"halt_timeout\" event"
+    - "Each event includes the original payload fields plus a \"event_type\" identifier"
+  depends_on: [CREDIBLE-431]
+

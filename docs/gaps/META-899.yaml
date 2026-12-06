@@ -1,0 +1,12 @@
+- id: META-899
+  domain: META
+  title: "META: Add operator notification on enforce‑mode decisions (META-195 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - When `CHUMP_INFRA_2274_MODE=enforce` and a merge is approved by consensus, bot-merge.sh writes a notification entry to `/var/log/admin_merge_notify.log` with PR id and decision outcome
+    - "Notification entry format is `timestamp | PR:<id> | decision:merged`"
+    - Unit test verifies log entry creation
+  depends_on: [META-895]
+

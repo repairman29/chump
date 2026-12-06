@@ -4,7 +4,17 @@
   status: open
   priority: P3
   effort: xs
+  description: |
+    Remove the synthetic test-fixture gap by deleting the entire file tests/test_balanced.py, which contains the placeholder "balanced-1" test case.
+    
+    Target file(s):
+    - tests/test_balanced.py
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - Synthetic test-fixture gap (balanced-1); purge or close.
+    - The file tests/test_balanced.py does not exist in the repository.
+    - Running `pytest --collect-only tests/` does not list any test item with 'balanced-1' or 'test_balanced' in its node id.
+    - A recursive grep for 'balanced-1' across the repository returns no matches in any test file.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

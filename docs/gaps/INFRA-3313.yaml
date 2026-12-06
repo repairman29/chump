@@ -4,7 +4,17 @@
   status: open
   priority: P3
   effort: xs
+  description: |
+    Add a synthetic benchmark fixture in tools/zw-a/bench_test.go that defines a trivial BenchmarkZwA function (e.g., summing a small slice) to validate that the Go benchmark harness (go test -bench) operates correctly for the zw-a component.
+    
+    Target file(s):
+    - tools/zw-a/bench_test.go
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - Synthetic bench fixture; close as non-actionable or confirm bench harness passes.
+    - File tools/zw-a/bench_test.go exists and contains a function BenchmarkZwA(b *testing.B) that calls b.ReportAllocs() and executes a loop summing a pre-allocated slice of integers.
+    - Running `go test -bench=. -count=1 ./tools/zw-a/` exits with code 0 and its stdout contains a line matching `BenchmarkZwA` followed by an iteration count and ns/op.
+    - "If the go toolchain is unavailable or the test cannot be compiled, the gap is resolved by adding a comment 'Non-actionable: bench harness not available' to the gap description."
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

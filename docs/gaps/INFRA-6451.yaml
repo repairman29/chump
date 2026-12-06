@@ -1,0 +1,25 @@
+- id: INFRA-6451
+  domain: INFRA
+  title: "INFRA: Add logging for polling and signal actions (INFRA-2342 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - Each poll iteration logs start and end timestamps at DEBUG level
+    - Detection and processing of a `fix_trunk` signal are logged at INFO level with signal ID
+  depends_on: [INFRA-6444]
+  notes: |
+    [chump harvest check 'polling']
+    === primitives_index match for 'polling' ===
+    
+    === cluster keyword match for 'polling' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'polling' ===
+    
+    === repo-description match for 'polling' ===
+    
+    === HARVEST_ROADMAP.md mention of 'polling' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'polling' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+

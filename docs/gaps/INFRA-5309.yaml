@@ -1,0 +1,25 @@
+- id: INFRA-5309
+  domain: INFRA
+  title: "INFRA: INFRA-4988: Implement URGENT-INBOX client integration (INFRA-2342 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - Session code can instantiate a URGENT-INBOX client
+    - Client can successfully fetch messages from the URGENT-INBOX endpoint
+  depends_on: [INFRA-5308]
+  notes: |
+    [chump harvest check 'polling']
+    === primitives_index match for 'polling' ===
+    
+    === cluster keyword match for 'polling' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'polling' ===
+    
+    === repo-description match for 'polling' ===
+    
+    === HARVEST_ROADMAP.md mention of 'polling' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'polling' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+

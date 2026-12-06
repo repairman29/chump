@@ -1,7 +1,7 @@
 - id: GAME-006
   domain: GAME
   title: "[space-shooter] Stranger bot: stuck on \"reach-wave-3\" (single run)"
-  status: open
+  status: blocked
   priority: P2
   effort: s
   description: |
@@ -14,6 +14,9 @@
     - "The originating check passes on re-run in repairman29/space-shooter (tool + target in the description: surveyor edge -> verdict PASS; repeat milestone -> completed >=1/N; bot/widget error -> no longer reproduces)"
     - space-shooter test suite stays green
     - FINDINGS.md / DEPTH.md in repairman29/space-shooter updated in the same commit
+  notes: |
+    [2026-08-29T12:37:02Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=5999B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
   source_doc: "holler:feedback_events"
+  opened_date: '2026-08-19'
   skills_required: "external_repo:repairman29/space-shooter"
 

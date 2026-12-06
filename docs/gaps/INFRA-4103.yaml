@@ -1,0 +1,25 @@
+- id: INFRA-4103
+  domain: INFRA
+  title: "INFRA: Extend smoke‑test script to assert all 20 gates are reachable (INFRA-3376 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - scripts/ci/test-preflight-observability-mirrors.sh includes assertions for each of the 20 gates.
+    - Running the script exits with status 0 when all gates are reachable.
+  depends_on: [INFRA-4097, INFRA-4098, INFRA-4099, INFRA-4100, INFRA-4101]
+  notes: |
+    [chump harvest check 'META-070']
+    === primitives_index match for 'META-070' ===
+    
+    === cluster keyword match for 'META-070' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'META-070' ===
+    
+    === repo-description match for 'META-070' ===
+    
+    === HARVEST_ROADMAP.md mention of 'META-070' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'META-070' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

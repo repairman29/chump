@@ -1,0 +1,26 @@
+- id: INFRA-4272
+  domain: INFRA
+  title: "INFRA: Add integration test verifying UI renders the main‑red colour (INFRA-3840 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - "An end‑to‑end test loads a component that uses the main‑red token and asserts the computed style colour is `rgb(66, 117, 255)` (or the equivalent of `#4275`)."
+    - The test fails when the token reference is replaced with a hard‑coded value.
+  depends_on: [INFRA-4271, INFRA-4269, INFRA-4270]
+  notes: |
+    [chump harvest check 'baseline']
+    === primitives_index match for 'baseline' ===
+    
+    === cluster keyword match for 'baseline' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'baseline' ===
+    
+    === repo-description match for 'baseline' ===
+    
+    === HARVEST_ROADMAP.md mention of 'baseline' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'baseline' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+

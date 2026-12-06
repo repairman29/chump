@@ -1,0 +1,27 @@
+- id: PRODUCT-226
+  domain: PRODUCT
+  title: "PRODUCT: Format spoken response per ALMANAC voice contract (PRODUCT-177 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - "Generated \"spoken\" field contains 1‑3 plain sentences, no markdown, no enumerated hit lists, no file:line strings"
+    - "Repo:path:line receipts are omitted from spoken text but are written to the turn log (olive/src/app/shop/siri/logs)"
+    - Response length guarantees Siri can read it within a single exchange (~5 seconds)
+  depends_on: [PRODUCT-223]
+  notes: |
+    [chump harvest check 'voice']
+    === primitives_index match for 'voice' ===
+    
+    === cluster keyword match for 'voice' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'voice' ===
+    
+    === repo-description match for 'voice' ===
+    
+    === HARVEST_ROADMAP.md mention of 'voice' (deep-scan findings) ===
+      81:| `JARVIS`, `JARVIS-Premium`, `jarvis-rog-ed`, `jarvis-gateway` | **Shelf — architectural conflict.** JARVIS is a competing personal-assistant frontend (skill marketplace, voice channels). Chump is an engine for coding agents. The substrates compete; harvesting between them would create model confusion. Revisit only if Chump pivots toward end-user assistant features |
+      184:- `audio-generation-service` — REAL voice synthesis with emotion profiles + quality presets (draft/standard/premium/cinematic). Content-bots-suite adjacent.
+    
+    === cross-pollination briefs mentioning 'voice' ===
+

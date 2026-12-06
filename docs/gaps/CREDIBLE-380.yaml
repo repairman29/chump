@@ -1,0 +1,34 @@
+- id: CREDIBLE-380
+  domain: CREDIBLE
+  title: "CREDIBLE: Add robust error detection for ship-count retrieval (CREDIBLE-129 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  description: |
+    Update ship-count retrieval subshell execution in scripts/ci/test-chump-improve.sh to capture non-zero exit codes from git fetch or subshell operations, setting a SHIP_COUNT_ERROR flag instead of silently defaulting the ship count to 0 upon failure.
+    
+    Target file(s):
+    - scripts/ci/test-chump-improve.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In scripts/ci/test-chump-improve.sh, failing git fetch or subshell commands during ship-count retrieval store the non-zero exit status into SHIP_COUNT_ERR_CODE.
+    - When ship-count evaluation fails, scripts/ci/test-chump-improve.sh sets SHIP_COUNT_ERROR=1 instead of silently defaulting SHIP_COUNT to 0.
+    - Executing bash scripts/ci/test-chump-improve.sh allows downstream scripts to inspect SHIP_COUNT_ERROR and abort or handle the error flag appropriately.
+  notes: |
+    [chump harvest check 'fleet-brief']
+    === primitives_index match for 'fleet-brief' ===
+    
+    === cluster keyword match for 'fleet-brief' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'fleet-brief' ===
+    
+    === repo-description match for 'fleet-brief' ===
+    
+    === HARVEST_ROADMAP.md mention of 'fleet-brief' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'fleet-brief' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

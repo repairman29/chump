@@ -1,0 +1,36 @@
+- id: EFFECTIVE-677
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Meet CONFIG organ proven finding-class signal bar (EFFECTIVE-389 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Add a new helper function `detect_config_findings` to `scripts/ci/test-organ-watchdog.sh` that inspects the current environment and command‑line arguments for CARGO_TARGET_DIR resolution paths, conflicting BEAST_MODE flags (`--beast-mode` vs `--beastmode`), and multiple sources of OPENAI_API_KEY. Extend the existing `mk_timer_stub` routine to invoke this helper before the main test loop, and have the helper emit standardized “finding” lines to stdout prefixed with `FINDING:`.
+    
+    Target file(s):
+    - scripts/ci/test-organ-watchdog.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "? Running `scripts/ci/test-organ-watchdog.sh` with `CARGO_TARGET_DIR` set via an env var and also via a config file prints a line `FINDING : CARGO_TARGET_DIR resolved from multiple sources` to stdout."
+    - "Invoking `scripts/ci/test-organ-watchdog.sh --beast-mode=dev --beastmode=dev` produces the exact output line `FINDING: Conflicting BEAST_MODE endpoint flags detected` in the script’s log."
+    - "? When `OPENAI_API_KEY` is defined in at least two environment sources (e.g., exported env var and a `.env` file) and the script reads it 49 times, the output includes `FINDING : OPENAI_API_KEY has 4 defaults over 49 reads`."
+    - "The new function `detect_config_findings` is called from `mk_timer_stub` and its output appears before any test execution begins, verified by grepping for `FINDING:` in the script’s stdout."
+  depends_on: [EFFECTIVE-671, EFFECTIVE-676]
+  notes: |
+    [chump harvest check 'schedule']
+    === primitives_index match for 'schedule' ===
+    
+    === cluster keyword match for 'schedule' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'schedule' ===
+    
+    === repo-description match for 'schedule' ===
+      bulwark: Zero-dependency resilience primitives for Node: circuit breaker, rate limiter, retry, fallback, scheduler, cache.
+    
+    === HARVEST_ROADMAP.md mention of 'schedule' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'schedule' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+

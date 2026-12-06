@@ -1,0 +1,33 @@
+- id: EFFECTIVE-1060
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Detect empty diffs in DeepSeek floor processing (EFFECTIVE-465 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  description: |
+    Modify the `_find_detections` function in `scripts/coord/wedge-state-machine.sh` to inspect the generated diff; if the diff contains no `str_replace` edits (i.e., is empty), the function should log the exact message “empty diff detected”, set the response code variable `rc=1` and the reason variable `reason="empty-diff"`, and then return immediately, preventing further processing.
+    
+    Target file(s):
+    - scripts/coord/wedge-state-machine.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In `scripts/coord/wedge-state-machine.sh`, invoking `_find_detections` on a synthetic gap that produces no `str_replace` edits writes the line `empty diff detected` to the script’s log output.
+    - "After detecting an empty diff, the script sets `rc=1` and `reason=\"empty-diff\"` before exiting the `_find_detections` function."
+    - A unit test in `crates/chump-verify/src/pr_ac_coverage.rs` that runs `_find_detections` on a gap with an empty diff asserts that the log contains “empty diff detected” and that the returned `rc` equals 1 with reason “empty-diff”.
+  notes: |
+    [chump harvest check 'floor']
+    === primitives_index match for 'floor' ===
+    
+    === cluster keyword match for 'floor' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'floor' ===
+    
+    === repo-description match for 'floor' ===
+    
+    === HARVEST_ROADMAP.md mention of 'floor' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'floor' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+

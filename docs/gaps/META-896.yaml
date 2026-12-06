@@ -1,0 +1,12 @@
+- id: META-896
+  domain: META
+  title: "META: Add unit and integration tests for new consensus features (META-195 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Cargo test suite includes tests for DecisionType serialization, auto‑vote functions, tally logic, and mode‑flip enforcement
+    - All new tests pass and coverage for the modified files is ≥80 %
+    - Test suite runs in CI without failures
+  depends_on: [META-891, META-892, META-893, META-894, META-895]
+

@@ -1,0 +1,11 @@
+- id: RESILIENT-755
+  domain: RESILIENT
+  title: "RESILIENT: Investigate current worktree-reaper implementation for empty-branch handling (RESILIENT-380 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - Location of the worktree-reaper code identified in the RESILIENT repository
+    - Current logic that skips empty-branch worktrees documented
+    - Existing unit/integration tests that cover worktree-reaper listed
+

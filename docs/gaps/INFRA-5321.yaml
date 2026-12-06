@@ -1,0 +1,26 @@
+- id: INFRA-5321
+  domain: INFRA
+  title: "INFRA: INFRA-5004: Close META-086 sub‑gap after successful mirroring (INFRA-3373 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - META-086 is automatically transitioned to a closed state by the CI pipeline after the parity doc update
+    - The closure comment cites AC 4 of META-086 confirming the last cluster has been mirrored
+    - No open blockers remain for META-086 in the issue tracker
+  depends_on: [INFRA-5320]
+  notes: |
+    [chump harvest check 'META-070']
+    === primitives_index match for 'META-070' ===
+    
+    === cluster keyword match for 'META-070' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'META-070' ===
+    
+    === repo-description match for 'META-070' ===
+    
+    === HARVEST_ROADMAP.md mention of 'META-070' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'META-070' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

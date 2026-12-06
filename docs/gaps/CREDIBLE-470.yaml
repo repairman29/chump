@@ -1,0 +1,27 @@
+- id: CREDIBLE-470
+  domain: CREDIBLE
+  title: "CREDIBLE: Implement auto‑vote step in `deliberator-loop.sh` (CREDIBLE-179 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Add logic after inbox reading that iterates over proposals with `total=0`.
+    - For each such proposal, call `_emit_kind` to write a vote line (`kind=vote`, `vote=+1`, appropriate `corr_id`).
+    - Guard the insertion with `_has_consensus_result` to keep the operation idempotent.
+    - Run the loop on a test inbox and verify that every proposal now has at least one vote entry in `feedback.jsonl`.
+  depends_on: [CREDIBLE-468, CREDIBLE-469]
+  notes: |
+    [chump harvest check 'votes']
+    === primitives_index match for 'votes' ===
+    
+    === cluster keyword match for 'votes' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'votes' ===
+    
+    === repo-description match for 'votes' ===
+    
+    === HARVEST_ROADMAP.md mention of 'votes' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'votes' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

@@ -1,0 +1,34 @@
+- id: CREDIBLE-730
+  domain: CREDIBLE
+  title: "CREDIBLE: Verify BASE_URL port variations survive triage (CREDIBLE-222 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Update the `expect_real` function in `scripts/ci/test-drift-flag-triage.sh` to assert that after triage filtering the output contains two distinct `BASE_URL` entries – one ending in `:3000` and one ending in `:7777`.  Adjust the `Rule` implementation in `src/verify/rules/mod.rs` so that the drift‑key for `BASE_URL` includes the port component, preventing normalization of different ports to a single entry.
+    
+    Target file(s):
+    - scripts/ci/test-drift-flag-triage.sh
+    - src/verify/rules/mod.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "Running `scripts/ci/test-drift-flag-triage.sh` exits with status 0 and its stdout contains both `BASE_URL=…:3000` and `BASE_URL=…:7777` lines exactly once each."
+    - "The `Rule::drift_key` logic in `src/verify/rules/mod.rs` returns distinct keys for `BASE_URL=…:3000` and `BASE_URL=…:7777`, resulting in a drift count of 2 for `BASE_URL` when the rule processes a manifest containing both ports."
+    - "The CI gate summary printed by `scripts/ci/check-pr-scope.sh` includes the line `BASE_URL drift count: 2` after processing the test fixture with the two ports."
+  depends_on: [CREDIBLE-724, CREDIBLE-725, CREDIBLE-726, CREDIBLE-727]
+  notes: |
+    [chump harvest check 'almanac']
+    === primitives_index match for 'almanac' ===
+    
+    === cluster keyword match for 'almanac' ===
+      cluster misc (28 repos): workspace-docs, almanac, games-workspace, machine-substrate, grave-dancer, jeffadkins-dev, holler, privateer, opportunity-library, posse, realm-of-shadows, upshift-cli, space-shooter, crystal-rush, inversion, roblox-game-manager, kosmos, fulcrum, okr, project-2026-case, pixi-game, jeffadkins-me, bulwark, choose, derelict, registry, project-forge, project_forge
+    
+    === extracted_primitives (per-file, line-refd) match for 'almanac' ===
+    
+    === repo-description match for 'almanac' ===
+    
+    === HARVEST_ROADMAP.md mention of 'almanac' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'almanac' ===
+

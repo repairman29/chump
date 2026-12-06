@@ -1,0 +1,38 @@
+- id: CREDIBLE-754
+  domain: CREDIBLE
+  title: "CREDIBLE: Add edit stage test to harness (CREDIBLE-230 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Add a new unit test `test_edit_stage_patch_application` inside the `mod tests` block of `crates/chump-eval-harness/src/eval_harness.rs`. The test builds a minimal, syntactically valid edit patch string, feeds it to the harness edit‑stage API, asserts that the patch parses without error, applies the patch to a temporary source file, and verifies that the file content after application matches the expected result.
+    
+    Target file(s):
+    - crates/chump-eval-harness/src/eval_harness.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "In `crates/chump-eval-harness/src/eval_harness.rs`, the `mod tests` section contains a `#[test] fn test_edit_stage_patch_application()` definition."
+    - "The test calls the harness edit‑stage function with a known‑good patch string and asserts that `Patch::parse` (or equivalent parser) returns `Ok`."
+    - The test writes a temporary source file, applies the returned patch using the harness apply‑patch routine, and asserts that the file’s final contents equal the expected edited text.
+    - Executing `cargo test --package chump-eval-harness` runs the new test and reports it as passed without panics.
+  depends_on: [CREDIBLE-753]
+  notes: |
+    [chump harvest check 'inference']
+    === primitives_index match for 'inference' ===
+    
+    === cluster keyword match for 'inference' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'inference' ===
+      chump/src/inference_router.rs:8 — llm_router (//! See docs/arsenal/cross-pollination/CP-011-bicameral-mind.md for the)
+    
+    === repo-description match for 'inference' ===
+    
+    === HARVEST_ROADMAP.md mention of 'inference' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'inference' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

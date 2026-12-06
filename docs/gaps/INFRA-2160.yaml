@@ -1,10 +1,12 @@
 - id: INFRA-2160
   domain: INFRA
   title: "EFFECTIVE P1: META-125/C9 install-chump-consensus-launchd.sh for aggregator daemon — follows INFRA-2125 RunAtLoad pattern"
-  status: open
+  status: done
   priority: P3
   effort: s
   acceptance_criteria:
     - install-launchd script installs the consensus aggregator with RunAtLoad; `launchctl print` shows it loaded and running.
+  opened_date: '2026-07-26'
+  closed_pr: 3783
   outcome_id: MISSION-010
 

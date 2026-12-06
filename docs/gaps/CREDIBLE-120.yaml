@@ -10,5 +10,6 @@
     - "Fix: scripts/dispatch/fleet-brief.sh calls chump health --slo-check (or reads its cached state file) BEFORE deciding banner text. If exit != 0, banner reads '⚠ SLO BREACH: <N> breached — chump health --slo-check for detail' (red), not '✓ healthy' (green)"
     - "Test scripts/ci/test-fleet-brief-slo-honesty.sh: synthesize a fake SLO breach (CHUMP_FAKE_SLO_BREACH=1 or write to a fixture state file), run fleet-brief, assert output contains 'SLO BREACH' not 'healthy'"
     - "Doctrine cross-ref: this is a CREDIBLE-105 case study — the brief making something LOOK fixed when it isn't, fix-class meta-clause violation. Fresh-eyes (META-132) repeatedly surfaces this as rank-1 disagreement; root fix is integrating the surfaces"
+  opened_date: '2026-07-26'
   outcome_id: CREDIBLE-000
 

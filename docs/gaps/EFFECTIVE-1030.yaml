@@ -1,0 +1,20 @@
+- id: EFFECTIVE-1030
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Create PR and confirm CI passes with the new changes (EFFECTIVE-427 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Extend `src/web_server.rs::build_api_router` with a new `/create_pr` POST endpoint that invokes a helper to open a pull request against the `main` branch, then polls the CI pipeline for completion and returns a JSON payload indicating whether all CI jobs passed.  Add a small CI‑generation tweak in `scripts/ci/test-path-filter-allowlist.sh::write_ci_yml_with_new_dir` so the generated workflow includes a `pr_check` job that runs `cargo test` and exits with status 0 on success, enabling the endpoint to detect a green CI run.
+    
+    Target file(s):
+    - src/web_server.rs
+    - scripts/ci/test-path-filter-allowlist.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "src/web_server.rs:build_api_router registers a POST route “/create_pr” that responds with HTTP 200 and a JSON body containing the key `ci_passed` set to true when the CI pipeline reports all jobs green."
+    - "scripts/ci/test-path-filter-allowlist.sh:write_ci_yml_with_new_dir writes a GitHub Actions workflow file that contains a job named `pr_check` which executes `cargo test` and exits with code 0 on success."
+    - "Executing `curl -X POST http://localhost:<port>/create_pr` creates a temporary file `.tmp/pr_created` (simulating a PR) and the HTTP response JSON includes `\"ci_passed\":true`."
+  depends_on: [EFFECTIVE-1029]
+

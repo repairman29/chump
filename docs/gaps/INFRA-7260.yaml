@@ -1,0 +1,25 @@
+- id: INFRA-7260
+  domain: INFRA
+  title: "INFRA: Implement polling service that reads URGENT-INBOX (INFRA-2342 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - Service can be started/stopped independently
+    - Polls URGENT-INBOX at configurable interval and logs each poll
+  depends_on: [INFRA-7259]
+  notes: |
+    [chump harvest check 'polling']
+    === primitives_index match for 'polling' ===
+    
+    === cluster keyword match for 'polling' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'polling' ===
+    
+    === repo-description match for 'polling' ===
+    
+    === HARVEST_ROADMAP.md mention of 'polling' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'polling' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+

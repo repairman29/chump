@@ -1,7 +1,7 @@
 - id: INFRA-1564
   domain: INFRA
   title: "CREDIBLE: launchd plists for 3 production-ready dev scripts — decomposition-hint-tracker, refresh-model-prices, fleet-version-skew-detect have install scripts/contracts but no manifest entries"
-  status: open
+  status: already_satisfied
   priority: P2
   effort: s
   description: |
@@ -15,5 +15,6 @@
     - scripts/dev/refresh-model-prices.sh INFRA-739 TODO marker is resolved (the automated fetch is wired) since the launchd schedule is now real
   notes: |
     wave: 0b (3 dev-script launchd plists — auto-recovery cadence)
+  closed_pr: 4268
   outcome_id: MISSION-010
 

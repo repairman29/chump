@@ -1,0 +1,15 @@
+- id: RESILIENT-416
+  domain: RESILIENT
+  title: "No systemic-gate-red diagnose+fix organ: main sat red 2 days on css baseline drift and nothing fixed it; build a gate-medic that detects sustained main-red, diagnoses the broken required check, lands or dispatches the fix"
+  status: blocked
+  priority: P2
+  effort: l
+  acceptance_criteria:
+    - "The change described by \"main sat red 2 days on css baseline drift and nothing fixed it; build a gate-medic that detects sustained main-red, diagnoses the broken required check, lands or dispatches the fix\" is implemented in the relevant RESILIENT code path(s)."
+    - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
+    - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  notes: |
+    Decomposed into 5 slices: RESILIENT-1123, RESILIENT-1124, RESILIENT-1125, RESILIENT-1126, RESILIENT-1127
+    [2026-09-10T19:42:53Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=1422B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  outcome_id: CHUMPOS
+

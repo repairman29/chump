@@ -1,7 +1,7 @@
 - id: CREDIBLE-242
   domain: CREDIBLE
   title: "CREDIBLE: [almanac] reference-repo citations carry no provenance — third-party code looks identical to ours"
-  status: open
+  status: blocked
   priority: P2
   effort: s
   description: |
@@ -12,6 +12,9 @@
     - almanac_api specifically flags external results, since it is the surface whose whole purpose is 'copy this verbatim'
     - the registry records which entries came from add-ref versus local registration, so the distinction survives a re-index
     - a test asserts an external hit cannot render identically to a first-party hit
+  notes: |
+    [2026-08-29T08:34:36Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=6003B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-19'
   skills_required: "external_repo:repairman29/almanac"
   outcome_id: CREDIBLE-000
 

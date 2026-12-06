@@ -1,0 +1,14 @@
+- id: RESILIENT-1294
+  domain: RESILIENT
+  title: "ROOT of the sentinel false-page: chump-duty-officer is a SYSTEM service (User=jeff) with NO user-bus env (XDG_RUNTIME_DIR + DBUS_SESSION_BUS_ADDRESS unset), so ALL its systemctl --user calls fail (Failed to connect to user scope bus) -> watch-sentinel cannot query the sentinel at all and T3-pages every 5min even though the .timer is genuinely active. #4688 (check .service) and #4690 (check .timer) both fixed surface layers; the real root is the missing user bus. Fix: inject XDG_RUNTIME_DIR=/run/user/UID + DBUS_SESSION_BUS_ADDRESS into the duty-officer unit Environment (or use systemctl --user --machine=jeff@.host). VERIFY from the duty-officer ExecStart context (its own env), NOT an interactive ssh session: systemctl --user is-active the sentinel .timer returns active AND 0 sentinel T3 pages per tick"
+  status: blocked
+  priority: P2
+  effort: m
+  acceptance_criteria:
+    - "The change described by \"chump-duty-officer is a SYSTEM service (User=jeff) with NO user-bus env (XDG_RUNTIME_DIR + DBUS_SESSION_BUS_ADDRESS unset), so ALL its systemctl --user calls fail (Failed to connect to user scope bus) -> watch-sentinel cannot query the sentinel at all and T3-pages every 5min even though the .timer is genuinely active. #4688 (check .service) and #4690 (check .timer) both fixed surface layers; the real root is the missing user bus. Fix: inject XDG_RUNTIME_DIR=/run/user/UID + DBUS_SESSION_BUS_ADDRESS into the duty-officer unit Environment (or use systemctl --user --machine=jeff@.host). VERIFY from the duty-officer ExecStart context (its own env), NOT an interactive ssh session: systemctl --user is-active the sentinel .timer returns active AND 0 sentinel T3 pages per tick\" is implemented in the relevant RESILIENT code path(s)."
+    - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
+    - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  notes: |
+    Decomposed into 7 slices: RESILIENT-1302, RESILIENT-1303, RESILIENT-1304, RESILIENT-1305, RESILIENT-1306, RESILIENT-1307, RESILIENT-1308
+    [2026-09-16T01:28:55Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=6253B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+

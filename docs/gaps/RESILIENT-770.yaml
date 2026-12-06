@@ -1,0 +1,11 @@
+- id: RESILIENT-770
+  domain: RESILIENT
+  title: "RESILIENT: Add diagnostic logging for stale timer‑organs detection (RESILIENT-424 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - When a timer‑organ is found to be active but unscheduled, a log entry at INFO level is emitted containing the organ ID and timestamp.
+    - The new log statements compile without warnings.
+  depends_on: [RESILIENT-769]
+

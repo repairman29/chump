@@ -1,10 +1,14 @@
 - id: INFRA-1980
   domain: INFRA
   title: "MEDIUM: worktree lifecycle is operator-cleared; reaper missed 20GB stale today (critique M2)"
-  status: open
-  priority: P3
+  status: blocked
+  priority: P2
   effort: m
   acceptance_criteria:
     - "Failure: stale-worktree-reaper daemon (per scripts/setup allowlist) exists but missed 20GB of stale worktrees that I personally cleared on 2026-05-24. Either runs too infrequently or skips done-but-uncommitted state."
+  notes: |
+    Decomposed into 9 slices: INFRA-5948, INFRA-5949, INFRA-5950, INFRA-5951, INFRA-5952, INFRA-5953, INFRA-5954, INFRA-5955, INFRA-5956
+    [2026-09-11T14:39:58Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=76, rc=76, cycle_log=2358B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

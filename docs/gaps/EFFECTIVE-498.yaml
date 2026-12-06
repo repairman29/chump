@@ -1,0 +1,13 @@
+- id: EFFECTIVE-498
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Add changed-crate detection helper to src/preflight.rs (EFFECTIVE-372 slice)"
+  status: closed
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - A Rust test in src/preflight.rs passes a list of changed files (e.g. `crates/foo/src/lib.rs`) and returns the workspace crate name `foo`.
+    - Returns `None` or empty when no Rust source files under a workspace crate are changed.
+    - Uses Cargo metadata/workspace member mapping; no hardcoded crate names beyond test fixtures.
+  notes: |
+    Already implemented on main via EFFECTIVE-372 (commit e7e02d13/13d36c31): changed_crate_names() in crates/chump-preflight/src/preflight.rs (line 437) plus full test coverage (changed_crate_names_scopes_to_single_touched_crate, _covers_multiple_touched_crates, _falls_back_on_root_cargo_toml_change, _falls_back_on_no_rust_paths) already satisfy all 3 AC of this gap. No new code needed - closing as duplicate/already-done, no PR.
+

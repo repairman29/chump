@@ -1,0 +1,28 @@
+- id: CREDIBLE-1354
+  domain: CREDIBLE
+  title: "CREDIBLE: Apply runtime dispatch source fallback pattern to location‑based scripts (CREDIBLE-237 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Each location‑based script now resolves the command source at runtime (new home first, old path as fallback)
+    - All existing positive assertions continue to pass after the change
+    - No new failures are introduced in CI
+  depends_on: [CREDIBLE-1352]
+  notes: |
+    [chump harvest check 'gates']
+    === primitives_index match for 'gates' ===
+    
+    === cluster keyword match for 'gates' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'gates' ===
+    
+    === repo-description match for 'gates' ===
+    
+    === HARVEST_ROADMAP.md mention of 'gates' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'gates' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

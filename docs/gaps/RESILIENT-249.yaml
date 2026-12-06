@@ -1,7 +1,7 @@
 - id: RESILIENT-249
   domain: RESILIENT
   title: "pr-rescue.sh exits 2 from a git worktree before processing any PR, and reports RESCUED after a rebase that printed 'fatal: invalid upstream'"
-  status: open
+  status: blocked
   priority: P2
   effort: s
   acceptance_criteria:
@@ -12,5 +12,8 @@
     - The auto-merge re-arm in that same run was a no-op ('already armed'), so the observable harm was limited to the false count — but a rescue loop that reports success on a failed rebase will mask real stuck PRs indefinitely
     - "FIX BOTH: make the rebase failure propagate to the RESCUED/FAILED tally rather than being swallowed, and make the script runnable from a worktree (or fail loudly with a clear message naming the reason instead of a bare exit 2)"
     - VERIFY by running from a worktree AND from the main checkout, and by forcing a rebase failure and asserting the tally reports failed=1
+  notes: |
+    [2026-08-28T18:05:32Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=143, rc=143, cycle_log=8192B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-19'
   outcome_id: MISSION-010
 

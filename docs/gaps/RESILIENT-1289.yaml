@@ -1,0 +1,30 @@
+- id: RESILIENT-1289
+  domain: RESILIENT
+  title: "RESILIENT: RESILIENT-1281: Add unit test for new timer‑driven health logic (RESILIENT-1258 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - A cargo test `test_timer_driven_oneshot_healthy_when_timer_active` is added.
+    - The test creates a mock sentinel marked as timer‑driven, simulates an active .timer, and asserts that the health check returns healthy and does not request a restart.
+    - The test fails before the code change and passes after.
+  depends_on: [RESILIENT-1288]
+  notes: |
+    [chump harvest check 'checks']
+    === primitives_index match for 'checks' ===
+    
+    === cluster keyword match for 'checks' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'checks' ===
+    
+    === repo-description match for 'checks' ===
+    
+    === HARVEST_ROADMAP.md mention of 'checks' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'checks' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-003-beast-mode-hitl.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

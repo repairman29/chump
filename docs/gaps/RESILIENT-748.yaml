@@ -1,0 +1,27 @@
+- id: RESILIENT-748
+  domain: RESILIENT
+  title: "RESILIENT: Implement health‑monitor component that detects broken gate within minutes (RESILIENT-279 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - A new Rust module `health_monitor` compiles without warnings
+    - The monitor polls gate status at least once per minute and sets a `broken_gate` flag within 2 minutes of failure
+    - Log messages indicate detection of a broken gate
+  depends_on: [RESILIENT-747]
+  notes: |
+    [chump harvest check 'OWNERSHIP']
+    === primitives_index match for 'OWNERSHIP' ===
+    
+    === cluster keyword match for 'OWNERSHIP' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'OWNERSHIP' ===
+    
+    === repo-description match for 'OWNERSHIP' ===
+    
+    === HARVEST_ROADMAP.md mention of 'OWNERSHIP' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'OWNERSHIP' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

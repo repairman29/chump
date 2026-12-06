@@ -1,10 +1,13 @@
 - id: INFRA-2331
   domain: INFRA
   title: "Fix Dockerfile.ci edition2024 — base bump rust:1-bookworm + re-attempt META-262 clippy container with image-exists preflight"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   acceptance_criteria:
     - "Dockerfile.ci builds successfully on a rust:1-bookworm base with edition2024 support and the clippy container image-exists preflight passes."
+  notes: |
+    [2026-08-29T06:17:07Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=6001B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

@@ -1,0 +1,12 @@
+- id: INFRA-5394
+  domain: INFRA
+  title: "INFRA: Implement reversible close (requeue) for auto‑closed gaps (INFRA-3619 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - Closed gaps with reason duplicate or furnaced can be requeued via a CLI command, restoring status=needs-prep and preserving archive metadata
+    - Requeue operation is idempotent and logs the action
+    - Unit test verifies that a furnaced gap requeued becomes pickable after passing admission‑gate
+  depends_on: [INFRA-5390]
+

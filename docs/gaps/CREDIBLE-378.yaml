@@ -1,0 +1,13 @@
+- id: CREDIBLE-378
+  domain: CREDIBLE
+  title: "CREDIBLE: Create smoke test command to verify observability (CREDIBLE-109 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - A new executable script (smoke_observability.sh) is added under scripts/
+    - The script runs the CI test from slice 2, captures emitted events, cost payload, and classification
+    - It asserts that all three event types can be produced, cost payload is present, and classification matches taxonomy
+    - The script exits with code 0 only when all assertions pass
+  depends_on: [CREDIBLE-372, CREDIBLE-374, CREDIBLE-376, CREDIBLE-371]
+

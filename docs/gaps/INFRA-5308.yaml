@@ -1,0 +1,24 @@
+- id: INFRA-5308
+  domain: INFRA
+  title: "INFRA: INFRA-4987: Add polling mechanism skeleton to session runtime (INFRA-2342 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  acceptance_criteria:
+    - A startable and stoppable polling loop is added to the session runtime codebase
+    - The loop runs at a default interval and can be configured
+  notes: |
+    [chump harvest check 'polling']
+    === primitives_index match for 'polling' ===
+    
+    === cluster keyword match for 'polling' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'polling' ===
+    
+    === repo-description match for 'polling' ===
+    
+    === HARVEST_ROADMAP.md mention of 'polling' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'polling' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+

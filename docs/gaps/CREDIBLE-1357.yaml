@@ -1,0 +1,28 @@
+- id: CREDIBLE-1357
+  domain: CREDIBLE
+  title: "CREDIBLE: Rewrite CI gate scripts to assert against built binary behavior where practical (CREDIBLE-237 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - At least two location‑based scripts are converted to invoke the compiled binary (e.g., `gap subcommand --help`) and assert on its output
+    - The new behaviour‑based assertions are verified to be equivalent to the previous checks
+    - All CI passes after the conversion
+  depends_on: [CREDIBLE-1354]
+  notes: |
+    [chump harvest check 'gates']
+    === primitives_index match for 'gates' ===
+    
+    === cluster keyword match for 'gates' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'gates' ===
+    
+    === repo-description match for 'gates' ===
+    
+    === HARVEST_ROADMAP.md mention of 'gates' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'gates' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

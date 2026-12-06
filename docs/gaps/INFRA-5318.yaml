@@ -1,0 +1,27 @@
+- id: INFRA-5318
+  domain: INFRA
+  title: "INFRA: INFRA-5001: Implement default execution and skip logic for the new gate (INFRA-3373 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - The gate runs automatically when `chump preflight` is invoked
+    - Setting the environment variable `CHUMP_PREFLIGHT_SKIP_CLI_MISC=1` skips the gate
+    - When skipped, an audit‑trail event with type `preflight_skip` and category `cli_observability_misc` is emitted
+    - Skipping does not affect the execution of other preflight gates
+  depends_on: [INFRA-5317]
+  notes: |
+    [chump harvest check 'META-070']
+    === primitives_index match for 'META-070' ===
+    
+    === cluster keyword match for 'META-070' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'META-070' ===
+    
+    === repo-description match for 'META-070' ===
+    
+    === HARVEST_ROADMAP.md mention of 'META-070' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'META-070' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

@@ -12,6 +12,7 @@
     - no private IP remains as a compiled-in default anywhere under crates/ (scripts/ is out of scope and stays as-is)
     - "the giveaway-discipline comment at registry.rs:40 is no longer contradicted by the CLI it describes"
     - a test or documented manual receipt shows a machine with only local Ollama getting a working fusion path from almanac init alone
+  opened_date: '2026-08-19'
   skills_required: "external_repo:repairman29/almanac"
   outcome_id: RESILIENT-000
   evidence: |

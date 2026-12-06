@@ -1,0 +1,26 @@
+- id: INFRA-3916
+  domain: INFRA
+  title: "INFRA: Collect and analyze error logs from the failing aarch64 job (INFRA-3836 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  acceptance_criteria:
+    - Error logs are saved and clearly indicate the missing symbols / libraries causing the cross‑compile failure
+    - Root cause hypothesis is documented
+  depends_on: [INFRA-3915]
+  notes: |
+    [chump harvest check 'Fleet-wide']
+    === primitives_index match for 'Fleet-wide' ===
+    
+    === cluster keyword match for 'Fleet-wide' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'Fleet-wide' ===
+    
+    === repo-description match for 'Fleet-wide' ===
+    
+    === HARVEST_ROADMAP.md mention of 'Fleet-wide' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'Fleet-wide' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

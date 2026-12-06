@@ -1,7 +1,7 @@
 - id: CREDIBLE-216
   domain: CREDIBLE
   title: "CREDIBLE: no go/no-go verdict ships without a prior-art receipt — a market call that never opened a competitor's repo must say so"
-  status: open
+  status: blocked
   priority: P2
   effort: s
   description: |
@@ -12,4 +12,7 @@
     - the requirement names the cheap path (almanac add-ref <url> --rev <tag>, measured at ~14s for a 182MB repo) so it is never skipped on effort grounds
     - the release-auditor agent checks for the section and flags its absence
     - at least one existing verdict is retrofitted or explicitly marked provisional, proving the rule is applyable to what already exists
+  notes: |
+    [2026-08-29T08:19:32Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=6003B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-19'
 

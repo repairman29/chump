@@ -1,0 +1,27 @@
+- id: META-810
+  domain: META
+  title: "META: META-681 – Add integration tests for reduced coordination layer (META-038 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Test suite includes end‑to‑end scenarios covering lease, worktree, state.db, and binary wedge
+    - Tests assert that claim‑to‑first‑edit time does not exceed baseline + 10 %
+    - Tests assert script‑touch rate ≤ baseline × 0.9
+  depends_on: [META-808, META-809]
+  notes: |
+    [chump harvest check 'collapse']
+    === primitives_index match for 'collapse' ===
+    
+    === cluster keyword match for 'collapse' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'collapse' ===
+    
+    === repo-description match for 'collapse' ===
+    
+    === HARVEST_ROADMAP.md mention of 'collapse' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'collapse' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

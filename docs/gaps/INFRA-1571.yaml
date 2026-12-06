@@ -1,8 +1,8 @@
 - id: INFRA-1571
   domain: INFRA
   title: "EFFECTIVE: Tauri desktop native integration — system tray, native notifications, file dialogs; today the app is a WebView wrapper functionally identical to the PWA (16 commands, only OOTB wizard is desktop-specific)"
-  status: open
-  priority: P3
+  status: blocked
+  priority: P2
   effort: m
   description: |
     Verified: desktop/src-tauri/src/lib.rs lines 454-471 expose only 16 Tauri commands — most are OOTB wizard sidecar spawns, HTTP proxies to the web backend, and single-instance/title management. The OOTB wizard (ootb_detect_ollama, ootb_pull_model, ootb_reveal_user_data_folder) is the only desktop-only file-system access. No system-tray, native notifications, file picker, or window-management commands exist. Result: desktop app provides no tangible advantage over the PWA. Operator UX win available: native tray badge for unread inbox count, native notifications for PR-stuck alerts, native file picker for uploads/log exports. Priority P3 because this is polish, not on the current 4-week roadmap thrust — but a logical Phase 4 (May 29 → June 6) demo-polish play.
@@ -14,7 +14,9 @@
     - Smoke test scripts/ci/test-tauri-native-commands.sh asserts each new command returns expected shape under a mock Tauri context
     - docs/operations/DESKTOP_APP.md documents the native-feature surface for operators
   notes: |
-    wave: 4 (Tauri native features — Marcus-arc polish; defer until Wave 3 stable)
+    Decomposed into 10 slices: INFRA-5859, INFRA-5860, INFRA-5861, INFRA-5862, INFRA-5863, INFRA-5864, INFRA-5865, INFRA-5866, INFRA-5867, INFRA-5868
+    [2026-09-10T23:16:26Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=76, rc=76, cycle_log=2352B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   skills_required: pwa,frontend
   outcome_id: MISSION-010
 

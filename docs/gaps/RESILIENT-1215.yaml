@@ -1,0 +1,26 @@
+- id: RESILIENT-1215
+  domain: RESILIENT
+  title: "RESILIENT: RESILIENT-1207: Wire organ merge into the auto‑converge code path (RESILIENT-1205 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - The organ merge is correctly invoked during the auto‑converge flow.
+    - Compilation succeeds with no warnings related to the new wiring.
+    - Manual verification shows the merge step executes without panics.
+  depends_on: [RESILIENT-1214]
+  notes: |
+    [chump harvest check 'organ']
+    === primitives_index match for 'organ' ===
+    
+    === cluster keyword match for 'organ' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'organ' ===
+    
+    === repo-description match for 'organ' ===
+    
+    === HARVEST_ROADMAP.md mention of 'organ' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'organ' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

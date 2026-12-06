@@ -1,0 +1,37 @@
+- id: CREDIBLE-1127
+  domain: CREDIBLE
+  title: "CREDIBLE: Run harness for best‑tier model on all defined gaps (CREDIBLE-230 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Add a new entry‑point function `run_best_tier_on_all_gaps` in `credible/harness.py` that iterates over the repository’s defined gap list, invokes the best‑tier model for each gap, collects the model’s output, and writes a JSON file `best_tier_results.json` containing one result object per gap; also expose this function via a CLI sub‑command `run_best_tier`.
+    
+    Target file(s):
+    - credible/harness.py
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `python -m credible.harness run_best_tier` creates a file `best_tier_results.json` in the project root containing a JSON array with an entry for every defined gap.
+    - "The function `run_best_tier_on_all_gaps` defined in `credible/harness.py` returns a dictionary whose keys are gap IDs and whose values include a `\"status\"` field set to `\"completed\"` for at least one gap."
+    - The CLI invocation `python -m credible.harness run_best_tier` exits with exit code 0.
+  depends_on: [CREDIBLE-1124]
+  notes: |
+    [chump harvest check 'inference']
+    === primitives_index match for 'inference' ===
+    
+    === cluster keyword match for 'inference' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'inference' ===
+      chump/src/inference_router.rs:8 — llm_router (//! See docs/arsenal/cross-pollination/CP-011-bicameral-mind.md for the)
+    
+    === repo-description match for 'inference' ===
+    
+    === HARVEST_ROADMAP.md mention of 'inference' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'inference' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

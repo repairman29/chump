@@ -2,9 +2,13 @@
   domain: INFRA
   title: "RESILIENT P0: stale-gap-lock-reaper reaps live leases mid-bot-merge (zero-mtime-grace issue)"
   status: done
-  closed_pr: 3824
   priority: P1
   effort: s
+  acceptance_criteria:
+    - scripts/coord/stale-gap-lock-reaper.sh (or wherever it lives — grep for reap_stale) deleted my INFRA-2438 lease while bot-merge.sh was actively running in the corresponding worktree
+    - Reaper must consult heartbeat_at OR detect an active bot-merge process on the same gap before reaping
+    - "Smoke test: simulate bot-merge running on gap X; reaper should NOT delete claim-X.json even if mtime is older than threshold"
+    - "Cite trigger: INFRA-2438 ship 2026-06-02 — lease vanished during 10-min bot-merge stall (which itself is another substrate bug — bot-merge can stall this long means INFRA-2426 fix did not cover all root causes)"
   notes: |
     Verification receipt (2026-08-19): this gap already shipped in commit
     720e6522 / PR #3824 ("INFRA-2447: reaper checks live bot-merge health
@@ -21,10 +25,6 @@
     reaped). Re-ran it live: 3/3 PASS, exit 0. Re-closing to sync the
     registry; no code changes needed. Same pattern as INFRA-1890 /
     INFRA-1865 / INFRA-1811 stale-state syncs.
-  acceptance_criteria:
-    - scripts/coord/stale-gap-lock-reaper.sh (or wherever it lives — grep for reap_stale) deleted my INFRA-2438 lease while bot-merge.sh was actively running in the corresponding worktree
-    - Reaper must consult heartbeat_at OR detect an active bot-merge process on the same gap before reaping
-    - "Smoke test: simulate bot-merge running on gap X; reaper should NOT delete claim-X.json even if mtime is older than threshold"
-    - "Cite trigger: INFRA-2438 ship 2026-06-02 — lease vanished during 10-min bot-merge stall (which itself is another substrate bug — bot-merge can stall this long means INFRA-2426 fix did not cover all root causes)"
+  closed_pr: 3824
   outcome_id: MISSION-010
 

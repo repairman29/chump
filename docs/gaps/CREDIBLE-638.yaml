@@ -1,0 +1,21 @@
+- id: CREDIBLE-638
+  domain: CREDIBLE
+  title: "CREDIBLE: Add fleet‑doctor check for zero‑vote proposals (CREDIBLE-179 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Add a new fleet‑doctor rule in `scripts/coord/fleet-doctor-strict.sh` by implementing a function `check_zero_vote_proposals` that parses `.chump-locks/feedback.jsonl`, selects proposals where `total=0` and whose `timestamp` is older than a configurable number of hours (default 4, overridable via `FLEET_DOCTOR_ZERO_VOTE_HOURS`), and emits a warning line containing the proposal’s `corr_id`. Invoke this function from the main fleet‑doctor execution flow. Add a corresponding unit‑test in `scripts/ci/test-deliberator-loop.sh` that creates synthetic feedback files, runs the script, and verifies the presence or absence of the warning.
+    
+    Target file(s):
+    - scripts/coord/fleet-doctor-strict.sh
+    - scripts/ci/test-deliberator-loop.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In `scripts/coord/fleet-doctor-strict.sh`, the function `check_zero_vote_proposals` is defined, called during the fleet‑doctor run, and when a matching zero‑vote proposal is found the script prints a line beginning with `WARN` that includes the proposal’s `corr_id`.
+    - In `scripts/coord/fleet-doctor-strict.sh`, the age threshold defaults to 4 hours and can be changed by setting the environment variable `FLEET_DOCTOR_ZERO_VOTE_HOURS`; the function respects this variable when filtering proposals.
+    - In `scripts/ci/test-deliberator-loop.sh`, a test creates a temporary `.chump-locks/feedback.jsonl` containing a line with `total=0` and a timestamp older than 5 hours, runs `fleet-doctor-strict.sh`, and asserts that the captured output contains the expected `WARN` line with the correct `corr_id`.
+    - In `scripts/ci/test-deliberator-loop.sh`, a second test creates a feedback file where the proposal either has `total>0` or a recent timestamp, runs the same script, and asserts that no `WARN` line about zero‑vote proposals appears in the output.
+  depends_on: [CREDIBLE-636]
+

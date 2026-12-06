@@ -1,0 +1,11 @@
+- id: RESILIENT-1344
+  domain: RESILIENT
+  title: "RESILIENT: Route capability‑failure gaps to capable‑agent escalation lane (RESILIENT-1328 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - When `classify_auto_block_reason` returns `Capability`, the gap is sent to the `capable_agent_escalation` queue instead of being silently blocked
+    - Metrics show the escalation lane receives at least one gap in a simulated run
+  depends_on: [RESILIENT-1343]
+

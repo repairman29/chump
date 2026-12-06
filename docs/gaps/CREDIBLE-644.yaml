@@ -1,0 +1,21 @@
+- id: CREDIBLE-644
+  domain: CREDIBLE
+  title: "CREDIBLE: Update code to load provider manifest for slot tags (CREDIBLE-185 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Modify the `main` function in `src/main.rs` to read a provider manifest file (e.g., `provider_manifest.json`) at startup, parse it, and populate the application’s configuration with the manifest values, replacing any existing `.env` fallback logic. Add explicit error handling that aborts with a clear message when the manifest is missing or cannot be parsed. Update the `provider_model_class` function in `scripts/setup/apply-mabel-badass-env.sh` to source values from the manifest (when present) instead of relying solely on environment variables.
+    
+    Target file(s):
+    - src/main.rs
+    - scripts/setup/apply-mabel-badass-env.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running the compiled binary with a valid `provider_manifest.json` in the working directory does not panic and the log contains “Loaded provider manifest” (observable output from `src/main.rs`).
+    - Executing the binary without a manifest or with a malformed manifest causes the process to exit with a non‑zero status and prints “Provider manifest missing or malformed” (observable output from `src/main.rs`).
+    - "A unit test that calls `src/main.rs::main` (or the configuration loader) verifies that a known field from the manifest (e.g., `slot_tag`) is correctly set in the runtime config (function‑level verification)."
+    - The `provider_model_class` function in `scripts/setup/apply-mabel-badass-env.sh` prints the manifest‑derived value for the provider model when the manifest exists, and falls back to the `.env` value only when the manifest is absent (observable output from the script).
+  depends_on: [CREDIBLE-643]
+

@@ -1,0 +1,37 @@
+- id: EFFECTIVE-866
+  domain: EFFECTIVE
+  title: "EFFECTIVE: EFFECTIVE-671: Capture organ output and normalize results (EFFECTIVE-389 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Modify `src/spawn_worker_tool.rs::execute` to capture each organ's stdout, parse it into a structured JSON object that always includes the fields `found_by: "almanac-sweep"`, `organ: <organ name>`, `repo: <bare slug>`, and the raw finding data; add error‑handling that logs “Malformed organ output” without panicking. Update the test harness in `scripts/ci/test-fleet-snapshot-restore.sh` to assert that the normalized JSON is emitted for valid output and that the log contains the malformed‑output warning for invalid data.
+    
+    Target file(s):
+    - src/spawn_worker_tool.rs
+    - scripts/ci/test-fleet-snapshot-restore.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In `src/spawn_worker_tool.rs`, the `execute` function returns a JSON string containing the keys `found_by`, `organ`, `repo`, and `raw_finding` when the organ's stdout is well‑formed.
+    - In `src/spawn_worker_tool.rs`, when the organ's stdout cannot be parsed, the function logs a warning line containing the exact phrase “Malformed organ output” and does not cause a panic or crash.
+    - Running `scripts/ci/test-fleet-snapshot-restore.sh` with a mock organ that outputs valid JSON results in the script exiting with status 0 and printing the normalized JSON to stdout.
+    - Running `scripts/ci/test-fleet-snapshot-restore.sh` with a mock organ that outputs invalid data results in the script exiting with status 0, the log file contains the “Malformed organ output” warning, and no crash occurs.
+  depends_on: [EFFECTIVE-865]
+  notes: |
+    [chump harvest check 'schedule']
+    === primitives_index match for 'schedule' ===
+    
+    === cluster keyword match for 'schedule' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'schedule' ===
+    
+    === repo-description match for 'schedule' ===
+      bulwark: Zero-dependency resilience primitives for Node: circuit breaker, rate limiter, retry, fallback, scheduler, cache.
+    
+    === HARVEST_ROADMAP.md mention of 'schedule' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'schedule' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+

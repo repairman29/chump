@@ -1,7 +1,7 @@
 - id: PRODUCT-195
   domain: PRODUCT
   title: "[almanac] Eval regression gate never runs in CI — cargo test passes without it, so it is not actually a gate"
-  status: open
+  status: blocked
   priority: P2
   effort: s
   description: |
@@ -23,6 +23,9 @@
     - The specific issue described above is verifiably fixed on the LIVE site (re-check the real URL after deploy, not just the diff)
     - No regression -- the rest of the page/flow that already worked still works
     - "If this was a \"claims a capability that doesn't work\" finding (a live CTA/flow promising something broken), the fix either makes it true or removes the claim -- never ship with both the break and the promise still in place"
+  notes: |
+    [2026-09-02T02:41:57Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=4694B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
   source_doc: "holler:feedback_events"
+  opened_date: '2026-08-19'
   skills_required: "external_repo:repairman29/almanac"
 

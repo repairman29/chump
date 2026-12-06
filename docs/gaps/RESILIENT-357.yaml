@@ -1,0 +1,13 @@
+- id: RESILIENT-357
+  domain: RESILIENT
+  title: "DIRTY-unarmed PRs orphan forever — armed-rebaser only touches ARMED PRs, and the re-arm daemon (chump-auto-merge-rearm) is NOT installed (enabled=not-found). A conflict-rotted unarmed PR has no owner (seen: #4012, #4033/4036/4037/4040). AC: install+wire the re-arm organ; a DIRTY PR that is otherwise green gets auto-rebased within one cycle; prove with a live DIRTY orphan draining hands-off."
+  status: done
+  priority: P1
+  effort: m
+  acceptance_criteria:
+    - "The change described by \"#4012, #4033/4036/4037/4040). AC: install+wire the re-arm organ; a DIRTY PR that is otherwise green gets auto-rebased within one cycle; prove with a live DIRTY orphan draining hands-off.\" is implemented in the relevant RESILIENT code path(s)."
+    - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
+    - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  closed_date: '2026-08-21'
+  closed_pr: 4065
+

@@ -1,10 +1,24 @@
 - id: INFRA-2158
   domain: INFRA
   title: "EFFECTIVE P1: META-125/C7 chump consensus resolve and status subcommands — aggregator + queryable decision state"
-  status: open
+  status: blocked
   priority: P3
   effort: s
+  description: |
+    In src/commands/consensus.rs, add a new `resolve` subcommand handler that aggregates votes for a given consensus_id using a simple majority rule and prints the decision; update the existing `run_status` function to return a JSON object containing current vote counts and decision state for a consensus_id. In scripts/ci/test-chump-consensus.sh, add test cases that invoke `chump consensus resolve` and `chump consensus status` and assert the outputs contain the expected decision and vote information.
+    
+    Target file(s):
+    - src/commands/consensus.rs
+    - scripts/ci/test-chump-consensus.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - "`chump consensus resolve` aggregates votes to a decision and `status` returns current queryable state for a consensus_id."
+    - "`chump consensus status --consensus-id test1` prints a JSON object with keys `votes` (object with `yes` and `no` counts) and `decision` (string or null) to stdout and exits 0."
+    - "`chump consensus resolve --consensus-id test1` prints a JSON object with key `decision` (value `approved` or `rejected`) to stdout and exits 0."
+    - "`scripts/ci/test-chump-consensus.sh` contains a test that runs `chump consensus resolve --consensus-id test1` and uses `assert_contains` to verify the output includes `\"decision\":\"approved\"`."
+    - "`scripts/ci/test-chump-consensus.sh` contains a test that runs `chump consensus status --consensus-id test1` and uses `assert_contains` to verify the output includes `\"votes\":` and the expected yes/no counts."
+  notes: |
+    [2026-09-11T13:06:11Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=76, rc=76, cycle_log=2200B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

@@ -1,0 +1,21 @@
+- id: CREDIBLE-456
+  domain: CREDIBLE
+  title: "CREDIBLE: Add verification test suite replaying known historical rot cases (CREDIBLE-274 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  description: |
+    Extend `seed_starter_cases` in `crates/chump-eval-harness/src/eval_harness.rs` to register a new starter case named `historical_rot_case1` that points at a fixture representing a known dead check, and add a corresponding test `test_historical_rot_cases` in `tests/entity_resolution_accuracy.rs` which loads that fixture, runs the CI rot scanner, and asserts that the scanner flags a vacuous assertion and a missing target as expected.
+    
+    Target file(s):
+    - crates/chump-eval-harness/src/eval_harness.rs
+    - tests/entity_resolution_accuracy.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `cargo test --test entity_resolution_accuracy` executes a test named `test_historical_rot_cases` that completes without panic.
+    - The `test_historical_rot_cases` function reads the fixture file `tests/fixtures/historical_rot_case1.toml` and asserts that the scanner output contains the exact string “Vacuous assertion detected” for the dead check.
+    - The new case `historical_rot_case1` appears in the vector returned by `seed_starter_cases()` in `crates/chump-eval-harness/src/eval_harness.rs`.
+    - Executing `scripts/ci/test-curator-supervisor.sh` exits with status 0, indicating the added test suite runs cleanly in the CI environment.
+  depends_on: [CREDIBLE-455]
+

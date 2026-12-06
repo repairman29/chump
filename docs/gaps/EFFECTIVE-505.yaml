@@ -1,0 +1,36 @@
+- id: EFFECTIVE-505
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Add 'who', 'struggling-moment', and 'done-signal' fields to the Vision/Outcome data structure (EFFECTIVE-443 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  description: |
+    Add three new optional fields (`who`, `struggling_moment`, `done_signal`) to the Vision/Outcome struct definition in src/vision_intake.rs, each annotated with `#[serde(skip_serializing_if = "Option::is_none")]` and `#[serde(default)]` so they serialize/deserialize correctly and are backward-compatible.
+    
+    Target file(s):
+    - src/vision_intake.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "In src/vision_intake.rs, the Vision/Outcome struct contains `who: Option<String>`, `struggling_moment: Option<String>`, and `done_signal: Option<String>` fields with `#[serde(skip_serializing_if = \"Option::is_none\")]` and `#[serde(default)]` attributes."
+    - "In src/vision_intake.rs, the `mod tests` block contains a unit test that constructs a Vision/Outcome with all three new fields set to `Some(\"...\")`, serializes it to JSON via serde_json, deserializes it back, and asserts the round-tripped values match."
+    - The same unit test constructs a Vision/Outcome with all three new fields set to `None`, serializes to JSON, and asserts the JSON output does NOT contain the keys `who`, `struggling_moment`, or `done_signal`.
+  notes: |
+    [chump harvest check 'capture']
+    === primitives_index match for 'capture' ===
+    
+    === cluster keyword match for 'capture' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'capture' ===
+    
+    === repo-description match for 'capture' ===
+    
+    === HARVEST_ROADMAP.md mention of 'capture' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'capture' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-003-beast-mode-hitl.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+  opened_date: '2026-08-24'
+

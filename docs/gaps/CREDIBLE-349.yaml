@@ -1,0 +1,38 @@
+- id: CREDIBLE-349
+  domain: CREDIBLE
+  title: "CREDIBLE: Expose lifecycle gauge in CREDIBLE reporting path (CREDIBLE-299 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    In the `render_json` function, after constructing the existing report object, add a new top-level field `lifecycle_gauge` that computes counts of capabilities in each of the six lifecycle stages (Discovering, Configuring, Starting, DoingItsJob, Stopping, Terminal) from the capabilities data already available in the report input, and a `DONE` count equal to the number of capabilities in the `DoingItsJob` stage.
+    
+    Target file(s):
+    - crates/chump-kpi-report/src/kpi_report.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Run `cargo test -p chump-kpi-report` and confirm all existing tests pass without modification.
+    - In the JSON output of `render_json`, the top-level object includes a `lifecycle_gauge` key whose value is an object with keys `Discovering`, `Configuring`, `Starting`, `DoingItsJob`, `Stopping`, `Terminal`, and `DONE`, each an integer count.
+    - The `DONE` count equals the count for `DoingItsJob`.
+    - All other existing keys in the report output remain unchanged and in the same order.
+  depends_on: [CREDIBLE-347, CREDIBLE-348]
+  notes: |
+    [chump harvest check 'lifecycle']
+    === primitives_index match for 'lifecycle' ===
+    
+    === cluster keyword match for 'lifecycle' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'lifecycle' ===
+    
+    === repo-description match for 'lifecycle' ===
+    
+    === HARVEST_ROADMAP.md mention of 'lifecycle' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'lifecycle' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-018-smugglers-context-pipeline.md
+  opened_date: '2026-08-24'
+

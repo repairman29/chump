@@ -1,0 +1,43 @@
+- id: CREDIBLE-1337
+  domain: CREDIBLE
+  title: "CREDIBLE: CREDIBLE-1301: Add bypass flag --no-ac-required for audit trailer (CREDIBLE-284 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Add a new CLI flag `--no-ac-required` to the `run_claim` function in `crates/chump-atomic-claim/src/atomic_claim.rs`; when the flag is present and the reserve priority is P0 or P1, the function records an audit‑trailer entry `"AC not required"` in the reserve metadata and skips the mandatory acceptance‑criteria check.  The flag must be ignored for P2‑or‑lower reserves, which continue to treat acceptance criteria as optional.  Corresponding test helpers in `scripts/ci/test-no-new-bypass-env-vars.sh` are updated to recognise the new flag name and verify its effect.
+    
+    Target file(s):
+    - crates/chump-atomic-claim/src/atomic_claim.rs
+    - scripts/ci/test-no-new-bypass-env-vars.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "In `crates/chump-atomic-claim/src/atomic_claim.rs::run_claim`, invoking the command with `--no-ac-required` for a P0 or P1 reserve produces a reserve whose `audit_trailer` metadata contains the exact string `\"AC not required\"`."
+    - "? In `crates/chump-atomic-claim/src/atomic_claim.rs::run_claim`, when the reserve priority is P2 or lower, the presence of `--no-ac-required` does not alter the existing behavior : acceptance‑criteria remains optional and no `\"AC not required\"` entry is added."
+    - "In `scripts/ci/test-no-new-bypass-env-vars.sh::_count_bypass`, the function returns a count that includes the newly introduced flag name `no_ac_required` when a command line containing `--no-ac-required` is supplied."
+    - "In `scripts/ci/test-no-new-bypass-env-vars.sh::extract_bypass_varnames`, the output list contains `no_ac_required` after parsing a sample invocation that includes the `--no-ac-required` flag."
+  depends_on: [CREDIBLE-1336]
+  notes: |
+    [chump harvest check 'reserve']
+    === primitives_index match for 'reserve' ===
+    
+    === cluster keyword match for 'reserve' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'reserve' ===
+    
+    === repo-description match for 'reserve' ===
+    
+    === HARVEST_ROADMAP.md mention of 'reserve' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'reserve' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-003-beast-mode-hitl.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

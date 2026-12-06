@@ -2,7 +2,6 @@
   domain: INFRA
   title: "ZERO-WASTE: e2e-battle-sim disposition — PROMOTE to required or KEEP-ADVISORY (nightly-only)"
   status: shipped
-  closed_pr: 4081
   priority: P2
   effort: s
   acceptance_criteria:
@@ -11,5 +10,6 @@
     - "If KEEP-ADVISORY: docs/process/CI_GATES.md has a row for e2e-battle-sim with rationale (flake rate, infrastructure cost, signal value) and a review-by date"
     - "Flake rate data: scripts/ci/check-gate-fire-rate.sh --gate e2e-battle-sim --window 30d run and result cited"
     - Done = disposition decision in docs/process/CI_GATES.md
+  closed_pr: 4081
   outcome_id: MISSION-010
 

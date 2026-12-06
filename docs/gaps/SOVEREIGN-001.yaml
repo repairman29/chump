@@ -1,0 +1,15 @@
+- id: SOVEREIGN-001
+  domain: SOVEREIGN
+  title: operator Mac runs a stale chump binary + stale checkout — a latent canonical writer; make non-fleet machines route-only or auto-refresh
+  status: blocked
+  priority: P2
+  effort: m
+  description: |
+    2026-08-31: the operator Mac's chump binary is pre-3689 (lacks gap_route) and its checkout drifts 177+ behind — every hand gap-reserve from it risks the split-brain (INFRA-3687 now fails-closed, but the Mac is still a latent writer). INFRA-3689 gives the delegation path (CHUMP_GAP_SERVER → fleet-server /api/gap) but the Mac isn't configured to use it and its binary is stale. Make non-fleet/operator machines either (a) auto-refresh their chump binary, or (b) run route-only (CHUMP_GAP_SERVER set, all mutations delegate to CJ) so an operator laptop can NEVER be a canonical writer. Companion to INFRA-3894 (network write path) + INFRA-3687.
+  acceptance_criteria:
+    - an operator laptop's gap mutations either delegate to the fleet-server or fail-closed — never write a local canonical replica; its binary is not silently stale
+  notes: |
+    Decomposed into 9 slices: SOVEREIGN-002, SOVEREIGN-003, SOVEREIGN-004, SOVEREIGN-005, SOVEREIGN-006, SOVEREIGN-007, SOVEREIGN-008, SOVEREIGN-009, SOVEREIGN-010
+    [2026-09-04T02:08:05Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=1084B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  outcome_id: SOVEREIGN
+

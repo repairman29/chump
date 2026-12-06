@@ -1,0 +1,31 @@
+- id: EFFECTIVE-1541
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Add integration test to verify free slots are tried before paid slots and paid slot respects RPD cap (EFFECTIVE-413 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - Test simulates a series of inference requests exhausting free slot quotas
+    - After free quota is exhausted, requests fall back to paid‑per‑token slots in correct priority order
+    - When the capped paid slot 14 reaches its RPD limit, further requests are rejected or routed to the next slot
+    - Test passes in CI pipeline
+  depends_on: [EFFECTIVE-1534, EFFECTIVE-1536, EFFECTIVE-1537, EFFECTIVE-1540]
+  notes: |
+    [chump harvest check 'inference']
+    === primitives_index match for 'inference' ===
+    
+    === cluster keyword match for 'inference' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'inference' ===
+      chump/src/inference_router.rs:8 — llm_router (//! See docs/arsenal/cross-pollination/CP-011-bicameral-mind.md for the)
+    
+    === repo-description match for 'inference' ===
+    
+    === HARVEST_ROADMAP.md mention of 'inference' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'inference' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

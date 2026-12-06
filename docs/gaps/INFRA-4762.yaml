@@ -1,0 +1,13 @@
+- id: INFRA-4762
+  domain: INFRA
+  title: "INFRA: Implement deduplication (consolidate) step (INFRA-3619 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Runs after admission gate and identifies near‑duplicate clusters
+    - Keeps the highest‑priority gap (or oldest with most AC) in each cluster
+    - Auto‑closes other gaps with status=CLOSED and reason=DUPLICATE
+    - Closed gaps retain full history for possible requeue
+  depends_on: [INFRA-4761]
+

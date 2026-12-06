@@ -1,0 +1,25 @@
+- id: ZERO-WASTE-100
+  domain: ZERO-WASTE
+  title: "ZERO-WASTE: Delete the obsolete gap-dedup-check.sh script from the repository (ZERO-WASTE-061 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - gap-dedup-check.sh file is removed from the repo
+    - "`git grep gap-dedup-check.sh` returns no results"
+  depends_on: [ZERO-WASTE-099]
+  notes: |
+    [chump harvest check 'redundant']
+    === primitives_index match for 'redundant' ===
+    
+    === cluster keyword match for 'redundant' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'redundant' ===
+    
+    === repo-description match for 'redundant' ===
+    
+    === HARVEST_ROADMAP.md mention of 'redundant' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'redundant' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

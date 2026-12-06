@@ -1,0 +1,33 @@
+- id: EFFECTIVE-614
+  domain: EFFECTIVE
+  title: "EFFECTIVE: File sub-gaps for core feature areas (EFFECTIVE-266 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Modify `reserve_umbrella_gap` in `src/commands/bootstrap.rs` to, after creating the umbrella gap, automatically generate sub-gap issues for each core feature area by extracting the feature list from the EFFECTIVE domain spec and calling the issue creation API with structured title, priority, and acceptance criteria for each.
+    
+    Target file(s):
+    - src/commands/bootstrap.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `bootstrap reserve_umbrella_gap --domain EFFECTIVE` prints a summary listing each created sub-gap issue number, title, and priority.
+    - "Each sub-gap issue in the tracker has a title prefixed with 'EFFECTIVE:' and contains a non-empty acceptance criteria field."
+    - The count of sub-gaps created matches the number of core feature areas defined in the EFFECTIVE domain specification file.
+  depends_on: [EFFECTIVE-613]
+  notes: |
+    [chump harvest check 'Bootstrap']
+    === primitives_index match for 'Bootstrap' ===
+    
+    === cluster keyword match for 'Bootstrap' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'Bootstrap' ===
+    
+    === repo-description match for 'Bootstrap' ===
+    
+    === HARVEST_ROADMAP.md mention of 'Bootstrap' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'Bootstrap' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+

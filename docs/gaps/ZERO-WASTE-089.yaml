@@ -1,0 +1,27 @@
+- id: ZERO-WASTE-089
+  domain: ZERO-WASTE
+  title: "ZERO-WASTE: Create scheduled job for consolidate (ZERO-WASTE-049 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  acceptance_criteria:
+    - "A cron or launchd entry named `chump_gap_consolidate` is added and runs daily at 03:00 UTC"
+    - Logs record successful invocation of `chump gap consolidate`
+    - Manual trigger runs to completion in under 5 minutes
+  notes: |
+    [chump harvest check 'curation']
+    === primitives_index match for 'curation' ===
+    
+    === cluster keyword match for 'curation' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'curation' ===
+    
+    === repo-description match for 'curation' ===
+    
+    === HARVEST_ROADMAP.md mention of 'curation' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'curation' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

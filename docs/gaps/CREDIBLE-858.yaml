@@ -1,0 +1,37 @@
+- id: CREDIBLE-858
+  domain: CREDIBLE
+  title: "CREDIBLE: Create CI job to run the harness nightly and update metrics dashboard (CREDIBLE-230 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Add a nightly harness execution mode to scripts/ci/run-remote-ci.sh that invokes scripts/ab-harness/gen-longitudinal-fixture.py across all target tiers, writes updated metric summary payloads to the dashboard export path, and triggers alert notifications on failures.
+    
+    Target file(s):
+    - scripts/ci/run-remote-ci.sh
+    - scripts/ab-harness/gen-longitudinal-fixture.py
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `scripts/ci/run-remote-ci.sh --nightly-harness` executes `scripts/ab-harness/gen-longitudinal-fixture.py` for all configured tiers and exports updated metrics JSON.
+    - If `gen-longitudinal-fixture.py` returns a non-zero status code, `scripts/ci/run-remote-ci.sh` invokes the alert dispatch handler and exits with code 1.
+  depends_on: [CREDIBLE-846, CREDIBLE-848]
+  notes: |
+    [chump harvest check 'inference']
+    === primitives_index match for 'inference' ===
+    
+    === cluster keyword match for 'inference' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'inference' ===
+      chump/src/inference_router.rs:8 — llm_router (//! See docs/arsenal/cross-pollination/CP-011-bicameral-mind.md for the)
+    
+    === repo-description match for 'inference' ===
+    
+    === HARVEST_ROADMAP.md mention of 'inference' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'inference' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

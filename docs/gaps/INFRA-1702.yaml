@@ -10,5 +10,6 @@
     - "docs/observability/EVENT_REGISTRY.yaml gains content_bot_pipeline_aborted entry: emitter=scripts/content-bots/orchestrate-pipeline.sh (INFRA-1698), trigger=any stage failure that prevents the pipeline from reaching CopyBot, fields_required=[ts,kind,run_id,reason]"
     - consumers=[content-bots-pipeline-orchestrator, fleet-brief, ops-audit]
     - the existing CHUMP_EVENT_REGISTRY_CHECK CI gate would have caught this had INFRA-1698's claim included EVENT_REGISTRY.yaml — this is the cleanup PR
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

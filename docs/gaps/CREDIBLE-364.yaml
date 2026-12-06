@@ -1,0 +1,19 @@
+- id: CREDIBLE-364
+  domain: CREDIBLE
+  title: "CREDIBLE: Add additional structural rot probes (a, b, d) (CREDIBLE-274 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Update scripts/ci/test-gap-doctor-safe-sweep.sh to add and validate structural rot probes for (a) declared launchd/plist jobs with zero running processes, (b) toml config entries set to enabled=true with missing daemon binaries, and (d) installed tools unreferenced by scripts or environment variables. Ensure the sweep generates JSON report entries categorized by probe type and aggregates counts per probe category without triggering CI failures.
+    
+    Target file(s):
+    - scripts/ci/test-gap-doctor-safe-sweep.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Executing scripts/ci/test-gap-doctor-safe-sweep.sh executes checks for stopped launchd jobs, missing toml daemon binaries, and unreferenced installed tools.
+    - The generated JSON report contains aggregated counts for each new probe type (launchd_stopped, toml_missing_binary, unreferenced_tool).
+    - scripts/ci/test-gap-doctor-safe-sweep.sh exits with status code 0 upon completing the extended sweep.
+  depends_on: [CREDIBLE-361]
+

@@ -1,0 +1,13 @@
+- id: CREDIBLE-639
+  domain: CREDIBLE
+  title: "CREDIBLE: Create integration test for auto‑vote behavior (CREDIBLE-179 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - Write a test script that creates a real FEEDBACK proposal (using the system’s broadcast command).
+    - Execute scripts/coord/deliberator-loop.sh audit once.
+    - Assert that the proposal now has a vote entry (kind=vote) with yes/no/abstain fields populated.
+    - The test must clean up any generated files to keep the repo state unchanged.
+  depends_on: [CREDIBLE-636]
+

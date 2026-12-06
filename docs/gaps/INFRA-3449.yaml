@@ -1,12 +1,15 @@
 - id: INFRA-3449
   domain: INFRA
   title: "EFFECTIVE: wire worker.sh + gap-strike to INVOKE 'chump gap route' — replace blanket escalate (EFFECTIVE-314) / blanket decompose (EFFECTIVE-310) with the router's per-gap discipline"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   acceptance_criteria:
     - "The change described by \"wire worker.sh + gap-strike to INVOKE 'chump gap route' — replace blanket escalate (EFFECTIVE-314) / blanket decompose (EFFECTIVE-310) with the router's per-gap discipline\" is implemented in the relevant INFRA code path(s)."
     - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
     - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  notes: |
+    [2026-08-29T01:55:06Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=0B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-19'
   outcome_id: MISSION-010
 

@@ -1,0 +1,20 @@
+- id: CREDIBLE-645
+  domain: CREDIBLE
+  title: "CREDIBLE: Refactor routing config generation to use manifest data (CREDIBLE-185 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Modify the ChumpChat.buildRoutingConfig method in web/v2/chat.js to obtain routing information from the provider‑manifest.json file instead of reading .env variables, and adjust the CI test script (scripts/ci/test-bug-fix-auto-promotion.sh) to invoke the routing‑config generation step and verify that the output matches the expected snapshot for opus, sonnet, and haiku slots.
+    
+    Target file(s):
+    - web/v2/chat.js
+    - scripts/ci/test-bug-fix-auto-promotion.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "web/v2/chat.js: ChumpChat.buildRoutingConfig returns identical JSON when the .env file is absent as when it is present, proving manifest‑driven generation."
+    - "web/v2/chat.js: The buildRoutingConfig implementation no longer references process.env and reads provider‑manifest.json from the config directory."
+    - "scripts/ci/test-bug-fix-auto-promotion.sh: The script runs `node scripts/generate-routing-config.js`, exits with status 0, and the produced routing-config.json exactly matches the stored snapshot containing opus, sonnet, and haiku slot definitions."
+  depends_on: [CREDIBLE-644]
+

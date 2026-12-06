@@ -1,0 +1,22 @@
+- id: INFRA-7760
+  domain: INFRA
+  title: "One-command install E: chump-node-install.sh defaults fresh nodes to the broken postgrest store backend"
+  status: open
+  priority: P1
+  effort: xs
+  description: |
+    scripts/setup/chump-node-install.sh line 461 defaults CHUMP_STORE_BACKEND to postgrest for every fresh node unless overridden. Per fleet memory (gap-store-split-brain-swamp), the postgrest backend is confirmed BROKEN in production (chump_anon permission denied) and the canonical working store is sqlite ~/.chump/state.db on cuphead. Flip the default to the canonical working backend (sqlite) and require an explicit opt-in (env var or flag) for postgrest until INFRA tracking that backend's actual fix lands. Standalone one-line-ish default change in the same file as slices B/C but a different, disjoint region (~line 461 vs B's ~133-190/943-1044 and C's ~720-810/1560-1580) -- low collision risk, no hard dependency, but land after B/C if doing a single combined rebase to minimize diff churn in chump-node-install.sh.
+  acceptance_criteria:
+    - CHUMP_STORE_BACKEND defaults to the confirmed-working backend (sqlite) for a fresh node install unless explicitly overridden
+    - choosing postgrest still works for anyone who explicitly opts in (env var/flag), it is just no longer the silent default
+    - a fresh node's self-test does not report a false-positive healthy gap store when the underlying backend is the known-broken one
+  notes: |
+    One-command-install slice E of 5 (design: docs/strategy/ONE_COMMAND_INSTALL.md (INFRA-7755, merged PR #4772)). Cleanup slice, no hard dependency on A/B/C/D but shares a file with B/C (disjoint line ranges) -- sequence after B/C to reduce diff churn. Sibling slices: A=INFRA-7756, B=INFRA-7757, C=INFRA-7758, D=INFRA-7759. Parent umbrella: INFRA-3867.
+  source_doc: "docs/strategy/ONE_COMMAND_INSTALL.md (INFRA-7755, merged PR #4772)"
+  outcome_id: MISSION-010
+  evidence: |
+    COMMAND: sed -n "455,475p" scripts/setup/chump-node-install.sh
+    OUTPUT: line 461 defaults store_backend to postgrest for every fresh node (CHUMP_STORE_BACKEND:-postgrest) unless overridden. Per fleet memory (gap-store-split-brain-swamp), the postgrest backend is BROKEN in production today (chump_anon permission denied) and the canonical working store is sqlite ~/.chump/state.db.
+    THEORY: a fresh node install wires every new box to a confirmed-dead backend by default; the fix is to flip the default to the canonical working backend (sqlite) and require an explicit opt-in for postgrest until it is actually fixed.
+    ALT: leave the default and document the workaround -- rejected, a one-command install that defaults to a dead backend is not zero-touch; every fresh node would silently inherit a broken gap store unless someone remembers to override it.
+

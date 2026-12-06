@@ -1,0 +1,20 @@
+- id: CREDIBLE-659
+  domain: CREDIBLE
+  title: "CREDIBLE: Attach concrete evidence (file:line) to each generated concern (CREDIBLE-207 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Modify the `merge_preserve_unknown_fields` function in `crates/chump-gap-store/src/lib.rs` so that every `Concern` it creates is populated with an `evidence` struct containing the literal file path `"crates/chump-gap-store/src/lib.rs"` and the exact line number of the `Concern` construction site, thereby satisfying the CREDIBLE‑659 requirement.
+    
+    Target file(s):
+    - crates/chump-gap-store/src/lib.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "In `crates/chump-gap-store/src/lib.rs`, after the edit, each `Concern` instantiated inside `merge_preserve_unknown_fields` has `evidence.file == \"crates/chump-gap-store/src/lib.rs\"`."
+    - "Each such `Concern` has `evidence.line` equal to the line number where the `Concern::new` (or equivalent) call occurs (e.g., line 3403) and a unit test `merge_preserve_unknown_fields_evidence` asserts this exact value."
+    - Running `cargo test --package chump-gap-store` passes a new test that checks all concerns returned by `merge_preserve_unknown_fields` contain a non‑empty `evidence` field with the correct file and line values.
+    - "? Executing `scripts/coord/code-reviewer-agent.sh info` on a repository that triggers a concern from `merge_preserve_unknown_fields` prints a line containing `evidence : crates/chump-gap-store/src/lib.rs:3403`."
+  depends_on: [CREDIBLE-658]
+

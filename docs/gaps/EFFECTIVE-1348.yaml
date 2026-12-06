@@ -1,0 +1,43 @@
+- id: EFFECTIVE-1348
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Add unit tests for `chump lease` command (EFFECTIVE-178 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Add four new unit‑test functions to `tests/cli_fleet_coord.rs` that exercise the `chump lease` sub‑commands (`ls`, `release`, `reconcile`) with mock allocations and verify that the `--json` flag produces syntactically valid JSON; each test invokes the command via the existing test harness and asserts on exit status, stdout content, and JSON parseability.
+    
+    Target file(s):
+    - tests/cli_fleet_coord.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - tests/cli_fleet_coord.rs contains a test function `ls_shows_expected_leases` that runs `chump lease ls --json` after mock allocations and asserts that the stdout JSON array includes the allocated lease IDs.
+    - tests/cli_fleet_coord.rs contains a test function `release_removes_lease` that runs `chump lease release <lease_id>` and then `chump lease ls`, asserting that the release command exits with status 0 and the lease ID is absent from the subsequent `ls` output.
+    - tests/cli_fleet_coord.rs contains a test function `reconcile_fixes_state` that creates mismatched lease states in mock back‑ends, runs `chump lease reconcile`, and asserts that the command exits with status 0 and its stdout contains a human‑readable summary listing the corrected lease IDs.
+    - tests/cli_fleet_coord.rs contains a test function `json_flag_valid_output` that runs each `chump lease` sub‑command with `--json` and asserts that the stdout can be parsed by a JSON parser without error.
+  depends_on: [EFFECTIVE-1347]
+  notes: |
+    [chump harvest check 'EFFECTIVE']
+    === primitives_index match for 'EFFECTIVE' ===
+    
+    === cluster keyword match for 'EFFECTIVE' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'EFFECTIVE' ===
+    
+    === repo-description match for 'EFFECTIVE' ===
+    
+    === HARVEST_ROADMAP.md mention of 'EFFECTIVE' (deep-scan findings) ===
+      102:| **G1** | `EFFECTIVE: investigate INFRA-1719 vs echeo/src/shredder.rs — confirm harvest lineage or file consolidation` | INFRA | EFFECTIVE | P1 |
+      103:| **G2** | `EFFECTIVE: vendor BEAST-MODE HITL approval flow into chump preflight + bot-merge (Marcus trust gate)` | INFRA | EFFECTIVE | P0 (Marcus blocker) |
+      104:| **G3** | `EFFECTIVE: extract chump-coord-mesh crate from chump-proprietary, consumed by both private + public mesh layer` | INFRA | EFFECTIVE | P1 |
+      105:| **G4** | `EFFECTIVE: vendor echeo::ShipVelocityScore as Chump gap-value scorer for routing_outcomes (INFRA-1764)` | INFRA | EFFECTIVE | P1 |
+      214:| `EFFECTIVE: harvest bot-simulation-service synthetic-load generator into Chump fleet test harness (CP-008)` | EFFECTIVE | P2 |
+      215:| `EFFECTIVE: vendor mock-services (Anthropic / OpenAI / Stripe / Supabase containers) into Chump CI fixture layer (CP-009)` | EFFECTIVE | P1 |
+      216:| `EFFECTIVE: compare project-forge OKR schema vs Chump state.db gap schema — extract any superior primitives (CP-010)` | EFFECTIVE | P2 |
+    
+    === cross-pollination briefs mentioning 'EFFECTIVE' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

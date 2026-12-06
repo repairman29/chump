@@ -4,10 +4,19 @@
   status: open
   priority: P2
   effort: s
+  description: |
+    Add a new `coordination:smoke-test` command implementation in the existing observability test script that creates mock agents, triggers event emission and routing, validates lesson exchange between them, and returns exit code 0 on success or logs detailed failure information on stderr.
+    
+    Target file(s):
+    - scripts/ci/test-a2a-rpc-observability.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - "Command 'coordination:smoke-test' verifies event emission, routing, lesson exchange"
-    - Test generates mock agents and validates end-to-end flow
-    - Returns 0 on success, logs detailed failure otherwise
+    - "Running `bash scripts/ci/test-a2a-rpc-observability.sh coordination:smoke-test` returns exit code 0 when mock agents successfully emit events, route messages, and exchange lessons."
+    - "Running `bash scripts/ci/test-a2a-rpc-observability.sh coordination:smoke-test` returns non-zero exit code and prints a message containing 'FAIL:' to stderr when event emission fails."
+    - "Running `bash scripts/ci/test-a2a-rpc-observability.sh coordination:smoke-test` returns non-zero exit code and prints a message containing 'FAIL:' to stderr when lesson exchange between mock agents fails."
+    - "The script's `fail` function (line 35) is invoked for each detected failure, prefixing output with 'FAIL:' and the specific stage that failed (event emission, routing, or lesson exchange)."
   depends_on: [META-076, META-078, META-080]
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

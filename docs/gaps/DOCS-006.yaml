@@ -1,0 +1,36 @@
+- id: DOCS-006
+  domain: DOCS
+  title: "DOCS: Add unit test for new RUN behavior (DOCS-002 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Insert a new Jest test case named “should exhibit the new RUN behavior” into the existing `auth-toast.dedup.test.js` file, calling the function or endpoint that implements the RUN behavior and asserting the expected output according to DOCS‑002.
+    
+    Target file(s):
+    - web/v2/tests/auth-toast.dedup.test.js
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - The file `web/v2/tests/auth-toast.dedup.test.js` contains a test block with the exact title “should exhibit the new RUN behavior”.
+    - Executing the test suite with `npm test` (or the repository’s standard test command) fails on the current codebase because the new RUN behavior is not yet implemented.
+    - After the RUN behavior implementation is merged, the same `npm test` command passes, and the CI script `scripts/ci/test-curator-gap-ac-filled.sh` exits with status 0 indicating the new test succeeded.
+  depends_on: [DOCS-005]
+  notes: |
+    [chump harvest check 'roadmap']
+    === primitives_index match for 'roadmap' ===
+    
+    === cluster keyword match for 'roadmap' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'roadmap' ===
+    
+    === repo-description match for 'roadmap' ===
+    
+    === HARVEST_ROADMAP.md mention of 'roadmap' (deep-scan findings) ===
+      1:# Harvest Roadmap for Chump
+      5:> _Sources: 3 waves of parallel cluster scans (74/76 = 97% coverage) + cross-check against [docs/ROADMAP.md](../ROADMAP.md) + [docs/strategy/PRODUCTIZATION_PLAN_2026-05-22.md](../strategy/PRODUCTIZATION_PLAN_2026-05-22.md)._
+      75:| `BEAST-MODE` | Active (67d) | **HIGHEST-leverage harvest of the entire arsenal** — see #1. Also: enterprise AuditLogger pattern for compliance, task hierarchy (Roadmap→Feature→Task) richer than Chump's current workthread model |
+    
+    === cross-pollination briefs mentioning 'roadmap' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

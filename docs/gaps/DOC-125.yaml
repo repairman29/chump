@@ -1,0 +1,28 @@
+- id: DOC-125
+  domain: DOC
+  title: "DOC: Add captured MCP tool schemas to documentation (DOC-097 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Each tool’s schema is included in the appropriate doc (e.g., ROADMAP.md or a new API_REFERENCE.md)
+    - Schemas are formatted as fenced code blocks and labeled clearly
+    - Documentation links to the live endpoint for verification
+  depends_on: [DOC-124]
+  notes: |
+    [chump harvest check 'olive']
+    === primitives_index match for 'olive' ===
+    
+    === cluster keyword match for 'olive' ===
+      cluster content-apps (13 repos): olive, slidemate, pvc, biomeweavers, coloringbook, postsub, trove-web, trove-app, berry-avenue-codes, dice, mixdown, messaging-demo, sheckleshare
+    
+    === extracted_primitives (per-file, line-refd) match for 'olive' ===
+    
+    === repo-description match for 'olive' ===
+      olive: Olive - multi-user shopping list at shopolive.xyz
+    
+    === HARVEST_ROADMAP.md mention of 'olive' (deep-scan findings) ===
+      151:- **content-apps (13 repos):** `postsub` Stripe pattern is the prize. `olive`, `trove-app`, `pvc` remain shelf (domain-coupled, governance docs, or claimed-but-absent rules engines).
+    
+    === cross-pollination briefs mentioning 'olive' ===
+

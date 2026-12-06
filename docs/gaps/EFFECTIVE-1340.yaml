@@ -1,0 +1,36 @@
+- id: EFFECTIVE-1340
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Implement MTTR calculation and reporting (EFFECTIVE-510 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Add Mean Time To Recovery (MTTR) gauge calculation in `crates/chump-coord/src/rpc.rs` within worker RPC outcome handlers, recording the duration between incident trigger and resolution outcome timestamps to update the exposed `mttr_seconds` Prometheus gauge.
+    
+    Target file(s):
+    - crates/chump-coord/src/rpc.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "`crates/chump-coord/src/rpc.rs` calculates recovery duration from incident outcome timestamps and exports the updated average as a metric gauge."
+    - Unit tests in `crates/chump-coord/src/rpc.rs` confirm that resolving simulated incident outcomes updates the MTTR gauge matching manual arithmetic calculations.
+    - Running `cargo test -p chump-coord` passes and verifies existing worker RPC handlers complete without performance regression.
+  depends_on: [EFFECTIVE-1339]
+  notes: |
+    [chump harvest check 'phase']
+    === primitives_index match for 'phase' ===
+    
+    === cluster keyword match for 'phase' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'phase' ===
+    
+    === repo-description match for 'phase' ===
+      chump-proprietary: Autonomous swarm coordination system for Chump (Phase-1 simulation complete; not production).
+    
+    === HARVEST_ROADMAP.md mention of 'phase' (deep-scan findings) ===
+      186:- `mythseeker2` — ACTIVE refactor in progress (Feb 7, "75% REFACTORED — PHASE 2 COMPLETE"). Firebase Cloud Functions + Vertex AI → OpenAI fallback. Worth re-checking quarterly.
+    
+    === cross-pollination briefs mentioning 'phase' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+

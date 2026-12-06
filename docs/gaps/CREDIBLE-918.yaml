@@ -1,0 +1,39 @@
+- id: CREDIBLE-918
+  domain: CREDIBLE
+  title: "CREDIBLE: Add commit step (CREDIBLE-230 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  description: |
+    Modify the `run_step` function in `scripts/coord/wedge-recover.sh` to, after a step succeeds, create a deterministic git branch (e.g., `ci/<step-name>-deterministic`) and commit all repository changes with a fixed message `"ci: <step-name> completed"`. Update the CI‑gate documentation in `docs/process/CI_GATES_GENERATED_INVENTORY.md` to list this new commit step under the “Preflight Mirror Inventory (generated)” section.
+    
+    Target file(s):
+    - scripts/coord/wedge-recover.sh
+    - docs/process/CI_GATES_GENERATED_INVENTORY.md
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "? In `scripts/coord/wedge-recover.sh`, the `run_step` function creates a new branch named `ci/<step-name>-deterministic` and runs `git commit -am \"ci : <step-name> completed\"` when the step finishes without error."
+    - "After executing the script, `git log --oneline` shows the new commit with the exact message `\"ci: <step-name> completed\"` and the branch `ci/<step-name>-deterministic` is present in `git branch` output."
+    - The script prints the line `Committed changes to ci/<step-name>-deterministic` to stdout and exits with status code 0.
+    - The file `docs/process/CI_GATES_GENERATED_INVENTORY.md` contains a new bullet under the “Preflight Mirror Inventory (generated)” heading that mentions the automatic commit step and its deterministic branch naming scheme.
+  depends_on: [CREDIBLE-917]
+  notes: |
+    [chump harvest check 'inference']
+    === primitives_index match for 'inference' ===
+    
+    === cluster keyword match for 'inference' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'inference' ===
+      chump/src/inference_router.rs:8 — llm_router (//! See docs/arsenal/cross-pollination/CP-011-bicameral-mind.md for the)
+    
+    === repo-description match for 'inference' ===
+    
+    === HARVEST_ROADMAP.md mention of 'inference' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'inference' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

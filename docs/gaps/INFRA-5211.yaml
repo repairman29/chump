@@ -1,0 +1,13 @@
+- id: INFRA-5211
+  domain: INFRA
+  title: "INFRA: Investigate missing 'chump-chat' selector causing Selenium timeout (INFRA-1433 slice)"
+  status: closed
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - Reproduce the 60‑second timeout locally and in CI
+    - Determine whether the selector is renamed, missing, or the app fails to mount in the xvfb environment
+  notes: |
+    Closed as not-a-bug (reality-check, CREDIBLE-090): both AC items were already answered by the INFRA-1433/INFRA-4301 investigation documented in docs/process/CLAUDE_GOTCHAS.md ('chump-chat selector confirmed NOT stale — it's an app-init timing/routing race'). Re-verified against current main: customElements.define('chump-chat', ChumpChat) at web/v2/chat.js:417 still matches By.css('chump-chat') at e2e-tauri/run.mjs:116 verbatim (no rename/missing selector); root cause is a boot-sequence race between chump-nav's synchronous cadence dispatch and the DOMContentLoaded chat-view append, which reproduces on slow CI VMs (not fast/local machines), not a missing element. tauri-cowork-e2e remains if:false (PR-blocking disabled) per RESILIENT-016. Added a dated re-verification note to CLAUDE_GOTCHAS.md cross-referencing this gap; no code change needed. Sibling slice INFRA-4636 (the 'update the selector' slice) was closed the same way.
+  closed_pr: 4494
+

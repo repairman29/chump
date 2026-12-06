@@ -1,13 +1,24 @@
 - id: EFFECTIVE-322
   domain: EFFECTIVE
   title: "decompose inherits outcome: gap slices auto-trace to the parent gap's outcome (affordance for MISSION-045 close-gate)"
-  status: open
+  status: blocked
   priority: P2
   effort: s
+  description: |
+    In `src/improve.rs`, inside or immediately after `child_gap_domain_from_parent`,  add logic that sets the child gap’s `outcome_trace` field to the parent’s `outcome`, so that every slice created during gap decomposition automatically links back  to the parent gap’s outcome, providing the affordance needed for MISSION-045 close-gate.
+    
+    Target file(s):
+    - src/improve.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - "The change described by \"gap slices auto-trace to the parent gap's outcome (affordance for MISSION-045 close-gate)\" is implemented in the relevant EFFECTIVE code path(s)."
-    - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
-    - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+    - "`src/improve.rs` contains a new `#[test]` function (e.g., `test_child_gap_inherits_outcome_trace`) that constructs a parent gap with a known outcome, calls the decomposition code, and asserts the resulting child gap’s `outcome_trace` field equals the parent’s outcome."
+    - "`cargo test` (full project suite) completes successfully with no test failures."
+    - "`cargo clippy --all-targets -- -D warnings` exits with zero warnings."
+    - "`cargo fmt --check` exits with zero diffs."
+  notes: |
+    [2026-08-29T11:58:12Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=6004B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-19'
   outcome_id: CHUMPOS
   evidence: |
     2026-07-27: decomposing MISSION-065 into slices 068-074 produced 6 UNTRACED P1 gaps (no outcome_id). The MISSION-045 close-gate then requires outcome_id at ship, so those slices — the entire Phase-0 pickable lane — would bounce the fleet at ship time. Manually linked all 6 to CHUMPOS as the fix, but the durable fix is an AFFORDANCE: 'chump gap decompose' (and any slice-creating path) must propagate the parent's outcome_id to each slice, so the close-gate never bounces decompose output. First concrete instance of EFFECTIVE-321 (affordances over gates): the gate is fine; it was missing the affordance that keeps its precondition satisfied by default.

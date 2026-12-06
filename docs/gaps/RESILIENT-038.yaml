@@ -1,7 +1,7 @@
 - id: RESILIENT-038
   domain: RESILIENT
   title: "RESILIENT P1: supervisor substrate-vs-code triage — detect environmental causes (disk/runner/NATS/auth) and skip Sonnet spawn"
-  status: open
+  status: blocked
   priority: P2
   effort: s
   description: |
@@ -11,5 +11,8 @@
     - "If substrate-cause detected: supervisor files single 'substrate: X impacting curators' gap (NOT per-curator gaps); broadcasts WARN to operator; DOES NOT spawn per-curator Sonnets"
     - Substrate check results cached for 5min (avoid hammering APIs)
     - "Smoke test: mock disk-full state, synth 3 failing curators, assert single substrate gap filed + zero Sonnet spawns"
+  notes: |
+    [2026-08-29T11:35:43Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=6004B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: RESILIENT-000
 

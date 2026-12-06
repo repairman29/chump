@@ -1,0 +1,12 @@
+- id: META-785
+  domain: META
+  title: "META: META-656: Design CI matrix for parallel fast-checks (META-202 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Create a matrix definition (e.g., GitHub Actions, Azure Pipelines) that includes a separate job for each test-*.sh script.
+    - Ensure the matrix can scale to ~30 jobs and is configurable for future additions.
+    - Document how the matrix will feed each script name into the job runtime.
+  depends_on: [META-784]
+

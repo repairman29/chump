@@ -1,0 +1,35 @@
+- id: CREDIBLE-766
+  domain: CREDIBLE
+  title: "CREDIBLE: Add unit test for _extract_gap_ids to ensure title‑only extraction (CREDIBLE-268 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Add a new pytest unit‑test module that builds a mock PullRequest containing gap IDs in both the title and the body, invokes the private function `_extract_gap_ids` defined in `scripts/ops/github-webhook-receiver.py`, and asserts that the returned list includes only the IDs extracted from the title and excludes any IDs present solely in the body.
+    
+    Target file(s):
+    - scripts/ops/github-webhook-receiver.py
+    - scripts/ops/tests/test_github_webhook_receiver.py
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `pytest scripts/ops/tests/test_github_webhook_receiver.py` completes with exit code 0 and reports exactly one passed test.
+    - The test imports `_extract_gap_ids` from `scripts/ops/github-webhook-receiver.py`.
+    - "The test creates a mock PR whose `title` contains “CREDIBLE-111” and “CREDIBLE-222” and whose `body` contains “CREDIBLE-333”, then asserts that `_extract_gap_ids(mock_pr)` returns `[\"CREDIBLE-111\", \"CREDIBLE-222\"]` and does not include “CREDIBLE-333”."
+    - The test file resides at `scripts/ops/tests/test_github_webhook_receiver.py` and contains no references to external services or network calls.
+  notes: |
+    [chump harvest check 'merging']
+    === primitives_index match for 'merging' ===
+    
+    === cluster keyword match for 'merging' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'merging' ===
+    
+    === repo-description match for 'merging' ===
+    
+    === HARVEST_ROADMAP.md mention of 'merging' (deep-scan findings) ===
+      31:**This is exactly the failure mode the Harvester exists to prevent.** The investigation (INFRA-1812) confirmed the catalog *did* have a discovery-failure footprint — echeo was listed as a repo but `shredder.rs` was never indexed as a primitive — but the two implementations turned out to be fit-to-purpose for different consumers (INFRA-1719 feeds `chump gap decompose`'s LLM prompt context; echeo's shredder feeds a vector-embedding bounty matchmaker), with disjoint output schemas, incompatible tree-sitter ABI generations, and no code shared between them. Vendoring or merging would have cost more than it saved. The gap in the catalog itself is tracked as a follow-up: **INFRA-3526** (index per-file primitives, not just per-repo metadata, so this class of question surfaces automatically next time).
+    
+    === cross-pollination briefs mentioning 'merging' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-002-treesitter-lineage.md
+

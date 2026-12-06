@@ -1,0 +1,35 @@
+- id: CREDIBLE-1365
+  domain: CREDIBLE
+  title: "CREDIBLE: CREDIBLE-1329: End‑to‑end integration test for PR merge gap handling (CREDIBLE-268 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Add a new end‑to‑end integration test function `test_end_to_end_gap_handling` inside the `proof_of_merge_tests` module of `crates/chump-gap-store/src/lib.rs`. The test will programmatically create a pull request whose title contains the gap IDs “CREDIBLE-1365” and “CREDIBLE-1329”, modify files so that each gap has at least one matching acceptance criterion, merge the PR, invoke `gap ship`, and then assert that only the two specified gaps are closed, that their `closed_date` fields are populated, and that no other gaps are affected. The test also cleans up all created gaps and verifies the repository state is unchanged apart from the expected closures.
+    
+    Target file(s):
+    - crates/chump-gap-store/src/lib.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `cargo test --test proof_of_merge` executes `test_end_to_end_gap_handling` and the test completes without panics.
+    - Within the test, after merging the PR, the command `gap ship <PR_NUMBER>` returns a JSON payload where the entries for “CREDIBLE-1365” and “CREDIBLE-1329” have a non‑null `closed_date` field.
+    - After the test finishes, executing `gap list --status open` does not list “CREDIBLE-1365” or “CREDIBLE-1329”, confirming they remain closed.
+    - A git diff of the repository after test cleanup shows no file modifications other than the expected gap‑closure metadata updates.
+  depends_on: [CREDIBLE-1360, CREDIBLE-1361, CREDIBLE-1362, CREDIBLE-1363, CREDIBLE-1364]
+  notes: |
+    [chump harvest check 'merging']
+    === primitives_index match for 'merging' ===
+    
+    === cluster keyword match for 'merging' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'merging' ===
+    
+    === repo-description match for 'merging' ===
+    
+    === HARVEST_ROADMAP.md mention of 'merging' (deep-scan findings) ===
+      31:**This is exactly the failure mode the Harvester exists to prevent.** The investigation (INFRA-1812) confirmed the catalog *did* have a discovery-failure footprint — echeo was listed as a repo but `shredder.rs` was never indexed as a primitive — but the two implementations turned out to be fit-to-purpose for different consumers (INFRA-1719 feeds `chump gap decompose`'s LLM prompt context; echeo's shredder feeds a vector-embedding bounty matchmaker), with disjoint output schemas, incompatible tree-sitter ABI generations, and no code shared between them. Vendoring or merging would have cost more than it saved. The gap in the catalog itself is tracked as a follow-up: **INFRA-3526** (index per-file primitives, not just per-repo metadata, so this class of question surfaces automatically next time).
+    
+    === cross-pollination briefs mentioning 'merging' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-002-treesitter-lineage.md
+

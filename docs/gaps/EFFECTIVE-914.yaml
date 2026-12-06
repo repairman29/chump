@@ -1,0 +1,27 @@
+- id: EFFECTIVE-914
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Run cargo fmt, clippy and verify no regressions (EFFECTIVE-416 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - cargo fmt completes without changes
+    - clippy runs with -D warnings and reports zero warnings
+    - All existing tests plus new tests pass
+  depends_on: [EFFECTIVE-913]
+  notes: |
+    [chump harvest check 'readable']
+    === primitives_index match for 'readable' ===
+    
+    === cluster keyword match for 'readable' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'readable' ===
+    
+    === repo-description match for 'readable' ===
+      oracle: Machine-readable knowledge layer for AI development tools
+    
+    === HARVEST_ROADMAP.md mention of 'readable' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'readable' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-005-echeo-ship-velocity-score.md
+

@@ -6,5 +6,8 @@
   effort: m
   acceptance_criteria:
     - the ~30 fast-checks test-*.sh run as a CI matrix rather than sequentially; total fast-checks wall-clock drops measurably; all checks still report to the aggregator.
+  notes: |
+    Decomposed into 5 slices: META-1016, META-1017, META-1018, META-1019, META-1020
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

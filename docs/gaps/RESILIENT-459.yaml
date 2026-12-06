@@ -1,0 +1,26 @@
+- id: RESILIENT-459
+  domain: RESILIENT
+  title: "RESILIENT: Extend `place()` to relocate worktrees (RESILIENT-322 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - "`place()` accepts an array of worktree paths and includes them in the relocation process."
+    - After execution, each worktree directory is present on the target volume, a symlink at the original location points atomically to the new location, and the original directory is removed.
+    - Integration test confirms that a running build can still access the worktree after relocation.
+  depends_on: [RESILIENT-458]
+  notes: |
+    [chump harvest check 'orchestrator']
+    === primitives_index match for 'orchestrator' ===
+    
+    === cluster keyword match for 'orchestrator' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'orchestrator' ===
+    
+    === repo-description match for 'orchestrator' ===
+    
+    === HARVEST_ROADMAP.md mention of 'orchestrator' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'orchestrator' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-019-mythseeker2-cascade-convergent.md
+

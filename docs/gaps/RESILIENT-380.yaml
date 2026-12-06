@@ -1,0 +1,15 @@
+- id: RESILIENT-380
+  domain: RESILIENT
+  title: "worktree-reaper: reap abandoned empty-branch worktrees past grace (fixes 677-worktree/52G pileup on CJ; empty_branch skip had no age ceiling)"
+  status: blocked
+  priority: P2
+  effort: m
+  acceptance_criteria:
+    - "The change described by \"reap abandoned empty-branch worktrees past grace (fixes 677-worktree/52G pileup on CJ; empty_branch skip had no age ceiling)\" is implemented in the relevant RESILIENT code path(s)."
+    - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
+    - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  notes: |
+    Decomposed into 7 slices: RESILIENT-755, RESILIENT-756, RESILIENT-757, RESILIENT-758, RESILIENT-759, RESILIENT-760, RESILIENT-761
+    [2026-09-04T01:12:20Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=1080B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-23'
+

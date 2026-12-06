@@ -1,0 +1,14 @@
+- id: INFRA-6701
+  domain: INFRA
+  title: "No dedup/coverage gate at gap creation: a gap is claimable the instant it is filed, with NO fold against open gaps + recently-merged PRs, and priority has no overlap term -> redundant/overlapping work gets claimed. Evidence (2026-09-15 convergence audit): gap store grew ~18:1 vs drain; 12 already-shipped just-closing bookkeeping PRs in 6 days. Fix: on gap create/claim, score the new gap against open gaps + PRs merged in the last N days (by file/organ/failure-class + almanac impact) and flag/merge/hold likely duplicates BEFORE they become claimable. Verify: filing a near-dup of an open or just-merged gap is flagged, not silently worked"
+  status: done
+  priority: P2
+  effort: m
+  acceptance_criteria:
+    - "The change described by \"a gap is claimable the instant it is filed, with NO fold against open gaps + recently-merged PRs, and priority has no overlap term -> redundant/overlapping work gets claimed. Evidence (2026-09-15 convergence audit): gap store grew ~18:1 vs drain; 12 already-shipped just-closing bookkeeping PRs in 6 days. Fix: on gap create/claim, score the new gap against open gaps + PRs merged in the last N days (by file/organ/failure-class + almanac impact) and flag/merge/hold likely duplicates BEFORE they become claimable. Verify: filing a near-dup of an open or just-merged gap is flagged, not silently worked\" is implemented in the relevant INFRA code path(s)."
+    - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
+    - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  notes: |
+    Decomposed into 11 slices: INFRA-6702, INFRA-6703, INFRA-6704, INFRA-6705, INFRA-6706, INFRA-6707, INFRA-6708, INFRA-6709, INFRA-6710, INFRA-6711, INFRA-6712
+  closed_pr: 4695
+

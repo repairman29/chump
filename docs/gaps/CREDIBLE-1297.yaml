@@ -1,0 +1,30 @@
+- id: CREDIBLE-1297
+  domain: CREDIBLE
+  title: "CREDIBLE: CREDIBLE-1261: Extend test-gap-closure-consistency.sh with file‑overlap check (CREDIBLE-268 slice)"
+  status: done
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - The script now runs a reverse‑mode check that flags any gap closed by a PR that did not modify any file referenced in the gap's acceptance criteria.
+    - When such a mismatch is detected, the script exits with a non‑zero status and logs the offending gap IDs.
+    - CI fails if the new check reports any violations.
+  notes: |
+    [chump harvest check 'merging']
+    === primitives_index match for 'merging' ===
+    
+    === cluster keyword match for 'merging' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'merging' ===
+    
+    === repo-description match for 'merging' ===
+    
+    === HARVEST_ROADMAP.md mention of 'merging' (deep-scan findings) ===
+      31:**This is exactly the failure mode the Harvester exists to prevent.** The investigation (INFRA-1812) confirmed the catalog *did* have a discovery-failure footprint — echeo was listed as a repo but `shredder.rs` was never indexed as a primitive — but the two implementations turned out to be fit-to-purpose for different consumers (INFRA-1719 feeds `chump gap decompose`'s LLM prompt context; echeo's shredder feeds a vector-embedding bounty matchmaker), with disjoint output schemas, incompatible tree-sitter ABI generations, and no code shared between them. Vendoring or merging would have cost more than it saved. The gap in the catalog itself is tracked as a follow-up: **INFRA-3526** (index per-file primitives, not just per-repo metadata, so this class of question surfaces automatically next time).
+    
+    === cross-pollination briefs mentioning 'merging' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-002-treesitter-lineage.md
+  closed_date: '2026-09-17'
+  closed_pr: 4721
+  evidence: |
+    merged-pr-title closure (EFFECTIVE-1543): PR #4721 titled 'CREDIBLE-1297: ...' merged 2026-09-17; canonical gap was left open (closed_pr NULL). Auto-closed by gap-doctor-reconcile --check-merged-pr-titles.
+

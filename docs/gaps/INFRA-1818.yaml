@@ -1,7 +1,7 @@
 - id: INFRA-1818
   domain: INFRA
   title: "ZERO-WASTE: prepare archive-script for confirmed-dead repairman29 repos (echeo-* x6, 2029-* x3, project_forge x2)"
-  status: open
+  status: blocked
   priority: P3
   effort: m
   acceptance_criteria:
@@ -13,5 +13,8 @@
     - "After archive: re-run python3 scripts/arsenal/build.py and confirm GLOBAL_ARSENAL.json shows isArchived true for each archived repo"
     - Update docs/arsenal/HARVEST_ROADMAP.md skip-list and Wave 3 addendum to point at the archive log after execution
     - Coordinate with duplication-finder in scripts/arsenal/build.py — archived repos still appear in duplication groups but flagged resolved
+  notes: |
+    [2026-09-11T12:00:23Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=76, rc=76, cycle_log=2193B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

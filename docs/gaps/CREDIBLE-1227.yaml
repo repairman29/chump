@@ -1,0 +1,28 @@
+- id: CREDIBLE-1227
+  domain: CREDIBLE
+  title: "CREDIBLE: Replace source‑grep checks with binary‑behaviour checks where feasible (CREDIBLE-237 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - At least two CI gate scripts are rewritten to invoke the built binary (e.g., `gap --help`) and assert on its output instead of grepping source files
+    - The new checks produce the same logical result as the original behaviour‑oriented assertions
+    - All CI runs pass with the new checks
+  depends_on: [CREDIBLE-1225]
+  notes: |
+    [chump harvest check 'gates']
+    === primitives_index match for 'gates' ===
+    
+    === cluster keyword match for 'gates' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'gates' ===
+    
+    === repo-description match for 'gates' ===
+    
+    === HARVEST_ROADMAP.md mention of 'gates' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'gates' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

@@ -1,0 +1,27 @@
+- id: EFFECTIVE-748
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Automate generation of N leaf fill‑this‑hole PRs (EFFECTIVE-440 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Executable `ci/generate_leaf_gaps.rs` reads a `MergedSkeleton` and creates N separate PRs, each containing exactly one `todo!()` from the skeleton and its test.
+    - Each generated PR builds successfully (`cargo check` passes) and the associated test fails until the hole is filled.
+    - The tool logs the number of PRs created and exits with status 0.
+  depends_on: [EFFECTIVE-745, EFFECTIVE-747]
+  notes: |
+    [chump harvest check 'PILOT']
+    === primitives_index match for 'PILOT' ===
+    
+    === cluster keyword match for 'PILOT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'PILOT' ===
+    
+    === repo-description match for 'PILOT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'PILOT' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'PILOT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

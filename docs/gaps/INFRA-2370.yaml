@@ -6,5 +6,6 @@
   effort: xs
   acceptance_criteria:
     - "Quote the colon-containing 'Overrides logged separately: --allow-duplicate-pr / CHUMP_CLAIM_ALLOW_OPEN_PR' line on EVENT_REGISTRY.yaml line 341 so strict YAML parsers (python yaml.safe_load) succeed; verify with python3 -c 'import yaml; yaml.safe_load(open(\"docs/observability/EVENT_REGISTRY.yaml\"))'; one-line fix"
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

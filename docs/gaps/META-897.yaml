@@ -1,0 +1,11 @@
+- id: META-897
+  domain: META
+  title: "META: Update CI pipeline to run new consensus tests (META-195 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - CI configuration (e.g., .github/workflows/ci.yml) includes `cargo test --all` step that executes the new tests
+    - CI run reports success after the test step
+  depends_on: [META-896]
+

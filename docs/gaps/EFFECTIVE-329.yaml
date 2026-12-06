@@ -1,7 +1,7 @@
 - id: EFFECTIVE-329
   domain: EFFECTIVE
   title: "EFFECTIVE: [coloringbook delivery / external_repo:repairman29/coloringbook] wire the in-browser CV engine into the UI + add printable export"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   description: |
@@ -14,5 +14,7 @@
     - npm run build succeeds
   notes: |
     2026-07-29: chump improve --gap ran the FULL rails on coloringbook (clone->worktree->chump-local[Principle-0]->provenance-stamp->deterministic PR #1->verify->remediate) but the implement stage produced a NON-FUNCTIONAL 4-line stub test (assert someFunction()) — ZERO real work. PR closed. Proves: (a) rails production-grade, (b) implement-stage real-build-quality NOT there even opus-class, (c) NO gate caught the stub because outcome-verification (COTG-3.1/INFRA-3494) is unbuilt + verify_staged_edit only catches clobbers/invalid-files not do-nothing stubs. This is the load-bearing delivery gap.
+    [2026-08-29T10:20:43Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=6004B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-19'
   outcome_id: COTG
 

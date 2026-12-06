@@ -1,0 +1,39 @@
+- id: CREDIBLE-753
+  domain: CREDIBLE
+  title: "CREDIBLE: Add claim stage test to harness (CREDIBLE-230 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Add a new integration test function `test_claim_stage_harness` inside `crates/chump-atomic-claim/src/atomic_claim.rs` that builds the harness, invokes `run_claim` for a representative gap, and asserts that the returned claim string is non‑empty and completes within a 30‑second timeout.  Extend `scripts/ci/test-system-integration.sh` to execute this new test as part of the CI harness run, exiting with success only when the test passes.
+    
+    Target file(s):
+    - crates/chump-atomic-claim/src/atomic_claim.rs
+    - scripts/ci/test-system-integration.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `scripts/ci/test-system-integration.sh` completes in ≤30 seconds and exits with status 0, printing a line containing “claim generated”.
+    - The function `test_claim_stage_harness` is present in `crates/chump-atomic-claim/src/atomic_claim.rs` and is discovered and executed by `cargo test`, resulting in a passing test case.
+    - Within `test_claim_stage_harness`, the call to `run_claim` (defined in `crates/chump-atomic-claim/src/atomic_claim.rs`) returns a string whose length is >0.
+    - The test `test_claim_stage_harness` fails if `run_claim` takes longer than 30 seconds or returns an empty string, demonstrating the timeout and non‑empty‑claim assertions.
+  depends_on: [CREDIBLE-752]
+  notes: |
+    [chump harvest check 'inference']
+    === primitives_index match for 'inference' ===
+    
+    === cluster keyword match for 'inference' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'inference' ===
+      chump/src/inference_router.rs:8 — llm_router (//! See docs/arsenal/cross-pollination/CP-011-bicameral-mind.md for the)
+    
+    === repo-description match for 'inference' ===
+    
+    === HARVEST_ROADMAP.md mention of 'inference' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'inference' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

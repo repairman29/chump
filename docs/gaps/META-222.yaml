@@ -8,5 +8,6 @@
     - File `scripts/ci/test-auto-admin-merge-policy.sh` is created and is executable.
     - "A synthetic fixture of 5 GitHub PRs is created: one PR that passes all auto-admin-merge policy criteria, and four PRs each failing one distinct criterion (quorum, fix-class, conflict, T-trigger)."
   depends_on: [META-218]
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

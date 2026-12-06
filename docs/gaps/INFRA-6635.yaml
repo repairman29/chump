@@ -1,0 +1,26 @@
+- id: INFRA-6635
+  domain: INFRA
+  title: "INFRA: Update chump-node-install.sh to invoke the refactored function for '--role brain/all' (INFRA-6613 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - When the script is run with '--role brain/all', it calls bootstrap_organ_deploy instead of the old sudo path.
+    - The script no longer requires manual sudo invocation for this role.
+    - Running the script with the role prints a success message indicating the 26‑unit ATC roster is being bootstrapped.
+  depends_on: [INFRA-6633, INFRA-6634]
+  notes: |
+    [chump harvest check 'bootstrap']
+    === primitives_index match for 'bootstrap' ===
+    
+    === cluster keyword match for 'bootstrap' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'bootstrap' ===
+    
+    === repo-description match for 'bootstrap' ===
+    
+    === HARVEST_ROADMAP.md mention of 'bootstrap' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'bootstrap' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+

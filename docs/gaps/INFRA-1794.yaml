@@ -11,5 +11,6 @@
     - "Bypass: CHUMP_PREFLIGHT_SKIP_CANARY=1 + emit preflight_canary_bypassed"
     - "Smoke test scripts/ci/test-preflight-canary-gate.sh: stub touch of a canary file without doc update, assert gate fires"
     - Soft P3 because operator-discipline beats automation here — most touches of canary files are legitimate without doc update
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

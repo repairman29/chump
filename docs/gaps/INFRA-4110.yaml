@@ -1,0 +1,25 @@
+- id: INFRA-4110
+  domain: INFRA
+  title: "INFRA: Extend smoke test to assert all 15 gates are reachable (INFRA-3374 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - scripts/ci/test-preflight-gap-state-mirrors.sh is updated to check that each of the 15 gates can be reached via the preflight binary
+    - Test fails if any gate is missing or not executable
+  depends_on: [INFRA-4106, INFRA-4107, INFRA-4108]
+  notes: |
+    [chump harvest check 'META-070']
+    === primitives_index match for 'META-070' ===
+    
+    === cluster keyword match for 'META-070' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'META-070' ===
+    
+    === repo-description match for 'META-070' ===
+    
+    === HARVEST_ROADMAP.md mention of 'META-070' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'META-070' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

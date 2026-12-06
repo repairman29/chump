@@ -1,0 +1,38 @@
+- id: EFFECTIVE-1091
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Wire live‑key providers (xai, openai‑direct, deepseek‑direct) (EFFECTIVE-413 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Modify the `discover_test_scripts` function in `crates/chump-preflight/src/preflight.rs` to read the environment variables `XAI_API_KEY`, `OPENAI_DIRECT_KEY`, and `DEEPSEEK_DIRECT_KEY`, inject them into the respective provider configuration structs, perform a lightweight inference call to each provider to verify connectivity, and return a clear error if any key is missing.
+    
+    Target file(s):
+    - crates/chump-preflight/src/preflight.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "In `crates/chump-preflight/src/preflight.rs`, `discover_test_scripts` reads `XAI_API_KEY`, `OPENAI_DIRECT_KEY`, and `DEEPSEEK_DIRECT_KEY` from `std::env` and populates the fields `xai_key`, `openai_direct_key`, and `deepseek_direct_key` of the `ProviderConfig` struct."
+    - "If any of the three environment variables is unset, `discover_test_scripts` returns an `Err` containing the exact message `\"Missing <KEY_NAME> environment variable\"` and the process exits with status code 1."
+    - "After injecting the keys, `discover_test_scripts` executes a single inference request to each provider (e.g., `xai_client.ping()`, `openai_client.ping()`, `deepseek_client.ping()`) and asserts that the response JSON includes a non‑empty `\"content\"` field; the test passes only when all three calls succeed."
+    - "Running `cargo test --test live_key_providers` prints the lines `\"[INFO] XAI provider initialized\"`, `\"[INFO] OpenAI‑Direct provider initialized\"`, and `\"[INFO] DeepSeek‑Direct provider initialized\"` and the test exits with a success status."
+  depends_on: [EFFECTIVE-1086]
+  notes: |
+    [chump harvest check 'inference']
+    === primitives_index match for 'inference' ===
+    
+    === cluster keyword match for 'inference' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'inference' ===
+      chump/src/inference_router.rs:8 — llm_router (//! See docs/arsenal/cross-pollination/CP-011-bicameral-mind.md for the)
+    
+    === repo-description match for 'inference' ===
+    
+    === HARVEST_ROADMAP.md mention of 'inference' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'inference' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

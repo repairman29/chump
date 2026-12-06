@@ -1,0 +1,38 @@
+- id: CREDIBLE-764
+  domain: CREDIBLE
+  title: "CREDIBLE: Compute routing policy based on measured capabilities (CREDIBLE-230 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Add a new public function `generate_routing_policy` to `crates/chump-reviewer-routing/src/lib.rs` that iterates over measured capability data, builds a policy rule string of the form `"Tier X is sufficient for effort ≤ s in language Y"` for each language and effort bucket, serializes the collection to a JSON file named `routing_policy.json`, and expose this function to the CLI entry point in `scripts/ab-harness/run-cloud-v2.py` so the script invokes it during its main execution path.
+    
+    Target file(s):
+    - crates/chump-reviewer-routing/src/lib.rs
+    - scripts/ab-harness/run-cloud-v2.py
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "Running `cargo test --package chump-reviewer-routing` passes a new test in `crates/chump-reviewer-routing/src/lib.rs` that calls `generate_routing_policy` with a mock capability set and asserts that the produced JSON contains a rule `\"Tier 2 is sufficient for effort ≤ 5 in language Rust\"`."
+    - Executing `python scripts/ab-harness/run-cloud-v2.py --output-dir tmp` creates a file `tmp/routing_policy.json` whose content matches the expected JSON structure and includes at least one rule for each language present in the mock data.
+    - The function `generate_routing_policy` returns a `Policy` struct (or equivalent) whose `rules` field length equals the number of language‑effort bucket combinations supplied in the input capability map.
+  depends_on: [CREDIBLE-763]
+  notes: |
+    [chump harvest check 'inference']
+    === primitives_index match for 'inference' ===
+    
+    === cluster keyword match for 'inference' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'inference' ===
+      chump/src/inference_router.rs:8 — llm_router (//! See docs/arsenal/cross-pollination/CP-011-bicameral-mind.md for the)
+    
+    === repo-description match for 'inference' ===
+    
+    === HARVEST_ROADMAP.md mention of 'inference' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'inference' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

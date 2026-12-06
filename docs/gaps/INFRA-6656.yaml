@@ -1,0 +1,25 @@
+- id: INFRA-6656
+  domain: INFRA
+  title: "INFRA: Remove manual sudo prompts from brain role flow (INFRA-6613 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  acceptance_criteria:
+    - Running chump-node-install.sh --role brain/all never asks for a password
+    - Log output shows no sudo escalation attempts
+  depends_on: [INFRA-6655]
+  notes: |
+    [chump harvest check 'bootstrap']
+    === primitives_index match for 'bootstrap' ===
+    
+    === cluster keyword match for 'bootstrap' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'bootstrap' ===
+    
+    === repo-description match for 'bootstrap' ===
+    
+    === HARVEST_ROADMAP.md mention of 'bootstrap' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'bootstrap' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+

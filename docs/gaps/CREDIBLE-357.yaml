@@ -1,0 +1,17 @@
+- id: CREDIBLE-357
+  domain: CREDIBLE
+  title: Debt Index 4/5 — crown gauge on the pane + feed NBA
+  status: blocked
+  priority: P2
+  effort: m
+  description: |
+    AC: Tote Board pane shows live_pct/debt/top-5 dormant-by-Crit; next_best_action candidate list includes high-Crit dormant capabilities (wire-the-champion bets).
+  acceptance_criteria:
+    - "The change described by \"Debt Index 4/5 — crown gauge on the pane + feed NBA\" is implemented in the relevant CREDIBLE code path(s)."
+    - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
+    - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  notes: |
+    Decomposed into 9 slices: CREDIBLE-742, CREDIBLE-743, CREDIBLE-744, CREDIBLE-745, CREDIBLE-746, CREDIBLE-747, CREDIBLE-748, CREDIBLE-749, CREDIBLE-750
+    [2026-09-04T01:45:29Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=1081B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  outcome_id: CREDIBLE-000
+

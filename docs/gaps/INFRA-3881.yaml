@@ -1,0 +1,21 @@
+- id: INFRA-3881
+  domain: INFRA
+  title: "INFRA: Add skeleton systemd timer and service for the Gap Fairy furnace (INFRA-3619 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Extend `scripts/setup/install-helsinki-atc.sh` (fn emit) to generate two new systemd unit files (`/etc/systemd/system/chump-gap-fairy.service` and `/etc/systemd/system/chump-gap-fairy.timer`) with the appropriate ExecStart and OnCalendar settings, copy them into the target directory, and invoke `systemctl enable --now chump-gap-fairy.timer` (which also enables the service).  Update `scripts/ci/test-install-helsinki-atc.sh` (fn fail) to assert the presence, correct contents, and enabled state of those unit files after the install script runs.
+    
+    Target file(s):
+    - scripts/setup/install-helsinki-atc.sh
+    - scripts/ci/test-install-helsinki-atc.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - install-helsinki-atc.sh creates `/etc/systemd/system/chump-gap-fairy.service` containing an `ExecStart=` line that points to the furnace main entry point binary (`/usr/local/bin/chump-gap-fairy`) and exits with status 0 on success.
+    - install-helsinki-atc.sh creates `/etc/systemd/system/chump-gap-fairy.timer` containing `OnCalendar=*/15 * * * *` and a `Unit=` reference to `chump-gap-fairy.service`.
+    - install-helsinki-atc.sh runs `systemctl enable --now chump-gap-fairy.timer` and `systemctl enable chump-gap-fairy.service` after writing the unit files.
+    - test-install-helsinki-atc.sh verifies that both unit files exist at the expected paths, that `systemctl list-unit-files` reports them as enabled, and that `systemctl is-active chump-gap-fairy.timer` returns “active”.
+  depends_on: [INFRA-3877]
+

@@ -1,13 +1,25 @@
 - id: INFRA-1711
   domain: INFRA
   title: "EFFECTIVE: PWA web/v2/content-bots.js view — 4 toggles wired to /api/content-bots endpoints (INFRA-1699 slice 3/4, META-066 phase 6c)"
-  status: open
+  status: done
   priority: P2
   effort: s
+  description: |
+    In web/v2/content-bots.js, add four toggle switches inside the ContentBotsView component, each bound to a specific bot ID. Wire each toggle’s onChange to a new method `_handleToggle(botId, checked)` that sends a PUT request to `/api/content-bots/${botId}` with JSON body `{enabled: checked}`, updates local state on success, and on failure reverts the toggle and displays an error toast using the existing `ChumpViewSettings.showToast` utility.
+    
+    Target file(s):
+    - web/v2/content-bots.js
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - "TODO: what events emitted on success/failure/timeout"
-    - "TODO: how cost tracked and reported to operator"
-    - "TODO: failure-class taxonomy (distinguish transient vs permanent)"
-    - "TODO: smoke test command to verify observability"
+    - "In web/v2/content-bots.js, the `ContentBotsView` class defines a `_handleToggle(botId, checked)` method that calls `fetch('/api/content-bots/'+botId, {method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify({enabled: checked})})` and, inside a `.then(r=>{if(!r.ok)throw r; return r.json()})`, updates the corresponding bot’s `enabled` state in the component; a `.catch` block reverts the toggle’s checked property and invokes `ChumpViewSettings.showToast('error', 'Failed to update bot')`."
+    - "Run the dev server, open /v2/content-bots in a browser, and toggle each of the four switches; in the browser’s Network tab, verify that a PUT request is sent to `/api/content-bots/<botId>` with the correct `{enabled: true/false}` payload and that a 2xx response updates the toggle’s visual state without reverting."
+    - Simulate a server error by stopping the backend or returning a 500; toggling any switch must revert to its previous state within 500 ms and a red error toast must appear at the top of the view.
+    - "Using curl, execute `curl -X PUT http://localhost:3000/api/content-bots/bot1 -H 'Content-Type: application/json' -d '{\"enabled\":false}'`; after refreshing the /v2/content-bots page, the toggle for bot1 must reflect the disabled state (unchecked)."
+  opened_date: '2026-07-26'
+  closed_date: '2026-08-27'
+  closed_pr: 4275
   outcome_id: MISSION-010
+  evidence: |
+    merged-pr-title closure (EFFECTIVE-1543): PR #4275 titled 'INFRA-1711: ...' merged 2026-08-27; canonical gap was left open (closed_pr NULL). Auto-closed by gap-doctor-reconcile --check-merged-pr-titles.
 

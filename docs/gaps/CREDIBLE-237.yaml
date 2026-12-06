@@ -12,5 +12,8 @@
     - "FIX PATTERN, already applied to the four in PR #3499: resolve the dispatch source at runtime (new home first, old path as fallback) so the gate passes either side of a move. Better where practical: assert against the built binary's behaviour (chump gap <sub> --help) instead of grepping source at all — a grep for a symbol name cannot distinguish 'wired' from 'mentioned in a comment'"
     - "GUARD AGAINST THE VACUOUS-PASS CLASS SPECIFICALLY: any negative assertion (grep -q ... && fail) must first prove its search target EXISTS somewhere, else the test is asserting nothing. That precondition is what would have caught INFRA-825 Test 3 automatically"
     - "Filed from the fix session, not speculative: all four repairs and the vacuous-pass analysis are in PR #3499's commit 'unpin four CI gates from src/main.rs'"
+  notes: |
+    Decomposed into 9 slices: CREDIBLE-1351, CREDIBLE-1352, CREDIBLE-1353, CREDIBLE-1354, CREDIBLE-1355, CREDIBLE-1356, CREDIBLE-1357, CREDIBLE-1358, CREDIBLE-1359
+  opened_date: '2026-08-19'
   outcome_id: MISSION-010
 

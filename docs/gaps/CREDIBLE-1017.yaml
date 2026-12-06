@@ -1,0 +1,36 @@
+- id: CREDIBLE-1017
+  domain: CREDIBLE
+  title: "CREDIBLE: Implement CI lint job to detect hardcoded src/*.rs greps in future (CREDIBLE-237 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Extend the `extract_job` function in `scripts/ci/test-half-impl-detector.sh` to add a new CI lint step that recursively scans all files under `scripts/ci/` for literal occurrences of the pattern `src/*.rs`. The step should collect each offending file‑line, output a clear error message listing them, and exit with a non‑zero status so the CI job fails when any hard‑coded Rust source path is found.
+    
+    Target file(s):
+    - scripts/ci/test-half-impl-detector.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "Running `scripts/ci/test-half-impl-detector.sh` on the repository prints a line “Hardcoded src/*.rs reference in <path>:<line>” for every occurrence of the literal pattern and exits with status 1."
+    - The script exits with status 0 when no `src/*.rs` literals are present in any file under `scripts/ci/`.
+    - The CI pipeline invokes `scripts/ci/test-half-impl-detector.sh` as a separate job and the overall CI run fails if the script exits with status 1.
+    - "The detection logic only matches literal strings containing `src/` followed by any characters ending in `.rs` (e.g., using `grep -R \"src/.*\\.rs\"`), and does not flag unrelated patterns."
+  depends_on: [CREDIBLE-1009, CREDIBLE-1016]
+  notes: |
+    [chump harvest check 'gates']
+    === primitives_index match for 'gates' ===
+    
+    === cluster keyword match for 'gates' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'gates' ===
+    
+    === repo-description match for 'gates' ===
+    
+    === HARVEST_ROADMAP.md mention of 'gates' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'gates' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

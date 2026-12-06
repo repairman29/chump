@@ -1,0 +1,24 @@
+- id: RESILIENT-785
+  domain: RESILIENT
+  title: "RESILIENT: Reproduce organ oneshot hang issue locally (RESILIENT-426 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - A minimal reproducer (test or script) can be executed and demonstrates the organ oneshot hanging during activating(start) when TimeoutStartSec is omitted.
+    - The reproducer logs clearly show the hang and the timer not being re‑armed.
+  notes: |
+    [chump harvest check 'organ']
+    === primitives_index match for 'organ' ===
+    
+    === cluster keyword match for 'organ' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'organ' ===
+    
+    === repo-description match for 'organ' ===
+    
+    === HARVEST_ROADMAP.md mention of 'organ' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'organ' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

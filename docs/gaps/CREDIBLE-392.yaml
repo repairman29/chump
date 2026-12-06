@@ -1,0 +1,41 @@
+- id: CREDIBLE-392
+  domain: CREDIBLE
+  title: "CREDIBLE: CREDIBLE-343: Enforce --acceptance-criteria flag for P0/P1 reserve (CREDIBLE-284 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Modify `crates/mcp-servers/chump-mcp-gaps/src/main.rs::handle_gap_reserve` to parse a new `--acceptance-criteria <text>` flag, make it mandatory for gaps whose priority is P0 or P1 (unless the bypass flag `--no-ac-required` is present), emit a clear error message on violation, and pass the supplied text into the `acceptance_criteria` field of the `GapRow` struct defined in `crates/chump-gap-store/src/lib.rs`. Also ensure the `GapRow` struct includes an `acceptance_criteria: String` field if not already present.
+    
+    Target file(s):
+    - crates/mcp-servers/chump-mcp-gaps/src/main.rs
+    - crates/chump-gap-store/src/lib.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "? Running `chump-mcp-gaps reserve --priority P0` without `--acceptance-criteria` exits with a non‑zero status and prints “error : acceptance criteria required for P0/P1 gaps” (observed from the CLI output of `crates/mcp-servers/chump-mcp-gaps/src/main.rs::handle_gap_reserve`)."
+    - "Running `chump-mcp-gaps reserve --priority P1 --acceptance-criteria \"User sign‑off required\"` creates a gap whose `acceptance_criteria` column in the database contains exactly “User sign‑off required” (verified by querying `crates/chump-gap-store/src/lib.rs::GapRow` after insertion)."
+    - Using `chump-mcp-gaps reserve --priority P0 --no-ac-required` succeeds without an error, stores an empty string in `GapRow.acceptance_criteria`, and writes an audit‑trailer entry containing the text “AC bypassed” (observable in the audit log produced by `handle_gap_reserve`).
+  notes: |
+    [chump harvest check 'reserve']
+    === primitives_index match for 'reserve' ===
+    
+    === cluster keyword match for 'reserve' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'reserve' ===
+    
+    === repo-description match for 'reserve' ===
+    
+    === HARVEST_ROADMAP.md mention of 'reserve' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'reserve' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-003-beast-mode-hitl.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

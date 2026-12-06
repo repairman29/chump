@@ -1,0 +1,38 @@
+- id: CREDIBLE-922
+  domain: CREDIBLE
+  title: "CREDIBLE: Run harness on free‑tier models (baseline) (CREDIBLE-230 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Update `run_one` in `scripts/eval/run-multi-model-study.sh` to support a free-tier baseline model profile that loads representative gap IDs from `docs/eval/CREDIBLE-845-representative-gaps.md`, executes them through all harness stages, and records per-stage success and failure statuses in the target results JSON file.
+    
+    Target file(s):
+    - scripts/eval/run-multi-model-study.sh
+    - docs/eval/CREDIBLE-845-representative-gaps.md
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Executing `scripts/eval/run-multi-model-study.sh` with the free-tier profile executes `run_one` for every gap listed in `docs/eval/CREDIBLE-845-representative-gaps.md`.
+    - The generated results JSON includes per-gap structured objects containing explicit status entries (`success` or `failure`) for each evaluation pipeline stage.
+    - Stage failures in `run_one` record failure data in the output JSON and allow execution to continue for remaining representative gaps.
+  depends_on: [CREDIBLE-921]
+  notes: |
+    [chump harvest check 'inference']
+    === primitives_index match for 'inference' ===
+    
+    === cluster keyword match for 'inference' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'inference' ===
+      chump/src/inference_router.rs:8 — llm_router (//! See docs/arsenal/cross-pollination/CP-011-bicameral-mind.md for the)
+    
+    === repo-description match for 'inference' ===
+    
+    === HARVEST_ROADMAP.md mention of 'inference' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'inference' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

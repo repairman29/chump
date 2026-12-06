@@ -1,7 +1,7 @@
 - id: INFRA-1687
   domain: INFRA
   title: "EFFECTIVE: decompose src/main.rs (6k LOC) via inventory-style subcommand self-registration — kill hot-file shared-edit class"
-  status: open
+  status: blocked
   priority: P2
   effort: l
   description: |
@@ -22,9 +22,8 @@
     - "Backward-compat: zero CLI surface changes; all existing chump <subcommand> invocations work identically (smoke: scripts/ci/test-cli-surface-baseline.sh)"
     - "Telemetry: emit kind=hot_file_lease_collision when claim --paths detects an overlap on main.rs or EVENT_REGISTRY.yaml in the post-decomposition window; expectation is zero events after pilot lands"
   notes: |
-    Manage-by-elimination of fleet contention. Pillar EFFECTIVE — reduces
-    agent-velocity tax from collision rebases. Pairs with INFRA-1688
-    (lease-as-advisory) and INFRA-1689 (AST-region claims, contingent).
-    Top pick by ROI from 2026-05-22 architectural review with operator.
+    Decomposed into 10 slices: INFRA-5733, INFRA-5734, INFRA-5735, INFRA-5736, INFRA-5737, INFRA-5738, INFRA-5739, INFRA-5740, INFRA-5741, INFRA-5742
+    [2026-09-10T08:54:03Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=5939B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

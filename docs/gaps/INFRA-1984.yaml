@@ -1,10 +1,14 @@
 - id: INFRA-1984
   domain: INFRA
   title: "MEDIUM: no shared fleet snapshot; agents re-grep JSONL at session start (critique M6)"
-  status: open
-  priority: P3
+  status: blocked
+  priority: P2
   effort: m
   acceptance_criteria:
     - "Failure: no shared situational model. Every agent rebuilds its world-view from JSONL grep at session start (saw this in my own re-arm cycles after every context compact today)."
+  notes: |
+    Decomposed into 8 slices: INFRA-5957, INFRA-5958, INFRA-5959, INFRA-5960, INFRA-5961, INFRA-5962, INFRA-5963, INFRA-5964
+    [2026-09-11T14:48:48Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=76, rc=76, cycle_log=2201B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

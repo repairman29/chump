@@ -1,0 +1,14 @@
+- id: RESILIENT-1352
+  domain: RESILIENT
+  title: "fleet-doctor-strict DETECTS health FAILs but does not ROUTE them to a fix — it only reports (signals-must-trigger-action hole). Tonight fleet-doctor flagged gap-drift, p0-budget (6>5), a2a-consensus (stuck META-617), Curator-SILENT for hours and nothing acted; a human had to notice + nudge. Fix: on each FAIL, fleet-doctor (or a small watcher consuming its --json) should route to the owning fixer — file/dedupe a gap tagged with the check, OR wake the owning curator (deliberator for a2a-consensus, roadmap-keeper for gap-drift/p0-budget, curator-supervisor for Curator-SILENT) — so the fleet self-discovers AND self-heals its own health invariants with no human nudge. Verify: introduce a synthetic FAIL and confirm a gap/curator-wake appears within one cycle, not a silent red"
+  status: blocked
+  priority: P2
+  effort: m
+  acceptance_criteria:
+    - "The change described by \"on each FAIL, fleet-doctor (or a small watcher consuming its --json) should route to the owning fixer — file/dedupe a gap tagged with the check, OR wake the owning curator (deliberator for a2a-consensus, roadmap-keeper for gap-drift/p0-budget, curator-supervisor for Curator-SILENT) — so the fleet self-discovers AND self-heals its own health invariants with no human nudge. Verify: introduce a synthetic FAIL and confirm a gap/curator-wake appears within one cycle, not a silent red\" is implemented in the relevant RESILIENT code path(s)."
+    - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
+    - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  notes: |
+    Decomposed into 11 slices: RESILIENT-1353, RESILIENT-1354, RESILIENT-1355, RESILIENT-1356, RESILIENT-1357, RESILIENT-1358, RESILIENT-1359, RESILIENT-1360, RESILIENT-1361, RESILIENT-1362, RESILIENT-1363
+    [2026-09-18T18:01:21Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=2016B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+

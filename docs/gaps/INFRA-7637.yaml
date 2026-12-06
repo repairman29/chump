@@ -1,0 +1,14 @@
+- id: INFRA-7637
+  domain: INFRA
+  title: "INFRA: Reconcile merges_24h metric emitters (vital-signs, dashboard, faculty) into canonical columns (INFRA-3841 slice)"
+  status: closed
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - All three merges_24h emitters now write to a single canonical column in the INFRA data model
+    - A unit test verifies that each original emitter produces identical rows after the change
+    - Running `cargo test` fails before the change and passes after the change
+    - "`cargo fmt`, `cargo clippy`, and `cargo check` succeed with no warnings"
+  notes: |
+    Closed as duplicate/already-shipped: all 3 ACs already satisfied on main via INFRA-3843/INFRA-7142 — vital-signs.sh, faculty-collector.sh, and dashboard.rs all source scripts/ops/lib/merges-24h.sh and emit the canonical merges_24h column. Verified: cargo test -p chump-fleet-server merges_24h passes (dashboard_summary_emits_canonical_merges_24h_column), and scripts/ci/test-merges-24h-canonical.sh passes 5/5 (lib helper + vital-signs.sh + faculty-collector.sh). No code change needed.
+

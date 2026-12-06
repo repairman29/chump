@@ -2,7 +2,6 @@
   domain: RESILIENT
   title: "SYSTEMIC-RED tripwire: detect + page when N>=3 open code PRs fail the IDENTICAL required check (shared broken gate) — distinct from main-health-watchdog (which only sees red MAIN). Tonight 14 PRs stacked on a farmer-flap false-red for hours with ZERO alarm; the board eyeballed it only after operator prodding. Detector = group open-PR failing-check names, alarm on any check failing >=3 PRs, name the shared check + suspected root cause."
   status: done
-  closed_pr: 4038
   priority: P1
   effort: m
   acceptance_criteria:
@@ -16,7 +15,7 @@
     flipped to done (same stale-record class as CREDIBLE-270/RESILIENT-277).
     This worktree ("fleet-2") was a duplicate concurrent claim on the same
     gap ID; the other claim shipped first.
-
+    
     Verified all AC against scripts/coord/systemic-red-detector.sh and
     scripts/ci/test-systemic-red-detector.sh on main:
     - Groups all open PRs' failing check names via `gh pr list
@@ -32,4 +31,5 @@
       edit); PR #4038 already passed CI with these gates (AC3).
     Reconciled via direct YAML edit (gap absent from this worktree's
     state.db — same pattern as the CREDIBLE-270 precedent).
+  closed_pr: 4038
 

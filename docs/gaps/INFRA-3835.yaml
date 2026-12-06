@@ -1,0 +1,20 @@
+- id: INFRA-3835
+  domain: INFRA
+  title: "Advisor DM noise: classify discord_advisor_reply as direct + suppress discord_advisor_agent_failed + dedup the crash fallback so a Jeff DM produces exactly one clean reply and zero operator_paged"
+  status: blocked
+  priority: P2
+  effort: s
+  description: |
+    Every advisor turn defaulted to the PAGE verdict (unclassified kind) and fired a spurious operator_paged ambient event on top of the real reply DM; a crashed turn (exit 1 on closetjunky) fired TWO operator_paged (reply attempt + failure) = stacked DM noise. Verified from ambient.jsonl 2026-08-28T03:00:54Z. Fix: new `direct` verdict in notify-operator.sh (deliver, no page) + registry classification + operator_direct_message registered + advisor fallback dedup (single quiet diagnostic; graceful reply only when none landed).
+  acceptance_criteria:
+    - "discord_advisor_reply is classified `direct` in operator-escalation-registry.txt so a normal advisor answer delivers the DM but emits operator_direct_message instead of a spurious operator_paged (verified: emit shows operator_direct_message, zero operator_paged)"
+    - discord_advisor_agent_failed is classified `suppress` so a failed advisor turn is a quiet ambient diagnostic (operator_notify_suppressed), never a phone page
+    - "notify-operator.sh grows a third verdict `direct` (deliver-but-don-t-page); page and suppress behavior unchanged (regression: a page-classified kind still emits operator_paged)"
+    - "operator_direct_message registered in EVENT_REGISTRY.yaml; event-registry-coverage gate green (emit-without-register: 0)"
+    - "discord-advisor-agent.sh fallback net dedups: on exit!=0 it always logs one quiet discord_advisor_agent_failed diagnostic, and sends a graceful single discord_advisor_reply DM ONLY when no answer already landed this turn (before/after ambient reply-marker count) — so a replied-then-crashed turn no longer double-DMs, and a crash-before-reply still gets exactly one no-silence reply"
+    - "in-path receipt: clean advisor turn = exactly ONE reply event and ZERO operator_paged; both crash scenarios verified end-to-end with a stubbed claude"
+    - test-notify-operator.sh extended with 6 behavioral regression cases (16/16 pass)
+  notes: |
+    [2026-09-02T09:36:47Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=4999B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-28'
+

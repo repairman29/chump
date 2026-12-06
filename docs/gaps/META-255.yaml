@@ -9,5 +9,6 @@
     - Execute `bash scripts/dev/pr-rescue-leaderboard.sh` and verify it passes (with expected output for current data).
     - "Append a TL;DR note to `PR_RESCUE_PROCEDURE.md` stating: 'measurement + adherence + integration shipped via META-247'."
   depends_on: [META-249, META-253, META-254]
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

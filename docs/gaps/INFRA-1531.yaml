@@ -1,7 +1,7 @@
 - id: INFRA-1531
   domain: INFRA
   title: "RESILIENT: bot-merge stale-health-file reaper — kill .health entries on fleet up + scan periodically; today's pid=91790 health from 22h ago still triggered bot_merge_hung ALERT"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   acceptance_criteria:
@@ -13,5 +13,8 @@
     - Pair with INFRA-1516 (orphan-process reaper) — both address dead-process-leaves-state-behind class
   notes: |
     Demoted P1→P2 2026-07-19 re-rank: open >60 days with no ship activity; P1 now reserved for current-cycle critical path (docs/ROADMAP.md). Re-promote freely if picked up.
+    
+    [2026-08-28T22:15:29Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=143, rc=143, cycle_log=0B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

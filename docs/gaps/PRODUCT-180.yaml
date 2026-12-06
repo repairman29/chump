@@ -9,5 +9,6 @@
     - Follow-up queries (e.g., 'what repo was that in?') resolve against the previous turn's context
     - State is cleared or rotated based on session timeout patterns
   depends_on: [PRODUCT-179]
+  opened_date: '2026-08-19'
   outcome_id: EFFECTIVE-000
 

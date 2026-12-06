@@ -1,10 +1,21 @@
 - id: INFRA-3549
   domain: INFRA
   title: "INFRA: Implement fix or workaround for the identified root cause (INFRA-1655 slice)"
-  status: open
+  status: blocked
   priority: P2
   effort: s
+  description: |
+    Modify the report_violation function in scripts/ci/check-pr-scope.sh to replace the failing actions/checkout@v6 step with actions/checkout@v4, which is compatible with the current runner environment, thereby resolving the checkout failure.
+    
+    Target file(s):
+    - scripts/ci/check-pr-scope.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - Fix or workaround is implemented and tested
-    - Fix or workaround resolves the actions/checkout@v6 failure
+    - Running `bash scripts/ci/check-pr-scope.sh` in a CI environment completes without an actions/checkout@v6 error.
+    - The report_violation function in scripts/ci/check-pr-scope.sh contains a checkout step using actions/checkout@v4 instead of @v6.
+    - The script still checks out the repository and reports PR scope violations correctly.
+  notes: |
+    [2026-09-02T06:51:20Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=4999B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-19'
 

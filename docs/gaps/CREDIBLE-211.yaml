@@ -1,7 +1,7 @@
 - id: CREDIBLE-211
   domain: CREDIBLE
   title: "done-auditor miss: INFRA-3287 'decompose 18K-line main.rs god-switchboard' closed done (PR 3185) with main.rs unchanged at 18,808 LOC — closed on pattern-landed, not work-done"
-  status: open
+  status: blocked
   priority: P2
   effort: s
   acceptance_criteria:
@@ -13,4 +13,7 @@
     - "Backfill scan: run the new check over the last 200 closed gaps and report how many other 'done' gaps have unmet numeric claims; that count is the receipt for whether this is a one-off or a class"
     - INFRA-3287 is reopened or explicitly superseded by the re-scoped INFRA-1965 — it does not stay 'done' while its stated work is undone
     - "No new false positives: the check does not flag closed gaps whose numeric claim was about a target that legitimately moved (verify against 20 hand-checked samples)"
+  notes: |
+    [2026-09-01T18:12:33Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=6973B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-19'
 

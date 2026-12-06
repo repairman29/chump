@@ -1,0 +1,28 @@
+- id: INFRA-5524
+  domain: INFRA
+  title: "INFRA: Smoke test: synthetic failing CI gate detection (INFRA-2084 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - A new CI gate that always fails is added to .github/workflows/ci.yml
+    - Running chump preflight after the change fails and reports the synthetic gate in its output
+    - preflight‑vs‑ci‑parity‑audit.sh reports a DELTA count of 0 after the synthetic gate is either added to preflight or allowlisted
+  depends_on: [INFRA-5519, INFRA-5520, INFRA-5521, INFRA-5522, INFRA-5523]
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

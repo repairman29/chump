@@ -1,0 +1,26 @@
+- id: INFRA-6634
+  domain: INFRA
+  title: "INFRA: Refactor bootstrap_organ_deploy_via_sudo into a non‑sudo callable function (INFRA-6613 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - A new function (e.g., bootstrap_organ_deploy) performs the same actions without invoking sudo.
+    - The refactored function is unit‑testable and passes existing tests that cover its logic.
+    - Code is formatted and clippy‑clean.
+  depends_on: [INFRA-6632]
+  notes: |
+    [chump harvest check 'bootstrap']
+    === primitives_index match for 'bootstrap' ===
+    
+    === cluster keyword match for 'bootstrap' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'bootstrap' ===
+    
+    === repo-description match for 'bootstrap' ===
+    
+    === HARVEST_ROADMAP.md mention of 'bootstrap' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'bootstrap' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+

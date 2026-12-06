@@ -1,0 +1,26 @@
+- id: INFRA-4398
+  domain: INFRA
+  title: "INFRA: Add configuration flag to enable/disable mid‑session polling (INFRA-2342 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - A new config key `enable_mid_session_polling` is introduced
+    - When set to false, the polling hook is not activated
+    - Configuration can be toggled at runtime and takes effect immediately
+  depends_on: [INFRA-4394]
+  notes: |
+    [chump harvest check 'polling']
+    === primitives_index match for 'polling' ===
+    
+    === cluster keyword match for 'polling' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'polling' ===
+    
+    === repo-description match for 'polling' ===
+    
+    === HARVEST_ROADMAP.md mention of 'polling' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'polling' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+

@@ -1,0 +1,31 @@
+- id: RESILIENT-467
+  domain: RESILIENT
+  title: "RESILIENT: Implement automated gz compression for archived docs and stale logs (RESILIENT-323 slice)"
+  status: already_satisfied
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - Logs older than configured age threshold are automatically compressed to .gz
+    - Archive docs matching retention policy are compressed to .gz
+    - Original uncompressed files are safely removed after successful gzip verification
+  notes: |
+    [chump harvest check 'beyond']
+    === primitives_index match for 'beyond' ===
+    
+    === cluster keyword match for 'beyond' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'beyond' ===
+    
+    === repo-description match for 'beyond' ===
+    
+    === HARVEST_ROADMAP.md mention of 'beyond' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'beyond' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+  closed_date: '2026-08-31'
+  closed_pr: 4325
+  evidence: |
+    already-satisfied backstop (INFRA-3826): worker cycle log agent-3-cycle10-RESILIENT-467.log reports the work already shipped in PR #4325 (merged 2026-08-31); worktree had no diff to ship. Auto-closed by gap-doctor-reconcile --check-already-satisfied.
+

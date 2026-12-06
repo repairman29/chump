@@ -1,0 +1,36 @@
+- id: CREDIBLE-475
+  domain: CREDIBLE
+  title: "CREDIBLE: Wrap ac‑coverage advisory step in failure‑tolerant block (CREDIBLE-295 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Edit `scripts/dev/heartbeat-mabel.sh` by locating the invocation of the “ac‑coverage advisory” command (currently a direct call) and wrapping it in a failure‑tolerant construct (`<advisory‑cmd> || true`).  The surrounding `cascade_ok` helper will be updated (or a new wrapper added) so that any non‑zero exit status from the advisory is captured, logged via `echo` to stderr, and does not cause the script to exit, thereby preventing a `bot_merge_uncaught_error` emission.
+    
+    Target file(s):
+    - scripts/dev/heartbeat-mabel.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `scripts/dev/heartbeat-mabel.sh` with the advisory command forced to exit with status 1 still exits the script with status 0.
+    - The script writes a line containing the phrase “ac‑coverage advisory failed” to stderr (or the designated log) when the advisory exits non‑zero.
+    - No `bot_merge_uncaught_error` string appears in the script’s stdout or stderr output after a forced advisory failure.
+    - The `cascade_ok` function (or its replacement) returns a zero status after the advisory step, verified by a unit test that invokes the function with a mock failing advisory command.
+  depends_on: [CREDIBLE-474]
+  notes: |
+    [chump harvest check 'bot-merge']
+    === primitives_index match for 'bot-merge' ===
+    
+    === cluster keyword match for 'bot-merge' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'bot-merge' ===
+    
+    === repo-description match for 'bot-merge' ===
+    
+    === HARVEST_ROADMAP.md mention of 'bot-merge' (deep-scan findings) ===
+      103:| **G2** | `EFFECTIVE: vendor BEAST-MODE HITL approval flow into chump preflight + bot-merge (Marcus trust gate)` | INFRA | EFFECTIVE | P0 (Marcus blocker) |
+    
+    === cross-pollination briefs mentioning 'bot-merge' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-003-beast-mode-hitl.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+

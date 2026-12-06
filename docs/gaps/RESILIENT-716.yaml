@@ -1,0 +1,26 @@
+- id: RESILIENT-716
+  domain: RESILIENT
+  title: "RESILIENT: Add unit test for green‑only auto‑merge behavior (RESILIENT-278 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - A new test `test_auto_merge_requires_green` is added under `tests/auto_merge.rs`
+    - The test sets the config flag to true, simulates a non‑green PR, and asserts that merge is not performed
+    - The test passes only when the new logic is present
+  depends_on: [RESILIENT-713]
+  notes: |
+    [chump harvest check 'guarantee']
+    === primitives_index match for 'guarantee' ===
+    
+    === cluster keyword match for 'guarantee' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'guarantee' ===
+    
+    === repo-description match for 'guarantee' ===
+    
+    === HARVEST_ROADMAP.md mention of 'guarantee' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'guarantee' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-003-beast-mode-hitl.md
+

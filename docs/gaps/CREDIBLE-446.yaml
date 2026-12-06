@@ -1,0 +1,37 @@
+- id: CREDIBLE-446
+  domain: CREDIBLE
+  title: "CREDIBLE: Update documentation for new ship‑count behavior (CREDIBLE-129 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Add a concise documentation block to `scripts/eval/doc-hygiene-round-prompt.bash` that explains the new “Ships: unavailable” message and its meaning, and augment the health‑verdict comment in `crates/chump-coord/src/main.rs::main` to describe the revised ship‑count logic and troubleshooting steps.
+    
+    Target file(s):
+    - scripts/eval/doc-hygiene-round-prompt.bash
+    - crates/chump-coord/src/main.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "The file `scripts/eval/doc-hygiene-round-prompt.bash` contains a comment line exactly matching `# Ships: unavailable – indicates the fleet has no ships ready for dispatch.`"
+    - "? The function `main` in `crates/chump-coord/src/main.rs` includes a comment block that outlines the revised health‑verdict logic and references the “Ships : unavailable” condition."
+    - "Executing `bash scripts/eval/doc-hygiene-round-prompt.bash --help` prints a section titled “Ships: unavailable” with the description added in the previous bullet."
+    - Running the repository’s documentation link checker (`scripts/eval/doc-hygiene-round-prompt.bash --check-links`) exits with status 0, confirming no broken links remain.
+  depends_on: [CREDIBLE-441, CREDIBLE-442]
+  notes: |
+    [chump harvest check 'fleet-brief']
+    === primitives_index match for 'fleet-brief' ===
+    
+    === cluster keyword match for 'fleet-brief' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'fleet-brief' ===
+    
+    === repo-description match for 'fleet-brief' ===
+    
+    === HARVEST_ROADMAP.md mention of 'fleet-brief' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'fleet-brief' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

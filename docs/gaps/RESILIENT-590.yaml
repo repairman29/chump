@@ -1,0 +1,16 @@
+- id: RESILIENT-590
+  domain: RESILIENT
+  title: "fleet has NO sustainable inference floor: sub exhausts (~5h cap), chump-local routes to OpenRouter DeepSeek at $0 (rc=75), live Cerebras free-tier unwired"
+  status: blocked
+  priority: P2
+  effort: m
+  description: |
+    INCIDENT 2026-09-01 (why the 9h down + why the free-tier flip didn't fix it): BOTH worker backends are broken. (1) FLEET_BACKEND=claude (sub): works but the weekly/5h cap EXHAUSTS under 2 grinding workers (rc=1, ~9h outage tonight, since reset). (2) FLEET_BACKEND=chump-local: routes to model=deepseek/deepseek-v4-flash via OpenRouter which is at $0 → 402 → rc=75 fail in 7s. (3) auth-status validates a DIFFERENT free provider (Cerebras gemma-4-31b @ api.cerebras.ai) that is LIVE but the worker's chump-local model ladder does NOT fall back to it — it dies on deepseek instead of cascading to Cerebras. So the fleet has no sustainable floor: the sub bridges ~5h then dies, the intended paid DeepSeek floor is unfunded, and the live free Cerebras is unwired. FIX (pick the durable floor): (a) FUND OpenRouter DeepSeek (~$10-50 — the mission's intended paid floor, best quality/sustainability) [Jeff $ decision]; and/or (b) fix the chump-local cascade to actually FALL BACK deepseek-402 -> Cerebras (the live free provider) so a $0 floor degrades to free instead of failing rc=75; and (c) the sub stays CEILING-only, never the grinding floor. Pairs with RESILIENT-575 (auto-fallback on backend fail).
+  acceptance_criteria:
+    - workers ship on a sustainable floor that does not exhaust in hours (funded DeepSeek or a working free-tier cascade that reaches Cerebras)
+    - chump-local cascade falls back deepseek-402 -> live-Cerebras instead of failing rc=75
+  notes: |
+    Decomposed into 2 slices: RESILIENT-591, RESILIENT-592
+    [2026-09-04T03:16:13Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=1084B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  outcome_id: SOVEREIGN
+

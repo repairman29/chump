@@ -1,0 +1,51 @@
+- id: CREDIBLE-343
+  domain: CREDIBLE
+  title: "CREDIBLE: Add --acceptance-criteria flag to reserve, enforce for P0/P1, and remove auto-fill placeholder (CREDIBLE-284 slice)"
+  status: blocked
+  priority: P1
+  effort: s
+  description: |
+    Modify the `reserve` command handler in `src/main.rs` to add a `--acceptance-criteria` flag, enforce that P0/P1 priorities require either `--acceptance-criteria` or `--no-ac-required`, allow P2+ to proceed without, and ensure no placeholder text is written to the gap's acceptance_criteria field under any path.
+    
+    Target file(s):
+    - src/main.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `chump gap reserve --priority P1` without `--acceptance-criteria` or `--no-ac-required` exits with a non-zero code and prints an error message containing the string 'acceptance-criteria'
+    - Running `chump gap reserve --priority P1 --acceptance-criteria 'must do X'` stores the exact string 'must do X' in the gap's acceptance_criteria field
+    - Running `chump gap reserve --priority P2` without any flags succeeds and writes an empty string or null to the acceptance_criteria field
+    - Running `chump gap reserve --priority P1 --no-ac-required` succeeds without `--acceptance-criteria` and stores an empty string or null in the acceptance_criteria field
+  notes: |
+    [chump harvest check 'reserve']
+    === primitives_index match for 'reserve' ===
+    
+    === cluster keyword match for 'reserve' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'reserve' ===
+    
+    === repo-description match for 'reserve' ===
+    
+    === HARVEST_ROADMAP.md mention of 'reserve' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'reserve' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-003-beast-mode-hitl.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+    [2026-08-25T13:28:22Z] rot-reaper: PR #4230 auto-closed (required-check-red, 24h) 2026-08-25; re-attempt on fresh main.
+    [2026-08-25T13:30:33Z] rot-reaper: PR #4230 auto-closed (required-check-red, 24h) 2026-08-25; re-attempt on fresh main.
+    [2026-08-25T16:54:26Z] rot-reaper: PR #4230 auto-closed (required-check-red, 27h) 2026-08-25; re-attempt on fresh main.
+    [2026-08-26T01:46:56Z] rot-reaper: PR #4230 auto-closed (required-check-red, 36h) 2026-08-26; RESPAWN CAP 3 reached (3 prior recycles) — NOT re-queued, escalating to operator.
+    [2026-08-26T01:49:17Z] rot-reaper: PR #4230 auto-closed (required-check-red, 36h) 2026-08-26; RESPAWN CAP 3 reached (4 prior recycles) — NOT re-queued, escalating to operator.
+    [2026-08-26T02:31:57Z] rot-reaper: PR #4230 auto-closed (required-check-red, 37h) 2026-08-26; RESPAWN CAP 3 reached (5 prior recycles) — NOT re-queued, escalating to operator.
+    [2026-08-26T02:34:10Z] rot-reaper: PR #4230 auto-closed (required-check-red, 37h) 2026-08-26; RESPAWN CAP 3 reached (6 prior recycles) — NOT re-queued, escalating to operator.
+    [2026-08-26T03:11:48Z] rot-reaper: PR #4230 auto-closed (required-check-red, 37h) 2026-08-26; RESPAWN CAP 3 reached (7 prior recycles) — NOT re-queued, escalating to operator.
+    [2026-09-16T22:40:28Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=1272B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-24'
+

@@ -1,0 +1,14 @@
+- id: INFRA-3854
+  domain: INFRA
+  title: reconcile 9/9 — one status vocabulary green|amber|red|unknown
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Files: all emitters + dashboard ci_qa_score.status. AC: single enum green|amber|red|unknown; dashboard maps onto it; test asserts every emitter uses the same 4 values. Parent INFRA-3841.
+  acceptance_criteria:
+    - "The change described by \"reconcile 9/9 — one status vocabulary green|amber|red|unknown\" is implemented in the relevant INFRA code path(s)."
+    - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
+    - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  outcome_id: CHUMPOS
+

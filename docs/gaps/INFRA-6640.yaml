@@ -1,0 +1,25 @@
+- id: INFRA-6640
+  domain: INFRA
+  title: "INFRA: Run cargo fmt and clippy with -D warnings and ensure no warnings (INFRA-6613 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - Executing 'cargo fmt' makes no changes.
+    - Executing 'cargo clippy --all-targets -D warnings' completes with zero warnings.
+  depends_on: [INFRA-6636, INFRA-6637, INFRA-6638]
+  notes: |
+    [chump harvest check 'bootstrap']
+    === primitives_index match for 'bootstrap' ===
+    
+    === cluster keyword match for 'bootstrap' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'bootstrap' ===
+    
+    === repo-description match for 'bootstrap' ===
+    
+    === HARVEST_ROADMAP.md mention of 'bootstrap' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'bootstrap' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+

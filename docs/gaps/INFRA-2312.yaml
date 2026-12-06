@@ -9,5 +9,6 @@
   acceptance_criteria:
     - install-curator-supervisor.sh either creates the plist inline (like install-stale-pr-rebase-bot.sh pattern) or checks for the template and exits 0 with WARN
     - install-integrator.sh runs cargo build --release -p chump-integrator if binary missing OR exits 0 with skip message (not exit 1 which trips daemon-activator FAIL log)
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

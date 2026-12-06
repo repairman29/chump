@@ -4,10 +4,20 @@
   status: open
   priority: P2
   effort: s
+  description: |
+    Update `scripts/ops/stale-worktree-reaper.sh` by enhancing `reaper_ambient_event` to detect leases in `state.db` whose last‑heartbeat timestamp exceeds the configured session timeout, log a “dead‑session lease detected” message, and invoke the existing prompt reaper logic. Adjust `process_worktree` to skip or clean worktrees flagged by this dead‑session detection, and add a corresponding assertion in `scripts/ci/test-stale-worktree-reaper-safety.sh` that verifies the new log entry and successful cleanup.
+    
+    Target file(s):
+    - scripts/ops/stale-worktree-reaper.sh
+    - scripts/ci/test-stale-worktree-reaper-safety.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - "The change described by \"dead-session leases in state.db block re-work — preflight sees stale claim, no prompt reaper\" is implemented in the relevant RESILIENT code path(s)."
-    - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
-    - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+    - In `scripts/ops/stale-worktree-reaper.sh`, `reaper_ambient_event` returns early and logs “dead-session lease detected” when a lease in `state.db` is older than the session timeout.
+    - In `scripts/ops/stale-worktree-reaper.sh`, `process_worktree` calls the prompt reaper (or equivalent cleanup) for worktrees identified as having a dead‑session lease.
+    - The CI test `scripts/ci/test-stale-worktree-reaper-safety.sh` runs to completion, exits with status 0, and its output contains the string “dead-session lease cleaned”.
+    - All existing Rust tests (`cargo test`) and lint checks (`cargo fmt`, `cargo clippy`) pass with no new warnings or failures.
+  opened_date: '2026-08-19'
   outcome_id: CHUMPOS
   evidence: |
     2026-07-27: bot-merge preflight repeatedly aborted CREDIBLE-169 with 'live-claimed by session ...47431' even after removing all .chump-locks/*.json files — because the claim lives in the state.db 'leases' table (session_id, gap_id, worktree, expires_at), which file cleanup does not touch. 3 orphaned rows from dead test sessions persisted with future expires_at (hours out), so preflight treated them as active and blocked ALL re-work on the gap. A worker that dies (or a claim not cleanly released via 'chump --release') leaves a DB lease that blocks the gap until expiry. Need a reaper that deletes leases whose session is provably dead (no process / heartbeat) rather than waiting for expires_at, and 'chump --release' should clear DB rows not just files.

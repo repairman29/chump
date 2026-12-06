@@ -1,0 +1,39 @@
+- id: CREDIBLE-848
+  domain: CREDIBLE
+  title: "CREDIBLE: Parameterize pipeline to run per model tier (free, cheap, best) (CREDIBLE-230 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  description: |
+    Extend the dispatch entry‑point (scripts/dispatch/_pick_gap.py) to accept a new `--model-tier` CLI flag (values: free, cheap, best), thread this value through to the build script (scripts/arsenal/build.py) where the `EXTRACTED_PRIMITIVES` mapping is consulted to select the corresponding model implementation, and ensure the harness prints the chosen tier in its output.
+    
+    Target file(s):
+    - scripts/dispatch/_pick_gap.py
+    - scripts/arsenal/build.py
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - scripts/dispatch/_pick_gap.py’s `main` function parses a `--model-tier` argument and forwards the value to the build step without raising exceptions for valid tiers.
+    - scripts/arsenal/build.py reads the passed tier argument and selects the matching entry in `EXTRACTED_PRIMITIVES`, using the free, cheap, or best model as defined.
+    - "Executing the pipeline with `--model-tier=free` results in harness output that contains the line `model-tier: free`."
+    - Supplying an unsupported tier (e.g., `--model-tier=ultra`) causes the command to exit with a non‑zero status and prints an error message indicating an invalid tier.
+  depends_on: [CREDIBLE-847]
+  notes: |
+    [chump harvest check 'inference']
+    === primitives_index match for 'inference' ===
+    
+    === cluster keyword match for 'inference' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'inference' ===
+      chump/src/inference_router.rs:8 — llm_router (//! See docs/arsenal/cross-pollination/CP-011-bicameral-mind.md for the)
+    
+    === repo-description match for 'inference' ===
+    
+    === HARVEST_ROADMAP.md mention of 'inference' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'inference' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

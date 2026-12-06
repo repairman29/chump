@@ -1,0 +1,26 @@
+- id: INFRA-6079
+  domain: INFRA
+  title: "INFRA: Run cargo fmt and clippy, fix any warnings (INFRA-6073 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  acceptance_criteria:
+    - cargo fmt formats all changed files.
+    - cargo clippy --all-targets -D warnings passes with no warnings.
+  depends_on: [INFRA-6076]
+  notes: |
+    [chump harvest check 'ceiling']
+    === primitives_index match for 'ceiling' ===
+    
+    === cluster keyword match for 'ceiling' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'ceiling' ===
+    
+    === repo-description match for 'ceiling' ===
+    
+    === HARVEST_ROADMAP.md mention of 'ceiling' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'ceiling' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-005-echeo-ship-velocity-score.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

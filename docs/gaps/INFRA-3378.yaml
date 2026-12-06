@@ -1,9 +1,12 @@
 - id: INFRA-3378
   domain: INFRA
   title: "META-070: mirror cli-product-acceptance fast-checks scripts (23) into chump preflight"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   acceptance_criteria:
     - "1. For each of the 23 cli-product-acceptance scripts listed under docs/process/AUDIT_JOB_DECOMPOSITION.md#cli-product-acceptance-infra-3378, classify as Mirror (add to src/preflight.rs), Tier-D (add to docs/process/CI_GATES_INVENTORY.md, e.g. self-hosted-runner-only checks), or Allowlist (add to scripts/ci/preflight-ci-parity-exceptions.txt with reason) — most in this cluster are slow feature-acceptance tests, so Tier-D/Allowlist is expected to dominate over Mirror.\n2. Update docs/process/PREFLIGHT_COVERAGE_AUDIT.md accordingly for every script in this cluster.\n3. Smoke test scripts/ci/test-preflight-cli-acceptance-classification.sh asserts every script in the cluster has a classification (mirrored, Tier-D, or allowlisted) — none left unclassified."
+  notes: |
+    [2026-09-03T07:18:04Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=1075B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
 

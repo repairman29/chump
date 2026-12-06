@@ -1,0 +1,30 @@
+- id: EFFECTIVE-964
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Implement CommandLlmClient (env‑driven) (EFFECTIVE-446 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Struct CommandLlmClient implements LlmClient
+    - from_env reads CHUMP_ENRICH_LLM_CMD, splits on whitespace, and falls back to a default command
+    - complete writes prompt to the command's stdin and returns stdout as a String
+    - Error handling for missing command or non‑zero exit
+  depends_on: [EFFECTIVE-959]
+  notes: |
+    [chump harvest check 'concrete']
+    === primitives_index match for 'concrete' ===
+    
+    === cluster keyword match for 'concrete' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'concrete' ===
+    
+    === repo-description match for 'concrete' ===
+    
+    === HARVEST_ROADMAP.md mention of 'concrete' (deep-scan findings) ===
+      98:Each below is concrete enough to file with full AC. Want me to file any/all?
+    
+    === cross-pollination briefs mentioning 'concrete' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-002-treesitter-lineage.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

@@ -1,0 +1,12 @@
+- id: RESILIENT-1254
+  domain: RESILIENT
+  title: "RESILIENT: Add watchdog to continuously monitor health‑sentinel health (RESILIENT-1230 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - A periodic task checks the health‑sentinel status every minute.
+    - If the service becomes FAILED again, the watchdog re‑triggers the revival logic.
+    - Metrics are emitted for each check and each revival attempt.
+  depends_on: [RESILIENT-1253]
+

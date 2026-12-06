@@ -1,11 +1,16 @@
 - id: INFRA-3464
   domain: INFRA
   title: "EFFECTIVE: migrate gap-decompose-verify to the shared cascade — drop the bespoke LocalOpenAIProvider@api.anthropic.com (OAuth-incompatible) for provider_cascade::build_provider()"
-  status: open
+  status: done
   priority: P2
   effort: m
   acceptance_criteria:
     - "The change described by \"migrate gap-decompose-verify to the shared cascade — drop the bespoke LocalOpenAIProvider@api.anthropic.com (OAuth-incompatible) for provider_cascade::build_provider()\" is implemented in the relevant INFRA code path(s)."
     - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
     - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  notes: |
+    [2026-08-31T11:36:41Z] CREDIBLE-178: closed via PR #4343 with UNCOVERED acceptance criteria "misses":[1]. Verify the work is complete before trusting status=done.
+  opened_date: '2026-08-19'
+  closed_date: '2026-08-31'
+  closed_pr: 4343
 

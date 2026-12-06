@@ -1,0 +1,32 @@
+- id: CREDIBLE-573
+  domain: CREDIBLE
+  title: "CREDIBLE: Develop filter rule for ANTHROPIC_API_KEY noise variants (CREDIBLE-222 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Insert a new noise‑filter rule inside the `install_patch_panic_filter_once` function in `src/patch_apply.rs` that detects the three ANTHROPIC_API_KEY spellings (`default=`, `(unset)`, `<unset>`) and marks them as noise in the central filtering configuration.
+    
+    Target file(s):
+    - src/patch_apply.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "src/patch_apply.rs: the `install_patch_panic_filter_once` function contains a pattern (e.g., regex or match arm) that captures `default=`, `(unset)`, and `<unset>` for the key `ANTHROPIC_API_KEY` and classifies them as noise."
+    - "? Running the filter binary on the supplied sample dataset of 78 reads (`cargo run --bin filter -- data/sample_reads.json`) prints a line exactly `Noise count for ANTHROPIC_API_KEY : 0`."
+  depends_on: [CREDIBLE-571]
+  notes: |
+    [chump harvest check 'almanac']
+    === primitives_index match for 'almanac' ===
+    
+    === cluster keyword match for 'almanac' ===
+      cluster misc (28 repos): workspace-docs, almanac, games-workspace, machine-substrate, grave-dancer, jeffadkins-dev, holler, privateer, opportunity-library, posse, realm-of-shadows, upshift-cli, space-shooter, crystal-rush, inversion, roblox-game-manager, kosmos, fulcrum, okr, project-2026-case, pixi-game, jeffadkins-me, bulwark, choose, derelict, registry, project-forge, project_forge
+    
+    === extracted_primitives (per-file, line-refd) match for 'almanac' ===
+    
+    === repo-description match for 'almanac' ===
+    
+    === HARVEST_ROADMAP.md mention of 'almanac' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'almanac' ===
+

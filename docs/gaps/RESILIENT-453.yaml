@@ -1,0 +1,36 @@
+- id: RESILIENT-453
+  domain: RESILIENT
+  title: "RESILIENT: Enforce per‑call timeout and trigger failover (RESILIENT-276 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Edit the `execute` function in `src/repo_tools.rs` to run the external provider command inside a timeout guard that uses the `CHUMP_PROVIDER_TIMEOUT_S` constant (or env var). If the timeout expires, kill the child process and return a distinct `TimeoutError` variant; callers will interpret this error as a slot failure, triggering the 15‑slot ladder fail‑over to the next slot.
+    
+    Target file(s):
+    - src/repo_tools.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In `src/repo_tools.rs`, the `execute` function must start the child process with a timeout equal to `CHUMP_PROVIDER_TIMEOUT_S` seconds and forcibly terminate the process when the timeout elapses.
+    - "When the timeout expires, `execute` must return an `Err` containing the string `\"provider timeout\"` (or a dedicated `TimeoutError` type) that can be pattern‑matched by callers."
+    - "A log entry `\"[slot failure] provider timeout\"` must be emitted by the caller (e.g., `scripts/coord/queue-driver.sh` or any consumer of `execute`) when the timeout error is received, demonstrating that the failure is treated as a slot failure and the ladder proceeds to the next slot."
+  depends_on: [RESILIENT-452]
+  notes: |
+    [chump harvest check 'timeout']
+    === primitives_index match for 'timeout' ===
+    
+    === cluster keyword match for 'timeout' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'timeout' ===
+    
+    === repo-description match for 'timeout' ===
+    
+    === HARVEST_ROADMAP.md mention of 'timeout' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'timeout' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-018-smugglers-context-pipeline.md
+

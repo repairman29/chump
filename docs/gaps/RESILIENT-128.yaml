@@ -10,5 +10,6 @@
     - "Fix: reaper must call git worktree list --porcelain, parse for 'prunable' flag, and git worktree remove --force the prunable entries. Today's reaper checks mtime or active-lock, not git's own prunable signal"
     - "Test scripts/ci/test-worktree-reaper-prunable.sh: create a worktree, mark it prunable (e.g. git worktree remove + leave the dir), run the reaper, verify the dir is cleaned and the registration removed"
     - Emit ambient kind=worktree_reaped_prunable on each successful prune with path + prior_branch + age — operator audit trail
+  opened_date: '2026-07-26'
   outcome_id: RESILIENT-000
 

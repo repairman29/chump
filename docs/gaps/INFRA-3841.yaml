@@ -1,0 +1,14 @@
+- id: INFRA-3841
+  domain: INFRA
+  title: "NBA spine phase 0 — reconcile 9 duplicated/drifted metric emitters into canonical columns: merges_24h (3 computations vital-signs/dashboard/faculty), merge-mix (race-control vs merge-mix-board dup w/ field drift), Brier (3 surfaces), ci pass-rate (2 defs), operator-pages (3 names)"
+  status: open
+  priority: P2
+  effort: m
+  acceptance_criteria:
+    - "The change described by \"merges_24h (3 computations vital-signs/dashboard/faculty), merge-mix (race-control vs merge-mix-board dup w/ field drift), Brier (3 surfaces), ci pass-rate (2 defs), operator-pages (3 names)\" is implemented in the relevant INFRA code path(s)."
+    - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
+    - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  notes: |
+    Decomposed into 5 slices: INFRA-7637, INFRA-7638, INFRA-7639, INFRA-7640, INFRA-7641
+  outcome_id: CHUMPOS
+

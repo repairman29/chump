@@ -14,5 +14,6 @@
   depends_on: [RESILIENT-119]
   notes: |
     [2026-06-05T23:17:42Z] CORRECT PATTERN (exemplar ~/.chump/beast-0to1-loop.sh, found via a2a 2026-06-05): launchd plist + shell script calling the chump binary; NO Opus in the loop; flock single-instance; state in jsonl; self-stop at target; install via scripts/setup/install-*-launchd.sh. MUST use 'chump gap close --reason' (RESILIENT-119), NOT the reset-hard/edit-status band-aid. This is the durable replacement for the session-only CronCreate /loop, which dies on restart (CREDIBLE-105 band-aid class).
+  opened_date: '2026-07-26'
   outcome_id: RESILIENT-000
 

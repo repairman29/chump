@@ -1,0 +1,29 @@
+- id: RESILIENT-1122
+  domain: RESILIENT
+  title: "RESILIENT: Enhance farmer (RESILIENT‑076) to audit loaded rebaser daemons against strict flag each tick (RESILIENT-083 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - The farmer script reads the cached strict flag each tick and logs which rebaser daemons are currently loaded.
+    - "When strict=false, the farmer unloads any rebaser daemon (including the workflow trigger) and records a \"rebasers disabled – strict=false\" entry."
+    - When strict=true, the farmer ensures the appropriate rebaser daemon(s) are loaded.
+    - Unit tests simulate both flag states and verify correct load/unload actions.
+  depends_on: [RESILIENT-1117, RESILIENT-1119]
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

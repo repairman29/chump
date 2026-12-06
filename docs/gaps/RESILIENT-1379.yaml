@@ -1,0 +1,26 @@
+- id: RESILIENT-1379
+  domain: RESILIENT
+  title: "RESILIENT: Execute legacy umbrella migration and verify zero remaining open/blocked umbrellas (RESILIENT-1367 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  acceptance_criteria:
+    - Run the migration command against the target gap database.
+    - Verification query confirms 0 gaps remain in status 'open' or 'blocked' with notes declaring 'Decomposed into' and >=1 open child (including RESILIENT-1352).
+    - Audit logs record the migration notes for all ~264 legacy umbrella gaps.
+  depends_on: [RESILIENT-1378]
+  notes: |
+    [chump harvest check 'Migrate']
+    === primitives_index match for 'Migrate' ===
+    
+    === cluster keyword match for 'Migrate' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'Migrate' ===
+    
+    === repo-description match for 'Migrate' ===
+    
+    === HARVEST_ROADMAP.md mention of 'Migrate' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'Migrate' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

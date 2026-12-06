@@ -1,0 +1,12 @@
+- id: META-1020
+  domain: META
+  title: "META: META-788: Verify performance improvement and stability (META-202 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Total wall‑clock time for fast‑checks is reduced by at least 30% compared to sequential baseline
+    - All 30 test-*.sh scripts complete successfully in parallel runs
+    - No regression detected in downstream pipelines that consume the aggregator output
+  depends_on: [META-1019]
+

@@ -1,0 +1,36 @@
+- id: CREDIBLE-557
+  domain: CREDIBLE
+  title: "CREDIBLE: Replace instant‑SHA comparison with freshness‑SLA in scoreboard verdict (CREDIBLE-293 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    In `crates/chump-gap-store/src/lib.rs` replace the existing instant‑SHA equality check inside the scoreboard verdict logic with a call to the `is_fresh` function, and set the verdict to `ON‑TRACK` only when `is_fresh` returns true.  The old instant‑SHA comparison block is either removed or wrapped in a `#[cfg(feature = "instant_sha")]` guard so it is not compiled by default.  Adjust the accompanying CI test script to validate the new freshness path.
+    
+    Target file(s):
+    - crates/chump-gap-store/src/lib.rs
+    - scripts/ci/test-mission-scoreboard-deploy-freshness-sla.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "In `crates/chump-gap-store/src/lib.rs` the function that produces the scoreboard verdict now contains a call to `is_fresh(...)` and assigns `Verdict::OnTrack` exclusively when that call returns `true`."
+    - "The previous instant‑SHA comparison code is no longer reachable in a normal build; it is either deleted or enclosed in `#[cfg(feature = \"instant_sha\")]` such that building without the feature flag compiles without that code."
+    - Running `scripts/ci/test-mission-scoreboard-deploy-freshness-sla.sh` with a fresh payload prints a line containing `VERDICT=ON-TRACK` and exits with status code 0.
+  depends_on: [CREDIBLE-556]
+  notes: |
+    [chump harvest check 'Deploy']
+    === primitives_index match for 'Deploy' ===
+    
+    === cluster keyword match for 'Deploy' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'Deploy' ===
+    
+    === repo-description match for 'Deploy' ===
+    
+    === HARVEST_ROADMAP.md mention of 'Deploy' (deep-scan findings) ===
+      173:| **1** | `project-forge` (misc cluster) | 149 MB ACTIVE OKR platform (Next.js + Node + Postgres + AI insights + GCloud deploy) — not the dormant marketing-named thing the cluster label implied | **HIGH** — initiative hierarchy schema overlaps Chump's `state.db` gap registry; harvest the schema + AI-insights pipeline |
+    
+    === cross-pollination briefs mentioning 'Deploy' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-018-smugglers-context-pipeline.md
+

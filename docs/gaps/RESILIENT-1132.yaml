@@ -1,0 +1,26 @@
+- id: RESILIENT-1132
+  domain: RESILIENT
+  title: "RESILIENT: Write unit test for detection logic (RESILIENT-417 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - Test simulates >48 h red state and asserts that detection fires.
+    - Test fails when the new detection code is removed.
+    - Test runs via `cargo test` and passes with the implementation.
+  depends_on: [RESILIENT-1128]
+  notes: |
+    [chump harvest check 'organ']
+    === primitives_index match for 'organ' ===
+    
+    === cluster keyword match for 'organ' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'organ' ===
+    
+    === repo-description match for 'organ' ===
+    
+    === HARVEST_ROADMAP.md mention of 'organ' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'organ' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

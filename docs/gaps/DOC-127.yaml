@@ -1,0 +1,10 @@
+- id: DOC-127
+  domain: DOC
+  title: "DOC: Create FLEET_BUILD_SPEED plan-of-record markdown file (DOC-095 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - File docs/strategy/FLEET_BUILD_SPEED_2026-08-09.md exists in the repository
+    - File contains a YAML front‑matter block with title and date placeholders
+

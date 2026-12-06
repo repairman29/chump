@@ -1,0 +1,39 @@
+- id: CREDIBLE-756
+  domain: CREDIBLE
+  title: "CREDIBLE: Add PR creation stage test to harness (CREDIBLE-230 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Extend `crates/chump-atomic-claim/src/atomic_claim.rs::run_claim` to return a `CreatedPr` struct (pr_number, title, description) and modify `scripts/ci/test-system-integration.sh` to invoke `run_claim`, capture the returned struct, and then use `gh pr list` (GitHub CLI) to verify that a pull request is opened from the temporary branch to `main` and that its title and description exactly match the values returned by `run_claim`. The script will fail the test if the PR is missing or metadata differs, otherwise it exits successfully.
+    
+    Target file(s):
+    - scripts/ci/test-system-integration.sh
+    - crates/chump-atomic-claim/src/atomic_claim.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In `crates/chump-atomic-claim/src/atomic_claim.rs`, the function `run_claim` now returns a `CreatedPr` struct containing `pr_number`, `title`, and `description`.
+    - In `scripts/ci/test-system-integration.sh`, after calling `run_claim`, the script runs `gh pr list --head <temp-branch> --base main --json number,title,body` and asserts that exactly one PR is listed.
+    - In `scripts/ci/test-system-integration.sh`, the script asserts that the listed PR’s `title` equals the `title` field of the `CreatedPr` struct and that the `body` (description) contains the `description` field of the struct.
+    - The CI test exits with status code 0 only when both the PR existence check and the metadata match check pass; otherwise it exits with a non‑zero code and prints a descriptive error.
+  depends_on: [CREDIBLE-755]
+  notes: |
+    [chump harvest check 'inference']
+    === primitives_index match for 'inference' ===
+    
+    === cluster keyword match for 'inference' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'inference' ===
+      chump/src/inference_router.rs:8 — llm_router (//! See docs/arsenal/cross-pollination/CP-011-bicameral-mind.md for the)
+    
+    === repo-description match for 'inference' ===
+    
+    === HARVEST_ROADMAP.md mention of 'inference' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'inference' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

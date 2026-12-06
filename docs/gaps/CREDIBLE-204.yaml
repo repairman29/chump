@@ -1,7 +1,7 @@
 - id: CREDIBLE-204
   domain: CREDIBLE
   title: "CREDIBLE: INFRA-154 auto-close missed twice in 24h — merged doc PRs left gaps open until manual gap-ship"
-  status: open
+  status: blocked
   priority: P2
   effort: s
   description: |
@@ -10,5 +10,8 @@
     - auto-close failure root-caused with the two receipts
     - a merged PR with a registered auto-close cannot stay open past one daemon cycle
     - mission-ship ratio unaffected by bookkeeping lag in the next scoreboard
+  notes: |
+    [2026-08-29T08:10:52Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=6003B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-19'
   outcome_id: CREDIBLE-000
 

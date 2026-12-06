@@ -1,10 +1,22 @@
 - id: CREDIBLE-246
   domain: CREDIBLE
   title: "CREDIBLE: Implement worker presence record storage in NATS-KV (CREDIBLE-099 slice)"
-  status: open
+  status: blocked
   priority: P2
   effort: s
+  description: |
+    In main.rs, initialize a NATS KV bucket (e.g., "worker_presence") during server startup. In rpc.rs, inside register_worker_rpc_handlers_with_presence, add logic to store a worker presence record (worker ID, status, timestamp) into that KV bucket when a worker registers, and update the record when a worker ships or exits.
+    
+    Target file(s):
+    - crates/chump-coord/src/rpc.rs
+    - crates/chump-coord/src/main.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - A worker presence record is stored in the NATS-KV bucket when a worker registers
-    - The record is updated when a worker's presence changes (e.g. when a worker ships or exits)
+    - After a worker registers via the RPC handler in rpc.rs, a key-value entry exists in the NATS KV bucket 'worker_presence' with the worker's ID and a status field set to 'registered'.
+    - When a worker's presence changes to 'shipped' or 'exited' via the handler in rpc.rs, the corresponding KV entry is updated with the new status and a timestamp.
+    - The KV bucket 'worker_presence' is created in main.rs before the NATS server starts, and the bucket handle is passed to the RPC handler registration.
+  notes: |
+    [2026-08-29T08:41:36Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=6003B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-19'
 

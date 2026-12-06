@@ -1,0 +1,26 @@
+- id: INFRA-4171
+  domain: INFRA
+  title: "INFRA: Validate preflight CI parity script passes with no new regressions (INFRA-3387 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - Running scripts/ci/test-preflight-ci-parity.sh exits with status 0
+    - The output reports no unmirrored‑gate regressions for any of the 30 scripts
+    - The test is executed on a clean CI environment to confirm reproducibility
+  depends_on: [INFRA-4170]
+  notes: |
+    [chump harvest check 'META-070']
+    === primitives_index match for 'META-070' ===
+    
+    === cluster keyword match for 'META-070' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'META-070' ===
+    
+    === repo-description match for 'META-070' ===
+    
+    === HARVEST_ROADMAP.md mention of 'META-070' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'META-070' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

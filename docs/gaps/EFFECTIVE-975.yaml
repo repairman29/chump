@@ -1,0 +1,25 @@
+- id: EFFECTIVE-975
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Add zero-edit detection flag to iteration state (EFFECTIVE-448 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - A boolean flag `zero_edit_detected` (or equivalent counter) is added to the iteration controller state.
+    - The flag is set to true when an iteration completes without any edit‑tool calls (str_replace, write_file, patch_file).
+    - The flag is reset at the start of each new iteration.
+  notes: |
+    [chump harvest check 'execute-gap']
+    === primitives_index match for 'execute-gap' ===
+    
+    === cluster keyword match for 'execute-gap' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'execute-gap' ===
+    
+    === repo-description match for 'execute-gap' ===
+    
+    === HARVEST_ROADMAP.md mention of 'execute-gap' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'execute-gap' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+

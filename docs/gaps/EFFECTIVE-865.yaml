@@ -1,0 +1,28 @@
+- id: EFFECTIVE-865
+  domain: EFFECTIVE
+  title: "EFFECTIVE: EFFECTIVE-670: Implement sweep runner that enumerates registered repos and invokes organs (EFFECTIVE-389 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - The runner reads the list of registered repos from the existing configuration source
+    - For each repo the runner executes the five organ binaries (comprehend, flagmap, gatemap, livemap, whymap)
+    - Execution logs contain the repo slug and the organ name for every invocation
+  depends_on: [EFFECTIVE-864]
+  notes: |
+    [chump harvest check 'schedule']
+    === primitives_index match for 'schedule' ===
+    
+    === cluster keyword match for 'schedule' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'schedule' ===
+    
+    === repo-description match for 'schedule' ===
+      bulwark: Zero-dependency resilience primitives for Node: circuit breaker, rate limiter, retry, fallback, scheduler, cache.
+    
+    === HARVEST_ROADMAP.md mention of 'schedule' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'schedule' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+

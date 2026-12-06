@@ -1,0 +1,28 @@
+- id: RESILIENT-621
+  domain: RESILIENT
+  title: "RESILIENT: Test serialized builds on 7GB CJ node with 24h soak (RESILIENT-614 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - Deploy changes to a 7GB CJ node
+    - Run continuous verify-build cycles for 24 hours
+    - journalctl -k | grep oom-kill shows 0 events
+    - No artifact/rc=1 cycles caused by OOM
+    - Node remains network-reachable throughout (ping/tailscale check every 5min)
+  depends_on: [RESILIENT-617, RESILIENT-618, RESILIENT-619, RESILIENT-620]
+  notes: |
+    [chump harvest check 'concurrent']
+    === primitives_index match for 'concurrent' ===
+    
+    === cluster keyword match for 'concurrent' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'concurrent' ===
+    
+    === repo-description match for 'concurrent' ===
+    
+    === HARVEST_ROADMAP.md mention of 'concurrent' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'concurrent' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

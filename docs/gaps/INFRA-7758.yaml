@@ -1,0 +1,26 @@
+- id: INFRA-7758
+  domain: INFRA
+  title: "One-command install C: bring-up build staging -- cap+serialize chump-build then almanac-build"
+  status: open
+  priority: P1
+  effort: m
+  description: |
+    See docs/strategy/ONE_COMMAND_INSTALL.md (INFRA-7755, merged PR #4772) section 3. Two independent fixes to scripts/setup/chump-node-install.sh's build path: (1) move a lightweight cargo-jobs-cap enforcement to BEFORE ensure_binary() runs, not after full role convergence -- once slice INFRA-7757 lands, node-orchestrator.sh is placeable rootlessly; add a new one-shot mode (e.g. node-orchestrator.sh --enforce-once that runs sense + enforce_cargo_jobs once and exits, no daemon loop needed for this) and call it early in main(), before build_binary_from_repo can ever run. (2) wrap both build invocations -- refresh-runner-binary.sh's cargo build (called from build_binary_from_repo) and install-almanac.sh's cargo build (called async via ensure_eyes -> install-almanac-organ.sh) -- in a shared flock on a repo-relative lockfile (e.g. $STATE_DIR/.cargo-build.lock) with a bounded wait, so a retried run's synchronous chump build can never overlap a still-in-flight disowned almanac build from an earlier run. Add nice/ionice as a cheap floor under the cap on both invocations.
+  acceptance_criteria:
+    - node-orchestrator.sh gains a --enforce-once mode (sense + enforce_cargo_jobs, then exit 0) that chump-node-install.sh calls before ensure_binary() in main(), verified by ~/.cargo/config.toml's CHUMP-managed jobs block existing before any cargo build log timestamp
+    - refresh-runner-binary.sh and install-almanac.sh both acquire the same flock before invoking cargo build/install, with a bounded wait (not an indefinite hang) and a documented degrade-and-proceed path on timeout
+    - both build invocations run under nice -n 10 ionice -c2 -n7 (or equivalent) as a floor independent of the cap
+    - on a 2-core/2GB repro box with no prebuilt binary available, a fresh install's chump-build and almanac-build are verifiably serialized (log timestamps show no overlap) instead of concurrent
+    - the prebuilt-binary-first ladder in ensure_binary() (provenance-verified $BIN -> CI artifact -> release tarball -> source build) is unchanged -- this slice only touches what happens when the source-build fallback actually fires
+  depends_on: [INFRA-7757]
+  notes: |
+    One-command-install slice C of 5 (design: docs/strategy/ONE_COMMAND_INSTALL.md (INFRA-7755, merged PR #4772)). File ownership: scripts/setup/chump-node-install.sh (ensure_binary/build_binary_from_repo/ensure_substrate/ensure_eyes/main() ~lines 720-810 and 1560-1580 -- DISJOINT line ranges from slice B's ~133-190/943-1044, but same file: land B first to keep the diff reviewable), scripts/ops/node-orchestrator.sh (new --enforce-once mode), scripts/setup/refresh-runner-binary.sh + scripts/setup/install-almanac.sh (flock + nice/ionice). Depends on B for the rootless early-start of node-orchestrator; the flock+nice/ionice half of this slice has no hard dependency on B and could ship first if resequenced. Sibling slices: A=INFRA-7756, B=INFRA-7757, D=INFRA-7759, E=INFRA-7760. Parent umbrella: INFRA-3867.
+  source_doc: "docs/strategy/ONE_COMMAND_INSTALL.md (INFRA-7755, merged PR #4772)"
+  outcome_id: MISSION-010
+  evidence: |
+    COMMAND: grep -n "cargo build\|nice \|CARGO_BUILD_JOBS" scripts/setup/refresh-runner-binary.sh scripts/setup/install-almanac-organ.sh; sed -n "1572,1577p" scripts/setup/chump-node-install.sh
+    OUTPUT: neither refresh-runner-binary.sh (chump build) nor install-almanac.sh (almanac build, invoked async via ensure_eyes) sets nice/ionice/CARGO_BUILD_JOBS. ensure_substrate and ensure_eyes are launched back-to-back via run_phase_async (lines 1575-1576), both disown and outlive the installer process. node-orchestrator.sh -- the ONLY thing that calls enforce_cargo_jobs() -- is itself installed exclusively via the sudo-gated install-node-housekeeping.sh, so on a fresh non-root box the cap enforcer never runs at all, at any point.
+    THEORY: fix has two parts -- (1) once slice B lands, start node-orchestrator (or a new --enforce-once one-shot mode) rootlessly BEFORE ensure_binary runs, so the cargo-jobs cap file exists before any build; (2) independent of B, wrap both build invocations in a shared flock so a retried runs synchronous chump build can never overlap a prior runs still-in-flight disowned almanac build, plus a nice/ionice floor as cheap insurance under the cap.
+    ALT: rely on timing alone (sequential calls already dont normally overlap in a single clean run) -- rejected, the disown + async design means a RETRY or a second install invocation can genuinely overlap a still-running background build, and the intended enforcer never even boots on a rootless fresh box today.
+    RELATED: INFRA-7757 (node-orchestrator early-start needs Bs rootless placement)
+

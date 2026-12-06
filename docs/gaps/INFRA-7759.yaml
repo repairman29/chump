@@ -1,0 +1,22 @@
+- id: INFRA-7759
+  domain: INFRA
+  title: "One-command install D: chump-mcp.json hardcodes a macOS single-operator almanac-mcp path"
+  status: open
+  priority: P1
+  effort: xs
+  description: |
+    chump-mcp.json's almanac MCP server entry hardcodes command=/Users/jeffadkins/Projects/almanac/target/release/almanac-mcp -- a macOS, single-operator, absolute path baked into a tracked repo file. Make this resolve relative to the actual host/repo layout (e.g. $HOME/Projects/almanac/target/release/almanac-mcp resolved at install/render time, or a small resolver script invoked as the command, or an env-var override with a sane per-host default) so a fresh non-Jeff or non-macOS box doesn't inherit a dead MCP entry. Standalone, single-file-ish fix -- no dependency on A/B/C/E.
+  acceptance_criteria:
+    - chump-mcp.json (or its generator, if one exists) no longer contains a literal /Users/jeffadkins/... path
+    - on a fresh Linux box with almanac cloned+built at its own $HOME/Projects/almanac, the almanac MCP entry resolves to a real, executable binary path on that box
+    - on Jeff's existing macOS setup, the almanac MCP entry continues to resolve correctly (no regression for the primary operator)
+  notes: |
+    One-command-install slice D of 5 (design: docs/strategy/ONE_COMMAND_INSTALL.md (INFRA-7755, merged PR #4772)). Cleanup slice, no dependency on A/B/C/E. Sibling slices: A=INFRA-7756, B=INFRA-7757, C=INFRA-7758, E=INFRA-7760. Parent umbrella: INFRA-3867.
+  source_doc: "docs/strategy/ONE_COMMAND_INSTALL.md (INFRA-7755, merged PR #4772)"
+  outcome_id: MISSION-010
+  evidence: |
+    COMMAND: cat chump-mcp.json | grep -A2 almanac
+    OUTPUT: almanac MCP entry hardcodes command=/Users/jeffadkins/Projects/almanac/target/release/almanac-mcp -- a macOS, single-operator, absolute path baked into a tracked repo file.
+    THEORY: a fresh non-Jeff or non-macOS box gets a dead almanac MCP entry (wrong OS, wrong home dir, wrong username) unless this is resolved at install time or made relative/env-driven.
+    ALT: leave as-is since it works for Jeff today -- rejected, this repo is meant to converge on ANY owned box in one command per INFRA-3867, and a hardcoded single-user path fails that on the very first fresh box that isnt this laptop.
+

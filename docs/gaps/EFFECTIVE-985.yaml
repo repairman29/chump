@@ -1,0 +1,25 @@
+- id: EFFECTIVE-985
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Add coverage‑honesty reporting (EFFECTIVE-397 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - "CLI prints \"Interpretation coverage: X%\" where X = (interpreted events / total events) * 100"
+    - Coverage value matches the count reported by the loader
+  depends_on: [EFFECTIVE-983]
+  notes: |
+    [chump harvest check 'almanac']
+    === primitives_index match for 'almanac' ===
+    
+    === cluster keyword match for 'almanac' ===
+      cluster misc (28 repos): workspace-docs, almanac, games-workspace, machine-substrate, grave-dancer, jeffadkins-dev, holler, privateer, opportunity-library, posse, realm-of-shadows, upshift-cli, space-shooter, crystal-rush, inversion, roblox-game-manager, kosmos, fulcrum, okr, project-2026-case, pixi-game, jeffadkins-me, bulwark, choose, derelict, registry, project-forge, project_forge
+    
+    === extracted_primitives (per-file, line-refd) match for 'almanac' ===
+    
+    === repo-description match for 'almanac' ===
+    
+    === HARVEST_ROADMAP.md mention of 'almanac' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'almanac' ===
+

@@ -1,0 +1,19 @@
+- id: CREDIBLE-1019
+  domain: CREDIBLE
+  title: "CREDIBLE: Implement CI gate grep‑target sweep (candidate (c)) (CREDIBLE-274 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  description: |
+    Add a new function `ci_gate_grep_target_sweep` to `scripts/coord/chump-runner-migration-pipeline.sh` that recursively scans all files under `scripts/ci/` for `grep` invocations, extracts the target path argument, verifies that each target exists in the repository, and prints a summary count of missing targets followed by a line‑by‑line list showing the missing file path, the script file, and the line number where the offending `grep` appears; integrate this function into the existing CI gate flow so it is executed as a gate check.
+    
+    Target file(s):
+    - scripts/coord/chump-runner-migration-pipeline.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "? Running `ci_gate_grep_target_sweep` on a repository containing a fixture file `scripts/ci/test_fixture.sh` with a line `grep -r \"foo\" non_existent_path.txt` exits with status 1, prints “Missing targets : 1”, and lists `non_existent_path.txt` together with `scripts/ci/test_fixture.sh:1`."
+    - "The function correctly parses `grep` commands with both short (`-r`) and long (`--recursive`) options and extracts the first non‑option argument as the target path, as verified by a unit test that feeds a temporary script containing `grep --recursive \"bar\" missing/file.txt` and expects `missing/file.txt` to be reported."
+    - "If all extracted targets exist, the function exits with status 0 and prints “Missing targets: 0” with no per‑file listings."
+    - The new function is invoked from the main CI gate sequence in `chump-runner-migration-pipeline.sh`; a CI run that includes this script produces the expected summary output in the pipeline logs.
+

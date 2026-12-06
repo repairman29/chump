@@ -1,0 +1,30 @@
+- id: EFFECTIVE-1577
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Write unit and integration tests for core tender logic (EFFECTIVE-409 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - "Tests cover: metadata fetch mock, tool‑capability filter, per‑task‑class ranking, fitness score calculation, limit‑drift detection, big‑context routing decision"
+    - All tests pass in CI with 100% coverage of new files
+    - Tests can be run locally with a single command (e.g., cargo test --all)
+  depends_on: [EFFECTIVE-1567, EFFECTIVE-1568, EFFECTIVE-1569, EFFECTIVE-1570, EFFECTIVE-1571, EFFECTIVE-1572, EFFECTIVE-1573, EFFECTIVE-1574]
+  notes: |
+    [chump harvest check 'inference']
+    === primitives_index match for 'inference' ===
+    
+    === cluster keyword match for 'inference' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'inference' ===
+      chump/src/inference_router.rs:8 — llm_router (//! See docs/arsenal/cross-pollination/CP-011-bicameral-mind.md for the)
+    
+    === repo-description match for 'inference' ===
+    
+    === HARVEST_ROADMAP.md mention of 'inference' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'inference' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

@@ -1,0 +1,41 @@
+- id: CREDIBLE-495
+  domain: CREDIBLE
+  title: "CREDIBLE: CREDIBLE-412: Implement live_pct computation (CREDIBLE-356 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Add a `compute_live_pct` function (or associated helper) in `crates/chump-coord/src/rpc.rs` that accepts a collection of items with `Crit` weight and `stage` fields, then returns the Crit-weighted fraction of items whose `stage >= running`. Wire this function into the existing `register_worker_rpc_handlers` if it needs to be exposed via RPC, or keep it as a private utility if it is only used internally.
+    
+    Target file(s):
+    - crates/chump-coord/src/rpc.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `cargo test` in `crates/chump-coord` passes a unit test named `test_compute_live_pct` that calls `compute_live_pct` with at least three items (mixing `stage < running` and `stage >= running`) and asserts the returned float equals the expected Crit-weighted ratio.
+    - The `compute_live_pct` function signature in `crates/chump-coord/src/rpc.rs` accepts `&[Item]` (or equivalent) and returns `f64`, and the function body contains a division where the numerator sums `Crit` for items with `stage >= running` and the denominator sums `Crit` for all items.
+    - If `compute_live_pct` is meant to be called via RPC, a handler registered in `register_worker_rpc_handlers` (in `crates/chump-coord/src/rpc.rs`) routes a named RPC method to `compute_live_pct` and returns the result serialized as JSON.
+  depends_on: [CREDIBLE-494]
+  notes: |
+    [chump harvest check 'Index']
+    === primitives_index match for 'Index' ===
+    
+    === cluster keyword match for 'Index' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'Index' ===
+    
+    === repo-description match for 'Index' ===
+      almanac: A grounded, persistent knowledge index over a massive codebase that agents query over MCP instead of doing their own file-by-file research. Every answer carries a file:line receipt.
+    
+    === HARVEST_ROADMAP.md mention of 'Index' (deep-scan findings) ===
+      31:**This is exactly the failure mode the Harvester exists to prevent.** The investigation (INFRA-1812) confirmed the catalog *did* have a discovery-failure footprint — echeo was listed as a repo but `shredder.rs` was never indexed as a primitive — but the two implementations turned out to be fit-to-purpose for different consumers (INFRA-1719 feeds `chump gap decompose`'s LLM prompt context; echeo's shredder feeds a vector-embedding bounty matchmaker), with disjoint output schemas, incompatible tree-sitter ABI generations, and no code shared between them. Vendoring or merging would have cost more than it saved. The gap in the catalog itself is tracked as a follow-up: **INFRA-3526** (index per-file primitives, not just per-repo metadata, so this class of question surfaces automatically next time).
+    
+    === cross-pollination briefs mentioning 'Index' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-002-treesitter-lineage.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

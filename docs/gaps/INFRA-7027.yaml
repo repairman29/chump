@@ -1,0 +1,25 @@
+- id: INFRA-7027
+  domain: INFRA
+  title: "INFRA: Enforce bounded interval for signal processing (INFRA-2342 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Signal handling completes within the configured interval (e.g., ≤ 5 seconds)
+    - If processing exceeds the interval, a warning is logged and the session continues
+  depends_on: [INFRA-7026]
+  notes: |
+    [chump harvest check 'polling']
+    === primitives_index match for 'polling' ===
+    
+    === cluster keyword match for 'polling' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'polling' ===
+    
+    === repo-description match for 'polling' ===
+    
+    === HARVEST_ROADMAP.md mention of 'polling' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'polling' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+

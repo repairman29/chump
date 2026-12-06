@@ -1,0 +1,29 @@
+- id: INFRA-6467
+  domain: INFRA
+  title: "INFRA: Update CI test script (scripts/ci/test-gonogo.sh) to assert gonogo behavior (INFRA-3481 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - test‑gonogo.sh verifies exit codes for forced NO‑GO, NO‑GO‑ON‑COST, GO, and NEEDS‑NARROWING scenarios
+    - Script checks that forced NO‑GO prevents scaffold creation and that CHOMP_GONOGO_SKIP=1 allows normal scaffolding
+    - CI pipeline runs the script and reports success
+  depends_on: [INFRA-6465, INFRA-6466]
+  notes: |
+    [chump harvest check 'honest']
+    === primitives_index match for 'honest' ===
+    
+    === cluster keyword match for 'honest' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'honest' ===
+    
+    === repo-description match for 'honest' ===
+    
+    === HARVEST_ROADMAP.md mention of 'honest' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'honest' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-002-treesitter-lineage.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-018-smugglers-context-pipeline.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-019-mythseeker2-cascade-convergent.md
+

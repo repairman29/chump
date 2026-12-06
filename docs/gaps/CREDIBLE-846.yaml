@@ -1,0 +1,29 @@
+- id: CREDIBLE-846
+  domain: CREDIBLE
+  title: "CREDIBLE: Extend eval_harness.rs to load gap definitions from JSON (CREDIBLE-230 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  acceptance_criteria:
+    - eval_harness.rs can read a JSON file with the gap list defined in slice 0
+    - Loading failures are logged with clear error messages
+  depends_on: [CREDIBLE-845]
+  notes: |
+    [chump harvest check 'inference']
+    === primitives_index match for 'inference' ===
+    
+    === cluster keyword match for 'inference' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'inference' ===
+      chump/src/inference_router.rs:8 — llm_router (//! See docs/arsenal/cross-pollination/CP-011-bicameral-mind.md for the)
+    
+    === repo-description match for 'inference' ===
+    
+    === HARVEST_ROADMAP.md mention of 'inference' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'inference' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

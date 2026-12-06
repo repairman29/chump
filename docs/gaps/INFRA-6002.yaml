@@ -1,0 +1,31 @@
+- id: INFRA-6002
+  domain: INFRA
+  title: "INFRA: Add startup logging to report registration status (INFRA-1983 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Each MCP server logs a clear message on startup indicating success or failure of registration with chump-mcp-lifecycle.
+    - Logs are visible in standard output and can be filtered by a unique tag.
+  depends_on: [INFRA-6001]
+  notes: |
+    [chump harvest check 'MEDIUM']
+    === primitives_index match for 'MEDIUM' ===
+    
+    === cluster keyword match for 'MEDIUM' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'MEDIUM' ===
+    
+    === repo-description match for 'MEDIUM' ===
+    
+    === HARVEST_ROADMAP.md mention of 'MEDIUM' (deep-scan findings) ===
+      176:| **4** | `economy-system-service` (smugglers-rpg) | REAL MarketSimulationEngine: elasticity-based pricing, sector-stratified, beginner-mode variant | **MEDIUM** — extends INFRA-1816 ShipVelocityScore substrate options; alternative gap-value scoring algorithm to evaluate |
+      177:| **5** | `ims` (political-strat) | REAL Flask + SQLAlchemy Initiative Tracker with Chart.js dashboard + role-based auth + RESTful API — not the "political-strategy" lump the cluster label implied | **MEDIUM** — reference architecture for Chump's gap-priority operator UI (esp. dashboard schema + REST shape) |
+      178:| **6** | `coderoach` (archived) | Distinct codebase from active `code-roach`; autonomous code-quality + self-learning AI fixer patterns | **LOW-MEDIUM** — mine before final archive; could inform Chump's auto-fix orchestration |
+    
+    === cross-pollination briefs mentioning 'MEDIUM' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

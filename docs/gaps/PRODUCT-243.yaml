@@ -1,0 +1,26 @@
+- id: PRODUCT-243
+  domain: PRODUCT
+  title: "PRODUCT: Implement `almanac refs sync` CLI command (PRODUCT-197 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - Command reads `refs.yaml` and clones each repo at the pinned_rev into `.almanac/refs/<domain>`
+    - Running the command on a clean machine restores the three existing refs (anyhow, codebase-memory-mcp, chatwoot) at the correct revisions
+    - Command exits with a non‑zero status on any clone or checkout failure
+  depends_on: [PRODUCT-242]
+  notes: |
+    [chump harvest check 'almanac']
+    === primitives_index match for 'almanac' ===
+    
+    === cluster keyword match for 'almanac' ===
+      cluster misc (28 repos): workspace-docs, almanac, games-workspace, machine-substrate, grave-dancer, jeffadkins-dev, holler, privateer, opportunity-library, posse, realm-of-shadows, upshift-cli, space-shooter, crystal-rush, inversion, roblox-game-manager, kosmos, fulcrum, okr, project-2026-case, pixi-game, jeffadkins-me, bulwark, choose, derelict, registry, project-forge, project_forge
+    
+    === extracted_primitives (per-file, line-refd) match for 'almanac' ===
+    
+    === repo-description match for 'almanac' ===
+    
+    === HARVEST_ROADMAP.md mention of 'almanac' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'almanac' ===
+

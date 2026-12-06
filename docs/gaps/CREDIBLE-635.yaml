@@ -1,0 +1,19 @@
+- id: CREDIBLE-635
+  domain: CREDIBLE
+  title: "CREDIBLE: Audit curator loop scripts for missing vote step (CREDIBLE-179 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  description: |
+    Add a `--report-vote-steps` flag to the main entry point in `ci-audit-loop.sh` that scans the three coordinator loop scripts (`ci-audit-loop.sh`, `deliberator-loop.sh`, `handoff-loop.sh`) for any invocation of `_nudge_curators_to_vote` (or similar voting logic) and prints a concise report; include a TODO comment marking the mandatory‑voting requirement.
+    
+    Target file(s):
+    - scripts/coord/ci-audit-loop.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "Running `scripts/coord/ci-audit-loop.sh --report-vote-steps` prints a line containing `ci-audit-loop.sh: vote step present`."
+    - "Running the same command prints a line containing `deliberator-loop.sh: vote step missing`."
+    - "The `ci-audit-loop.sh` source contains a comment `# TODO: enforce mandatory voting` immediately before the new reporting logic."
+    - The `--report-vote-steps` execution exits with status code 0.
+

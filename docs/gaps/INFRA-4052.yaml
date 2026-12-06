@@ -1,0 +1,27 @@
+- id: INFRA-4052
+  domain: INFRA
+  title: "INFRA: Create CI smoke‑test script for C3 PR/worker‑lifecycle audit‑gate (INFRA-3361 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - scripts/ci/test-preflight-audit-c3-prlifecycle.sh runs the chump preflight command
+    - The script asserts that the C3 scripts are executed in a default run
+    - The script asserts that the C3 scripts are not executed when CHUMP_PREFLIGHT_SKIP_PRLIFECYCLE=true
+    - The script exits with status 0 on success and non‑zero on failure
+  depends_on: [INFRA-4050, INFRA-4051]
+  notes: |
+    [chump harvest check 'META-070']
+    === primitives_index match for 'META-070' ===
+    
+    === cluster keyword match for 'META-070' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'META-070' ===
+    
+    === repo-description match for 'META-070' ===
+    
+    === HARVEST_ROADMAP.md mention of 'META-070' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'META-070' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

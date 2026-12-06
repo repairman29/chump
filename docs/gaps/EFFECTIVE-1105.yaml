@@ -1,0 +1,36 @@
+- id: EFFECTIVE-1105
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Add CI instrumentation to measure total CI time for merged‑skeleton vs leaf PR workflow (EFFECTIVE-440 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Insert start‑time and end‑time capture around the main execution block of `scripts/ci/test-gap-doctor-safe-sweep.sh` (merged‑skeleton PR) and `scripts/ci/test-gap-reserve-similarity.sh` (leaf PR), compute the elapsed milliseconds, and write/append these values to a JSON artifact named `ci_time_metrics.json` in the CI workspace, also recording a baseline duration for the existing open‑ended gap workflow.
+    
+    Target file(s):
+    - scripts/ci/test-gap-doctor-safe-sweep.sh
+    - scripts/ci/test-gap-reserve-similarity.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "scripts/ci/test-gap-doctor-safe-sweep.sh records a field `\"merged_skeleton_duration_ms\"` in `ci_time_metrics.json` after its execution."
+    - "scripts/ci/test-gap-reserve-similarity.sh records a field `\"leaf_pr_duration_ms\"` in the same `ci_time_metrics.json` after its execution."
+    - "The generated `ci_time_metrics.json` contains both `\"merged_skeleton_duration_ms\"` and `\"leaf_pr_duration_ms\"` keys when the CI pipeline runs both scripts sequentially."
+    - "A field `\"baseline_duration_ms\"` is present in `ci_time_metrics.json` representing the duration of the prior open‑ended gap workflow."
+  depends_on: [EFFECTIVE-1103]
+  notes: |
+    [chump harvest check 'PILOT']
+    === primitives_index match for 'PILOT' ===
+    
+    === cluster keyword match for 'PILOT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'PILOT' ===
+    
+    === repo-description match for 'PILOT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'PILOT' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'PILOT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

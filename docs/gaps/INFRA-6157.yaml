@@ -1,0 +1,28 @@
+- id: INFRA-6157
+  domain: INFRA
+  title: "INFRA: INFRA-5523: Verify trunk‑RED elimination (INFRA-2084 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - After the previous slices are merged, any CI failure introduced in a new commit is also reported by a local chump preflight run within 60 seconds
+    - A test matrix of representative CI wedges (e.g., lint failures, test failures, cargo‑check failures) is executed locally and all are caught by preflight
+    - No new CI‑only failures are observed in the CI pipeline for the next three runs
+  depends_on: [INFRA-6156]
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

@@ -1,7 +1,7 @@
 - id: CREDIBLE-087
   domain: CREDIBLE
   title: "CREDIBLE: A2A L4 — ontology / schema-version tags on every coordination event (no silent semantic drift)"
-  status: open
+  status: blocked
   priority: P2
   effort: s
   description: |
@@ -10,5 +10,8 @@
     - every ambient/mesh event carries a schema_version tag (e.g. chump-v1)
     - a receiver on a mismatched or unknown schema_version emits kind=schema_mismatch instead of silently misinterpreting the event
     - a test sends an event with an unknown schema_version and asserts schema_mismatch is emitted, not a wrong action
+  notes: |
+    [2026-08-29T07:33:25Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=6003B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: CREDIBLE-000
 

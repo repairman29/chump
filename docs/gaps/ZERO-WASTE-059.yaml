@@ -1,0 +1,14 @@
+- id: ZERO-WASTE-059
+  domain: ZERO-WASTE
+  title: "On every ship, fully manage the queue in the SAME op: close the shipped gap + dedup-check + AC-hygiene — eliminate one-off reconcile-stale-gap PRs (Jeff: stale-gap PRs still shipping, NO WASTE). AC: ship closes gap atomically in canonical store; dedup+AC check runs on ship; zero standalone reconcile PRs over 24h."
+  status: open
+  priority: P2
+  effort: m
+  acceptance_criteria:
+    - "The change described by \"close the shipped gap + dedup-check + AC-hygiene — eliminate one-off reconcile-stale-gap PRs (Jeff: stale-gap PRs still shipping, NO WASTE). AC: ship closes gap atomically in canonical store; dedup+AC check runs on ship; zero standalone reconcile PRs over 24h.\" is implemented in the relevant ZERO-WASTE code path(s)."
+    - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
+    - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  notes: |
+    Decomposed into 10 slices: ZERO-WASTE-078, ZERO-WASTE-079, ZERO-WASTE-080, ZERO-WASTE-081, ZERO-WASTE-082, ZERO-WASTE-083, ZERO-WASTE-084, ZERO-WASTE-085, ZERO-WASTE-086, ZERO-WASTE-087
+  opened_date: '2026-08-20'
+

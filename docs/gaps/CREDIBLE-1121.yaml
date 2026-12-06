@@ -1,0 +1,37 @@
+- id: CREDIBLE-1121
+  domain: CREDIBLE
+  title: "CREDIBLE: Implement PR creation stage in the harness (CREDIBLE-230 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Add a new “create‑pr” stage to `scripts/ci/test-system-integration.sh` that invokes the GitHub CLI (or a mock) to open a pull request against the local fork, passing a title, description, and source branch, and then verifies the PR appears in the fork’s PR list before proceeding.
+    
+    Target file(s):
+    - scripts/ci/test-system-integration.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "In `scripts/ci/test-system-integration.sh`, the new `create_pr` function runs `gh pr create --title \"$PR_TITLE\" --body \"$PR_BODY\" --head \"$SOURCE_BRANCH\"` (or the mock equivalent) and exits with status 0."
+    - "After the `gh pr create` call, the script executes `gh pr list --head \"$SOURCE_BRANCH\"` and asserts that the output contains the exact `$PR_TITLE`."
+    - "? Running the CI harness with the added stage results in a new PR visible in the local fork’s GitHub UI (or mock log) and the script prints “PR created : <PR_NUMBER> – <PR_TITLE>”."
+  depends_on: [CREDIBLE-1120]
+  notes: |
+    [chump harvest check 'inference']
+    === primitives_index match for 'inference' ===
+    
+    === cluster keyword match for 'inference' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'inference' ===
+      chump/src/inference_router.rs:8 — llm_router (//! See docs/arsenal/cross-pollination/CP-011-bicameral-mind.md for the)
+    
+    === repo-description match for 'inference' ===
+    
+    === HARVEST_ROADMAP.md mention of 'inference' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'inference' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

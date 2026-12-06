@@ -1,0 +1,37 @@
+- id: EFFECTIVE-1117
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Add SLA p50 metric to cockpit pane (EFFECTIVE-508 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Extend the ChumpFleetWireHealth component in web/cockpit/fleet-wire-panel.js to compute the SLA p50 (median) from the existing SLA data set, render it as a numeric value with a “p50” label in the pane, and expose the computed value to scripts/ci/test-merge-sla-scorecard.sh so the CI test can verify the displayed metric.
+    
+    Target file(s):
+    - web/cockpit/fleet-wire-panel.js
+    - scripts/ci/test-merge-sla-scorecard.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In web/cockpit/fleet-wire-panel.js, the ChumpFleetWireHealth.render (or equivalent UI method) creates a new element containing the numeric p50 value followed by the literal text “p50”.
+    - The p50 value is derived by applying a median calculation to the SLA data array within web/cockpit/fleet-wire-panel.js and stored in a variable named `slaP50`.
+    - "? When scripts/ci/test-merge-sla-scorecard.sh is executed, it reads the `slaP50` export from the UI module and asserts that the printed line “SLA p50 : <value>” matches the value rendered in the cockpit pane, exiting with status 0 on success."
+    - The addition of the p50 element does not increase the total height of the fleet‑wire panel beyond 5 px, verified by a DOM query in a headless test that checks the panel’s bounding rectangle.
+  notes: |
+    [chump harvest check 'phase']
+    === primitives_index match for 'phase' ===
+    
+    === cluster keyword match for 'phase' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'phase' ===
+    
+    === repo-description match for 'phase' ===
+      chump-proprietary: Autonomous swarm coordination system for Chump (Phase-1 simulation complete; not production).
+    
+    === HARVEST_ROADMAP.md mention of 'phase' (deep-scan findings) ===
+      186:- `mythseeker2` — ACTIVE refactor in progress (Feb 7, "75% REFACTORED — PHASE 2 COMPLETE"). Firebase Cloud Functions + Vertex AI → OpenAI fallback. Worth re-checking quarterly.
+    
+    === cross-pollination briefs mentioning 'phase' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+

@@ -1,0 +1,28 @@
+- id: CREDIBLE-1328
+  domain: CREDIBLE
+  title: "CREDIBLE: CREDIBLE-1298: Implement consumer for `stale_post_merge_gap` events to auto‑reclose reopened gaps (CREDIBLE-268 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - A new consumer subscribes to the `stale_post_merge_gap` event and invokes `gap ship` for gaps that are open with a non‑null `closed_pr` but no `closed_date`
+    - In a test environment, create a gap with status=open, closed_pr set, and no closed_date; emit the event and verify the gap becomes status=done with a proper closed_date
+    - The consumer logs a clear message for each auto‑reclosed gap
+    - "No duplicate closures: gaps already closed correctly are ignored"
+  depends_on: [CREDIBLE-1327]
+  notes: |
+    [chump harvest check 'merging']
+    === primitives_index match for 'merging' ===
+    
+    === cluster keyword match for 'merging' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'merging' ===
+    
+    === repo-description match for 'merging' ===
+    
+    === HARVEST_ROADMAP.md mention of 'merging' (deep-scan findings) ===
+      31:**This is exactly the failure mode the Harvester exists to prevent.** The investigation (INFRA-1812) confirmed the catalog *did* have a discovery-failure footprint — echeo was listed as a repo but `shredder.rs` was never indexed as a primitive — but the two implementations turned out to be fit-to-purpose for different consumers (INFRA-1719 feeds `chump gap decompose`'s LLM prompt context; echeo's shredder feeds a vector-embedding bounty matchmaker), with disjoint output schemas, incompatible tree-sitter ABI generations, and no code shared between them. Vendoring or merging would have cost more than it saved. The gap in the catalog itself is tracked as a follow-up: **INFRA-3526** (index per-file primitives, not just per-repo metadata, so this class of question surfaces automatically next time).
+    
+    === cross-pollination briefs mentioning 'merging' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-002-treesitter-lineage.md
+

@@ -1,0 +1,35 @@
+- id: EFFECTIVE-1448
+  domain: EFFECTIVE
+  title: "EFFECTIVE: EFFECTIVE-1311: Implement trait aggregation for merged skeleton (EFFECTIVE-440 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Add a public struct `EffectiveSkeleton` in `crates/chump-github-cache/src/lib.rs` that holds a `Box<dyn GithubCache>` and implement the `GithubCache` trait for this struct, delegating each required method (or using `todo!()` placeholders). This aggregates the trait into a single skeleton type while keeping the file compilable, formatted, and clippy‑clean.
+    
+    Target file(s):
+    - crates/chump-github-cache/src/lib.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - The file `crates/chump-github-cache/src/lib.rs` defines `pub struct EffectiveSkeleton` with a field of type `Box<dyn GithubCache>`.
+    - The file `crates/chump-github-cache/src/lib.rs` contains an `impl GithubCache for EffectiveSkeleton` block with a method implementation for every `GithubCache` trait method (bodies may be `todo!()`).
+    - Executing `cargo fmt --check` on the repository returns exit code 0 and reports no formatting changes for `crates/chump-github-cache/src/lib.rs`.
+    - Executing `cargo clippy -- -D warnings` on the repository returns exit code 0 and reports no clippy warnings originating from `crates/chump-github-cache/src/lib.rs`.
+  depends_on: [EFFECTIVE-1447]
+  notes: |
+    [chump harvest check 'PILOT']
+    === primitives_index match for 'PILOT' ===
+    
+    === cluster keyword match for 'PILOT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'PILOT' ===
+    
+    === repo-description match for 'PILOT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'PILOT' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'PILOT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

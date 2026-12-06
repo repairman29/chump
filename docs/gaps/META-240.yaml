@@ -9,5 +9,6 @@
     - The script queries 'kind=agent_admin_merge' events (or relevant logs) to generate a per-day count of successful admin-merges.
     - The script provides a breakdown of reasons for PRs that were eligible but *not* merged (e.g., 'failed consensus', 'T-trigger active', 'fix-class not allowed').
   depends_on: [META-237]
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

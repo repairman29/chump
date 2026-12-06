@@ -1,7 +1,7 @@
 - id: INFRA-1505
   domain: INFRA
   title: "CREDIBLE: Telemetry opt-in with strict privacy contract — anonymous fleet metrics, ZERO content/code/secrets, off by default"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   acceptance_criteria:
@@ -15,5 +15,8 @@
     - "Doc: docs/process/TELEMETRY_PRIVACY.md commits to: never persist on server > 90 days, never sell/share, GDPR-style deletion-on-request via opt_in_session_uuid lookup"
     - "Smoke test scripts/ci/test-telemetry-opt-in.sh: (a) fresh install → status disabled, (b) emit attempt while disabled → no network call (mock server sees nothing), (c) enable without flag → refused, (d) enable + emit → exactly one POST with allowlisted fields only"
     - "Cross-link: per project_offline_local_llm_mission memory — Chump's pitch is offline-first; telemetry MUST never violate that. This gap codifies the privacy contract."
+  notes: |
+    [2026-08-28T21:12:59Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=143, rc=143, cycle_log=0B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

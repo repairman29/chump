@@ -1,0 +1,28 @@
+- id: RESILIENT-1118
+  domain: RESILIENT
+  title: "RESILIENT: Replace direct `gh pr update-branch` calls in all daemons with shared helper (RESILIENT-083 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - All eight daemon scripts (queue‑driver, pr‑auto‑rebase, stale‑pr‑rebase‑bot, pr‑auto‑rearm, pr‑failure‑auto‑rescue, chump‑pr‑triage, cascade‑unblock‑detector, wizard‑daemon) invoke `pr_rebase_if_strict` from `scripts/coord/lib/pr_rebase.sh` instead of running `gh pr update-branch` directly.
+    - A grep of the codebase confirms no remaining `gh pr update-branch` literals in daemon source files.
+    - Running each daemon in a test environment with strict=false results in a logged skip message and no rebase attempt.
+  depends_on: [RESILIENT-1117]
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

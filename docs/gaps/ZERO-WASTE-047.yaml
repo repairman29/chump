@@ -1,7 +1,7 @@
 - id: ZERO-WASTE-047
   domain: ZERO-WASTE
   title: "ZERO-WASTE: holler bridge dedupes on an exact row hash — five wordings of one finding become five gaps"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   description: |
@@ -12,5 +12,8 @@
     - an already-filed gap that receives a new matching report gets the report appended to its notes instead of a new gap being minted
     - the existing exact-hash path still short-circuits identical resubmissions with no extra cost
     - a test proves two differently-worded reports of the same issue produce one gap with two receipts, and two genuinely distinct reports still produce two gaps
+  notes: |
+    [2026-08-29T10:57:42Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=6005B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-19'
   skills_required: "external_repo:repairman29/games-workspace"
 

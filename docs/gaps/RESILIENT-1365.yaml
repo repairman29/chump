@@ -1,0 +1,16 @@
+- id: RESILIENT-1365
+  domain: RESILIENT
+  title: verified aggregator withholds verified on non-required/advisory red checks -> armed auto-merge silently never lands
+  status: blocked
+  priority: P2
+  effort: m
+  description: |
+    Live merge-stall trap on PR #4753 (2026-09-19): all GitHub branch-protection required checks were green (cargo-test-required, clippy-required, audit-required, fast-checks-required, test-e2e), native auto-merge was ARMED, yet mergeStateStatus=BLOCKED and the required `verified` commit status stayed pending. Root: the chump verifier/integrator only posts `verified` on a FULLY clean PR and counts EVERY check — so a non-required advisory check red (here `e2e (pwa, true, ubuntu-24.04-arm, ci-e2e-pwa, 60)`; note advisory checks like "PWA flake advisory (non-blocking)" / "PWA visual diff (advisory)" also exist) withholds `verified` even though branch protection does NOT require that job. Net: a flaky ADVISORY check silently wedges an otherwise-mergeable PR with ZERO required checks red — an invisible merge-stall (a human had to rerun the flake to land #4753). This is the merge-race/never-lands family + signals-must-trigger-action. FIX: the verifier should treat non-required/advisory checks (any context NOT in branch-protection required_status_checks, and/or explicitly named "advisory"/"non-blocking") as NON-blocking when deciding to post `verified` — OR, if it intentionally waits on them, emit a LOUD routed signal ("verified withheld on #N: advisory check X red -> rerun") so an organ reruns/triages instead of a silent BLOCKED. AC: (1) a PR green on all required checks but red on an advisory-only check gets `verified` posted (or a routed rerun signal) within one cycle, not a silent wedge; (2) a test proves an advisory-red PR is not silently blocked; (3) fmt+clippy -D warnings+check pass.
+  acceptance_criteria:
+    - "The change described by \"verified aggregator withholds verified on non-required/advisory red checks -> armed auto-merge silently never lands\" is implemented in the relevant RESILIENT code path(s)."
+    - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
+    - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  notes: |
+    Decomposed into 8 slices: RESILIENT-1397, RESILIENT-1398, RESILIENT-1399, RESILIENT-1400, RESILIENT-1401, RESILIENT-1402, RESILIENT-1403, RESILIENT-1404
+    [2026-09-19T04:22:50Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=1264B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+

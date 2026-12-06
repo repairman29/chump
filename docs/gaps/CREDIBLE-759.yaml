@@ -1,0 +1,38 @@
+- id: CREDIBLE-759
+  domain: CREDIBLE
+  title: "CREDIBLE: Integrate model tier selection logic (CREDIBLE-230 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Update `web/v2/inference-profile.js` to implement model tier selection logic mapping `free`, `mid`, and `best` tier configurations to their corresponding model API endpoints and credential options as specified in `docs/eval/CREDIBLE-845-representative-gaps.md`.
+    
+    Target file(s):
+    - web/v2/inference-profile.js
+    - docs/eval/CREDIBLE-845-representative-gaps.md
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "`web/v2/inference-profile.js` includes tier resolution logic accepting `free`, `mid`, and `best` model tier parameters and mapping each to explicit API endpoints and credential settings."
+    - Configuring the harness execution with `--tier free`, `--tier mid`, or `--tier best` resolves the expected endpoint URL and authentication key identifier for that tier.
+    - "`docs/eval/CREDIBLE-845-representative-gaps.md` documents the tier mapping behavior and valid selection flags."
+  depends_on: [CREDIBLE-758]
+  notes: |
+    [chump harvest check 'inference']
+    === primitives_index match for 'inference' ===
+    
+    === cluster keyword match for 'inference' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'inference' ===
+      chump/src/inference_router.rs:8 — llm_router (//! See docs/arsenal/cross-pollination/CP-011-bicameral-mind.md for the)
+    
+    === repo-description match for 'inference' ===
+    
+    === HARVEST_ROADMAP.md mention of 'inference' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'inference' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

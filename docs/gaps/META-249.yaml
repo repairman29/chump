@@ -1,7 +1,7 @@
 - id: META-249
   domain: META
   title: "META: Implement CI gate `test-rescue-class-cites-procedure.sh` for PR body §5/§6 citations (META-247 slice)"
-  status: open
+  status: done
   priority: P2
   effort: s
   acceptance_criteria:
@@ -13,5 +13,13 @@
     - Integrate the script into the main CI workflow (e.g., `.github/workflows/ci.yml`).
     - Test with a rescue-class PR that includes '§5' and '§6' (CI should pass).
     - Test with a rescue-class PR that omits '§5' or '§6' (CI should fail with the expected message).
+  notes: |
+    [2026-08-29T17:03:21Z] rot-reaper: PR #4300 auto-closed (required-check-red, 24h) 2026-08-29; re-attempt on fresh main.
+    [2026-08-29T17:05:35Z] rot-reaper: PR #4300 auto-closed (required-check-red, 24h) 2026-08-29; re-attempt on fresh main.
+  opened_date: '2026-07-26'
+  closed_date: '2026-08-30'
+  closed_pr: 4300
   outcome_id: MISSION-010
+  evidence: |
+    merged-pr-title closure (EFFECTIVE-1543): PR #4300 titled 'META-249: ...' merged 2026-08-30; canonical gap was left open (closed_pr NULL). Auto-closed by gap-doctor-reconcile --check-merged-pr-titles.
 

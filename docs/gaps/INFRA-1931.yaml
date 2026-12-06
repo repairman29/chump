@@ -1,10 +1,13 @@
 - id: INFRA-1931
   domain: INFRA
   title: "RESILIENT: sub-agent dispatch lacks per-exit worktree self-cleanup — every Agent-dispatched Sonnet leaves /tmp/chump-<GID>/ behind on both success and failure paths; trap EXIT cleanup in chump claim + SUBAGENT_DISPATCH.md contract update"
-  status: open
+  status: blocked
   priority: P2
   effort: s
   acceptance_criteria:
     - Every Agent-dispatched subagent removes its /tmp/chump-<GAPID> worktree on exit (success, failure, or kill); a post-run sweep finds zero orphaned chump worktrees in /tmp.
+  notes: |
+    [2026-09-04T09:26:31Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=1071B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

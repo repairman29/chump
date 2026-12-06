@@ -1,0 +1,26 @@
+- id: RESILIENT-712
+  domain: RESILIENT
+  title: "RESILIENT: Add config flag to enforce \"green‑means‑landed\" for auto‑merge (RESILIENT-278 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - A new boolean config option `enforce_green_for_auto_merge` is added to the RESILIENT configuration schema
+    - The flag defaults to `true` and can be overridden via environment variable `RESILIENT_ENFORCE_GREEN`
+    - Configuration loading code is updated to expose the flag without breaking existing config parsing
+  depends_on: [RESILIENT-711]
+  notes: |
+    [chump harvest check 'guarantee']
+    === primitives_index match for 'guarantee' ===
+    
+    === cluster keyword match for 'guarantee' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'guarantee' ===
+    
+    === repo-description match for 'guarantee' ===
+    
+    === HARVEST_ROADMAP.md mention of 'guarantee' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'guarantee' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-003-beast-mode-hitl.md
+

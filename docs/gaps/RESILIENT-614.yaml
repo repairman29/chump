@@ -1,0 +1,25 @@
+- id: RESILIENT-614
+  domain: RESILIENT
+  title: "CJ OOM-storm: 7GB box + concurrent worker rustc builds = 454 OOM-kills -> failed verify-cycles (artifacts/rc=1) AND node unreachability; serialize builds + kill the false 24GB assumption"
+  status: blocked
+  priority: P2
+  effort: m
+  description: |
+    CJ has 7.1Gi RAM + 8Gi swap (5.6Gi used, thrashing). 454 oom-kill events in the journal; rustc (~3GB RSS / 5.7GB virt each) under chump-cj-worker/worker3/organ-watchdog repeatedly OOM-killed. chumpd main.rs sets CARGO_BUILD_JOBS=4 under a comment assuming a 24GB laptop -- CJ is 7GB. TWO consequences: (1) a worker verify-build gets OOM-killed -> cycle fails -> auto-commit artifact / rc=1 = a ROOT of the 'floor produces artifacts' problem, INDEPENDENT of model tier (pro vs flash cannot fix an OOM-killed build); (2) swap-thrash makes the box briefly stop servicing the network -- the 2026-09-01 19:41 ~7min tailscale drop happened with uptime intact (3+ weeks, no reboot), i.e. stayed up but unreachable = swap-death, not power/wifi.
+  acceptance_criteria:
+    - only ONE rustc/cargo build runs at a time across all workers+organs on a memory-constrained node (global build semaphore/lock)
+    - CARGO_BUILD_JOBS + worker concurrency derived from actual RAM (free/nproc), not a hardcoded 24GB assumption; the chumpd comment corrected
+    - "CJ oom-kill rate drops to ~0 over 24h (journalctl -k "
+    - " grep oom-kill)"
+    - verify-build no longer fails from OOM -> fewer artifact/rc=1 cycles
+    - node stays network-reachable through build activity
+  notes: |
+    Decomposed into 6 slices: RESILIENT-793, RESILIENT-794, RESILIENT-795, RESILIENT-796, RESILIENT-797, RESILIENT-798
+    [2026-09-04T03:22:59Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=1080B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  outcome_id: FLEET-BUILD-SPEED
+  evidence: |
+    COMMAND: journalctl -k | grep -c oom-kill ; free -h ; uptime -s ; git show #4371.
+    OUTPUT: 454 oom-kill events; CJ RAM=7.1Gi + swap 8Gi (5.6Gi USED, heavy thrash); rustc ~3GB-RSS killed under chump-cj-worker/worker3/organ-watchdog at 18:41,18:43,19:26 UTC 2026-09-01; uptime = 3wk (NO reboot during the 19:41 ~7min tailscale drop -> box stayed up but went unreachable).
+    THEORY: 2 concurrent worker rustc builds + organ builds exceed 7GB -> OOM kills the VERIFY-build -> cycle fails -> auto-commit artifact/rc=1 (a ROOT of the 'floor produces artifacts' problem, independent of model tier); and swap-thrash makes the box briefly stop servicing the network (the '19:41 drop'). chumpd main.rs sets CARGO_BUILD_JOBS=4 with a comment assuming a 24GB laptop; CJ is 7GB.
+    ALT: add more swap (masks, still thrashes) or relocate workers to the 24GB free Oracle boxes via node-FTUE (INFRA-3641). A global build semaphore is the immediate $0 fix.
+

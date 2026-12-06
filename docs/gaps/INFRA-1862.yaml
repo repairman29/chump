@@ -1,7 +1,7 @@
 - id: INFRA-1862
   domain: INFRA
   title: "A2A WORLD-CLASS: extend INFRA-1115 broadcast/inbox into a real coordination mesh with delivery guarantees + role-typed routing (META-074 child B)"
-  status: open
+  status: done
   priority: P2
   effort: l
   description: |
@@ -43,12 +43,9 @@
     - "Backward-compat: existing broadcast.sh callers continue to work; new typed-schema is opt-in via --strict flag; flip to default after 7-day clean window"
     - "Smoke: scripts/ci/test-a2a-mesh.sh spawns 3 ephemeral sessions, exchanges messages across all 6 pair-directions, asserts 100% delivery + <100ms median latency"
   notes: |
-    DECOMPOSED 2026-05-24T17:42Z by wizard (owning the offline decompose-curator task per operator 17:31Z directive). 5 sub-slices filed:
-      - INFRA-1944 slice A: broadcast.sh delivery-confirmation receipts (P1/s)
-      - INFRA-1945 slice B: role-typed routing via fleet-registry.jsonl (P1/s)
-      - INFRA-1946 slice C: dead-letter queue + operator-recall page (P1/s)
-      - INFRA-1947 slice D: opt-in NATS transport with file-fallback (P2/m)
-      - INFRA-1948 slice E: schema validation + 4 ambient kinds (P1/xs, ships last)
-    Recommended ship order: E (gates) → A → B → C → D. Slices A-C usable independently for single-machine fleet; D enables Pi-mesh.
+    Decomposed into 10 slices: INFRA-5763, INFRA-5764, INFRA-5765, INFRA-5766, INFRA-5767, INFRA-5768, INFRA-5769, INFRA-5770, INFRA-5771, INFRA-5772
+  opened_date: '2026-07-26'
+  closed_date: '2026-09-10'
+  closed_pr: 4594
   outcome_id: MISSION-010
 

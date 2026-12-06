@@ -1,0 +1,26 @@
+- id: PRODUCT-210
+  domain: PRODUCT
+  title: "PRODUCT: Skip DM when a high‑priority page flag is set (PRODUCT-200 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - A global flag `high_priority_page_active` can be toggled at runtime.
+    - If the flag is true at the time the scheduler fires, `send_golden_ticket()` returns early and no DM is sent.
+    - The flag check is logged with a clear message indicating the DM was skipped.
+  depends_on: [PRODUCT-207]
+  notes: |
+    [chump harvest check 'TICKET']
+    === primitives_index match for 'TICKET' ===
+    
+    === cluster keyword match for 'TICKET' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'TICKET' ===
+    
+    === repo-description match for 'TICKET' ===
+    
+    === HARVEST_ROADMAP.md mention of 'TICKET' (deep-scan findings) ===
+      188:- `zendesk-background-agent` — Vercel + OpenAI embeddings for semantic ticket matching. Pattern reference for operator-recall de-duplication.
+    
+    === cross-pollination briefs mentioning 'TICKET' ===
+

@@ -1,0 +1,37 @@
+- id: EFFECTIVE-720
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Configure disabled slots: together (3) and github‑models (7) (EFFECTIVE-413 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Add a DISABLED_SLOTS array containing slot IDs 3 and 7 (with explanatory comments) to `scripts/lib/together-study-inference.sh` and modify the `together_study_inference_or_exit` function to skip loading any slot whose ID appears in this array, logging a clear “skipping disabled slot” message; update the fleet‑autopilot test script to assert that the reported number of reachable slots excludes these disabled slots.
+    
+    Target file(s):
+    - scripts/lib/together-study-inference.sh
+    - scripts/ci/test-fleet-autopilot.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In `scripts/lib/together-study-inference.sh` a constant `DISABLED_SLOTS=(3 7)` is defined with comments indicating that these slots are intentionally disabled.
+    - The `together_study_inference_or_exit` function in `scripts/lib/together-study-inference.sh` checks `DISABLED_SLOTS` and does not attempt to load slot 3 or slot 7, emitting a log line “Skipping disabled slot 3” (or 7) and without raising an error.
+    - "When executing `scripts/ci/test-fleet-autopilot.sh`, the script prints a line “Reachable slots: N” where N equals the total configured slots minus the two disabled ones, confirming that slots 3 and 7 are not counted."
+  notes: |
+    [chump harvest check 'inference']
+    === primitives_index match for 'inference' ===
+    
+    === cluster keyword match for 'inference' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'inference' ===
+      chump/src/inference_router.rs:8 — llm_router (//! See docs/arsenal/cross-pollination/CP-011-bicameral-mind.md for the)
+    
+    === repo-description match for 'inference' ===
+    
+    === HARVEST_ROADMAP.md mention of 'inference' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'inference' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

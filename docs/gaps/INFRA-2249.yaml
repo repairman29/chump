@@ -13,5 +13,8 @@
     - "6. RBE preview: enable BuildBuddy RBE for ONE crate (chump-tool-macro, smallest) to validate remote-execution latency vs local. Document in doc."
     - "7. Doc: docs/process/BUILDBUDDY.md — operator setup (5min), fallback behavior, cost monitoring (free tier limits ~5000 builds/mo)"
     - "8. Test: scripts/ci/test-buildbuddy-fallback.sh — assert sccache config has both BuildBuddy URL AND R2 fallback URL"
+  notes: |
+    Decomposed into 8 slices: INFRA-7706, INFRA-7707, INFRA-7708, INFRA-7709, INFRA-7710, INFRA-7711, INFRA-7712, INFRA-7713
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

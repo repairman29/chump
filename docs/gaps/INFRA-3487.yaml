@@ -1,7 +1,7 @@
 - id: INFRA-3487
   domain: INFRA
   title: "RESILIENT: [COTG-1.5] supervision-tree escalation (catch storms on cycle 4, not 30)"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   acceptance_criteria:
@@ -10,5 +10,7 @@
     - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
   notes: |
     [2026-07-29T03:21:23Z] DISCOVERY PARTIAL ~50% -> FINISH. unify neuromod pause (autonomy_loop.rs:1133) + src/hitl_escalation.rs + tool-storm exit 76 (execute_gap.rs:1339) into one restart-intensity policy that marks blocked+escalates after N no-progress cycles.
+    [2026-09-01T13:25:38Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=4798B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-19'
   outcome_id: COTG
 

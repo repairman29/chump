@@ -1,0 +1,14 @@
+- id: MISSION-079
+  domain: MISSION
+  title: BATPHONE live AC test - delete me
+  status: closed
+  priority: P2
+  effort: l
+  description: |
+    Verify the bat-phone intake creates a decomposed gap end to end. Build a small self-test that posts a mission and asserts the gap lands sliced.
+  acceptance_criteria:
+    - gap created
+    - gap decomposed into slices
+    - fleet unaffected
+  notes: BATPHONE EFFECTIVE-513 live-test gap; closed by build agent
+

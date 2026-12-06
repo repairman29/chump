@@ -1,0 +1,16 @@
+- id: INFRA-5069
+  domain: INFRA
+  title: "INFRA: Add intake assay validation rules (INFRA-3619 slice)"
+  status: blocked
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Reject gaps with empty or TODO acceptance criteria
+    - Reject gaps whose AC size exceeds the configured max (e.g., > 500 chars)
+    - Reject gaps lacking outcome+evidence fields
+    - Detect near‑duplicate open gaps via consolidate check and mark as duplicate
+    - All rejections keep the gap in needs-prep with a clear audit reason
+  depends_on: [INFRA-5068]
+  notes: |
+    [2026-09-11T10:49:00Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=3538B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+

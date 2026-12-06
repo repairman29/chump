@@ -1,0 +1,21 @@
+- id: CREDIBLE-642
+  domain: CREDIBLE
+  title: "CREDIBLE: Design provider manifest schema for slot tags (CREDIBLE-185 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Add a `slot_tags` field to the `CapabilityManifest` struct in `crates/chump-coord/src/capability.rs`, create a YAML schema file at `schemas/provider_manifest.yaml` that requires `slot_tags` to be an array of strings, and update `src/routes/health.rs::build_slots_response` to include the `slot_tags` from the manifest in its JSON output.
+    
+    Target file(s):
+    - crates/chump-coord/src/capability.rs
+    - src/routes/health.rs
+    - schemas/provider_manifest.yaml
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "In `crates/chump-coord/src/capability.rs`, the `CapabilityManifest` struct now contains a `pub slot_tags: Vec<String>` field with appropriate `#[serde(default)]` and documentation comments."
+    - The file `schemas/provider_manifest.yaml` exists and defines a JSON Schema where `slot_tags` is a required property of type `array` with items of type `string`.
+    - In `src/routes/health.rs`, the function `build_slots_response` serializes the `slot_tags` field from a `CapabilityManifest` instance into the returned JSON payload.
+    - Running `cargo test` passes a new test `test_provider_manifest_schema` in `src/provider_cascade.rs` that loads `schemas/provider_manifest.yaml`, validates a sample manifest containing `slot_tags`, and asserts successful validation.
+

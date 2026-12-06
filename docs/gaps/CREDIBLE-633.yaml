@@ -1,0 +1,39 @@
+- id: CREDIBLE-633
+  domain: CREDIBLE
+  title: "CREDIBLE: Remove generation of meaningless boilerplate acceptance criteria from PR templates (CREDIBLE-279 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Modify the `load_ac_bullets` function in `crates/chump-verify/src/pr_ac_coverage.rs` to filter out the generic boilerplate acceptance‑criteria line, and adjust the `build_scout_prompt` function in `src/onboard.rs` so that the generated PR template no longer inserts that boilerplate line.
+    
+    Target file(s):
+    - crates/chump-verify/src/pr_ac_coverage.rs
+    - src/onboard.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "? In `crates/chump-verify/src/pr_ac_coverage.rs`, the `load_ac_bullets` function returns no bullet equal to the exact string “Acceptance Criteria : (add your criteria here)”."
+    - In `src/onboard.rs`, the `build_scout_prompt` function’s output string for a new PR template does not contain the generic boilerplate AC line.
+    - Running the repository lint command `cargo run --bin lint-pr-templates` exits with status 0 and reports zero occurrences of the removed boilerplate line in any PR template.
+  notes: |
+    [chump harvest check 'closed']
+    === primitives_index match for 'closed' ===
+    
+    === cluster keyword match for 'closed' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'closed' ===
+    
+    === repo-description match for 'closed' ===
+    
+    === HARVEST_ROADMAP.md mention of 'closed' (deep-scan findings) ===
+      227:`EXTRACTED_PRIMITIVES` table only closed 16 of the 45 repos AC7 requires. Dispatched the
+    
+    === cross-pollination briefs mentioning 'closed' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-003-beast-mode-hitl.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

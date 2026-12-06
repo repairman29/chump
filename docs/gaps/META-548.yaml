@@ -1,0 +1,12 @@
+- id: META-548
+  domain: META
+  title: "META: Implement auto‑vote helper in bot‑merge.sh (META-195 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  acceptance_criteria:
+    - bot‑merge.sh includes a `_bm_auto_vote` function that accepts signal data and returns `approve` or `reject` per the four rules
+    - Unit‑style test cases (inline in the script) demonstrate correct vote for each rule
+    - Function is callable from curator‑loop scripts (no compile‑time errors)
+  depends_on: [META-547]
+

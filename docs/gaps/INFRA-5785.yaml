@@ -1,0 +1,12 @@
+- id: INFRA-5785
+  domain: INFRA
+  title: "INFRA: Implement unsalvageable furnace logic (stale/cruft auto‑close) (INFRA-3619 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Gaps that remain un‑primed after N (configurable) furnace attempts are auto‑closed with reason=furnaced and a human‑readable explanation.
+    - Only gaps with priority P2 or lower are eligible for this auto‑close; P0/P1 gaps are never closed by this step.
+    - Auto‑closed gaps can be re‑opened via the requeue command without data loss.
+  depends_on: [INFRA-5783, INFRA-5784]
+

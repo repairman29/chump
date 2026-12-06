@@ -1,0 +1,38 @@
+- id: EFFECTIVE-1203
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Add big‑context routing filter (EFFECTIVE-409 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Add a context‑size filter inside the model‑ranking routine in `crates/chump-orchestrator/src/dispatch.rs` that, for any task requesting >200 k tokens, excludes models whose `context_length` is smaller than the requested size. Ensure that free, tool‑capable models with a 1 000 000‑token context (e.g., `nvidia/nemotron-3-ultra-550b:free`) are retained. Extend the CLI helper `scripts/dispatch/_pick_and_claim_gap.py` with a reproducible test case that invokes the dispatcher with a 300 k token request and verifies the filtered model list.
+    
+    Target file(s):
+    - crates/chump-orchestrator/src/dispatch.rs
+    - scripts/dispatch/_pick_and_claim_gap.py
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In `crates/chump-orchestrator/src/dispatch.rs`, the function that ranks or selects models now contains logic that, when `requested_context_tokens > 200_000`, filters out any model whose `model.context_length < requested_context_tokens`.
+    - "In the same file, a model entry with `id == \"nvidia/nemotron-3-ultra-550b:free\"` and `context_length == 1_000_000` remains in the returned list when the request size is 300 000 tokens."
+    - Executing `scripts/dispatch/_pick_and_claim_gap.py --context 300000` exits with status 0 and its stdout lists only model identifiers that satisfy the 300 k token context requirement (no identifiers of smaller‑context models appear).
+  depends_on: [EFFECTIVE-1202]
+  notes: |
+    [chump harvest check 'inference']
+    === primitives_index match for 'inference' ===
+    
+    === cluster keyword match for 'inference' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'inference' ===
+      chump/src/inference_router.rs:8 — llm_router (//! See docs/arsenal/cross-pollination/CP-011-bicameral-mind.md for the)
+    
+    === repo-description match for 'inference' ===
+    
+    === HARVEST_ROADMAP.md mention of 'inference' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'inference' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

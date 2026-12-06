@@ -1,0 +1,13 @@
+- id: CREDIBLE-945
+  domain: CREDIBLE
+  title: "CREDIBLE: Implement CI grep‑target sweep (probe c) (CREDIBLE-274 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  acceptance_criteria:
+    - A script scans all files under scripts/ci for grep commands and extracts the target path or symbol.
+    - For each extracted target, the script checks that the file or symbol exists in the repository at HEAD.
+    - The script outputs a JSON report containing the total number of missing targets and a list of each missing target with its source file and line number.
+    - The script exits with status 0 regardless of findings (no CI failure).
+    - The script can be executed locally and via CI without additional dependencies.
+

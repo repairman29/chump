@@ -1,0 +1,37 @@
+- id: CREDIBLE-1193
+  domain: CREDIBLE
+  title: "CREDIBLE: Add pre‑condition guard to all negative CI assertions (CREDIBLE-237 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Insert a pre‑condition guard in each CI script function that currently uses a “grep -q … && fail” negative assertion. The guard first runs “grep -q …” and, if the pattern is not found, logs a warning to stderr (“WARN: <pattern> not present”) and invokes the existing fail routine; otherwise it proceeds to the original fail path. This change is limited to the two script files listed, preserving all existing positive logic.
+    
+    Target file(s):
+    - scripts/ci/test-oracle-refresh.sh
+    - scripts/ci/test-bypass-trailer-validator.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "? In scripts/ci/test-oracle-refresh.sh, the line containing “grep -q … && fail” is now preceded by a conditional that checks the grep result and, on failure, prints “WARN : <pattern> not present” before calling fail."
+    - Executing scripts/ci/test-oracle-refresh.sh with a missing search target produces the warning message on stderr and exits with a non‑zero status, confirming the guard is active.
+    - In scripts/ci/test-bypass-trailer-validator.sh, the same guard logic is added to its “grep -q … && fail” usage, with an identical warning format and fail behavior.
+    - Running scripts/ci/test-bypass-trailer-validator.sh when the target string is present still triggers the original fail path, demonstrating that positive logic remains unchanged.
+  depends_on: [CREDIBLE-1187]
+  notes: |
+    [chump harvest check 'gates']
+    === primitives_index match for 'gates' ===
+    
+    === cluster keyword match for 'gates' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'gates' ===
+    
+    === repo-description match for 'gates' ===
+    
+    === HARVEST_ROADMAP.md mention of 'gates' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'gates' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

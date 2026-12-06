@@ -1,0 +1,27 @@
+- id: INFRA-7763
+  domain: INFRA
+  title: "INFRA: Implement unified BOM parser in INFRA codebase (INFRA-7756 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - A Rust module (bom.rs) can deserialize bom-schema.yaml into a Rust struct without errors
+    - Parser returns detailed errors for malformed BOM files
+    - Module is covered by unit tests for successful and failure cases
+  depends_on: [INFRA-7761, INFRA-7762]
+  notes: |
+    [chump harvest check 'install']
+    === primitives_index match for 'install' ===
+    
+    === cluster keyword match for 'install' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'install' ===
+    
+    === repo-description match for 'install' ===
+    
+    === HARVEST_ROADMAP.md mention of 'install' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'install' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+

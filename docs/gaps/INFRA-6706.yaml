@@ -1,0 +1,29 @@
+- id: INFRA-6706
+  domain: INFRA
+  title: "INFRA: Integrate scoring into gap creation flow (INFRA-6701 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - Gap creation code calls `score_gap_duplicate` before setting claimable status
+    - If score >= threshold, the gap status is set to `PotentialDuplicate` and claim is prevented
+    - Non‑duplicate gaps continue to be claimable as before
+  depends_on: [INFRA-6704, INFRA-6705]
+  notes: |
+    [chump harvest check 'creation']
+    === primitives_index match for 'creation' ===
+    
+    === cluster keyword match for 'creation' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'creation' ===
+    
+    === repo-description match for 'creation' ===
+      postsub: Content publishing platform with rich text editing, media studio, newsletter creation - React/TypeScript frontend with Firebase backend and Stripe payments
+      echeovid: Video content creation platform with 7 personas, YouTube publishing, FFmpeg integration - React/TypeScript frontend with Firebase backend
+    
+    === HARVEST_ROADMAP.md mention of 'creation' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'creation' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

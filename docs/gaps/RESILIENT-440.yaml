@@ -1,0 +1,38 @@
+- id: RESILIENT-440
+  domain: RESILIENT
+  title: "RESILIENT: Update documentation and monitoring for the new filter (RESILIENT-272 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  description: |
+    Add a Prometheus counter named `junk_gap_filtered_total` that is incremented inside the `ship` function (crates/chump-gap-store/src/lib.rs) whenever a junk‑gap is filtered, expose this metric through the HTTP `/metrics` endpoint in `handle_method` (crates/mcp-servers/chump-mcp-gaps/src/main.rs), and add a unit test in `src/briefing.rs` to verify the counter increments as expected; update the function doc‑comments to describe the new filter and its configuration.
+    
+    Target file(s):
+    - crates/chump-gap-store/src/lib.rs
+    - crates/mcp-servers/chump-mcp-gaps/src/main.rs
+    - src/briefing.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In crates/chump-gap-store/src/lib.rs, the `ship` function creates and registers a Prometheus counter `junk_gap_filtered_total` and calls `inc()` each time a junk‑gap is filtered.
+    - In crates/mcp-servers/chump-mcp-gaps/src/main.rs, the `handle_method` function includes the `junk_gap_filtered_total` metric in the response of the `/metrics` HTTP endpoint.
+    - In src/briefing.rs, a new test `test_junk_gap_filter_metric` calls `ship` with a known junk‑gap and asserts that the value of `junk_gap_filtered_total` increases by one.
+    - Running `cargo test` passes all existing tests and the new `test_junk_gap_filter_metric` without panics.
+  depends_on: [RESILIENT-439]
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

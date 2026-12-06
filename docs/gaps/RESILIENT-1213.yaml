@@ -1,0 +1,25 @@
+- id: RESILIENT-1213
+  domain: RESILIENT
+  title: "RESILIENT: Update RESILIENT changelog with description of RESILIENT‑1189 fix (RESILIENT-1205 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  acceptance_criteria:
+    - Changelog entry includes the ticket ID, a brief description of the fix, and any migration notes.
+    - The changelog file is committed and passes lint checks.
+  depends_on: [RESILIENT-1208]
+  notes: |
+    [chump harvest check 'organ']
+    === primitives_index match for 'organ' ===
+    
+    === cluster keyword match for 'organ' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'organ' ===
+    
+    === repo-description match for 'organ' ===
+    
+    === HARVEST_ROADMAP.md mention of 'organ' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'organ' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

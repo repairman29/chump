@@ -1,7 +1,7 @@
 - id: PRODUCT-140
   domain: PRODUCT
   title: "EFFECTIVE: PWA chip-tag UI on PR action panel — operator sets Mission Yield chip at merge time"
-  status: open
+  status: blocked
   priority: P2
   effort: s
   acceptance_criteria:
@@ -14,4 +14,7 @@
     - "Telemetry: emit kind=pr_chip_tag_set {pr, tag, operator, behavior_delta_chars}."
     - Wave-3-or-4 work; file now, claim after Wave 0+1.
     - "Out of scope: chip-tag DISPUTE flow (operator changes a chip after-the-fact), critique-pass auto-tag (Phase 3 work)."
+  notes: |
+    [2026-08-29T07:32:32Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=6002B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
 

@@ -1,13 +1,23 @@
 - id: CREDIBLE-103
   domain: CREDIBLE
   title: "CREDIBLE: verify-merge bar needs a CI-level proof path for infra/config changes (base-CI-red to head-CI-green) so legit workflow/build fixes aren't false-HELD(cosmetic)"
-  status: open
+  status: blocked
   priority: P2
   effort: m
+  description: |
+    Inside bot-merge.sh's _bm_shadow_plan function, add a pre-merge check that inspects the diff for files outside docs/ and, when changes touch infrastructure/config paths, requires a matching CI green-run from the branch's HEAD commit (fetching its status from the CI system) before permitting the merge. This lifts a bare "cosmetic-only" HELD bar into a CI-proof path, so legitimate workflow/build fixes pass by presenting evidence of a passing CI run against the exact HEAD.
+    
+    Target file(s):
+    - scripts/coord/bot-merge.sh
+    - scripts/ci/test-chump-rebase-and-push.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - "TODO: what events emitted on success/failure/timeout"
-    - "TODO: how cost tracked and reported to operator"
-    - "TODO: failure-class taxonomy (distinguish transient vs permanent)"
-    - "TODO: smoke test command to verify observability"
+    - "? Running `_bm_shadow_plan` on a branch whose HEAD commit has a green CI status and contains only infra/config files emits continuation tokens (no HELD) and logs \"CI-path-proven : <commit-sha>\"."
+    - "? Running `_bm_shadow_plan` on a branch with the same file set but whose HEAD commit has a failed/missing CI status emits a HELD verdict and logs \"CI-path-absent : <commit-sha>\"."
+    - The pre-merge logic skips the CI check entirely (proceeds as before) when the diff contains no paths outside docs/ — verified by running `test-chump-rebase-and-push.sh` with a docs-only fix branch, which must merge without calling the CI status endpoint.
+  notes: |
+    [2026-08-29T09:19:09Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=6003B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: CREDIBLE-000
 

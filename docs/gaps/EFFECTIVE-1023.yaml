@@ -1,0 +1,20 @@
+- id: EFFECTIVE-1023
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Add default configuration for \"batched integrator healthy\" flag (EFFECTIVE-427 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Add a new boolean field `batched_integrator_healthy` (exposed as the configuration key `batched_integrator.healthy`) to the configuration struct used by the integrator, give it a default value of `true`, and update `build_integration_branch` to read this flag from the loaded configuration while preserving existing settings.
+    
+    Target file(s):
+    - crates/chump-integrator/src/cycle/merge_branch.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "In `crates/chump-integrator/src/cycle/merge_branch.rs`, the configuration struct now contains a `pub batched_integrator_healthy: bool` field with `Default::default()` setting it to `true`."
+    - The function `build_integration_branch` in the same file uses `config.batched_integrator_healthy` to decide whether to enable the healthy‑check path, and the code compiles without altering other configuration fields.
+    - "A unit test in `crates/chump-integrator/src/cycle/merge_branch.rs::tests::default_config_has_healthy_true` asserts that `Config::default().batched_integrator_healthy == true`."
+    - When a TOML configuration file omits the `batched_integrator.healthy` entry, running the binary and invoking `build_integration_branch` results in the flag being `true` (observable via the function’s returned status or a log message).
+  depends_on: [EFFECTIVE-1022]
+

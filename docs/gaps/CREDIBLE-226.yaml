@@ -1,7 +1,7 @@
 - id: CREDIBLE-226
   domain: CREDIBLE
   title: "CREDIBLE: [almanac] huge doc sections became term-magnets — INFRA-3529's heading symbols crowd code out of code queries"
-  status: open
+  status: blocked
   priority: P2
   effort: s
   description: |
@@ -13,6 +13,9 @@
     - the mechanism chosen is stated with its reasoning (coverage normalization vs span cap vs heading-text-only), so the next person knows what was traded
     - "a test covers the pathological shape directly: one heading whose section contains many unrelated technical terms must not outrank an exact code match"
     - DEPTH.md retrieve.rs and parse.rs rows updated in the same commit
+  notes: |
+    [2026-08-29T08:26:10Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=6003B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-19'
   skills_required: "external_repo:repairman29/almanac"
   outcome_id: CREDIBLE-000
   evidence: |

@@ -4,7 +4,19 @@
   status: open
   priority: P3
   effort: s
+  description: |
+    Modify the EFFECTIVE-pillar gap selection logic in `_pick_and_claim_gap.py` and `_pick_gap.py` so that when the picker evaluates available gaps, it enforces a minimum of 3 pickable xs/s/m EFFECTIVE-pillar gaps; if fewer than 3 exist, the picker must raise a starvation signal (e.g., log a structured warning and exit non-zero) instead of silently picking from an underpopulated pillar.
+    
+    Target file(s):
+    - scripts/dispatch/_pick_and_claim_gap.py
+    - scripts/dispatch/_pick_gap.py
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - Picker reports >=3 pickable xs/s/m EFFECTIVE-pillar gaps; starvation signal clears.
+    - "? Running `python scripts/dispatch/_pick_gap.py --pillar EFFECTIVE --dry-run` on a dataset with only 1 xs/s/m gap prints \"STARVATION : EFFECTIVE pillar has <3 pickable xs/s/m gaps\" to stderr and exits with code 1."
+    - Running `python scripts/dispatch/_pick_and_claim_gap.py --pillar EFFECTIVE --dry-run` on a dataset with 4 xs/s/m gaps completes successfully, selects a gap, and does not emit the starvation message.
+    - The starvation check counts only gaps with size in {xs, s, m} and status 'pickable' before any claim attempt; gaps of size L or XL are excluded from the count.
+    - A unit test in `tests/test_pick_gap.py` (or equivalent) asserts that `check_pillar_coverage` returns False and logs the starvation message when the EFFECTIVE pillar has 2 xs/s/m pickable gaps.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

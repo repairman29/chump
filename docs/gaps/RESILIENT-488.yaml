@@ -1,0 +1,38 @@
+- id: RESILIENT-488
+  domain: RESILIENT
+  title: "RESILIENT: Update CI scripts to run new integration test (RESILIENT-422 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  description: |
+    Extend the `run_test_script` function in both `scripts/ci/run-local-ci.sh` and `scripts/ci/run-remote-ci.sh` to include the new `test_nba_engine_scoring.sh` script in the list of CI test scripts that are executed, preserving existing behavior for all other tests.
+    
+    Target file(s):
+    - scripts/ci/run-local-ci.sh
+    - scripts/ci/run-remote-ci.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "? Running `scripts/ci/run-local-ci.sh` invokes `test_nba_engine_scoring.sh` and the CI output contains a line `test_nba_engine_scoring.sh : PASS`."
+    - "? Running `scripts/ci/run-remote-ci.sh` invokes `test_nba_engine_scoring.sh` and the CI output contains a line `test_nba_engine_scoring.sh : PASS`."
+    - Existing CI test scripts (e.g., `scripts/ci/test-recurring-gap-pattern-detector.sh`) are still executed and their output reports `PASS` without errors.
+    - Both CI scripts exit with status code 0 after all tests, including the new one, have completed.
+  depends_on: [RESILIENT-487]
+  notes: |
+    [chump harvest check 'phase']
+    === primitives_index match for 'phase' ===
+    
+    === cluster keyword match for 'phase' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'phase' ===
+    
+    === repo-description match for 'phase' ===
+      chump-proprietary: Autonomous swarm coordination system for Chump (Phase-1 simulation complete; not production).
+    
+    === HARVEST_ROADMAP.md mention of 'phase' (deep-scan findings) ===
+      186:- `mythseeker2` — ACTIVE refactor in progress (Feb 7, "75% REFACTORED — PHASE 2 COMPLETE"). Firebase Cloud Functions + Vertex AI → OpenAI fallback. Worth re-checking quarterly.
+    
+    === cross-pollination briefs mentioning 'phase' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+

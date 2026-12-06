@@ -1,0 +1,31 @@
+- id: RESILIENT-1101
+  domain: RESILIENT
+  title: "RESILIENT: RESILIENT-387: Verify unattended fleet self-recovery under simulated process crash (RESILIENT-087 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Simulated worker fleet kill in headless daemon context is detected and recovered automatically
+    - Fleet remains operational and recoverable overnight without human terminal interaction
+  depends_on: [RESILIENT-1099, RESILIENT-1100]
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+    [2026-09-12T00:16:11Z] rot-reaper: PR #4613 auto-closed (required-check-red, 24h) 2026-09-12; re-attempt on fresh main.
+    [2026-09-12T01:16:44Z] rot-reaper: PR #4613 auto-closed (required-check-red, 25h) 2026-09-12; re-attempt on fresh main.
+    [2026-09-13T13:02:16Z] rot-reaper: PR #4613 auto-closed (required-check-red, 61h) 2026-09-13; re-attempt on fresh main.
+    [2026-09-13T13:27:33Z] rot-reaper: PR #4613 auto-closed (required-check-red, 61h) 2026-09-13; RESPAWN CAP 3 reached (3 prior recycles) — NOT re-queued, escalating to operator.
+

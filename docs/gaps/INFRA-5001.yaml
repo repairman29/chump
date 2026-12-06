@@ -1,0 +1,27 @@
+- id: INFRA-5001
+  domain: INFRA
+  title: "INFRA: INFRA-4718: Implement default execution, skip logic, and audit‑trail event (INFRA-3373 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - The gate runs all 41 scripts by default when `chump preflight` is invoked.
+    - Setting `CHUMP_PREFLIGHT_SKIP_CLI_MISC=1` skips the gate entirely.
+    - When skipped, an audit‑trail event with type `preflight_cli_misc_skipped` is emitted.
+    - Unit tests verify both execution paths (run vs skip).
+  depends_on: [INFRA-5000]
+  notes: |
+    [chump harvest check 'META-070']
+    === primitives_index match for 'META-070' ===
+    
+    === cluster keyword match for 'META-070' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'META-070' ===
+    
+    === repo-description match for 'META-070' ===
+    
+    === HARVEST_ROADMAP.md mention of 'META-070' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'META-070' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

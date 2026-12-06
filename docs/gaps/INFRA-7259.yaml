@@ -1,0 +1,24 @@
+- id: INFRA-7259
+  domain: INFRA
+  title: "INFRA: Design polling architecture for URGENT-INBOX within Claude sessions (INFRA-2342 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  acceptance_criteria:
+    - Architecture diagram includes polling loop, bounded interval, and signal handler
+    - Design review approved by infra lead
+  notes: |
+    [chump harvest check 'polling']
+    === primitives_index match for 'polling' ===
+    
+    === cluster keyword match for 'polling' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'polling' ===
+    
+    === repo-description match for 'polling' ===
+    
+    === HARVEST_ROADMAP.md mention of 'polling' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'polling' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+

@@ -14,4 +14,5 @@
     Evidence:
     - "run-fleet.sh:607 'syntax error ... token is 0'; FLEET_SIZE=3 shows size:1"
     See docs/voice/VOA-004-FULL.yaml for full report.
+  opened_date: '2026-08-14'
 

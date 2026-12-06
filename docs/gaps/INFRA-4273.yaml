@@ -1,0 +1,28 @@
+- id: INFRA-4273
+  domain: INFRA
+  title: "INFRA: Run full CI checks (cargo fmt, clippy, all tests) and ensure no regressions (INFRA-3840 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - "`cargo fmt -- --check` reports no formatting issues."
+    - "`cargo clippy -- -D warnings` reports zero warnings."
+    - All existing tests plus the newly added unit and integration tests pass.
+    - No existing functionality is broken (verified by the CI pipeline).
+  depends_on: [INFRA-4269, INFRA-4270, INFRA-4271, INFRA-4272]
+  notes: |
+    [chump harvest check 'baseline']
+    === primitives_index match for 'baseline' ===
+    
+    === cluster keyword match for 'baseline' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'baseline' ===
+    
+    === repo-description match for 'baseline' ===
+    
+    === HARVEST_ROADMAP.md mention of 'baseline' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'baseline' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+

@@ -8,5 +8,6 @@
     - The `auto-admin-merge-daemon.sh` script includes logic to query ambient events for T1-T4 triggers.
     - The script can determine if any T1-T4 trigger events have fired in the last 30 minutes relevant to the current PR or system-wide.
   depends_on: [META-212]
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

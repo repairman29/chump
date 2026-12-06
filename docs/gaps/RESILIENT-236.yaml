@@ -1,7 +1,7 @@
 - id: RESILIENT-236
   domain: RESILIENT
   title: "RESILIENT: respawn daemon parks the primary checkout on a respawn-N branch and leaves it there after the PR resolves"
-  status: open
+  status: blocked
   priority: P3
   effort: s
   description: |
@@ -10,5 +10,8 @@
     - respawn never leaves the primary checkout off main after its PR resolves
     - respawn branches self-delete on merge/close
     - regression test covers the parked-checkout case
+  notes: |
+    [2026-09-11T15:40:51Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=76, rc=76, cycle_log=2211B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-19'
   outcome_id: RESILIENT-000
 

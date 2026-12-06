@@ -1,0 +1,26 @@
+- id: ZERO-WASTE-103
+  domain: ZERO-WASTE
+  title: "ZERO-WASTE: Run cargo fmt, clippy, and CI checks to ensure no warnings or regressions (ZERO-WASTE-061 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - "`cargo fmt --all -- --check` passes with no changes required"
+    - "`cargo clippy --all-targets -- -D warnings` reports zero warnings"
+    - All CI pipelines (including the new test) complete successfully
+  depends_on: [ZERO-WASTE-102]
+  notes: |
+    [chump harvest check 'redundant']
+    === primitives_index match for 'redundant' ===
+    
+    === cluster keyword match for 'redundant' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'redundant' ===
+    
+    === repo-description match for 'redundant' ===
+    
+    === HARVEST_ROADMAP.md mention of 'redundant' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'redundant' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

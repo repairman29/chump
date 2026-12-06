@@ -1,0 +1,26 @@
+- id: RESILIENT-749
+  domain: RESILIENT
+  title: "RESILIENT: Add admin‑merge counter reset logic triggered by healthy gate (RESILIENT-279 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - When the monitor reports the gate as healthy, the admin‑merge counter is set to zero
+    - The reset logic is covered by a unit test that asserts the counter value after a healthy report
+  depends_on: [RESILIENT-748]
+  notes: |
+    [chump harvest check 'OWNERSHIP']
+    === primitives_index match for 'OWNERSHIP' ===
+    
+    === cluster keyword match for 'OWNERSHIP' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'OWNERSHIP' ===
+    
+    === repo-description match for 'OWNERSHIP' ===
+    
+    === HARVEST_ROADMAP.md mention of 'OWNERSHIP' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'OWNERSHIP' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

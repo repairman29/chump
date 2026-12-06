@@ -1,0 +1,37 @@
+- id: EFFECTIVE-547
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Add integration test covering full POST intake flow (EFFECTIVE-513 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Insert a new integration test function `test_full_post_intake_flow` inside the `mod tests` block of `src/main.rs`. The test will start the fleet server (or assume it is running), POST a well‑formed mission JSON to the `/mission` endpoint, assert that the HTTP response status is 200, verify that a file named `mission_<uuid>.json` appears in the configured mission directory, and confirm that the orchestrator logs a line containing `Job received:` for the same UUID.
+    
+    Target file(s):
+    - src/main.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "src/main.rs contains a `#[tokio::test] async fn test_full_post_intake_flow()` definition compiled without errors."
+    - Executing `cargo test --test integration` runs `test_full_post_intake_flow` and the test asserts a 200 HTTP status from the POST request.
+    - After the POST, the test checks that a file matching `mission_*.json` exists in the mission storage directory and fails if the file is absent.
+    - "The test reads the orchestrator log file and asserts that it contains a line `Job received: <uuid>` matching the posted mission’s UUID."
+  depends_on: [EFFECTIVE-544]
+  notes: |
+    [chump harvest check 'external']
+    === primitives_index match for 'external' ===
+    
+    === cluster keyword match for 'external' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'external' ===
+    
+    === repo-description match for 'external' ===
+    
+    === HARVEST_ROADMAP.md mention of 'external' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'external' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-019-mythseeker2-cascade-convergent.md
+

@@ -1,0 +1,37 @@
+- id: CREDIBLE-978
+  domain: CREDIBLE
+  title: "CREDIBLE: CREDIBLE-889: Verdict emission and citation formatting (CREDIBLE-215 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Update the `classify` function in `src/commands/reachability.rs` to emit one of the three exact verdict strings (REACHES, TEST‑ONLY, UNRELATED) with the required supplemental data (citation edge list for REACHES, lower‑bound label and edge‑resolution rate for UNRELATED) and adjust `scripts/ci/test-almanac-audit.sh`’s `VERDICT_FOR` helper to parse and forward those strings unchanged, ensuring the end‑to‑end output matches the specification.
+    
+    Target file(s):
+    - src/commands/reachability.rs
+    - scripts/ci/test-almanac-audit.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running the compiled binary with a mock input that triggers a reachable path produces stdout exactly matching `REACHES\n<source_file> → <target_file>(\n<source_file> → <target_file>)*` as verified by a grep on `src/commands/reachability.rs`.
+    - Running the binary with a mock input that is marked test‑only produces stdout exactly `TEST‑ONLY` with no additional lines, as asserted by the test case in `src/commands/reachability.rs` at line 576.
+    - Running the binary with a mock input that is unrelated produces stdout matching `UNRELATED lower‑bound=<float> rate=<float>%` where the numeric values correspond to the computed lower‑bound and edge‑resolution rate, verified by the end‑to‑end test in `src/commands/reachability.rs` module tests.
+    - The `VERDICT_FOR` function in `scripts/ci/test-almanac-audit.sh` returns the exact string emitted by the binary for each of the three scenarios, and the script exits with status 0 only when the returned string conforms to the expected pattern for that scenario.
+  depends_on: [CREDIBLE-975, CREDIBLE-976, CREDIBLE-977]
+  notes: |
+    [chump harvest check 'mechanical']
+    === primitives_index match for 'mechanical' ===
+    
+    === cluster keyword match for 'mechanical' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'mechanical' ===
+    
+    === repo-description match for 'mechanical' ===
+    
+    === HARVEST_ROADMAP.md mention of 'mechanical' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'mechanical' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+

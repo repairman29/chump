@@ -1,0 +1,26 @@
+- id: RESILIENT-714
+  domain: RESILIENT
+  title: "RESILIENT: Create alerting path for admin‑merge attempts on non‑green PRs (RESILIENT-278 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Admin‑merge code now detects a non‑green PR and calls the new `raise_admin_merge_incident` function
+    - The function returns a structured incident payload without performing the merge
+    - A log entry with level `WARN` is emitted indicating the admin‑merge was blocked
+  depends_on: [RESILIENT-711]
+  notes: |
+    [chump harvest check 'guarantee']
+    === primitives_index match for 'guarantee' ===
+    
+    === cluster keyword match for 'guarantee' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'guarantee' ===
+    
+    === repo-description match for 'guarantee' ===
+    
+    === HARVEST_ROADMAP.md mention of 'guarantee' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'guarantee' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-003-beast-mode-hitl.md
+

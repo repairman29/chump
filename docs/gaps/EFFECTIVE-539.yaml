@@ -1,0 +1,27 @@
+- id: EFFECTIVE-539
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Create sub‑gap tickets for core feature areas (EFFECTIVE-266 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - At least three sub‑gap tickets are filed in the project tracker
+    - Each sub‑gap is linked to the parent gap EFFECTIVE-266
+    - "Sub‑gap titles clearly reference core feature areas (e.g., \"Core Feature A\", \"Core Feature B\", \"Core Feature C\")"
+    - All sub‑gaps have appropriate priority and initial status
+  depends_on: [EFFECTIVE-536]
+  notes: |
+    [chump harvest check 'Bootstrap']
+    === primitives_index match for 'Bootstrap' ===
+    
+    === cluster keyword match for 'Bootstrap' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'Bootstrap' ===
+    
+    === repo-description match for 'Bootstrap' ===
+    
+    === HARVEST_ROADMAP.md mention of 'Bootstrap' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'Bootstrap' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+

@@ -1,0 +1,29 @@
+- id: RESILIENT-549
+  domain: RESILIENT
+  title: "RESILIENT: Enhance test-preflight-ci-parity.sh to auto‑recognize gates added in the same PR diff (RESILIENT-545 slice)"
+  status: blocked
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - The script parses the git diff of .github/workflows/ci.yml and extracts any newly added job names.
+    - Newly added jobs are treated as implicitly registered for the parity check.
+    - When a PR adds a new ci.yml step without an entry in preflight-ci-parity-exceptions.txt, the script exits with success (0) instead of failing.
+    - The script logs a clear message indicating that the gate was auto‑registered from the PR diff.
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+    [2026-09-01T07:29:33Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=0B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+

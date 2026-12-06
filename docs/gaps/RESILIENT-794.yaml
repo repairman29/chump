@@ -1,0 +1,27 @@
+- id: RESILIENT-794
+  domain: RESILIENT
+  title: "RESILIENT: Integrate semaphore into worker build workflow (RESILIENT-614 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - Worker processes request the semaphore before invoking rustc/cargo
+    - If the semaphore is unavailable, the worker waits and retries
+    - During a concurrent build test, only one rustc process is observed running at any moment on the node
+    - Integration tests confirm builds succeed after acquiring the lock
+  depends_on: [RESILIENT-793]
+  notes: |
+    [chump harvest check 'concurrent']
+    === primitives_index match for 'concurrent' ===
+    
+    === cluster keyword match for 'concurrent' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'concurrent' ===
+    
+    === repo-description match for 'concurrent' ===
+    
+    === HARVEST_ROADMAP.md mention of 'concurrent' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'concurrent' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

@@ -1,0 +1,37 @@
+- id: CREDIBLE-673
+  domain: CREDIBLE
+  title: "CREDIBLE: Update documentation/comments for failure‑tolerant auto‑close stage (CREDIBLE-295 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Insert a concise comment block into the `ship` function (crates/chump-gap-store/src/lib.rs) and a comment line into the `stage_start` function (scripts/coord/bot-merge.sh) that explicitly describes the new failure‑tolerant auto‑close stage introduced by CREDIBLE‑295, and reference this change in the CONTRIBUTING guide so that documentation generation reflects the updated behavior.
+    
+    Target file(s):
+    - crates/chump-gap-store/src/lib.rs
+    - scripts/coord/bot-merge.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "crates/chump-gap-store/src/lib.rs: the `ship` function contains a comment beginning with `/// Failure‑tolerant auto‑close:` that explains the tolerant behavior."
+    - "scripts/coord/bot-merge.sh: the `stage_start` function includes a comment line `# Failure‑tolerant auto‑close stage` describing the new semantics."
+    - Running `cargo doc --no-deps` completes without documentation generation errors related to the updated sections.
+    - README/CONTRIBUTING.md contains a line mentioning “failure‑tolerant auto‑close” (added via the code comment reference) and the documentation build includes this line.
+  depends_on: [CREDIBLE-668]
+  notes: |
+    [chump harvest check 'bot-merge']
+    === primitives_index match for 'bot-merge' ===
+    
+    === cluster keyword match for 'bot-merge' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'bot-merge' ===
+    
+    === repo-description match for 'bot-merge' ===
+    
+    === HARVEST_ROADMAP.md mention of 'bot-merge' (deep-scan findings) ===
+      103:| **G2** | `EFFECTIVE: vendor BEAST-MODE HITL approval flow into chump preflight + bot-merge (Marcus trust gate)` | INFRA | EFFECTIVE | P0 (Marcus blocker) |
+    
+    === cross-pollination briefs mentioning 'bot-merge' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-003-beast-mode-hitl.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+

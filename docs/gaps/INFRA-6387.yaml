@@ -1,0 +1,15 @@
+- id: INFRA-6387
+  domain: INFRA
+  title: "INFRA: Create centralized lock primitive library for bash orchestrator scripts (INFRA-1966 slice)"
+  status: already_satisfied
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - A new lock.sh script is added under scripts/lib/ with acquire and release functions
+    - Lock acquisition returns 0 on success and non‑zero on failure
+    - Lock release always succeeds and removes the lock file
+    - The lock implementation works across multiple processes on the same repository
+  notes: |
+    Duplicate: implemented and shipped under INFRA-6130 (PR #4663) — scripts/lib/lock.sh already exists with acquire_lock/release_lock, mkdir-based, cross-process safe, covered by scripts/ci/test-lock-lib.sh (5/5 passing). All 4 AC already satisfied. No code change needed.
+  closed_pr: 4663
+

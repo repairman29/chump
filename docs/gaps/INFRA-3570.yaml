@@ -4,8 +4,19 @@
   status: open
   priority: P2
   effort: s
+  description: |
+    Modify `llm_judge_ac` in `crates/chump-verify/src/pr_ac_coverage.rs` to accept a `model` parameter and use it when calling the LLM, and update `verify_already_satisfied` in `src/improve.rs` to pass the `"chump-llm-complete"` model identifier to that function.
+    
+    Target file(s):
+    - crates/chump-verify/src/pr_ac_coverage.rs
+    - src/improve.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - The chump LLM-complete model is integrated with the reviewer
-    - The integration is tested with a sample code review
+    - "`llm_judge_ac` in `crates/chump-verify/src/pr_ac_coverage.rs` has a new `model: &str` parameter and the function body uses it to select the LLM backend."
+    - "`verify_already_satisfied` in `src/improve.rs` calls `llm_judge_ac` with the argument `\"chump-llm-complete\"`."
+    - "Running `cargo test --test integration_review_chump` passes and its output contains the string `\"Judging with model: chump-llm-complete\"`."
+    - "A manual run of the reviewer on a sample PR (e.g., `cargo run -- review --pr 42`) logs a judgment line that includes `\"model=chump-llm-complete\"`."
   depends_on: [INFRA-3569]
+  opened_date: '2026-08-19'
 

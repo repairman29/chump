@@ -12,5 +12,6 @@
     - Add scripts/ci/test-credible-061-seed-consistency.sh that runs the seed and asserts the gap count matches the threshold, so a future drift fails the seed test directly rather than the schema test downstream
     - "Validation: re-run audit-shard (1) on PR #3095 — passes. Re-run on a fresh PR — passes. Failing pattern in audit logs disappears"
     - "Doctrine cross-ref: CREDIBLE-105 — a test that fails for environmental reasons (seed drift) rather than the code under test wedges every PR. Same family as the wedged-on-cargo-test-OOM pattern from RESILIENT-110 attempts"
+  opened_date: '2026-07-26'
   outcome_id: RESILIENT-000
 

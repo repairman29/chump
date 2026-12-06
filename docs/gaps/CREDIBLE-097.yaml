@@ -1,13 +1,24 @@
 - id: CREDIBLE-097
   domain: CREDIBLE
   title: "CREDIBLE: compose pr_ac_coverage (INFRA-1541) as the 4th gate of the external verify-merge bar (#3058) — the bar proves 'a test passes' but not 'the PR addresses ALL the gap's AC bullets'; call AcCoverageResult so the merge requires full AC coverage, not just one passing test. Wire during cycle integration"
-  status: open
+  status: blocked
   priority: P2
   effort: m
+  description: |
+    Add a 4th gate `AcCoverageResult` inside the verify-merge bar in `crates/chump-preflight/src/preflight.rs` that checks every acceptance-criteria bullet of the PR is covered by the test suite, not just a single passing test. Introduce the `AcCoverageResult` struct in `crates/chump-handoff/src/contracts.rs` and wire its emission through the `emit` function in `scripts/dev/heartbeat-self-improve.sh` so the operator can observe full-AC-coverage status.
+    
+    Target file(s):
+    - crates/chump-preflight/src/preflight.rs
+    - crates/chump-handoff/src/contracts.rs
+    - scripts/dev/heartbeat-self-improve.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - "TODO: what events emitted on success/failure/timeout"
-    - "TODO: how cost tracked and reported to operator"
-    - "TODO: failure-class taxonomy (distinguish transient vs permanent)"
-    - "TODO: smoke test command to verify observability"
+    - "? In `crates/chump-preflight/src/preflight.rs`, the `check_ac_coverage` function (called from `discover_test_scripts`) returns `AcCoverageResult { covered : false }` when a mock PR’s test output lacks a bullet marker, and the preflight gate fails."
+    - "? Running `cargo test --test preflight -- ac_coverage_gate` with a fixture of uncovered AC bullets asserts that the gate rejects the PR with `exit code 1` and logs `AcCoverageResult { covered : false }`."
+    - "Executing `./scripts/dev/heartbeat-self-improve.sh emit ac_coverage_result` after a gate failure outputs a JSON line containing `\"event\":\"ac_coverage_result\"` and `\"covered\":false` to the operator’s heartbeat log."
+  notes: |
+    [2026-08-29T09:12:33Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=6003B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: CREDIBLE-000
 

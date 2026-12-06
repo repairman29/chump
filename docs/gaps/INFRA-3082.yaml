@@ -1,7 +1,7 @@
 - id: INFRA-3082
   domain: INFRA
   title: "PR #3173 stuck [CI-RED] — CI red for 2804m"
-  status: open
+  status: closed
   priority: P2
   effort: xs
   description: |
@@ -23,5 +23,8 @@
     Stuck class: CI-RED — ci-flake-rerun or human investigation required
   acceptance_criteria:
     - "Stale CI-red PR incident (#3173, red 2804m); PR is green/merged or closed — incident resolved."
+  notes: |
+    [2026-08-23T03:33:23Z] auto-closed by stuck-pr-filer: PR #3173 resolved (MERGED)
+  closed_pr: 3173
   outcome_id: MISSION-010
 

@@ -1,7 +1,7 @@
 - id: INFRA-1528
   domain: INFRA
   title: "RESILIENT: auto-merge-armer doesn't fire on CLEAN state — #2150 sat CLEAN with armed auto-merge for unknown time; manual gh pr merge --squash fired immediately"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   acceptance_criteria:
@@ -12,5 +12,8 @@
     - "Note: the autoMergeRequest object IS armed; the underlying GitHub auto-merge service appears to be eventually-consistent. Paramedic provides liveness guarantee"
   notes: |
     Demoted P1→P2 2026-07-19 re-rank: open >60 days with no ship activity; P1 now reserved for current-cycle critical path (docs/ROADMAP.md). Re-promote freely if picked up.
+    
+    [2026-08-28T22:07:35Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=143, rc=143, cycle_log=0B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

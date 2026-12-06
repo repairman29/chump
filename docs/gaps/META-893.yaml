@@ -1,0 +1,12 @@
+- id: META-893
+  domain: META
+  title: "META: Implement auto‑vote logic for curators in bot-merge.sh (META-195 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Functions `_bm_auto_vote_shepherd`, `_bm_auto_vote_ci_audit`, `_bm_auto_vote_deliberator`, `_bm_auto_vote_target`, `_bm_auto_vote_handoff` exist
+    - Each function returns `approve` or `reject` according to the four rule sets (shared‑class fail, unique fail, trunk‑RED, operator override)
+    - Unit tests cover all rule permutations and verify correct vote strings
+  depends_on: [META-892]
+

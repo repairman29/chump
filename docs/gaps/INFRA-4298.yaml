@@ -1,0 +1,11 @@
+- id: INFRA-4298
+  domain: INFRA
+  title: "INFRA: Add unit test for auto‑close behavior (INFRA-3808 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Test creates a gap that becomes satisfied and verifies it is auto‑closed.
+    - Test fails before the fix and passes after.
+  depends_on: [INFRA-4296]
+

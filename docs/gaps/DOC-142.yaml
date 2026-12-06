@@ -1,0 +1,20 @@
+- id: DOC-142
+  domain: DOC
+  title: "DOC: Run CI docs build and ensure it passes (DOC-095 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Extend the `discover_test_scripts` function in `crates/chump-preflight/src/preflight.rs` to register a new test script that invokes the documentation build (e.g., `scripts/ci/build-docs.sh`), and modify the `run` function to execute this script during the CI preflight phase, treating any non‑zero exit code as a failure so the CI pipeline aborts if the docs build does not pass.
+    
+    Target file(s):
+    - crates/chump-preflight/src/preflight.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "crates/chump-preflight/src/preflight.rs:discover_test_scripts adds a TestScript entry with the command `scripts/ci/build-docs.sh` and logs “Running documentation build…”."
+    - "crates/chump-preflight/src/preflight.rs:run executes the newly added docs‑build script and returns an error if the script exits with a non‑zero status."
+    - CI preflight run output contains the line “Running documentation build…” followed by “Documentation build succeeded” and the overall preflight exit code is 0 when the docs build succeeds.
+    - "CI job logs include the token “doc-build: success” and contain no lines matching the pattern “error:” from the documentation build step."
+  depends_on: [DOC-141]
+

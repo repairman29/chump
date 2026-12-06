@@ -1,0 +1,26 @@
+- id: INFRA-4112
+  domain: INFRA
+  title: "INFRA: Add fleet_daemon_reaper gate and skip env var to src/preflight.rs (INFRA-3371 slice)"
+  status: blocked
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - src/preflight.rs contains a fleet_daemon_reaper gate targeting all 14 scripts (test-auto-arm-sweeper.sh, test-autoscale-decisions.sh, test-cargo-target-reaper.sh, test-claude-reaper.sh, test-fleet-brief.sh, test-fleet-fanout.sh, test-fleet-kill-switch.sh, test-fleet-spec.sh, test-fleet-starve-auto-action.sh, test-infra-258-reaper-partial-delivery.sh, test-stale-process-watchdog.sh, test-subagent-budget-kill.sh, test-supervision-trees.sh, test-worktree-reaper-safety.sh)
+    - The fleet_daemon_reaper gate runs by default under 'chump preflight'
+    - Setting CHUMP_PREFLIGHT_SKIP_FLEET_DAEMON=1 skips execution of the gate and emits a skip audit-trail event
+  notes: |
+    [chump harvest check 'META-070']
+    === primitives_index match for 'META-070' ===
+    
+    === cluster keyword match for 'META-070' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'META-070' ===
+    
+    === repo-description match for 'META-070' ===
+    
+    === HARVEST_ROADMAP.md mention of 'META-070' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'META-070' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+    [2026-09-03T08:44:57Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=1071B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+

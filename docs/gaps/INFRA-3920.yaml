@@ -1,0 +1,26 @@
+- id: INFRA-3920
+  domain: INFRA
+  title: "INFRA: Enable vendored OpenSSL feature only for aarch64 builds (INFRA-3836 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - "Cargo configuration (e.g., .cargo/config.toml) sets \"openssl-sys = { features = [\"vendored\"] }\" for target aarch64-unknown-linux-gnu"
+    - x86_64 builds continue to use system OpenSSL
+  depends_on: [INFRA-3918]
+  notes: |
+    [chump harvest check 'Fleet-wide']
+    === primitives_index match for 'Fleet-wide' ===
+    
+    === cluster keyword match for 'Fleet-wide' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'Fleet-wide' ===
+    
+    === repo-description match for 'Fleet-wide' ===
+    
+    === HARVEST_ROADMAP.md mention of 'Fleet-wide' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'Fleet-wide' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

@@ -1,7 +1,7 @@
 - id: INFRA-1512
   domain: INFRA
   title: "MISSION: Bus-factor mitigation plan — operator is current SPOF; knowledge transfer + ops doc + multi-operator support"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   description: |
@@ -13,5 +13,8 @@
     - "Quarterly bus-factor drill: co-operator runs the fleet for 48h while SPOF is unreachable"
   notes: |
     Demoted P1→P2 2026-07-19 re-rank: open >60 days with no ship activity; P1 now reserved for current-cycle critical path (docs/ROADMAP.md). Re-promote freely if picked up.
+    
+    [2026-08-28T21:34:21Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=143, rc=143, cycle_log=0B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

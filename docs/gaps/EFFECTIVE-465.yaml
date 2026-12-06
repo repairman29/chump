@@ -1,13 +1,17 @@
 - id: EFFECTIVE-465
   domain: EFFECTIVE
   title: "DeepSeek floor empty-diffs surgical gaps too: model explores (read_file/grep) instead of str_replace — verify-gate empty-diff, circuit-open (M1 tool-selection wall recurrence)"
-  status: done
+  status: blocked
   priority: P2
   effort: m
+  description: |
+    GATE-2 finding (2026-08-24). The gap-drain organ (EFFECTIVE-464) now produces perfectly-surgical gaps, but the DeepSeek floor merges NONE of them because the binding constraint is the models edit-making, not gap supply. Evidence: (1) worker1 rc=1 on 11+ consecutive gaps since ~01:27 UTC (INFRA-1611/1733/1573, EFFECTIVE-449, MISSION-049/068/070/073, INFRA-637), each gap_blocked reason=verify gate: empty diff; circuit breaker OPEN (consecutive_dispatch_failures=3). (2) Decisive test: dispatched a FRESH SURGICAL xs single-file gap (INFRA-3679, Define Verdict enum in src/gonogo.rs) through chump --execute-gap backend=chump-local model=deepseek — deepseek stayed reachable (status 200 OK) but spent 24+ iterations on read_file/grep_repo and made ZERO str_replace edits; diff empty; rc timeout. So surgical AND vague gaps both empty-diff. This is the M1 tool-selection wall (weak models avoid str_replace) recurring; #4192 force-edit-nudge is not preventing the zero-edit Complete. NEXT CONSTRAINT for the ribbon: make the floor actually EDIT (stronger edit-nudge / escalate-on-zero-edit / drop patch_file / raise per-gap iteration budget), independent of the now-solved gap-supply half.
   acceptance_criteria:
-    1. A surgical single-file gap dispatched through the chump-local deepseek floor produces a non-empty diff (real str_replace edits) and passes the verify gate
-    2. The worker circuit breaker stops tripping on consecutive empty-diff rc=1 failures
-    3. At least one gap-drain-produced surgical sub-gap (e.g. INFRA-3679..3687) is claimed by the floor and MERGED as a PR
+    - A surgical single-file gap dispatched through the chump-local deepseek floor produces a non-empty diff (real str_replace edits) and passes the verify gate
+    - The worker circuit breaker stops tripping on consecutive empty-diff rc=1 failures
+    - At least one gap-drain-produced surgical sub-gap (e.g. INFRA-3679..3687) is claimed by the floor and MERGED as a PR
+  notes: |
+    Decomposed into 8 slices: EFFECTIVE-1060, EFFECTIVE-1061, EFFECTIVE-1062, EFFECTIVE-1063, EFFECTIVE-1064, EFFECTIVE-1065, EFFECTIVE-1066, EFFECTIVE-1067
+    [2026-09-04T01:12:48Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=1080B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
   opened_date: '2026-08-24'
-  closed_date: '2026-09-08'
-  closed_pr: 4199
+

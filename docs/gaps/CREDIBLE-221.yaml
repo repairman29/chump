@@ -1,7 +1,7 @@
 - id: CREDIBLE-221
   domain: CREDIBLE
   title: "[almanac] organ binaries log no usage — we cannot tell whether the release gate is ever run"
-  status: done
+  status: blocked
   priority: P2
   effort: s
   acceptance_criteria:
@@ -11,8 +11,6 @@
   notes: |
     [2026-09-02T04:16:26Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=5005B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
   opened_date: '2026-08-19'
-  closed_date: '2026-09-03'
-  closed_pr: 13
   skills_required: "external_repo:repairman29/almanac"
   outcome_id: CREDIBLE-000
 

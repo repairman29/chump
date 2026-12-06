@@ -1,0 +1,29 @@
+- id: META-798
+  domain: META
+  title: "META: Auto‑file cleanup gap after 2 consecutive failures of same invariant (META-033 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - System tracks consecutive violation ticks per invariant
+    - "When count reaches 2, a new INFRA gap is created with title `invariant INV‑N broken: <one‑line details>`"
+    - Created gap appears in the output of `scripts/ops/list-gaps.sh` and is assignable to fleet
+    - Test simulates two back‑to‑back failures and verifies gap creation
+  depends_on: [META-797]
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

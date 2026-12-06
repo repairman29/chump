@@ -1,0 +1,29 @@
+- id: INFRA-4429
+  domain: INFRA
+  title: "INFRA: Implement run_llm_gonogo function (LLM shell‑out and parsing) (INFRA-3481 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Function invokes `chump llm-complete --model $MODEL --max-tokens $N` with the proper prompt
+    - Output from the LLM is fed to parse_verdict and the resulting Verdict is returned
+    - A deterministic unit test (using a mock or fixture for the LLM output) confirms correct Verdict mapping
+  depends_on: [INFRA-4425, INFRA-4426, INFRA-4427]
+  notes: |
+    [chump harvest check 'honest']
+    === primitives_index match for 'honest' ===
+    
+    === cluster keyword match for 'honest' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'honest' ===
+    
+    === repo-description match for 'honest' ===
+    
+    === HARVEST_ROADMAP.md mention of 'honest' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'honest' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-002-treesitter-lineage.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-018-smugglers-context-pipeline.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-019-mythseeker2-cascade-convergent.md
+

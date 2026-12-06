@@ -1,7 +1,7 @@
 - id: CREDIBLE-132
   domain: CREDIBLE
   title: "CREDIBLE: CI (Linux) false-greens macOS-incompatible Bash-4 constructs (declare -A/-n, mapfile) — no lint catches scripts that break on the Bash-3.2 fleet"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   description: |
@@ -11,5 +11,8 @@
     - Add a CI lint + mirror it in 'chump preflight' (INFRA-1867 parity) that flags NEW Bash-4-only constructs in scripts/, with a documented bypass trailer for scripts that legitimately need Bash 4+ AND self-guard with a loud version check.
     - "Hot-path scripts must be Bash-3.2 clean OR self-guard: e.g. 'if ((BASH_VERSINFO[0]<4)); then echo needs-bash4 >&2; exit 3; fi' so failure is loud not silent."
     - "Smoke test: lint flags a known-bad fixture (script with 'declare -A') and passes a clean one."
+  notes: |
+    [2026-08-29T09:25:51Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=6003B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: CREDIBLE-000
 

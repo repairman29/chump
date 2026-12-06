@@ -1,0 +1,25 @@
+- id: INFRA-5616
+  domain: INFRA
+  title: "INFRA: INFRA-5309: Implement bounded interval timer for polling (INFRA-2342 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - Timer triggers the polling hook every 30 seconds (configurable)
+    - Timer stops automatically when the session ends
+  depends_on: [INFRA-5615]
+  notes: |
+    [chump harvest check 'polling']
+    === primitives_index match for 'polling' ===
+    
+    === cluster keyword match for 'polling' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'polling' ===
+    
+    === repo-description match for 'polling' ===
+    
+    === HARVEST_ROADMAP.md mention of 'polling' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'polling' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+

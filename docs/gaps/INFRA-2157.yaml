@@ -1,10 +1,13 @@
 - id: INFRA-2157
   domain: INFRA
   title: "EFFECTIVE P1: META-125/C6 chump consensus vote subcommand — publish curator vote with confidence and rationale"
-  status: open
+  status: blocked
   priority: P3
   effort: s
   acceptance_criteria:
     - "`chump consensus vote` publishes a curator vote with confidence and rationale against a consensus_id; the vote appears in the aggregator tally."
+  notes: |
+    [2026-09-11T12:59:02Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=76, rc=76, cycle_log=2201B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

@@ -1,0 +1,36 @@
+- id: EFFECTIVE-1116
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Add race‑control mix metric to cockpit pane (EFFECTIVE-508 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Extend the `ChumpOperatorPagePanel` class in `web/cockpit/operator-page-panel.js` by adding a new metric block inside its render routine that fetches the race‑control mix percentage from the `/api/race-control/mix` endpoint, extracts the `mixPercent` field, and injects a DOM element with label “Race‑Control Mix” and the percentage value, using the same CSS classes and layout as the existing metric components.
+    
+    Target file(s):
+    - web/cockpit/operator-page-panel.js
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In `web/cockpit/operator-page-panel.js`, the `render` (or `renderMetrics`) method creates an element with class `metric-race-control-mix` containing the text “Race‑Control Mix” and a numeric percentage.
+    - The new metric element’s value is populated from the JSON response of a `fetch('/api/race-control/mix')` call, specifically the `mixPercent` property.
+    - The CSS classes applied to the new metric (`metric-label`, `metric-value`, etc.) are identical to those used by other metric blocks, ensuring visual alignment as verified by a DOM snapshot test of `ChumpOperatorPagePanel`.
+    - "When the backend returns `{ \"mixPercent\": 57 }`, the cockpit pane displays “Race‑Control Mix 57%” in the operator page panel."
+  notes: |
+    [chump harvest check 'phase']
+    === primitives_index match for 'phase' ===
+    
+    === cluster keyword match for 'phase' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'phase' ===
+    
+    === repo-description match for 'phase' ===
+      chump-proprietary: Autonomous swarm coordination system for Chump (Phase-1 simulation complete; not production).
+    
+    === HARVEST_ROADMAP.md mention of 'phase' (deep-scan findings) ===
+      186:- `mythseeker2` — ACTIVE refactor in progress (Feb 7, "75% REFACTORED — PHASE 2 COMPLETE"). Firebase Cloud Functions + Vertex AI → OpenAI fallback. Worth re-checking quarterly.
+    
+    === cross-pollination briefs mentioning 'phase' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+

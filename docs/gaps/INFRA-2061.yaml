@@ -12,5 +12,6 @@
     - "Backward-compat: CLI argument parity — broadcast.sh --to / --kind / --level flags + chump-inbox.sh read|read-no-advance|tail subcommands all still accepted by the shim path (verified by smoke test scripts/ci/test-messaging-shim-compat.sh, added in this same PR)"
   notes: |
     Phase 2 cutover of META-107 sub-gap INFRA-1998 (chump-messaging). Sibling cutovers: INFRA-2060/2062/2063/2064/2065.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

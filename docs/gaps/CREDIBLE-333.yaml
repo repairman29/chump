@@ -1,0 +1,21 @@
+- id: CREDIBLE-333
+  domain: CREDIBLE
+  title: "CREDIBLE: Schedule dead grep detector (CREDIBLE-274 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  description: |
+    Create a new GitHub Actions workflow file `.github/workflows/dead-grep-detector.yml` that schedules the `scripts/ci/test-toolchain-ratchet-detector.sh` script to run daily, captures its output as an artifact, and allows manual dispatch. The workflow step running the detector is configured to not fail the job when the script exits non-zero due to findings, only failing on script execution errors.
+    
+    Target file(s):
+    - .github/workflows/dead-grep-detector.yml
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - The file `.github/workflows/dead-grep-detector.yml` exists with a `schedule` trigger using cron `0 6 * * *` and a `workflow_dispatch` trigger.
+    - When triggered manually via `workflow_dispatch`, the job step `Run dead grep detector` executes `scripts/ci/test-toolchain-ratchet-detector.sh` and the workflow succeeds even if the script outputs findings and exits with code 1.
+    - The workflow includes a step `Upload detector output` that uses `actions/upload-artifact` to save the detector script's output as an artifact named `dead-grep-output`.
+    - "The step running the detector uses `continue-on-error: true` so that a non-zero exit from the script (due to findings) does not fail the job, but a missing script file still fails the step."
+  depends_on: [CREDIBLE-332]
+  opened_date: '2026-08-24'
+

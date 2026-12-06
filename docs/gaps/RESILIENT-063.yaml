@@ -1,7 +1,7 @@
 - id: RESILIENT-063
   domain: RESILIENT
   title: "RESILIENT P0: audit job cold-builds every run — per-run CARGO_TARGET_DIR + PR-scoped prefix defeat rust-cache → 15min timeout (the trunk SPOF)"
-  status: open
+  status: blocked
   priority: P2
   effort: s
   description: |
@@ -12,5 +12,8 @@
     - after merge, a representative audit run completes in well under timeout-minutes (target <8min warm) — capture the before/after wall-clock in the PR
     - change is scoped to the audit job's env + cache step (+ optional modest timeout headroom to let the cold fix-PR run land); does not weaken what audit actually checks (no bypass, still required)
     - "scripts that read CARGO_TARGET_DIR still resolve (they use ${CARGO_TARGET_DIR:-$(pwd)/target} fallback)"
+  notes: |
+    [2026-08-29T11:43:26Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=6004B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: RESILIENT-000
 

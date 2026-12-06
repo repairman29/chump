@@ -1,0 +1,22 @@
+- id: CREDIBLE-1385
+  domain: CREDIBLE
+  title: KPI ship-rate gauge is DARK — reports 7d=0 ships while 100+ PRs merged in 7d (blind primary instrument)
+  status: blocked
+  priority: P2
+  effort: m
+  description: |
+    The KPI ship-rate gauge (INFRA-617, `chump kpi report`) is DARK: it reports 7d=0 ships while >=100 PRs merged in the last 7 days (verified via gh 2026-09-20; #4745-4769 include ~10 merges today). 30d=87 still populates, so the merge->shipped accounting (or the 7-day window computation) broke ~7 days ago and the primary throughput instrument no longer reflects reality — the operator/board steer blind on shipping. Almost certainly the same rot touches the adjacent gauges: Mission Grade History = "No snapshots recorded yet" and Cost/Free-tier savings = $0.0000 / 0 routed calls. FIX: find where ship-rate is rolled up (INFRA-617 path) and why merges in the last 7d increment 30d but not 7d/1d; restore the merge->shipped signal so the counter tracks actual origin/main merges; add a self-check that ALARMS when kpi 7d-ships == 0 while gh reports merges (a blind-gauge tripwire — signals-must-trigger-action). AC: (1) chump kpi report 7d ship count matches the real 7d merge count within tolerance; (2) a test/scripted check fails when the two diverge beyond a threshold; (3) mission-grade + cost gauges either populate or are explicitly marked not-yet-wired (no silent $0).
+  acceptance_criteria:
+    - "The change described by \"KPI ship-rate gauge is DARK — reports 7d=0 ships while 100+ PRs merged in 7d (blind primary instrument)\" is implemented in the relevant CREDIBLE code path(s)."
+    - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
+    - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  notes: |
+    Decomposed into 11 slices: CREDIBLE-1386, CREDIBLE-1387, CREDIBLE-1388, CREDIBLE-1389, CREDIBLE-1390, CREDIBLE-1391, CREDIBLE-1392, CREDIBLE-1393, CREDIBLE-1394, CREDIBLE-1395, CREDIBLE-1396
+    [2026-09-20T04:19:17Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=1106B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  outcome_id: MISSION-010
+  evidence: |
+    COMMAND: chump kpi report ; gh pr list --repo repairman29/chump --state merged (count mergedAt>2026-09-13)
+    OUTPUT (2026-09-20): kpi Ship Rate Trend = 1d:0  7d:0  30d:87. But gh shows >=100 PRs merged in the last 7 days (#4769 merged 02:11Z, ~10 today alone). Mission Grade History = "No snapshots recorded yet." Cost Savings + Free/Local routing all $0.0000 / 0 calls.
+    THEORY: the ship-rate rollup stopped reflecting reality ~7 days ago — the merge->shipped accounting (or the 7d-window compute) broke while 30d still carries the older 87. A PRIMARY steering instrument is dark: the board and the operator are blind on actual throughput (steer-by-fire risk, the exact RUNG job-8 precedent). Likely same rot family touches mission-grade (never snapshots) and cost/routing (always $0).
+    ALT: merges genuinely are not "ships" by the KPI definition — REJECTED: 30d=87 proves it counted ships until ~7d ago; a 0-vs-100+ divergence is far too large to be definitional.
+

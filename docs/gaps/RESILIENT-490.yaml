@@ -1,0 +1,32 @@
+- id: RESILIENT-490
+  domain: RESILIENT
+  title: "RESILIENT: Detect main branch change by comparing stored commit hash with origin/main (RESILIENT-345 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  description: |
+    Extend the `check_postconditions` function in `src/tool_middleware.rs` to read a persisted commit‑hash file (e.g. `.organ_commit_hash`), invoke `git rev-parse origin/main` to obtain the current upstream hash, compare the two, and set a new boolean field `main_moved` to true only when they differ; also update the persisted file when the hashes match and emit a log entry indicating the result.
+    
+    Target file(s):
+    - src/tool_middleware.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "src/tool_middleware.rs::check_postconditions reads the hash from `.organ_commit_hash`, runs `git rev-parse origin/main`, and sets the struct field `main_moved` to true if the hashes differ."
+    - "When `main_moved` is set to true, `check_postconditions` logs the exact message “Main branch moved: true” to stdout/stderr."
+    - "? If the stored hash matches the upstream hash, `check_postconditions` updates `.organ_commit_hash` with the current hash and logs “Main branch moved : false”."
+  notes: |
+    [chump harvest check 'organ']
+    === primitives_index match for 'organ' ===
+    
+    === cluster keyword match for 'organ' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'organ' ===
+    
+    === repo-description match for 'organ' ===
+    
+    === HARVEST_ROADMAP.md mention of 'organ' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'organ' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

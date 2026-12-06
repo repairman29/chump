@@ -1,0 +1,27 @@
+- id: RESILIENT-1275
+  domain: RESILIENT
+  title: "RESILIENT: Integration test: ghost nodes produce zero alerts (RESILIENT-1248 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Test spins up a minimal RESILIENT environment with the three ghost nodes marked decommissioned
+    - Runs apex‑watchdog for a short period
+    - Verifies that node_unreachable count is 0 and ssh‑heal‑fail count is 0
+    - Test fails without the decommissioned handling
+  depends_on: [RESILIENT-1274]
+  notes: |
+    [chump harvest check 'peers']
+    === primitives_index match for 'peers' ===
+    
+    === cluster keyword match for 'peers' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'peers' ===
+    
+    === repo-description match for 'peers' ===
+    
+    === HARVEST_ROADMAP.md mention of 'peers' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'peers' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+

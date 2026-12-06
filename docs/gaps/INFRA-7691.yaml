@@ -1,0 +1,15 @@
+- id: INFRA-7691
+  domain: INFRA
+  title: "INFRA: INFRA-7485: Implement inventory audit script (scripts/ci/preflight-vs-ci-parity-audit.sh) (INFRA-2084 slice)"
+  status: already_satisfied
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - The script runs without error on a clean checkout.
+    - "It emits three sections: (a) list of CI gates defined in .github/workflows/ci.yml, (b) list of gates present in chump preflight (crates/chump-preflight/ or scripts/coord/preflight.sh), and (c) a DELTA list of gates present in CI but missing from preflight."
+    - The DELTA output matches the current known delta (~30%).
+    - The script completes in under 30 seconds on a typical developer machine.
+  notes: |
+    Already shipped: script scripts/ci/preflight-vs-ci-parity-audit.sh exists and satisfies all 4 AC (verified 2026-09-19). Landed via #3945 (INFRA-2084 AC1 inventory report) and #4493 (INFRA-5205 --json mode), predating this decomposed slice. Runs in <1s, emits (a) CI gates, (b) preflight-mirrored gates, (c) DELTA list, delegating to test-preflight-ci-parity.sh's classification engine so it never drifts from the enforced gate. Current DELTA is 0 (full parity achieved since INFRA-2084 was decomposed), not the ~30% cited in the original AC — that's an accurate reflection of fleet progress, not a defect. Closing as duplicate/already-done; no new PR needed.
+  closed_pr: 4493
+

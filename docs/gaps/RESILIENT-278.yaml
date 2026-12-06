@@ -1,12 +1,16 @@
 - id: RESILIENT-278
   domain: RESILIENT
   title: "SHIP-INFRA 3/7 [RELIABILITY]: green-means-landed — guarantee auto-merge fires on green; admin-merge becomes an alerting INCIDENT (tracked, trends to 0), not a routine tool"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   acceptance_criteria:
     - "The change described by \"green-means-landed — guarantee auto-merge fires on green; admin-merge becomes an alerting INCIDENT (tracked, trends to 0), not a routine tool\" is implemented in the relevant RESILIENT code path(s)."
     - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
     - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  notes: |
+    Decomposed into 10 slices: RESILIENT-711, RESILIENT-712, RESILIENT-713, RESILIENT-714, RESILIENT-715, RESILIENT-716, RESILIENT-717, RESILIENT-718, RESILIENT-719, RESILIENT-720
+    [2026-09-03T21:04:43Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=1084B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-19'
   outcome_id: SHIP-INFRA
 

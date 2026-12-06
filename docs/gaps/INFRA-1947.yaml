@@ -1,7 +1,7 @@
 - id: INFRA-1947
   domain: INFRA
   title: "INFRA-1862 slice D: opt-in NATS transport (FLEET-034) — broadcast.sh tries NATS first when CHUMP_NATS_URL set, falls back to file-based; both at-least-once delivery"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   acceptance_criteria:
@@ -14,5 +14,8 @@
     - Done definition — broadcast.sh works identically whether NATS is up or down; cross-machine delivery via NATS works when available; offline-first fallback preserves single-machine reliability
   notes: |
     filed 17:42Z 2026-05-24 by wizard owning the offline decompose-curator task (per operator 17:31Z directive); slice of INFRA-1862 (META-074 child B A2A WORLD-CLASS)
+    
+    [2026-08-29T05:30:39Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=6001B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

@@ -1,0 +1,12 @@
+- id: INFRA-4293
+  domain: INFRA
+  title: "INFRA: Reproduce unverified_ship cooldown invalid JSON scenario (INFRA-3808 slice)"
+  status: blocked
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - A reproducible script or test case triggers the unverified_ship cooldown path and captures the generated JSON output.
+    - The captured output shows invalid JSON as described.
+  notes: |
+    [2026-09-04T02:51:57Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=1071B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+

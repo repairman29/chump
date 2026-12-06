@@ -9,5 +9,6 @@
     - Threshold ALERT_DOMAIN_SKEW_FATAL_PCT (default unset = warn-only) controls when it escalates to exit 1; today 80% should be the fatal threshold not 50%
     - Add a fleet-state metric kind=domain_skew_observed emitted at ambient with {ts, kind, domain, pct, total} so the operator dashboard can render the skew without it blocking CI
     - CI test scripts/ci/test-no-anthropic-smoke-skew.sh fabricates 100 gaps with 60% INFRA + asserts the script exits 0 but emits the warn-tier event
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

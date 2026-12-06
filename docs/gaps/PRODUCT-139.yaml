@@ -1,7 +1,7 @@
 - id: PRODUCT-139
   domain: PRODUCT
   title: "EFFECTIVE: first-run wizard browser parity — un-gate the operator console from Tauri-only"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   acceptance_criteria:
@@ -16,4 +16,7 @@
     - "Out of scope: full marketing-site polish, demo-data sandbox mode."
   notes: |
     Demoted P1→P2 2026-07-19 re-rank: open >60 days with no ship activity; P1 now reserved for current-cycle critical path (docs/ROADMAP.md). Re-promote freely if picked up.
+    
+    [2026-08-29T09:03:54Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=6002B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
 

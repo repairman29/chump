@@ -1,0 +1,27 @@
+- id: RESILIENT-1378
+  domain: RESILIENT
+  title: "RESILIENT: Expose migration logic via CLI subcommand and add CLI integration tests (RESILIENT-1367 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - Expose the migration function via CLI (e.g. `chump gap migrate-decomposed` or script command).
+    - CLI command supports logging/summary output reporting the count and IDs of modified legacy umbrella gaps.
+    - Integration tests verify end-to-end execution of the migration command on sample test data.
+    - "`cargo fmt`, `clippy --all-targets -D warnings`, and test suites pass cleanly."
+  depends_on: [RESILIENT-1377]
+  notes: |
+    [chump harvest check 'Migrate']
+    === primitives_index match for 'Migrate' ===
+    
+    === cluster keyword match for 'Migrate' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'Migrate' ===
+    
+    === repo-description match for 'Migrate' ===
+    
+    === HARVEST_ROADMAP.md mention of 'Migrate' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'Migrate' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

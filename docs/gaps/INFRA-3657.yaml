@@ -1,0 +1,16 @@
+- id: INFRA-3657
+  domain: INFRA
+  title: "MISSION: RIBBON-02 —  Single bare-box entrypoint: clone -> toolchain -> build -> creds SELF-PROVISION -> substrate -> organs -> eyes -> FACTORY INSTALLED"
+  status: open
+  priority: P2
+  effort: m
+  description: |
+    No single from-zero command exists: chump-node-install.sh lives INSIDE the repo (chicken-egg), creds are check-only (no self-provision, no DISCORD_TOKEN so the pager is dead), the built substrate provisioner INFRA-3631 is never called by node-install, and there is ZERO almanac/eyes phase. Build scripts/setup/install.sh (curl|bash or clone-wrapper) that chains all phases on a BARE box to a green FACTORY INSTALLED, self-provisions creds (GH + OAuth + DISCORD_TOKEN), calls install-gap-substrate.sh, and brings up eyes. outcome MISSION-010.
+  acceptance_criteria:
+    - A bare box (no repo, binary, creds, substrate, organs) runs one command and reaches FACTORY INSTALLED, idempotent, --check exits non-zero if any stage incomplete
+    - "CREDS phase SELF-PROVISIONS (not check-only): GH auth + CLAUDE_CODE_OAUTH_TOKEN + DISCORD_TOKEN written 0600, so the walk-away pager actually reaches the owner"
+    - "node-install calls install-gap-substrate.sh (INFRA-3631) + an almanac eyes phase (install-almanac-organ.sh); VERIFY: fresh-user run on CJ gets gap-store round-trip + almanac stats>0 with no hand steps"
+  notes: |
+    Decomposed into 6 slices: INFRA-7851, INFRA-7852, INFRA-7853, INFRA-7854, INFRA-7855, INFRA-7856
+  opened_date: '2026-08-22'
+

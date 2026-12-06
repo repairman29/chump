@@ -1,7 +1,7 @@
 - id: RESILIENT-072
   domain: RESILIENT
   title: "RESILIENT P1: preflight cargo-test wrapper usage-bug skips ALL tests — forces bypass-or-fail on every push (waste driver)"
-  status: open
+  status: done
   priority: P1
   effort: s
   description: |
@@ -9,5 +9,10 @@
   acceptance_criteria:
     - "chump preflight cargo-test step actually runs the test suite (no 'usage:' error); a green run shows real test counts"
     - a regression test asserts the wrapper is invoked with its required -- <cmd> args
+  opened_date: '2026-07-26'
+  closed_date: '2026-09-11'
+  closed_pr: 4630
   outcome_id: RESILIENT-000
+  evidence: |
+    merged-pr-title closure (EFFECTIVE-1543): PR #4630 titled 'RESILIENT-072: ...' merged 2026-09-11; canonical gap was left open (closed_pr NULL). Auto-closed by gap-doctor-reconcile --check-merged-pr-titles.
 

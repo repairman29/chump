@@ -1,0 +1,34 @@
+- id: RESILIENT-477
+  domain: RESILIENT
+  title: "RESILIENT: Create automatic fix landing for the diagnosed check (RESILIENT-417 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Modify the `_run_check_auth` function in `scripts/ci/test-farmer-check-auth.sh` to invoke `diagnose_broken_check()`; when it returns a known fixable check, call `apply_auto_fix()` and, on success, clear the sustained‑red flag and write a green status, while on failure exit with a distinct error code and log the failure without panicking.
+    
+    Target file(s):
+    - scripts/ci/test-farmer-check-auth.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `scripts/ci/test-farmer-check-auth.sh` with a deliberately broken auth check prints “Applying auto‑fix” and then “Auto‑fix applied, status green”, and exits with code 0.
+    - After a successful auto‑fix, the file `scripts/ci/.status/red` is removed and `scripts/ci/.status/green` is created by the `_run_check_auth` function.
+    - If `apply_auto_fix()` returns a non‑zero error, `_run_check_auth` prints “Auto‑fix failed” and exits with code 2, without a stack trace or panic.
+    - When `diagnose_broken_check()` reports an unknown or non‑fixable issue, `_run_check_auth` skips `apply_auto_fix()` and proceeds with the original failure handling path.
+  depends_on: [RESILIENT-476]
+  notes: |
+    [chump harvest check 'organ']
+    === primitives_index match for 'organ' ===
+    
+    === cluster keyword match for 'organ' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'organ' ===
+    
+    === repo-description match for 'organ' ===
+    
+    === HARVEST_ROADMAP.md mention of 'organ' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'organ' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

@@ -1,0 +1,31 @@
+- id: INFRA-7689
+  domain: INFRA
+  title: "INFRA: Add integration test harness to simulate concurrent runs and verify no race (INFRA-1966 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Test harness launches at least 5 parallel instances of each orchestrator script (bot‑merge, queue‑driver, pr‑rescue, pr‑auto‑rearm, pr‑auto‑rebase, worker.sh).
+    - All instances complete without git lock contention errors.
+    - Test fails if any script exits with a lock‑acquire timeout or reports inconsistent repository state.
+    - Test results are reproducible on a clean checkout.
+  depends_on: [INFRA-7683, INFRA-7684, INFRA-7685, INFRA-7686, INFRA-7687, INFRA-7688]
+  notes: |
+    [chump harvest check 'CRITICAL']
+    === primitives_index match for 'CRITICAL' ===
+    
+    === cluster keyword match for 'CRITICAL' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'CRITICAL' ===
+    
+    === repo-description match for 'CRITICAL' ===
+    
+    === HARVEST_ROADMAP.md mention of 'CRITICAL' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'CRITICAL' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-018-smugglers-context-pipeline.md
+

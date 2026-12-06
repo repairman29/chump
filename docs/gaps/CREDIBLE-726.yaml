@@ -1,0 +1,26 @@
+- id: CREDIBLE-726
+  domain: CREDIBLE
+  title: "CREDIBLE: Filter out CHUMP_AMBIENT_LOG path noise variants (CREDIBLE-222 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - 44 variants of CHUMP_AMBIENT_LOG that resolve to the same canonical path are collapsed into a single entry
+    - No distinct CHUMP_AMBIENT_LOG paths are lost
+    - Test validates that after filtering, unique path count equals expected distinct set
+  depends_on: [CREDIBLE-723]
+  notes: |
+    [chump harvest check 'almanac']
+    === primitives_index match for 'almanac' ===
+    
+    === cluster keyword match for 'almanac' ===
+      cluster misc (28 repos): workspace-docs, almanac, games-workspace, machine-substrate, grave-dancer, jeffadkins-dev, holler, privateer, opportunity-library, posse, realm-of-shadows, upshift-cli, space-shooter, crystal-rush, inversion, roblox-game-manager, kosmos, fulcrum, okr, project-2026-case, pixi-game, jeffadkins-me, bulwark, choose, derelict, registry, project-forge, project_forge
+    
+    === extracted_primitives (per-file, line-refd) match for 'almanac' ===
+    
+    === repo-description match for 'almanac' ===
+    
+    === HARVEST_ROADMAP.md mention of 'almanac' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'almanac' ===
+

@@ -1,0 +1,11 @@
+- id: EFFECTIVE-1022
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Identify code paths related to the batched integrator (EFFECTIVE-427 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  acceptance_criteria:
+    - List of source files and functions handling batched integration is documented
+    - Location of the health‑check flag and conflict‑skip handling is pinpointed
+  depends_on: [EFFECTIVE-1021]
+

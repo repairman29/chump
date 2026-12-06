@@ -4,7 +4,19 @@
   status: open
   priority: P3
   effort: xs
+  description: |
+    Modify `pickable_gaps` in `crates/chump-orchestrator/src/lib.rs` to filter out gaps that are test-fixture noise from the scheduler picker (e.g., gap with label "scheduler picker test noise"), and update `step4_dispatch_pickable_gaps` in `scripts/coord/wizard-daemon.sh` to automatically close such gaps as non-work when they are encountered.
+    
+    Target file(s):
+    - crates/chump-orchestrator/src/lib.rs
+    - scripts/coord/wizard-daemon.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - Test-fixture gap; close as non-work once identified as scheduler picker test noise.
+    - "In `crates/chump-orchestrator/src/lib.rs`, the `pickable_gaps` function contains a guard that returns an empty vector for any gap whose `source` field equals `\"scheduler_picker_test\"` and whose `labels` includes `\"noise\"`."
+    - Running `cargo test --lib` in the orchestrator crate passes a new test `test_pickable_gaps_excludes_scheduler_noise` that asserts a gap with source `scheduler_picker_test` and label `noise` is not present in the pickable list.
+    - "In `scripts/coord/wizard-daemon.sh`, the `step4_dispatch_pickable_gaps` function logs `\"Closing gap $GAP_ID as non-work (scheduler picker test noise)\"` and returns 0 when a gap with those attributes is processed."
+    - Executing `bash scripts/coord/wizard-daemon.sh --gap INFRA-2979` results in the gap being marked closed and no further dispatch steps are taken.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

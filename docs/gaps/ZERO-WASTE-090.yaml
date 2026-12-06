@@ -1,0 +1,27 @@
+- id: ZERO-WASTE-090
+  domain: ZERO-WASTE
+  title: "ZERO-WASTE: Create scheduled job for write‑AC (ZERO-WASTE-049 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  acceptance_criteria:
+    - "A cron or launchd entry named `chump_gap_write_ac` is added and runs daily at 04:00 UTC"
+    - Logs show `chump gap write-ac` executed and exit code 0
+    - Manual run produces expected AC files for at least one test gap
+  notes: |
+    [chump harvest check 'curation']
+    === primitives_index match for 'curation' ===
+    
+    === cluster keyword match for 'curation' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'curation' ===
+    
+    === repo-description match for 'curation' ===
+    
+    === HARVEST_ROADMAP.md mention of 'curation' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'curation' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

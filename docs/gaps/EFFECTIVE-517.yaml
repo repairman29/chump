@@ -1,0 +1,16 @@
+- id: EFFECTIVE-517
+  domain: EFFECTIVE
+  title: SELFTEST EFFECTIVE-513 batphone decompose routing verify
+  status: wontfix
+  priority: P2
+  effort: l
+  description: |
+    Self-test of the bat-phone free-tier decompose routing fix. Verify the detached decompose selects a capable free-tier provider (gemini-3.6-flash) instead of the local llama3.2:3b, and files real child slices into state.db.
+  acceptance_criteria:
+    - decompose routes through pick_decompose_provider
+    - "provider is gemini-3.6-flash not llama3.2:3b"
+    - child slices filed into state.db
+  notes: |
+    Decomposed into 7 slices: EFFECTIVE-518, EFFECTIVE-519, EFFECTIVE-520, EFFECTIVE-521, EFFECTIVE-522, EFFECTIVE-523, EFFECTIVE-524 | CLOSED(self-test): EFFECTIVE-513 bat-phone decompose routing verification artifact — not real backlog work
+  closed_date: '2026-08-31'
+

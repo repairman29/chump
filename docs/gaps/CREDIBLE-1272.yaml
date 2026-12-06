@@ -1,0 +1,43 @@
+- id: CREDIBLE-1272
+  domain: CREDIBLE
+  title: "CREDIBLE: Preserve authored acceptance‑criteria during decompose and add CI smoke test (CREDIBLE-284 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Update the `decompose` function in `crates/chump-handoff/src/contracts.rs` so that it copies only the implementation sub‑steps and never writes to the `acceptance_criteria` field of the source step, and add a new CI smoke‑test block to `scripts/ci/test-orchestrate-llm-timeout.sh` that invokes a dedicated test verifying (a) reservation of P1 without acceptance criteria is rejected, (b) reservation of P1 with acceptance criteria stores the criteria verbatim, and (c) a subsequent decompose leaves the stored acceptance criteria unchanged.
+    
+    Target file(s):
+    - crates/chump-handoff/src/contracts.rs
+    - scripts/ci/test-orchestrate-llm-timeout.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In `crates/chump-handoff/src/contracts.rs`, the `decompose` function must leave the `acceptance_criteria` property of the original step unchanged; a unit test asserts that the value before and after `decompose` is identical.
+    - In `crates/chump-handoff/src/contracts.rs`, a new test `test_decompose_preserves_authored_ac` is added that creates a step with a non‑empty `acceptance_criteria`, runs `decompose`, and checks that the original step’s `acceptance_criteria` string matches the initial input.
+    - In `scripts/ci/test-orchestrate-llm-timeout.sh`, the script now runs `cargo test --test smoke_decompose_ac` and fails if any of the three smoke‑test assertions (reject reserve without AC, store AC verbatim, preserve AC after decompose) are not met.
+    - "The CI output from `scripts/ci/test-orchestrate-llm-timeout.sh` includes the line `Smoke test passed: reserve without AC rejected, reserve with AC stored verbatim, decompose unchanged AC`."
+  depends_on: [CREDIBLE-1270, CREDIBLE-1271]
+  notes: |
+    [chump harvest check 'reserve']
+    === primitives_index match for 'reserve' ===
+    
+    === cluster keyword match for 'reserve' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'reserve' ===
+    
+    === repo-description match for 'reserve' ===
+    
+    === HARVEST_ROADMAP.md mention of 'reserve' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'reserve' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-003-beast-mode-hitl.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

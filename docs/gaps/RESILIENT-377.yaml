@@ -1,0 +1,15 @@
+- id: RESILIENT-377
+  domain: RESILIENT
+  title: merge-flow organs missing from install-helsinki-atc roster so never installed on owned nodes
+  status: blocked
+  priority: P2
+  effort: m
+  acceptance_criteria:
+    - "The change described by \"merge-flow organs missing from install-helsinki-atc roster so never installed on owned nodes\" is implemented in the relevant RESILIENT code path(s)."
+    - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
+    - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  notes: |
+    Decomposed into 7 slices: RESILIENT-762, RESILIENT-763, RESILIENT-764, RESILIENT-765, RESILIENT-766, RESILIENT-767, RESILIENT-768
+    [2026-09-04T00:15:39Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=1084B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-23'
+

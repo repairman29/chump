@@ -1,0 +1,28 @@
+- id: CREDIBLE-1290
+  domain: CREDIBLE
+  title: "CREDIBLE: Add guard to negative‑assertion scripts to verify target existence (CREDIBLE-237 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - Each negative‑assertion script now checks that the grep target file or symbol exists before evaluating the fail condition
+    - If the target does not exist, the script logs a warning and exits with a neutral status instead of passing vacuously
+    - Test case added for INFRA‑825 scenario confirming the guard catches the vacuous‑pass
+  depends_on: [CREDIBLE-1285, CREDIBLE-1286]
+  notes: |
+    [chump harvest check 'gates']
+    === primitives_index match for 'gates' ===
+    
+    === cluster keyword match for 'gates' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'gates' ===
+    
+    === repo-description match for 'gates' ===
+    
+    === HARVEST_ROADMAP.md mention of 'gates' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'gates' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

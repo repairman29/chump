@@ -1,0 +1,33 @@
+- id: CREDIBLE-731
+  domain: CREDIBLE
+  title: "CREDIBLE: Verify BEAST_MODE_CLOUD_MODEL variations survive triage (CREDIBLE-222 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Edit the `expect_real` function in `scripts/ci/test-drift-flag-triage.sh` to add explicit checks that the drift output string contains the separate identifiers “llama-3.3-70b” and “gpt-4o-mini”, and to fail if the two identifiers appear concatenated (i.e., collapsed) in the output.
+    
+    Target file(s):
+    - scripts/ci/test-drift-flag-triage.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In `scripts/ci/test-drift-flag-triage.sh`, the `expect_real` function asserts that the variable `DRIFT_OUTPUT` includes the substring `llama-3.3-70b`.
+    - In `scripts/ci/test-drift-flag-triage.sh`, the `expect_real` function asserts that the variable `DRIFT_OUTPUT` includes the substring `gpt-4o-mini`.
+    - The `expect_real` function returns a non‑zero exit code if `DRIFT_OUTPUT` contains a concatenated token such as `llama-3.3-70bgpt-4o-mini`, ensuring no model name is collapsed.
+  depends_on: [CREDIBLE-724, CREDIBLE-725, CREDIBLE-726, CREDIBLE-727]
+  notes: |
+    [chump harvest check 'almanac']
+    === primitives_index match for 'almanac' ===
+    
+    === cluster keyword match for 'almanac' ===
+      cluster misc (28 repos): workspace-docs, almanac, games-workspace, machine-substrate, grave-dancer, jeffadkins-dev, holler, privateer, opportunity-library, posse, realm-of-shadows, upshift-cli, space-shooter, crystal-rush, inversion, roblox-game-manager, kosmos, fulcrum, okr, project-2026-case, pixi-game, jeffadkins-me, bulwark, choose, derelict, registry, project-forge, project_forge
+    
+    === extracted_primitives (per-file, line-refd) match for 'almanac' ===
+    
+    === repo-description match for 'almanac' ===
+    
+    === HARVEST_ROADMAP.md mention of 'almanac' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'almanac' ===
+

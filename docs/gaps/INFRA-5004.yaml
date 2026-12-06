@@ -1,0 +1,26 @@
+- id: INFRA-5004
+  domain: INFRA
+  title: "INFRA: INFRA-4721: Self‑close META-086 after completing all sub‑gaps (INFRA-3373 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - META-086 issue is automatically transitioned to Closed state.
+    - Release notes include a note that the cli‑observability‑misc preflight cluster is now mirrored.
+    - No open blockers remain for META-086.
+  depends_on: [INFRA-5003]
+  notes: |
+    [chump harvest check 'META-070']
+    === primitives_index match for 'META-070' ===
+    
+    === cluster keyword match for 'META-070' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'META-070' ===
+    
+    === repo-description match for 'META-070' ===
+    
+    === HARVEST_ROADMAP.md mention of 'META-070' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'META-070' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

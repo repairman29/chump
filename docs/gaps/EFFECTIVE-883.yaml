@@ -1,0 +1,26 @@
+- id: EFFECTIVE-883
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Compute ratios between related event kinds (e.g., farmer_auth_dead vs farmer_heartbeat) (EFFECTIVE-397 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Tracer calculates and displays ratio metrics for configured pairs of event kinds
+    - Example pair farmer_auth_dead / farmer_heartbeat is shown in output with a numeric ratio
+    - Pairs are configurable via a JSON file or CLI argument
+  depends_on: [EFFECTIVE-881]
+  notes: |
+    [chump harvest check 'almanac']
+    === primitives_index match for 'almanac' ===
+    
+    === cluster keyword match for 'almanac' ===
+      cluster misc (28 repos): workspace-docs, almanac, games-workspace, machine-substrate, grave-dancer, jeffadkins-dev, holler, privateer, opportunity-library, posse, realm-of-shadows, upshift-cli, space-shooter, crystal-rush, inversion, roblox-game-manager, kosmos, fulcrum, okr, project-2026-case, pixi-game, jeffadkins-me, bulwark, choose, derelict, registry, project-forge, project_forge
+    
+    === extracted_primitives (per-file, line-refd) match for 'almanac' ===
+    
+    === repo-description match for 'almanac' ===
+    
+    === HARVEST_ROADMAP.md mention of 'almanac' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'almanac' ===
+

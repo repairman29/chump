@@ -1,0 +1,14 @@
+- id: RESILIENT-382
+  domain: RESILIENT
+  title: "CJ: /mnt/cjdata3 (/dev/sdb1) is a dead disk — unwritable (Bad message, os error 74); sccache was pinned to it so every rebuild failed; repointed sccache config to /mnt/cjdata2, but the failing disk needs fsck/remount/decommission"
+  status: blocked
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - "The change described by \"/mnt/cjdata3 (/dev/sdb1) is a dead disk — unwritable (Bad message, os error 74); sccache was pinned to it so every rebuild failed; repointed sccache config to /mnt/cjdata2, but the failing disk needs fsck/remount/decommission\" is implemented in the relevant RESILIENT code path(s)."
+    - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
+    - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  notes: |
+    [2026-09-02T08:35:49Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=5008B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-24'
+

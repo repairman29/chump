@@ -1,0 +1,34 @@
+- id: RESILIENT-482
+  domain: RESILIENT
+  title: "RESILIENT: Run cargo fmt, clippy and ensure no warnings (RESILIENT-417 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  description: |
+    Update the `run` function in `crates/chump-preflight/src/preflight.rs` to invoke `cargo fmt --all -- --check` and `cargo clippy --all-targets -- -D warnings` sequentially, capture their exit statuses, and propagate a non‑zero exit code if either command reports formatting changes or any clippy warnings, thereby enforcing the RESILIENT gap requirements during preflight checks.
+    
+    Target file(s):
+    - crates/chump-preflight/src/preflight.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "In `crates/chump-preflight/src/preflight.rs::run`, the code executes `cargo fmt --all -- --check` and aborts with an error if the command exits with a non‑zero status."
+    - "In `crates/chump-preflight/src/preflight.rs::run`, the code executes `cargo clippy --all-targets -- -D warnings` and aborts with an error if the command exits with a non‑zero status."
+    - After the changes, running `cargo test` in the repository completes successfully with all existing tests passing.
+    - Executing `scripts/coord/definition-of-ready-gate.sh` (which calls the preflight `run`) exits with a non‑zero status when either `cargo fmt` or `cargo clippy` fails, observable via the script’s exit code.
+  depends_on: [RESILIENT-477, RESILIENT-478, RESILIENT-479, RESILIENT-480, RESILIENT-481]
+  notes: |
+    [chump harvest check 'organ']
+    === primitives_index match for 'organ' ===
+    
+    === cluster keyword match for 'organ' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'organ' ===
+    
+    === repo-description match for 'organ' ===
+    
+    === HARVEST_ROADMAP.md mention of 'organ' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'organ' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

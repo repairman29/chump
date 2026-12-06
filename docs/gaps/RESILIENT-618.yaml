@@ -1,0 +1,27 @@
+- id: RESILIENT-618
+  domain: RESILIENT
+  title: "RESILIENT: Add global build semaphore to serialize rustc/cargo builds across workers (RESILIENT-614 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - Single global lock/semaphore ensures only one rustc/cargo build runs at a time across all workers and organ-watchdog
+    - Lock is file-based (e.g., /tmp/chumpd_build.lock) or in-process mutex accessible to all worker threads
+    - Workers queue for the lock without busy-waiting; timeout after 30min to prevent deadlock
+    - Integration test spawns 3 concurrent build requests and verifies serial execution via logs
+  depends_on: [RESILIENT-616]
+  notes: |
+    [chump harvest check 'concurrent']
+    === primitives_index match for 'concurrent' ===
+    
+    === cluster keyword match for 'concurrent' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'concurrent' ===
+    
+    === repo-description match for 'concurrent' ===
+    
+    === HARVEST_ROADMAP.md mention of 'concurrent' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'concurrent' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

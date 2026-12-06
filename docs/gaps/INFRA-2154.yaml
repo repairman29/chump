@@ -1,10 +1,12 @@
 - id: INFRA-2154
   domain: INFRA
   title: "EFFECTIVE P1: META-125/C4 chump-curator-subscriber daemon — Rust binary persistent NATS subscriber per curator role"
-  status: open
+  status: done
   priority: P3
   effort: m
   acceptance_criteria:
     - A persistent Rust NATS subscriber binary per curator role starts, subscribes to its role subject, and processes at least one consensus event end-to-end in an integration test.
+  opened_date: '2026-07-26'
+  closed_pr: 3846
   outcome_id: MISSION-010
 

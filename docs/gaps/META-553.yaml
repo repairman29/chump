@@ -1,0 +1,11 @@
+- id: META-553
+  domain: META
+  title: "META: Collect ≥10 shadow‑mode admin‑merge votes and generate report (META-195 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - A monitoring script runs for 24 h in shadow mode and records each AdminMergeProposal vote
+    - Report file `admin_merge_shadow_report.txt` lists total votes (≥10) and outcome distribution
+    - Operator signs off on the report
+

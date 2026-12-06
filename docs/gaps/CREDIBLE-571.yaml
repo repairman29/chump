@@ -1,0 +1,33 @@
+- id: CREDIBLE-571
+  domain: CREDIBLE
+  title: "CREDIBLE: Implement normalization for empty/unset spellings (CREDIBLE-222 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Add a pure Rust function `normalize_unset(value: &str) -> String` to `crates/chump-coord/src/rpc.rs` that collapses the spellings `"default="`, `"(unset)"`, and `"<unset>"` into the single token `"<UNSET>"`, returns the original string for all other inputs, and document its behavior; also add a dedicated unit‑test module in the same file to verify the three spellings map to `"<UNSET>"`.
+    
+    Target file(s):
+    - crates/chump-coord/src/rpc.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "The new function `normalize_unset` in `crates/chump-coord/src/rpc.rs` returns `\"<UNSET>\"` for the inputs `\"default=\"`, `\"(unset)\"`, and `\"<unset>\"` and returns the unchanged input for any other string."
+    - "The unit‑test module in `crates/chump-coord/src/rpc.rs` contains three test cases, each asserting that calling `normalize_unset` with one of the three spellings yields exactly `\"<UNSET>\"`, and all tests pass when running `cargo test`."
+    - The function `normalize_unset` is documented with a Rust doc comment that states it is pure (no side effects) and lists the supported unset spellings.
+  depends_on: [CREDIBLE-570]
+  notes: |
+    [chump harvest check 'almanac']
+    === primitives_index match for 'almanac' ===
+    
+    === cluster keyword match for 'almanac' ===
+      cluster misc (28 repos): workspace-docs, almanac, games-workspace, machine-substrate, grave-dancer, jeffadkins-dev, holler, privateer, opportunity-library, posse, realm-of-shadows, upshift-cli, space-shooter, crystal-rush, inversion, roblox-game-manager, kosmos, fulcrum, okr, project-2026-case, pixi-game, jeffadkins-me, bulwark, choose, derelict, registry, project-forge, project_forge
+    
+    === extracted_primitives (per-file, line-refd) match for 'almanac' ===
+    
+    === repo-description match for 'almanac' ===
+    
+    === HARVEST_ROADMAP.md mention of 'almanac' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'almanac' ===
+

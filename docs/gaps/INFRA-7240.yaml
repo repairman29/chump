@@ -1,0 +1,30 @@
+- id: INFRA-7240
+  domain: INFRA
+  title: "INFRA: Create smoke test script test‑local‑merge‑queue.sh (INFRA-2252 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Test script synthesizes three pending merge requests
+    - Runs local-merge-queue.sh in offline mode
+    - Asserts that all three merges are applied to local main in the correct order
+    - Verifies that no GitHub API calls are made during the run
+    - Exits with success only if all assertions pass
+  depends_on: [INFRA-7234, INFRA-7235, INFRA-7236, INFRA-7237, INFRA-7238, INFRA-7239]
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

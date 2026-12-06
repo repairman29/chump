@@ -1,7 +1,7 @@
 - id: INFRA-3492
   domain: INFRA
   title: "EFFECTIVE: [COTG-2.4] reactive coordination bus (react to events; stop polling)"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   acceptance_criteria:
@@ -10,5 +10,7 @@
     - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
   notes: |
     [2026-07-29T03:21:23Z] DISCOVERY transport COMPLETE, reactions BUILT-NOT-WIRED -> FINISH. crates/chump-coord/src/{events,nats_primary,jetstream_consumer}.rs (flag + offline-degrade real). Add pr.merged->ship and test.failed->pr-rescue reaction handlers (wiring, not plumbing).
+    [2026-09-01T14:00:16Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=4779B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-19'
   outcome_id: COTG
 

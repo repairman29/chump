@@ -1,0 +1,26 @@
+- id: EFFECTIVE-884
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Update output to include coverage‑honesty metric (share of stream interpreted) (EFFECTIVE-397 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Tracer prints a coverage percentage indicating the proportion of total events that were interpreted/grouped
+    - Coverage metric is accurate based on total events vs events included in aggregations
+    - "Output wording follows the organ's honesty rule: never imply a full read when coverage < 100 %"
+  depends_on: [EFFECTIVE-880]
+  notes: |
+    [chump harvest check 'almanac']
+    === primitives_index match for 'almanac' ===
+    
+    === cluster keyword match for 'almanac' ===
+      cluster misc (28 repos): workspace-docs, almanac, games-workspace, machine-substrate, grave-dancer, jeffadkins-dev, holler, privateer, opportunity-library, posse, realm-of-shadows, upshift-cli, space-shooter, crystal-rush, inversion, roblox-game-manager, kosmos, fulcrum, okr, project-2026-case, pixi-game, jeffadkins-me, bulwark, choose, derelict, registry, project-forge, project_forge
+    
+    === extracted_primitives (per-file, line-refd) match for 'almanac' ===
+    
+    === repo-description match for 'almanac' ===
+    
+    === HARVEST_ROADMAP.md mention of 'almanac' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'almanac' ===
+

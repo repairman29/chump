@@ -9,5 +9,6 @@
   acceptance_criteria:
     - docs/process/DURABLE_FIX_DOCTRINE.md gains a §case-studies (or §examples) section with the AUTH_DEAD-spam sequence
     - "Cross-ref to RESILIENT-113 #3090 (durable fix), RESILIENT-115 #3089 (band-aid, closed)"
+  opened_date: '2026-07-26'
   outcome_id: CREDIBLE-000
 

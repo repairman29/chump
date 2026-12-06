@@ -1,0 +1,29 @@
+- id: RESILIENT-1103
+  domain: RESILIENT
+  title: "RESILIENT: Prefer valid subscription OAuth token in AuthMode::Auto (RESILIENT-054 slice)"
+  status: blocked
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - "AuthMode::Auto now selects a non‑empty, VALID `claude_code_oauth_token` from config.toml as the primary credential"
+    - "When the token is missing or invalid, AuthMode::Auto falls back to `ANTHROPIC_API_KEY` only as a last‑resort"
+    - "Unit test verifies selection order: valid token > invalid token > missing token > API key"
+    - No change to existing environment‑variable based auth paths
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+    [2026-09-10T14:43:22Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=timeout, rc=124, cycle_log=317570B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+

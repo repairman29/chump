@@ -1,0 +1,26 @@
+- id: RESILIENT-1130
+  domain: RESILIENT
+  title: "RESILIENT: Create fix‑dispatch mechanism to land or dispatch fix (RESILIENT-417 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Based on diagnostic output, the dispatch mechanism either lands a known fix or queues a remediation task.
+    - Dispatch action is idempotent and logs the chosen remediation path.
+    - Failure to dispatch is reported as an error event.
+  depends_on: [RESILIENT-1129]
+  notes: |
+    [chump harvest check 'organ']
+    === primitives_index match for 'organ' ===
+    
+    === cluster keyword match for 'organ' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'organ' ===
+    
+    === repo-description match for 'organ' ===
+    
+    === HARVEST_ROADMAP.md mention of 'organ' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'organ' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

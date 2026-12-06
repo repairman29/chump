@@ -1,0 +1,13 @@
+- id: INFRA-5781
+  domain: INFRA
+  title: "INFRA: Add Admission Gate validation to gap intake (INFRA-3619 slice)"
+  status: blocked
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - When a new gap is reserved, its status is set to needs-prep unless it passes all admission checks.
+    - "Admission checks verify: AC is non‑empty, not a TODO placeholder, size within defined limits, no false dependencies, includes outcome and evidence, and is not a near‑duplicate of any open gap."
+    - "Gaps that fail any check remain non‑pickable and are logged with reason \"admission‑failed\"."
+  notes: |
+    [2026-09-10T15:51:40Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=943B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+

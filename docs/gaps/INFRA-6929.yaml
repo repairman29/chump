@@ -1,0 +1,32 @@
+- id: INFRA-6929
+  domain: INFRA
+  title: "INFRA: Migrate workflow‑timeline and per‑view CSS into component files (INFRA-1587 slice)"
+  status: blocked
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - CSS lines 1217‑1291 (workflow‑timeline) and 1496‑1934 (per‑view selectors such as .task‑list, .gap‑list, .agents‑list) are removed from web/v2/index.html <style> block
+    - Identical CSS is added to web/v2/workflow-timeline.js and the respective view component JS files (e.g., app.js custom elements) as shadow‑DOM <style> blocks
+    - All related PRODUCT‑/INFRA‑ ticket comments are preserved as JSDoc above the class definitions
+    - Index.html style block LOC reduced to ≤500 lines total
+    - Visual snapshot tests (from slice 0) pass with zero pixel‑delta for workflow‑timeline and view components
+    - No computed‑style regression at 375 px, 768 px, and 1440 px for any migrated element
+  depends_on: [INFRA-6926]
+  notes: |
+    [chump harvest check 'ZERO-WASTE']
+    === primitives_index match for 'ZERO-WASTE' ===
+    
+    === cluster keyword match for 'ZERO-WASTE' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'ZERO-WASTE' ===
+    
+    === repo-description match for 'ZERO-WASTE' ===
+    
+    === HARVEST_ROADMAP.md mention of 'ZERO-WASTE' (deep-scan findings) ===
+      107:| **G6** | `ZERO-WASTE: archive 6 dead echeo-* variants + 3 dead 2029-* + 2 dead project_forge/-forge` | INFRA | ZERO-WASTE | P3 (hygiene) |
+      218:| `ZERO-WASTE: update INFRA-1818 archive list with Wave 3 confirmations (+2 confirmed: services-dashboard, service-frontends; total 13)` | ZERO-WASTE | P3 |
+    
+    === cross-pollination briefs mentioning 'ZERO-WASTE' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+    [2026-09-16T20:42:00Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=6312B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+

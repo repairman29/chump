@@ -1,0 +1,27 @@
+- id: RESILIENT-697
+  domain: RESILIENT
+  title: "RESILIENT: Run three verification runs and collect logs (RESILIENT-203 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - Three consecutive executions of the worker on the full repo complete without indefinite hang
+    - All runs finish within the configured timeout and produce either a successful first work step or a clear timeout error
+    - Log files from the runs are archived and referenced in the release notes
+  depends_on: [RESILIENT-696]
+  notes: |
+    [chump harvest check 'opencode']
+    === primitives_index match for 'opencode' ===
+    
+    === cluster keyword match for 'opencode' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'opencode' ===
+    
+    === repo-description match for 'opencode' ===
+    
+    === HARVEST_ROADMAP.md mention of 'opencode' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'opencode' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+

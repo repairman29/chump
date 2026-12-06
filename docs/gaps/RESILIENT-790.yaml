@@ -1,0 +1,25 @@
+- id: RESILIENT-790
+  domain: RESILIENT
+  title: "RESILIENT: Add CI integration test script for the scenario (RESILIENT-426 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - A script under `scripts/ci/test-*.sh` reproduces the issue and asserts successful completion after the fix.
+    - The CI job fails before the change and passes after the change.
+  depends_on: [RESILIENT-789]
+  notes: |
+    [chump harvest check 'organ']
+    === primitives_index match for 'organ' ===
+    
+    === cluster keyword match for 'organ' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'organ' ===
+    
+    === repo-description match for 'organ' ===
+    
+    === HARVEST_ROADMAP.md mention of 'organ' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'organ' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

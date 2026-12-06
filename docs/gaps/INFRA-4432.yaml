@@ -1,0 +1,30 @@
+- id: INFRA-4432
+  domain: INFRA
+  title: "INFRA: Integrate gonogo gate into bootstrap flow with env‑var bypasses (INFRA-3481 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - "commands/bootstrap.rs::run() invokes gonogo before proceeding unless CHOMP_GONOGO_SKIP=1"
+    - When CHOMP_GONOGO_FORCE_VERDICT=NO-GO, bootstrap exits non‑zero, creates no .git/ or Cargo.toml, and prints the reason
+    - When CHOMP_GONOGO_SKIP=1, bootstrap behaves exactly as before
+    - All scenarios are verified by scripts/ci/test-gonogo.sh
+  depends_on: [INFRA-4431, INFRA-4432]
+  notes: |
+    [chump harvest check 'honest']
+    === primitives_index match for 'honest' ===
+    
+    === cluster keyword match for 'honest' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'honest' ===
+    
+    === repo-description match for 'honest' ===
+    
+    === HARVEST_ROADMAP.md mention of 'honest' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'honest' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-002-treesitter-lineage.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-018-smugglers-context-pipeline.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-019-mythseeker2-cascade-convergent.md
+

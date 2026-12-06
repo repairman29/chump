@@ -1,0 +1,16 @@
+- id: FLEET-BUILD-SPEED-001
+  domain: FLEET-BUILD-SPEED
+  title: "CJ /tmp is a 1.7GB tmpfs but preflight clippy needs 5GB: every clippy-triggering push fails on disk-pressure"
+  status: blocked
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - "The change described by \"every clippy-triggering push fails on disk-pressure\" is implemented in the relevant FLEET-BUILD-SPEED code path(s)."
+    - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
+    - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  notes: |
+    [2026-09-13T18:49:27Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=1447B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  outcome_id: FLEET-BUILD-SPEED
+  evidence: |
+    CJ / has 54GB free but /tmp is a 3.6GB tmpfs; pre-push-test-gate spawns clippy in /tmp needing 5GB -> disk pressure BLOCK on every push (#4635/#4612 failed repeatedly until TMPDIR was pointed at the big disk). A fresh Linux box with a small /tmp tmpfs hits this on first push (clean-OOTB blocker). Fix: preflight + chump-node-install set TMPDIR/CARGO scratch to a big-disk path, or size /tmp appropriately; do not assume /tmp has 5GB.
+

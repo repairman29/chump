@@ -1,0 +1,37 @@
+- id: EFFECTIVE-1031
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Locate existing mission HTML assets and generation pipeline (EFFECTIVE-514 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Add a dedicated section in docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md that documents the exact repo-relative paths for mission HTML assets and details the build/generation pipeline steps (including scripts/arsenal/build.py execution) that produce mission HTML outputs.
+    
+    Target file(s):
+    - docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md includes a section titled \"Mission HTML Assets and Generation Pipeline\" listing exact repository file paths for mission HTML templates and assets."
+    - docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md explicitly details the build and deployment commands utilizing scripts/arsenal/build.py to generate mission HTML output.
+  notes: |
+    [chump harvest check 'sonnet']
+    === primitives_index match for 'sonnet' ===
+    
+    === cluster keyword match for 'sonnet' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'sonnet' ===
+    
+    === repo-description match for 'sonnet' ===
+    
+    === HARVEST_ROADMAP.md mention of 'sonnet' (deep-scan findings) ===
+      238:The single most important finding from this entire pass isn't any individual primitive. It's the **echeo tree-sitter DRY catch**. We just shipped a tree-sitter crawler in INFRA-1719 (Sonnet's work, 2 days ago) while an existing one sat in echeo. Whether it was harvested-but-unacknowledged or reinvented, **the Harvester catalog would have flagged it at decompose time** if it had been live.
+    
+    === cross-pollination briefs mentioning 'sonnet' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-003-beast-mode-hitl.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

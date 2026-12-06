@@ -1,0 +1,10 @@
+- id: EFFECTIVE-755
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Create repository scaffold (EFFECTIVE-594) (EFFECTIVE-136 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - A new git repository is created at /var/folders/7s/j23ghzjx04d_s5mf2wd53yrr0000gn/T/tmp.VXMw46xG7y
+    - The repository contains a single initial commit (the scaffold commit) with appropriate commit message
+

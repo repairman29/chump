@@ -1,0 +1,16 @@
+- id: INFRA-3633
+  domain: INFRA
+  title: "MISSION: TREK-09 —  First-boot seed: populate the fresh-box canonical gap store from docs/gaps/*.yaml"
+  status: open
+  priority: P2
+  effort: m
+  description: |
+    [INFRA/s] Part of the install-a-Trek-from-0 epic (outcome MISSION-010). Mines: crates/chump-gap-store/src/sync.rs sync_pull + is_terminal_status guard; scripts/setup/chump-node-install.sh ensure_home() phase. Depends on: node-install pins the canonical-store env so no shell or organ falls back to repo-local state.db.
+  acceptance_criteria:
+    - chump-node-install.sh (a SEED phase) runs a one-shot sync_pull loading the canonical store from git-tracked docs/gaps/*.yaml, so a freshly-cloned box boots with the real backlog, not an empty store
+    - "Idempotent and safe to re-run: never reverts a terminal-status row (respects the INFRA-3606 guard); no-op with a clear warning if the substrate is unreachable"
+    - self_test reports post-seed gap count > 0 and it matches `ls docs/gaps/*.yaml` (minus terminal)
+  notes: |
+    Decomposed into 3 slices: INFRA-7824, INFRA-7825, INFRA-7826
+  opened_date: '2026-08-21'
+

@@ -1,0 +1,43 @@
+- id: EFFECTIVE-569
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Create shared honest degradation utility (EFFECTIVE-370 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Add a bash function `honestDegrade` that accepts a bucket status string (dead, exhausted, healthy) and echoes a JSON object with `state` and `reason` fields; also add a self-test function `test_honestDegrade` that validates outputs for dead, exhausted, and healthy inputs.
+    
+    Target file(s):
+    - scripts/ops/vital-signs.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "Running `source scripts/ops/vital-signs.sh && honestDegrade dead` echoes '{\"state\":\"dead\",\"reason\":\"bucket is dead\"}'"
+    - "Running `source scripts/ops/vital-signs.sh && honestDegrade exhausted` echoes '{\"state\":\"exhausted\",\"reason\":\"quota exhausted\"}'"
+    - "Running `source scripts/ops/vital-signs.sh && honestDegrade healthy` echoes '{\"state\":\"healthy\",\"reason\":\"operational\"}'"
+    - Executing `source scripts/ops/vital-signs.sh && test_honestDegrade` prints 'All tests passed' and returns exit code 0
+  depends_on: [EFFECTIVE-568]
+  notes: |
+    [chump harvest check 'EFFECTIVE']
+    === primitives_index match for 'EFFECTIVE' ===
+    
+    === cluster keyword match for 'EFFECTIVE' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'EFFECTIVE' ===
+    
+    === repo-description match for 'EFFECTIVE' ===
+    
+    === HARVEST_ROADMAP.md mention of 'EFFECTIVE' (deep-scan findings) ===
+      102:| **G1** | `EFFECTIVE: investigate INFRA-1719 vs echeo/src/shredder.rs — confirm harvest lineage or file consolidation` | INFRA | EFFECTIVE | P1 |
+      103:| **G2** | `EFFECTIVE: vendor BEAST-MODE HITL approval flow into chump preflight + bot-merge (Marcus trust gate)` | INFRA | EFFECTIVE | P0 (Marcus blocker) |
+      104:| **G3** | `EFFECTIVE: extract chump-coord-mesh crate from chump-proprietary, consumed by both private + public mesh layer` | INFRA | EFFECTIVE | P1 |
+      105:| **G4** | `EFFECTIVE: vendor echeo::ShipVelocityScore as Chump gap-value scorer for routing_outcomes (INFRA-1764)` | INFRA | EFFECTIVE | P1 |
+      214:| `EFFECTIVE: harvest bot-simulation-service synthetic-load generator into Chump fleet test harness (CP-008)` | EFFECTIVE | P2 |
+      215:| `EFFECTIVE: vendor mock-services (Anthropic / OpenAI / Stripe / Supabase containers) into Chump CI fixture layer (CP-009)` | EFFECTIVE | P1 |
+      216:| `EFFECTIVE: compare project-forge OKR schema vs Chump state.db gap schema — extract any superior primitives (CP-010)` | EFFECTIVE | P2 |
+    
+    === cross-pollination briefs mentioning 'EFFECTIVE' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

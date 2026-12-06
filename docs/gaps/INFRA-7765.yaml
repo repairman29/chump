@@ -1,0 +1,27 @@
+- id: INFRA-7765
+  domain: INFRA
+  title: "INFRA: Migrate bootstrap‑manifest handling to use unified BOM (INFRA-7756 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - All code that previously read bootstrap-manifest.yaml now reads the appropriate section from the unified BOM
+    - Bootstrap functionality works identically with the new BOM
+    - Compilation succeeds and existing bootstrap‑related tests pass
+  depends_on: [INFRA-7763]
+  notes: |
+    [chump harvest check 'install']
+    === primitives_index match for 'install' ===
+    
+    === cluster keyword match for 'install' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'install' ===
+    
+    === repo-description match for 'install' ===
+    
+    === HARVEST_ROADMAP.md mention of 'install' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'install' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+

@@ -1,0 +1,32 @@
+- id: META-909
+  domain: META
+  title: "META: Create SQL view for pending messages for Jeff (META-900 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  acceptance_criteria:
+    - A view `pending_for_jeff` selects messages where `user_identity` = Jeff’s principal and `delivered = false`.
+    - Inserting a fleet message sets `delivered = false`; reading the view returns the new message.
+    - Marking a message as delivered updates the flag and removes it from the view.
+  depends_on: [META-904]
+  notes: |
+    [chump harvest check 'Mirror']
+    === primitives_index match for 'Mirror' ===
+    
+    === cluster keyword match for 'Mirror' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'Mirror' ===
+    
+    === repo-description match for 'Mirror' ===
+    
+    === HARVEST_ROADMAP.md mention of 'Mirror' (deep-scan findings) ===
+      64:| `echeo-internal` | Probable mirror of `echeo`; investigate before separate harvest |
+    
+    === cross-pollination briefs mentioning 'Mirror' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-003-beast-mode-hitl.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+

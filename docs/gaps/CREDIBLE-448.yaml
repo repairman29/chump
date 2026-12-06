@@ -1,0 +1,36 @@
+- id: CREDIBLE-448
+  domain: CREDIBLE
+  title: "CREDIBLE: Root‑cause analysis and fix for swallowed subshell error (CREDIBLE-129 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Modify the `discover_test_scripts` function in `crates/chump-preflight/src/preflight.rs` to capture the exit status of the subshell it invokes, check for non‑zero codes, and propagate the error as a `Result::Err` (including the subshell’s stderr) instead of silently ignoring it.
+    
+    Target file(s):
+    - crates/chump-preflight/src/preflight.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "In `crates/chump-preflight/src/preflight.rs::discover_test_scripts`, invoking a subshell that exits with status 1 (e.g., running `sh -c \"false\"`) now returns an `Err` variant rather than `Ok`."
+    - A new unit test in `crates/chump-preflight/src/preflight.rs` asserts that a deliberately failing script (`false`) causes `discover_test_scripts` to produce an error containing the phrase “subprocess failed”.
+    - When the subshell fails, the error logged by `discover_test_scripts` includes the captured stderr output from that subshell.
+    - All pre‑existing tests in `crates/chump-preflight/src/preflight.rs` continue to pass unchanged.
+  depends_on: [CREDIBLE-439]
+  notes: |
+    [chump harvest check 'fleet-brief']
+    === primitives_index match for 'fleet-brief' ===
+    
+    === cluster keyword match for 'fleet-brief' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'fleet-brief' ===
+    
+    === repo-description match for 'fleet-brief' ===
+    
+    === HARVEST_ROADMAP.md mention of 'fleet-brief' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'fleet-brief' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

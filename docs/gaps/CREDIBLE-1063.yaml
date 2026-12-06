@@ -1,0 +1,39 @@
+- id: CREDIBLE-1063
+  domain: CREDIBLE
+  title: "CREDIBLE: Automate PR creation and CI trigger (CREDIBLE-230 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Extend the `Handler.do_POST` method in `scripts/ops/github-webhook-receiver.py` to parse the incoming webhook payload, invoke the GitHub API to create a pull request against the designated test repository, and then call `check_pr_trigger_in_ci` from `src/standard_missions.rs` to wait for the CI pipeline to start and report its status; the method will return HTTP 201 with the new PR URL in the response body.
+    
+    Target file(s):
+    - scripts/ops/github-webhook-receiver.py
+    - src/standard_missions.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In `scripts/ops/github-webhook-receiver.py`, `Handler.do_POST` responds with status code 201 and a JSON body containing a `pr_url` field that matches the URL of the PR created on GitHub.
+    - "After `Handler.do_POST` creates the PR, `src/standard_missions.rs::check_pr_trigger_in_ci` reports a CI status of “success” (or the expected status) for that PR within the configured timeout."
+    - Executing the webhook receiver with a valid test payload results in a new pull request appearing in the test repository (verifiable via the GitHub API `GET /repos/{owner}/{repo}/pulls` endpoint).
+    - The CI pipeline associated with the test repository is automatically triggered for the new PR, and its run can be observed in the CI system’s UI or via its API (e.g., a successful run appears in the list of recent workflow runs).
+  depends_on: [CREDIBLE-1062]
+  notes: |
+    [chump harvest check 'inference']
+    === primitives_index match for 'inference' ===
+    
+    === cluster keyword match for 'inference' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'inference' ===
+      chump/src/inference_router.rs:8 — llm_router (//! See docs/arsenal/cross-pollination/CP-011-bicameral-mind.md for the)
+    
+    === repo-description match for 'inference' ===
+    
+    === HARVEST_ROADMAP.md mention of 'inference' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'inference' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

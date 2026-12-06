@@ -1,0 +1,26 @@
+- id: EFFECTIVE-740
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Update project CHANGELOG and onboarding documentation (EFFECTIVE-416 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - CHANGELOG contains an entry describing the new handling of existing intent documents
+    - Onboarding docs mention that repositories with CLAUDE.md, MANIFESTO.md, README.md, or docs/*.md are no longer blocked
+  depends_on: [EFFECTIVE-739]
+  notes: |
+    [chump harvest check 'readable']
+    === primitives_index match for 'readable' ===
+    
+    === cluster keyword match for 'readable' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'readable' ===
+    
+    === repo-description match for 'readable' ===
+      oracle: Machine-readable knowledge layer for AI development tools
+    
+    === HARVEST_ROADMAP.md mention of 'readable' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'readable' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-005-echeo-ship-velocity-score.md
+

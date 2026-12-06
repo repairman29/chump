@@ -1,0 +1,25 @@
+- id: INFRA-7262
+  domain: INFRA
+  title: "INFRA: Integrate polling service into Claude session lifecycle (INFRA-2342 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - Polling starts when a Claude session starts and stops on session end
+    - No duplicate polling instances for concurrent sessions
+  depends_on: [INFRA-7260, INFRA-7261]
+  notes: |
+    [chump harvest check 'polling']
+    === primitives_index match for 'polling' ===
+    
+    === cluster keyword match for 'polling' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'polling' ===
+    
+    === repo-description match for 'polling' ===
+    
+    === HARVEST_ROADMAP.md mention of 'polling' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'polling' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+

@@ -1,0 +1,12 @@
+- id: RESILIENT-772
+  domain: RESILIENT
+  title: "RESILIENT: Create unit test that reproduces a stale timer‑organ and verifies healing (RESILIENT-424 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - "A `#[test]` function constructs a scenario with an active‑but‑unscheduled timer‑organ."
+    - The test asserts that after invoking the healing function the organ is no longer stale.
+    - Running `cargo test` fails the test before the healing implementation and passes after it is merged.
+  depends_on: [RESILIENT-771]
+

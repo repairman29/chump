@@ -1,7 +1,7 @@
 - id: INFRA-2210
   domain: INFRA
   title: "EFFECTIVE P1: kill curator-loop idle-gates — operator directive 'no idle curators, ship aggressively for 12h, conserve OFF'. Patch ci-audit-loop.sh + handoff-loop.sh + infra-watcher-loop.sh to always do work (advance claim / claim next / cascade-merge / cross-lane HANDOFF) instead of 'quiet no actionable'"
-  status: open
+  status: blocked
   priority: P2
   effort: s
   acceptance_criteria:
@@ -11,5 +11,8 @@
     - 4. New ambient kind=curator_no_op_avoided fires whenever a loop would have idled but instead took action. Watchdog alerts when ratio of no_op_avoided / heartbeats < 0.5 over 1h (curator went lazy)
     - "5. Update .claude/agents/*.md role specs: replace any 'emit heartbeat and exit' guidance with 'always take an action — HANDOFF if your lane is empty'"
     - 6. Apply same anti-idle pattern to scripts/coord/decompose-loop.sh + md-links-loop.sh + external-collab-loop.sh + target-loop.sh + shepherd-loop.sh if they exist
+  notes: |
+    [2026-08-29T02:32:51Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=0B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

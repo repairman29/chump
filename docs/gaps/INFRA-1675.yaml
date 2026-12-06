@@ -1,7 +1,7 @@
 - id: INFRA-1675
   domain: INFRA
   title: "EFFECTIVE: Custodian Phase 5.1 — architectural-pattern-drift CI gate flagging PRs adding modules/services without topology manifest update"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   description: |
@@ -12,5 +12,8 @@
     - "when new module/service introduced AND no corresponding docs/process/ entry exists, gate fails with explicit error: 'PR adds <file> — update docs/process/ or docs/observability/EVENT_REGISTRY.yaml'"
     - "bypass via Architectural-Drift-Bypass: <reason> commit trailer (audit-logged)"
     - "smoke test: a PR adding scripts/coord/foo.sh without docs entry fails the gate; same PR with the trailer or with a docs/process/foo.md entry passes"
+  notes: |
+    [2026-08-28T23:37:34Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=0B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

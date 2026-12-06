@@ -2,7 +2,6 @@
   domain: RESILIENT
   title: "RESILIENT: bot-merge interactive ship non-viable on degraded substrate (9 failure modes; lease corrupts every cycle)"
   status: shipped
-  closed_pr: 3957
   priority: P1
   effort: m
   description: |
@@ -13,5 +12,6 @@
     - chump gap import is non-fatal (warn not error) on pre-existing title-similar fixture dups so it never blocks claim
     - a bot-merge stage timeout does NOT release the gap lease
     - integrator-daemon launchd job runs cleanly (no exit-127)
+  closed_pr: 3957
   outcome_id: RESILIENT-000
 

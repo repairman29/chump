@@ -1,7 +1,7 @@
 - id: RESILIENT-139
   domain: RESILIENT
   title: "RESILIENT (Cut-Friction): fleet launch blocked by PTY exhaustion (527>511) with no detection/auto-reap or non-tmux fallback"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   description: |
@@ -10,5 +10,9 @@
     - fleet launch detects PTY exhaustion (allocated near ptmx_max) and emits a clear diagnostic + remediation
     - OR falls back to non-tmux standalone-worker launch
     - run-fleet never silently dies with create-window fork-failed
+  notes: |
+    Decomposed into 8 slices: RESILIENT-674, RESILIENT-675, RESILIENT-676, RESILIENT-677, RESILIENT-678, RESILIENT-679, RESILIENT-680, RESILIENT-681
+    [2026-09-03T01:02:27Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=4808B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: RESILIENT-000
 

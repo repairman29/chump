@@ -1,0 +1,36 @@
+- id: EFFECTIVE-1103
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Implement leaf fill‑this‑hole gap creation for each todo!() placeholder (EFFECTIVE-440 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Extend the `_pick_gap.py` driver to iterate over each recorded `todo!()` hole, create a dedicated leaf git branch, stage only the source file containing the hole and its generated test file, commit with a standardized message, and invoke the code‑reviewer‑agent to open a PR whose description includes a link to the parent skeleton PR; also add a helper in `code-reviewer-agent.sh` to accept a `--parent-pr` flag and embed that link in the PR body.
+    
+    Target file(s):
+    - scripts/dispatch/_pick_gap.py
+    - scripts/coord/code-reviewer-agent.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `scripts/dispatch/_pick_gap.py` on a repository with at least one `todo!()` placeholder creates a new git branch named `leaf-<hole-id>` for each hole.
+    - "The leaf branch’s first commit modifies exactly two files: the source file that contained the `todo!()` and a newly generated test file located under `tests/` (no other files appear in the commit diff)."
+    - "? The invoked `code-reviewer-agent.sh` opens a PR whose title contains the hole identifier and whose body includes a line `Parent PR : <url‑of‑merged‑skeleton‑PR>` supplied via the `--parent-pr` argument."
+    - "After the script finishes, `git branch --list \"leaf-*\" ` lists all created leaf branches and `gh pr view <pr-number> --json title,body` shows the expected title and parent‑PR link for each leaf PR."
+  depends_on: [EFFECTIVE-1100, EFFECTIVE-1101]
+  notes: |
+    [chump harvest check 'PILOT']
+    === primitives_index match for 'PILOT' ===
+    
+    === cluster keyword match for 'PILOT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'PILOT' ===
+    
+    === repo-description match for 'PILOT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'PILOT' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'PILOT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

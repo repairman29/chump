@@ -9,5 +9,6 @@
     - Server-side process continues to run after the initial response is sent
     - Result of the background task is cached and delivered on the subsequent user ask
   depends_on: [PRODUCT-180]
+  opened_date: '2026-08-19'
   outcome_id: EFFECTIVE-000
 

@@ -1,7 +1,7 @@
 - id: RESILIENT-237
   domain: RESILIENT
   title: "RESILIENT: bot-merge preflight rejects the operator's OWN live claim when run from the claim worktree"
-  status: open
+  status: blocked
   priority: P3
   effort: s
   description: |
@@ -10,5 +10,8 @@
     - bot-merge from a claim worktree recognizes the claiming session's own lease with no CHUMP_SESSION_ID exported
     - no DB surgery needed to ship one's own claim
     - regression test covers claim-then-bot-merge-from-worktree
+  notes: |
+    [2026-09-11T16:06:18Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=76, rc=76, cycle_log=2209B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-19'
   outcome_id: RESILIENT-000
 
