@@ -8655,10 +8655,13 @@ pub fn rewrite_unpushed_commits_to_noreply(
         .output()
         .is_ok_and(|o| o.status.success());
 
+    // CREDIBLE-1707: never `--all`. A first push has no remote branch to diff
+    // against, so rewrite only the current branch's history (HEAD), never every
+    // ref in a user's repository.
     let rev_arg = if has_remote_branch {
         format!("{remote_name}/{branch}..HEAD")
     } else {
-        "--all".to_string()
+        "HEAD".to_string()
     };
 
     let safe_email: String = noreply_email
