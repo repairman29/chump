@@ -20,6 +20,12 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"  # INFRA-1534: never use CHUMP_HOME as repo root — runner shell profile may set it to local dev dir
 cd "$ROOT"
 
+# RESILIENT-243: claim worktrees have no <worktree>/target (cargo's target-dir
+# is the shared cache), so resolve the shared dir instead of assuming ./target.
+# shellcheck source=lib/resolve-cargo-target-dir.sh
+source "$ROOT/scripts/ci/lib/resolve-cargo-target-dir.sh"
+_ACP_SHARED_TARGET="$(chump_cargo_target_dir)"
+
 CHUMP_BIN="${CHUMP_BIN:-}"
 
 # INFRA-1540: if CHUMP_BIN is set but the file doesn't exist, fall through to
@@ -44,8 +50,12 @@ if [[ -z "$CHUMP_BIN" ]]; then
     CHUMP_BIN="$ROOT/target/release/chump"
   elif [[ -x "$ROOT/target/debug/chump" ]]; then
     CHUMP_BIN="$ROOT/target/debug/chump"
+  elif [[ -x "$_ACP_SHARED_TARGET/release/chump" ]]; then
+    CHUMP_BIN="$_ACP_SHARED_TARGET/release/chump"
+  elif [[ -x "$_ACP_SHARED_TARGET/debug/chump" ]]; then
+    CHUMP_BIN="$_ACP_SHARED_TARGET/debug/chump"
   else
-    echo "ERROR: no chump binary found; tried CARGO_TARGET_DIR=${CARGO_TARGET_DIR:-<unset>} and $ROOT/target/{release,debug}/chump — run 'cargo build' first" >&2
+    echo "ERROR: no chump binary found; tried CARGO_TARGET_DIR=${CARGO_TARGET_DIR:-<unset>}, $ROOT/target/{release,debug}/chump and $_ACP_SHARED_TARGET/{release,debug}/chump — run 'cargo build' first" >&2
     exit 1
   fi
 fi

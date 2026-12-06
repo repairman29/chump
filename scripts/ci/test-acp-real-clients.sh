@@ -44,6 +44,12 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$ROOT"
 
+# RESILIENT-243: claim worktrees have no <worktree>/target (cargo's target-dir
+# is the shared cache), so resolve the shared dir instead of assuming ./target.
+# shellcheck source=lib/resolve-cargo-target-dir.sh
+source "$ROOT/scripts/ci/lib/resolve-cargo-target-dir.sh"
+_ACP_SHARED_TARGET="$(chump_cargo_target_dir)"
+
 # ── Gate control (AC#6) ────────────────────────────────────────────────────────
 GATE="${CHUMP_ACP_REAL_CLIENT_GATE:-per-pr}"
 if [[ "$GATE" == "nightly" ]]; then
@@ -58,6 +64,10 @@ if [[ -z "$CHUMP_BIN" ]]; then
     CHUMP_BIN="$ROOT/target/release/chump"
   elif [[ -x "$ROOT/target/debug/chump" ]]; then
     CHUMP_BIN="$ROOT/target/debug/chump"
+  elif [[ -x "$_ACP_SHARED_TARGET/release/chump" ]]; then
+    CHUMP_BIN="$_ACP_SHARED_TARGET/release/chump"
+  elif [[ -x "$_ACP_SHARED_TARGET/debug/chump" ]]; then
+    CHUMP_BIN="$_ACP_SHARED_TARGET/debug/chump"
   else
     echo "ERROR: no chump binary found; run 'cargo build' first" >&2
     exit 1
