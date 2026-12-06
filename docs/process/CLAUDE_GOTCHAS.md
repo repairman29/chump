@@ -885,6 +885,8 @@ created worktree immediately post-`git worktree add` via
 `git worktree repair`, and emit `kind=worktree_gitdir_repaired_postadd` with
 `worktree`, `gap_id`, `repaired_from`, and `repaired_to`.
 
+**RESILIENT-009 followup (during-add window):** `gap-claim.sh --verify-gitdir` now also detects a `.git` pointer aimed at a *sibling's* gitdir (back-pointer mismatch, or toplevel != path) — not only a dangling one — and the event adds `path`, `expected_toplevel`, `observed_toplevel`. Regression test: `scripts/ci/test-worktree-gitdir-repair.sh`.
+
 **Related — worktree reaper data-loss protection (INFRA-1347).**
 `scripts/coord/worktree-prune.sh` now refuses to delete a worktree if **any**
 of the following hold (it emits `kind=worktree_reaper_skipped_active` with the
