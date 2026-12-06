@@ -71,6 +71,18 @@ if [[ $DOCS_ONLY -eq 1 ]]; then
     exit 3
 fi
 
+# CREDIBLE-1526: server-side hold. Label the PR review-held so the required
+# `review-hold` check (.github/workflows/review-hold.yml) fails and no arm path
+# can land it. Only with --post. Idempotent; label creation best-effort.
+apply_review_hold() {
+    [[ $POST -eq 1 ]] || return 0
+    gh label create review-held --color B60205 --description "Held for human review (code-reviewer ESCALATE)" >/dev/null 2>&1 || true
+    gh pr edit "$PR" --add-label review-held >&2 || true
+    # scanner-anchor: "kind":"review_hold_applied"
+    printf '{"ts":"%s","kind":"review_hold_applied","pr":"%s"}\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$PR" \
+        >> "${CHUMP_AMBIENT_LOG:-.chump-locks/ambient.jsonl}" 2>/dev/null || true
+}
+
 # ── 2. Check for sensitive paths — escalate immediately ──────────────────────
 ESCALATE_REASON=""
 while IFS= read -r f; do
@@ -88,6 +100,7 @@ if [[ -n "$ESCALATE_REASON" ]]; then
     if [[ $POST -eq 1 ]]; then
         gh pr comment "$PR" --body "🤖 **code-reviewer-agent**: ESCALATE — $ESCALATE_REASON. Human review required (per docs/process/CODEREVIEW_POLICY.md)." >&2 || true
     fi
+    apply_review_hold
     exit 2
 fi
 
@@ -530,7 +543,8 @@ if [[ $POST -eq 1 ]]; then
                 gh pr comment "$PR" --body "$COMMENT_BODY" >&2 ;;
         ESCALATE)
             info "Posting escalation comment …"
-            gh pr comment "$PR" --body "$COMMENT_BODY" >&2 ;;
+            gh pr comment "$PR" --body "$COMMENT_BODY" >&2
+            apply_review_hold ;;
     esac
 fi
 

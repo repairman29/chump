@@ -1,0 +1,10 @@
+  - kind: review_hold_applied
+    effect_metric: credible
+    emitter: scripts/coord/code-reviewer-agent.sh (CREDIBLE-1526)
+    trigger: >-
+      Emitted when code-reviewer-agent.sh --post labels a PR review-held after
+      an ESCALATE verdict; the required review-hold check then fails server-side.
+    consumers: [fleet-brief]
+    fields_required: [ts, kind, pr]
+    expected_volume: "1 per escalated PR"
+    status: stable

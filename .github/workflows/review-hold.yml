@@ -1,0 +1,37 @@
+# CREDIBLE-1526 (PHASE-R R3): server-side review hold.
+#
+# code-reviewer-agent.sh labels a PR `review-held` on ESCALATE. This job fails
+# while that label is present, so once `review-hold` is a REQUIRED status check
+# on main (operator action — see docs/process/CODEREVIEW_POLICY.md) no arm path
+# (bot-merge, armers, chains, a human `gh pr merge --auto`) can land the PR.
+# Passing (label absent) is the default, so requiring it never blocks normal PRs.
+# The hold is cleared by a human removing the label (or the review organ's
+# head-pinned APPROVE flow).
+name: review-hold
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, labeled, unlabeled]
+  merge_group:
+permissions:
+  contents: read
+  pull-requests: read
+jobs:
+  review-hold:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail while the PR is review-held
+        if: github.event_name == 'pull_request'
+        env:
+          LABELS: ${{ join(github.event.pull_request.labels.*.name, ' ') }}
+        run: |
+          for l in $LABELS; do
+            case "$(echo "$l" | tr '[:upper:]' '[:lower:]')" in
+              review-held|review-needs-mutants)
+                echo "::error::PR is HELD for human review (label: $l). Remove the label after human approval."
+                exit 1 ;;
+            esac
+          done
+          echo "no review hold"
+      - name: merge_group passthrough
+        if: github.event_name == 'merge_group'
+        run: echo "review hold is enforced at PR level"

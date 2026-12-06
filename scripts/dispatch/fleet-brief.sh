@@ -351,6 +351,10 @@ stalls_str=""
 echo "Stalls > 4h: ${#stalls_4h[@]}${stalls_str}"
 echo "Auto-fixed: lint=$auto_lint_fixes flake-rerun=$auto_flake_reruns"
 echo "Manual rescues: $manual_rescues"
+# CREDIBLE-1526 (AC3): HELD-for-review PRs with diff stat (silent when none).
+_held_list="$(timeout 8 bash "$(dirname "${BASH_SOURCE[0]}")/../coord/review-held-list.sh" 2>/dev/null || true)"
+[[ -n "$_held_list" ]] && echo "$_held_list"
+unset _held_list
 # CREDIBLE-121: derive Alerts(30m) honestly from live $AMBIENT_LOG events
 # whose timestamp falls within the last 30 minutes (never a rotated snapshot
 # count mislabeled as 30m).

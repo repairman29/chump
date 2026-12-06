@@ -998,6 +998,13 @@ CONTEXT="$(
 )"
 rm -f "$_DIGEST_PY"
 
+# CREDIBLE-1526 (AC3): surface PRs held for human review (with diff stat).
+_HELD_LIST="$(timeout 8 bash "$(dirname "${BASH_SOURCE[0]}")/review-held-list.sh" 2>/dev/null || true)"
+if [[ -n "$_HELD_LIST" ]]; then
+    CONTEXT="${CONTEXT}
+${_HELD_LIST}"
+fi
+
 if [[ "${CHUMP_AMBIENT_DEBUG:-0}" == "1" ]]; then
     printf '%s\n' "$CONTEXT" >&2
 fi
