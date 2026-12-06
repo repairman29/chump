@@ -4,10 +4,17 @@
   status: open
   priority: P2
   effort: s
+  description: |
+    In the test module of crates/chump-gh-app/src/lib.rs, add a comment documenting the naming convention: test functions prefixed with `assert_` are static preflight tests (fast, no external dependencies), and those prefixed with `behavior_` are runtime CI-only tests (require CI environment). Rename one existing test function to `assert_` prefix as an example.
+    
+    Target file(s):
+    - crates/chump-gh-app/src/lib.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - "TODO: what events emitted on success/failure/timeout"
-    - "TODO: how cost tracked and reported to operator"
-    - "TODO: failure-class taxonomy (distinguish transient vs permanent)"
-    - "TODO: smoke test command to verify observability"
+    - "In crates/chump-gh-app/src/lib.rs, the test module contains a comment block that states: 'assert_* tests are static preflight tests; behavior_* tests are runtime CI-only tests.'"
+    - At least one test function in crates/chump-gh-app/src/lib.rs is renamed to start with `assert_` (e.g., `assert_parse_request`).
+    - Running `cargo test --lib -p chump-gh-app` exits with code 0 and the renamed test appears in the output.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

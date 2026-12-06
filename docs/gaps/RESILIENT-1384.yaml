@@ -1,0 +1,25 @@
+- id: RESILIENT-1384
+  domain: RESILIENT
+  title: "RESILIENT: Write unit tests for the migration function (RESILIENT-1367 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - "Tests cover: (a) gap with \"Decomposed into\" note and open child → status changes to decomposed, (b) gap already decomposed → no change, (c) gap without qualifying note → no change."
+    - All tests pass with `cargo test` and fail if the migration logic is removed.
+  depends_on: [RESILIENT-1382]
+  notes: |
+    [chump harvest check 'Migrate']
+    === primitives_index match for 'Migrate' ===
+    
+    === cluster keyword match for 'Migrate' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'Migrate' ===
+    
+    === repo-description match for 'Migrate' ===
+    
+    === HARVEST_ROADMAP.md mention of 'Migrate' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'Migrate' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

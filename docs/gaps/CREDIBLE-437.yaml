@@ -1,0 +1,12 @@
+- id: CREDIBLE-437
+  domain: CREDIBLE
+  title: "CREDIBLE: Implement bash CI script to validate HALT_CLASS_PREDICATES.yaml structure (CREDIBLE-109 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - Create bash test script (e.g., scripts/ci/test_halt_class_predicates.sh) that validates YAML schema
+    - Script asserts required failure classes (transient/permanent), event definitions, and cost tracking fields are present
+    - Script exits non-zero with descriptive error messages when manifest is invalid or missing required keys
+  depends_on: [CREDIBLE-435]
+

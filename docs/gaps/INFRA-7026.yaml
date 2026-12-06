@@ -1,0 +1,25 @@
+- id: INFRA-7026
+  domain: INFRA
+  title: "INFRA: Integrate signal handling into session loop (INFRA-2342 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - When the polling timer fires, the session invokes the fix_trunk detection routine
+    - If a fix_trunk signal is present, the session executes the predefined fix routine without restarting
+  depends_on: [INFRA-7024, INFRA-7025]
+  notes: |
+    [chump harvest check 'polling']
+    === primitives_index match for 'polling' ===
+    
+    === cluster keyword match for 'polling' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'polling' ===
+    
+    === repo-description match for 'polling' ===
+    
+    === HARVEST_ROADMAP.md mention of 'polling' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'polling' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+

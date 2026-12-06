@@ -1,0 +1,26 @@
+- id: INFRA-7775
+  domain: INFRA
+  title: "INFRA: INFRA-7761: Add platforms= field to organ-manifest.txt schema with default \"systemd\" (INFRA-7756 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - organ-manifest.txt lines without a platforms= entry are automatically treated as platforms=systemd
+    - Existing enabled/paging_off behavior is unchanged
+    - Schema validation passes for files with and without platforms= field
+  notes: |
+    [chump harvest check 'install']
+    === primitives_index match for 'install' ===
+    
+    === cluster keyword match for 'install' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'install' ===
+    
+    === repo-description match for 'install' ===
+    
+    === HARVEST_ROADMAP.md mention of 'install' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'install' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+

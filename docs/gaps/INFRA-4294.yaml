@@ -1,0 +1,11 @@
+- id: INFRA-4294
+  domain: INFRA
+  title: "INFRA: Identify code path generating cooldown JSON (INFRA-3808 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - Source files and functions responsible for cooldown JSON generation are documented.
+    - Comments added with file and line references.
+  depends_on: [INFRA-4293]
+

@@ -2,7 +2,6 @@
   domain: INFRA
   title: "EFFECTIVE: cross-agent lesson propagation — CI failure patterns land in memory_db + auto-injected into next session briefing (Initiative 2)"
   status: done
-  closed_pr: 3685
   priority: P1
   effort: m
   acceptance_criteria:
@@ -10,5 +9,6 @@
     - "TODO: how cost tracked and reported to operator"
     - "TODO: failure-class taxonomy (distinguish transient vs permanent)"
     - "TODO: smoke test command to verify observability"
+  closed_pr: 3685
   outcome_id: MISSION-010
 

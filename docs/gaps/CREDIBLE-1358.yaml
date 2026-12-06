@@ -1,0 +1,28 @@
+- id: CREDIBLE-1358
+  domain: CREDIBLE
+  title: "CREDIBLE: Add unit/integration tests for the new guard and fallback mechanisms (CREDIBLE-237 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Test suite includes tests that simulate a missing target and verify the guard fails as expected
+    - Tests cover the runtime fallback path by moving a command file and confirming the script still passes
+    - All new tests pass locally and in CI
+  depends_on: [CREDIBLE-1355, CREDIBLE-1356, CREDIBLE-1357]
+  notes: |
+    [chump harvest check 'gates']
+    === primitives_index match for 'gates' ===
+    
+    === cluster keyword match for 'gates' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'gates' ===
+    
+    === repo-description match for 'gates' ===
+    
+    === HARVEST_ROADMAP.md mention of 'gates' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'gates' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

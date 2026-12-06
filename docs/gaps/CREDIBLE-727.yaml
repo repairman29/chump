@@ -1,0 +1,34 @@
+- id: CREDIBLE-727
+  domain: CREDIBLE
+  title: "CREDIBLE: Filter out CARGO_TARGET_DIR noise variants (CREDIBLE-222 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Modify `src/patch_apply.rs` by adding a `normalize_cargo_target_dir` helper that strips trailing slashes, resolves `.` and `..` components, and canonicalizes any path ending with “/target” to a single form. Update `install_patch_panic_filter_once` to invoke this helper on every `CARGO_TARGET_DIR` entry before inserting it into the panic‑filter list, thereby de‑duplicating the 15 noise variants. Add a unit test in the same file that supplies three representative variants and asserts that only one normalized entry remains.
+    
+    Target file(s):
+    - src/patch_apply.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In `src/patch_apply.rs`, the function `install_patch_panic_filter_once` calls `normalize_cargo_target_dir` for each `CARGO_TARGET_DIR` value before adding it to the internal filter collection.
+    - The new `normalize_cargo_target_dir` returns the exact same canonical string for all inputs that end with “/target”, regardless of leading `./`, trailing `/`, or absolute vs. relative prefixes.
+    - "A unit test named `test_cargo_target_dir_normalization` in `src/patch_apply.rs` passes the strings `\"target\"`, `\"./target\"`, and `\"/tmp/project/target/\"` to the normalization logic and asserts that the resulting set contains exactly one unique entry."
+    - Running `cargo test` succeeds and the test output shows that the panic‑filter list contains a single entry for the target directory even when the environment variable `CARGO_TARGET_DIR` is set to any of the three sample variants.
+  depends_on: [CREDIBLE-722]
+  notes: |
+    [chump harvest check 'almanac']
+    === primitives_index match for 'almanac' ===
+    
+    === cluster keyword match for 'almanac' ===
+      cluster misc (28 repos): workspace-docs, almanac, games-workspace, machine-substrate, grave-dancer, jeffadkins-dev, holler, privateer, opportunity-library, posse, realm-of-shadows, upshift-cli, space-shooter, crystal-rush, inversion, roblox-game-manager, kosmos, fulcrum, okr, project-2026-case, pixi-game, jeffadkins-me, bulwark, choose, derelict, registry, project-forge, project_forge
+    
+    === extracted_primitives (per-file, line-refd) match for 'almanac' ===
+    
+    === repo-description match for 'almanac' ===
+    
+    === HARVEST_ROADMAP.md mention of 'almanac' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'almanac' ===
+

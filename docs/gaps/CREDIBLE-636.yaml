@@ -1,0 +1,12 @@
+- id: CREDIBLE-636
+  domain: CREDIBLE
+  title: "CREDIBLE: Implement auto‑vote in deliberator-loop.sh (CREDIBLE-179 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - Modify scripts/coord/deliberator-loop.sh to call _nudge_curators_to_vote for each FEEDBACK proposal returned by _peek_inbox.
+    - Ensure the new call respects existing idempotency checks (e.g., _has_consensus_result).
+    - After the change, a fresh FEEDBACK proposal receives at least one real vote when the loop runs once.
+  depends_on: [CREDIBLE-634, CREDIBLE-635]
+

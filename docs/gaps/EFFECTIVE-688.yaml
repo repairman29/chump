@@ -1,0 +1,26 @@
+- id: EFFECTIVE-688
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Implement generic grouping/summarization framework for event classes over a window (rates, spikes, ratios) (EFFECTIVE-397 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - A configuration mechanism allows specifying a list of event kinds and window parameters (e.g., time window size)
+    - For each specified event kind, the framework outputs a summary line containing the event count, rate (events per minute), a spike detection flag (if the rate exceeds a threshold), and the ratio of this kind to total events
+    - The framework can be exercised with a test input containing known event patterns to verify correctness of rate, spike, and ratio calculations
+  depends_on: [EFFECTIVE-686]
+  notes: |
+    [chump harvest check 'almanac']
+    === primitives_index match for 'almanac' ===
+    
+    === cluster keyword match for 'almanac' ===
+      cluster misc (28 repos): workspace-docs, almanac, games-workspace, machine-substrate, grave-dancer, jeffadkins-dev, holler, privateer, opportunity-library, posse, realm-of-shadows, upshift-cli, space-shooter, crystal-rush, inversion, roblox-game-manager, kosmos, fulcrum, okr, project-2026-case, pixi-game, jeffadkins-me, bulwark, choose, derelict, registry, project-forge, project_forge
+    
+    === extracted_primitives (per-file, line-refd) match for 'almanac' ===
+    
+    === repo-description match for 'almanac' ===
+    
+    === HARVEST_ROADMAP.md mention of 'almanac' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'almanac' ===
+

@@ -1,0 +1,38 @@
+- id: DOCS-029
+  domain: DOCS
+  title: "DOCS: Implement RUN half functionality in code (DOCS-002 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Add support for a new “--half” flag in `scripts/dispatch/run-fleet.sh` by extending the argument parser, introducing a `RUN_HALF` variable, and modifying the target‑selection loop to limit execution to the first half of the discovered cargo targets; also add a test case in `crates/chump-verify/src/pr_ac_coverage.rs` that invokes the script with `--half` and asserts the expected reduced target list and output.
+    
+    Target file(s):
+    - scripts/dispatch/run-fleet.sh
+    - crates/chump-verify/src/pr_ac_coverage.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - scripts/dispatch/run-fleet.sh parses the `--half` flag and sets a boolean `RUN_HALF` variable accordingly.
+    - When `RUN_HALF` is true, `scripts/dispatch/run-fleet.sh` limits the list of cargo targets to exactly the first 50 % of the discovered targets before invoking them.
+    - Executing `scripts/dispatch/run-fleet.sh --half` prints a line containing the phrase “Running half of fleet”.
+    - The test added to `crates/chump-verify/src/pr_ac_coverage.rs` runs the script with `--half` and asserts that only half of the expected targets are processed, causing `cargo test` to pass.
+  depends_on: [DOCS-028]
+  notes: |
+    [chump harvest check 'roadmap']
+    === primitives_index match for 'roadmap' ===
+    
+    === cluster keyword match for 'roadmap' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'roadmap' ===
+    
+    === repo-description match for 'roadmap' ===
+    
+    === HARVEST_ROADMAP.md mention of 'roadmap' (deep-scan findings) ===
+      1:# Harvest Roadmap for Chump
+      5:> _Sources: 3 waves of parallel cluster scans (74/76 = 97% coverage) + cross-check against [docs/ROADMAP.md](../ROADMAP.md) + [docs/strategy/PRODUCTIZATION_PLAN_2026-05-22.md](../strategy/PRODUCTIZATION_PLAN_2026-05-22.md)._
+      75:| `BEAST-MODE` | Active (67d) | **HIGHEST-leverage harvest of the entire arsenal** — see #1. Also: enterprise AuditLogger pattern for compliance, task hierarchy (Roadmap→Feature→Task) richer than Chump's current workthread model |
+    
+    === cross-pollination briefs mentioning 'roadmap' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

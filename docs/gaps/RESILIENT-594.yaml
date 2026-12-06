@@ -1,0 +1,27 @@
+- id: RESILIENT-594
+  domain: RESILIENT
+  title: "RESILIENT: Park fleet when weekly cost cap is exceeded (RESILIENT-415 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - When the cost cap monitor detects exceedance, it triggers a fleet park action (e.g., sets fleet state to 'parked').
+    - The park action is idempotent (if already parked, no error).
+    - The reason for parking is recorded (e.g., 'cost_cap_exceeded') to distinguish from manual parking.
+    - "Integration test: set up cap, simulate spend exceeding cap, verify fleet state becomes parked and reason is recorded."
+  depends_on: [RESILIENT-593]
+  notes: |
+    [chump harvest check 'weekly']
+    === primitives_index match for 'weekly' ===
+    
+    === cluster keyword match for 'weekly' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'weekly' ===
+    
+    === repo-description match for 'weekly' ===
+    
+    === HARVEST_ROADMAP.md mention of 'weekly' (deep-scan findings) ===
+      240:That's the value proposition for the catalog as ongoing infrastructure — not "Jeff has cool repos to show off," but "Chump's planning loop now has eyes on Jeff's prior work." Worth wiring `python3 scripts/arsenal/build.py` into a weekly cron (or a `chump fleet doctor --harvest-check` subcommand) so the next INFRA-1719-shaped discovery failure gets caught at planning time, not at PR-merge time.
+    
+    === cross-pollination briefs mentioning 'weekly' ===
+

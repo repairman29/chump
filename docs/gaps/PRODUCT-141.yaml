@@ -23,5 +23,6 @@
     - tested against at least 2 real repos in this portfolio with different roadmap formats, not just synthetic fixtures
   depends_on: [INFRA-3527]
   source_doc: session 2026-08-02, the full roadmap/%-to-goal investigation
+  opened_date: '2026-08-19'
   outcome_id: META-067
 

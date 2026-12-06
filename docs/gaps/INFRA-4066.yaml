@@ -1,0 +1,26 @@
+- id: INFRA-4066
+  domain: INFRA
+  title: "INFRA: Emit audit‑trail events for each script execution (INFRA-3372 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - Before each script runs, an event `docs_hygiene_guard_script_start` with script name is logged
+    - After each script finishes, an event `docs_hygiene_guard_script_end` with script name and exit status is logged
+    - Audit events are sent to the existing audit‑trail infrastructure
+  depends_on: [INFRA-4064]
+  notes: |
+    [chump harvest check 'META-070']
+    === primitives_index match for 'META-070' ===
+    
+    === cluster keyword match for 'META-070' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'META-070' ===
+    
+    === repo-description match for 'META-070' ===
+    
+    === HARVEST_ROADMAP.md mention of 'META-070' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'META-070' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

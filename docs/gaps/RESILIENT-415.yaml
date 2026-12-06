@@ -1,0 +1,14 @@
+- id: RESILIENT-415
+  domain: RESILIENT
+  title: "No cap-exhaustion auto-resume: when the weekly sub cap renews nothing resumes the fleet, Jeff manually restarted via Swift after a 2-day halt; build cost-cap watch that parks then auto-resumes on cap reset"
+  status: open
+  priority: P2
+  effort: m
+  acceptance_criteria:
+    - "The change described by \"when the weekly sub cap renews nothing resumes the fleet, Jeff manually restarted via Swift after a 2-day halt; build cost-cap watch that parks then auto-resumes on cap reset\" is implemented in the relevant RESILIENT code path(s)."
+    - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
+    - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  notes: |
+    Decomposed into 3 slices: RESILIENT-593, RESILIENT-594, RESILIENT-595
+  outcome_id: CHUMPOS
+

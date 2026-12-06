@@ -11,5 +11,6 @@
     - "Manual repro: artificially slow broadcast.sh (sleep 5), confirm /api/health latency does NOT regress on the patched build"
     - No new clippy warnings; existing tests around this region still pass
     - "Cross-link: INFRA-1485 audited the pattern; this is one of the named residual sites"
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

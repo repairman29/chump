@@ -1,0 +1,13 @@
+- id: CREDIBLE-517
+  domain: CREDIBLE
+  title: "CREDIBLE: Define HALT_CLASS_PREDICATES manifest event schema and failure taxonomy (CREDIBLE-109 slice)"
+  status: blocked
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Manifest docs/observability/HALT_CLASS_PREDICATES.yaml exists and is valid YAML.
+    - Specifies events emitted on success, failure, and timeout conditions.
+    - Includes failure-class taxonomy distinguishing transient vs permanent failures.
+  notes: |
+    [2026-09-02T09:06:26Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=5005B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+

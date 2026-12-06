@@ -1,0 +1,30 @@
+- id: EFFECTIVE-711
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Add big‑context routing preference for tasks requiring large windows (EFFECTIVE-409 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - Models with context_length >= 262144 are flagged as big_context_capable
+    - When a task class includes a `required_context` attribute > 200000, the tender ranks big_context_capable models ahead of others with comparable fitness
+    - Unit test verifies that a mock task needing 300k context selects a model with 1,000,000 context even if its raw fitness is slightly lower
+  depends_on: [EFFECTIVE-705]
+  notes: |
+    [chump harvest check 'inference']
+    === primitives_index match for 'inference' ===
+    
+    === cluster keyword match for 'inference' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'inference' ===
+      chump/src/inference_router.rs:8 — llm_router (//! See docs/arsenal/cross-pollination/CP-011-bicameral-mind.md for the)
+    
+    === repo-description match for 'inference' ===
+    
+    === HARVEST_ROADMAP.md mention of 'inference' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'inference' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

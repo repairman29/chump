@@ -1,7 +1,7 @@
 - id: INFRA-1817
   domain: INFRA
   title: "RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache + memory-tool) into Chump memory_db (INFRA-1765 substrate)"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   acceptance_criteria:
@@ -15,5 +15,8 @@
     - Vendoring lineage comment in src/memory_db.rs cites repairman29/openclaw at commit SHA original src/memory/memory-schema.ts (CP-006)
     - Cross-pollination brief CP-006-openclaw-memory-pattern.md
     - Coordinate with INFRA-1765 (cross-agent lesson propagation) — lesson_db reads from the new memory layer rather than rolling its own
+  notes: |
+    [2026-08-29T00:40:14Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=0B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

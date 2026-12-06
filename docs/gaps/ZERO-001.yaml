@@ -1,7 +1,7 @@
 - id: ZERO-001
   domain: ZERO
   title: "ZERO-WASTE: A2A L3b — budget conservation law for delegated work (sum of child budgets <= parent)"
-  status: open
+  status: blocked
   priority: P3
   effort: s
   description: |
@@ -11,5 +11,8 @@
     - a decomposition that would exceed the parent budget is BLOCKED at decompose time (not detected post-hoc)
     - unused child budget returns to a shared pool so efficient children subsidize slower ones
     - a test asserts an over-budget decomposition is rejected and an in-budget one passes
+  notes: |
+    [2026-09-11T15:26:17Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=76, rc=76, cycle_log=2196B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: ZERO-WASTE-000
 

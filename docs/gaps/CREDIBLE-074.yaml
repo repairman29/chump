@@ -1,13 +1,25 @@
 - id: CREDIBLE-074
   domain: CREDIBLE
   title: "CREDIBLE P2: curator sub-agent dispatch rate telemetry — emit kind=sub_agent_dispatched on each Agent-tool call; chump fleet dispatch-hygiene CLI reports per-curator ratio (Opus-only vs Sonnet-delegated)"
-  status: open
+  status: blocked
   priority: P2
   effort: m
+  description: |
+    In crates/chump-curator-supervisor/src/main.rs, at the point where an Agent-tool call is dispatched (search for the request match arm handling tool execution), add a structured log emission (using `log`/`tracing`) producing a record with `kind="sub_agent_dispatched"`, `curator_id`, `model`, and `delegated` boolean reflecting whether Sonnet delegation occurred. In src/main.rs, extend the top-level CLI (near `print_help` at line 947) with a new subcommand `fleet dispatch-hygiene` that reads recent structured log entries from the supervisor, computes per-curator counts of Opus-only vs Sonnet-delegated dispatches, and prints a table.
+    
+    Target file(s):
+    - src/main.rs
+    - crates/chump-curator-supervisor/src/main.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - "TODO: what events emitted on success/failure/timeout"
-    - "TODO: how cost tracked and reported to operator"
-    - "TODO: failure-class taxonomy (distinguish transient vs permanent)"
-    - "TODO: smoke test command to verify observability"
+    - Executing `chump fleet dispatch-hygiene` after at least two different curators have dispatched tools prints a table with columns curator_name, opus_only_count, sonnet_delegated_count, ratio and exits 0.
+    - When a curator dispatches an Agent-tool using only the Opus model, the supervisor’s structured log stream (e.g., `journalctl -u chump-curator-supervisor -o json`) contains an entry with `kind` equal to `sub_agent_dispatched`, `model` equal to `opus`, and `delegated` equal to `false`.
+    - When a curator delegates a tool to Sonnet, the log entry contains `delegated` equal to `true` and `model` equal to `sonnet`.
+    - Running `chump fleet dispatch-hygiene` when no dispatched entries are available outputs an error message to stderr and exits with code 1.
+  notes: |
+    Decomposed into 2 slices: CREDIBLE-359, CREDIBLE-360
+    [2026-09-02T12:56:24Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=4805B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: CREDIBLE-000
 

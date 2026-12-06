@@ -1,7 +1,7 @@
 - id: EFFECTIVE-368
   domain: EFFECTIVE
   title: "EFFECTIVE: stranger gate — posse product-tier adapter (npx cold-install + README walk), nightly allowlist sweep, release-auditor wiring"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   description: |
@@ -12,5 +12,8 @@
     - release-auditor checklist consumes a stranger-GO
     - bridge --apply run clean
     - outward NO-GO boundary stated in posse README and enforced by allowlist
+  notes: |
+    [2026-08-29T10:35:12Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=6004B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-19'
   outcome_id: STRANGER-GATE
 

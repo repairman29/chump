@@ -6,5 +6,6 @@
   effort: xs
   acceptance_criteria:
     - NATS subject taxonomy for consensus is documented and subscribers/publishers use the agreed subjects in an end-to-end test.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

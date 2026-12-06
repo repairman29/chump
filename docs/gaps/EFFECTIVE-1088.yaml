@@ -1,0 +1,39 @@
+- id: EFFECTIVE-1088
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Implement slot ordering rule (free → paid‑per‑token → subscriptions) (EFFECTIVE-413 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Modify the slot‑selection routine in `crates/chump-orchestrator/src/dispatch.rs` (the function that chooses an eligible slot) to enforce the ordering rule: free slots are chosen before any paid‑per‑token slots, and paid‑per‑token slots are chosen before any subscription slots. Add corresponding unit‑tests in `crates/chump-verify/src/pr_ac_coverage.rs` that verify each ordering case.
+    
+    Target file(s):
+    - crates/chump-orchestrator/src/dispatch.rs
+    - crates/chump-verify/src/pr_ac_coverage.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In `crates/chump-orchestrator/src/dispatch.rs`, the slot‑selection function returns a free slot when both free and paid‑per‑token slots are present in the eligible set.
+    - In `crates/chump-orchestrator/src/dispatch.rs`, the same function returns a paid‑per‑token slot when free slots are absent but both paid‑per‑token and subscription slots are eligible.
+    - In `crates/chump-verify/src/pr_ac_coverage.rs`, a test named `test_slot_ordering_free_before_paid` asserts that the selector prefers a free slot over a paid‑per‑token slot.
+    - In `crates/chump-verify/src/pr_ac_coverage.rs`, a test named `test_slot_ordering_paid_before_subscription` asserts that the selector prefers a paid‑per‑token slot over a subscription slot, and the full test suite passes with `cargo test`.
+  depends_on: [EFFECTIVE-1087]
+  notes: |
+    [chump harvest check 'inference']
+    === primitives_index match for 'inference' ===
+    
+    === cluster keyword match for 'inference' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'inference' ===
+      chump/src/inference_router.rs:8 — llm_router (//! See docs/arsenal/cross-pollination/CP-011-bicameral-mind.md for the)
+    
+    === repo-description match for 'inference' ===
+    
+    === HARVEST_ROADMAP.md mention of 'inference' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'inference' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

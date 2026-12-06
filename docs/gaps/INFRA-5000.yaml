@@ -1,0 +1,26 @@
+- id: INFRA-5000
+  domain: INFRA
+  title: "INFRA: INFRA-4717: Add cli_observability_misc gate in src/preflight.rs (INFRA-3373 slice)"
+  status: blocked
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - src/preflight.rs contains a new gate named `cli_observability_misc` guarded by a feature flag.
+    - The gate enumerates all 41 scripts listed in docs/process/AUDIT_JOB_DECOMPOSITION.md for the cli-observability-misc cluster.
+    - Code compiles without warnings and the gate is reachable from the preflight entry point.
+  notes: |
+    [chump harvest check 'META-070']
+    === primitives_index match for 'META-070' ===
+    
+    === cluster keyword match for 'META-070' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'META-070' ===
+    
+    === repo-description match for 'META-070' ===
+    
+    === HARVEST_ROADMAP.md mention of 'META-070' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'META-070' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+    [2026-09-06T14:46:48Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=1075B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+

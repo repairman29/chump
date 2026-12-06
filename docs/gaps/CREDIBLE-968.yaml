@@ -1,0 +1,36 @@
+- id: CREDIBLE-968
+  domain: CREDIBLE
+  title: "CREDIBLE: CREDIBLE-879: Add built‑stage lifecycle flag (CREDIBLE-299 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Add a `built` boolean field to the capability metadata structure in `scripts/coord/broadcast.sh`. Initialise it to `false` when the metadata JSON is first written, set it to `true` immediately after the compilation step succeeds, and write the updated JSON back to the metadata file. The edit is limited to the `_maybe_add_parent_corr_id` function (or the surrounding compile block) and includes a small inline test harness.
+    
+    Target file(s):
+    - scripts/coord/broadcast.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "In `scripts/coord/broadcast.sh`, the JSON metadata file created by `_maybe_add_parent_corr_id` contains `\"built\": false` before any compilation is attempted."
+    - "After running `./scripts/coord/broadcast.sh --compile test-cap`, the same metadata file contains `\"built\": true`."
+    - The script exits with status 0 and prints the line `built=true` to stdout after a successful compilation.
+    - The unit‑test function `test_built_flag` in `scripts/coord/broadcast.sh` reads the metadata file before and after invoking `--compile` and asserts the transition from `false` to `true`.
+  notes: |
+    [chump harvest check 'lifecycle']
+    === primitives_index match for 'lifecycle' ===
+    
+    === cluster keyword match for 'lifecycle' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'lifecycle' ===
+    
+    === repo-description match for 'lifecycle' ===
+    
+    === HARVEST_ROADMAP.md mention of 'lifecycle' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'lifecycle' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-018-smugglers-context-pipeline.md
+

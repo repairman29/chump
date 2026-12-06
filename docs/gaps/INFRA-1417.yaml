@@ -1,7 +1,7 @@
 - id: INFRA-1417
   domain: INFRA
   title: "CREDIBLE: per-PR wall-clock SLO + dashboard — measure 'PR opened → merged' median + p90; alert when p90 >2h fleet-wide (today p90=∞ due to convoy wedge)"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   acceptance_criteria:
@@ -13,5 +13,8 @@
     - Existing scripts/coord/_bounced_pr_classifier.py also reports cycle time per PR-rejection; this is the rolled-up fleet metric
     - Launchd job runs hourly
     - CI test scripts/ci/test-pr-cycle-slo.sh fabricates a github_cache.db with synthetic merged PRs + asserts the sparkline computation
+  notes: |
+    [2026-08-28T20:01:46Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=143, rc=143, cycle_log=0B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

@@ -1,0 +1,29 @@
+- id: RESILIENT-678
+  domain: RESILIENT
+  title: "RESILIENT: Integrate detection, diagnostics, and fallback into run‑fleet.sh (RESILIENT-139 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - run‑fleet.sh calls `is_pty_exhausted()` before any tmux `new-window`
+    - If exhausted, it logs the diagnostic (slice 1) and triggers the fallback (slice 3)
+    - If not exhausted, normal tmux launch proceeds unchanged
+    - "The script never terminates with \"create window failed: fork failed\" under simulated exhaustion"
+  depends_on: [RESILIENT-674, RESILIENT-675, RESILIENT-677]
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

@@ -1,0 +1,36 @@
+- id: INFRA-3936
+  domain: INFRA
+  title: "INFRA: Add CI script test for the guard behavior (INFRA-3493 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Add a new CI test script that creates a temporary fleet scenario containing an untracked plist, runs the plist guard command, and asserts that the guard exits with a non-zero status. The script returns success only when the guard correctly rejects the untracked plist.
+    
+    Target file(s):
+    - scripts/ci/test-infra-3936-guard-untracked-plist.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - The file `scripts/ci/test-infra-3936-guard-untracked-plist.sh` exists and is executable (`chmod +x`).
+    - "Running the script in an environment with the guard binary on `PATH` exits with code 0 and prints the exact string `PASS: guard rejected untracked plist` to stdout."
+    - Inside the script, a temporary directory is created (`mktemp -d`), a plist not tracked by the fleet is placed there, and `guard check --plist <path>` is invoked; the script verifies that the command returns exit code 1, printing a failure message and exiting non-zero if the exit code is not 1.
+    - The script cleans up its temporary directory in a `trap EXIT` handler, leaving no files behind after the test.
+  depends_on: [INFRA-3934]
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

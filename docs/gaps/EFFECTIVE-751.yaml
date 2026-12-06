@@ -1,0 +1,27 @@
+- id: EFFECTIVE-751
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Integrate measurement of CI time and collision rate (EFFECTIVE-440 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - CI pipeline records total job duration before and after the new workflow and writes a JSON artifact `ci/metrics.json` with fields `ci_time_ms` and `collision_rate`.
+    - A comparison script `ci/compare_metrics.sh` can be run locally and prints the delta values.
+    - Metrics are stored as CI artifacts for later analysis.
+  depends_on: [EFFECTIVE-746, EFFECTIVE-748]
+  notes: |
+    [chump harvest check 'PILOT']
+    === primitives_index match for 'PILOT' ===
+    
+    === cluster keyword match for 'PILOT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'PILOT' ===
+    
+    === repo-description match for 'PILOT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'PILOT' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'PILOT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

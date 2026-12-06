@@ -1,7 +1,7 @@
 - id: EFFECTIVE-376
   domain: EFFECTIVE
   title: "EFFECTIVE: [almanac] identifier-aware keyword tokenizer — camelCase/snake_case splitting so getUserId is reachable from 'user id'"
-  status: open
+  status: blocked
   priority: P2
   effort: s
   description: |
@@ -15,6 +15,8 @@
     - "attribution recorded at borrow time (not publish time): a THIRD_PARTY-style note crediting DeusData/codebase-memory-mcp (MIT) for the idea, following their own THIRD_PARTY.md table shape"
   notes: |
     Demoted P1->P2 2026-08-07 during queue alignment: I filed ~14 P1s in one session into a pool of 61 (a 23% inflation of the P1 signal). This one is real but is an enhancement, not a blocker — it returns to P1 when a force-multiplier ahead of it lands or when someone needs it.
+    [2026-08-29T08:11:33Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=6004B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-19'
   skills_required: "external_repo:repairman29/almanac"
   outcome_id: EFFECTIVE-000
 

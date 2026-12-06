@@ -1,7 +1,7 @@
 - id: CREDIBLE-070
   domain: CREDIBLE
   title: "CREDIBLE: chump fleet launchd-status + event-registry bypass audit — pair with plist work (TBD-INFRA-1546)"
-  status: open
+  status: blocked
   priority: P2
   effort: s
   acceptance_criteria:
@@ -13,5 +13,8 @@
     - Smoke test scripts/ci/test-launchd-status-and-bypass-audit.sh — mock launchctl output + git log, assert table rendered + bypass count >= 0.
     - Telemetry — emit kind=fleet_launchd_status_run + kind=fleet_bypass_audit_run on each invocation.
     - Out of scope — launchd plist editor (drag-and-drop GUI). Per-bypass appeals system.
+  notes: |
+    [2026-08-29T07:26:27Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=6003B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: CREDIBLE-000
 

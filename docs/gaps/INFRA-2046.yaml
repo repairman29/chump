@@ -13,5 +13,8 @@
     - "Smoke test scripts/ci/test-chump-cron-health.sh: synth a plist with missing StartInterval, assert health detects + names it; synth a plist with stale last-fire, assert health flags it; synth a healthy plist, assert exit 0"
     - "Documentation: docs/process/SCHEDULING_LAYERS.md references chump cron list / health as the visibility surface; CLAUDE.md mandatory preflight section adds chump cron health to the check sequence"
   depends_on: [INFRA-2057]
+  notes: |
+    Decomposed into 16 slices: INFRA-7469, INFRA-7470, INFRA-7471, INFRA-7472, INFRA-7473, INFRA-7474, INFRA-7475, INFRA-7476, INFRA-7477, INFRA-7478, INFRA-7479, INFRA-7480, INFRA-7481, INFRA-7482, INFRA-7483, INFRA-7484
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

@@ -1,7 +1,7 @@
 - id: INFRA-1515
   domain: INFRA
   title: "ZERO-WASTE: bot-merge.sh --help should print usage instead of exit 1 on unknown flag"
-  status: open
+  status: blocked
   priority: P3
   effort: s
   description: |
@@ -12,5 +12,8 @@
     - Exit 0 on --help/-h (not error path)
     - Audit pass over other scripts/coord/*.sh entry points for the same --help-exits-1 anti-pattern; file follow-up if widespread
     - "CI test: scripts/ci/test-bot-merge-help.sh asserts --help exits 0 and prints --gap somewhere in output"
+  notes: |
+    [2026-09-10T22:02:48Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=76, rc=76, cycle_log=2201B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

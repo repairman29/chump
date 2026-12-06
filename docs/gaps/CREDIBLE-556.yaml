@@ -1,0 +1,36 @@
+- id: CREDIBLE-556
+  domain: CREDIBLE
+  title: "CREDIBLE: Implement freshness‑SLA check logic (CREDIBLE-293 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Add a new public function `is_fresh(binary_sha: &str, main_sha: &str, max_minutes: u64, max_commits: u64) -> bool` to `crates/chump-verify/src/external_verify_merge.rs` that computes the commit distance with `git rev-list --count` and the timestamp difference with `git show -s --format=%ct`, returns true only when both the elapsed minutes ≤ max_minutes and the commit count ≤ max_commits, and gracefully returns false for missing SHAs or unavailable git metadata.
+    
+    Target file(s):
+    - crates/chump-verify/src/external_verify_merge.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In `crates/chump-verify/src/external_verify_merge.rs`, the function `is_fresh` returns true when the time delta between `binary_sha` and `main_sha` is ≤ 30 minutes and the commit distance is ≤ 5 commits (default parameters).
+    - The implementation invokes the command `git rev-list --count <binary_sha>..<main_sha>` and uses its output to enforce the M‑commit threshold.
+    - When either `binary_sha` or `main_sha` does not exist in the repository, `is_fresh` returns false without panicking or crashing.
+    - A unit test `test_is_fresh_within_thresholds` added to the same file asserts that `is_fresh` yields true for two commits created less than 30 minutes apart and less than 5 commits apart, and a test `test_is_fresh_outside_thresholds` asserts false for commits beyond those limits.
+  depends_on: [CREDIBLE-555]
+  notes: |
+    [chump harvest check 'Deploy']
+    === primitives_index match for 'Deploy' ===
+    
+    === cluster keyword match for 'Deploy' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'Deploy' ===
+    
+    === repo-description match for 'Deploy' ===
+    
+    === HARVEST_ROADMAP.md mention of 'Deploy' (deep-scan findings) ===
+      173:| **1** | `project-forge` (misc cluster) | 149 MB ACTIVE OKR platform (Next.js + Node + Postgres + AI insights + GCloud deploy) — not the dormant marketing-named thing the cluster label implied | **HIGH** — initiative hierarchy schema overlaps Chump's `state.db` gap registry; harvest the schema + AI-insights pipeline |
+    
+    === cross-pollination briefs mentioning 'Deploy' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-018-smugglers-context-pipeline.md
+

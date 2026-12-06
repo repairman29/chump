@@ -1,0 +1,37 @@
+- id: CREDIBLE-1057
+  domain: CREDIBLE
+  title: "CREDIBLE: Define representative gap set across Rust and TypeScript (CREDIBLE-230 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Insert a new markdown section under the existing heading in docs/eval/CREDIBLE-845-representative-gaps.md that enumerates exactly four representative coding gaps (two Rust, two TypeScript). Each gap entry must include the language, an effort classification (xs, s, or m), and a concise input‑to‑output specification, following a consistent bullet format.
+    
+    Target file(s):
+    - docs/eval/CREDIBLE-845-representative-gaps.md
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "docs/eval/CREDIBLE-845-representative-gaps.md contains a markdown bullet list with exactly four entries, each matching the regex pattern `^- \\*\\*Rust\\*\\*|^\\- \\*\\*TypeScript\\*\\*` and including the words “Input:” and “Output:”."
+    - The bullet list includes at least two entries whose language label is **Rust** and at least two entries whose language label is **TypeScript**.
+    - "Every entry specifies an effort label that is one of `xs`, `s`, or `m` (e.g., “xs:”, “s:”, or “m:”)."
+    - The markdown file renders without syntax errors (the heading line remains at line 8 and the new section is correctly indented under it).
+  notes: |
+    [chump harvest check 'inference']
+    === primitives_index match for 'inference' ===
+    
+    === cluster keyword match for 'inference' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'inference' ===
+      chump/src/inference_router.rs:8 — llm_router (//! See docs/arsenal/cross-pollination/CP-011-bicameral-mind.md for the)
+    
+    === repo-description match for 'inference' ===
+    
+    === HARVEST_ROADMAP.md mention of 'inference' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'inference' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

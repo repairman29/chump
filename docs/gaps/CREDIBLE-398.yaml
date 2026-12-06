@@ -1,0 +1,20 @@
+- id: CREDIBLE-398
+  domain: CREDIBLE
+  title: "CREDIBLE: Run cargo fmt and clippy to ensure no warnings (CREDIBLE-225 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Modify the `run_preflight` function in `scripts/coord/definition-of-ready-gate.sh` to invoke `cargo fmt --check` and `cargo clippy --all-targets -D warnings` after the existing pre‑flight checks, exiting with a non‑zero status and printing a clear error message if either command reports a problem.
+    
+    Target file(s):
+    - scripts/coord/definition-of-ready-gate.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `scripts/coord/definition-of-ready-gate.sh run_preflight` on a repository that is already formatted and has zero clippy warnings exits with status 0.
+    - If any Rust source file would be changed by `cargo fmt --check`, the same command prints “cargo fmt --check failed” and the script exits with a non‑zero status.
+    - If `cargo clippy --all-targets -D warnings` reports any warnings, the script prints “cargo clippy failed” and exits with a non‑zero status.
+    - The script still executes all original pre‑flight steps (e.g., help output, environment validation) unchanged, as verified by the unchanged output of those steps when formatting and clippy checks pass.
+  depends_on: [CREDIBLE-396]
+

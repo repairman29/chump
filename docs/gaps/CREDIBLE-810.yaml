@@ -1,0 +1,29 @@
+- id: CREDIBLE-810
+  domain: CREDIBLE
+  title: "CREDIBLE: Add gauge for \"built\" stage in CREDIBLE lifecycle (CREDIBLE-299 slice)"
+  status: blocked
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - "Code path records a \"built\" event in the lifecycle gauge."
+    - A unit test verifies that invoking the build function increments the gauge to the built stage.
+    - cargo fmt, clippy, and existing test suite pass without warnings.
+  notes: |
+    [chump harvest check 'lifecycle']
+    === primitives_index match for 'lifecycle' ===
+    
+    === cluster keyword match for 'lifecycle' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'lifecycle' ===
+    
+    === repo-description match for 'lifecycle' ===
+    
+    === HARVEST_ROADMAP.md mention of 'lifecycle' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'lifecycle' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-018-smugglers-context-pipeline.md
+    [2026-09-04T16:13:38Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=1077B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+

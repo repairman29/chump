@@ -1,0 +1,29 @@
+- id: INFRA-4712
+  domain: INFRA
+  title: "INFRA: Create test harness to emit fix_trunk test signal (INFRA-2342 slice)"
+  status: done
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - A CLI or script can publish a `fix_trunk` message to the URGENT-INBOX queue.
+    - The harness logs the message ID and timestamp for verification.
+  depends_on: [INFRA-4708]
+  notes: |
+    [chump harvest check 'polling']
+    === primitives_index match for 'polling' ===
+    
+    === cluster keyword match for 'polling' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'polling' ===
+    
+    === repo-description match for 'polling' ===
+    
+    === HARVEST_ROADMAP.md mention of 'polling' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'polling' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+  closed_date: '2026-09-05'
+  closed_pr: 4463
+  evidence: |
+    merged-pr-title closure (EFFECTIVE-1543): PR #4463 titled 'INFRA-4712: ...' merged 2026-09-05; canonical gap was left open (closed_pr NULL). Auto-closed by gap-doctor-reconcile --check-merged-pr-titles.
+

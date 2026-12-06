@@ -1,0 +1,28 @@
+- id: INFRA-4373
+  domain: INFRA
+  title: "INFRA: Add CI test script for startup latency under load (INFRA-1809 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - scripts/ci/test-chump-startup-fast.sh spawns 200 parallel `chump --version` processes
+    - The script asserts all processes finish within 5 s (p99 ≤ 5 s) and that warm‑cache runs complete <100 ms, cold‑cache <2 s
+    - The script is integrated into the CI pipeline and fails the build if thresholds are exceeded
+  depends_on: [INFRA-4367, INFRA-4368, INFRA-4369, INFRA-4373]
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

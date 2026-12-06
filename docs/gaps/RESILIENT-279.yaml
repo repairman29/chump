@@ -1,12 +1,16 @@
 - id: RESILIENT-279
   domain: RESILIENT
   title: "SHIP-INFRA 6/7 [OWNERSHIP]: duty-officer owns ship-pipeline health (extends RESILIENT-274) — catches a broken gate in minutes not hours, drives admin-merge count to 0"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   acceptance_criteria:
     - "The change described by \"duty-officer owns ship-pipeline health (extends RESILIENT-274) — catches a broken gate in minutes not hours, drives admin-merge count to 0\" is implemented in the relevant RESILIENT code path(s)."
     - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
     - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  notes: |
+    Decomposed into 9 slices: RESILIENT-746, RESILIENT-747, RESILIENT-748, RESILIENT-749, RESILIENT-750, RESILIENT-751, RESILIENT-752, RESILIENT-753, RESILIENT-754
+    [2026-09-03T22:24:08Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=1084B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-19'
   outcome_id: SHIP-INFRA
 

@@ -1,0 +1,14 @@
+- id: RESILIENT-548
+  domain: RESILIENT
+  title: "RESILIENT: rescue-class title lint substring-matches (kills non-rescue PRs) — 'unblock' in 'cascade-unblock-detector' false-flagged"
+  status: superseded
+  priority: P2
+  effort: m
+  acceptance_criteria:
+    - "The change described by \"rescue-class title lint substring-matches (kills non-rescue PRs) — 'unblock' in 'cascade-unblock-detector' false-flagged\" is implemented in the relevant RESILIENT code path(s)."
+    - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
+    - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  notes: |
+    DEDUPE-CHECK (ZERO-WASTE-045): state.db near-match RESILIENT-546 (score 1.00) considered at reserve time — proceeded (advisory-only, no override flag used).
+    [2026-09-01T02:37:39Z] duplicate of RESILIENT-546 (ID-parse bug during filing); canonical gap is RESILIENT-546
+

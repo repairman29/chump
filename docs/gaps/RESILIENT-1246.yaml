@@ -1,0 +1,12 @@
+- id: RESILIENT-1246
+  domain: RESILIENT
+  title: "RESILIENT: Run `cargo fmt` and `cargo clippy` with warnings as errors (RESILIENT-1230 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - "`cargo fmt -- --check` runs without formatting changes."
+    - "`cargo clippy --all-targets -- -D warnings` runs with zero warnings."
+    - CI pipeline includes these checks and fails on any formatting or clippy warnings.
+  depends_on: [RESILIENT-1245]
+

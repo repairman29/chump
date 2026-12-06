@@ -1,0 +1,25 @@
+- id: INFRA-4395
+  domain: INFRA
+  title: "INFRA: Add handling for `fix_trunk` signals in polling response (INFRA-2342 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - When a `fix_trunk` signal is received, the session invokes the existing fix_trunk routine
+    - No unhandled exceptions are thrown during signal processing
+  depends_on: [INFRA-4394]
+  notes: |
+    [chump harvest check 'polling']
+    === primitives_index match for 'polling' ===
+    
+    === cluster keyword match for 'polling' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'polling' ===
+    
+    === repo-description match for 'polling' ===
+    
+    === HARVEST_ROADMAP.md mention of 'polling' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'polling' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+

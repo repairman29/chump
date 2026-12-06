@@ -4,7 +4,17 @@
   status: open
   priority: P3
   effort: xs
+  description: |
+    Add a pytest test function `test_underfed_bench_harness` that calls the `run_underfed_bench_harness` function from `infra/resilience/bench_harness.py`, checks that it returns exit code 0, and marks the test as skip if the harness binary is missing.
+    
+    Target file(s):
+    - tests/test_bench_harness.py
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - Synthetic bench fixture (no real deliverable); close as non-actionable or confirm the bench harness passes.
+    - "Running `pytest tests/test_bench_harness.py::test_underfed_bench_harness` exits with code 0."
+    - The test imports `run_underfed_bench_harness` from `infra/resilience/bench_harness.py`.
+    - The test is skipped when `HARNESS_BIN` environment variable is not set or the binary does not exist.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

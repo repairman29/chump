@@ -1,0 +1,27 @@
+- id: INFRA-3951
+  domain: INFRA
+  title: "INFRA: Add regression test for effective priority in picker (INFRA-3612 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - "Extend `picker_priority_infra3616.rs` (or new test) with a scenario: G1(P0) depends on G2(P3), and G3(P1), G4(P2) are independent and ready."
+    - The picker's first selection is G2 (P3) because its effective priority is P0, not G3 or G4.
+    - After G2 is completed, G1 becomes available and is selected next (G1 is P0).
+    - Test passes with the new implementation and fails without it.
+  depends_on: [INFRA-3950]
+  notes: |
+    [chump harvest check 'Picker']
+    === primitives_index match for 'Picker' ===
+    
+    === cluster keyword match for 'Picker' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'Picker' ===
+    
+    === repo-description match for 'Picker' ===
+    
+    === HARVEST_ROADMAP.md mention of 'Picker' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'Picker' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-005-echeo-ship-velocity-score.md
+

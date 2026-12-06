@@ -1,0 +1,36 @@
+- id: CREDIBLE-1102
+  domain: CREDIBLE
+  title: "CREDIBLE: Wrap else‑branch in auto‑close stage with failure‑tolerant guard (CREDIBLE-295 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    In `src/improve.rs`, modify the `guarded_stage_and_commit` function so that its `else`‑branch is executed inside an auto‑close stage wrapped by a failure‑tolerant guard; the guard must catch any `Err`, log the error, and force the function to return a successful step result instead of propagating a non‑zero exit status.
+    
+    Target file(s):
+    - src/improve.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running the unit test that forces the `else`‑branch of `guarded_stage_and_commit` to error completes with exit code 0 and the test asserts a `Success` result from the function.
+    - When the `else`‑branch error path is exercised, the program writes a log entry containing the phrase “Error in else‑branch” (or the specific error message) to the standard log output.
+    - Executing the compiled binary with arguments that trigger the `else`‑branch error exits with status 0 (observable via `$?` after the command).
+    - "The return value of `guarded_stage_and_commit` in the error scenario is the enum variant representing a successful stage (e.g., `StageResult::Success`) rather than an error variant."
+  depends_on: [CREDIBLE-1101]
+  notes: |
+    [chump harvest check 'bot-merge']
+    === primitives_index match for 'bot-merge' ===
+    
+    === cluster keyword match for 'bot-merge' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'bot-merge' ===
+    
+    === repo-description match for 'bot-merge' ===
+    
+    === HARVEST_ROADMAP.md mention of 'bot-merge' (deep-scan findings) ===
+      103:| **G2** | `EFFECTIVE: vendor BEAST-MODE HITL approval flow into chump preflight + bot-merge (Marcus trust gate)` | INFRA | EFFECTIVE | P0 (Marcus blocker) |
+    
+    === cross-pollination briefs mentioning 'bot-merge' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-003-beast-mode-hitl.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+

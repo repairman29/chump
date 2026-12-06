@@ -1,0 +1,10 @@
+- id: RESILIENT-769
+  domain: RESILIENT
+  title: "RESILIENT: Locate timer‑organ handling code in RESILIENT (RESILIENT-424 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - The source file(s) and function(s) that manage timer‑organs are identified and documented in a comment within the repository.
+    - A link to the identified code is added to the issue description.
+

@@ -1,0 +1,28 @@
+- id: EFFECTIVE-695
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Add --findings-json flag to organ: flagmap (EFFECTIVE-398 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  acceptance_criteria:
+    - Running `almanac flagmap --findings-json` on a test repo outputs a JSON array to stdout.
+    - Each element contains title, project (bare slug, e.g., 'myrepo'), coverage (full/partial/none), and flagmap-specific details.
+    - No human prose is printed; exit code 0.
+    - Output matches the defined schema (slice 0).
+    - Verified by diffing against expected JSON for a known repo state.
+  depends_on: [EFFECTIVE-693]
+  notes: |
+    [chump harvest check 'almanac']
+    === primitives_index match for 'almanac' ===
+    
+    === cluster keyword match for 'almanac' ===
+      cluster misc (28 repos): workspace-docs, almanac, games-workspace, machine-substrate, grave-dancer, jeffadkins-dev, holler, privateer, opportunity-library, posse, realm-of-shadows, upshift-cli, space-shooter, crystal-rush, inversion, roblox-game-manager, kosmos, fulcrum, okr, project-2026-case, pixi-game, jeffadkins-me, bulwark, choose, derelict, registry, project-forge, project_forge
+    
+    === extracted_primitives (per-file, line-refd) match for 'almanac' ===
+    
+    === repo-description match for 'almanac' ===
+    
+    === HARVEST_ROADMAP.md mention of 'almanac' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'almanac' ===
+

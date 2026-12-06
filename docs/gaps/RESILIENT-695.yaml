@@ -1,0 +1,27 @@
+- id: RESILIENT-695
+  domain: RESILIENT
+  title: "RESILIENT: Load MISTRAL_API_KEY from .env and propagate to provider client (RESILIENT-203 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - "`.env` file is parsed at startup and `MISTRAL_API_KEY` is injected into the Mistral client configuration"
+    - Missing key triggers a descriptive startup error
+    - Local test confirms that a dummy key allows the client to be instantiated without runtime failure
+  depends_on: [RESILIENT-694]
+  notes: |
+    [chump harvest check 'opencode']
+    === primitives_index match for 'opencode' ===
+    
+    === cluster keyword match for 'opencode' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'opencode' ===
+    
+    === repo-description match for 'opencode' ===
+    
+    === HARVEST_ROADMAP.md mention of 'opencode' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'opencode' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+

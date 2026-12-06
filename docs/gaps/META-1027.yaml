@@ -1,0 +1,34 @@
+- id: META-1027
+  domain: META
+  title: "META: META-723: Define failure‑class taxonomy and apply classification (META-203 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - "Taxonomy includes at least: \"transient\", \"permanent\", and \"infrastructure\" failure classes"
+    - Failure classification logic maps test failure messages to the taxonomy
+    - "Cache entry stores the failure class, and skip logic only bypasses tests with \"permanent\" failures"
+  depends_on: [META-1022]
+  notes: |
+    [chump harvest check 'cache']
+    === primitives_index match for 'cache' ===
+    
+    === cluster keyword match for 'cache' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'cache' ===
+    
+    === repo-description match for 'cache' ===
+      bulwark: Zero-dependency resilience primitives for Node: circuit breaker, rate limiter, retry, fallback, scheduler, cache.
+    
+    === HARVEST_ROADMAP.md mention of 'cache' (deep-scan findings) ===
+      18:| **4** | `openclaw` memory pattern (SQLite + FTS + LanceDB embeddings cache + `memory-tool` integration into agent tool registry) | INFRA-1765 (cross-agent lesson propagation) + general `memory_db` deepening | **Vendor** the schema & lookup patterns | Openclaw's spawn contract was the production-ready inspiration for Chump's just-shipped INFRA-1720 — the memory layer is the next obvious port |
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'cache' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-005-echeo-ship-velocity-score.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

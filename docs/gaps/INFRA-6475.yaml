@@ -1,0 +1,25 @@
+- id: INFRA-6475
+  domain: INFRA
+  title: "INFRA: INFRA-6226: Implement effective priority calculation (INFRA-3612 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - Add a function `effective_priority(gap)` that returns the minimum priority band among the gap's own priority and the priorities of all gaps it transitively unblocks via `chump-planner.unblocks()`.
+    - Unit test verifies that for a chain where a P3 gap unblocks a P0 gap, `effective_priority(P3_gap)` equals P0.
+    - Function correctly handles cycles without infinite recursion.
+  notes: |
+    [chump harvest check 'Picker']
+    === primitives_index match for 'Picker' ===
+    
+    === cluster keyword match for 'Picker' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'Picker' ===
+    
+    === repo-description match for 'Picker' ===
+    
+    === HARVEST_ROADMAP.md mention of 'Picker' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'Picker' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-005-echeo-ship-velocity-score.md
+

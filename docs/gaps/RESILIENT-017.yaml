@@ -1,8 +1,8 @@
 - id: RESILIENT-017
   domain: RESILIENT
   title: Move slow e2e checks to nightly, unblock merge queue
-  status: open
-  priority: P3
+  status: blocked
+  priority: P2
   effort: m
   description: |
     ALREADY DONE via INFRA-549: slow e2e dogfood matrix moved out of per-PR test-e2e into .github/workflows/e2e-dogfood-nightly.yml (cron 0 4 UTC). Verified 2026-08-20: e2e is NOT a required status check on main (only test + ACP smoke are required); PR-path e2e is advisory-only. Current throughput bottleneck is the REQUIRED test/cargo-test aggregator + CI concurrency, NOT e2e — so this lever will not help; real lever is EFFECTIVE-427 batched integrator (CI once per batch).
@@ -14,5 +14,9 @@
     - "Before/after PR-time-to-merge measurement: median time for a code-only PR drops by at least 10 min after this ships (verified by comparing last 10 PRs before vs first 10 PRs after)"
     - "Smoke test: push a test PR that triggers all checks; assert tauri-cowork-e2e and e2e-battle-sim are NOT in the blocking check list (they may still run as advisory)"
     - "Cross-link: INFRA-1385/1386/1387 (disposition decision) should complete before this gap to avoid moving a check that was going to be promoted anyway"
+  notes: |
+    Decomposed into 7 slices: RESILIENT-1170, RESILIENT-1171, RESILIENT-1172, RESILIENT-1173, RESILIENT-1174, RESILIENT-1175, RESILIENT-1176
+    [2026-09-11T19:02:40Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=76, rc=76, cycle_log=2363B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: RESILIENT-000
 

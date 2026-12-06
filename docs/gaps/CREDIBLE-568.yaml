@@ -1,0 +1,30 @@
+- id: CREDIBLE-568
+  domain: CREDIBLE
+  title: "CREDIBLE: Enforce DONE only at \"doing-its-job\" stage and add end‑to‑end test (CREDIBLE-299 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - "Capability cannot be marked DONE unless gauge state is \"running\""
+    - Attempting to set DONE at any earlier stage returns an error
+    - "End‑to‑end test (scripts/ci/test-done.sh) verifies that DONE succeeds only after \"running\""
+    - Full test suite (cargo test) passes and CI lint (cargo fmt + clippy) reports no warnings
+  depends_on: [CREDIBLE-567]
+  notes: |
+    [chump harvest check 'lifecycle']
+    === primitives_index match for 'lifecycle' ===
+    
+    === cluster keyword match for 'lifecycle' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'lifecycle' ===
+    
+    === repo-description match for 'lifecycle' ===
+    
+    === HARVEST_ROADMAP.md mention of 'lifecycle' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'lifecycle' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-018-smugglers-context-pipeline.md
+

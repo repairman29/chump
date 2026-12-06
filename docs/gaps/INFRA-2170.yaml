@@ -5,9 +5,9 @@
   priority: P2
   effort: xs
   acceptance_criteria:
-    - "TODO: what events emitted on success/failure/timeout"
-    - "TODO: how cost tracked and reported to operator"
-    - "TODO: failure-class taxonomy (distinguish transient vs permanent)"
-    - "TODO: smoke test command to verify observability"
+    - scripts/ci/test-infra-2170.sh asserts chump gap reserve --external-repo X refuses without a Mode-D marker (exit non-zero)
+    - ambient event kind=picker_safety_guard_tripped emitted when the guard fires
+    - unit test in src/gap_reserve.rs covers the external_repo + no-mode-d rejection path
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

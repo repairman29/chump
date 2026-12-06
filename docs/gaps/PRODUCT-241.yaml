@@ -1,0 +1,25 @@
+- id: PRODUCT-241
+  domain: PRODUCT
+  title: "PRODUCT: Define reference library manifest schema (PRODUCT-197 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - A schema file (e.g., refs_schema.yaml) exists in the repo
+    - "Schema requires fields: domain, repo_url, pinned_rev, spdx_license, why_we_read_it"
+    - Schema is versioned and documented
+  notes: |
+    [chump harvest check 'almanac']
+    === primitives_index match for 'almanac' ===
+    
+    === cluster keyword match for 'almanac' ===
+      cluster misc (28 repos): workspace-docs, almanac, games-workspace, machine-substrate, grave-dancer, jeffadkins-dev, holler, privateer, opportunity-library, posse, realm-of-shadows, upshift-cli, space-shooter, crystal-rush, inversion, roblox-game-manager, kosmos, fulcrum, okr, project-2026-case, pixi-game, jeffadkins-me, bulwark, choose, derelict, registry, project-forge, project_forge
+    
+    === extracted_primitives (per-file, line-refd) match for 'almanac' ===
+    
+    === repo-description match for 'almanac' ===
+    
+    === HARVEST_ROADMAP.md mention of 'almanac' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'almanac' ===
+

@@ -1,0 +1,29 @@
+- id: EFFECTIVE-1086
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Update MAX_SLOTS constant and comment (EFFECTIVE-413 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  acceptance_criteria:
+    - "src/provider_cascade.rs:20 constant MAX_SLOTS is set to 14"
+    - Comment on the line no longer mentions Gemini variants and accurately describes the 14 slots
+    - Compilation succeeds without warnings about the stale comment
+  notes: |
+    [chump harvest check 'inference']
+    === primitives_index match for 'inference' ===
+    
+    === cluster keyword match for 'inference' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'inference' ===
+      chump/src/inference_router.rs:8 — llm_router (//! See docs/arsenal/cross-pollination/CP-011-bicameral-mind.md for the)
+    
+    === repo-description match for 'inference' ===
+    
+    === HARVEST_ROADMAP.md mention of 'inference' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'inference' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

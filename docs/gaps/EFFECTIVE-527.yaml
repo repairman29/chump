@@ -1,0 +1,36 @@
+- id: EFFECTIVE-527
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Expose new metrics via a JSON API endpoint (EFFECTIVE-508 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Add a GET /api/metrics route inside the build_api_router function in src/web_server.rs that returns a JSON object containing current values for every metric defined in the SESSION_FACTS constant from scripts/ab-harness/gen-longitudinal-fixture.py.
+    
+    Target file(s):
+    - src/web_server.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "curl -s http://localhost:<port>/api/metrics returns HTTP 200 and a JSON body whose top-level keys exactly match the key set of the SESSION_FACTS constant in scripts/ab-harness/gen-longitudinal-fixture.py:21."
+    - Every value in the returned JSON object is a number (integer or float), and the JSON is syntactically valid.
+    - The route GET /api/metrics is registered in the build_api_router function of src/web_server.rs, and the handler function that serves the response is named something like get_metrics.
+  depends_on: [EFFECTIVE-526]
+  notes: |
+    [chump harvest check 'phase']
+    === primitives_index match for 'phase' ===
+    
+    === cluster keyword match for 'phase' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'phase' ===
+    
+    === repo-description match for 'phase' ===
+      chump-proprietary: Autonomous swarm coordination system for Chump (Phase-1 simulation complete; not production).
+    
+    === HARVEST_ROADMAP.md mention of 'phase' (deep-scan findings) ===
+      186:- `mythseeker2` — ACTIVE refactor in progress (Feb 7, "75% REFACTORED — PHASE 2 COMPLETE"). Firebase Cloud Functions + Vertex AI → OpenAI fallback. Worth re-checking quarterly.
+    
+    === cross-pollination briefs mentioning 'phase' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+

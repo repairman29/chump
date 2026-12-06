@@ -1,0 +1,40 @@
+- id: EFFECTIVE-1038
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Write integration test for full mission‑doc keeper update (EFFECTIVE-514 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Add a new integration test file `mission_doc_keeper.rs` under `crates/chump-preflight/tests` that spins up a temporary directory, launches a mock fleet‑state server, runs the SonnetAgent binary, asserts that the mission HTML file is created/updated with the expected dynamic content, and verifies that the test fails when the slice‑4 integration code is disabled.
+    
+    Target file(s):
+    - crates/chump-preflight/tests/mission_doc_keeper.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `cargo test --test mission_doc_keeper` creates a file `mission.html` in the temporary directory containing the exact string `<title>Mission</title>` and the placeholder `{{fleet_status}}`.
+    - Setting the environment variable `EFFECTIVE_SLICE4_DISABLED=1` before executing the test causes it to exit with a non‑zero status and emit the error message `slice 4 integration missing`.
+    - The new test file `crates/chump-preflight/tests/mission_doc_keeper.rs` is listed by the `discover_test_scripts` function in `crates/chump-preflight/src/preflight.rs`.
+    - The test invokes the SonnetAgent binary via `./target/debug/sonnet_agent --config temp_dir/config.toml` and starts the mock fleet‑state server on a dynamically assigned port, which logs `Mock fleet‑state server listening` to stdout.
+  depends_on: [EFFECTIVE-1036, EFFECTIVE-1037]
+  notes: |
+    [chump harvest check 'sonnet']
+    === primitives_index match for 'sonnet' ===
+    
+    === cluster keyword match for 'sonnet' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'sonnet' ===
+    
+    === repo-description match for 'sonnet' ===
+    
+    === HARVEST_ROADMAP.md mention of 'sonnet' (deep-scan findings) ===
+      238:The single most important finding from this entire pass isn't any individual primitive. It's the **echeo tree-sitter DRY catch**. We just shipped a tree-sitter crawler in INFRA-1719 (Sonnet's work, 2 days ago) while an existing one sat in echeo. Whether it was harvested-but-unacknowledged or reinvented, **the Harvester catalog would have flagged it at decompose time** if it had been live.
+    
+    === cross-pollination briefs mentioning 'sonnet' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-003-beast-mode-hitl.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

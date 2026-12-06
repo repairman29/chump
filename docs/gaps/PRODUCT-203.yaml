@@ -1,0 +1,25 @@
+- id: PRODUCT-203
+  domain: PRODUCT
+  title: "PRODUCT: Add feature flag and config for Golden Ticket DM (PRODUCT-200 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  acceptance_criteria:
+    - A new boolean flag `golden_ticket_enabled` is added to the product configuration file.
+    - The flag defaults to `false` and can be toggled via the config without code changes.
+    - Code can query the flag via a public accessor function.
+  notes: |
+    [chump harvest check 'TICKET']
+    === primitives_index match for 'TICKET' ===
+    
+    === cluster keyword match for 'TICKET' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'TICKET' ===
+    
+    === repo-description match for 'TICKET' ===
+    
+    === HARVEST_ROADMAP.md mention of 'TICKET' (deep-scan findings) ===
+      188:- `zendesk-background-agent` — Vercel + OpenAI embeddings for semantic ticket matching. Pattern reference for operator-recall de-duplication.
+    
+    === cross-pollination briefs mentioning 'TICKET' ===
+

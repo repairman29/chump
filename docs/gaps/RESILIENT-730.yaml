@@ -1,0 +1,12 @@
+- id: RESILIENT-730
+  domain: RESILIENT
+  title: "RESILIENT: Packaging and deployment script for Linux variant (RESILIENT-317 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - Packaging script creates a tarball/DEB with the script and systemd unit files.
+    - COTG pipeline can consume the package and deploy it to a target node.
+    - Verification step confirms script is executable and timer is enabled after deployment.
+  depends_on: [RESILIENT-726]
+

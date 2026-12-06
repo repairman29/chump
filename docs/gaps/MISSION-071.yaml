@@ -9,5 +9,6 @@
     - System triggers scale-up/down actions based on formula output
     - Scaling actions are logged for observability
   depends_on: [MISSION-070]
+  opened_date: '2026-08-19'
   outcome_id: CHUMPOS
 

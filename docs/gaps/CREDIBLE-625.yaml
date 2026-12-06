@@ -1,0 +1,32 @@
+- id: CREDIBLE-625
+  domain: CREDIBLE
+  title: "CREDIBLE: Implement admin‑merge count metric collection (CREDIBLE-272 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Add a module‑level atomic counter `ADMIN_MERGE_COUNT` and modify the `backdoor_adjustment` function in `src/counterfactual.rs` to increment this counter whenever it processes an admin‑merge event (identified by the `admin_merge` flag in its input). Expose a public getter for the counter and add a unit test that injects a single admin‑merge event and asserts the counter increments exactly once.
+    
+    Target file(s):
+    - src/counterfactual.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "src/counterfactual.rs::backdoor_adjustment increments `ADMIN_MERGE_COUNT` when called with `admin_merge = true`."
+    - A new unit test `admin_merge_counter_increments` in `src/counterfactual.rs` verifies that after injecting one admin‑merge event the counter value increases by one.
+    - Running `cargo fmt` completes without formatting changes and `cargo clippy --all-targets -D warnings` reports zero warnings.
+  notes: |
+    [chump harvest check 'scoreboard']
+    === primitives_index match for 'scoreboard' ===
+    
+    === cluster keyword match for 'scoreboard' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'scoreboard' ===
+    
+    === repo-description match for 'scoreboard' ===
+    
+    === HARVEST_ROADMAP.md mention of 'scoreboard' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'scoreboard' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

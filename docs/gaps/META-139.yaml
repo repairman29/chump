@@ -4,9 +4,18 @@
   status: open
   priority: P2
   effort: s
+  description: |
+    Modify the `LANE_CHECKS` constant in `crates/chump-preflight/src/preflight.rs` to add a `stub_pass: true` field for all lane checks (audit, test, ACP, fast-checks, clippy, cargo-test, e2e-pwa), and update the check runner logic to emit a stub-pass success status to the aggregator when a check's underlying job is skipped due to path filters.
+    
+    Target file(s):
+    - crates/chump-preflight/src/preflight.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - All lane checks (audit, test, ACP, fast-checks, clippy, cargo-test, e2e-pwa) are modified.
-    - When an individual lane check's underlying job is skipped due to path filters, it emits a 'success' status (stub-pass) to the aggregator.
+    - "The `LANE_CHECKS` array in `crates/chump-preflight/src/preflight.rs` includes entries for 'audit', 'test', 'ACP', 'fast-checks', 'clippy', 'cargo-test', 'e2e-pwa' each with `stub_pass: true`."
+    - Running `cargo run --bin chump-preflight -- lane-check --path-filter 'docs/*'` in a scenario where all source files are excluded emits the string `stub-pass` for each of the seven checks to standard output and exits with code 0.
+    - Running the same command with a path filter that matches a lane's relevant files (e.g., `src/main.rs`) does not emit `stub-pass` for that lane.
   depends_on: [META-138]
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

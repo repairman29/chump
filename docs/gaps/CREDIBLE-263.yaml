@@ -1,10 +1,23 @@
 - id: CREDIBLE-263
   domain: CREDIBLE
   title: "CREDIBLE: Implement harness-neutral verb to list registered workers (CREDIBLE-099 slice)"
-  status: open
+  status: blocked
   priority: P3
   effort: s
+  description: |
+    Add a new harness‑neutral RPC verb named “list_workers” by extending the `register_worker_rpc_handlers` function in `crates/chump-coord/src/rpc.rs` to register a handler that gathers and returns each worker’s `worker_id`, `backend`, `machine`, `skills`, `current_gap`, `heartbeat_age`, and `ships_today`.  Then expose this verb through the command‑line interface by updating `src/spawn_worker_tool.rs::execute` to recognize a new subcommand `list-workers`, invoke the RPC verb, and print the returned data in a human‑readable table (or JSON) format.
+    
+    Target file(s):
+    - crates/chump-coord/src/rpc.rs
+    - src/spawn_worker_tool.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - A harness-neutral verb is implemented to list registered workers
-    - "The verb returns the required information: worker_id, backend, machine, skills, current_gap, heartbeat_age, ships_today"
+    - "In `crates/chump-coord/src/rpc.rs`, the function `register_worker_rpc_handlers` registers a handler for the verb `\"list_workers\"` that returns a collection of structs containing the fields `worker_id`, `backend`, `machine`, `skills`, `current_gap`, `heartbeat_age`, and `ships_today`."
+    - "In `src/spawn_worker_tool.rs`, the function `execute` parses a new CLI subcommand `list-workers`, calls the `\"list_workers\"` RPC verb, and outputs the result to stdout in a tabular (or JSON) format showing all seven required columns."
+    - Running the built binary with `./spawn_worker_tool list-workers` exits with status 0 and prints at least one line containing the seven columns for each registered worker.
+    - "A unit test in `crates/chump-coord/src/rpc.rs` invokes the `\"list_workers\"` handler after registering a mock worker and asserts that the returned list includes an entry whose fields match the mock worker’s data."
+  notes: |
+    [2026-09-11T16:25:28Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=76, rc=76, cycle_log=2208B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-19'
 

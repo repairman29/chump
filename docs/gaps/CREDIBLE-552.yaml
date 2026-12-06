@@ -1,0 +1,36 @@
+- id: CREDIBLE-552
+  domain: CREDIBLE
+  title: "CREDIBLE: Run cargo fmt + clippy and ensure no warnings (CREDIBLE-185 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Modify the `run` function in `crates/chump-preflight/src/preflight.rs` to invoke `cargo fmt -- --check` and `cargo clippy --all-targets -D warnings` sequentially, capture their exit codes, and abort with a non‑zero status and a clear error message if either command reports formatting changes needed or any clippy warnings. On success, emit explicit “cargo fmt passed” and “cargo clippy passed” messages before returning a zero exit code.
+    
+    Target file(s):
+    - crates/chump-preflight/src/preflight.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "? Running `cargo run --bin chump-preflight` executes `cargo fmt -- --check` and the process exits with code 1 and prints “cargo fmt failed : formatting changes required” when the repository is not properly formatted."
+    - "? Running `cargo run --bin chump-preflight` executes `cargo clippy --all-targets -D warnings` and the process exits with code 1 and prints “cargo clippy failed : warnings detected” when any clippy warning is present."
+    - When both `cargo fmt -- --check` and `cargo clippy --all-targets -D warnings` succeed, the `run` function prints “cargo fmt passed” and “cargo clippy passed” and exits with code 0.
+  depends_on: [CREDIBLE-547, CREDIBLE-548, CREDIBLE-549, CREDIBLE-550]
+  notes: |
+    [chump harvest check 'committed']
+    === primitives_index match for 'committed' ===
+    
+    === cluster keyword match for 'committed' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'committed' ===
+    
+    === repo-description match for 'committed' ===
+    
+    === HARVEST_ROADMAP.md mention of 'committed' (deep-scan findings) ===
+      42:| `chump-brain` | Active (auto-committed) | **Already integrated** — it's a runtime memory artifact, not a harvest target |
+    
+    === cross-pollination briefs mentioning 'committed' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-018-smugglers-context-pipeline.md
+

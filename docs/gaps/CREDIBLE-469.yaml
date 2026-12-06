@@ -1,0 +1,26 @@
+- id: CREDIBLE-469
+  domain: CREDIBLE
+  title: "CREDIBLE: Document current vote‑casting logic in all curator loops (CREDIBLE-179 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - Review `ci-audit-loop.sh`, `handoff-loop.sh`, `deliberator-loop.sh`, and any other `scripts/coord/*-loop.sh` files.
+    - Produce a short report that states whether each script contains an explicit step that creates a vote (`kind=vote` or similar).
+    - The report must confirm that no existing script automatically casts a vote for FEEDBACK proposals.
+  depends_on: [CREDIBLE-466]
+  notes: |
+    [chump harvest check 'votes']
+    === primitives_index match for 'votes' ===
+    
+    === cluster keyword match for 'votes' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'votes' ===
+    
+    === repo-description match for 'votes' ===
+    
+    === HARVEST_ROADMAP.md mention of 'votes' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'votes' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

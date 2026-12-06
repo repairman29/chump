@@ -1,0 +1,32 @@
+- id: RESILIENT-1325
+  domain: RESILIENT
+  title: "RESILIENT: Confirm cuphead emits no new board_cycle_page_sent after organ retirement (RESILIENT-1309 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - Monitoring for board_cycle_page_sent on cuphead shows zero events for ≥2 hours post‑stop
+    - Log search confirms no board_cycle_page_sent entries after stop time
+  depends_on: [RESILIENT-1321]
+  notes: |
+    [chump harvest check 'PARALLEL']
+    === primitives_index match for 'PARALLEL' ===
+    
+    === cluster keyword match for 'PARALLEL' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'PARALLEL' ===
+    
+    === repo-description match for 'PARALLEL' ===
+    
+    === HARVEST_ROADMAP.md mention of 'PARALLEL' (deep-scan findings) ===
+      5:> _Sources: 3 waves of parallel cluster scans (74/76 = 97% coverage) + cross-check against [docs/ROADMAP.md](../ROADMAP.md) + [docs/strategy/PRODUCTIZATION_PLAN_2026-05-22.md](../strategy/PRODUCTIZATION_PLAN_2026-05-22.md)._
+      167:Operator instruction: "you'd be surprised what you find in all of them." Dispatched 5 parallel Explore subagents to cover the 44 untouched repos via `gh api`. Coverage now **74/76 = 97%** (2 unreachable: `jarvis-android` 404, `homebrew-chump` skipped as trivial Ruby formula).
+      240:5 parallel Explore-style subagents via `gh api` (no local clones) covering all 50 (exceeds the
+    
+    === cross-pollination briefs mentioning 'PARALLEL' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-002-treesitter-lineage.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-018-smugglers-context-pipeline.md
+

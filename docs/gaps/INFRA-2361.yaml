@@ -1,10 +1,13 @@
 - id: INFRA-2361
   domain: INFRA
   title: flake detection + auto-quarantine — refile against INFRA-2346 BLOCKED_FLAKE branch
-  status: open
+  status: blocked
   priority: P2
   effort: m
   acceptance_criteria:
     - Flaky tests are detected across reruns and auto-quarantined into a BLOCKED_FLAKE state so they stop reddening unrelated PRs; a known flaky test is quarantined automatically.
+  notes: |
+    [2026-08-29T06:24:52Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=6001B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

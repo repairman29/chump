@@ -1,7 +1,7 @@
 - id: DOC-098
   domain: DOC
   title: "RESILIENT: ADD_A_FLEET_NODE.md documents Ethernet only — no Wi-Fi bringup path"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   description: |
@@ -12,4 +12,7 @@
     - Doc gives the headless-safe apply pattern (detached setsid netplan apply plus an auto-rollback timer) because the operator is usually changing the same link they are connected over
     - Doc records the USB phone-tether fallback as the zero-typing recovery path for an off-network box, including that charge-only cables silently fail to tether
     - Runbook branches by declared link_class so an Ethernet assumption never again forces a console session
+  notes: |
+    [2026-08-29T11:13:51Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=5998B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-19'
 

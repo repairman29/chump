@@ -1,0 +1,26 @@
+- id: RESILIENT-793
+  domain: RESILIENT
+  title: "RESILIENT: Create global build semaphore service (RESILIENT-614 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  acceptance_criteria:
+    - A lightweight semaphore daemon can be started on the node
+    - It exposes acquire and release APIs (e.g., via a Unix socket)
+    - Only one client can hold the semaphore at any time
+    - Unit tests verify acquire blocks when already held and releases correctly
+  notes: |
+    [chump harvest check 'concurrent']
+    === primitives_index match for 'concurrent' ===
+    
+    === cluster keyword match for 'concurrent' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'concurrent' ===
+    
+    === repo-description match for 'concurrent' ===
+    
+    === HARVEST_ROADMAP.md mention of 'concurrent' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'concurrent' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

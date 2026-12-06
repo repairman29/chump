@@ -1,0 +1,13 @@
+- id: RESILIENT-723
+  domain: RESILIENT
+  title: "RESILIENT: Core reaping logic: identify orphaned Claude processes older than REAP_AGE (RESILIENT-317 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - "Script enumerates all Claude processes (matching \"claude\" binary)."
+    - Filters processes whose parent PID is 1 or whose ancestor chain does not include the live worker process tree.
+    - Filters by process start time to keep only those older than REAP_AGE.
+    - Logs each candidate PID with reason for reaping.
+  depends_on: [RESILIENT-721, RESILIENT-722]
+

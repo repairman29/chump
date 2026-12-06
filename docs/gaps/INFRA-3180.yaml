@@ -4,7 +4,17 @@
   status: open
   priority: P3
   effort: xs
+  description: |
+    Delete the synthetic test fixture file tests/test_ap_test_a.py, which is a placeholder with no real test logic, to close the gap.
+    
+    Target file(s):
+    - tests/test_ap_test_a.py
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - Synthetic test-fixture gap (ap-test-a); purge or close.
+    - The file tests/test_ap_test_a.py is removed from the repository.
+    - No other files contain an import of or reference to tests.test_ap_test_a.
+    - Running the test suite (e.g., `pytest tests/`) completes without attempting to collect or execute ap_test_a.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

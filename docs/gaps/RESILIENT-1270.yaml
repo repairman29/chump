@@ -1,0 +1,25 @@
+- id: RESILIENT-1270
+  domain: RESILIENT
+  title: "RESILIENT: Investigate node registry loading and alert paths (RESILIENT-1248 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - Location of code that reads docs/fleet/nodes/*.json is documented
+    - Path where apex-watchdog generates node_unreachable and ssh-heal-fail alerts is identified
+    - Findings are recorded in a markdown file in the ticket
+  notes: |
+    [chump harvest check 'peers']
+    === primitives_index match for 'peers' ===
+    
+    === cluster keyword match for 'peers' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'peers' ===
+    
+    === repo-description match for 'peers' ===
+    
+    === HARVEST_ROADMAP.md mention of 'peers' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'peers' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+

@@ -1,0 +1,29 @@
+- id: CREDIBLE-1174
+  domain: CREDIBLE
+  title: "CREDIBLE: Implement summarized_pct >95% guard in CREDIBLE code path (CREDIBLE-300 slice)"
+  status: done
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Code path(s) that compute `summarized_pct` now enforce a minimum of 95%, returning an error or fallback when below this threshold.
+    - The change compiles without warnings (`cargo fmt` and `clippy` pass with `-D warnings`).
+    - Existing unit and integration tests continue to pass.
+  notes: |
+    [chump harvest check 'Almanac']
+    === primitives_index match for 'Almanac' ===
+    
+    === cluster keyword match for 'Almanac' ===
+      cluster misc (28 repos): workspace-docs, almanac, games-workspace, machine-substrate, grave-dancer, jeffadkins-dev, holler, privateer, opportunity-library, posse, realm-of-shadows, upshift-cli, space-shooter, crystal-rush, inversion, roblox-game-manager, kosmos, fulcrum, okr, project-2026-case, pixi-game, jeffadkins-me, bulwark, choose, derelict, registry, project-forge, project_forge
+    
+    === extracted_primitives (per-file, line-refd) match for 'Almanac' ===
+    
+    === repo-description match for 'Almanac' ===
+    
+    === HARVEST_ROADMAP.md mention of 'Almanac' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'Almanac' ===
+  closed_date: '2026-09-13'
+  closed_pr: 4646
+  evidence: |
+    merged-pr-title closure (EFFECTIVE-1543): PR #4646 titled 'CREDIBLE-1174: ...' merged 2026-09-13; canonical gap was left open (closed_pr NULL). Auto-closed by gap-doctor-reconcile --check-merged-pr-titles.
+

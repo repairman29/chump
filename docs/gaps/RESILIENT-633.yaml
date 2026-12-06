@@ -1,0 +1,29 @@
+- id: RESILIENT-633
+  domain: RESILIENT
+  title: "RESILIENT: Implement drift detection and alerting for main checkout (RESILIENT-149 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  acceptance_criteria:
+    - A monitoring script periodically checks the number of commits the local checkout is behind origin/main
+    - If the drift exceeds K commits (e.g., 5), an alert is sent to the team
+    - The check runs at least every 5 minutes
+    - The system attempts an automatic pull to reconcile; if pull fails, an alert is sent
+  depends_on: [RESILIENT-629]
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

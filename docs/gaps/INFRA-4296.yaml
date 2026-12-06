@@ -1,0 +1,11 @@
+- id: INFRA-4296
+  domain: INFRA
+  title: "INFRA: Implement auto‑close of already‑satisfied gaps (INFRA-3808 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Infra logic detects gaps that are already satisfied and automatically closes them.
+    - No duplicate open gaps are created for satisfied conditions.
+  depends_on: [INFRA-4294]
+

@@ -1,0 +1,42 @@
+- id: CREDIBLE-411
+  domain: CREDIBLE
+  title: "CREDIBLE: Locate Debt Index code path and relevant modules (CREDIBLE-356 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  description: |
+    In src/improve.rs, extend fn locate_relevant_files to detect and return the Rust source files that compute the Debt Index; in src/commands/inventory.rs, add a documentation block to fn cmd_pr listing the functions/structs where live_pct, debt, and prune_ledger will be added.
+    
+    Target file(s):
+    - src/improve.rs
+    - src/commands/inventory.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `cargo test` in the workspace passes, and the test for `fn locate_relevant_files` in src/improve.rs asserts that the returned file list includes the Debt Index computation module.
+    - Executing `grep -r 'live_pct' src/commands/inventory.rs` returns a hit inside the doc comment of `fn cmd_pr`.
+    - Executing `grep -r 'prune_ledger' src/commands/inventory.rs` returns a hit inside the doc comment of `fn cmd_pr`.
+    - A manual invocation of `cargo doc --no-deps` produces HTML documentation where the `fn cmd_pr` page visibly lists `live_pct`, `debt`, and `prune_ledger` under a 'Debt Index integration points' section.
+  notes: |
+    [chump harvest check 'Index']
+    === primitives_index match for 'Index' ===
+    
+    === cluster keyword match for 'Index' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'Index' ===
+    
+    === repo-description match for 'Index' ===
+      almanac: A grounded, persistent knowledge index over a massive codebase that agents query over MCP instead of doing their own file-by-file research. Every answer carries a file:line receipt.
+    
+    === HARVEST_ROADMAP.md mention of 'Index' (deep-scan findings) ===
+      31:**This is exactly the failure mode the Harvester exists to prevent.** The investigation (INFRA-1812) confirmed the catalog *did* have a discovery-failure footprint — echeo was listed as a repo but `shredder.rs` was never indexed as a primitive — but the two implementations turned out to be fit-to-purpose for different consumers (INFRA-1719 feeds `chump gap decompose`'s LLM prompt context; echeo's shredder feeds a vector-embedding bounty matchmaker), with disjoint output schemas, incompatible tree-sitter ABI generations, and no code shared between them. Vendoring or merging would have cost more than it saved. The gap in the catalog itself is tracked as a follow-up: **INFRA-3526** (index per-file primitives, not just per-repo metadata, so this class of question surfaces automatically next time).
+    
+    === cross-pollination briefs mentioning 'Index' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-002-treesitter-lineage.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

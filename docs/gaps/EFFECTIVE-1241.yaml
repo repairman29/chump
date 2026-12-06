@@ -1,0 +1,36 @@
+- id: EFFECTIVE-1241
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Add POST /api/mission route stub to fleet server (EFFECTIVE-513 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Register the POST /api/mission route in build_router inside crates/chump-fleet-server/src/routes.rs and implement the post_mission handler to return an HTTP 202 Accepted status code with a placeholder JSON body. Ensure the route is covered by integration tests in crates/chump-fleet-server/tests/mission_intake.rs.
+    
+    Target file(s):
+    - crates/chump-fleet-server/src/routes.rs
+    - crates/chump-fleet-server/tests/mission_intake.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In crates/chump-fleet-server/src/routes.rs, build_router binds POST /api/mission to the post_mission handler.
+    - "In crates/chump-fleet-server/src/routes.rs, post_mission returns StatusCode::ACCEPTED (HTTP 202) with a placeholder JSON payload."
+    - Running `cargo test -p chump-fleet-server --test mission_intake` passes and confirms POST /api/mission returns HTTP 202.
+  notes: |
+    [chump harvest check 'external']
+    === primitives_index match for 'external' ===
+    
+    === cluster keyword match for 'external' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'external' ===
+    
+    === repo-description match for 'external' ===
+    
+    === HARVEST_ROADMAP.md mention of 'external' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'external' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-019-mythseeker2-cascade-convergent.md
+

@@ -1,0 +1,27 @@
+- id: CREDIBLE-1315
+  domain: CREDIBLE
+  title: "CREDIBLE: CREDIBLE-1285: Scan CI scripts for hardcoded src/*.rs paths (CREDIBLE-237 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - A script (scan_ci_paths.sh) is added that searches all files under scripts/ci/ for the regex 'src/[^\s]*\.rs'
+    - The script outputs a JSON file listing each CI gate script and the exact hardcoded path(s) found
+    - The JSON file is committed to the repository
+  notes: |
+    [chump harvest check 'gates']
+    === primitives_index match for 'gates' ===
+    
+    === cluster keyword match for 'gates' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'gates' ===
+    
+    === repo-description match for 'gates' ===
+    
+    === HARVEST_ROADMAP.md mention of 'gates' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'gates' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

@@ -45,10 +45,7 @@
     - "Telemetry: emit kind=claim_collision_avoided when role-scoped claim would have collided under old file-lease semantics; metric becomes the migration-success signal"
     - "Smoke: scripts/ci/test-role-scoped-claims.sh exercises 5 scenarios — same-role same-scope (block), same-role different-scope (allow), different-role same-file (allow + warn), broad-scope without flag (reject), append-only file in paths (exempt)"
   notes: |
-    P1 EFFECTIVE/RESILIENT crossover. Child C of META-074. SHIP LAST
-    of the three children — depends on child A (CI/QA accurate enough
-    to trust conflict-resolver outputs) AND child B (A2A spine to
-    coordinate the conflict-resolver across agents). Suggested owner
-    role: curator-opus-fleet (new role).
+    Decomposed into 8 slices: INFRA-7441, INFRA-7442, INFRA-7443, INFRA-7444, INFRA-7445, INFRA-7446, INFRA-7447, INFRA-7448
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

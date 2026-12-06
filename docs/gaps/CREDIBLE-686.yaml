@@ -1,0 +1,34 @@
+- id: CREDIBLE-686
+  domain: CREDIBLE
+  title: "CREDIBLE: Close previously untriaged noise flags and create tickets for remaining real drifts (CREDIBLE-222 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Update the `fn ship` implementation in `crates/chump-gap-store/src/lib.rs` to (1) iterate over the drift‑flag slice, classify each flag as “noise‑only” or “real‑drift”, (2) call the tracking‑system API to mark every noise‑only flag as resolved, and (3) invoke the ticket‑creation API for each real‑drift flag, populating the ticket with a description, the affected variable name, and a set of example values.
+    
+    Target file(s):
+    - crates/chump-gap-store/src/lib.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "In `crates/chump-gap-store/src/lib.rs::ship`, when the function processes slice 0, the mock tracking‑system receives a `resolve_flag` call for every flag identified as noise‑only, and no ticket‑creation calls are made."
+    - "In `crates/chump-gap-store/src/lib.rs::ship`, when the function processes slice 8, the mock ticket‑creation service receives exactly one `create_ticket` call per real‑drift flag, and the total number of calls equals the real‑drift count reported by slice 8."
+    - Each `create_ticket` call issued by `fn ship` includes a JSON payload containing the keys `description`, `affected_variable`, and `example_values`, and the values correspond to the flag’s metadata.
+    - All existing unit tests for `crates/chump-gap-store/src/lib.rs` continue to pass, and a new test `test_ship_resolves_noise_and_creates_tickets` validates the above behaviors.
+  depends_on: [CREDIBLE-683, CREDIBLE-682]
+  notes: |
+    [chump harvest check 'almanac']
+    === primitives_index match for 'almanac' ===
+    
+    === cluster keyword match for 'almanac' ===
+      cluster misc (28 repos): workspace-docs, almanac, games-workspace, machine-substrate, grave-dancer, jeffadkins-dev, holler, privateer, opportunity-library, posse, realm-of-shadows, upshift-cli, space-shooter, crystal-rush, inversion, roblox-game-manager, kosmos, fulcrum, okr, project-2026-case, pixi-game, jeffadkins-me, bulwark, choose, derelict, registry, project-forge, project_forge
+    
+    === extracted_primitives (per-file, line-refd) match for 'almanac' ===
+    
+    === repo-description match for 'almanac' ===
+    
+    === HARVEST_ROADMAP.md mention of 'almanac' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'almanac' ===
+

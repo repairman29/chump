@@ -1,0 +1,25 @@
+- id: INFRA-6641
+  domain: INFRA
+  title: "INFRA: Verify full test suite passes with no regressions (INFRA-6613 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - Running the complete test suite (cargo test and scripts/ci/test-*.sh) finishes with all tests passing.
+    - No existing test failures are introduced by the changes.
+  depends_on: [INFRA-6640]
+  notes: |
+    [chump harvest check 'bootstrap']
+    === primitives_index match for 'bootstrap' ===
+    
+    === cluster keyword match for 'bootstrap' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'bootstrap' ===
+    
+    === repo-description match for 'bootstrap' ===
+    
+    === HARVEST_ROADMAP.md mention of 'bootstrap' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'bootstrap' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+

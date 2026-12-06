@@ -1,0 +1,32 @@
+- id: EFFECTIVE-1302
+  domain: EFFECTIVE
+  title: "EFFECTIVE: EFFECTIVE-1200: Compute measured fitness score per model (EFFECTIVE-409 slice)"
+  status: blocked
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Provider_quality.rs data (success/failure counts, latency, tool_call_success) is joined with the indexed metadata
+    - A composite fitness score is calculated that penalizes models with high failure rates or low tool‑call success
+    - Models that advertise tools but have low tool_call_success rank below models with higher observed success
+    - Score calculation is deterministic and unit‑tested
+  depends_on: [EFFECTIVE-1298]
+  notes: |
+    [chump harvest check 'inference']
+    === primitives_index match for 'inference' ===
+    
+    === cluster keyword match for 'inference' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'inference' ===
+      chump/src/inference_router.rs:8 — llm_router (//! See docs/arsenal/cross-pollination/CP-011-bicameral-mind.md for the)
+    
+    === repo-description match for 'inference' ===
+    
+    === HARVEST_ROADMAP.md mention of 'inference' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'inference' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+    [2026-09-11T06:59:15Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=3030B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+

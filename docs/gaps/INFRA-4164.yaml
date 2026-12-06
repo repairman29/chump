@@ -1,0 +1,26 @@
+- id: INFRA-4164
+  domain: INFRA
+  title: "INFRA: Add CI test for CHUMP_GH_MOCK handling of scripts requiring live GH fixtures (INFRA-3385 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - A new CI test checks that when `CHUMP_GH_MOCK` is set, scripts needing a live GitHub PR use the mock without failing
+    - The test passes in CI and locally
+    - Documentation notes the requirement in the script comments
+  depends_on: [INFRA-4155]
+  notes: |
+    [chump harvest check 'META-070']
+    === primitives_index match for 'META-070' ===
+    
+    === cluster keyword match for 'META-070' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'META-070' ===
+    
+    === repo-description match for 'META-070' ===
+    
+    === HARVEST_ROADMAP.md mention of 'META-070' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'META-070' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

@@ -1,0 +1,13 @@
+- id: INFRA-4474
+  domain: INFRA
+  title: "INFRA: Implement continuous Deduplication step in furnace cycle (INFRA-3619 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - Each furnace run queries open gaps, groups them into near‑duplicate clusters
+    - For each cluster the consolidate wrapper is called and losers are auto‑closed with reason `duplicate`
+    - Closed duplicates retain their records (archived, not deleted)
+    - Metric `deduped_count` increments per run and is observable in logs
+  depends_on: [INFRA-4473, INFRA-4472]
+

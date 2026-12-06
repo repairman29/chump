@@ -4,7 +4,17 @@
   status: open
   priority: P2
   effort: xs
+  description: |
+    In the `execute` function of `src/spawn_worker_tool.rs`, add logic to write a heartbeat file at `/tmp/chump-fleet-worker-<worker_id>.heartbeat` containing a JSON object with the worker's metadata (worker_id, backend, machine, skills, started_at, current_gap) immediately after the worker process is spawned.
+    
+    Target file(s):
+    - src/spawn_worker_tool.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - Heartbeat file is written to the correct location (/tmp/chump-fleet-worker-<id>.heartbeat)
-    - File contains the required information (worker_id, backend, machine, skills, started_at, current_gap)
+    - After calling `execute` with a worker_id, a file `/tmp/chump-fleet-worker-<worker_id>.heartbeat` exists.
+    - The file contains valid JSON with keys `worker_id`, `backend`, `machine`, `skills`, `started_at`, `current_gap`.
+    - The `started_at` field is an ISO 8601 timestamp string.
+    - The `current_gap` field is an empty string or null.
+  opened_date: '2026-08-19'
 

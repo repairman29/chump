@@ -1,0 +1,27 @@
+- id: RESILIENT-1364
+  domain: RESILIENT
+  title: Decomposed umbrella gaps stay in the pick pool -> workers re-pick + auto-block them (picker ignores open children)
+  status: done
+  priority: P2
+  effort: m
+  description: |
+    Mine-first receipts (2026-09-18, chump-gap-store/src/lib.rs):
+    - gaps table has NO parent/child column; the umbrella->slices link lives ONLY in free-text notes ("Decomposed into N slices: ID, ID, ..."). Widespread: INFRA-1122/1123/1319/748, META-033, RESILIENT-1352, etc.
+    - The pick pool query is WHERE status='open' (lib.rs:1039, :5758) with NO "has open children" exclusion. So a decomposed umbrella sits in the pool beside its own slices, gets re-picked by a worker, fails to implement (it is an umbrella), and INFRA-3832 auto-blocks it after 3 non-ship cycles. This feeds the blocked=1070 graveyard.
+    - Live example: RESILIENT-1352 decomposed into 11 slices (RESILIENT-1353..1363, all open/P1) then auto-blocked at 18:01 the same day.
+    - PRIOR ART to extend, do NOT reinvent: lib.rs:5544 already computes open_children for OUTCOMES. Mirror that pattern for gap umbrellas.
+    
+    Permanent fix (harden-the-os-not-blame-agents; NO doctrine nudge — that decays):
+    1. On decompose, immediately transition the parent OUT of the pick pool (dedicated non-pickable status, e.g. umbrella/tracking, or blocked-with-parent-reason) so a worker can never re-pick a just-sliced umbrella. Watch the many ghost-transition comments in lib.rs — the status flip must be clean (no permanent-ghost).
+    2. Auto-close the parent when ALL children reach done/closed (mirror outcomes open_children at lib.rs:5544), so 1352-class umbrellas do not rot in blocked after their slices land.
+    3. (Optional, stronger) add a structured parent_id / children link instead of parsing notes free-text, so the picker filter is robust.
+    
+    Verify: decompose a synthetic umbrella -> parent is NOT returned by the pick query while it has open children; close all children -> parent auto-closes; a test proves both and fails without the change; cargo fmt + clippy -D warnings + check pass.
+  acceptance_criteria:
+    - "The change described by \"Decomposed umbrella gaps stay in the pick pool -> workers re-pick + auto-block them (picker ignores open children)\" is implemented in the relevant RESILIENT code path(s)."
+    - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
+    - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  notes: |
+    [2026-09-18T23:27:17Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=2865B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  closed_pr: 4753
+

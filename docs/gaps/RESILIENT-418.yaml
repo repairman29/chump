@@ -1,0 +1,62 @@
+- id: RESILIENT-418
+  domain: RESILIENT
+  title: "Queue-unblock organs built but not running on CJ: armed-pr-rebaser and cascade-unblock-detector exist as Mac-launchd but inactive on CJ; wire them as CJ systemd so blocked PRs auto-update after a gate fix"
+  status: done
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - "The change described by \"armed-pr-rebaser and cascade-unblock-detector exist as Mac-launchd but inactive on CJ; wire them as CJ systemd so blocked PRs auto-update after a gate fix\" is implemented in the relevant RESILIENT code path(s)."
+    - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
+    - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  notes: |
+    [2026-08-30T22:30:47Z] rot-reaper: PR #4307 auto-closed (CONFLICTING, 6h) 2026-08-30; re-attempt on fresh main.
+    [2026-08-30T22:32:02Z] rot-reaper: PR #4307 auto-closed (CONFLICTING, 6h) 2026-08-30; re-attempt on fresh main.
+    [2026-08-30T22:34:29Z] rot-reaper: PR #4307 auto-closed (CONFLICTING, 6h) 2026-08-30; re-attempt on fresh main.
+    [2026-08-30T22:36:55Z] rot-reaper: PR #4307 auto-closed (CONFLICTING, 6h) 2026-08-30; RESPAWN CAP 3 reached (3 prior recycles) — NOT re-queued, escalating to operator.
+    [2026-08-30T23:36:16Z] rot-reaper: PR #4307 auto-closed (CONFLICTING, 7h) 2026-08-30; RESPAWN CAP 3 reached (4 prior recycles) — NOT re-queued, escalating to operator.
+    [2026-08-30T23:38:44Z] rot-reaper: PR #4307 auto-closed (CONFLICTING, 7h) 2026-08-30; RESPAWN CAP 3 reached (5 prior recycles) — NOT re-queued, escalating to operator.
+    [2026-08-30T23:41:00Z] rot-reaper: PR #4307 auto-closed (CONFLICTING, 7h) 2026-08-30; RESPAWN CAP 3 reached (6 prior recycles) — NOT re-queued, escalating to operator.
+    [2026-08-30T23:43:15Z] rot-reaper: PR #4307 auto-closed (CONFLICTING, 7h) 2026-08-30; RESPAWN CAP 3 reached (7 prior recycles) — NOT re-queued, escalating to operator.
+    [2026-08-30T23:45:35Z] rot-reaper: PR #4307 auto-closed (CONFLICTING, 7h) 2026-08-30; RESPAWN CAP 3 reached (8 prior recycles) — NOT re-queued, escalating to operator.
+    [2026-08-30T23:48:03Z] rot-reaper: PR #4307 auto-closed (CONFLICTING, 7h) 2026-08-30; RESPAWN CAP 3 reached (9 prior recycles) — NOT re-queued, escalating to operator.
+    [2026-08-30T23:50:26Z] rot-reaper: PR #4307 auto-closed (CONFLICTING, 7h) 2026-08-30; RESPAWN CAP 3 reached (10 prior recycles) — NOT re-queued, escalating to operator.
+    [2026-08-30T23:52:46Z] rot-reaper: PR #4307 auto-closed (CONFLICTING, 7h) 2026-08-30; RESPAWN CAP 3 reached (11 prior recycles) — NOT re-queued, escalating to operator.
+    [2026-08-30T23:55:01Z] rot-reaper: PR #4307 auto-closed (CONFLICTING, 7h) 2026-08-30; RESPAWN CAP 3 reached (12 prior recycles) — NOT re-queued, escalating to operator.
+    [2026-08-30T23:57:14Z] rot-reaper: PR #4307 auto-closed (CONFLICTING, 7h) 2026-08-30; RESPAWN CAP 3 reached (13 prior recycles) — NOT re-queued, escalating to operator.
+    [2026-08-30T23:59:28Z] rot-reaper: PR #4307 auto-closed (CONFLICTING, 7h) 2026-08-30; RESPAWN CAP 3 reached (14 prior recycles) — NOT re-queued, escalating to operator.
+    [2026-08-31T00:00:10Z] rot-reaper: PR #4307 auto-closed (CONFLICTING, 7h) 2026-08-31; RESPAWN CAP 3 reached (15 prior recycles) — NOT re-queued, escalating to operator.
+    [2026-08-31T00:02:48Z] rot-reaper: PR #4307 auto-closed (CONFLICTING, 7h) 2026-08-31; RESPAWN CAP 3 reached (16 prior recycles) — NOT re-queued, escalating to operator.
+    [2026-08-31T00:05:26Z] rot-reaper: PR #4307 auto-closed (CONFLICTING, 7h) 2026-08-31; RESPAWN CAP 3 reached (17 prior recycles) — NOT re-queued, escalating to operator.
+    [2026-08-31T00:07:44Z] rot-reaper: PR #4307 auto-closed (CONFLICTING, 7h) 2026-08-31; RESPAWN CAP 3 reached (18 prior recycles) — NOT re-queued, escalating to operator.
+    [2026-08-31T00:09:59Z] rot-reaper: PR #4307 auto-closed (CONFLICTING, 7h) 2026-08-31; RESPAWN CAP 3 reached (19 prior recycles) — NOT re-queued, escalating to operator.
+    [2026-08-31T00:12:18Z] rot-reaper: PR #4307 auto-closed (CONFLICTING, 7h) 2026-08-31; RESPAWN CAP 3 reached (20 prior recycles) — NOT re-queued, escalating to operator.
+    [2026-08-31T00:14:34Z] rot-reaper: PR #4307 auto-closed (CONFLICTING, 7h) 2026-08-31; RESPAWN CAP 3 reached (21 prior recycles) — NOT re-queued, escalating to operator.
+    [2026-08-31T00:16:46Z] rot-reaper: PR #4307 auto-closed (CONFLICTING, 7h) 2026-08-31; RESPAWN CAP 3 reached (22 prior recycles) — NOT re-queued, escalating to operator.
+    [2026-08-31T00:18:58Z] rot-reaper: PR #4307 auto-closed (CONFLICTING, 7h) 2026-08-31; RESPAWN CAP 3 reached (23 prior recycles) — NOT re-queued, escalating to operator.
+    [2026-08-31T00:21:11Z] rot-reaper: PR #4307 auto-closed (CONFLICTING, 7h) 2026-08-31; RESPAWN CAP 3 reached (24 prior recycles) — NOT re-queued, escalating to operator.
+    [2026-08-31T00:23:25Z] rot-reaper: PR #4307 auto-closed (CONFLICTING, 7h) 2026-08-31; RESPAWN CAP 3 reached (25 prior recycles) — NOT re-queued, escalating to operator.
+    [2026-08-31T00:25:38Z] rot-reaper: PR #4307 auto-closed (CONFLICTING, 7h) 2026-08-31; RESPAWN CAP 3 reached (26 prior recycles) — NOT re-queued, escalating to operator.
+    [2026-08-31T00:27:51Z] rot-reaper: PR #4307 auto-closed (CONFLICTING, 7h) 2026-08-31; RESPAWN CAP 3 reached (27 prior recycles) — NOT re-queued, escalating to operator.
+    [2026-08-31T00:30:08Z] rot-reaper: PR #4307 auto-closed (CONFLICTING, 8h) 2026-08-31; RESPAWN CAP 3 reached (28 prior recycles) — NOT re-queued, escalating to operator.
+    [2026-08-31T00:32:26Z] rot-reaper: PR #4307 auto-closed (CONFLICTING, 8h) 2026-08-31; RESPAWN CAP 3 reached (29 prior recycles) — NOT re-queued, escalating to operator.
+    [2026-08-31T00:34:40Z] rot-reaper: PR #4307 auto-closed (CONFLICTING, 8h) 2026-08-31; RESPAWN CAP 3 reached (30 prior recycles) — NOT re-queued, escalating to operator.
+    [2026-08-31T00:36:53Z] rot-reaper: PR #4307 auto-closed (CONFLICTING, 8h) 2026-08-31; RESPAWN CAP 3 reached (31 prior recycles) — NOT re-queued, escalating to operator.
+    [2026-08-31T01:24:39Z] rot-reaper: PR #4307 auto-closed (CONFLICTING, 8h) 2026-08-31; RESPAWN CAP 3 reached (32 prior recycles) — NOT re-queued, escalating to operator.
+    [2026-08-31T01:28:59Z] rot-reaper: PR #4307 auto-closed (CONFLICTING, 8h) 2026-08-31; RESPAWN CAP 3 reached (33 prior recycles) — NOT re-queued, escalating to operator.
+    [2026-08-31T01:30:06Z] rot-reaper: PR #4307 auto-closed (CONFLICTING, 9h) 2026-08-31; RESPAWN CAP 3 reached (34 prior recycles) — NOT re-queued, escalating to operator.
+    [2026-08-31T01:33:40Z] rot-reaper: PR #4307 auto-closed (CONFLICTING, 9h) 2026-08-31; RESPAWN CAP 3 reached (35 prior recycles) — NOT re-queued, escalating to operator.
+    [2026-08-31T01:37:58Z] rot-reaper: PR #4307 auto-closed (CONFLICTING, 9h) 2026-08-31; RESPAWN CAP 3 reached (36 prior recycles) — NOT re-queued, escalating to operator.
+    [2026-08-31T01:40:13Z] rot-reaper: PR #4307 auto-closed (CONFLICTING, 9h) 2026-08-31; RESPAWN CAP 3 reached (37 prior recycles) — NOT re-queued, escalating to operator.
+    [2026-08-31T01:42:26Z] rot-reaper: PR #4307 auto-closed (CONFLICTING, 9h) 2026-08-31; RESPAWN CAP 3 reached (38 prior recycles) — NOT re-queued, escalating to operator.
+    [2026-08-31T01:44:39Z] rot-reaper: PR #4307 auto-closed (CONFLICTING, 9h) 2026-08-31; RESPAWN CAP 3 reached (39 prior recycles) — NOT re-queued, escalating to operator.
+    [2026-08-31T01:46:53Z] rot-reaper: PR #4307 auto-closed (CONFLICTING, 9h) 2026-08-31; RESPAWN CAP 3 reached (40 prior recycles) — NOT re-queued, escalating to operator.
+    [2026-08-31T01:49:27Z] rot-reaper: PR #4307 auto-closed (CONFLICTING, 9h) 2026-08-31; RESPAWN CAP 3 reached (41 prior recycles) — NOT re-queued, escalating to operator.
+    [2026-08-31T01:51:41Z] rot-reaper: PR #4307 auto-closed (CONFLICTING, 9h) 2026-08-31; RESPAWN CAP 3 reached (42 prior recycles) — NOT re-queued, escalating to operator.
+    [2026-08-31T01:54:04Z] rot-reaper: PR #4307 auto-closed (CONFLICTING, 9h) 2026-08-31; RESPAWN CAP 3 reached (43 prior recycles) — NOT re-queued, escalating to operator.
+    [2026-08-31T01:58:42Z] rot-reaper: PR #4307 auto-closed (CONFLICTING, 9h) 2026-08-31; RESPAWN CAP 3 reached (44 prior recycles) — NOT re-queued, escalating to operator.
+  closed_date: '2026-09-01'
+  closed_pr: 4360
+  outcome_id: CHUMPOS
+  evidence: |
+    merged-pr-title closure (EFFECTIVE-1543): PR #4360 titled 'RESILIENT-418: ...' merged 2026-09-01; canonical gap was left open (closed_pr NULL). Auto-closed by gap-doctor-reconcile --check-merged-pr-titles.
+

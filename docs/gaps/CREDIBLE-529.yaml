@@ -1,0 +1,37 @@
+- id: CREDIBLE-529
+  domain: CREDIBLE
+  title: "CREDIBLE: CREDIBLE-447: Update documentation for ship‑count unavailable handling (CREDIBLE-129 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Add a Rust doc comment to the `ship` function in `crates/chump-gap-store/src/lib.rs` that describes the new “unavailable” message, its health‑state interpretation, and how callers should treat it; also insert a comment block in `crates/chump-preflight/src/preflight.rs` titled “Ship‑count unavailable troubleshooting” that enumerates concrete steps to diagnose persistent ship‑count failures.
+    
+    Target file(s):
+    - crates/chump-gap-store/src/lib.rs
+    - crates/chump-preflight/src/preflight.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "In `crates/chump-gap-store/src/lib.rs`, the `ship` function’s doc comment contains the exact phrase “When ship count is unavailable, the function returns an `Unavailable` error with message `\\\"unavailable\\\"` and the health state is interpreted as degraded.”"
+    - Executing `cargo doc --open` produces HTML documentation for the `ship` function that includes the new “unavailable” section verbatim.
+    - In `crates/chump-preflight/src/preflight.rs`, a comment block beginning with `/// Ship‑count unavailable troubleshooting` lists at least three actionable steps (e.g., “1. Verify network connectivity to the ship‑count service; 2. Inspect fleet status via `fleetctl status`; 3. Restart the preflight daemon and re‑run discovery”).
+    - "The CI lint job `grep -R \"Ship‑count unavailable troubleshooting\" -n .` returns a zero exit code, confirming the comment block exists."
+  depends_on: [CREDIBLE-523]
+  notes: |
+    [chump harvest check 'fleet-brief']
+    === primitives_index match for 'fleet-brief' ===
+    
+    === cluster keyword match for 'fleet-brief' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'fleet-brief' ===
+    
+    === repo-description match for 'fleet-brief' ===
+    
+    === HARVEST_ROADMAP.md mention of 'fleet-brief' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'fleet-brief' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

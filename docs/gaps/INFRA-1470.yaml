@@ -11,6 +11,7 @@
     - Update web/v2/*.js callers to consistent state
     - "Add scripts/ci/test-no-404-callers-pwa.sh: for each fetch('/api/...') in web/v2/, assert the endpoint exists in src/web_server.rs's route table"
     - Run on every web/v2/ + src/web_server.rs commit
+  opened_date: '2026-07-26'
   skills_required: pwa,ci
   outcome_id: MISSION-010
 

@@ -1,0 +1,12 @@
+- id: INFRA-3864
+  domain: INFRA
+  title: "INFRA: Implement health metrics endpoint (INFRA-3860 slice)"
+  status: closed
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - endpoint returns 200
+    - metrics include request counts, error rates, and uptime
+  depends_on: [INFRA-3863]
+  notes: probe/test gap for BATPHONE build EFFECTIVE-513 — not real work
+

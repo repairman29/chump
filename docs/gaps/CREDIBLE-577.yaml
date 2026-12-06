@@ -1,0 +1,34 @@
+- id: CREDIBLE-577
+  domain: CREDIBLE
+  title: "CREDIBLE: Validate that real examples survive filtering (CREDIBLE-222 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Add a post‑generation validation step in `scripts/ab-harness/run-binary-ablation.py` (inside the main execution flow after the slice‑7 report is written) that loads the filtered report, asserts that the five documented real examples (BEAST_MODE_API, BEAST_MODE_API_URL, BASE_URL, BEAST_MODE_CLOUD_MODEL, CHUMPBAR_SSH_TIMEOUT) are present in the `real` section, checks that each example’s count matches the expected source values (e.g., BEAST_MODE_API = 270), and fails if any non‑whitelisted entry appears in that section; on success it logs “Validation passed”.
+    
+    Target file(s):
+    - scripts/ab-harness/run-binary-ablation.py
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `python scripts/ab-harness/run-binary-ablation.py --slice 7` creates a report file that, when inspected, contains the key `BEAST_MODE_API` in the `real` section.
+    - The `real` entry for `BEAST_MODE_API` in the generated slice‑7 report has a count field equal to 270.
+    - No keys other than BEAST_MODE_API, BEAST_MODE_API_URL, BASE_URL, BEAST_MODE_CLOUD_MODEL, and CHUMPBAR_SSH_TIMEOUT appear in the `real` section of the slice‑7 report.
+    - The script exits with exit code 0 and prints the exact line “Validation passed” to stdout after the report is generated.
+  depends_on: [CREDIBLE-576]
+  notes: |
+    [chump harvest check 'almanac']
+    === primitives_index match for 'almanac' ===
+    
+    === cluster keyword match for 'almanac' ===
+      cluster misc (28 repos): workspace-docs, almanac, games-workspace, machine-substrate, grave-dancer, jeffadkins-dev, holler, privateer, opportunity-library, posse, realm-of-shadows, upshift-cli, space-shooter, crystal-rush, inversion, roblox-game-manager, kosmos, fulcrum, okr, project-2026-case, pixi-game, jeffadkins-me, bulwark, choose, derelict, registry, project-forge, project_forge
+    
+    === extracted_primitives (per-file, line-refd) match for 'almanac' ===
+    
+    === repo-description match for 'almanac' ===
+    
+    === HARVEST_ROADMAP.md mention of 'almanac' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'almanac' ===
+

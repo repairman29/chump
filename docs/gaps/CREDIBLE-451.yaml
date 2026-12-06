@@ -1,0 +1,26 @@
+- id: CREDIBLE-451
+  domain: CREDIBLE
+  title: "CREDIBLE: Implement core data models and calculators for green-first-try% and admin-merge count (CREDIBLE-272 slice)"
+  status: blocked
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - Define Rust data structures for ship-pipeline events and scoreboard summaries.
+    - Implement calculation logic for green-first-try percentage and admin-merge count.
+    - Unit tests verify correct metric calculations across empty, normal, and edge-case event data.
+  notes: |
+    [chump harvest check 'scoreboard']
+    === primitives_index match for 'scoreboard' ===
+    
+    === cluster keyword match for 'scoreboard' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'scoreboard' ===
+    
+    === repo-description match for 'scoreboard' ===
+    
+    === HARVEST_ROADMAP.md mention of 'scoreboard' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'scoreboard' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+    [2026-09-01T12:41:56Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=0B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+

@@ -1,0 +1,12 @@
+- id: RESILIENT-1345
+  domain: RESILIENT
+  title: "RESILIENT: Expose operator escalation surface flag for capability failures (RESILIENT-1328 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - "A new field `needs_escalation: bool` is set to true on the gap metadata when reason is `Capability`"
+    - The operator UI (or mock) displays a visible badge for gaps with `needs_escalation = true`
+    - No regression to existing UI flows
+  depends_on: [RESILIENT-1343]
+

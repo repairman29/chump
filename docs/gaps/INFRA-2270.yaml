@@ -1,7 +1,7 @@
 - id: INFRA-2270
   domain: INFRA
   title: "EFFECTIVE: chump sdk gen --target ts — codegen TypeScript bindings from chump-handoff typed contracts (TS consumer surfaces can call substrate primitives type-safely)"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   description: |
@@ -16,6 +16,9 @@
     - "Emits kind=sdk_generated (fields: target_lang, contract_count, out_dir, drift_detected) to ambient; registered in EVENT_REGISTRY.yaml with effect_metric set"
     - chump preflight runs codegen smoke when crates/chump-handoff/src/contracts.rs OR src/sdk.rs touched
     - README + CLAUDE.md updated with 3-line example invocation; cross-link to crates/chump-handoff/src/contracts.rs as source-of-truth for contract surface
+  notes: |
+    [2026-08-29T01:25:06Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=0B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
   source_doc: docs/gaps/META-067.yaml
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

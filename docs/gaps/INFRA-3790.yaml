@@ -1,0 +1,38 @@
+- id: INFRA-3790
+  domain: INFRA
+  title: "INFRA: Emit kind=chump_startup_timeout to ambient.jsonl on every timeout (INFRA-1809 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  description: |
+    Modify `crates/chump-preflight/src/preflight.rs` to invoke the ambient‑logging helper when a startup timeout is detected, and extend the `emit` function in `scripts/ops/almanac-liveness-refresh.sh` so that it writes a JSON‑L line to `ambient.jsonl` with `"kind":"chump_startup_timeout"` and the required `cmd`, `args`, `elapsed_ms`, and `suspected_subsystem` fields.
+    
+    Target file(s):
+    - crates/chump-preflight/src/preflight.rs
+    - scripts/ops/almanac-liveness-refresh.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In `crates/chump-preflight/src/preflight.rs`, after the code path that determines a startup timeout, a call to `scripts/ops/almanac-liveness-refresh.sh emit` is added with the appropriate arguments.
+    - The `emit` function in `scripts/ops/almanac-liveness-refresh.sh` appends a JSON line to `ambient.jsonl` where the `kind` field is exactly `chump_startup_timeout` and the object contains `cmd`, `args`, `elapsed_ms`, and `suspected_subsystem` keys.
+    - Executing the preflight binary in a test harness that forces a startup timeout results in a new last line in `ambient.jsonl` that matches the expected JSON structure.
+    - The newly written line can be parsed with `jq` (or equivalent) without error, confirming it is valid JSON and contains the correct field values.
+  depends_on: [INFRA-3784]
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+  opened_date: '2026-08-24'
+

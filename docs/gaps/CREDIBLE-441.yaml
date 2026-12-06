@@ -1,0 +1,36 @@
+- id: CREDIBLE-441
+  domain: CREDIBLE
+  title: "CREDIBLE: Display explicit unavailable message for ship-count errors (CREDIBLE-129 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Modify the `run_inner` function in `src/onboard.rs` to check the new error flag on the fleet‑brief context; when the flag is set, format the ship‑count line as `Ships: unavailable (<reason>)` using the captured error string instead of the default `Ships: 0`. The change adds a conditional branch that pulls the `<reason>` from the existing error‑capture field and injects it into the SessionStart banner output.
+    
+    Target file(s):
+    - src/onboard.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "? Running the binary with a simulated error flag set (e.g., via a test harness that sets `context.ship_error = Some(\\\"git fetch timeout\\\".to_string())`) causes `src/onboard.rs::run_inner` to print the line `Ships : unavailable (git fetch timeout)` in the console output."
+    - "The same `Ships: unavailable (git fetch timeout)` line appears in the SessionStart banner printed by `run_inner`, confirming visibility to operators."
+    - "When `context.ship_error` is `None`, `run_inner` continues to print `Ships: 0`, preserving existing behavior."
+    - "? A unit test in `src/onboard.rs` asserts that given a populated `ship_error` field, the formatted output string exactly matches `\\\"Ships : unavailable (git fetch timeout)\\\"`."
+  depends_on: [CREDIBLE-439, CREDIBLE-440]
+  notes: |
+    [chump harvest check 'fleet-brief']
+    === primitives_index match for 'fleet-brief' ===
+    
+    === cluster keyword match for 'fleet-brief' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'fleet-brief' ===
+    
+    === repo-description match for 'fleet-brief' ===
+    
+    === HARVEST_ROADMAP.md mention of 'fleet-brief' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'fleet-brief' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

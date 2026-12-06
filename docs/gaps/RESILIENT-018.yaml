@@ -13,5 +13,6 @@
     - "Smoke test scripts/ci/test-gh-token-guard.sh: run guard with GH_TOKEN unset (asserts skip + emit), run with GH_TOKEN set (asserts no-skip)"
     - "Retroactive: grep scripts/ci/test-NAME.sh for raw gh-api or gh-pr calls; 5+ scripts likely need migration; file follow-up gaps per script"
     - Pairs with INFRA-1846 (e2e-pwa advisory-promotion analysis) but addresses class-of-failure not single-job; allows e2e-pwa to be made required-without-flake
+  opened_date: '2026-07-26'
   outcome_id: RESILIENT-000
 

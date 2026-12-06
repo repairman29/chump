@@ -1,0 +1,26 @@
+- id: INFRA-7761
+  domain: INFRA
+  title: "INFRA: Document current organ-manifest.txt, bootstrap-manifest.yaml, and node-housekeeping roster usage (INFRA-7756 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  acceptance_criteria:
+    - All file locations and code paths that read organ-manifest.txt are listed in a markdown file
+    - All file locations and code paths that read bootstrap-manifest.yaml are listed in the same markdown file
+    - All code paths that consume the node-housekeeping roster are listed in the same markdown file
+  notes: |
+    [chump harvest check 'install']
+    === primitives_index match for 'install' ===
+    
+    === cluster keyword match for 'install' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'install' ===
+    
+    === repo-description match for 'install' ===
+    
+    === HARVEST_ROADMAP.md mention of 'install' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'install' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+

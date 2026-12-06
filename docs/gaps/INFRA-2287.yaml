@@ -14,6 +14,9 @@
     - "Existing self-hosted-runner override paths preserved: the container is added only when runs-on is ubuntu-latest, not the self-hosted variant"
     - "Smoke test scripts/ci/test-rust-builder-image.sh: pulls the image, runs cargo fmt + cargo clippy --workspace -- -D warnings + cargo test --bin chump --quiet, asserts exit 0"
     - Cross-reference Lever 1 in docs/strategy/CI_REVIEW_2026-05-29.md
+  notes: |
+    Decomposed into 9 slices: INFRA-7507, INFRA-7508, INFRA-7509, INFRA-7510, INFRA-7511, INFRA-7512, INFRA-7513, INFRA-7514, INFRA-7515
+  opened_date: '2026-07-26'
   skills_required: "external_repo:repairman29/BEAST-MODE"
   outcome_id: MISSION-010
 

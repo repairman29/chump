@@ -1,7 +1,7 @@
 - id: CREDIBLE-069
   domain: CREDIBLE
   title: "CREDIBLE: self_hosted_runner_run telemetry emit step (INFRA-1534 AC #6 ghost-ship)"
-  status: open
+  status: blocked
   priority: P2
   effort: s
   acceptance_criteria:
@@ -12,5 +12,8 @@
     - "Register the kind in docs/observability/EVENT_REGISTRY.yaml with effect_metric: ci_throughput_runs_per_hour."
     - "Smoke test scripts/ci/test-self-hosted-run-stats-emit.sh: drive the action via act or a synthetic env, assert JSONL line is well-formed."
     - "After: chump fleet doctor surfaces runner hit-rate, average duration, idle vs busy split. INFRA-1535 (RUNNER_AUTOSCALE) consumes this signal."
+  notes: |
+    [2026-08-29T07:18:40Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=6003B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: CREDIBLE-000
 

@@ -4,10 +4,19 @@
   status: open
   priority: P3
   effort: s
+  description: |
+    In `_pick_gap.py` and `_pick_and_claim_gap.py`, add a pre-filter in the `main` function that queries the fleet-doctor pillar coverage endpoint (`/health/pillars`) and skips gaps whose required pillars have zero pickable xs/s/m gaps, emitting a structured `gap.pillar_starved` event with gap_id, pillar, and timestamp before skipping.
+    
+    Target file(s):
+    - scripts/dispatch/_pick_and_claim_gap.py
+    - scripts/dispatch/_pick_gap.py
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - "TODO: what events emitted on success/failure/timeout"
-    - "TODO: how cost tracked and reported to operator"
-    - "TODO: failure-class taxonomy (distinguish transient vs permanent)"
-    - "TODO: smoke test command to verify observability"
+    - "Running `python scripts/dispatch/_pick_gap.py --dry-run` on a fleet where `/health/pillars` returns `pickable_xs: 0, pickable_s: 0, pickable_m: 0` for a gap's required pillar emits a JSON line containing `event: gap.pillar_starved` to stdout and does not output a `selected_gap` line."
+    - "Running `python scripts/dispatch/_pick_and_claim_gap.py --dry-run` under the same zero-pickable condition emits `event: gap.pillar_starved` and exits with code 2 (no claimable gap)."
+    - The `gap.pillar_starved` event JSON includes the keys `gap_id`, `pillar`, `pickable_xs`, `pickable_s`, `pickable_m`, and `timestamp`.
+    - "When `/health/pillars` is unreachable or times out, `_pick_gap.py` emits `event: pillar_coverage_check_failed` with `error` and `timestamp` keys and falls back to the existing gap selection logic."
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

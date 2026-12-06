@@ -1,0 +1,15 @@
+- id: RESILIENT-555
+  domain: RESILIENT
+  title: chump dispatch is broken by the worktree split-brain — creates a worktree whose state.db lacks the dispatched gap ('not found in state.db')
+  status: open
+  priority: P2
+  effort: m
+  description: |
+    PROVEN 2026-09-01: 'chump dispatch INFRA-3641' (with fleet auth env) created a worktree (claude/infra-3641) then FAILED preflight with 'WARN INFRA-3641 — not found in state.db (run chump gap import first)'. The gap IS in the main checkout's canonical state.db (P0, open) but the dispatch's fresh worktree got a state.db WITHOUT it — the gap-store split-brain (INFRA-3687 fixed reserve-side; this is the worktree-clone side). Result: manual 'chump dispatch <existing gap>' is unusable — it can't find the very gap it's dispatching, so aiming a worker at a specific keystone (e.g. to break a throughput ceiling) fails. Fix: chump dispatch must sync the target gap into the new worktree's store (call the INFRA-3002 sync_gap_from_state_sql / 'chump gap import' for that id) right after 'git worktree add', so the dispatched gap is always present. Sibling of INFRA-3687 (reserve-side) + INFRA-3894 (network write path).
+  acceptance_criteria:
+    - chump dispatch <existing-canonical-gap> finds the gap in the worktree store (no 'not found in state.db')
+    - "regression test: dispatch a gap present on main; the worktree's state.db contains it"
+  notes: |
+    Decomposed into 7 slices: RESILIENT-568, RESILIENT-569, RESILIENT-570, RESILIENT-571, RESILIENT-572, RESILIENT-573, RESILIENT-574
+  outcome_id: ZERO-WASTE-000
+

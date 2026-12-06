@@ -1,0 +1,29 @@
+- id: INFRA-4856
+  domain: INFRA
+  title: "INFRA: Write smoke test script test-github-liaison-phase3.sh (INFRA-1319 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Script launches 5 concurrent worker processes that each send a pr.create mutation via NATS
+    - Uses mock NATS and mock GitHub services from slices 16 and 17
+    - Asserts that all 5 requests are serialized through the liaison, rate‑limit is enforced, and responses are correctly correlated by request_id
+    - Exits with non‑zero status on any assertion failure
+  depends_on: [INFRA-4854, INFRA-4855, INFRA-4844, INFRA-4845, INFRA-4846, INFRA-4847, INFRA-4848]
+  notes: |
+    [chump harvest check 'ZERO-WASTE']
+    === primitives_index match for 'ZERO-WASTE' ===
+    
+    === cluster keyword match for 'ZERO-WASTE' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'ZERO-WASTE' ===
+    
+    === repo-description match for 'ZERO-WASTE' ===
+    
+    === HARVEST_ROADMAP.md mention of 'ZERO-WASTE' (deep-scan findings) ===
+      107:| **G6** | `ZERO-WASTE: archive 6 dead echeo-* variants + 3 dead 2029-* + 2 dead project_forge/-forge` | INFRA | ZERO-WASTE | P3 (hygiene) |
+      218:| `ZERO-WASTE: update INFRA-1818 archive list with Wave 3 confirmations (+2 confirmed: services-dashboard, service-frontends; total 13)` | ZERO-WASTE | P3 |
+    
+    === cross-pollination briefs mentioning 'ZERO-WASTE' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+

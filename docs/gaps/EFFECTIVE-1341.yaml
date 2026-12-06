@@ -1,0 +1,36 @@
+- id: EFFECTIVE-1341
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Add metric for P0 caught pre‑breakage (EFFECTIVE-510 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    In `crates/chump-preflight/src/preflight.rs`, introduce the `p0_pre_breakage_caught` counter metric to track when an auto-filed P0 issue is created prior to an actual breakage. Increment this counter during preflight P0 generation, expose it via the existing metrics endpoint output, and ensure it persists across execution cycles.
+    
+    Target file(s):
+    - crates/chump-preflight/src/preflight.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "`crates/chump-preflight/src/preflight.rs` increments the `p0_pre_breakage_caught` counter whenever an auto-filed P0 is created before a breakage."
+    - The metrics output endpoint in `crates/chump-preflight/src/preflight.rs` includes the `p0_pre_breakage_caught` counter and its current value.
+    - Unit tests in `crates/chump-preflight/src/preflight.rs` verify that `p0_pre_breakage_caught` increments exactly once per predicted breakage event.
+  depends_on: [EFFECTIVE-1340]
+  notes: |
+    [chump harvest check 'phase']
+    === primitives_index match for 'phase' ===
+    
+    === cluster keyword match for 'phase' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'phase' ===
+    
+    === repo-description match for 'phase' ===
+      chump-proprietary: Autonomous swarm coordination system for Chump (Phase-1 simulation complete; not production).
+    
+    === HARVEST_ROADMAP.md mention of 'phase' (deep-scan findings) ===
+      186:- `mythseeker2` — ACTIVE refactor in progress (Feb 7, "75% REFACTORED — PHASE 2 COMPLETE"). Firebase Cloud Functions + Vertex AI → OpenAI fallback. Worth re-checking quarterly.
+    
+    === cross-pollination briefs mentioning 'phase' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+

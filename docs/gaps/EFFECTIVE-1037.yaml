@@ -1,0 +1,40 @@
+- id: EFFECTIVE-1037
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Write unit test for dynamic section rendering (EFFECTIVE-514 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Add a new test function `test_dynamic_section_rendering` to `scripts/ci/test-multi-auth.sh` that constructs a fabricated `FleetState` with known values, invokes the dynamic section rendering routine, and asserts that the resulting HTML contains those values in the expected locations; also add a negative check that the test fails when the rendering function is stubbed out, and integrate the function into the script’s test runner flow.
+    
+    Target file(s):
+    - scripts/ci/test-multi-auth.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - The file `scripts/ci/test-multi-auth.sh` defines a function named `test_dynamic_section_rendering`.
+    - Executing `scripts/ci/test-multi-auth.sh` runs `test_dynamic_section_rendering` and exits with status 0 when the rendering function returns the expected HTML.
+    - "The test asserts that the captured HTML output includes the fabricated `FleetState` values at the correct HTML selectors (e.g., `<span class=\"fleet-name\">`)."
+    - When the rendering function `render_dynamic_section` is temporarily replaced with a stub that returns an empty string, `scripts/ci/test-multi-auth.sh` exits with a non‑zero status indicating the test failure.
+  depends_on: [EFFECTIVE-1034]
+  notes: |
+    [chump harvest check 'sonnet']
+    === primitives_index match for 'sonnet' ===
+    
+    === cluster keyword match for 'sonnet' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'sonnet' ===
+    
+    === repo-description match for 'sonnet' ===
+    
+    === HARVEST_ROADMAP.md mention of 'sonnet' (deep-scan findings) ===
+      238:The single most important finding from this entire pass isn't any individual primitive. It's the **echeo tree-sitter DRY catch**. We just shipped a tree-sitter crawler in INFRA-1719 (Sonnet's work, 2 days ago) while an existing one sat in echeo. Whether it was harvested-but-unacknowledged or reinvented, **the Harvester catalog would have flagged it at decompose time** if it had been live.
+    
+    === cross-pollination briefs mentioning 'sonnet' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-003-beast-mode-hitl.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

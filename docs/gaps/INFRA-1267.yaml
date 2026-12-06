@@ -1,7 +1,7 @@
 - id: INFRA-1267
   domain: INFRA
   title: "FLEET-034 AC#8: cross-machine integration test for NATS push routing"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   acceptance_criteria:
@@ -11,5 +11,8 @@
     - Test emits `kind=fleet034_cross_machine_pass` or `kind=fleet034_cross_machine_fail` to ambient.jsonl so the release gate is machine-readable
     - "This test is the final AC (#8) from FLEET-034 (NATS push routing); FLEET-034 remains open until this test passes in CI and the result is confirmed via ambient event"
     - "Test duration: < 60s in CI; if longer, extract the chaos-NATS portion into a separate nightly fixture"
+  notes: |
+    [2026-08-29T03:02:00Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=0B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

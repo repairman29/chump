@@ -1,7 +1,7 @@
 - id: ZERO-WASTE-013
   domain: ZERO-WASTE
   title: "ZERO-WASTE: improve picker should rank test-provable (code+test) gaps above pure-config gaps within a doctrine layer, since the bar requires a fails-on-base test"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   acceptance_criteria:
@@ -9,5 +9,8 @@
     - "TODO: how cost tracked and reported to operator"
     - "TODO: failure-class taxonomy (distinguish transient vs permanent)"
     - "TODO: smoke test command to verify observability"
+  notes: |
+    [2026-08-29T09:19:55Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=6005B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: ZERO-WASTE-000
 

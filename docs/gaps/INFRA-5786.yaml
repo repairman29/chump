@@ -1,0 +1,13 @@
+- id: INFRA-5786
+  domain: INFRA
+  title: "INFRA: Add guardrails: priority protection, daily cap, dry‑run mode, and reversible closes (INFRA-3619 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - The furnace never auto‑closes gaps with priority P0 or P1.
+    - A daily cap (default 50, env CHUMP_FAIRY_FURNACE_CAP) limits the number of gaps that can be furnaced; excess gaps are left untouched and logged.
+    - When env CHUMP_FAIRY_DRY_RUN=1, furnace actions are logged but no state changes occur.
+    - All auto‑close actions are recorded with a reversible flag; invoking the requeue CLI restores the gap to its pre‑close state.
+  depends_on: [INFRA-5785]
+

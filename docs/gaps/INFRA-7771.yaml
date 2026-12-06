@@ -1,0 +1,27 @@
+- id: INFRA-7771
+  domain: INFRA
+  title: "INFRA: Update documentation to describe unified BOM usage (INFRA-7756 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  acceptance_criteria:
+    - README and infra docs contain a section explaining the BOM schema, generation script, and how to migrate existing manifests
+    - Documentation builds without errors
+    - Links to the new schema file are correct
+  depends_on: [INFRA-7762, INFRA-7767]
+  notes: |
+    [chump harvest check 'install']
+    === primitives_index match for 'install' ===
+    
+    === cluster keyword match for 'install' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'install' ===
+    
+    === repo-description match for 'install' ===
+    
+    === HARVEST_ROADMAP.md mention of 'install' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'install' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+

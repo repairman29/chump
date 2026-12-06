@@ -1,0 +1,41 @@
+- id: CREDIBLE-956
+  domain: CREDIBLE
+  title: "CREDIBLE: Implement acceptance‑criteria enforcement for P0/P1 with --no‑ac‑required bypass (CREDIBLE-284 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Extend the `ClaimArgs` struct in `crates/chump-atomic-claim/src/atomic_claim.rs` to include a `--no-ac-required` boolean flag and an optional `--acceptance-criteria` string, and modify the `run_claim` function to enforce that for P0 or P1 gap types either `--acceptance-criteria` is supplied or `--no-ac-required` is set; when `--no-ac-required` is used, an audit‑trailer entry “AC bypassed via --no-ac-required” is recorded, and when `--acceptance-criteria` is supplied its value is stored verbatim on the created gap record.
+    
+    Target file(s):
+    - crates/chump-atomic-claim/src/atomic_claim.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "? Running the Reserve command for a P0 gap without `--acceptance-criteria` and without `--no-ac-required` exits with a non‑zero status and prints “error : acceptance criteria required for P0/P1 gaps” (checked in `run_claim`)."
+    - "Running the Reserve command for a P0 gap with `--acceptance-criteria \"foo\"` creates a gap whose stored `acceptance_criteria` field equals `\"foo\"` (verified by inspecting the gap record after `run_claim`)."
+    - Running the Reserve command for a P1 gap with `--no-ac-required` creates a gap without an `acceptance_criteria` value and adds an audit‑trailer line exactly “AC bypassed via --no-ac-required” (checked in the audit log written by `run_claim`).
+    - The CLI help output (`print_help` in `crates/chump-preflight/src/preflight.rs`) now lists the `--no-ac-required` flag with a description indicating it allows creation of P0/P1 gaps without acceptance criteria.
+  notes: |
+    [chump harvest check 'reserve']
+    === primitives_index match for 'reserve' ===
+    
+    === cluster keyword match for 'reserve' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'reserve' ===
+    
+    === repo-description match for 'reserve' ===
+    
+    === HARVEST_ROADMAP.md mention of 'reserve' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'reserve' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-003-beast-mode-hitl.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

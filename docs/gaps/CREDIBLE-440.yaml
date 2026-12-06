@@ -1,0 +1,35 @@
+- id: CREDIBLE-440
+  domain: CREDIBLE
+  title: "CREDIBLE: Implement retry logic for transient git fetch failures (CREDIBLE-129 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Wrap git fetch invocations in scripts/dev/heartbeat-self-improve.sh in a retry loop that executes up to 3 attempts with exponential backoff delays (1s, 2s, 4s) on non-zero exit codes. Ensure that a successful fetch clears any script error flag to proceed with ship count calculation, while exhaustive retry failure sets the error flag and routes execution to the unavailable-message fallback.
+    
+    Target file(s):
+    - scripts/dev/heartbeat-self-improve.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In `scripts/dev/heartbeat-self-improve.sh`, transient `git fetch` failures trigger up to 3 retry attempts with exponential backoff delays of 1s, 2s, and 4s.
+    - A successful `git fetch` execution clears the script error flag and proceeds with normal ship count processing.
+    - If all 3 `git fetch` retries fail, the script error flag is set and processing falls through to the unavailable-message path.
+  depends_on: [CREDIBLE-439]
+  notes: |
+    [chump harvest check 'fleet-brief']
+    === primitives_index match for 'fleet-brief' ===
+    
+    === cluster keyword match for 'fleet-brief' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'fleet-brief' ===
+    
+    === repo-description match for 'fleet-brief' ===
+    
+    === HARVEST_ROADMAP.md mention of 'fleet-brief' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'fleet-brief' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

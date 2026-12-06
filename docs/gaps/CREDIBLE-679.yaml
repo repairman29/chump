@@ -1,0 +1,34 @@
+- id: CREDIBLE-679
+  domain: CREDIBLE
+  title: "CREDIBLE: Add unit tests for identified noise patterns (CREDIBLE-222 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Add unit tests in `src/counterfactual.rs` and `src/improve.rs` to validate noise pattern filtering and normalization logic in `extract_lesson_heuristic`, ensuring slice 0 noise patterns such as boilerplate markers and extra whitespace are correctly stripped during lesson extraction.
+    
+    Target file(s):
+    - src/counterfactual.rs
+    - src/improve.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "`cargo test counterfactual` passes with new test cases for identified slice 0 noise patterns."
+    - "`src/counterfactual.rs` includes unit tests in `mod tests` verifying that noisy text inputs yield clean normalized outputs."
+    - "`cargo test improve` succeeds without regressions."
+  depends_on: [CREDIBLE-676, CREDIBLE-677]
+  notes: |
+    [chump harvest check 'almanac']
+    === primitives_index match for 'almanac' ===
+    
+    === cluster keyword match for 'almanac' ===
+      cluster misc (28 repos): workspace-docs, almanac, games-workspace, machine-substrate, grave-dancer, jeffadkins-dev, holler, privateer, opportunity-library, posse, realm-of-shadows, upshift-cli, space-shooter, crystal-rush, inversion, roblox-game-manager, kosmos, fulcrum, okr, project-2026-case, pixi-game, jeffadkins-me, bulwark, choose, derelict, registry, project-forge, project_forge
+    
+    === extracted_primitives (per-file, line-refd) match for 'almanac' ===
+    
+    === repo-description match for 'almanac' ===
+    
+    === HARVEST_ROADMAP.md mention of 'almanac' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'almanac' ===
+

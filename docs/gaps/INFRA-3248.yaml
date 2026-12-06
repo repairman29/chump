@@ -4,7 +4,18 @@
   status: open
   priority: P3
   effort: xs
+  description: |
+    Add a synthetic bench fixture test for the heavy-2 benchmark harness. The test imports the heavy-2 benchmark module (if available) and verifies that the harness passes. If the module cannot be imported, the test is skipped with a message stating the gap is non-actionable, thereby closing the gap as either 'non-actionable' or 'bench harness passes'.
+    
+    Target file(s):
+    - tests/benchmarks/test_heavy2.py
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - Synthetic bench fixture; close as non-actionable or confirm bench harness passes.
+    - tests/benchmarks/test_heavy2.py exists and defines a function test_heavy2_bench_harness that attempts to import the heavy-2 benchmark module.
+    - Running pytest tests/benchmarks/test_heavy2.py -v results in a passed test if the heavy-2 benchmark harness is present and runs successfully, or a skipped test with a message containing 'non-actionable' if the import fails.
+    - The test does not raise an assertion error when the harness is present; it asserts that the harness run returns a success indicator (e.g., True or exit code 0).
+    - The test file contains a comment or docstring referencing INFRA-3248.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

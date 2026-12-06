@@ -1,0 +1,36 @@
+- id: CREDIBLE-601
+  domain: CREDIBLE
+  title: "CREDIBLE: CREDIBLE-525: Adjust health verdict to incorporate ship-rate and unavailable state (CREDIBLE-129 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Update the `handle_doctor_health` function in `src/web_server.rs` to treat a missing or unavailable ship‑count as a health failure, and also treat a ship‑count of zero while any workers are still active as a health failure, ensuring that the “looks healthy” banner is omitted in these cases and the returned verdict string is exactly “measurement failed / investigate”.
+    
+    Target file(s):
+    - src/web_server.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In `src/web_server.rs`, `handle_doctor_health` returns the literal string “measurement failed / investigate” when the ship‑count field is `None` or otherwise marked unavailable.
+    - In `src/web_server.rs`, `handle_doctor_health` returns the literal string “measurement failed / investigate” when ship‑count equals `0` and the computed active worker count is greater than `0`.
+    - In `src/web_server.rs`, the HTTP response body from the health endpoint no longer contains the “looks healthy” banner when either of the above conditions is true.
+    - Running `scripts/ci/test-curator-auto-decompose.sh` includes a step that queries the health endpoint under simulated unavailable‑ship‑count and zero‑ship‑count‑with‑workers scenarios and asserts that the response contains “measurement failed / investigate” and does not contain “looks healthy”.
+  depends_on: [CREDIBLE-600]
+  notes: |
+    [chump harvest check 'fleet-brief']
+    === primitives_index match for 'fleet-brief' ===
+    
+    === cluster keyword match for 'fleet-brief' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'fleet-brief' ===
+    
+    === repo-description match for 'fleet-brief' ===
+    
+    === HARVEST_ROADMAP.md mention of 'fleet-brief' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'fleet-brief' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

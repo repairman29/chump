@@ -1,0 +1,16 @@
+- id: INFRA-3643
+  domain: INFRA
+  title: "EFFECTIVE: TREK-17 —  Register almanac in organ-manifest.txt + a systemd liveness/refresh timer on the Linux factory"
+  status: done
+  priority: P0
+  effort: m
+  description: |
+    [RESILIENT/s] Part of the install-a-Trek-from-0 epic (outcome MISSION-010). Mines: scripts/ci/test-resilient-366-organ-roll-call.sh; scripts/ops/organ-manifest.txt; scripts/setup/install-node-refresh-systemd.sh (RESILIENT-200 systemd timer pattern); scripts/setup/install-almanac-summarize-watchdog.sh (launchd-only supervisor to mirror). Depends on: Declare the owned-node factory organs (workers, coherence-sync, farmer, self-hosted gap-store) in organ-manifest.txt; Bring the eyes up on install: run clone+build FIRST, then index + wire chump-mcp.json + install refresh hooks (kill the silent no-op).
+  acceptance_criteria:
+    - An almanac liveness/refresh unit is added to install-helsinki-atc.sh SYSTEM_UNITS AND to organ-manifest.txt as 'enabled' (today grep -c -i almanac organ-manifest.txt = 0), so the roll-call test covers it and organ-reconcile can revive it
+    - The unit is systemd (not launchd) so it actually runs on CJ — complementing the macOS-only summarize-watchdog, covering index freshness + binary presence
+    - "VERIFY-LIVE: `systemctl list-units | grep almanac` shows the timer active on CJ; the roll-call test passes with the new entry"
+  closed_date: '2026-08-22'
+  closed_pr: 4105
+  outcome_id: MISSION-010
+

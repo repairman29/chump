@@ -1,0 +1,26 @@
+- id: INFRA-5989
+  domain: INFRA
+  title: "INFRA: Add CI pipeline step to run the integration test (INFRA-2358 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - CI pipeline executes the integration test on each push.
+    - Pipeline fails if the integration test fails and logs detailed results.
+  depends_on: [INFRA-5988]
+  notes: |
+    [chump harvest check 'typed']
+    === primitives_index match for 'typed' ===
+    
+    === cluster keyword match for 'typed' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'typed' ===
+    
+    === repo-description match for 'typed' ===
+    
+    === HARVEST_ROADMAP.md mention of 'typed' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'typed' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+

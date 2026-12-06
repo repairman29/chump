@@ -1,0 +1,12 @@
+- id: INFRA-3880
+  domain: INFRA
+  title: "INFRA: Expose duplicate‑detection utility (consolidate) as a reusable library function (INFRA-3619 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - Function consolidate_near_duplicates(gap_list) returns clusters of near‑duplicate gaps
+    - Each cluster is ordered by priority, AC count, and creation date
+    - Function is covered by unit tests for at least three duplicate scenarios
+  depends_on: [INFRA-3877]
+

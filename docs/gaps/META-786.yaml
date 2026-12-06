@@ -1,0 +1,12 @@
+- id: META-786
+  domain: META
+  title: "META: META-657: Implement CI matrix configuration (META-202 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Update the CI pipeline YAML to include the matrix from META-656.
+    - Each matrix job runs its assigned test-*.sh script and exits with the script’s exit code.
+    - The pipeline reports success only when all matrix jobs succeed.
+  depends_on: [META-785]
+

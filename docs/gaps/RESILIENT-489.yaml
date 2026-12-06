@@ -1,0 +1,37 @@
+- id: RESILIENT-489
+  domain: RESILIENT
+  title: "RESILIENT: Run cargo fmt, clippy and ensure no warnings (RESILIENT-422 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  description: |
+    Modify the `run` function in `crates/chump-preflight/src/preflight.rs` to invoke `cargo fmt -- --check` and `cargo clippy --all-targets -D warnings` sequentially, capture their exit statuses, and return an error (causing the preflight to fail) if either command reports a problem; on success log explicit “fmt passed” and “clippy passed” messages.
+    
+    Target file(s):
+    - crates/chump-preflight/src/preflight.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "In `crates/chump-preflight/src/preflight.rs::run`, the function returns an `Err` when `cargo fmt -- --check` reports any formatting changes."
+    - "In `crates/chump-preflight/src/preflight.rs::run`, the function returns an `Err` when `cargo clippy --all-targets -D warnings` emits any warnings."
+    - "The `run_preflight` entry point in `scripts/coord/definition-of-ready-gate.sh` exits with status 0 only if both the fmt and clippy steps in `preflight.rs::run` succeed."
+    - After the updated preflight runs successfully, executing `cargo test --all` completes with exit code 0.
+  depends_on: [RESILIENT-483, RESILIENT-484, RESILIENT-485, RESILIENT-486, RESILIENT-487, RESILIENT-488]
+  notes: |
+    [chump harvest check 'phase']
+    === primitives_index match for 'phase' ===
+    
+    === cluster keyword match for 'phase' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'phase' ===
+    
+    === repo-description match for 'phase' ===
+      chump-proprietary: Autonomous swarm coordination system for Chump (Phase-1 simulation complete; not production).
+    
+    === HARVEST_ROADMAP.md mention of 'phase' (deep-scan findings) ===
+      186:- `mythseeker2` — ACTIVE refactor in progress (Feb 7, "75% REFACTORED — PHASE 2 COMPLETE"). Firebase Cloud Functions + Vertex AI → OpenAI fallback. Worth re-checking quarterly.
+    
+    === cross-pollination briefs mentioning 'phase' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+

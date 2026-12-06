@@ -1,0 +1,20 @@
+- id: CREDIBLE-362
+  domain: CREDIBLE
+  title: "CREDIBLE: Schedule periodic execution of the rot‑detector sweep (CREDIBLE-274 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Create a scheduled GitHub Actions workflow at .github/workflows/rot-detector-sweep.yml that invokes scripts/ab-harness/run-ablation-sweep.py on a daily schedule. Update the workflow and sweep harness to direct execution logs and timestamped report artifacts to logs/rot-detector/, and ensure the workflow step exits with status 0 so standard PR builds and pipeline status checks are not blocked.
+    
+    Target file(s):
+    - .github/workflows/rot-detector-sweep.yml
+    - scripts/ab-harness/run-ablation-sweep.py
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - .github/workflows/rot-detector-sweep.yml includes a schedule trigger with cron expression '0 0 * * *' as well as workflow_dispatch.
+    - Executing scripts/ab-harness/run-ablation-sweep.py writes logs and a timestamped report file to logs/rot-detector/ rot-detector-*.json.
+    - "The workflow job step running the rot-detector sweep uses continue-on-error: true or an explicit exit 0 handler so the step execution always yields exit status 0."
+  depends_on: [CREDIBLE-361]
+

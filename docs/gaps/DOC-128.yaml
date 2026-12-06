@@ -1,0 +1,11 @@
+- id: DOC-128
+  domain: DOC
+  title: "DOC: Write ROOT CAUSE section (DOC-095 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - "Section \"ROOT CAUSE\" is added under a level‑2 heading"
+    - Text describes INFRA-2183 target‑dir precedence bug and references worktree_build_cache.rs
+  depends_on: [DOC-127]
+

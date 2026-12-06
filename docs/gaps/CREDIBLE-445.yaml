@@ -1,0 +1,38 @@
+- id: CREDIBLE-445
+  domain: CREDIBLE
+  title: "CREDIBLE: Regression test for ship‑count failure scenario (CREDIBLE-129 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Add a new end‑to‑end regression test file `tests/ship_count_failure.rs` that invokes `fleet-brief` with a mocked git‑fetch timeout, asserts that the SessionStart banner prints “Ships: unavailable” and that the health verdict line reads “measurement failed / investigate”, and fails if the banner ever prints “Ships: 0” with a healthy verdict. Register this test in the `discover_test_scripts` function inside `crates/chump-preflight/src/preflight.rs` so it is picked up automatically, and extend the CI helper `scripts/ci/test-bypass-trailer-validator.sh` to run the new test as part of the CI suite.
+    
+    Target file(s):
+    - crates/chump-preflight/src/preflight.rs
+    - tests/ship_count_failure.rs
+    - scripts/ci/test-bypass-trailer-validator.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "Running `cargo test --test ship_count_failure` prints a banner line containing “Ships: unavailable” and a verdict line containing “measurement failed / investigate”, and the test exits with status 0."
+    - "The same test exits with a non‑zero status when the output contains the string “Ships: 0” together with a healthy verdict line."
+    - The function `discover_test_scripts` in `crates/chump-preflight/src/preflight.rs` includes the path `tests/ship_count_failure.rs` in its returned list of test script paths.
+    - The CI script `scripts/ci/test-bypass-trailer-validator.sh` invokes `cargo test --test ship_count_failure` and causes the CI job to fail if that test returns a non‑zero exit code.
+  depends_on: [CREDIBLE-439, CREDIBLE-440, CREDIBLE-441, CREDIBLE-442, CREDIBLE-444]
+  notes: |
+    [chump harvest check 'fleet-brief']
+    === primitives_index match for 'fleet-brief' ===
+    
+    === cluster keyword match for 'fleet-brief' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'fleet-brief' ===
+    
+    === repo-description match for 'fleet-brief' ===
+    
+    === HARVEST_ROADMAP.md mention of 'fleet-brief' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'fleet-brief' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

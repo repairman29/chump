@@ -1,0 +1,36 @@
+- id: CREDIBLE-962
+  domain: CREDIBLE
+  title: "CREDIBLE: CREDIBLE-873: Suppress bot_merge_uncaught_error emission in auto‑close stage (CREDIBLE-295 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Edit the `action_advance_to_design_pass` function in `scripts/coord/chump-runner-migration-pipeline.sh` to add a guard that checks whether the current PR is a shell or documentation PR (e.g., by inspecting its labels or changed file paths) and, if so, skips emitting the `bot_merge_uncaught_error` signal when any best‑effort step in the auto‑close stage fails.
+    
+    Target file(s):
+    - scripts/coord/chump-runner-migration-pipeline.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In a CI run for a shell/doc PR that triggers a failure in the auto‑close stage, the CI log produced by `scripts/coord/chump-runner-migration-pipeline.sh` contains zero occurrences of the string `bot_merge_uncaught_error`.
+    - In a CI run for a non‑shell PR that triggers the same failure, the CI log still contains the string `bot_merge_uncaught_error`, confirming the signal is only suppressed for shell/doc PRs.
+    - The source file `scripts/coord/chump-runner-migration-pipeline.sh` includes a conditional (e.g., `if is_shell_or_doc_pr; then ...`) that prevents the call to the error‑emission routine for shell/doc PRs.
+    - A repository‑level test script (e.g., `scripts/ci/test-system-integration.sh`) that simulates both a shell PR and a regular PR passes, verifying the presence or absence of `bot_merge_uncaught_error` as specified.
+  depends_on: [CREDIBLE-959, CREDIBLE-960, CREDIBLE-961]
+  notes: |
+    [chump harvest check 'bot-merge']
+    === primitives_index match for 'bot-merge' ===
+    
+    === cluster keyword match for 'bot-merge' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'bot-merge' ===
+    
+    === repo-description match for 'bot-merge' ===
+    
+    === HARVEST_ROADMAP.md mention of 'bot-merge' (deep-scan findings) ===
+      103:| **G2** | `EFFECTIVE: vendor BEAST-MODE HITL approval flow into chump preflight + bot-merge (Marcus trust gate)` | INFRA | EFFECTIVE | P0 (Marcus blocker) |
+    
+    === cross-pollination briefs mentioning 'bot-merge' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-003-beast-mode-hitl.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+

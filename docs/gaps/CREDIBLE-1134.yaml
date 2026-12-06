@@ -1,0 +1,13 @@
+- id: CREDIBLE-1134
+  domain: CREDIBLE
+  title: "CREDIBLE: Implement package reference sweep (detect apt/brew tools not referenced in scripts or env) (CREDIBLE-274 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - Script gathers list of all apt and brew packages installed on the CI environment.
+    - It scans all scripts, CI files, and environment variable definitions for references to each package name or binary.
+    - "Packages with no references are added to the dead‑instrument report with reason \"unreferenced\"."
+    - The final report aggregates findings from all sweeps and is posted to a designated Slack channel without failing CI.
+  depends_on: [CREDIBLE-1131]
+

@@ -1,0 +1,32 @@
+- id: INFRA-4361
+  domain: INFRA
+  title: "INFRA: Migrate remaining menu / config‑dials / repo‑switcher / doctor‑banner / auth‑toast / ambient‑viewer CSS (PR 4) (INFRA-1587 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - All remaining component‑specific CSS is removed from the index.html <style> block
+    - Each component file receives a JSDoc block with the original PRODUCT‑/INFRA‑ comment(s)
+    - CSS is added to the component’s shadow‑DOM or constructed stylesheet and scoped correctly
+    - Visual snapshot suite runs with zero pixel delta for every component touched in this PR
+    - Computed styles remain unchanged across the three standard viewport widths
+    - No console warnings or errors are introduced
+    - PR does not exceed 800 LOC of CSS moved
+  depends_on: [INFRA-4357]
+  notes: |
+    [chump harvest check 'ZERO-WASTE']
+    === primitives_index match for 'ZERO-WASTE' ===
+    
+    === cluster keyword match for 'ZERO-WASTE' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'ZERO-WASTE' ===
+    
+    === repo-description match for 'ZERO-WASTE' ===
+    
+    === HARVEST_ROADMAP.md mention of 'ZERO-WASTE' (deep-scan findings) ===
+      107:| **G6** | `ZERO-WASTE: archive 6 dead echeo-* variants + 3 dead 2029-* + 2 dead project_forge/-forge` | INFRA | ZERO-WASTE | P3 (hygiene) |
+      218:| `ZERO-WASTE: update INFRA-1818 archive list with Wave 3 confirmations (+2 confirmed: services-dashboard, service-frontends; total 13)` | ZERO-WASTE | P3 |
+    
+    === cross-pollination briefs mentioning 'ZERO-WASTE' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+

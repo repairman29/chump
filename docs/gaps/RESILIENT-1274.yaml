@@ -1,0 +1,26 @@
+- id: RESILIENT-1274
+  domain: RESILIENT
+  title: "RESILIENT: Unit test: decommissioned nodes do not produce alerts (RESILIENT-1248 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Test creates a mock node marked decommissioned and runs the alert logic
+    - Test asserts that no node_unreachable or ssh‑heal‑fail alerts are emitted
+    - Test fails when the change is not present
+  depends_on: [RESILIENT-1273]
+  notes: |
+    [chump harvest check 'peers']
+    === primitives_index match for 'peers' ===
+    
+    === cluster keyword match for 'peers' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'peers' ===
+    
+    === repo-description match for 'peers' ===
+    
+    === HARVEST_ROADMAP.md mention of 'peers' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'peers' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+

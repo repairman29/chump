@@ -1,0 +1,27 @@
+- id: RESILIENT-617
+  domain: RESILIENT
+  title: "RESILIENT: Implement dynamic CARGO_BUILD_JOBS derivation from actual free RAM (RESILIENT-614 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - Replace hardcoded CARGO_BUILD_JOBS=4 with calculation based on actual free RAM (e.g., free / estimated_per_job_mb)
+    - Calculation uses sysinfo or /proc/meminfo to get real-time free memory
+    - CARGO_BUILD_JOBS is capped at nproc but never exceeds safe limit for 7GB box
+    - Unit test verifies correct job count for 7GB, 16GB, and 24GB scenarios
+  depends_on: [RESILIENT-616]
+  notes: |
+    [chump harvest check 'concurrent']
+    === primitives_index match for 'concurrent' ===
+    
+    === cluster keyword match for 'concurrent' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'concurrent' ===
+    
+    === repo-description match for 'concurrent' ===
+    
+    === HARVEST_ROADMAP.md mention of 'concurrent' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'concurrent' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

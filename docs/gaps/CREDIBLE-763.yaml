@@ -1,0 +1,39 @@
+- id: CREDIBLE-763
+  domain: CREDIBLE
+  title: "CREDIBLE: Collect per‑stage failure metrics across tiers (CREDIBLE-230 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Insert calls to the existing metrics collector inside `src/log_triage.rs::find_still_dirty_rebase_failures` and `src/precision_controller.rs::battle_cli_style_failure` so that each stage logs its failure type, increments a per‑tier failure counter, records the latency of the failure handling, and makes the data available to `skill_health_ranking` for the aggregated report.
+    
+    Target file(s):
+    - src/log_triage.rs
+    - src/precision_controller.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running a test that forces `find_still_dirty_rebase_failures` to return an error verifies that the metrics collector records a failure count increment for the “rebase” stage under the “log_triage” tier and logs the latency value.
+    - Running a test that triggers a simulated CLI‑style failure in `battle_cli_style_failure` verifies that the metrics collector records a failure count increment for the “battle_cli” stage under the “precision_controller” tier and captures the handling latency.
+    - Executing `skill_health_ranking()` after the above failures produces a report JSON that includes, for each tier, the failure count, success rate, and average latency for the modified stages.
+    - The command `cargo run --bin metrics_export` (or equivalent) outputs a JSON file containing the per‑tier, per‑stage failure metrics matching the events recorded in the two modified functions.
+  depends_on: [CREDIBLE-762]
+  notes: |
+    [chump harvest check 'inference']
+    === primitives_index match for 'inference' ===
+    
+    === cluster keyword match for 'inference' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'inference' ===
+      chump/src/inference_router.rs:8 — llm_router (//! See docs/arsenal/cross-pollination/CP-011-bicameral-mind.md for the)
+    
+    === repo-description match for 'inference' ===
+    
+    === HARVEST_ROADMAP.md mention of 'inference' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'inference' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

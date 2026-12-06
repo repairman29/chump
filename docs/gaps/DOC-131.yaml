@@ -1,0 +1,19 @@
+- id: DOC-131
+  domain: DOC
+  title: "DOC: Write TIERS section (DOC-095 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Add a new level‑2 heading `## TIERS` to `docs/agents/content-bots/copybot.md` and insert directly beneath it a markdown list that enumerates tiers 1‑5 with their exact descriptions as defined in the tier specification.
+    
+    Target file(s):
+    - docs/agents/content-bots/copybot.md
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "The file `docs/agents/content-bots/copybot.md` contains a level‑2 heading line exactly matching `## TIERS`."
+    - Immediately after the heading, there is a markdown list of five items, each beginning with the exact text `Tier 1 – Free`, `Tier 2 – Basic`, `Tier 3 – Pro`, `Tier 4 – Enterprise`, and `Tier 5 – Unlimited`, with no additional list items.
+    - The documentation build command (`make docs` or the equivalent CI step) completes without errors and the generated HTML includes a section whose heading text is “TIERS”.
+  depends_on: [DOC-127]
+

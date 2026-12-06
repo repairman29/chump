@@ -1,0 +1,14 @@
+- id: DOC-144
+  domain: DOC
+  title: "DOC: Update ROADMAP.md top section with two‑surface architecture statement (DOC-097 slice)"
+  status: done
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - "The top of docs/ROADMAP.md contains a clear paragraph stating that Olive now has two first‑class product surfaces: web (/shop) and MCP (api/mcp)."
+    - Monetisation is explicitly noted as deferred.
+    - The paragraph is no longer than three sentences and uses the exact wording from the operator statement.
+  closed_date: '2026-09-03'
+  closed_pr: 4431
+  outcome_id: COTG
+

@@ -1,0 +1,28 @@
+- id: INFRA-5574
+  domain: INFRA
+  title: "INFRA: Update OFFLINE_FIRST.md documentation (INFRA-2252 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - The document references scripts/coord/local-merge-queue.sh as the replacement for gh pr merge --auto when CHOMP_GITHUB_MODE=offline.
+    - It includes a brief description of the NATS KV CAS lock, the file‑lock fallback, and the persistence behavior.
+    - Links to the new smoke test script and to the ambient event kinds are added.
+  depends_on: [INFRA-5573]
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

@@ -1,0 +1,34 @@
+- id: RESILIENT-478
+  domain: RESILIENT
+  title: "RESILIENT: Add dispatch fallback (alert) when auto‑fix fails (RESILIENT-417 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Update the `almanac_grounding_block` function in `crates/chump-orchestrator/src/dispatch.rs` to catch any `Err` returned by `apply_auto_fix()` and, in that branch, invoke `dispatch_alert()` with a structured payload that includes the originating check identifier, the current UTC timestamp, and the error details from `apply_auto_fix`.
+    
+    Target file(s):
+    - crates/chump-orchestrator/src/dispatch.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In `crates/chump-orchestrator/src/dispatch.rs`, the `almanac_grounding_block` function contains a `match` or `if let Err(e)` clause that calls `dispatch_alert()` when `apply_auto_fix()` fails.
+    - The payload passed to `dispatch_alert()` includes the fields `check_id`, `timestamp` (ISO‑8601 UTC string), and `error_message`, verified by a unit test that mocks `apply_auto_fix()` to return an error and asserts the exact JSON structure sent to `dispatch_alert()`.
+    - A new unit test in `crates/chump-orchestrator/tests/dispatch.rs` exercises the failure path and confirms that `dispatch_alert()` is invoked exactly once with the expected payload.
+    - When the compiled binary is executed with a scenario that triggers an `apply_auto_fix()` error, the console (or configured ops channel) shows a JSON alert containing the correct `check_id`, a parsable timestamp, and the error details.
+  depends_on: [RESILIENT-476]
+  notes: |
+    [chump harvest check 'organ']
+    === primitives_index match for 'organ' ===
+    
+    === cluster keyword match for 'organ' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'organ' ===
+    
+    === repo-description match for 'organ' ===
+    
+    === HARVEST_ROADMAP.md mention of 'organ' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'organ' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

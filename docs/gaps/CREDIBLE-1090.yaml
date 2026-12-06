@@ -1,0 +1,20 @@
+- id: CREDIBLE-1090
+  domain: CREDIBLE
+  title: "CREDIBLE: Add verification test replaying sweep on known historic state (CREDIBLE-274 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Add a new #[test] function named `test_sweep_replay_historic_state` inside the existing `mod tests` block of `crates/chump-orchestrator/src/monitor.rs` that checks out the repository at the historic commit dated 2026-08-08, runs the sweep script, and asserts that the expected dead‑instrument and stale‑binary findings appear in the script’s output.
+    
+    Target file(s):
+    - crates/chump-orchestrator/src/monitor.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "crates/chump-orchestrator/src/monitor.rs defines a `#[test] fn test_sweep_replay_historic_state()` that invokes `git checkout` to the 2026-08-08 state and executes `scripts/coord/sweep.sh`."
+    - "The test asserts that the stdout from `sweep.sh` contains the exact substring `\"dead instrument: operator-recall\"`."
+    - "The test asserts that the stdout from `sweep.sh` contains the exact substring `\"vacuous stale-binary assertion\"`."
+    - Running `cargo test` in CI prints `test test_sweep_replay_historic_state ... ok` when both substrings are present and reports a failure otherwise, without aborting the overall build.
+  depends_on: [CREDIBLE-1087]
+

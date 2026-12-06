@@ -1,7 +1,7 @@
 - id: INFRA-726
   domain: INFRA
   title: "ZERO-WASTE: split main.rs phase 5 — extract mod declarations into lib.rs and wire crate-level pub use"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   acceptance_criteria:
@@ -10,5 +10,8 @@
     - cargo build --quiet exits 0 with no warnings
     - "cargo test passes: no regressions"
     - LOC in main.rs reduced by at least 60% from pre-phase-1 baseline
+  notes: |
+    [2026-08-28T19:47:07Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=143, rc=143, cycle_log=0B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

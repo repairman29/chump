@@ -1,0 +1,19 @@
+- id: CREDIBLE-583
+  domain: CREDIBLE
+  title: "CREDIBLE: CREDIBLE-397: Add unit test verifying new \"tmp\" behavior (CREDIBLE-225 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Insert a new `#[test]` function named `test_tmp_behavior` inside the existing `open_pr_dup_tests` module of `crates/chump-atomic-claim/src/atomic_claim.rs` that exercises the newly introduced “tmp” behavior and asserts its expected result, following the crate’s test naming conventions.
+    
+    Target file(s):
+    - crates/chump-atomic-claim/src/atomic_claim.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "The file `crates/chump-atomic-claim/src/atomic_claim.rs` contains a `#[test] fn test_tmp_behavior()` definition within the `mod open_pr_dup_tests` block."
+    - Executing `cargo test` reports `test_tmp_behavior` as a failing test on the current code base (non‑zero exit status and failure output).
+    - After the “tmp” behavior implementation is merged, running `cargo test` reports `test_tmp_behavior` as passing (zero exit status and success output).
+  depends_on: [CREDIBLE-582]
+

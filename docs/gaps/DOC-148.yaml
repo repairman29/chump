@@ -1,0 +1,11 @@
+- id: DOC-148
+  domain: DOC
+  title: "DOC: Remove stale /dashboard/next reference from OLIVE_PRODUCT_MASTER_MANUAL.md (section 0) (DOC-097 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - "The sentence \"The real product is the hidden route /dashboard/next\" is replaced with the correct description of the /shop surface."
+    - The manual builds without referencing the retired route.
+  depends_on: [DOC-144]
+

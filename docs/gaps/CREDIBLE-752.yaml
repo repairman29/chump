@@ -1,0 +1,38 @@
+- id: CREDIBLE-752
+  domain: CREDIBLE
+  title: "CREDIBLE: Implement harness runner framework (CREDIBLE-230 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Add a `main()` function and `if __name__ == "__main__"` block to `scripts/ab-harness/cross-agent-adapter.py` that parses a `--gap-def` argument, loads the JSON gap definition, invokes the existing `ChumpRunner` (or `AgentRunner`) to execute the full end‑to‑end pipeline, logs the start and completion of each pipeline stage using the standard `logging` module, and finally prints a structured JSON report (including per‑stage status and an overall status) to stdout.
+    
+    Target file(s):
+    - scripts/ab-harness/cross-agent-adapter.py
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "Running `python -m scripts.ab-harness.cross-agent-adapter --gap-def tests/sample_gap.json` exits with status code 0 and prints a JSON object that contains top‑level keys `\"stages\"` and `\"overall_status\"`."
+    - The CLI logs a line prefixed with `[INFO]` for each pipeline stage start and another line for each stage completion, observable in the process stdout.
+    - The `main` function is defined in `scripts/ab-harness/cross-agent-adapter.py` and is reachable via the module entry point `python -m scripts.ab-harness.cross-agent-adapter`.
+    - "The printed JSON report includes a `\"stage_results\"` array where each element has `\"name\"` and `\"status\"` fields that correspond to the stages actually executed by the `ChumpRunner` instance."
+  depends_on: [CREDIBLE-751]
+  notes: |
+    [chump harvest check 'inference']
+    === primitives_index match for 'inference' ===
+    
+    === cluster keyword match for 'inference' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'inference' ===
+      chump/src/inference_router.rs:8 — llm_router (//! See docs/arsenal/cross-pollination/CP-011-bicameral-mind.md for the)
+    
+    === repo-description match for 'inference' ===
+    
+    === HARVEST_ROADMAP.md mention of 'inference' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'inference' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

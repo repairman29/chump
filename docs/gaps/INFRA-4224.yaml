@@ -1,0 +1,10 @@
+- id: INFRA-4224
+  domain: INFRA
+  title: "INFRA: Reproduce the gh_api_probe hang and add diagnostic logging (INFRA-3582 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - Running `bot-merge.sh gh_api_probe` without stdin redirection reproduces a ~10s hang
+    - Diagnostic logs clearly show that `--silent` causes the script to read from stdin
+

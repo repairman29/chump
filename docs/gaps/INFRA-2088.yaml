@@ -14,5 +14,6 @@
     - "Trunk-RED elimination: after migration, INFRA-2080 class (sandbox bleeds through to real state.db) impossible by construction — tests that try to set up sandboxes manually fail the lint gate"
   notes: |
     Filed 2026-05-27 by curator-opus-shepherd after INFRA-2080 surfaced + had a HIDDEN SIBLING (test-bot-merge-auto-close.sh) that Sonnet missed. The cluster was supposed to be 0 but was 1+. With chump_test_sandbox_setup primitive, the cluster impossible by construction. Today's saga's INFRA-2080 class (broken sandbox) would be 0% likely instead of being a recurring class.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

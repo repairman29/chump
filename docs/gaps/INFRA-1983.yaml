@@ -1,10 +1,14 @@
 - id: INFRA-1983
   domain: INFRA
   title: "MEDIUM: MCP servers run independent lifecycle; chump-mcp-lifecycle not uniformly used (critique M5)"
-  status: open
-  priority: P3
+  status: blocked
+  priority: P2
   effort: m
   acceptance_criteria:
     - "Failure: crates/mcp-servers/{github,tavily,adb,gaps,eval,coord,memory} are 7 separate MCP processes. chump-mcp-lifecycle crate exists but each server's actual registration with it is unverified."
+  notes: |
+    Decomposed into 7 slices: INFRA-5999, INFRA-6000, INFRA-6001, INFRA-6002, INFRA-6003, INFRA-6004, INFRA-6005
+    [2026-09-11T15:06:22Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=76, rc=76, cycle_log=2195B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

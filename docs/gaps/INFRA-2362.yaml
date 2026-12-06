@@ -1,10 +1,13 @@
 - id: INFRA-2362
   domain: INFRA
   title: queue-tender productization — refile post INFRA-2346 auto-processor
-  status: open
+  status: blocked
   priority: P2
   effort: m
   acceptance_criteria:
     - queue-tender is productized from the auto-processor into a maintained component with defined behavior; it runs against the live queue without manual intervention.
+  notes: |
+    [2026-08-29T06:30:09Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=6001B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

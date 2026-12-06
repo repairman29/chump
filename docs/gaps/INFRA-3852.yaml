@@ -1,0 +1,14 @@
+- id: INFRA-3852
+  domain: INFRA
+  title: reconcile 8/9 — rename PR-age gauges for clarity
+  status: open
+  priority: P0
+  effort: xs
+  description: |
+    Files: scripts/ops/vital-signs.sh:175 -> oldest_open_pr_age_min, scripts/coord/lib/board-vitals.sh:396 -> last_merge_age_min. AC: both renamed unambiguous in emitter+registry. Parent INFRA-3841.
+  acceptance_criteria:
+    - "The change described by \"reconcile 8/9 — rename PR-age gauges for clarity\" is implemented in the relevant INFRA code path(s)."
+    - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
+    - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  outcome_id: CHUMPOS
+

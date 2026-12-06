@@ -1,0 +1,36 @@
+- id: CREDIBLE-1106
+  domain: CREDIBLE
+  title: "CREDIBLE: Add integration test script to validate live shell PR ship closes gap without error (CREDIBLE-295 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Extend `scripts/ci/test-integrator-daemon-activation.sh` by adding a new test function `test_live_shell_pr_ship` that programmatically creates a minimal shell/document PR, triggers the CI merge workflow, waits for completion, and asserts that the CI log contains no `bot_merge_uncaught_error` entries; then invoke this function from the script’s main execution path so the test runs on every CI pass.
+    
+    Target file(s):
+    - scripts/ci/test-integrator-daemon-activation.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - The file `scripts/ci/test-integrator-daemon-activation.sh` defines a function named `test_live_shell_pr_ship` and calls it before the script exits.
+    - "? Executing `scripts/ci/test-integrator-daemon-activation.sh` on the CI runner for the target repository finishes with exit code 0 and prints the line `PASS : live shell PR ship`."
+    - The CI job log produced by the script contains no line matching the regex `bot_merge_uncaught_error`.
+    - After the script runs, the temporary PR created by `test_live_shell_pr_ship` is in the “closed” state, confirming that the merge succeeded without error.
+  depends_on: [CREDIBLE-1105]
+  notes: |
+    [chump harvest check 'bot-merge']
+    === primitives_index match for 'bot-merge' ===
+    
+    === cluster keyword match for 'bot-merge' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'bot-merge' ===
+    
+    === repo-description match for 'bot-merge' ===
+    
+    === HARVEST_ROADMAP.md mention of 'bot-merge' (deep-scan findings) ===
+      103:| **G2** | `EFFECTIVE: vendor BEAST-MODE HITL approval flow into chump preflight + bot-merge (Marcus trust gate)` | INFRA | EFFECTIVE | P0 (Marcus blocker) |
+    
+    === cross-pollination briefs mentioning 'bot-merge' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-003-beast-mode-hitl.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+

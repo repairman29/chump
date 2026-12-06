@@ -1,0 +1,28 @@
+- id: CREDIBLE-1329
+  domain: CREDIBLE
+  title: "CREDIBLE: CREDIBLE-1299: Document interim lever and add env‑var to disable the receiver (CREDIBLE-268 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - README/ops documentation includes a section describing the interim lever (stopping the local receiver process) and the new environment variable `DISABLE_GAP_RECEIVER`
+    - When `DISABLE_GAP_RECEIVER=1` is set before starting the service, the receiver process does not launch
+    - Automated test starts the service with the variable set and asserts that no receiver process is spawned
+    - All previous slices remain functional when the variable is unset
+  depends_on: [CREDIBLE-1328]
+  notes: |
+    [chump harvest check 'merging']
+    === primitives_index match for 'merging' ===
+    
+    === cluster keyword match for 'merging' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'merging' ===
+    
+    === repo-description match for 'merging' ===
+    
+    === HARVEST_ROADMAP.md mention of 'merging' (deep-scan findings) ===
+      31:**This is exactly the failure mode the Harvester exists to prevent.** The investigation (INFRA-1812) confirmed the catalog *did* have a discovery-failure footprint — echeo was listed as a repo but `shredder.rs` was never indexed as a primitive — but the two implementations turned out to be fit-to-purpose for different consumers (INFRA-1719 feeds `chump gap decompose`'s LLM prompt context; echeo's shredder feeds a vector-embedding bounty matchmaker), with disjoint output schemas, incompatible tree-sitter ABI generations, and no code shared between them. Vendoring or merging would have cost more than it saved. The gap in the catalog itself is tracked as a follow-up: **INFRA-3526** (index per-file primitives, not just per-repo metadata, so this class of question surfaces automatically next time).
+    
+    === cross-pollination briefs mentioning 'merging' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-002-treesitter-lineage.md
+

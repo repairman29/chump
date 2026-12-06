@@ -1,0 +1,43 @@
+- id: EFFECTIVE-1403
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Implement honest degradation for Upshift CLI surface (EFFECTIVE-370 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Update the explain command handlers in crates/mcp-servers/chump-mcp-eval/src/main.rs and RPC service handlers in crates/chump-coord/src/rpc.rs to handle AI bucket unavailablity and quota exhaustion gracefully. When the AI bucket connection fails or credit checks signal exhaustion, catch the error, fallback to rendering local registry-data explain output, print a degradation notice referencing current credit state, and complete with exit code 0 rather than hanging or raising an unhandled panic.
+    
+    Target file(s):
+    - crates/mcp-servers/chump-mcp-eval/src/main.rs
+    - crates/chump-coord/src/rpc.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running the explain path in crates/mcp-servers/chump-mcp-eval/src/main.rs with an unreachable AI bucket prints local registry-data explain output and exits with status 0.
+    - Detecting quota exhaustion during an explain run outputs a user-facing degradation message formatted with existing credits logic.
+    - RPC calls in crates/chump-coord/src/rpc.rs return a degraded response payload without timing out when AI backend services fail.
+  depends_on: [EFFECTIVE-1401]
+  notes: |
+    [chump harvest check 'EFFECTIVE']
+    === primitives_index match for 'EFFECTIVE' ===
+    
+    === cluster keyword match for 'EFFECTIVE' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'EFFECTIVE' ===
+    
+    === repo-description match for 'EFFECTIVE' ===
+    
+    === HARVEST_ROADMAP.md mention of 'EFFECTIVE' (deep-scan findings) ===
+      102:| **G1** | `EFFECTIVE: investigate INFRA-1719 vs echeo/src/shredder.rs — confirm harvest lineage or file consolidation` | INFRA | EFFECTIVE | P1 |
+      103:| **G2** | `EFFECTIVE: vendor BEAST-MODE HITL approval flow into chump preflight + bot-merge (Marcus trust gate)` | INFRA | EFFECTIVE | P0 (Marcus blocker) |
+      104:| **G3** | `EFFECTIVE: extract chump-coord-mesh crate from chump-proprietary, consumed by both private + public mesh layer` | INFRA | EFFECTIVE | P1 |
+      105:| **G4** | `EFFECTIVE: vendor echeo::ShipVelocityScore as Chump gap-value scorer for routing_outcomes (INFRA-1764)` | INFRA | EFFECTIVE | P1 |
+      214:| `EFFECTIVE: harvest bot-simulation-service synthetic-load generator into Chump fleet test harness (CP-008)` | EFFECTIVE | P2 |
+      215:| `EFFECTIVE: vendor mock-services (Anthropic / OpenAI / Stripe / Supabase containers) into Chump CI fixture layer (CP-009)` | EFFECTIVE | P1 |
+      216:| `EFFECTIVE: compare project-forge OKR schema vs Chump state.db gap schema — extract any superior primitives (CP-010)` | EFFECTIVE | P2 |
+    
+    === cross-pollination briefs mentioning 'EFFECTIVE' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

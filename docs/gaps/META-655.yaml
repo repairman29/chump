@@ -1,0 +1,10 @@
+- id: META-655
+  domain: META
+  title: "META: Document current fast-checks execution flow and list test-*.sh scripts (META-202 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - All test-*.sh scripts (≈30) are listed in a markdown file
+    - Current CI job that runs them sequentially is identified and described
+

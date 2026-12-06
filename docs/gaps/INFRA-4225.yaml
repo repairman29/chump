@@ -1,0 +1,11 @@
+- id: INFRA-4225
+  domain: INFRA
+  title: "INFRA: Implement stdin redirection fix for `--silent` in bot-merge.sh (INFRA-3582 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - "`bot-merge.sh gh_api_probe --silent` no longer hangs (execution completes in <1 s)"
+    - The fix only applies when `--silent` is present and does not affect other flags
+  depends_on: [INFRA-4224]
+

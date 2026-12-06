@@ -1,0 +1,22 @@
+- id: CREDIBLE-396
+  domain: CREDIBLE
+  title: "CREDIBLE: Implement the \"tmp\" change in the identified code path(s) (CREDIBLE-225 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Add support for the “tmp” mode by extending `default_acceptance_criteria` in src/main.rs to include a “tmp” criterion when the CREDIBLE_TMP environment variable is set, and modify `drive_engine` in crates/chump-bench/src/bench.rs to emit a “tmp mode enabled” message when the benchmark is invoked with the `--tmp` flag.  Adjust the CI script in scripts/ci/test-code-reviewer-spirit.sh so that its `final_verdict` function checks for that message and treats it as a successful outcome.
+    
+    Target file(s):
+    - src/main.rs
+    - crates/chump-bench/src/bench.rs
+    - scripts/ci/test-code-reviewer-spirit.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "src/main.rs:default_acceptance_criteria returns a vector containing the string \"tmp\" when the environment variable CREDIBLE_TMP is set."
+    - "crates/chump-bench/src/bench.rs:drive_engine prints the exact line \"tmp mode enabled\" to stdout when called with the `--tmp` command‑line flag."
+    - "scripts/ci/test-code-reviewer-spirit.sh:final_verdict exits with status 0 when the captured output includes the line \"tmp mode enabled\"."
+    - The entire repository builds successfully with `cargo build` (no compilation errors).
+  depends_on: [CREDIBLE-395]
+

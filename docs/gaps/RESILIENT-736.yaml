@@ -1,0 +1,28 @@
+- id: RESILIENT-736
+  domain: RESILIENT
+  title: "RESILIENT: Run cargo fmt and clippy, fix any warnings introduced by changes (RESILIENT-333 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - "`cargo fmt --all` completes without changes."
+    - "`cargo clippy --all-targets -D warnings` passes with zero warnings."
+  depends_on: [RESILIENT-733]
+  notes: |
+    [chump harvest check 'hygiene']
+    === primitives_index match for 'hygiene' ===
+    
+    === cluster keyword match for 'hygiene' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'hygiene' ===
+    
+    === repo-description match for 'hygiene' ===
+    
+    === HARVEST_ROADMAP.md mention of 'hygiene' (deep-scan findings) ===
+      65:| The other 6 | **Archive on GitHub** — pure debt; recommend `gh repo archive` on a hygiene sweep |
+      92:None engine-relevant. **Skip.** Recommend an archive pass on the duplicate `2029-*` and `project-forge*` repos as a separate hygiene gap.
+      107:| **G6** | `ZERO-WASTE: archive 6 dead echeo-* variants + 3 dead 2029-* + 2 dead project_forge/-forge` | INFRA | ZERO-WASTE | P3 (hygiene) |
+    
+    === cross-pollination briefs mentioning 'hygiene' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+

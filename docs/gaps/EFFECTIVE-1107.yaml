@@ -1,0 +1,35 @@
+- id: EFFECTIVE-1107
+  domain: EFFECTIVE
+  title: "EFFECTIVE: End‑to‑end validation, formatting, clippy, and documentation update (EFFECTIVE-440 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Insert into `scripts/ci/test-pwa-visual-diff-workflow.sh` a sequence that (1) runs `cargo fmt -- --check` and aborts on failure, (2) runs `cargo clippy --all-targets -D warnings` and aborts on any warning, (3) after successful tests archives the generated `ci_metrics.json` artifact, and (4) posts a summary comment “Effective scaffold‑and‑holes summary” to the merged‑skeleton PR via the existing CI comment helper.
+    
+    Target file(s):
+    - scripts/ci/test-pwa-visual-diff-workflow.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - The CI script exits with status 0 only when `cargo fmt -- --check` reports no formatting differences; otherwise it prints “cargo fmt failed” and exits non‑zero.
+    - The CI script exits with status 0 only when `cargo clippy --all-targets -D warnings` reports zero warnings; any warning causes the script to print “cargo clippy failed” and exit non‑zero.
+    - After a successful run, the script creates an artifact file `ci_metrics.json` in the `$CI_ARTIFACTS_DIR` directory.
+    - The script logs the line `Effective scaffold‑and‑holes summary` to stdout (simulating the PR comment) and the CI job can verify its presence in the job log.
+  depends_on: [EFFECTIVE-1104, EFFECTIVE-1106]
+  notes: |
+    [chump harvest check 'PILOT']
+    === primitives_index match for 'PILOT' ===
+    
+    === cluster keyword match for 'PILOT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'PILOT' ===
+    
+    === repo-description match for 'PILOT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'PILOT' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'PILOT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

@@ -1,0 +1,35 @@
+- id: EFFECTIVE-1065
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Write unit tests for detection, nudge, escalation, patch drop, and circuit breaker (EFFECTIVE-465 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Add a new #[cfg(test)] module in src/agent_loop/iteration_controller.rs containing five deterministic unit tests—`test_detection_slice`, `test_nudge_slice`, `test_escalation_slice`, `test_patch_drop_slice`, and `test_circuit_breaker_slice`—that exercise the detection, nudge, escalation, patch‑drop, and circuit‑breaker logic of the iteration controller without making external network calls.
+    
+    Target file(s):
+    - src/agent_loop/iteration_controller.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `cargo test --package agent_loop --test iteration_controller` executes `test_detection_slice` in src/agent_loop/iteration_controller.rs and asserts that the detection function returns the expected detection state for slice 0.
+    - Running `cargo test` executes `test_nudge_slice` in src/agent_loop/iteration_controller.rs and verifies that the nudge routine updates the internal policy flag to `true` without invoking any external services.
+    - Running `cargo test` executes `test_escalation_slice` and `test_patch_drop_slice` in src/agent_loop/iteration_controller.rs and confirms that escalation sets the `escalated` flag and that patch‑drop removes the targeted patch entry from the controller’s patch list.
+    - CI reports from `cargo tarpaulin` show code‑coverage ≥ 80 % for src/agent_loop/iteration_controller.rs after the new tests are added.
+  depends_on: [EFFECTIVE-1060, EFFECTIVE-1061, EFFECTIVE-1062, EFFECTIVE-1063, EFFECTIVE-1064]
+  notes: |
+    [chump harvest check 'floor']
+    === primitives_index match for 'floor' ===
+    
+    === cluster keyword match for 'floor' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'floor' ===
+    
+    === repo-description match for 'floor' ===
+    
+    === HARVEST_ROADMAP.md mention of 'floor' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'floor' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+

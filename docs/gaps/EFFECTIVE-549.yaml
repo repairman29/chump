@@ -1,0 +1,33 @@
+- id: EFFECTIVE-549
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Create temporary repository with scaffold commit (EFFECTIVE-268 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    In `crates/chump-bench/src/bench.rs`, update workspace preparation logic to create a temporary directory, initialize a git repository inside it, and create an initial scaffold commit before executing benchmark steps.
+    
+    Target file(s):
+    - crates/chump-bench/src/bench.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "`crates/chump-bench/src/bench.rs` creates a temporary directory path for test workspace preparation."
+    - "`crates/chump-bench/src/bench.rs` executes git initialization inside the created temporary directory."
+    - "`crates/chump-bench/src/bench.rs` creates a scaffold commit as the initial commit of the git repository."
+    - Running `cargo check -p chump-bench` completes with no compilation errors.
+  notes: |
+    [chump harvest check 'Bootstrap']
+    === primitives_index match for 'Bootstrap' ===
+    
+    === cluster keyword match for 'Bootstrap' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'Bootstrap' ===
+    
+    === repo-description match for 'Bootstrap' ===
+    
+    === HARVEST_ROADMAP.md mention of 'Bootstrap' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'Bootstrap' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+

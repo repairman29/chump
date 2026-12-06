@@ -1,0 +1,14 @@
+- id: RESILIENT-363
+  domain: RESILIENT
+  title: "Worktree-reaper does not cover SECONDARY/abandoned checkouts — barnacle-busting (RESILIENT-359) concrete instance. chump-host (HEAD 11d stale, no procs/units) accumulated 36G of agent worktrees a MONTH+ old (167 dirs + 1009 dangling git registrations); nothing reaped them, root disk crept to 84% before a hand-drain reclaimed 36G (84%->51%, 2026-08-21). The reaper is scoped to the main checkout only. Durable fix: reaper sweeps stale (>N-day) .claude/worktrees across ALL known checkouts on the node (main + chump-host + any others) + prunes dangling git worktree registrations, OR an abandoned-checkout detector (stale HEAD + no procs/units) archives them. AC: a stale worktree in ANY node checkout is reaped within a cycle; prove by seeding an old worktree in a secondary checkout and watching it drain hands-off; disk headroom stays >20%."
+  status: blocked
+  priority: P2
+  effort: m
+  acceptance_criteria:
+    - "The change described by \"reaper sweeps stale (>N-day) .claude/worktrees across ALL known checkouts on the node (main + chump-host + any others) + prunes dangling git worktree registrations, OR an abandoned-checkout detector (stale HEAD + no procs/units) archives them. AC: a stale worktree in ANY node checkout is reaped within a cycle; prove by seeding an old worktree in a secondary checkout and watching it drain hands-off; disk headroom stays >20%.\" is implemented in the relevant RESILIENT code path(s)."
+    - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
+    - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  notes: |
+    [2026-09-04T00:30:20Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=1084B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-21'
+

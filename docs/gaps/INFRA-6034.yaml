@@ -1,0 +1,26 @@
+- id: INFRA-6034
+  domain: INFRA
+  title: "INFRA: Add unit test verifying honesty behavior (INFRA-3497 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - "A new `#[test]` in `src/pr_ac_coverage.rs` (or appropriate module) asserts the expected outcome of the honesty check."
+    - Running `cargo test` fails the test before the implementation and passes after the implementation.
+    - "The test is annotated with `#[cfg(test)]` and does not affect production builds."
+  depends_on: [INFRA-6033]
+  notes: |
+    [chump harvest check 'honesty']
+    === primitives_index match for 'honesty' ===
+    
+    === cluster keyword match for 'honesty' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'honesty' ===
+    
+    === repo-description match for 'honesty' ===
+    
+    === HARVEST_ROADMAP.md mention of 'honesty' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'honesty' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

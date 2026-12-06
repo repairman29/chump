@@ -1,0 +1,30 @@
+- id: INFRA-4093
+  domain: INFRA
+  title: "INFRA: Execute test-audit-job-decomposition.sh and update documentation mirrored column (INFRA-3367 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - "`scripts/ci/test-audit-job-decomposition.sh` runs and exits with status 0"
+    - "Documentation docs/process/AUDIT_JOB_DECOMPOSITION.md is updated: the mirrored column for the audit-required-tail cluster reflects the new shard assignments"
+    - Commit includes both script changes and documentation update
+  depends_on: [INFRA-4092]
+  notes: |
+    [chump harvest check 'serial']
+    === primitives_index match for 'serial' ===
+    
+    === cluster keyword match for 'serial' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'serial' ===
+    
+    === repo-description match for 'serial' ===
+    
+    === HARVEST_ROADMAP.md mention of 'serial' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'serial' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-002-treesitter-lineage.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-003-beast-mode-hitl.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

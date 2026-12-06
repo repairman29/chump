@@ -1,0 +1,25 @@
+- id: RESILIENT-458
+  domain: RESILIENT
+  title: "RESILIENT: Implement volume and tmpfs pressure detection (RESILIENT-322 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  acceptance_criteria:
+    - Function `detect_pressure()` returns true when root filesystem usage exceeds 90% and another mounted volume has at least 20 GB free space.
+    - Function returns false when usage is below threshold or no larger volume is available.
+    - Unit tests simulate disk usage scenarios and verify correct boolean output.
+  notes: |
+    [chump harvest check 'orchestrator']
+    === primitives_index match for 'orchestrator' ===
+    
+    === cluster keyword match for 'orchestrator' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'orchestrator' ===
+    
+    === repo-description match for 'orchestrator' ===
+    
+    === HARVEST_ROADMAP.md mention of 'orchestrator' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'orchestrator' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-019-mythseeker2-cascade-convergent.md
+

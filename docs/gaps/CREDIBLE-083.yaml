@@ -1,7 +1,7 @@
 - id: CREDIBLE-083
   domain: CREDIBLE
   title: "CREDIBLE P2: idleness-class taxonomy — detect 'disguised idleness' (low-value gap filing as cover for nothing-to-do)"
-  status: open
+  status: blocked
   priority: P2
   effort: s
   description: |
@@ -10,5 +10,8 @@
     - "docs/process/IDLENESS_TAXONOMY.md defines 4 classes: TRUE-IDLE (no tick action), CARGO-CULT (vague gap filing), THEATRE (synthesis when fleet has P0 unclaimed), HEALTHY-PICKED (real next-best work)"
     - "chump gap audit-tick-outcomes <window>: tail tick_outcome events (CREDIBLE-084) + classify each against the taxonomy + emit ambient kind=idleness_class_audit with per-role count of each class over window"
     - "Operator surface: chump fleet idleness-report (one row per role / last 24h / class breakdown)"
+  notes: |
+    [2026-08-29T11:36:28Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=6003B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: CREDIBLE-000
 

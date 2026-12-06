@@ -1,0 +1,11 @@
+- id: DOC-153
+  domain: DOC
+  title: "DOC: Add single roadmap track line to README.md (no 18th roadmap) (DOC-097 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - README.md includes a one‑line note stating that the roadmap now has a single track covering both web and MCP surfaces.
+    - The line explicitly references DOC‑089 guidance to avoid adding an 18th roadmap.
+  depends_on: [DOC-145]
+

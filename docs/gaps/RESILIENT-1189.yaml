@@ -1,0 +1,17 @@
+- id: RESILIENT-1189
+  domain: RESILIENT
+  title: "No node auto-converge on CJ: merged fixes never reach the node (merged != deployed)"
+  status: blocked
+  priority: P2
+  effort: m
+  acceptance_criteria:
+    - "The change described by \"merged fixes never reach the node (merged != deployed)\" is implemented in the relevant RESILIENT code path(s)."
+    - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
+    - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  notes: |
+    Decomposed into 7 slices: RESILIENT-1222, RESILIENT-1223, RESILIENT-1224, RESILIENT-1225, RESILIENT-1226, RESILIENT-1227, RESILIENT-1228
+    [2026-09-14T10:22:53Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=948B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  outcome_id: MISSION-012
+  evidence: |
+    CJ /home/jeff/Projects/chump had to be hand git-reset to origin/main; no timer/organ converges the node source tree, so merged bash-organ fixes (reaper, converge-mirror) never deploy - the reaper fix had to be hand-copied to the live checkout. converge-mirror.sh (PR #4627) is not deployed. Fix: a node-converge organ that hard-resets each node mirror to origin/main on a timer, preserving gitignored state.db; verify by the PULL not a status.
+

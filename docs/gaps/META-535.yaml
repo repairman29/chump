@@ -1,0 +1,27 @@
+- id: META-535
+  domain: META
+  title: "META: Add section‑ownership table to CHUMP_PLAYBOOK.md (META-172 slice)"
+  status: done
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - A markdown table mapping each numbered section to a curator‑lane owner is present in CHUMP_PLAYBOOK.md (or SECTION_OWNERS.md) with the exact mapping specified in the requirement.
+    - The table is rendered correctly in the rendered view and can be parsed by a simple regex without errors.
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+  closed_pr: 4686
+

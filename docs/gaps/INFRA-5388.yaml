@@ -1,0 +1,13 @@
+- id: INFRA-5388
+  domain: INFRA
+  title: "INFRA: Deduplication (consolidate) routine (INFRA-3619 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Clusters near‑duplicate gaps using existing similarity logic
+    - Keeps the highest‑priority gap (or oldest if tie) and auto‑closes the others with status=closed, reason=duplicate
+    - Closed duplicates retain their audit trail and are reversible via requeue
+    - Test fixture with 573 duplicate clusters results in exactly 573 closed gaps and the same number of survivors
+  depends_on: [INFRA-5386]
+

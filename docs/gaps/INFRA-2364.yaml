@@ -1,10 +1,13 @@
 - id: INFRA-2364
   domain: INFRA
   title: chump fleet doctor — wire default mode to fleet-doctor-strict.sh (placeholder shipped at INFRA-1595 but strict script INFRA-1427 already exists)
-  status: open
+  status: blocked
   priority: P2
   effort: m
   acceptance_criteria:
     - "`chump fleet doctor` default mode invokes fleet-doctor-strict.sh (currently only a placeholder is wired) and returns the strict diagnostic output."
+  notes: |
+    [2026-08-29T06:31:39Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=6001B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

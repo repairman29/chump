@@ -1,0 +1,32 @@
+- id: META-744
+  domain: META
+  title: "META: Show surrounding three events when segment window empty (META-129 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - When a segment contains zero events, the panel lists the three most recent events before the segment and the three earliest events after the segment
+    - "The UI label changes from \"No events\" to \"Showing surrounding events\""
+    - Automated test confirms correct event selection for a segment with no internal events
+  depends_on: [META-743]
+  notes: |
+    [chump harvest check 'architecture']
+    === primitives_index match for 'architecture' ===
+    
+    === cluster keyword match for 'architecture' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'architecture' ===
+    
+    === repo-description match for 'architecture' ===
+    
+    === HARVEST_ROADMAP.md mention of 'architecture' (deep-scan findings) ===
+      143:| `pixel-edge-server` bicameral-mind blueprint (BLUEPRINT_BEST_IN_CLASS.md) — Reflexive on-device + Neocortex cloud routing | Pi mesh / neural-farm architecture | Vendor architectural pattern | not yet filed (consider) |
+      152:- **tools-platform → pixel-edge-server:** unshelved. Bicameral-mind architecture is directly aligned with neural-farm and Pi mesh vision.
+      177:| **5** | `ims` (political-strat) | REAL Flask + SQLAlchemy Initiative Tracker with Chart.js dashboard + role-based auth + RESTful API — not the "political-strategy" lump the cluster label implied | **MEDIUM** — reference architecture for Chump's gap-priority operator UI (esp. dashboard schema + REST shape) |
+      198:- `internal-zendesk-tools` — React 18 + TS + Vite + Tailwind assessment questionnaire (architecture reference for Chump dashboards).
+      248:— surfaced real primitives this pass (skill-plugin architecture, generic Prisma CRUD base repo,
+    
+    === cross-pollination briefs mentioning 'architecture' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+

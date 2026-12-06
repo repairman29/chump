@@ -1,0 +1,37 @@
+- id: EFFECTIVE-1146
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Parse and validate mission/correction payload (EFFECTIVE-513 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  description: |
+    Modify the POST /mission handler in `scripts/coord/ceo-loop.py` to deserialize the incoming request body with `json.loads` into a `Mission` dataclass, invoke the existing `validate` function to check required fields, return HTTP 400 with a JSON error message on malformed JSON or missing fields, and on successful validation forward the payload to the next processing step and respond with HTTP 202.
+    
+    Target file(s):
+    - scripts/coord/ceo-loop.py
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In `scripts/coord/ceo-loop.py`, the POST handler creates a `Mission` instance from the request body using `json.loads` and the `Mission` dataclass definition.
+    - "In `scripts/coord/ceo-loop.py`, when `json.loads` raises a `JSONDecodeError` or when `validate` reports missing required fields, the handler returns an HTTP 400 response containing a JSON object with an `\"error\"` key describing the problem."
+    - In `scripts/coord/ceo-loop.py`, a payload that passes `validate` triggers the call to the next processing step (`process_mission` or equivalent) and the handler returns an HTTP 202 response with no error body.
+    - A unit test in `scripts/coord/ceo-loop.py` (or its test suite) verifies that an invalid JSON payload yields status 400 and the expected error message, and that a valid payload yields status 202.
+  depends_on: [EFFECTIVE-1145]
+  notes: |
+    [chump harvest check 'external']
+    === primitives_index match for 'external' ===
+    
+    === cluster keyword match for 'external' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'external' ===
+    
+    === repo-description match for 'external' ===
+    
+    === HARVEST_ROADMAP.md mention of 'external' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'external' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-019-mythseeker2-cascade-convergent.md
+

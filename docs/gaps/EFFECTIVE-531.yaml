@@ -1,0 +1,37 @@
+- id: EFFECTIVE-531
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Render individual metric tiles with status‑colored badges (EFFECTIVE-508 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Modify the `render_tile` function in scripts/ops/render-vital-signs.sh to append a status-colored badge next to the metric value, using the existing status-color utility to map the value to a CSS class (e.g., `badge-green`, `badge-yellow`, `badge-red`), ensuring the tile output contains the metric name, current value, and the colored badge.
+    
+    Target file(s):
+    - scripts/ops/render-vital-signs.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "Running `scripts/ops/render-vital-signs.sh` with a sample metric value above the 'good' threshold produces a tile containing a `<span class=\"badge badge-green\">` element."
+    - "Running `scripts/ops/render-vital-signs.sh` with a sample metric value in the 'warning' range produces a tile containing a `<span class=\"badge badge-yellow\">` element."
+    - "Running `scripts/ops/render-vital-signs.sh` with a sample metric value below the 'critical' threshold produces a tile containing a `<span class=\"badge badge-red\">` element."
+    - The rendered tile for each sample includes the metric name and its numeric value in addition to the badge, as visible in the script's stdout.
+  depends_on: [EFFECTIVE-530, EFFECTIVE-528]
+  notes: |
+    [chump harvest check 'phase']
+    === primitives_index match for 'phase' ===
+    
+    === cluster keyword match for 'phase' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'phase' ===
+    
+    === repo-description match for 'phase' ===
+      chump-proprietary: Autonomous swarm coordination system for Chump (Phase-1 simulation complete; not production).
+    
+    === HARVEST_ROADMAP.md mention of 'phase' (deep-scan findings) ===
+      186:- `mythseeker2` — ACTIVE refactor in progress (Feb 7, "75% REFACTORED — PHASE 2 COMPLETE"). Firebase Cloud Functions + Vertex AI → OpenAI fallback. Worth re-checking quarterly.
+    
+    === cross-pollination briefs mentioning 'phase' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+

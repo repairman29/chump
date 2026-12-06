@@ -1,7 +1,7 @@
 - id: INFRA-1523
   domain: INFRA
   title: "RESILIENT: paramedic RUST_FIRST_BYPASS_TRIAGE — on rust-first audit-fail, classify shell script: small+additive auto-trailer; large/state-mutator file new 'convert to Rust' gap"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   acceptance_criteria:
@@ -16,5 +16,8 @@
     - "Today's signal: INFRA-1447 gate landed mid-fleet-cycle, now ~10 PRs failing audit on state-mutating shell additions. Each needs human judgment unless paramedic handles the easy cases."
   notes: |
     Demoted P1→P2 2026-07-19 re-rank: open >60 days with no ship activity; P1 now reserved for current-cycle critical path (docs/ROADMAP.md). Re-promote freely if picked up.
+    
+    [2026-08-28T21:53:58Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=143, rc=143, cycle_log=0B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

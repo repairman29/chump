@@ -1,15 +1,26 @@
 - id: INFRA-1318
   domain: INFRA
   title: "ZERO-WASTE: GitHub Liaison Phase 2 — webhook-first cache (liaison processes GitHub events, poll interval → 5min)"
-  status: open
+  status: blocked
   priority: P2
   effort: m
+  description: |
+    In scripts/ops/github-liaison.sh, modify the _refresh_cycle function to read from a local webhook event cache (populated by a new background listener) before polling the GitHub API, and reduce the poll interval to 300 seconds. The _resolve_preflight_agreements function is updated to use cached data when available. The test script scripts/ci/test-liaison-webhook-cache.sh is extended to validate webhook delivery and cache consumption.
+    
+    Target file(s):
+    - scripts/ops/github-liaison.sh
+    - scripts/ci/test-liaison-webhook-cache.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - "TODO: what events emitted on success/failure/timeout"
-    - "TODO: how cost tracked and reported to operator"
-    - "TODO: failure-class taxonomy (distinguish transient vs permanent)"
-    - "TODO: smoke test command to verify observability"
+    - Running `scripts/ci/test-liaison-webhook-cache.sh` exits 0 and its output contains 'webhook cache hit' after sending a test event to the liaison's webhook listener on port 8080.
+    - When `_refresh_cycle` in `scripts/ops/github-liaison.sh` is invoked with a populated cache file at `/tmp/liaison_webhook_cache.json`, it logs 'using cached event' and does not call `gh api`.
+    - The poll interval in `_refresh_cycle` is set to 300 seconds, verified by inspecting the `sleep` command in the script.
+    - The `_resolve_preflight_agreements` function in `scripts/ops/github-liaison.sh` reads from the cache and skips the `gh api` call when a matching event is found, logging 'preflight resolved from cache'.
   notes: |
     Demoted P1→P2 2026-07-19 re-rank: open >60 days with no ship activity; P1 now reserved for current-cycle critical path (docs/ROADMAP.md). Re-promote freely if picked up.
+    
+    [2026-08-28T19:13:41Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=143, rc=143, cycle_log=0B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

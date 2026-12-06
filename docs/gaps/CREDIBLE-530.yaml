@@ -1,0 +1,27 @@
+- id: CREDIBLE-530
+  domain: CREDIBLE
+  title: "CREDIBLE: CREDIBLE-448: Add inline comment documenting root‑cause and mitigation (CREDIBLE-129 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - fleet‑brief.sh contains a comment near the ship‑count logic explaining the previous intermittent‑0 bug and the implemented safeguards
+    - Comment references CREDIBLE-129 for traceability
+  depends_on: [CREDIBLE-521]
+  notes: |
+    [chump harvest check 'fleet-brief']
+    === primitives_index match for 'fleet-brief' ===
+    
+    === cluster keyword match for 'fleet-brief' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'fleet-brief' ===
+    
+    === repo-description match for 'fleet-brief' ===
+    
+    === HARVEST_ROADMAP.md mention of 'fleet-brief' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'fleet-brief' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

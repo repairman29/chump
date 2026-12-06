@@ -1,0 +1,11 @@
+- id: CREDIBLE-643
+  domain: CREDIBLE
+  title: "CREDIBLE: Add tracked provider manifest file to repository (CREDIBLE-185 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - A manifest file (e.g., provider_manifest.yaml) exists in the tracked source tree
+    - File contains placeholder entries for opus, sonnet, and haiku slot tags following the schema
+  depends_on: [CREDIBLE-642]
+

@@ -1,0 +1,13 @@
+- id: INFRA-4764
+  domain: INFRA
+  title: "INFRA: Implement furnace unsalvageable step (INFRA-3619 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Gaps that remain in NEEDS-PREP after N (configurable) attempts are auto‑closed with reason=FURNACED
+    - P0 and P1 gaps are never auto‑closed by this step
+    - Closed gaps are reversible via the chump‑gap requeue command
+    - Furnace respects daily cap defined by CHUMP_FAIRY_FURNACE_CAP
+  depends_on: [INFRA-4763]
+

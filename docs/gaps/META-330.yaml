@@ -13,4 +13,5 @@
     - "the embedder A/B (a wash) and the rerank measurement (negative, left off) are included: a null result is the pillar's product"
     - no verdict is re-opened or re-argued; this is bookkeeping
   depends_on: [META-329]
+  opened_date: '2026-08-19'
 

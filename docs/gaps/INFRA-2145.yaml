@@ -7,5 +7,6 @@
   acceptance_criteria:
     - "Embed FEEDBACK kind enum (defect/proposal/preference/retro) in broadcast.sh inline help block (above the usage examples). Cross-reference docs/process/OPUS_MESSAGE_PROTOCOL.md for full semantics. Test: grep 'defect"
     - proposal' in broadcast.sh comment header succeeds.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

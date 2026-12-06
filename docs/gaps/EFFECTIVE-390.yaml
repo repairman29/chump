@@ -1,13 +1,23 @@
 - id: EFFECTIVE-390
   domain: EFFECTIVE
   title: holler-bridge + dispatch grounding query the WRONG repo for external_repo gaps
-  status: open
+  status: blocked
   priority: P2
   effort: s
+  description: |
+    In crates/chump-orchestrator/src/dispatch.rs, modify the almanac grounding block builder (around lines 980-1005) to detect an `external_repo:<owner>/<name>` tag in the gap's `skills_required`, resolve the corresponding almanac slug from the registry, and query that repo's index; if the repo is not registered, omit the grounding block entirely instead of falling back to the Chump repo. In games/shared/playtest/holler-to-chump.mjs, add a deterministic search step in the bridge's gap reservation flow: when a gap carries an `external_repo` tag, query that repo's almanac index and attach the top candidate hits (labelled as candidates, with the indexed commit) to the gap's metadata so they are visible to the picker and triager.
+    
+    Target file(s):
+    - crates/chump-orchestrator/src/dispatch.rs
+    - games/shared/playtest/holler-to-chump.mjs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - "almanac_grounding_block (crates/chump-orchestrator/src/dispatch.rs:980-1005) passes repo_root — the Chump checkout — as the almanac repo selector, with no external_repo branch anywhere in dispatch.rs. So a gap tagged external_repo:repairman29/olive is grounded against CHUMP's index and the agent receives Chump file:line hits for a bug that lives in olive. Wrong-repo grounding is worse than none: it is confidently misleading"
-    - "Fix: when a gap carries skills_required external_repo:<owner>/<name>, resolve that repo's almanac slug and query THAT index; if the target repo is not registered, emit no grounding block rather than a wrong one (fail silent, never fail misleading — matches the existing every-failure-path-leaves-the-prompt-unchanged contract)"
-    - "Deterministic intake enrichment: the holler->chump bridge (games/shared/playtest/holler-to-chump.mjs) attaches candidate almanac hits for the TARGET repo into the gap at reserve time, so the grounding is visible to the picker and any human triager rather than only to the one dispatched agent. Bridged gaps currently land with generic template ACs and no location at all"
-    - Candidates must be labelled candidates. Carry the same discipline Phase D already uses — a map, not an answer — plus the indexed commit, so a stale hit is detectable. Dispatch-time grounding still runs and refreshes it
-    - "Zero-LLM: the enrichment is a search call, not a judgment. The bridge's deterministic spine (HOLLER_CHUMP_BRIDGE.md) must stay LLM-free — deciding whether a hit is RELEVANT stays with the agent"
+    - "In dispatch.rs, the function that builds the almanac grounding block reads the gap's `skills_required` for an `external_repo:<owner>/<name>` tag; if present, it resolves the repo's almanac slug via the almanac registry and queries that index; if the repo is not found in the registry, the function returns without emitting any grounding block (no fallback to the Chump repo)."
+    - In holler-to-chump.mjs, the bridge's gap reservation step (the deterministic spine) performs a search against the target external repo's almanac index when an `external_repo` tag is present, and attaches the results as a `candidates` map (with the indexed commit) to the gap's metadata, ensuring the hits are visible in the gap's intake view.
+    - "A test in dispatch.rs (mod tests) verifies that a gap with `external_repo:repairman29/olive` produces a grounding block containing only hits from the olive repo's index, and that a gap with an unregistered `external_repo` produces no grounding block."
+    - "Running the holler-to-chump bridge with a test gap that has `external_repo:repairman29/olive` results in the gap's stored metadata containing a `candidates` field with at least one hit from the olive repo, and the hit includes the indexed commit SHA."
+  notes: |
+    [2026-09-02T02:31:36Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=6185B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-19'
 

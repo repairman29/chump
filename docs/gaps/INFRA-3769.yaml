@@ -1,0 +1,37 @@
+- id: INFRA-3769
+  domain: INFRA
+  title: "INFRA: Emit conflict_auto_resolved telemetry on successful resolution (INFRA-1688 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  description: |
+    Modify the `resolve_dirty_pr` function in `scripts/coord/queue-driver.sh` to emit a structured telemetry event after a successful auto‑resolution. The edit adds a call to the existing metrics‑sink logger that writes a JSON record with `kind":"conflict_auto_resolved"` and a payload containing `pr`, `files`, `scenario_match`, and `confidence`.
+    
+    Target file(s):
+    - scripts/coord/queue-driver.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "In `scripts/coord/queue-driver.sh`, `resolve_dirty_pr` writes a JSON line with `\"kind\":\"conflict_auto_resolved\"` to the structured log when it completes a successful auto‑resolution."
+    - The emitted JSON includes the keys `pr`, `files`, `scenario_match`, and `confidence` populated from the function’s runtime variables.
+    - A unit test that runs `resolve_dirty_pr` with a mocked successful auto‑resolution checks the structured log and asserts exactly one `conflict_auto_resolved` entry with the expected payload fields.
+    - The telemetry line is sent through the existing metrics sink (e.g., via `log_to_metrics`) and can be verified in the sink output file used by the test harness.
+  depends_on: [INFRA-3767]
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+  opened_date: '2026-08-24'
+

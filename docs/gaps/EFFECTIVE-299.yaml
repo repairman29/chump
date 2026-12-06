@@ -6,5 +6,6 @@
   effort: xs
   acceptance_criteria:
     - "1. Edit the role-doc for curator-opus-md-links to reference OUTWARD_FLYWHEEL_2026-06-22.md (shipped in META-298) — add it to the Lane scope section or the Cross-references table. 2. Verify with: grep -l 'OUTWARD_FLYWHEEL_2026-06-22.md' .claude/agents/*.md CLAUDE.md AGENTS.md docs/process/*.md — must return at least one hit. 3. Smoke-test: bash scripts/ci/test-quartermaster-audit-loop.sh."
+  opened_date: '2026-07-26'
   outcome_id: EFFECTIVE-000
 

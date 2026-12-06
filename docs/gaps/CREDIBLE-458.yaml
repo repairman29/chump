@@ -1,0 +1,21 @@
+- id: CREDIBLE-458
+  domain: CREDIBLE
+  title: "CREDIBLE: Schedule standing rot sweep and add unused tool reference probe (CREDIBLE-274 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Extend the `ollama_ready` function in `scripts/dev/heartbeat-self-improve.sh` to perform a “tool reference probe” that enumerates installed apt and brew packages, extracts tool names referenced in all `*.sh` and `*.py` files and in environment variables, compares the two sets, and writes any mismatches to stdout prefixed with `PROBE_TOOL_MISMATCH`. Also modify `message_likely_needs_tools_neuromod` in `src/agent_loop/types.rs` to emit a `ToolReferenceMismatch` diagnostic when a message mentions a tool flagged as missing by the probe, allowing the scheduled CI job to surface the issue without blocking PR builds.
+    
+    Target file(s):
+    - scripts/dev/heartbeat-self-improve.sh
+    - src/agent_loop/types.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "Running `bash scripts/dev/heartbeat-self-improve.sh --probe-tool-references` exits with status 0 and prints at least one line matching `^PROBE_TOOL_MISMATCH:` for a known missing tool."
+    - A unit test added to `src/agent_loop/types.rs` verifies that `message_likely_needs_tools_neuromod` returns a `ToolReferenceMismatch` variant when given a message containing the name of a tool reported by the probe as missing.
+    - The scheduled CI workflow (cron‑triggered) generates an artifact named `rot-sweep.log` that contains the exact `PROBE_TOOL_MISMATCH` lines produced by the probe and completes with a neutral status, ensuring PR builds are not blocked.
+    - "The workflow also emits the probe output to the findings queue via `echo \"::notice title=ToolProbe::$(cat rot-sweep.log)\"`, which appears as an annotation in the workflow run’s “Annotations” tab."
+  depends_on: [CREDIBLE-455, CREDIBLE-457]
+

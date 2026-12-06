@@ -4,7 +4,17 @@
   status: open
   priority: P3
   effort: xs
+  description: |
+    Add a pytest skip decorator to the test function `test_effective_under_a` in `tests/infra/test_scheduler.py` with a reason stating the test is flaky due to scheduler/balance noise and that gap INFRA-2962 is closed as non-work.
+    
+    Target file(s):
+    - tests/infra/test_scheduler.py
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - Test-fixture gap; close as non-work once identified as scheduler/balance test noise.
+    - "`pytest tests/infra/test_scheduler.py::test_effective_under_a` reports the test as SKIPPED with a reason containing 'scheduler/balance noise'."
+    - The source file `tests/infra/test_scheduler.py` contains a `@pytest.mark.skip(reason=...)` decorator immediately before `def test_effective_under_a`.
+    - The skip reason string includes the substring 'INFRA-2962'.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

@@ -4,7 +4,17 @@
   status: open
   priority: P3
   effort: xs
+  description: |
+    Delete the synthetic test fixture file tests/infra/test_exit_code.py, which was a placeholder gap for exit-code testing, to purge the gap.
+    
+    Target file(s):
+    - tests/infra/test_exit_code.py
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - Synthetic test-fixture gap (exit-code-test); purge or close.
+    - The file tests/infra/test_exit_code.py is deleted from the repository.
+    - Running the project's test suite (e.g., `pytest tests/`) completes without errors related to missing test_exit_code.py.
+    - No other source files contain imports or references to test_exit_code.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

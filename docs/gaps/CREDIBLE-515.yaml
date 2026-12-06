@@ -1,0 +1,11 @@
+- id: CREDIBLE-515
+  domain: CREDIBLE
+  title: "CREDIBLE: Retrofit existing halt-class emitters to use halt-class-emit.sh wrapper (CREDIBLE-108 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Existing bash halt-class emission logic refactored to delegate to scripts/lib/halt-class-emit.sh
+    - All retrofitted invocation sites pass required failure taxonomy and execution state metadata
+  depends_on: [CREDIBLE-513]
+

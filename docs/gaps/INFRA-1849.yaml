@@ -1,7 +1,7 @@
 - id: INFRA-1849
   domain: INFRA
   title: "RESILIENT: harvest mission-engine-service Supabase plus Redis plus LLM choreographer pattern for Chump gap-decompose pipeline"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   acceptance_criteria:
@@ -15,5 +15,8 @@
     - "Vendoring lineage comment in src/decompose_choreographer.rs: 'Vendored pattern from repairman29/mission-engine-service at commit SHA (CP-017)'"
     - Cross-pollination brief CP-017-mission-engine-choreographer.md
     - Coordinate with INFRA-1719 tree-sitter AST crawler — the AST signal is one of the inputs that should feed the decompose prompt cache key
+  notes: |
+    [2026-08-29T01:02:09Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=0B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

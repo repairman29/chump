@@ -1,8 +1,8 @@
 - id: INFRA-1812
   domain: INFRA
   title: "EFFECTIVE: investigate possible DRY violation — INFRA-1719 tree-sitter crawler vs echeo/src/shredder.rs prior art"
-  status: open
-  priority: P3
+  status: blocked
+  priority: P2
   effort: m
   acceptance_criteria:
     - Read INFRA-1719 implementation files (find via grep -rln 'tree.sitter' src/) and document tree-sitter call sites + language coverage (TS/Rust/Python/Go/?) + extraction shape (functions/classes/?)
@@ -11,5 +11,9 @@
     - "Verdict declared in the brief: (a) harvest-without-lineage → add Vendored-from header to Chump file with echeo commit SHA, (b) reinvention → file consolidation gap to merge implementations, (c) genuinely different → close as no-action with rationale"
     - Update docs/arsenal/HARVEST_ROADMAP.md DRY-catch section with the final verdict
     - "If verdict is (b) reinvention: file follow-up INFRA-NEW-CONSOLIDATE-TREESITTER and link from this gap's notes"
+  notes: |
+    Decomposed into 7 slices: INFRA-5869, INFRA-5870, INFRA-5871, INFRA-5872, INFRA-5873, INFRA-5874, INFRA-5875
+    [2026-09-11T01:27:48Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=4711B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

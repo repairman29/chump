@@ -1,0 +1,29 @@
+- id: EFFECTIVE-1123
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Implement outcome settlement logic for dispatched actions (EFFECTIVE-510 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  acceptance_criteria:
+    - Dispatched actions transition to a settled state once outcomes are known.
+    - State updates are persisted and observable via the existing API.
+    - No new warnings from `cargo clippy` and formatting passes.
+  depends_on: [EFFECTIVE-1122]
+  notes: |
+    [chump harvest check 'phase']
+    === primitives_index match for 'phase' ===
+    
+    === cluster keyword match for 'phase' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'phase' ===
+    
+    === repo-description match for 'phase' ===
+      chump-proprietary: Autonomous swarm coordination system for Chump (Phase-1 simulation complete; not production).
+    
+    === HARVEST_ROADMAP.md mention of 'phase' (deep-scan findings) ===
+      186:- `mythseeker2` — ACTIVE refactor in progress (Feb 7, "75% REFACTORED — PHASE 2 COMPLETE"). Firebase Cloud Functions + Vertex AI → OpenAI fallback. Worth re-checking quarterly.
+    
+    === cross-pollination briefs mentioning 'phase' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+

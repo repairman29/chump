@@ -1,8 +1,8 @@
 - id: PRODUCT-138
   domain: PRODUCT
   title: "EFFECTIVE: offline PWA — IndexedDB mirror + stale-while-revalidate + service-worker cache invalidation"
-  status: open
-  priority: P3
+  status: blocked
+  priority: P2
   effort: l
   acceptance_criteria:
     - "Backlog-promoted 2026-05-16, DEFERRED to Q3: today the PWA hits backend API for every read. Offline = no signal. Strategic for the air-gapped solo-dev tier-3 audience but NOT needed for Marcus or 50/hr push. Park as P3 until post-50/hr stabilization."
@@ -14,4 +14,8 @@
     - "Smoke test scripts/ci/test-pwa-offline.sh: dev server up, fetch /api/gaps then take network down (mock), assert subsequent /api/gaps from PWA returns cached + stale flag."
     - "DEPENDENCY: Marcus M-B canonical demo + 50/hr plan must be done first. This is post-Q2 work."
     - "Out of scope: full P2P sync between operators offline (separate gap if ever wanted)."
+  notes: |
+    Decomposed into 11 slices: PRODUCT-230, PRODUCT-231, PRODUCT-232, PRODUCT-233, PRODUCT-234, PRODUCT-235, PRODUCT-236, PRODUCT-237, PRODUCT-238, PRODUCT-239, PRODUCT-240
+    [2026-09-11T18:14:43Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=76, rc=76, cycle_log=2204B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
 

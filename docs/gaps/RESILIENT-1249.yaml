@@ -1,0 +1,11 @@
+- id: RESILIENT-1249
+  domain: RESILIENT
+  title: "RESILIENT: Detect persistent worker_circuit_open / repeated ERROR_1 (RESILIENT-1230 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  acceptance_criteria:
+    - The system logs a distinct event when worker_circuit_open occurs.
+    - A counter increments for each consecutive ERROR_1 occurrence.
+    - The detection code is covered by a unit test that simulates three consecutive errors.
+

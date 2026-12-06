@@ -1,0 +1,12 @@
+- id: RESILIENT-1256
+  domain: RESILIENT
+  title: "RESILIENT: Write unit tests for escalation and paging behavior (RESILIENT-1230 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Tests cover the error‑counter threshold, tier escalation, and paging invocation.
+    - All tests pass locally and fail when the corresponding implementation is removed.
+    - Coverage report shows ≥ 80 % for the new escalation module.
+  depends_on: [RESILIENT-1250, RESILIENT-1251]
+

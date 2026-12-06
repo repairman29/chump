@@ -1,11 +1,15 @@
 - id: INFRA-3373
   domain: INFRA
   title: "META-070: preflight mirror for CLI/observability/pre-push/misc audit-job scripts (41 scripts, cluster 5/5)"
-  status: open
+  status: blocked
   priority: P2
   effort: l
   description: |
     Sub-gap of META-086 audit-job decomposition survey (docs/process/AUDIT_JOB_DECOMPOSITION.md, cluster cli-observability-misc). Largest/lowest-priority cluster — grab-bag of one-off smoke tests, lowest cascade risk per script but highest count.
   acceptance_criteria:
     - "1. src/preflight.rs gains a cli_observability_misc gate covering the 41 remaining unmirrored scripts enumerated in docs/process/AUDIT_JOB_DECOMPOSITION.md cluster cli-observability-misc\n2. Gate runs by default under 'chump preflight', skippable via CHUMP_PREFLIGHT_SKIP_CLI_MISC=1, emits its own audit-trail event on skip\n3. scripts/ci/test-preflight-cli-misc.sh smoke asserts the gate runs all 41 scripts by default and is independently skippable\n4. docs/process/CI_PREFLIGHT_PARITY.md updated to mark this cluster mirrored\n5. Last of the 5 META-086 sub-gaps to ship self-closes META-086 per its AC 4"
+  notes: |
+    Decomposed into 5 slices: INFRA-5800, INFRA-5801, INFRA-5802, INFRA-5803, INFRA-5804
+    [2026-09-10T17:58:53Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=3634B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
 

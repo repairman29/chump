@@ -12,7 +12,12 @@
     - "WIRE THE 25 FREE ZEN MODELS, all tool_call=true. Highest value: longcat-2.0-free and mimo-v2-pro-free (~1M context, free), grok-code (free, 256K in/out, purpose-built coder), and deepseek-v4-flash-free — the FREE sibling of the uncapped paid slot 14, which should absorb most of its traffic at zero cost"
     - "ALSO WIRE the three providers holding live keys with no slot: xai (a ready template already sits unused in .env.example:430-433), openai-direct, deepseek-direct. And decide on the two disabled slots: together (3) and github-models (7), the latter of which has a literal unexpanded '' as its key"
     - "DEDUPE slot 4 vs slot 8: both declare model=gemini-2.5-flash on the same base at the SAME priority=12, so ordering between them is arbitrary. Slot 4 claims RPD 86400 (~36x the real free quota) and CONTEXT_K=128 for a 1M-context model, and carries no privacy tier while its twin is marked trains. Slot 4 is a stale hand-entry"
+  notes: |
+    Decomposed into 11 slices: EFFECTIVE-1531, EFFECTIVE-1532, EFFECTIVE-1533, EFFECTIVE-1534, EFFECTIVE-1535, EFFECTIVE-1536, EFFECTIVE-1537, EFFECTIVE-1538, EFFECTIVE-1539, EFFECTIVE-1540, EFFECTIVE-1541
+  opened_date: '2026-08-19'
   closed_date: '2026-09-08'
   closed_pr: 4571
   outcome_id: CHUMPOS
+  evidence: |
+    merged-pr-title closure (EFFECTIVE-1543): PR #4571 titled 'EFFECTIVE-413: ...' merged 2026-09-08; canonical gap was left open (closed_pr NULL). Auto-closed by gap-doctor-reconcile --check-merged-pr-titles.
 

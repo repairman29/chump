@@ -1,0 +1,35 @@
+- id: EFFECTIVE-690
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Add operator event grouping and summarization (operator_recall, operator_recall_suppressed) (EFFECTIVE-397 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Add two new event variants `OperatorRecall` and `OperatorRecallSuppressed` to the `RoadmapFromVisionInput` definition in `crates/chump-handoff/src/contracts.rs`, extend the event‑grouping logic in `src/web_server.rs::build_api_router` to recognize these variants and compute their summary metrics (rate, spike detection, ratio), and update the test feedback script to emit sample events for each new type so the end‑to‑end pipeline can be exercised.
+    
+    Target file(s):
+    - crates/chump-handoff/src/contracts.rs
+    - src/web_server.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "Running `tracemap --events .chump-locks/ambient.jsonl` prints a summary line containing the exact text `operator_recall: 247 events`."
+    - "Running the same command prints a summary line containing the exact text `operator_recall_suppressed: 522 events`."
+    - Each of the two summary lines includes the derived fields `rate`, `spike`, and `ratio` with non‑empty numeric values (e.g., `rate=0.12`, `spike=true`, `ratio=1.34`).
+    - Executing `scripts/ci/test-feedback-event.sh` emits an event of type `operator_recall` (verified by the script’s stdout JSON) and exits with status code 0.
+  depends_on: [EFFECTIVE-688]
+  notes: |
+    [chump harvest check 'almanac']
+    === primitives_index match for 'almanac' ===
+    
+    === cluster keyword match for 'almanac' ===
+      cluster misc (28 repos): workspace-docs, almanac, games-workspace, machine-substrate, grave-dancer, jeffadkins-dev, holler, privateer, opportunity-library, posse, realm-of-shadows, upshift-cli, space-shooter, crystal-rush, inversion, roblox-game-manager, kosmos, fulcrum, okr, project-2026-case, pixi-game, jeffadkins-me, bulwark, choose, derelict, registry, project-forge, project_forge
+    
+    === extracted_primitives (per-file, line-refd) match for 'almanac' ===
+    
+    === repo-description match for 'almanac' ===
+    
+    === HARVEST_ROADMAP.md mention of 'almanac' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'almanac' ===
+

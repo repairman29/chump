@@ -11,5 +11,6 @@
     - "Verify: curl -sI http://localhost:7070/scrubber/ returns 200"
     - "Verify: target/release/chump-fleet-server --help exits 0 with usage text (does NOT bind port)"
     - "Verify: live scrubber renders with correct duration + events list (INFRA-2204 fixes active)"
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

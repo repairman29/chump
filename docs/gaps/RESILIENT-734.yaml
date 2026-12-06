@@ -1,0 +1,29 @@
+- id: RESILIENT-734
+  domain: RESILIENT
+  title: "RESILIENT: Write unit test for self‑heal behavior when repo is on a stale branch (RESILIENT-333 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Test sets up a temporary node repo on a fake stale branch.
+    - Invokes the self‑heal function and asserts the repo ends up on the main branch.
+    - Test fails when the self‑heal implementation is absent.
+  depends_on: [RESILIENT-733]
+  notes: |
+    [chump harvest check 'hygiene']
+    === primitives_index match for 'hygiene' ===
+    
+    === cluster keyword match for 'hygiene' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'hygiene' ===
+    
+    === repo-description match for 'hygiene' ===
+    
+    === HARVEST_ROADMAP.md mention of 'hygiene' (deep-scan findings) ===
+      65:| The other 6 | **Archive on GitHub** — pure debt; recommend `gh repo archive` on a hygiene sweep |
+      92:None engine-relevant. **Skip.** Recommend an archive pass on the duplicate `2029-*` and `project-forge*` repos as a separate hygiene gap.
+      107:| **G6** | `ZERO-WASTE: archive 6 dead echeo-* variants + 3 dead 2029-* + 2 dead project_forge/-forge` | INFRA | ZERO-WASTE | P3 (hygiene) |
+    
+    === cross-pollination briefs mentioning 'hygiene' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+

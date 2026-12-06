@@ -1,13 +1,17 @@
 - id: INFRA-2373
   domain: INFRA
   title: chump --help / chump init suggestion when ~/.chump/config.toml missing — user falls into env-var-default state silently
-  status: open
-  priority: P3
+  status: blocked
+  priority: P2
   effort: m
   acceptance_criteria:
     - "src/main.rs print_help(): when ~/.chump/config.toml does not exist (and HOME is set), prepend a one-line banner `tip: run 'chump init' to scaffold ~/.chump/config.toml (one-time setup)` to help output."
     - "src/commands/config.rs: same hint appears at the top of `chump config` output when config.toml absent."
     - Graceful when HOME unset — no panic, no banner, just omit the nudge.
     - Banner does not abort or block any command; it is purely informational.
+  notes: |
+    Decomposed into 8 slices: INFRA-5991, INFRA-5992, INFRA-5993, INFRA-5994, INFRA-5995, INFRA-5996, INFRA-5997, INFRA-5998
+    [2026-09-11T15:14:25Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=76, rc=76, cycle_log=2200B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

@@ -1,12 +1,15 @@
 - id: INFRA-3468
   domain: INFRA
   title: "EFFECTIVE: CONFIG organ — add JS/TS + Python env adapters (comprehend UAT pilot-1 B1/B2)"
-  status: open
+  status: already_satisfied
   priority: P2
   effort: m
   acceptance_criteria:
     - "The change described by \"CONFIG organ — add JS/TS + Python env adapters (comprehend UAT pilot-1 B1/B2)\" is implemented in the relevant INFRA code path(s)."
     - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
     - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  notes: |
+    [2026-08-31T12:12:35Z] Verified 2026-08-31: CONFIG organ (almanac crates/almanac-organs/src/config.rs) already has JsEnvAdapter + PyEnvAdapter, shipped in almanac PR #1 (repairman29/almanac, 'ChumpOS comprehension organs — wiring/gates/config/provenance/traces + unified comprehend'). Both are wired into build_flags(), covered by 11 passing unit tests (js_env_*/py_env_* in config::tests, verified green on almanac main today), and already cited as live/shipped by downstream gaps PRODUCT-189 (py-env adapter, 2026-08-05) and PRODUCT-191 (js-env adapter, 2026-08-05). Closing as already-shipped to avoid duplicating implementation in the external repo. Sibling gap INFRA-3469 (WIRING organ B3) remains genuinely open.
+  opened_date: '2026-08-19'
   skills_required: "external_repo:repairman29/almanac"
 

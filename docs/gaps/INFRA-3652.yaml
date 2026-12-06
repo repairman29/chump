@@ -1,0 +1,18 @@
+- id: INFRA-3652
+  domain: INFRA
+  title: "MISSION: PEER-VERI-05 —  Run the live-outcome probe on the ship's TARGET node, not the local/CI host"
+  status: open
+  priority: P2
+  effort: m
+  description: |
+    [CREDIBLE/m] capability=verify — raise the factory toward peer-grade (Repeatable/Executable/Measurable, outcome MISSION-010). Mines: crates/chump-verify/src/pr_ac_coverage.rs:481-540 (check_live_outcome + systemctl_bin); crates/chump-coord/src/capability.rs:46 (node->unit manifests); docs/design/FLEET_NODE_ARCHITECTURE.md; scripts/ops/organ-reconcile.sh:44-46 (stubbable SYSTEMCTL_BIN test-hook). Depends on: none.
+  acceptance_criteria:
+    - "check_live_outcome (crates/chump-verify/src/pr_ac_coverage.rs:481) resolves a target node for the claim and executes systemctl is-active <unit> on THAT node (remote); local execution remains only when the target resolves to the current host."
+    - Node resolution reads the capability manifest / node architecture rather than assuming localhost; an unresolvable target fails CLOSED with detail 'target node unresolved for <unit>'.
+    - A proof AC naming chump-node-refresh.service (currently failed on CJ) evaluates to (false, detail) naming closetjunky and the real failed state — PROVEN-BY receipt against live CJ.
+    - "Unit test with a stubbed remote runner (extend the CHUMP_AC_GATE_SYSTEMCTL_BIN pattern): resolves-remote, remote-active->pass, remote-failed->fail, unresolved->fail-closed."
+    - DEPTH tier + gaps named.
+  notes: |
+    Decomposed into 4 slices: INFRA-7098, INFRA-7099, INFRA-7100, INFRA-7101
+  opened_date: '2026-08-21'
+

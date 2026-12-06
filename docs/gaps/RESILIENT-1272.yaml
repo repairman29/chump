@@ -1,0 +1,26 @@
+- id: RESILIENT-1272
+  domain: RESILIENT
+  title: "RESILIENT: Update node registry loader to recognize decommissioned flag (RESILIENT-1248 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - "Loader parses the new \"decommissioned\" field"
+    - Node objects expose an is_decommissioned() method or flag
+    - Existing non‑decommissioned nodes are unchanged
+  depends_on: [RESILIENT-1271]
+  notes: |
+    [chump harvest check 'peers']
+    === primitives_index match for 'peers' ===
+    
+    === cluster keyword match for 'peers' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'peers' ===
+    
+    === repo-description match for 'peers' ===
+    
+    === HARVEST_ROADMAP.md mention of 'peers' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'peers' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+

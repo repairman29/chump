@@ -1,0 +1,26 @@
+- id: INFRA-5804
+  domain: INFRA
+  title: "INFRA: INFRA-5321: Close META‑086 sub‑gap after successful implementation (INFRA-3373 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - All five slices (0‑4) are merged and pass CI.
+    - META‑086 is automatically transitioned to Done/Closed per its AC 4.
+    - Release notes mention the completion of the `cli-observability-misc` preflight mirror.
+  depends_on: [INFRA-5800, INFRA-5801, INFRA-5802, INFRA-5803]
+  notes: |
+    [chump harvest check 'META-070']
+    === primitives_index match for 'META-070' ===
+    
+    === cluster keyword match for 'META-070' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'META-070' ===
+    
+    === repo-description match for 'META-070' ===
+    
+    === HARVEST_ROADMAP.md mention of 'META-070' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'META-070' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

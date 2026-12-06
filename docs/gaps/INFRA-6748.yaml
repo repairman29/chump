@@ -1,0 +1,30 @@
+- id: INFRA-6748
+  domain: INFRA
+  title: "INFRA: INFRA-6453: Detect path overlap with open PRs and reject claim (INFRA-2434 slice)"
+  status: blocked
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - The `chump claim` command runs `gh pr list --json number,files` to retrieve all currently open PRs in the repository.
+    - For each path supplied via `--paths`, the command checks if any open PR lists that file.
+    - "If any overlap is found, the claim aborts with exit code non‑zero and prints a clear message: \"[claim] paths overlap with open PR #N (gap INFRA‑Y, paths: <file>)\"."
+    - The message lists the overlapping PR number and the overlapping file(s).
+    - No claim is created when overlap is detected.
+  notes: |
+    [chump harvest check 'ZERO-WASTE']
+    === primitives_index match for 'ZERO-WASTE' ===
+    
+    === cluster keyword match for 'ZERO-WASTE' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'ZERO-WASTE' ===
+    
+    === repo-description match for 'ZERO-WASTE' ===
+    
+    === HARVEST_ROADMAP.md mention of 'ZERO-WASTE' (deep-scan findings) ===
+      107:| **G6** | `ZERO-WASTE: archive 6 dead echeo-* variants + 3 dead 2029-* + 2 dead project_forge/-forge` | INFRA | ZERO-WASTE | P3 (hygiene) |
+      218:| `ZERO-WASTE: update INFRA-1818 archive list with Wave 3 confirmations (+2 confirmed: services-dashboard, service-frontends; total 13)` | ZERO-WASTE | P3 |
+    
+    === cross-pollination briefs mentioning 'ZERO-WASTE' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+    [2026-09-16T03:29:53Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=2428B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+

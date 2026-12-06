@@ -1,7 +1,7 @@
 - id: CREDIBLE-234
   domain: CREDIBLE
   title: "CREDIBLE: eight workspace advisor agents are Claude-only prompts — the harness-neutrality law is violated one directory above the repo that states it"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   description: |
@@ -13,6 +13,9 @@
     - ~/Projects/.claude/README.md is created stating the same adapter law chump's own README states, so the workspace level stops being the unaudited exception
     - a test or documented receipt proves one carved-out agent runs headless with no harness present
     - the 89 opportunity dossiers are traceable to a capability that can regenerate them, or explicitly marked as a one-time human-triggered artifact
+  notes: |
+    [2026-08-29T11:04:15Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=6003B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-19'
   outcome_id: CREDIBLE-000
   evidence: |
     COMMAND: ls ~/Projects/.claude/agents/ ; cat ~/Projects/chump/.claude/README.md ; ls ~/Projects/almanac/.claude/  |  OUTPUT: eight agents (chief-engineer, market-scout, frontier-correspondent, infra-cartographer, quartermaster, release-auditor, herald, vercel-bosun) exist ONLY as .md prompt files in ~/Projects/.claude/agents/ with no harness-neutral capability behind any of them. Chump's own .claude/README.md states the law verbatim: 'This directory is NOT where Chump capabilities live... Every file under .claude/skills/ and .claude/agents/ MUST be a thin wrapper. The capability itself MUST live somewhere harness-neutral so any agent (Claude Code, opencode-bigpickle, codex, Aider, goose, manual operator) can use it.' Confirmed reachability failure live 2026-08-08: a session rooted at ~/Projects/almanac cannot dispatch market-scout at all — the agent roster does not include it, and ~/Projects/almanac/.claude/ has no agents dir to bridge from.  |  THEORY: the law was written for and enforced INSIDE chump — INFRA-1918/1922/1923/1924/1925 each productized a curator role as script PLUS thin adapter, correctly. The workspace level was never audited, so the portfolio's entire advisory crew is invisible to cron, to every non-Claude harness, and to any session opened in the wrong directory. The 89 opportunity dossiers are that crew's output; nothing can regenerate or refresh them without a human opening Claude Code in one specific folder. This is why market-scout and frontier-correspondent have no cadence, no inbox, and no destination.  |  ALT: considered leaving them as prompts since they are advisory and a human triggers them anyway — rejected: 'a human must be in the right directory' is exactly the single point of failure the RESILIENT pillar names, and it is the mechanism by which the outward-facing chairs stayed empty. Considered moving them into chump/.claude/agents/ — rejected: that relocates the violation without fixing it. The proven pattern is posse, and now repairman29/privateer built 2026-08-08: a real repo, executable plain-Node entry points, config as data, the AI tier as a DOCUMENT, artifacts committed.

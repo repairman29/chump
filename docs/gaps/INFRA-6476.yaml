@@ -1,0 +1,26 @@
+- id: INFRA-6476
+  domain: INFRA
+  title: "INFRA: INFRA-6227: Use effective priority as primary picker sort band (INFRA-3612 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Modify the picker to sort gaps first by `effective_priority` (ascending) as the primary sort key.
+    - Within the same effective priority band, existing tie‑breaker logic remains unchanged.
+    - Integration test confirms that gaps are selected in order of ascending effective priority.
+  depends_on: [INFRA-6475]
+  notes: |
+    [chump harvest check 'Picker']
+    === primitives_index match for 'Picker' ===
+    
+    === cluster keyword match for 'Picker' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'Picker' ===
+    
+    === repo-description match for 'Picker' ===
+    
+    === HARVEST_ROADMAP.md mention of 'Picker' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'Picker' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-005-echeo-ship-velocity-score.md
+

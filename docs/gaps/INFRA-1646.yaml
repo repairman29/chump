@@ -4,12 +4,22 @@
   status: done
   priority: P2
   effort: s
+  description: |
+    In `run_claim`, add a guard at the top that calls `is_session_lease_alive` for the current session; if an active lease already exists, skip the claim attempt, emit a `ClaimBlocked` event, and return immediately without touching the lease store.
+    
+    Target file(s):
+    - crates/chump-atomic-claim/src/atomic_claim.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - "TODO: what events emitted on success/failure/timeout"
-    - "TODO: how cost tracked and reported to operator"
-    - "TODO: failure-class taxonomy (distinguish transient vs permanent)"
-    - "TODO: smoke test command to verify observability"
+    - In crates/chump-atomic-claim/src/atomic_claim.rs, calling `run_claim` with a `ClaimArgs` whose session already has an active lease (per `is_session_lease_alive`) returns early without writing to the lease store.
+    - When the guard blocks a claim, a `ClaimBlocked` event is emitted containing the session ID and the existing lease ID.
+    - A unit test in the same file exercises the blocked path by pre-seeding an active lease, then calling `run_claim`, and asserts no new lease is created and the `ClaimBlocked` event is observable.
+    - Running `cargo test -p chump-atomic-claim` passes all existing tests plus the new blocked-claim test.
+  notes: |
+    [2026-08-27T13:47:06Z] CREDIBLE-178: closed via PR #4273 with UNCOVERED acceptance criteria "misses":[0,1,2,3]. Verify the work is complete before trusting status=done.
+  opened_date: '2026-07-26'
   closed_date: '2026-08-27'
-  closed_pr: 3750
+  closed_pr: 4273
   outcome_id: MISSION-010
 

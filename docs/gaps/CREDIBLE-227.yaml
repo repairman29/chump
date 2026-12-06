@@ -1,7 +1,7 @@
 - id: CREDIBLE-227
   domain: CREDIBLE
   title: provider slot limits are hand-entered and never verified — two slots declare the SAME model with a 57x RPD difference
-  status: done
+  status: blocked
   priority: P2
   effort: m
   acceptance_criteria:
@@ -11,7 +11,9 @@
     - "4 OF 13 SLOTS CANNOT BE RATE-LIMITED AT ALL: CHUMP_PROVIDER_12/13/14/15 declare only BASE/KEY/MODEL/MODEL_CLASS — no RPM, TIER, PRIORITY or CONTEXT_K. Either backfill their metadata or make the loader refuse/warn on an incomplete slot, so a half-declared slot is visible instead of silently unlimited"
     - "provider_quality.rs already records success/failure/latency/tool-call outcomes and drives demotion, but NOTHING compares observation back to the configured ceiling. Close that loop: a slot repeatedly 429ing well under its declared RPD is evidence the declared number is wrong, and that signal is already being collected and thrown away"
     - "HONEST CONSEQUENCE TO RECORD: a same-session capacity claim ('100K+ free requests/day idle') was made from the 86400 figure and had to be retracted. Config read as measurement is exactly the signal-vs-outcome error this fleet keeps making"
-  closed_date: '2026-09-08'
-  closed_pr: 4429
+  notes: |
+    Decomposed into 11 slices: CREDIBLE-586, CREDIBLE-587, CREDIBLE-588, CREDIBLE-589, CREDIBLE-590, CREDIBLE-591, CREDIBLE-592, CREDIBLE-593, CREDIBLE-594, CREDIBLE-595, CREDIBLE-596
+    [2026-09-03T19:30:35Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=1081B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-19'
   outcome_id: CREDIBLE-000
 

@@ -1,0 +1,30 @@
+- id: EFFECTIVE-1439
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Wire the 25 free Zen models (tool_call=true) into the provider cascade (EFFECTIVE-413 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - All 25 free Zen models (including longcat‑2.0‑free, mimo‑v2‑pro‑free, grok‑code, deepseek‑v4‑flash‑free, etc.) are declared in .env and loaded at runtime.
+    - Each model’s configuration has tool_call set to true.
+    - The inference inventory CSV now shows at least 25 additional reachable free models.
+  depends_on: [EFFECTIVE-1437]
+  notes: |
+    [chump harvest check 'inference']
+    === primitives_index match for 'inference' ===
+    
+    === cluster keyword match for 'inference' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'inference' ===
+      chump/src/inference_router.rs:8 — llm_router (//! See docs/arsenal/cross-pollination/CP-011-bicameral-mind.md for the)
+    
+    === repo-description match for 'inference' ===
+    
+    === HARVEST_ROADMAP.md mention of 'inference' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'inference' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

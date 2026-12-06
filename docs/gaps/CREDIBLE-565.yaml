@@ -1,0 +1,30 @@
+- id: CREDIBLE-565
+  domain: CREDIBLE
+  title: "CREDIBLE: Add gauge for \"deployed\" stage and transition from \"merged\" (CREDIBLE-299 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - "Gauge updates a capability from \"merged\" to \"deployed\" after deployment succeeds"
+    - Deployment failure does not change the gauge state
+    - Integration test (scripts/ci/test-deploy.sh) validates the transition
+    - All prior tests remain green
+  depends_on: [CREDIBLE-564]
+  notes: |
+    [chump harvest check 'lifecycle']
+    === primitives_index match for 'lifecycle' ===
+    
+    === cluster keyword match for 'lifecycle' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'lifecycle' ===
+    
+    === repo-description match for 'lifecycle' ===
+    
+    === HARVEST_ROADMAP.md mention of 'lifecycle' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'lifecycle' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-018-smugglers-context-pipeline.md
+

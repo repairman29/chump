@@ -36,5 +36,8 @@
     OPERATOR TRIGGER: file 2026-05-30, action after current PR queue clears. NOT urgent — observation is the precursor.
   acceptance_criteria:
     - INFRA-2274 consensus flag flipped shadow->enforce in config; an AdminMergeProposal decision type is registered and emitted; a synthetic BLOCKED+green PR is merged via consensus tally end-to-end.
+  notes: |
+    Decomposed into 10 slices: META-890, META-891, META-892, META-893, META-894, META-895, META-896, META-897, META-898, META-899
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

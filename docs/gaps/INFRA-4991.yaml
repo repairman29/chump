@@ -1,0 +1,26 @@
+- id: INFRA-4991
+  domain: INFRA
+  title: "INFRA: Integrate poll into existing session loop (INFRA-2342 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Polling hook is called on each iteration of the session's main loop
+    - Existing session functionality (code execution, output streaming) remains unchanged
+    - Performance impact is measured and stays below 5% CPU overhead
+  depends_on: [INFRA-4989]
+  notes: |
+    [chump harvest check 'polling']
+    === primitives_index match for 'polling' ===
+    
+    === cluster keyword match for 'polling' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'polling' ===
+    
+    === repo-description match for 'polling' ===
+    
+    === HARVEST_ROADMAP.md mention of 'polling' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'polling' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+

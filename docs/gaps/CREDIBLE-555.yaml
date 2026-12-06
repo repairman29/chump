@@ -1,0 +1,36 @@
+- id: CREDIBLE-555
+  domain: CREDIBLE
+  title: "CREDIBLE: Add configurable freshness SLA parameters (N minutes, M commits) (CREDIBLE-293 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Add a new function `get_freshness_config()` to `scripts/ci/test-mission-scoreboard-deploy-freshness-sla.sh` that reads the environment variables `CREDIBLE_FRESHNESS_MINUTES` and `CREDIBLE_FRESHNESS_COMMITS`, applies defaults of 30 minutes and 0 commits, and returns these values; modify the script’s main flow to use this getter when configuring the scoreboard deployment and to echo the resolved SLA parameters.
+    
+    Target file(s):
+    - scripts/ci/test-mission-scoreboard-deploy-freshness-sla.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "? scripts/ci/test-mission-scoreboard-deploy-freshness-sla.sh defines a function `get_freshness_config()` that outputs two space‑separated numbers : the minutes and the commits, defaulting to 30 and 0 when the env vars are unset."
+    - The main body of `scripts/ci/test-mission-scoreboard-deploy-freshness-sla.sh` calls `get_freshness_config()` and passes the returned values to the scoreboard deployment command instead of hard‑coded literals.
+    - "? Executing `scripts/ci/test-mission-scoreboard-deploy-freshness-sla.sh` with no freshness env vars prints a line containing `Freshness SLA : 30 minutes, 0 commits`."
+    - "? Executing the same script with `CREDIBLE_FRESHNESS_MINUTES=45 CREDIBLE_FRESHNESS_COMMITS=5` prints a line containing `Freshness SLA : 45 minutes, 5 commits`."
+  depends_on: [CREDIBLE-554]
+  notes: |
+    [chump harvest check 'Deploy']
+    === primitives_index match for 'Deploy' ===
+    
+    === cluster keyword match for 'Deploy' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'Deploy' ===
+    
+    === repo-description match for 'Deploy' ===
+    
+    === HARVEST_ROADMAP.md mention of 'Deploy' (deep-scan findings) ===
+      173:| **1** | `project-forge` (misc cluster) | 149 MB ACTIVE OKR platform (Next.js + Node + Postgres + AI insights + GCloud deploy) — not the dormant marketing-named thing the cluster label implied | **HIGH** — initiative hierarchy schema overlaps Chump's `state.db` gap registry; harvest the schema + AI-insights pipeline |
+    
+    === cross-pollination briefs mentioning 'Deploy' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-018-smugglers-context-pipeline.md
+

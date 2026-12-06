@@ -1,0 +1,18 @@
+- id: RESILIENT-1188
+  domain: RESILIENT
+  title: "Rot-reaper self-strangles on shared-gate-red: closes ALL PRs when one required gate is red fleet-wide"
+  status: done
+  priority: P2
+  effort: m
+  acceptance_criteria:
+    - "The change described by \"closes ALL PRs when one required gate is red fleet-wide\" is implemented in the relevant RESILIENT code path(s)."
+    - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
+    - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  notes: |
+    Decomposed into 7 slices: RESILIENT-1190, RESILIENT-1191, RESILIENT-1192, RESILIENT-1193, RESILIENT-1194, RESILIENT-1195, RESILIENT-1196
+  closed_date: '2026-09-14'
+  closed_pr: 4648
+  outcome_id: META-067
+  evidence: |
+    merged-pr-title closure (EFFECTIVE-1543): PR #4648 titled 'RESILIENT-1188: ...' merged 2026-09-14; canonical gap was left open (closed_pr NULL). Auto-closed by gap-doctor-reconcile --check-merged-pr-titles.
+

@@ -1,7 +1,7 @@
 - id: INFRA-1549
   domain: INFRA
   title: "RESILIENT: wire chump-agent-lease crate into worker.sh edit path — 863 LOC of path-level lease coordination has zero callers; fleet uses ad-hoc .chump-locks JSON instead"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   description: |
@@ -16,5 +16,8 @@
     - "Migration note in docs/process/CLAUDE_GOTCHAS.md explains the layering: gap-level lease (.chump-locks/<session>.json) for coarse-grained worker coordination, path-level lease (crates/chump-agent-lease) for in-session Edit/Write coordination"
   notes: |
     wave: 0b (path-level lease via PreToolUse hook — prevents the stomp class self-doctor cannot recover from)
+    
+    [2026-08-28T22:31:16Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=143, rc=143, cycle_log=0B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

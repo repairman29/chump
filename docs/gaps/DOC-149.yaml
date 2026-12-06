@@ -1,0 +1,11 @@
+- id: DOC-149
+  domain: DOC
+  title: "DOC: Remove stale /dashboard/next reference from REDESIGN-PLAN.md (section 1) (DOC-097 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - "The sign‑off request that mentions \"one app, not two\" is updated to reflect the two‑surface reality."
+    - "All mentions of \"/dashboard/next\" are eliminated."
+  depends_on: [DOC-144]
+

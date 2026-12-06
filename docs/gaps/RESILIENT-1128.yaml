@@ -1,0 +1,25 @@
+- id: RESILIENT-1128
+  domain: RESILIENT
+  title: "RESILIENT: Add detection of sustained main‑red condition (RESILIENT-417 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Detection logic triggers when the main satellite remains red for > 48 hours.
+    - "A log entry \"sustained_main_red\" is emitted when the condition is met."
+    - No false positives for transient red states.
+  notes: |
+    [chump harvest check 'organ']
+    === primitives_index match for 'organ' ===
+    
+    === cluster keyword match for 'organ' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'organ' ===
+    
+    === repo-description match for 'organ' ===
+    
+    === HARVEST_ROADMAP.md mention of 'organ' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'organ' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

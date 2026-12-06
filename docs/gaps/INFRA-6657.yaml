@@ -1,0 +1,25 @@
+- id: INFRA-6657
+  domain: INFRA
+  title: "INFRA: Update systemd manifest generation to include full 26‑unit ATC roster (INFRA-6613 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - Generated systemd manifest contains entries for all 26 ATC units
+    - Manifest validation (`systemd-analyze verify`) succeeds
+  depends_on: [INFRA-6655]
+  notes: |
+    [chump harvest check 'bootstrap']
+    === primitives_index match for 'bootstrap' ===
+    
+    === cluster keyword match for 'bootstrap' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'bootstrap' ===
+    
+    === repo-description match for 'bootstrap' ===
+    
+    === HARVEST_ROADMAP.md mention of 'bootstrap' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'bootstrap' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+

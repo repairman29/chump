@@ -1,0 +1,19 @@
+- id: EFFECTIVE-1021
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Set up local development environment for EFFECTIVE repository (EFFECTIVE-427 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  description: |
+    Extend the `cmd_install` function in `scripts/setup/install-self-hosted-runner.sh` to detect the absence of the Rust toolchain, install it via `rustup`, run `cargo build` to verify a successful compilation, and add a new helper `ensure_ci_scripts_executable` that makes all `scripts/ci/*.sh` files executable and performs a dry‑run execution check, logging concrete status messages for each step.
+    
+    Target file(s):
+    - scripts/setup/install-self-hosted-runner.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `scripts/setup/install-self-hosted-runner.sh` creates `~/.cargo/bin/cargo` and `cargo --version` outputs a version string, confirming Rust toolchain installation.
+    - After the script finishes, executing `cargo build` in the repository root exits with status 0 and produces the `target/debug` directory.
+    - Each script in `scripts/ci/` (e.g., `scripts/ci/test-bot-autonomous.sh --dry-run`) can be executed without error, returning exit code 0.
+    - The `cmd_install` function logs the exact message “Rust toolchain installed” when it performs the installation step.
+

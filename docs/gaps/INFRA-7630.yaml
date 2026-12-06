@@ -1,0 +1,28 @@
+- id: INFRA-7630
+  domain: INFRA
+  title: "INFRA: Update worktree creation script to include .chump/state.db symlink step (INFRA-3834 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - Worktree creation command automatically runs the symlink step from slice 2
+    - Running the script on a fresh repository results in a symlinked .chump/state.db
+  depends_on: [INFRA-7629]
+  notes: |
+    [chump harvest check 'chump/state.db']
+    === primitives_index match for 'chump/state.db' ===
+    
+    === cluster keyword match for 'chump/state.db' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'chump/state.db' ===
+    
+    === repo-description match for 'chump/state.db' ===
+    
+    === HARVEST_ROADMAP.md mention of 'chump/state.db' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'chump/state.db' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-003-beast-mode-hitl.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+

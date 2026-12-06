@@ -1,0 +1,26 @@
+- id: EFFECTIVE-984
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Compute summary metrics (rates, spikes, ratios) over a configurable window (EFFECTIVE-397 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - For each event kind, tracemap outputs count, rate per minute, and spike detection (increase > 2× previous window)
+    - Ratio of each kind to total interpreted events is displayed
+    - Window size can be set via CLI flag (default 5 min)
+  depends_on: [EFFECTIVE-983]
+  notes: |
+    [chump harvest check 'almanac']
+    === primitives_index match for 'almanac' ===
+    
+    === cluster keyword match for 'almanac' ===
+      cluster misc (28 repos): workspace-docs, almanac, games-workspace, machine-substrate, grave-dancer, jeffadkins-dev, holler, privateer, opportunity-library, posse, realm-of-shadows, upshift-cli, space-shooter, crystal-rush, inversion, roblox-game-manager, kosmos, fulcrum, okr, project-2026-case, pixi-game, jeffadkins-me, bulwark, choose, derelict, registry, project-forge, project_forge
+    
+    === extracted_primitives (per-file, line-refd) match for 'almanac' ===
+    
+    === repo-description match for 'almanac' ===
+    
+    === HARVEST_ROADMAP.md mention of 'almanac' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'almanac' ===
+

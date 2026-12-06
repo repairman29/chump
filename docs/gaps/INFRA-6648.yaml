@@ -1,0 +1,28 @@
+- id: INFRA-6648
+  domain: INFRA
+  title: "INFRA: Add invariant watch (logging) around predicate calls (INFRA-6614 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - Each call to `is_pr_dead` logs a structured message with PR id and result at INFO level
+    - Log format matches existing infra logging standards
+    - Log statements are covered by a test that asserts a message is emitted
+  depends_on: [INFRA-6644]
+  notes: |
+    [chump harvest check 'churn']
+    === primitives_index match for 'churn' ===
+    
+    === cluster keyword match for 'churn' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'churn' ===
+    
+    === repo-description match for 'churn' ===
+    
+    === HARVEST_ROADMAP.md mention of 'churn' (deep-scan findings) ===
+      183:- `analytics-platform-service` — REAL ML-driven retention scoring (`aiInsightsEngine.js` with weighted models, conversion thresholds, churn risk). Relevant to **fleet telemetry layer (INFRA-721 adjacent)** if Chump grows behavioral analytics.
+    
+    === cross-pollination briefs mentioning 'churn' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

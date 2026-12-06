@@ -4,7 +4,19 @@
   status: open
   priority: P3
   effort: s
+  description: |
+    In fleet-doctor-strict.sh, modify check_pillar_coverage to ensure the EFFECTIVE pillar is explicitly counted when tallying pickable xs/s/m gaps, and in _pick_and_claim_gap.py, update main to log and surface a clear starvation signal when zero EFFECTIVE-pillar gaps are available.
+    
+    Target file(s):
+    - scripts/coord/fleet-doctor-strict.sh
+    - scripts/dispatch/_pick_and_claim_gap.py
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - Picker reports >=3 pickable xs/s/m EFFECTIVE-pillar gaps; starvation signal clears.
+    - Running `scripts/coord/fleet-doctor-strict.sh` prints a pillar-coverage line showing EFFECTIVE xs, s, and m counts each >=1.
+    - Executing `scripts/dispatch/_pick_and_claim_gap.py --dry-run` outputs a 'starvation signal clear' message when EFFECTIVE-pillar gaps are found, or a 'starvation signal' warning when none are found.
+    - The Picker health endpoint (src/web_server.rs handle_health_pillars) returns JSON with `.pillars.EFFECTIVE.pickable_xs`, `.pickable_s`, `.pickable_m` all >0 after the fix is deployed.
+    - Running `scripts/ci/test-curator-auto-decompose.sh` completes without emitting 'EFFECTIVE pillar starved' in its output.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

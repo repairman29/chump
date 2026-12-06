@@ -1,0 +1,27 @@
+- id: EFFECTIVE-1318
+  domain: EFFECTIVE
+  title: "EFFECTIVE: EFFECTIVE-1216: Analyze CI‑time and collision‑rate vs. open‑ended gaps (EFFECTIVE-440 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - A script reads `scaffold_metrics.json` and produces a comparative report against baseline data for open‑ended gaps.
+    - Report includes average CI time reduction percentage and collision‑rate change.
+    - Report is posted as a comment on the merged PR.
+  depends_on: [EFFECTIVE-1317]
+  notes: |
+    [chump harvest check 'PILOT']
+    === primitives_index match for 'PILOT' ===
+    
+    === cluster keyword match for 'PILOT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'PILOT' ===
+    
+    === repo-description match for 'PILOT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'PILOT' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'PILOT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

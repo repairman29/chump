@@ -1,0 +1,11 @@
+- id: DOC-151
+  domain: DOC
+  title: "DOC: Add consent documentation link to README.md (DOC-097 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - README.md contains a bullet pointing to docs/CONSENT.md with a brief description of the trust boundary.
+    - The link works and opens the newly created CONSENT.md.
+  depends_on: [DOC-145, DOC-150]
+

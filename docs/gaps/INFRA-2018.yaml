@@ -13,5 +13,6 @@
     - Smoke test scripts/ci/test-rca-ack.sh — fresh session opens; assert nag appears in digest; run chump ack-rca 2026-05-24; open new turn; assert nag absent.
     - Pairs with — COLLISION_RCA_2026-05-24.md (inaugural use-case), INFRA-1940 orchestrator productization (done), the role-card schema gap (independent; uses session_id as fallback identity if role-card not yet shipped).
     - Done definition — chump ack-rca subcommand ships + SessionStart hook reads ack state + smoke test green.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

@@ -1,0 +1,39 @@
+- id: EFFECTIVE-1309
+  domain: EFFECTIVE
+  title: "EFFECTIVE: EFFECTIVE-1207: Update documentation for the inference tender (EFFECTIVE-409 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Add a Rust doc‑comment block directly above the `fn main()` function in `crates/chump-coord/src/main.rs` that describes the scheduled inference tender, its data sources, and the ranking artifact, and augment the `mod tests` section in `crates/chump-fleet-server/src/dashboard.rs` with a comment outlining how to verify the launchd job, interpret the generated artifact, and troubleshoot limit‑drift findings.
+    
+    Target file(s):
+    - crates/chump-coord/src/main.rs
+    - crates/chump-fleet-server/src/dashboard.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - crates/chump-coord/src/main.rs contains a doc comment block starting with `/// Scheduled Inference Tender` immediately before the `fn main()` definition, and the block includes the exact phrases “data sources”, “ranking artifact”, and “scheduled tender”.
+    - Running `cargo doc --document-private-items` generates HTML where the `main` function page includes a heading “Scheduled Inference Tender” with the same descriptive text.
+    - "? crates/chump-fleet-server/src/dashboard.rs includes a comment inside the `mod tests` module that enumerates the three operational run‑book steps : verify the launchd job, interpret the artifact, and troubleshoot limit‑drift findings."
+    - "Executing `grep -C1 \"launchd job\" crates/chump-fleet-server/src/dashboard.rs` outputs the newly added comment block."
+  depends_on: [EFFECTIVE-1298, EFFECTIVE-1303, EFFECTIVE-1305, EFFECTIVE-1306, EFFECTIVE-1307]
+  notes: |
+    [chump harvest check 'inference']
+    === primitives_index match for 'inference' ===
+    
+    === cluster keyword match for 'inference' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'inference' ===
+      chump/src/inference_router.rs:8 — llm_router (//! See docs/arsenal/cross-pollination/CP-011-bicameral-mind.md for the)
+    
+    === repo-description match for 'inference' ===
+    
+    === HARVEST_ROADMAP.md mention of 'inference' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'inference' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

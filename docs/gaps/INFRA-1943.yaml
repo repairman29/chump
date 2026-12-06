@@ -1,7 +1,7 @@
 - id: INFRA-1943
   domain: INFRA
   title: "RESILIENT P1: orchestrator.md needs 'ask current-work-state before redirecting alive curator' discipline rule — INFRA-1940 #2533 ships roll-call-for-aliveness but missing the second-order rule operator caught at 17:23Z: don't command alive curator to drop in-flight work without first asking what they're on"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   acceptance_criteria:
@@ -9,5 +9,8 @@
     - "TODO: how cost tracked and reported to operator"
     - "TODO: failure-class taxonomy (distinguish transient vs permanent)"
     - "TODO: smoke test command to verify observability"
+  notes: |
+    [2026-08-29T05:30:03Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=6001B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

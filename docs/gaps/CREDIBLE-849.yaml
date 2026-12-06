@@ -1,0 +1,39 @@
+- id: CREDIBLE-849
+  domain: CREDIBLE
+  title: "CREDIBLE: Run pipeline for free‑tier models across all defined gaps (CREDIBLE-230 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Extend `scripts/dev/mission-scoreboard.sh` with a new `run_free_tier_for_slice0` routine that enumerates every gap defined in slice 0, invokes the existing pipeline command in free‑tier mode, captures each stage’s exit code, and appends a JSON line `{gap_id, stage, success}` to `free_tier_results.json`.  In parallel, modify `crates/chumpd/src/main.rs::spawn_worker` to emit a machine‑readable `STAGE_RESULT` line (`gap_id,stage,ok|fail`) on stdout when the worker is started with the `--free-tier` flag, so the scoreboard script can record per‑stage outcomes.
+    
+    Target file(s):
+    - scripts/dev/mission-scoreboard.sh
+    - crates/chumpd/src/main.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - scripts/dev/mission-scoreboard.sh defines a function named `run_free_tier_for_slice0` that reads the slice‑0 gap list and calls the pipeline with a `--free-tier` flag for each gap.
+    - When `scripts/dev/mission-scoreboard.sh --run-free-tier` is executed, it creates (or overwrites) a file `free_tier_results.json` containing exactly one JSON object per gap per stage, each with fields `gap_id`, `stage`, and `success` (boolean).
+    - "crates/chumpd/src/main.rs::spawn_worker prints to stdout a line matching the regex `STAGE_RESULT:\\s*([^,]+),([^,]+),(ok|fail)` for every stage when invoked with the `--free-tier` argument."
+    - The combined execution of the new script and the modified `spawn_worker` exits with status 0 after all slice‑0 gaps have been processed, and the `free_tier_results.json` file can be parsed without errors.
+  depends_on: [CREDIBLE-848]
+  notes: |
+    [chump harvest check 'inference']
+    === primitives_index match for 'inference' ===
+    
+    === cluster keyword match for 'inference' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'inference' ===
+      chump/src/inference_router.rs:8 — llm_router (//! See docs/arsenal/cross-pollination/CP-011-bicameral-mind.md for the)
+    
+    === repo-description match for 'inference' ===
+    
+    === HARVEST_ROADMAP.md mention of 'inference' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'inference' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

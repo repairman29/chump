@@ -1,0 +1,25 @@
+- id: INFRA-6745
+  domain: INFRA
+  title: "INFRA: INFRA-6450: Guard against unintended session restarts on fix_trunk (INFRA-2342 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - Session restart flag is not set when a `fix_trunk` signal is processed.
+    - Logs contain a clear entry indicating the fix was applied without restart.
+  depends_on: [INFRA-6741]
+  notes: |
+    [chump harvest check 'polling']
+    === primitives_index match for 'polling' ===
+    
+    === cluster keyword match for 'polling' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'polling' ===
+    
+    === repo-description match for 'polling' ===
+    
+    === HARVEST_ROADMAP.md mention of 'polling' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'polling' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+

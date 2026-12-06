@@ -1,7 +1,7 @@
 - id: INFRA-1844
   domain: INFRA
   title: "EFFECTIVE: vendor ai-gm-service multi-model ensemble (Together.ai then Qwen then Mistral fallback) for Chump LLM abstraction layer"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   acceptance_criteria:
@@ -14,5 +14,8 @@
     - "Vendoring lineage comment in src/inference_provider.rs: 'Vendored from repairman29/ai-gm-service at commit SHA, original aiGMMultiModelEnsembleService.js (CP-012)'"
     - Cross-pollination brief CP-012-ai-gm-ensemble.md
     - Coordinate with INFRA-622 Auth modes (provider chain extends auth-fallback pattern) and CP-001 neural-farm (neural-farm becomes a provider option in the chain)
+  notes: |
+    [2026-08-29T00:53:56Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=0B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

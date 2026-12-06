@@ -1,0 +1,15 @@
+- id: INFRA-3647
+  domain: INFRA
+  title: "MISSION: TREK-21 —  Make organ-watchdog.service host-agnostic (drop hardcoded /root and helsinki paths)"
+  status: done
+  priority: P1
+  effort: m
+  description: |
+    [INFRA/xs] Part of the install-a-Trek-from-0 epic (outcome MISSION-010). Mines: scripts/dispatch/chump-organ-watchdog.service (INFRA-3595); RESILIENT-347 stubbable systemd dest-dir/host pattern. Depends on: none.
+  acceptance_criteria:
+    - chump-organ-watchdog.service no longer pins HOME=/root, CHUMP_REPO_ROOT=/root/Projects/chump, or source /root/.chump/providers.env — all resolved from the install context
+    - The unit installs and runs green on CJ (/home/jeff, non-root); organ_self_healed emits after a forced organ failure; a test asserts the unit contains no absolute /root path
+  closed_date: '2026-08-22'
+  closed_pr: 4113
+  outcome_id: MISSION-010
+

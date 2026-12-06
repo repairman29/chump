@@ -1,0 +1,13 @@
+- id: META-549
+  domain: META
+  title: "META: Add consensus tally and threshold logic to bot‑merge.sh (META-195 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - Bot opens a vote window (default 60 s, configurable via CHUMP_ADMIN_MERGE_VOTE_WAIT_S)
+    - Quorum of ≥3 curators and approval threshold of 3/4 are enforced
+    - If quorum is not reached, the script falls back to operator‑as‑tie‑breaker
+    - Decision (approve/reject) is emitted via the existing consensus record flow
+  depends_on: [META-547, META-548]
+

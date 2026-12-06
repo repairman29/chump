@@ -11,5 +11,6 @@
     - "Add audit emit in the reaper script: every successful + failed run emits kind=cargo_target_reaper_run with rc, target_paths_scanned, paths_reaped, error_msg fields to ambient.jsonl. Then the silent-failure class becomes silent_failure_visible"
     - "Test scripts/ci/test-cargo-target-reaper-honesty.sh: simulate a fail (e.g. mock a worktree that triggers the bug), assert ambient gets the cargo_target_reaper_run kind=fail event"
     - "Doctrine cross-ref: CREDIBLE-105 — a daemon failing silently is the meta-clause violation in the substrate layer (we report 'fleet healthy' while one of its reapers is dead). Same family as CREDIBLE-120/121/123 (measurement lies) and RESILIENT-127 (ambient parser silently drops malformed)"
+  opened_date: '2026-07-26'
   outcome_id: RESILIENT-000
 

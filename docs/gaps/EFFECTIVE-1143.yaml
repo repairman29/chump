@@ -1,0 +1,44 @@
+- id: EFFECTIVE-1143
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Document all new `chump` verbs and usage examples (EFFECTIVE-178 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Create a new markdown file at `docs/cli/chump_verbs.md` that enumerates every newly added `chump` verb with its synopsis, flags, usage examples, and error‑handling notes, add a markdown link to this file from the main `chump` README, and insert a single comment in the `spawn_chump_local` function (in `crates/chump-orchestrator/src/dispatch.rs`) that points developers to the new documentation.
+    
+    Target file(s):
+    - docs/cli/chump_verbs.md
+    - crates/chump-orchestrator/src/dispatch.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - The file `docs/cli/chump_verbs.md` contains a distinct markdown section for each verb defined in the codebase (e.g., `spawn_chump_local`) and each section includes non‑empty **Synopsis**, **Flags**, **Example**, and **Error Handling** subsections.
+    - The top‑level `README.md` includes the exact line `[chump verbs](docs/cli/chump_verbs.md)` under its Documentation heading.
+    - "The function `spawn_chump_local` in `crates/chump-orchestrator/src/dispatch.rs` contains the comment `// Docs: docs/cli/chump_verbs.md` immediately above its definition."
+    - "Running `grep -q \"\\[chump verbs\\](docs/cli/chump_verbs.md)\" README.md` exits with status 0, confirming the link is present."
+  depends_on: [EFFECTIVE-1130, EFFECTIVE-1131, EFFECTIVE-1132, EFFECTIVE-1133, EFFECTIVE-1134, EFFECTIVE-1135, EFFECTIVE-1136, EFFECTIVE-1137, EFFECTIVE-1138, EFFECTIVE-1139, EFFECTIVE-1140, EFFECTIVE-1141]
+  notes: |
+    [chump harvest check 'EFFECTIVE']
+    === primitives_index match for 'EFFECTIVE' ===
+    
+    === cluster keyword match for 'EFFECTIVE' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'EFFECTIVE' ===
+    
+    === repo-description match for 'EFFECTIVE' ===
+    
+    === HARVEST_ROADMAP.md mention of 'EFFECTIVE' (deep-scan findings) ===
+      102:| **G1** | `EFFECTIVE: investigate INFRA-1719 vs echeo/src/shredder.rs — confirm harvest lineage or file consolidation` | INFRA | EFFECTIVE | P1 |
+      103:| **G2** | `EFFECTIVE: vendor BEAST-MODE HITL approval flow into chump preflight + bot-merge (Marcus trust gate)` | INFRA | EFFECTIVE | P0 (Marcus blocker) |
+      104:| **G3** | `EFFECTIVE: extract chump-coord-mesh crate from chump-proprietary, consumed by both private + public mesh layer` | INFRA | EFFECTIVE | P1 |
+      105:| **G4** | `EFFECTIVE: vendor echeo::ShipVelocityScore as Chump gap-value scorer for routing_outcomes (INFRA-1764)` | INFRA | EFFECTIVE | P1 |
+      214:| `EFFECTIVE: harvest bot-simulation-service synthetic-load generator into Chump fleet test harness (CP-008)` | EFFECTIVE | P2 |
+      215:| `EFFECTIVE: vendor mock-services (Anthropic / OpenAI / Stripe / Supabase containers) into Chump CI fixture layer (CP-009)` | EFFECTIVE | P1 |
+      216:| `EFFECTIVE: compare project-forge OKR schema vs Chump state.db gap schema — extract any superior primitives (CP-010)` | EFFECTIVE | P2 |
+    
+    === cross-pollination briefs mentioning 'EFFECTIVE' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

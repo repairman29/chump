@@ -1,0 +1,25 @@
+- id: TEST-020
+  domain: TEST
+  title: "TEST: Implement failure classification logic (TEST-001 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Fixture classifies errors according to the taxonomy
+    - Classification result is attached to the failure event payload
+  depends_on: [TEST-019]
+  notes: |
+    [chump harvest check 'no-anthropic']
+    === primitives_index match for 'no-anthropic' ===
+    
+    === cluster keyword match for 'no-anthropic' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'no-anthropic' ===
+    
+    === repo-description match for 'no-anthropic' ===
+    
+    === HARVEST_ROADMAP.md mention of 'no-anthropic' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'no-anthropic' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+

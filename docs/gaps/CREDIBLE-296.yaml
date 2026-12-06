@@ -1,0 +1,18 @@
+- id: CREDIBLE-296
+  domain: CREDIBLE
+  title: "Race Control: live merge-mix board (user-value% vs self-maint% vs reconcile-waste%) + waste-over-threshold alarm — nobody watches the tape"
+  status: done
+  priority: P0
+  effort: m
+  acceptance_criteria:
+    - scripts/coord/race-control.sh reads the last N merged PRs to main (N default 60, env CHUMP_RACE_WINDOW) and classifies each as user-value | self-maintenance | reconcile-waste by title/label heuristic; prints counts + percentages
+    - Emits a machine-readable ambient event kind=race_control_mix with the three percentages + window size (registered in the event registry) so the signal is not stdout-only
+    - Raises kind=race_control_waste_alarm (and non-zero exit) when reconcile-waste% exceeds threshold (default 30, env CHUMP_RACE_WASTE_THRESHOLD); the alarm routes to the board/duty-officer ambient channel, not just a log line
+    - Wired as chump-race-control.timer (hourly) + .service, registered in the organ manifest so Roll-Call sees it (built+wired+detectable+revivable)
+    - Classification rules documented inline + unit-tested via a fixture of sample PR titles to expected class (scripts/ci/test-race-control.sh); test names its depth tier + gaps per the green-not-covered rule
+    - "VERIFY-LIVE receipt in the PR: systemctl is-active chump-race-control.timer on CJ + one real race_control_mix event in ambient with the current merge-mix"
+  closed_pr: 4091
+  outcome_id: MISSION-010
+  evidence: |
+    COMMAND: gh pr list --state merged --limit 60 classify. OUTPUT: 60 merged = 30 reconcile-waste (50%) + 25 self-maint (42%) + 4 user-value (7%). THEORY: no organ computes merge-mix; scoreboard distrusted (CREDIBLE-293); waste invisible until board computed by hand. ALT: extend CREDIBLE-047 zero-touch dashboard — rejected, measures touch not value-mix.
+

@@ -9,5 +9,6 @@
     - Test fails if any of the three components are disabled or malfunctioning
     - cargo test and clippy pass with no warnings
   depends_on: [MISSION-068, MISSION-069, MISSION-071, MISSION-073]
+  opened_date: '2026-08-19'
   outcome_id: CHUMPOS
 

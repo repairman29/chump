@@ -1,0 +1,27 @@
+- id: META-683
+  domain: META
+  title: "META: Run performance measurement and verify 40 % reduction (META-038 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - After shipping INFRA‑467/468/469/470, the harness reports ≥ 40 % reduction in claim‑to‑first‑edit time
+    - Shell‑script touch rate per PR drops by ≥ 40 % compared to baseline
+    - Lines deleted from scripts/coord/ and scripts/dispatch/ meet target reduction
+  depends_on: [META-682]
+  notes: |
+    [chump harvest check 'collapse']
+    === primitives_index match for 'collapse' ===
+    
+    === cluster keyword match for 'collapse' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'collapse' ===
+    
+    === repo-description match for 'collapse' ===
+    
+    === HARVEST_ROADMAP.md mention of 'collapse' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'collapse' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

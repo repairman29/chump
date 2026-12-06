@@ -1,0 +1,25 @@
+- id: TEST-016
+  domain: TEST
+  title: "TEST: Implement cost‑tracking collection in the fixture (TEST-001 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Fixture records the designed cost metrics for each run
+    - Metrics are exposed in the chosen format without affecting existing functionality
+  depends_on: [TEST-015]
+  notes: |
+    [chump harvest check 'no-anthropic']
+    === primitives_index match for 'no-anthropic' ===
+    
+    === cluster keyword match for 'no-anthropic' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'no-anthropic' ===
+    
+    === repo-description match for 'no-anthropic' ===
+    
+    === HARVEST_ROADMAP.md mention of 'no-anthropic' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'no-anthropic' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+

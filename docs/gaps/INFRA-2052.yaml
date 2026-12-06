@@ -1,7 +1,7 @@
 - id: INFRA-2052
   domain: INFRA
   title: "CREDIBLE P2: operator_recovery_requested event schema mismatch — recovery-queue-emit.sh emits prs=CSV+cluster_gap_id+authorizing_session whereas chump ambient emit naturally emits pr=N+source+session; recovery-queue-service.sh may consume only the INFRA-1993 shape, dropping direct ambient emits; document canonical schema + add schema-aware consumer"
-  status: open
+  status: blocked
   priority: P2
   effort: s
   acceptance_criteria:
@@ -12,5 +12,8 @@
     - "Smoke test scripts/ci/test-operator-recovery-schema.sh: emit one event in each shape (chump ambient emit form + recovery-queue-emit.sh form); start a recovery-queue-service.sh in mock-mode (no actual admin-merge); assert BOTH events get processed (i.e. each one results in the mock executing-cycle log entry). Currently expected to fail until reconciliation lands"
     - Pairs with INFRA-1993 (the emit producer) and recovery-queue-service.sh (the consumer); this gap is the contract / schema reconciliation between them
     - "Documentation: docs/process/RECOVERY_QUEUE_PROTOCOL.md if it exists OR add to docs/process/THE_FLOOR_PRIMITIVES.md describing the dual-shape acceptance rule; cross-link from chump ambient emit --help"
+  notes: |
+    [2026-08-29T02:16:32Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=0B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

@@ -1,0 +1,21 @@
+- id: EFFECTIVE-478
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Trigger publication resolver on gap ship event (EFFECTIVE-364 slice)"
+  status: already_satisfied
+  priority: P1
+  effort: s
+  description: |
+    In the `migrate` function (around line 400), after a gap transitions to 'shipped' status, add an asynchronous call to the publication resolver function, passing an event containing the gap's artifact_type and source gap ID, with error handling that logs failures without blocking the transition.
+    
+    Target file(s):
+    - crates/chump-gap-store/src/lib.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In crates/chump-gap-store/src/lib.rs, the `migrate` function emits an event containing `artifact_type` and `source_gap_id` when a gap's status changes to 'shipped'.
+    - "In crates/chump-gap-store/src/lib.rs, the publication resolver is invoked asynchronously (e.g., via `tokio::spawn`) with the emitted event data immediately after the ship transition."
+    - "In crates/chump-gap-store/src/lib.rs, if the publication resolver call fails, the error is logged (e.g., via `tracing::error`) and the `migrate` function returns the successful ship result without propagating the resolver error."
+  notes: |
+    AC fully implemented by #4249 (commit 4ba99f58, PublicationEvent/resolve_publication in ship() lib.rs:2403-2446). worker1 was infinite-looping re-picking this already-done gap (done-doesnt-stick). Marked satisfied to unstick the floor.
+  closed_pr: 4249
+

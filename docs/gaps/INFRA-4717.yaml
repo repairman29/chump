@@ -1,0 +1,25 @@
+- id: INFRA-4717
+  domain: INFRA
+  title: "INFRA: Add cli_observability_misc gate identifier to src/preflight.rs (INFRA-3373 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  acceptance_criteria:
+    - src/preflight.rs defines a new gate enum/value named cli_observability_misc
+    - The gate is registered in the preflight gate registry
+    - The gate metadata lists the 41 scripts as enumerated in docs/process/AUDIT_JOB_DECOMPOSITION.md
+  notes: |
+    [chump harvest check 'META-070']
+    === primitives_index match for 'META-070' ===
+    
+    === cluster keyword match for 'META-070' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'META-070' ===
+    
+    === repo-description match for 'META-070' ===
+    
+    === HARVEST_ROADMAP.md mention of 'META-070' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'META-070' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

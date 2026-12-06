@@ -1,0 +1,42 @@
+- id: CREDIBLE-1142
+  domain: CREDIBLE
+  title: "CREDIBLE: Add unit test for fan‑in centrality (CREDIBLE-355 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Add a new `#[test] fn test_fan_in_centrality()` inside the existing `mod tests` block of `src/hooks.rs`. The test will construct a small fixture graph (hard‑coded or loaded from a test resource), invoke the `fan_in_centrality` function on that graph, and assert that the returned centrality matches the expected numeric value, thereby providing the missing unit test for the CREDIBLE‑355 slice.
+    
+    Target file(s):
+    - src/hooks.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "src/hooks.rs contains a `#[test] fn test_fan_in_centrality()` that compiles without errors and calls `fan_in_centrality` with a fixture graph."
+    - The test includes an `assert_eq!` (or `assert!` with tolerance) comparing the function’s output to the exact expected centrality value (e.g., `assert_eq!(result, 2.0_f64)`).
+    - Running `cargo test` reports the `test_fan_in_centrality` test as FAILED before the slice 2 implementation of `fan_in_centrality` is added.
+    - After the slice 2 implementation is merged, the same `cargo test` run reports the `test_fan_in_centrality` test as PASSED, confirming the correct centrality computation.
+  depends_on: [CREDIBLE-1136]
+  notes: |
+    [chump harvest check 'Index']
+    === primitives_index match for 'Index' ===
+    
+    === cluster keyword match for 'Index' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'Index' ===
+    
+    === repo-description match for 'Index' ===
+      almanac: A grounded, persistent knowledge index over a massive codebase that agents query over MCP instead of doing their own file-by-file research. Every answer carries a file:line receipt.
+    
+    === HARVEST_ROADMAP.md mention of 'Index' (deep-scan findings) ===
+      31:**This is exactly the failure mode the Harvester exists to prevent.** The investigation (INFRA-1812) confirmed the catalog *did* have a discovery-failure footprint — echeo was listed as a repo but `shredder.rs` was never indexed as a primitive — but the two implementations turned out to be fit-to-purpose for different consumers (INFRA-1719 feeds `chump gap decompose`'s LLM prompt context; echeo's shredder feeds a vector-embedding bounty matchmaker), with disjoint output schemas, incompatible tree-sitter ABI generations, and no code shared between them. Vendoring or merging would have cost more than it saved. The gap in the catalog itself is tracked as a follow-up: **INFRA-3526** (index per-file primitives, not just per-repo metadata, so this class of question surfaces automatically next time).
+    
+    === cross-pollination briefs mentioning 'Index' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-002-treesitter-lineage.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

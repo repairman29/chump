@@ -1,0 +1,29 @@
+- id: META-543
+  domain: META
+  title: "META: Extend tech‑writer agent to scan CHUMP_PLAYBOOK.md hourly and auto‑file drift gaps (META-172 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - The hourly run of the tech‑writer agent (docs/agents/tech-writer.md) parses CHUMP_PLAYBOOK.md and re‑uses the CI gate assertions.
+    - When a divergence is detected, the agent creates a new gap entry in the system (e.g., inserts a row into state.db) following the existing gap‑filing pattern.
+    - Created gaps contain the failing assertion, line number, and a link to the relevant section.
+    - No duplicate gaps are created for the same issue across runs.
+  depends_on: [META-536, META-541]
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

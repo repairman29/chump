@@ -1,0 +1,37 @@
+- id: EFFECTIVE-1218
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Detect top action for predicted breakage (EFFECTIVE-510 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Add a new detection routine `detect_top_action_predicted_breakage` to `crates/chump-paramedic/src/paramedic.rs` that scans an incoming action stream, selects the highest‑priority action likely to cause a breakage, and marks it with a `predicted_breakage` flag; integrate this routine into the existing detection flow (e.g., called from `detect_unregistered_event`) and extend `scripts/ci/test-recurring-gap-pattern-detector.sh` to exercise the new logic with a mock stream and assert the flag.
+    
+    Target file(s):
+    - crates/chump-paramedic/src/paramedic.rs
+    - scripts/ci/test-recurring-gap-pattern-detector.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "? In `crates/chump-paramedic/src/paramedic.rs`, the function `detect_top_action_predicted_breakage` returns a `PredictedBreakage` object with `is_top : true` for the highest‑priority action in the provided stream."
+    - The main detection pipeline now calls `detect_top_action_predicted_breakage`, and when an action is identified as the top predicted breakage its `predicted_breakage` field is set to `true`.
+    - "? Executing `scripts/ci/test-recurring-gap-pattern-detector.sh` with a mock action JSON file exits with status 0 and prints `Predicted breakage candidate : <action_id>` for the top action."
+    - A unit test `test_detect_top_action_predicted_breakage` in `crates/chump-paramedic/src/paramedic.rs` asserts that, given a mock stream where action A has higher severity than action B, only action A is flagged as a predicted breakage.
+  notes: |
+    [chump harvest check 'phase']
+    === primitives_index match for 'phase' ===
+    
+    === cluster keyword match for 'phase' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'phase' ===
+    
+    === repo-description match for 'phase' ===
+      chump-proprietary: Autonomous swarm coordination system for Chump (Phase-1 simulation complete; not production).
+    
+    === HARVEST_ROADMAP.md mention of 'phase' (deep-scan findings) ===
+      186:- `mythseeker2` — ACTIVE refactor in progress (Feb 7, "75% REFACTORED — PHASE 2 COMPLETE"). Firebase Cloud Functions + Vertex AI → OpenAI fallback. Worth re-checking quarterly.
+    
+    === cross-pollination briefs mentioning 'phase' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+

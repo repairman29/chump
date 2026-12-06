@@ -1,0 +1,29 @@
+- id: EFFECTIVE-871
+  domain: EFFECTIVE
+  title: "EFFECTIVE: EFFECTIVE-676: End‑to‑end validation on a real repository (EFFECTIVE-389 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - Running the scheduled sweep against a known repository produces at least one finding that appears in Holler
+    - "The Holler entry contains a `file:line` receipt linking back to the source code"
+    - The finding propagates to a Chump gap as expected
+    - Test logs show the coverage note for that repo
+  depends_on: [EFFECTIVE-868, EFFECTIVE-869, EFFECTIVE-870]
+  notes: |
+    [chump harvest check 'schedule']
+    === primitives_index match for 'schedule' ===
+    
+    === cluster keyword match for 'schedule' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'schedule' ===
+    
+    === repo-description match for 'schedule' ===
+      bulwark: Zero-dependency resilience primitives for Node: circuit breaker, rate limiter, retry, fallback, scheduler, cache.
+    
+    === HARVEST_ROADMAP.md mention of 'schedule' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'schedule' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+

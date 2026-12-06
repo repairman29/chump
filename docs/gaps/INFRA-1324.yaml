@@ -1,13 +1,24 @@
 - id: INFRA-1324
   domain: INFRA
   title: "RESILIENT: network-sync-daemon.sh — flush pending-push queue and sync GitHub cache when connectivity returns (OFFLINE_FIRST.md Phase 3)"
-  status: open
+  status: blocked
   priority: P2
   effort: s
+  description: |
+    In `scripts/network-sync-daemon.sh`, add a function `flush_pending_push_and_sync_cache` that is called when connectivity is restored (detected via `wait_for_port` logic), which invokes `GithubCache::flush_pending_push_queue_and_sync` and logs the outcome with cost; in `crates/chump-github-cache/src/lib.rs`, add that method to the `GithubCache` trait, returning a `SyncOutcome` and emitting a structured event.
+    
+    Target file(s):
+    - scripts/network-sync-daemon.sh
+    - crates/chump-github-cache/src/lib.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - "TODO: what events emitted on success/failure/timeout"
-    - "TODO: how cost tracked and reported to operator"
-    - "TODO: failure-class taxonomy (distinguish transient vs permanent)"
-    - "TODO: smoke test command to verify observability"
+    - "`crates/chump-github-cache/src/lib.rs`: `GithubCache` trait gains `fn flush_pending_push_queue_and_sync(&self) -> Result<SyncOutcome, CacheError>` that emits a `CacheSyncCompleted` event containing `status` and `duration_ms`."
+    - "`scripts/network-sync-daemon.sh`: function `flush_pending_push_and_sync_cache` logs exactly `EVENT: cache_sync_complete status=<success|failure> duration_ms=<N>` to stdout after the call."
+    - Run `bash scripts/network-sync-daemon.sh --simulate-reconnect` and observe the event log line within 10 seconds; exit code 0 on success, non-zero on failure.
+    - "`scripts/ci/test-liaison-webhook-cache.sh`: new test `test_flush_on_reconnect` asserts that after simulating reconnect, the daemon log contains `cache_sync_complete status=success`."
+  notes: |
+    [2026-08-31T13:46:42Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=timeout, rc=124, cycle_log=932530B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

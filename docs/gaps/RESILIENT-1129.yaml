@@ -1,0 +1,26 @@
+- id: RESILIENT-1129
+  domain: RESILIENT
+  title: "RESILIENT: Implement diagnostic for broken required check (RESILIENT-417 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - When detection fires, the diagnostic identifies the specific required check that is missing or failing.
+    - Diagnostic result is recorded in a structured JSON payload.
+    - Diagnostic does not alter system state.
+  depends_on: [RESILIENT-1128]
+  notes: |
+    [chump harvest check 'organ']
+    === primitives_index match for 'organ' ===
+    
+    === cluster keyword match for 'organ' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'organ' ===
+    
+    === repo-description match for 'organ' ===
+    
+    === HARVEST_ROADMAP.md mention of 'organ' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'organ' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

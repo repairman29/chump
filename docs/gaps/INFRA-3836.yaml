@@ -1,0 +1,20 @@
+- id: INFRA-3836
+  domain: INFRA
+  title: "Fleet-wide deploy FREEZE: build-fleet-binaries.yml red since 2026-08-24 (aarch64 openssl-sys) -> green-main pin stuck at pre-advisor 69f2922e (~833 commits stale); no node deploys new code"
+  status: done
+  priority: P2
+  effort: m
+  description: |
+    node-refresh-chump.sh pins each node to the last build-fleet-binaries.yml green SHA. Every run since 2026-08-24 is failure (aarch64-unknown-linux-gnu openssl-sys v0.9.117 cross-build) while x86_64 succeeds, so the whole run is red and the scanner falls back to green-main=69f2922e (predates the Discord advisor: discord-advisor-agent.sh/notify-operator.sh/discord-gateway.py absent at that SHA). Live effect on CJ 2026-08-28T03:11Z: refresh rolled ~/Projects/chump back to 69f2922e. Consequence: NO merged fix (incl. INFRA-3835) deploys until this recovers.
+  acceptance_criteria:
+    - build-fleet-binaries.yml goes green on main again so _find_green_main_sha() (node-refresh-chump.sh) can advance the green-main pin past the current stale 69f2922e
+    - "root cause: the aarch64-unknown-linux-gnu job fails building openssl-sys v0.9.117 (cross-compile openssl) while x86_64 succeeds; either fix the aarch64 openssl cross-build (vendored openssl / rustls / install aarch64 libssl-dev) OR make the green-pin scanner accept a run whose per-arch job for the NODE arch succeeded rather than requiring whole-run green"
+    - "verify: after fix, CJ node-refresh resolves green-main to a commit that INCLUDES the discord advisor subsystem (scripts/dispatch/discord-advisor-agent.sh present in the pinned tree), not a pre-advisor SHA"
+  notes: |
+    Decomposed into 12 slices: INFRA-3915, INFRA-3916, INFRA-3917, INFRA-3918, INFRA-3919, INFRA-3920, INFRA-3921, INFRA-3922, INFRA-3923, INFRA-3924, INFRA-3925, INFRA-3926
+  opened_date: '2026-08-28'
+  closed_date: '2026-09-01'
+  closed_pr: 4362
+  evidence: |
+    merged-pr-title closure (EFFECTIVE-1543): PR #4362 titled 'INFRA-3836: ...' merged 2026-09-01; canonical gap was left open (closed_pr NULL). Auto-closed by gap-doctor-reconcile --check-merged-pr-titles.
+

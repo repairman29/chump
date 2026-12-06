@@ -1,0 +1,30 @@
+- id: INFRA-7144
+  domain: INFRA
+  title: "INFRA: Reconcile Brier metric emitters (3 surfaces) (INFRA-3841 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Brier metric emitters for the three surfaces are unified to a single canonical column in the INFRA layer.
+    - A test confirms that data from each surface is written to and read from the canonical column; the test fails prior to the change.
+    - cargo fmt, clippy, and the full test suite succeed without regressions.
+  notes: |
+    [chump harvest check 'phase']
+    === primitives_index match for 'phase' ===
+    
+    === cluster keyword match for 'phase' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'phase' ===
+    
+    === repo-description match for 'phase' ===
+      chump-proprietary: Autonomous swarm coordination system for Chump (Phase-1 simulation complete; not production).
+    
+    === HARVEST_ROADMAP.md mention of 'phase' (deep-scan findings) ===
+      186:- `mythseeker2` — ACTIVE refactor in progress (Feb 7, "75% REFACTORED — PHASE 2 COMPLETE"). Firebase Cloud Functions + Vertex AI → OpenAI fallback. Worth re-checking quarterly.
+    
+    === cross-pollination briefs mentioning 'phase' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+    [2026-09-17T14:06:18Z] EFFECTIVE-441: escalated required_model -> opus after 3 consecutive unverified_ship attempts
+  required_model: opus
+

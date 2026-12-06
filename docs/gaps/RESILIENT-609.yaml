@@ -1,0 +1,33 @@
+- id: RESILIENT-609
+  domain: RESILIENT
+  title: "RESILIENT: Verify end-to-end deploy flow after a merge to origin/main (RESILIENT-523 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  acceptance_criteria:
+    - After all changes are applied, a merge to origin/main that changes the binary results in the running binary on CJ being updated to the new commit within one deploy cycle (within N minutes).
+    - The updated binary's sha/symbol matches the target commit, verified via chump --version and health check.
+    - No deploy timeout or rollback occurs; the deploy log shows successful symbol verification and atomic install.
+    - If a failure is intentionally injected, an alert is triggered and rollback occurs.
+  depends_on: [RESILIENT-603, RESILIENT-605, RESILIENT-606, RESILIENT-607, RESILIENT-608]
+  notes: |
+    [chump harvest check 'times']
+    === primitives_index match for 'times' ===
+    
+    === cluster keyword match for 'times' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'times' ===
+    
+    === repo-description match for 'times' ===
+    
+    === HARVEST_ROADMAP.md mention of 'times' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'times' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-003-beast-mode-hitl.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+

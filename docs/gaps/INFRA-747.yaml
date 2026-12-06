@@ -1,7 +1,7 @@
 - id: INFRA-747
   domain: INFRA
   title: "EFFECTIVE: ACP v3 MCP passthrough — spawn IDE-configured MCP servers in ACP sessions"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   acceptance_criteria:
@@ -10,5 +10,8 @@
     - MCP tools from IDE-configured servers appear in the agent tool registry alongside inline tools
     - Server lifecycle (spawn, health, reap) follows the same rules as chump-native MCP servers
     - Hard cap of 16 servers per session is enforced across both native and IDE-configured servers
+  notes: |
+    [2026-08-28T19:26:46Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=143, rc=143, cycle_log=0B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

@@ -1,15 +1,23 @@
 - id: INFRA-2435
   domain: INFRA
   title: "ZERO-WASTE P0: chump gap reserve checks title-similarity against open-PR titles (not just other gaps)"
-  status: open
+  status: blocked
   priority: P2
   effort: s
+  description: |
+    Modify the `reserve_with_external` function in `crates/chump-gap-store/src/lib.rs` to fetch all open PR titles using `gh pr list --json title`, compute Jaccard similarity between each PR title and the `--title` argument, and enforce warn/block thresholds from environment variables `CHUMP_GAP_RESERVE_PR_SIMILARITY_WARN` (default 0.65) and `CHUMP_GAP_RESERVE_PR_SIMILARITY_BLOCK` (default 0.85). Add a `--force-duplicate` CLI flag that bypasses the block and logs an audit event `kind=gap_reserve_pr_similarity_bypassed`.
+    
+    Target file(s):
+    - crates/chump-gap-store/src/lib.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - chump gap reserve --title X also runs Jaccard similarity vs all currently-open PR titles (gh pr list --json title)
-    - Warn at >=CHUMP_GAP_RESERVE_PR_SIMILARITY_WARN (default 0.65)
-    - Block at >=CHUMP_GAP_RESERVE_PR_SIMILARITY_BLOCK (default 0.85) with refusing message listing the candidate-duplicate PRs
-    - "Bypass: --force-duplicate flag (audit-logged via kind=gap_reserve_pr_similarity_bypassed)"
-    - "Smoke test: mock open PR titled \"fix pipefail-race patterns\"; chump gap reserve --title \"replace pipefail-race printf grep patterns\" → blocked with PR # cited"
-    - Companion to INFRA-1149 (gap-vs-gap similarity); together they close the 2 holes that let INFRA-2343 + INFRA-2347 ship the same fix
+    - "Running `chump gap reserve --title \"replace pipefail-race printf grep patterns\"` when an open PR titled \"fix pipefail-race patterns\" exists prints a warning if Jaccard >= 0.65 and blocks with a message like 'Blocked: duplicate PR #123' if >= 0.85."
+    - Passing `--force-duplicate` with the same title allows the reserve to succeed and writes an audit log entry containing `kind=gap_reserve_pr_similarity_bypassed`.
+    - Setting `CHUMP_GAP_RESERVE_PR_SIMILARITY_WARN=0.9` and `CHUMP_GAP_RESERVE_PR_SIMILARITY_BLOCK=1.0` makes the command only warn for the above case and never block.
+    - A test in `crates/chump-gap-store/src/lib.rs` (or its test module) mocks `gh pr list` output with the title 'fix pipefail-race patterns' and asserts that `reserve_with_external` returns an error containing 'Blocked' and the PR number when similarity >= 0.85 and no force flag.
+  notes: |
+    [2026-08-29T02:48:57Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=0B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

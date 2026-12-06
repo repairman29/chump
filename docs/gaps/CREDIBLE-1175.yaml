@@ -1,0 +1,26 @@
+- id: CREDIBLE-1175
+  domain: CREDIBLE
+  title: "CREDIBLE: Add tests for summarized_pct guard and CI validation (CREDIBLE-300 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - At least one automated test (cargo test or scripts/ci/test-*.sh) verifies that `summarized_pct` below 95% triggers the new behavior.
+    - The test fails when the guard is removed, confirming it validates the new logic.
+    - All CI checks (`cargo fmt`, `clippy`, and full test suite) pass without regressions.
+  depends_on: [CREDIBLE-1174]
+  notes: |
+    [chump harvest check 'Almanac']
+    === primitives_index match for 'Almanac' ===
+    
+    === cluster keyword match for 'Almanac' ===
+      cluster misc (28 repos): workspace-docs, almanac, games-workspace, machine-substrate, grave-dancer, jeffadkins-dev, holler, privateer, opportunity-library, posse, realm-of-shadows, upshift-cli, space-shooter, crystal-rush, inversion, roblox-game-manager, kosmos, fulcrum, okr, project-2026-case, pixi-game, jeffadkins-me, bulwark, choose, derelict, registry, project-forge, project_forge
+    
+    === extracted_primitives (per-file, line-refd) match for 'Almanac' ===
+    
+    === repo-description match for 'Almanac' ===
+    
+    === HARVEST_ROADMAP.md mention of 'Almanac' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'Almanac' ===
+

@@ -1,0 +1,12 @@
+- id: DOC-145
+  domain: DOC
+  title: "DOC: Update README.md top section with two‑surface architecture statement (DOC-097 slice)"
+  status: blocked
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - The top of README.md mirrors the architecture paragraph added to ROADMAP.md.
+    - It mentions web (/shop) and MCP (api/mcp) as first‑class surfaces and that monetisation decisions are deferred.
+  notes: |
+    [2026-09-03T13:27:55Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=1062B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+

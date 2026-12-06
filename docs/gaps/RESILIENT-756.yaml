@@ -1,0 +1,12 @@
+- id: RESILIENT-756
+  domain: RESILIENT
+  title: "RESILIENT: Define configurable grace period constant for empty-branch worktrees (RESILIENT-380 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - A constant (e.g., `EMPTY_BRANCH_GRACE`) added to the appropriate module
+    - "Constant is expressed as a `std::time::Duration` with a sensible default (e.g., 24 h)"
+    - Constant is publicly documented for future configuration
+  depends_on: [RESILIENT-755]
+

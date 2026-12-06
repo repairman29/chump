@@ -1,0 +1,27 @@
+- id: CREDIBLE-941
+  domain: CREDIBLE
+  title: "CREDIBLE: Modify negative‑assertion CI gate scripts to include the existence guard (CREDIBLE-237 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - All negative‑assertion scripts (e.g., test‑stale‑binary‑ship‑blocked.sh) now invoke the guard before performing the grep‑and‑fail logic
+    - Running the modified scripts on a repository where the target is missing results in a failure with the guard’s message
+  depends_on: [CREDIBLE-939, CREDIBLE-940]
+  notes: |
+    [chump harvest check 'gates']
+    === primitives_index match for 'gates' ===
+    
+    === cluster keyword match for 'gates' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'gates' ===
+    
+    === repo-description match for 'gates' ===
+    
+    === HARVEST_ROADMAP.md mention of 'gates' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'gates' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

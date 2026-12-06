@@ -1,0 +1,19 @@
+- id: CREDIBLE-663
+  domain: CREDIBLE
+  title: "CREDIBLE: Update CI scripts to execute new tests (CREDIBLE-207 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Add explicit `cargo test` invocations to `scripts/ci/test-subagent-epilogue-ref.sh` that run the newly introduced unit tests in `crates/chump-gap-store/src/sync.rs` and the new integration tests in `crates/chump-gap-store/src/maintenance/enricher.rs`, and make the script fail the CI job if any of those tests fail.
+    
+    Target file(s):
+    - scripts/ci/test-subagent-epilogue-ref.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "The script `scripts/ci/test-subagent-epilogue-ref.sh` includes a line `echo \"Running new unit tests\"` followed by `cargo test --package chump-gap-store --lib --test sync` and exits with a non‑zero status if this command fails."
+    - "The script `scripts/ci/test-subagent-epilogue-ref.sh` includes a line `echo \"Running new integration tests\"` followed by `cargo test --package chump-gap-store --test enricher_integration` and exits with a non‑zero status if this command fails."
+    - CI pipeline logs contain the exact strings `Running new unit tests` and `Running new integration tests` emitted by the script, and the CI step reports success only when both `cargo test` commands return exit code 0.
+  depends_on: [CREDIBLE-661, CREDIBLE-662]
+

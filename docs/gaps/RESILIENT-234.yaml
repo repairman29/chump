@@ -1,7 +1,7 @@
 - id: RESILIENT-234
   domain: RESILIENT
   title: "RESILIENT: fleet-bootstrap --check FAILs at session preflight — triage dormant layers vs stale check; cron-health unavailable"
-  status: open
+  status: blocked
   priority: P2
   effort: s
   description: |
@@ -11,5 +11,8 @@
     - dormant layers restored or probes corrected — no blanket bypass
     - freshness-preamble reports bootstrap=OK and cron-health present
     - write-up notes which of META-063/064/065 + INFRA-1257 were actually dormant vs falsely flagged
+  notes: |
+    [2026-08-29T08:03:13Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=6004B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-19'
   outcome_id: RESILIENT-000
 

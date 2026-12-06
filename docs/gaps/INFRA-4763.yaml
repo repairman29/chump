@@ -1,0 +1,13 @@
+- id: INFRA-4763
+  domain: INFRA
+  title: "INFRA: Implement priming (decompose) step (INFRA-3619 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Detects gaps with vague or empty AC and rewrites them to concrete AC
+    - Splits gaps whose description exceeds size threshold into multiple child gaps
+    - Promotes successfully primed gaps to status=READY
+    - No gap is promoted without at least one concrete acceptance criterion
+  depends_on: [INFRA-4762]
+

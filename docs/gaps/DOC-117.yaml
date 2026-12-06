@@ -1,0 +1,26 @@
+- id: DOC-117
+  domain: DOC
+  title: "DOC: Audit documentation for stale /dashboard/next references (DOC-097 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  acceptance_criteria:
+    - Produce a list of all files and line numbers where '/dashboard/next' is mentioned
+    - Confirm that the list includes references in ROADMAP.md, OLIVE_PRODUCT_MASTER_MANUAL.md, and REDESIGN-PLAN.md
+  notes: |
+    [chump harvest check 'olive']
+    === primitives_index match for 'olive' ===
+    
+    === cluster keyword match for 'olive' ===
+      cluster content-apps (13 repos): olive, slidemate, pvc, biomeweavers, coloringbook, postsub, trove-web, trove-app, berry-avenue-codes, dice, mixdown, messaging-demo, sheckleshare
+    
+    === extracted_primitives (per-file, line-refd) match for 'olive' ===
+    
+    === repo-description match for 'olive' ===
+      olive: Olive - multi-user shopping list at shopolive.xyz
+    
+    === HARVEST_ROADMAP.md mention of 'olive' (deep-scan findings) ===
+      151:- **content-apps (13 repos):** `postsub` Stripe pattern is the prize. `olive`, `trove-app`, `pvc` remain shelf (domain-coupled, governance docs, or claimed-but-absent rules engines).
+    
+    === cross-pollination briefs mentioning 'olive' ===
+

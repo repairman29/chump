@@ -1,0 +1,39 @@
+- id: CREDIBLE-319
+  domain: CREDIBLE
+  title: "CREDIBLE: Add edge-resolution rate and review-signal labeling to verdict (CREDIBLE-215 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  description: |
+    Modify the verdict-string builder in contracts.rs to append the edge-resolution rate (e.g., "20-40% of edges resolved") and mark UNRELATED verdicts with a review-signal label. Update the happy-path test in contract_violation.rs to assert the new output. In bench.rs's run function, log an INFO-level message noting the UNRELATED review-signal caveat when the classifier returns UNRELATED.
+    
+    Target file(s):
+    - crates/chump-handoff/src/contracts.rs
+    - crates/chump-handoff/tests/contract_violation.rs
+    - crates/chump-bench/src/bench.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "In contracts.rs, the verdict formatter includes the resolved-edge fraction (e.g., \"edge-resolution rate: X-Y%\") whenever the resolution rate is nonzero; run `cargo test --test contract_violation happy_path_returns_typed_output` and confirm it passes with the new format."
+    - "The UNRELATED verdict string in contracts.rs explicitly contains \"review signal\" (or equivalent); the test `happy_path_returns_typed_output` in contract_violation.rs asserts that the output for an UNRELATED case includes that phrase and does not indicate rejection."
+    - "In bench.rs, the `run` function (around line 1598) logs an INFO-level message that includes the UNRELATED verdict identifier and the phrase \"review signal\" when the classifier output's verdict is UNRELATED; run the bench's integration test scenario to observe this log line."
+    - In bench.rs, verify that the `run` function continues execution (does not exit, panic, or return an error) after receiving an UNRELATED verdict, as evidenced by subsequent log lines or a successful benchmark completion; a manual run with a crafted UNRELATED result should not terminate abnormally.
+  depends_on: [CREDIBLE-317]
+  notes: |
+    [chump harvest check 'mechanical']
+    === primitives_index match for 'mechanical' ===
+    
+    === cluster keyword match for 'mechanical' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'mechanical' ===
+    
+    === repo-description match for 'mechanical' ===
+    
+    === HARVEST_ROADMAP.md mention of 'mechanical' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'mechanical' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+  opened_date: '2026-08-24'
+

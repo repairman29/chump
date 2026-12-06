@@ -1,0 +1,40 @@
+- id: EFFECTIVE-1304
+  domain: EFFECTIVE
+  title: "EFFECTIVE: EFFECTIVE-1202: Big‑context routing logic (EFFECTIVE-409 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Modify the `routing_scoreboard` function in `crates/chump-gap-store/src/lib.rs` to boost the score of any free‑tool‑capable model whose `context_length` is ≥ 1,000,000 when a task’s `required_context` exceeds 262,144, while preserving the existing per‑task‑class ranking. Extend the `matches` method in `crates/chump-coord/src/worker/capability.rs` so that it recognises these high‑context free models as eligible for such tasks. Update the CI routing test script to assert that a synthetic 300k‑context task is routed to a model meeting the 1 M‑context threshold.
+    
+    Target file(s):
+    - crates/chump-gap-store/src/lib.rs
+    - crates/chump-coord/src/worker/capability.rs
+    - scripts/ci/test-together-routing.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In `crates/chump-gap-store/src/lib.rs`, the `routing_scoreboard` function adds a positive score offset for any model with `context_length >= 1_000_000` when `task.required_context > 262_144`.
+    - In `crates/chump-coord/src/worker/capability.rs`, the `matches` function returns `true` for free‑tool‑capable models with `context_length >= 1_000_000` when evaluating a task whose `required_context` is greater than 262,144.
+    - "Executing `scripts/ci/test-together-routing.sh` with a generated task requiring 300,000 context characters produces output that includes a model identifier containing `nemotron-3-ultra-550b:free` (or any model whose reported `max_context` ≥ 1,000,000)."
+    - The unit test `test_big_context_routing` (added to the routing test suite) asserts that the selected model’s `max_context` field is ≥ task.required_context for a task with `required_context = 300_000`.
+  depends_on: [EFFECTIVE-1298]
+  notes: |
+    [chump harvest check 'inference']
+    === primitives_index match for 'inference' ===
+    
+    === cluster keyword match for 'inference' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'inference' ===
+      chump/src/inference_router.rs:8 — llm_router (//! See docs/arsenal/cross-pollination/CP-011-bicameral-mind.md for the)
+    
+    === repo-description match for 'inference' ===
+    
+    === HARVEST_ROADMAP.md mention of 'inference' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'inference' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

@@ -1,0 +1,36 @@
+- id: CREDIBLE-527
+  domain: CREDIBLE
+  title: "CREDIBLE: CREDIBLE-445: Log detailed ship‑count error information (CREDIBLE-129 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Add detailed error logging to the `ship` function in `crates/chump-gap-store/src/lib.rs` so that when ship‑count retrieval fails it records a log entry containing the current UTC timestamp, the specific error type, and the retry attempt count, using the existing fleet‑brief logging macro and format.
+    
+    Target file(s):
+    - crates/chump-gap-store/src/lib.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "In `crates/chump-gap-store/src/lib.rs::ship`, when a simulated ship‑count error is triggered, the function calls the fleet‑brief logger with a message that includes an ISO‑8601 timestamp, the error's `Display` string, and the retry counter value."
+    - "The log message format matches the pattern used elsewhere in the codebase, e.g., `\"[YYYY-MM-DDTHH:MM:SSZ] ship_error: <error_type> (retry <n>)\"`."
+    - Running the unit test `test_ship_error_logging` (added to `crates/chump-gap-store/tests/ship.rs`) asserts that the logger receives exactly one entry with the expected substring components.
+    - The project builds without warnings and all existing tests continue to pass.
+  depends_on: [CREDIBLE-521]
+  notes: |
+    [chump harvest check 'fleet-brief']
+    === primitives_index match for 'fleet-brief' ===
+    
+    === cluster keyword match for 'fleet-brief' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'fleet-brief' ===
+    
+    === repo-description match for 'fleet-brief' ===
+    
+    === HARVEST_ROADMAP.md mention of 'fleet-brief' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'fleet-brief' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

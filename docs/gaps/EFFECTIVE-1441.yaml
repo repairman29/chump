@@ -1,0 +1,30 @@
+- id: EFFECTIVE-1441
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Wire three providers with live keys (xai, openai‑direct, deepseek‑direct) (EFFECTIVE-413 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - xai, openai‑direct and deepseek‑direct entries are added to .env (or .env.example) and parsed at startup.
+    - Each provider can successfully return a model list when queried with its live key.
+    - No placeholder or empty‑key errors appear in logs.
+  depends_on: [EFFECTIVE-1435]
+  notes: |
+    [chump harvest check 'inference']
+    === primitives_index match for 'inference' ===
+    
+    === cluster keyword match for 'inference' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'inference' ===
+      chump/src/inference_router.rs:8 — llm_router (//! See docs/arsenal/cross-pollination/CP-011-bicameral-mind.md for the)
+    
+    === repo-description match for 'inference' ===
+    
+    === HARVEST_ROADMAP.md mention of 'inference' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'inference' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

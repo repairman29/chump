@@ -1,0 +1,22 @@
+- id: RESILIENT-610
+  domain: RESILIENT
+  title: "size-aware model routing: start model by gap effort (xs/s->flash, m->pro, l/xl->decompose), not pro-first-for-all"
+  status: blocked
+  priority: P2
+  effort: m
+  description: |
+    Floor picks STARTING model by a fixed ladder (pro-first stopgap since flash rc=1 + escalation did not fire), so small gaps burn pro. chumpd:197 effort GATE keyed on stale haiku/sonnet not deepseek; effort->model router at dispatch.rs:1106 exists but LIVE worker path does not use it. Target: starting model from gap.effort (xs/s->flash, m->pro, l/xl->decompose) then escalate. Safe only AFTER RESILIENT-597.
+  acceptance_criteria:
+    - starting model selected from gap.effort not fixed pro-first
+    - stale haiku/sonnet gate retired to real deepseek set
+    - effort->model router on LIVE worker path (verified by live route log)
+    - xs/s no longer start on pro; real ship rate holds
+    - depends RESILIENT-597
+  depends_on: [RESILIENT-597]
+  notes: |
+    Decomposed into 3 slices: RESILIENT-1137, RESILIENT-1138, RESILIENT-1139
+    [2026-09-11T11:56:58Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=76, rc=76, cycle_log=2203B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  outcome_id: CHUMPOS
+  evidence: |
+    COMMAND: journalctl -u chump-cj-worker* | grep model=deepseek ; sed -n 197p crates/chumpd/src/main.rs. OUTPUT: live workers call BOTH pro AND flash under pro-first ladder; chumpd:197 gate keyed on stale haiku/sonnet; dispatch.rs:1106 effort->model router returns ZERO live lines. THEORY: fixed pro-first ladder burns pro on xs/s; router exists but off live path; start-model-by-effort+escalate cuts cost. ALT: pro-first-for-all (wasteful) or flash-first-for-all (rc=1 artifacts until 597).
+

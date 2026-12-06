@@ -1,0 +1,20 @@
+- id: DOC-130
+  domain: DOC
+  title: "DOC: Write sccache OFF section (DOC-095 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Add a level‑2 heading “sccache OFF” to docs/process/SHIP_ASSIST_PLAYBOOK.md and insert a paragraph that explains the 0 % hit rate, references the ZERO‑WASTE‑021 policy, and documents the required `--remap-path-prefix` flag for disabling sccache.
+    
+    Target file(s):
+    - docs/process/SHIP_ASSIST_PLAYBOOK.md
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - docs/process/SHIP_ASSIST_PLAYBOOK.md contains a level‑2 heading exactly matching “sccache OFF”.
+    - The “sccache OFF” section includes the phrase “0 % hit rate”.
+    - The “sccache OFF” section includes the identifier “ZERO‑WASTE‑021”.
+    - The “sccache OFF” section mentions the `--remap-path-prefix` flag in the context of disabling sccache.
+  depends_on: [DOC-127]
+

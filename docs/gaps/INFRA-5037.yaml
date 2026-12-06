@@ -1,0 +1,29 @@
+- id: INFRA-5037
+  domain: INFRA
+  title: "INFRA: Implement effective priority propagation logic (INFRA-3612 slice)"
+  status: done
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - A function `effective_priority(gap)` returns the minimum priority band among the gap's own priority and the priorities of all gaps it transitively unblocks via `chump-planner.unblocks()`.
+    - The calculation correctly traverses cross‑band dependencies (e.g., a P3 gap that blocks a P0 contributes a P0 effective priority).
+    - The new effective priority does not modify the original `priority` field on any gap.
+  notes: |
+    [chump harvest check 'Picker']
+    === primitives_index match for 'Picker' ===
+    
+    === cluster keyword match for 'Picker' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'Picker' ===
+    
+    === repo-description match for 'Picker' ===
+    
+    === HARVEST_ROADMAP.md mention of 'Picker' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'Picker' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-005-echeo-ship-velocity-score.md
+  closed_date: '2026-09-06'
+  closed_pr: 4489
+  evidence: |
+    merged-pr-title closure (EFFECTIVE-1543): PR #4489 titled 'INFRA-5037: ...' merged 2026-09-06; canonical gap was left open (closed_pr NULL). Auto-closed by gap-doctor-reconcile --check-merged-pr-titles.
+

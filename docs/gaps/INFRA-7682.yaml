@@ -1,0 +1,31 @@
+- id: INFRA-7682
+  domain: INFRA
+  title: "INFRA: Implement file‑based lock primitive library for bash (INFRA-1966 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - Provide a bash function `lock_acquire <lockfile>` that creates a lock atomically and returns 0 on success.
+    - Provide a bash function `lock_release <lockfile>` that removes the lock and returns 0 on success.
+    - "`lock_acquire` returns non‑zero after a configurable timeout if the lock cannot be obtained."
+    - Unit test verifies that a second process attempting `lock_acquire` blocks until the first releases the lock.
+  depends_on: [INFRA-7681]
+  notes: |
+    [chump harvest check 'CRITICAL']
+    === primitives_index match for 'CRITICAL' ===
+    
+    === cluster keyword match for 'CRITICAL' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'CRITICAL' ===
+    
+    === repo-description match for 'CRITICAL' ===
+    
+    === HARVEST_ROADMAP.md mention of 'CRITICAL' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'CRITICAL' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-018-smugglers-context-pipeline.md
+

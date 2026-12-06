@@ -13,5 +13,8 @@
     - repeat sweep is one command plus a launchd entry
     - bust findings counted per repo so the mop-and-bucket trend is measurable
   depends_on: [CREDIBLE-209]
+  notes: |
+    Decomposed into 9 slices: EFFECTIVE-1861, EFFECTIVE-1862, EFFECTIVE-1863, EFFECTIVE-1864, EFFECTIVE-1865, EFFECTIVE-1866, EFFECTIVE-1867, EFFECTIVE-1868, EFFECTIVE-1869
+  opened_date: '2026-08-19'
   outcome_id: MOP-BUCKET
 

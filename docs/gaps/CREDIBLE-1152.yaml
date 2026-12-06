@@ -1,0 +1,35 @@
+- id: CREDIBLE-1152
+  domain: CREDIBLE
+  title: "CREDIBLE: Verify backward compatibility and regression safety (CREDIBLE-264 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Add a regression test function in `scripts/ab-harness/run-cloud-v2.py` that parses a citation lacking the `remote_cached` flag and asserts no exception, and register this test with the existing test runner so that the script’s exit code reflects the success of both the new regression test and all pre‑existing integration tests.
+    
+    Target file(s):
+    - scripts/ab-harness/run-cloud-v2.py
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "scripts/ab-harness/run-cloud-v2.py: The function `test_citation_without_remote_cached` runs and completes without raising any exception."
+    - "scripts/ab-harness/run-cloud-v2.py: The `main` entry point returns exit code 0 when the new regression test and all existing integration tests succeed."
+    - Command `python scripts/ab-harness/run-cloud-v2.py --run-tests` finishes with a zero exit status and outputs the line “All tests passed”.
+    - The test summary printed by `run-cloud-v2.py` shows the same count of previously existing passed tests plus one additional passed test for the new regression case.
+  depends_on: [CREDIBLE-1148, CREDIBLE-1149]
+  notes: |
+    [chump harvest check 'omits']
+    === primitives_index match for 'omits' ===
+    
+    === cluster keyword match for 'omits' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'omits' ===
+    
+    === repo-description match for 'omits' ===
+    
+    === HARVEST_ROADMAP.md mention of 'omits' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'omits' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+

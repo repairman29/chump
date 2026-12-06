@@ -1,0 +1,11 @@
+- id: META-784
+  domain: META
+  title: "META: META-655: Analyze current sequential fast-checks execution (META-202 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - List all test-*.sh scripts currently executed in the fast-checks stage.
+    - Document the current sequential execution flow and how results are aggregated.
+    - Confirm that each script can be invoked independently without side‑effects.
+

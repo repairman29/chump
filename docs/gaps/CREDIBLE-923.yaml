@@ -1,0 +1,38 @@
+- id: CREDIBLE-923
+  domain: CREDIBLE
+  title: "CREDIBLE: Run harness on mid‑tier models (e.g., Claude) (CREDIBLE-230 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Update `scripts/eval/run-multi-model-study.sh` and its `run_one` function to accept mid-tier model identifiers (such as `claude-3-5-sonnet`) and execute the harness across the representative gaps slice documented in `docs/eval/CREDIBLE-845-representative-gaps.md`, ensuring output logs and JSON metrics conform to the standard evaluation schema used by free-tier runs.
+    
+    Target file(s):
+    - scripts/eval/run-multi-model-study.sh
+    - docs/eval/CREDIBLE-845-representative-gaps.md
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Executing `scripts/eval/run-multi-model-study.sh --model claude-3-5-sonnet` processes the CREDIBLE-230 gap list specified in `docs/eval/CREDIBLE-845-representative-gaps.md`.
+    - Function `run_one` in `scripts/eval/run-multi-model-study.sh` outputs trial results adhering to the existing free-tier run JSON schema.
+    - Evaluation results are written to output files containing the specified mid-tier model name in the output filename path.
+  depends_on: [CREDIBLE-921]
+  notes: |
+    [chump harvest check 'inference']
+    === primitives_index match for 'inference' ===
+    
+    === cluster keyword match for 'inference' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'inference' ===
+      chump/src/inference_router.rs:8 — llm_router (//! See docs/arsenal/cross-pollination/CP-011-bicameral-mind.md for the)
+    
+    === repo-description match for 'inference' ===
+    
+    === HARVEST_ROADMAP.md mention of 'inference' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'inference' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

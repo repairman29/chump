@@ -1,0 +1,30 @@
+- id: INFRA-7750
+  domain: INFRA
+  title: "INFRA: Define Verdict enum with blocks_build and cost_axis functions (INFRA-3481 slice)"
+  status: blocked
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - src/gonogo.rs contains enum Verdict with variants Go, NoGo, NeedsNarrowing, NoGoOnCost
+    - "Verdict::blocks_build() returns true for NoGo and NoGoOnCost, false for Go and NeedsNarrowing"
+    - "cost_axis(estimate_usd, ceiling_usd, input_verdict) returns Verdict::NoGoOnCost when estimate_usd > ceiling_usd, otherwise returns input_verdict"
+    - Unit tests in src/gonogo.rs verify blocks_build behavior and cost_axis logic
+  notes: |
+    [chump harvest check 'honest']
+    === primitives_index match for 'honest' ===
+    
+    === cluster keyword match for 'honest' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'honest' ===
+    
+    === repo-description match for 'honest' ===
+    
+    === HARVEST_ROADMAP.md mention of 'honest' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'honest' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-002-treesitter-lineage.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-018-smugglers-context-pipeline.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-019-mythseeker2-cascade-convergent.md
+    [2026-09-20T05:32:39Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=1699B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+

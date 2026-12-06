@@ -4,9 +4,18 @@
   status: open
   priority: P2
   effort: xs
+  description: |
+    Modify the `record_reflection` function in `crates/chump-orchestrator/src/monitor.rs` to also send a status report to the aggregator's `classify_lane` endpoint (provided by `scripts/ci/aggregator-verified.sh`) alongside the existing reflection recording, without altering the original reporting pathway.
+    
+    Target file(s):
+    - crates/chump-orchestrator/src/monitor.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - The `fast-checks` CI job successfully reports its status to the new 'Verified' aggregator service.
-    - The `fast-checks` CI job continues to report its status as before (existing required status is unaffected).
+    - "In `crates/chump-orchestrator/src/monitor.rs`, the function `record_reflection` after storing the reflection (line `self.db.save(reflection)`) adds an HTTP POST to the aggregator service (`http://localhost:PORT/classify`) with JSON body containing the lane name and status, and logs the response."
+    - When the fast-checks job completes successfully or fails, the `classify_lane` function in `scripts/ci/aggregator-verified.sh` outputs a log line containing the lane identifier and the status (`pass` or `fail`) to stdout.
+    - The existing required status reporting via `scripts/ci/test-notify-operator.sh`' s `bad` function is still invoked and reports to the previous system, verified by checking that `test-notify-operator.sh` remains untouched or its behaviour is unchanged.
   depends_on: [META-135]
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

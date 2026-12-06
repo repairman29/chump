@@ -1,0 +1,11 @@
+- id: INFRA-4760
+  domain: INFRA
+  title: "INFRA: Implement gap assay helper function (INFRA-3619 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - "Function returns PASS/FAIL based on: non‑empty AC, right‑sized description, no false dependencies, presence of outcome+evidence, and not a near‑duplicate"
+    - Unit tests cover each rule and edge cases
+    - Function is pure and callable from other components
+

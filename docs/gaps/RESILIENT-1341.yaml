@@ -1,0 +1,12 @@
+- id: RESILIENT-1341
+  domain: RESILIENT
+  title: "Backlog-sync writer (registry single-writer, CREDIBLE-292/RESILIENT-194) cannot publish state.sql to origin/main — it runs INSIDE the shared fleet working tree /home/jeff/Projects/chump and races the live workers git ops, dying on .git/index.lock contention (recurs instantly after clearing; 2 worker.sh procs churn the tree). Local main is also 24 commits behind origin/main. Result: git-tracked state.sql 33h+ stale = registry split-brain risk (git-state drifts from the live canonical state.db). Fix: run the writer in its OWN isolated clone/worktree (never the shared tree) so it cannot collide with workers; fetch+reset that tree to origin/main, dump+commit+push only .chump/state.sql. Verify: state.sql on origin/main refreshes every cycle and fleet-doctor backlog-sync-freshness passes"
+  status: done
+  priority: P2
+  effort: m
+  acceptance_criteria:
+    - "The change described by \"git-tracked state.sql 33h+ stale = registry split-brain risk (git-state drifts from the live canonical state.db). Fix: run the writer in its OWN isolated clone/worktree (never the shared tree) so it cannot collide with workers; fetch+reset that tree to origin/main, dump+commit+push only .chump/state.sql. Verify: state.sql on origin/main refreshes every cycle and fleet-doctor backlog-sync-freshness passes\" is implemented in the relevant RESILIENT code path(s)."
+    - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
+    - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  closed_pr: 4714
+

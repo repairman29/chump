@@ -1,0 +1,34 @@
+- id: EFFECTIVE-610
+  domain: EFFECTIVE
+  title: "EFFECTIVE: File sub-gaps for core feature areas (EFFECTIVE-265 slice)"
+  status: blocked
+  priority: P2
+  effort: s
+  description: |
+    Modify `reserve_umbrella_gap` to generate at least 3 sub-gap YAML files under a core feature areas directory, each containing a distinct title, basic acceptance criteria, and an effort estimate field, then write them to the project management system's gap store.
+    
+    Target file(s):
+    - src/commands/bootstrap.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `cargo run -- bootstrap --gap-id EFFECTIVE-265` invokes `reserve_umbrella_gap` and creates exactly 3 sub-gap files in `gaps/EFFECTIVE/` with names like `EFFECTIVE-265-1.yaml`, `EFFECTIVE-265-2.yaml`, `EFFECTIVE-265-3.yaml`.
+    - "Each sub-gap file contains a `title` field that maps to a distinct core feature area: 'adding habits', 'daily tracking', or 'reporting'."
+    - Each sub-gap file contains an `acceptance_criteria` list with at least one concrete, testable bullet and an `effort_estimate` field with a non-empty string value.
+    - "`grep -c 'effort_estimate:' gaps/EFFECTIVE/EFFECTIVE-265-*.yaml` returns 3."
+  notes: |
+    [chump harvest check 'Bootstrap']
+    === primitives_index match for 'Bootstrap' ===
+    
+    === cluster keyword match for 'Bootstrap' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'Bootstrap' ===
+    
+    === repo-description match for 'Bootstrap' ===
+    
+    === HARVEST_ROADMAP.md mention of 'Bootstrap' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'Bootstrap' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+    [2026-09-01T21:18:28Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=2598B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+

@@ -1,0 +1,18 @@
+- id: INFRA-3653
+  domain: INFRA
+  title: "MISSION: PEER-VERI-06 —  chump verify --live <gap|pr> — one repeatable Roll-Call command on the target node"
+  status: open
+  priority: P2
+  effort: m
+  description: |
+    [CREDIBLE/m] capability=verify — raise the factory toward peer-grade (Repeatable/Executable/Measurable, outcome MISSION-010). Mines: crates/chump-verify/src/pr_ac_coverage.rs:605-694 (run / run_with_ac, load_ac_bullets); crates/chump-verify/src/external_verify_merge.rs:1937-2033 (probe + emit); scripts/ops/organ-reconcile.sh:175-261 (--check on-node liveness + revivable pattern); crates/chump-coord/src/capability.rs:46 (node resolution). Depends on: Run the live-outcome probe on the ship's TARGET node, not the local/CI host.
+  acceptance_criteria:
+    - New subcommand chump verify --live <gap|pr> loads the gap's proof ACs, runs each machine-checkable claim on its resolved target node, and prints a per-claim receipt line plus one BUILT/WIRED/DETECTABLE/REVIVABLE verdict.
+    - For a systemd-unit claim it reports is-active on the target node AND, when enabled, that it is revivable (restart succeeds) in a dry-run/report mode that changes nothing by default.
+    - Exit code is non-zero when any claim is unproven, so it is usable as a gate step and by a human at the terminal.
+    - Against a live unit returns 0 green; against chump-node-refresh.service (failed on CJ) returns non-zero with the failed receipt — both verdict blocks pasted as PROOF.
+    - DEPTH tier + gaps named.
+  notes: |
+    Decomposed into 10 slices: INFRA-7335, INFRA-7336, INFRA-7337, INFRA-7338, INFRA-7339, INFRA-7340, INFRA-7341, INFRA-7342, INFRA-7343, INFRA-7344
+  opened_date: '2026-08-21'
+

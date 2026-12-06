@@ -1,0 +1,20 @@
+- id: RESILIENT-365
+  domain: RESILIENT
+  title: "RCA reflex: wire dark recurring-gap-pattern-detector (INFRA-249) from human-alert to open-RCA + file root gap + block symptom cluster — stop shipping the 44th symptom"
+  status: done
+  priority: P0
+  effort: m
+  acceptance_criteria:
+    - "Wire the existing recurring-gap-pattern-detector.sh (INFRA-249, currently DARK/0 units) as a live organ: chump-rca-reflex.timer + .service + organ manifest entry"
+    - "On a detected cluster (>=threshold gaps sharing a keyword in window), instead of only a human ALERT, open an RCA: reserve a root gap whose title+description state the suspected root cause and link the symptom gap-ids"
+    - The root-cause hypothesis is an LLM pass (reuse the decompose/architect engine), and it produces a COMMAND/OUTPUT/THEORY/ALT evidence blob so the reserved root gap passes the CREDIBLE-106/107 evidence+outcome gate
+    - The N symptom gaps get depends_on the new root gap (chump gap set --depends-on) so the fleet stops working symptoms until the root lands
+    - "Idempotent: re-running on the same cluster files NO duplicate root gap (dedupe by cluster keyword + existing-open-root check); test proves second run is a no-op"
+    - Guarded behind CHUMP_RCA_REFLEX_ENABLED (default OFF for first ship); turning it on is logged to docs/process/CAPABILITY_DECISIONS.md as a tracked toggle (it auto-files gaps and can misfire)
+    - "Test: a seeded cluster fixture asserts exactly one root gap filed + all symptoms blocked; a second run files nothing. VERIFY-LIVE: chump-rca-reflex.timer is-active on CJ"
+  closed_date: '2026-08-22'
+  closed_pr: 4107
+  outcome_id: MISSION-010
+  evidence: |
+    COMMAND: almanac_search 'root cause reflex' + grep recurring-gap-pattern-detector + systemctl list-units chump-*. OUTPUT: INFRA-249 detector is DARK (0 organ units), only emits a human ALERT; 44 reconcile symptom-PRs filed tonight, 0 root gaps. THEORY: OS design is reactive symptom-filing (INFRA-249 docstring admits it); no gap->RCA->root-fix reflex; a human did the RCA. ALT: keep manual RCA on board — rejected, that IS the SPOF.
+

@@ -1,0 +1,35 @@
+- id: RESILIENT-430
+  domain: RESILIENT
+  title: "RESILIENT: Implement fix dispatch and landing organ for auto-resolvable failures (RESILIENT-416 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Extend the `task_class_for_gap_id` function in `crates/chump-orchestrator/src/dispatch.rs` to recognize the gap ID `RESILIENT-430` and return a new `FixDispatchTask` that either runs an automated baseline update or creates a fix PR, and augment the `dispatched` function in `scripts/coord/nba-dispatch-beat.sh` to invoke this task and emit a clear log line when the fix is generated.
+    
+    Target file(s):
+    - crates/chump-orchestrator/src/dispatch.rs
+    - scripts/coord/nba-dispatch-beat.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "In `crates/chump-orchestrator/src/dispatch.rs`, calling `task_class_for_gap_id(\"RESILIENT-430\")` returns a `FixDispatchTask` enum variant (or concrete struct) instead of `None`."
+    - The `dispatched` function in `scripts/coord/nba-dispatch-beat.sh` prints exactly `Created fix PR for RESILIENT-430` to stdout when invoked with a diagnostic payload that signals baseline drift for that gap.
+    - "Running `src/tool_middleware.rs::execute` with a mock diagnostic JSON containing `{\"gap_id\":\"RESILIENT-430\",\"baseline_drift\":true}` creates a file at `fix_prs/RESILIENT-430.pr` on the filesystem."
+    - The same `execute` run exits with status code 0, confirming the dispatcher completed without error.
+  depends_on: [RESILIENT-428, RESILIENT-429]
+  notes: |
+    [chump harvest check 'organ']
+    === primitives_index match for 'organ' ===
+    
+    === cluster keyword match for 'organ' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'organ' ===
+    
+    === repo-description match for 'organ' ===
+    
+    === HARVEST_ROADMAP.md mention of 'organ' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'organ' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

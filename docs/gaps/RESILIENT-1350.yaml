@@ -1,0 +1,12 @@
+- id: RESILIENT-1350
+  domain: RESILIENT
+  title: "RESILIENT: Update documentation and release notes for auto‑block enhancement (RESILIENT-1328 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - README/DEV docs contain a section describing the transient vs capability classification
+    - Release notes list the new escalation behavior and operator surface flag
+    - Documentation builds without errors
+  depends_on: [RESILIENT-1343, RESILIENT-1344, RESILIENT-1345, RESILIENT-1346, RESILIENT-1347]
+

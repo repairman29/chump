@@ -4,10 +4,19 @@
   status: open
   priority: P3
   effort: s
+  description: |
+    Modify curator_decisions in scripts/coord/opus-curator.sh to detect when a pillar has zero pickable xs/s/m gaps and, if so, select the smallest available larger gap (L/XL) and decompose it into multiple xs/s/m gaps, emitting a 'pillar_starved_decompose' event with failure class (transient/permanent) and cost metric. Update the dispatch pick logic in scripts/dispatch/_pick_and_claim_gap.py to log a warning when no small gaps are available and trigger a curator run.
+    
+    Target file(s):
+    - scripts/coord/opus-curator.sh
+    - scripts/dispatch/_pick_and_claim_gap.py
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - "TODO: what events emitted on success/failure/timeout"
-    - "TODO: how cost tracked and reported to operator"
-    - "TODO: failure-class taxonomy (distinguish transient vs permanent)"
-    - "TODO: smoke test command to verify observability"
+    - Run scripts/ci/test-curator-auto-decompose.sh with a starved pillar fixture; verify that grep 'pillar_starved_decompose' /var/log/opus/curator.log shows an event with pillar name and failure_class=transient or permanent.
+    - After decomposition, scripts/coord/fleet-doctor-strict.sh check_pillar_coverage --pillar <name> outputs 'pickable_xs_s_m > 0'.
+    - "The curator log contains a cost metric line: 'cost_decompose_starved_pillar:<pillar>=<count>'."
+    - "Smoke test: bash scripts/coord/opus-curator.sh --pillar test-starved --dry-run prints 'Would decompose gap <id> into xs/s/m' and exits 0."
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

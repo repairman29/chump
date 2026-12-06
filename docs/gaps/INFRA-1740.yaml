@@ -1,13 +1,17 @@
 - id: INFRA-1740
   domain: INFRA
   title: "RESILIENT: adversary as continuous resilience drill — launchd-scheduled chaos injection (from 2026-05-22 audit, gate on RESILIENT pillar breach)"
-  status: open
-  priority: P3
+  status: blocked
+  priority: P2
   effort: m
   acceptance_criteria:
     - "TODO: what events emitted on success/failure/timeout"
     - "TODO: how cost tracked and reported to operator"
     - "TODO: failure-class taxonomy (distinguish transient vs permanent)"
     - "TODO: smoke test command to verify observability"
+  notes: |
+    Decomposed into 8 slices: INFRA-5851, INFRA-5852, INFRA-5853, INFRA-5854, INFRA-5855, INFRA-5856, INFRA-5857, INFRA-5858
+    [2026-09-11T00:10:28Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=1419B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

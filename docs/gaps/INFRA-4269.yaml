@@ -1,0 +1,27 @@
+- id: INFRA-4269
+  domain: INFRA
+  title: "INFRA: Refactor `cockpit.js` to use the new `--main-red` token (INFRA-3840 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - "All hard‑coded occurrences of #4275, #4281, or #4305 in `cockpit.js` are replaced with a reference to the `--main-red` token."
+    - "`git diff` shows no remaining literal red hex values in the file."
+    - The file passes linting (`cargo clippy`) after the change.
+  depends_on: [INFRA-4267, INFRA-4268]
+  notes: |
+    [chump harvest check 'baseline']
+    === primitives_index match for 'baseline' ===
+    
+    === cluster keyword match for 'baseline' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'baseline' ===
+    
+    === repo-description match for 'baseline' ===
+    
+    === HARVEST_ROADMAP.md mention of 'baseline' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'baseline' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+

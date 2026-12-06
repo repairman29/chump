@@ -1,7 +1,7 @@
 - id: ZERO-WASTE-046
   domain: ZERO-WASTE
   title: "ZERO-WASTE: mine-before-build as a preflight step — surface fleet prior art before an agent claims a gap"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   description: |
@@ -12,4 +12,7 @@
     - "degradation is loud: if almanac is unreachable or coverage for a repo is keyword-only, the output says which repos were searched shallowly (cf CREDIBLE-214)"
     - non-blocking by design — preflight reports, the human or agent decides; the result is recorded on the gap so a later reviewer can see what prior art was known at claim time
     - a test proves a gap whose title matches existing fleet code surfaces that code
+  notes: |
+    [2026-08-29T10:51:07Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=6005B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-19'
 

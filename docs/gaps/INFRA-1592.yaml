@@ -33,5 +33,6 @@
     - "Smoke verification: /v2/ renders cockpit; /v2/?view=cockpit also renders cockpit AND prints deprecation warning to console"
     - Visual snapshot baselines updated to reflect cockpit-as-NOW (using INFRA-1591 infrastructure)
   depends_on: [INFRA-1591]
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

@@ -1,0 +1,14 @@
+- id: INFRA-3664
+  domain: INFRA
+  title: "MISSION: THRU-06 —  Wire Pixel as a reachable second build/shipper node (sovereign horizontal scale)"
+  status: done
+  priority: P1
+  effort: m
+  description: |
+    4-core CJ is capacity-bound; durable throughput needs a 2nd OWNED node. Pixel is unreachable from CJ today (ssh pixel = DNS fail; 100.90.52.126:22 unreachable; no Host entry). Wire it: reachability + ssh identity + termux Rust toolchain + picker coordination (avoid INFRA-513 race). Ties to the install-from-0 ribbon multi-node mission. Owned/sovereign, no cloud. Mines docs/syntheses/fleet-scaling-2026-05-06.md, the node-install path (INFRA-3629), TERMUX_COMPAT.
+  acceptance_criteria:
+    - Pixel reachable from CJ (ssh pixel resolves+connects); ssh identity + termux Rust toolchain present
+    - Pixel runs one worker that claims via chump claim with zero silent_agent events for >=30min (INFRA-513 picker-race criterion); >=1 gap shipped end-to-end from Pixel
+  closed_date: '2026-08-22'
+  closed_pr: 4126
+

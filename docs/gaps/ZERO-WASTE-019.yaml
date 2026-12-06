@@ -1,7 +1,7 @@
 - id: ZERO-WASTE-019
   domain: ZERO-WASTE
   title: "ZERO-WASTE: curator-filed decision-log ledger accumulates unbounded in .chump-locks (178 files)"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   description: |
@@ -11,5 +11,8 @@
     - if relocated, opus-curator.sh + ambient-context-inject.sh + the CI test read from the new location
     - pruning keeps the current-day guard so curator dedup still works
     - .chump-locks/ top level contains only actual lease/state files after the change
+  notes: |
+    [2026-08-29T09:57:51Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=6005B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: ZERO-WASTE-000
 

@@ -1,0 +1,26 @@
+- id: RESILIENT-518
+  domain: RESILIENT
+  title: "RESILIENT: Update scoreboard UI to display health and placement for every node (RESILIENT-376 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - Scoreboard renders a row for each node showing its health icon and placement coordinates.
+    - Pixel node is rendered with the same health/placement fields as other nodes.
+  depends_on: [RESILIENT-516, RESILIENT-517]
+  notes: |
+    [chump harvest check 'monitoring']
+    === primitives_index match for 'monitoring' ===
+    
+    === cluster keyword match for 'monitoring' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'monitoring' ===
+    
+    === repo-description match for 'monitoring' ===
+      analytics-platform-service: Comprehensive game analytics and monitoring platform with real-time metrics and player behavior analysis
+      services-dashboard: Services Dashboard - Monitoring and management interface for Smuggler RPG enterprise platform
+    
+    === HARVEST_ROADMAP.md mention of 'monitoring' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'monitoring' ===
+

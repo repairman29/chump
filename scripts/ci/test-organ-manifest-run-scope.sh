@@ -139,14 +139,25 @@ out_ret="$(CHUMP_ORGAN_MANIFEST="$M_RET" \
   CHUMP_ORGAN_MANIFEST_PLATFORM=systemd \
   NODE_AMBIENT="$TMP/ambient.jsonl" \
   bash "$RECONCILE" --apply 2>&1)"
-grep -q "enable.*chump-armed-pr-rebaser" "$CALLS" \
+# INFRA-9545: anchor on the real `enable` verb. RESILIENT-1600 made --apply reap
+# retired organs with `disable --now`, and "dis-enable" matched the old bare
+# `enable.*` grep, so the correct reap tripped the never-re-enable guard and
+# turned trunk red for every PR. Every systemctl stub call logs "$*", so the
+# verb is always the first word of the line.
+enabled_call() { grep -Eq "^enable([[:space:]]|$).*$1" "$CALLS"; }
+enabled_call "chump-armed-pr-rebaser" \
   && fail "organ-reconcile must never re-enable retired chump-armed-pr-rebaser; calls: $(cat "$CALLS")"
-grep -q "enable.*chump-rot-reaper" "$CALLS" \
+enabled_call "chump-rot-reaper" \
   && fail "organ-reconcile must never re-enable retired chump-rot-reaper; calls: $(cat "$CALLS")"
-grep -q "enable.*chump-paused-by-file" "$CALLS" \
+enabled_call "chump-paused-by-file" \
   && fail "organ-reconcile must never re-enable paused-timers.txt unit; calls: $(cat "$CALLS")"
-grep -q "enable.*chump-active-organ.timer" "$CALLS" \
+enabled_call "chump-active-organ\.timer" \
   || fail "organ-reconcile must still enable non-retired chump-active-organ.timer; out=$out_ret calls=$(cat "$CALLS")"
+# RESILIENT-1600: the reap is REQUIRED, not merely tolerated — a retired unit
+# that is live must be disabled under --apply (both timer and service halves).
+grep -Eq "^disable --now chump-rot-reaper\.timer$" "$CALLS" \
+  && grep -Eq "^disable --now chump-rot-reaper\.service$" "$CALLS" \
+  || fail "organ-reconcile --apply must disable (reap) retired chump-rot-reaper timer+service (RESILIENT-1600); calls: $(cat "$CALLS")"
 
 for retired_base in pr-auto-rebase rot-reaper stale-pr-reaper auto-arm-sweeper auto-merge-armer; do
   grep -Eq "^retired[[:space:]]+chump-${retired_base}\\.(timer|service).*retired: done by the GitHub merge queue \\(PHASE-R R3\\)" "$REPO_ROOT/scripts/ops/organ-manifest.txt" \

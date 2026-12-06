@@ -1,0 +1,29 @@
+- id: INFRA-6915
+  domain: INFRA
+  title: "INFRA: Validate auto‑resolve on existing dirty PRs after driver install (INFRA-1419 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - Run install-merge-drivers.sh in a repo with open PRs that modify the union‑merged files
+    - Attempt to merge each PR locally and confirm merge succeeds without conflict markers
+    - Produce a short report listing PR identifiers and merge outcome (success/failure)
+    - All PRs in the test set merge successfully
+  depends_on: [INFRA-6909, INFRA-6910, INFRA-6911]
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

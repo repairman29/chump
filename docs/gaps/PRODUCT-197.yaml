@@ -1,14 +1,18 @@
 - id: PRODUCT-197
   domain: PRODUCT
   title: "[almanac] reference-library manifest + refs sync — make external prior art a fleet asset"
-  status: open
-  priority: P3
+  status: blocked
+  priority: P2
   effort: m
   acceptance_criteria:
     - A checked-in manifest (refs.yaml or similar) records domain, repo URL, pinned rev, SPDX license, and why-we-read-it for each external reference repo
     - "A sync command restores the whole reference library on any machine from the manifest, so refs stop being accidental local artifacts (only 3 exist today: anyhow, codebase-memory-mcp, chatwoot)"
     - Adding a ref is a reviewable diff rather than an untracked local act
     - Because refs register as ordinary repos, indexed refs surface in normal search-fleet results — document that this is the compounding property, and that it only holds for parsed languages (see the Ruby/PHP adapter gap)
+  notes: |
+    Decomposed into 9 slices: PRODUCT-241, PRODUCT-242, PRODUCT-243, PRODUCT-244, PRODUCT-245, PRODUCT-246, PRODUCT-247, PRODUCT-248, PRODUCT-249
+    [2026-09-11T19:23:01Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=76, rc=76, cycle_log=2363B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-19'
   skills_required: "external_repo:repairman29/almanac"
   outcome_id: EFFECTIVE-000
 

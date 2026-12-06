@@ -6,5 +6,6 @@
   effort: m
   acceptance_criteria:
     - NATS carries every gap lifecycle transition (reserve/claim/close); a node subscriber applies each event to its local state.db within one tick; two nodes' backlogs match after a burst of transitions.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

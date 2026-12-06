@@ -1,7 +1,7 @@
 - id: RESILIENT-137
   domain: RESILIENT
   title: "RESILIENT (Cut-Friction): streamline the commit-gate stack — a 60-line docs commit took 5 attempts (stomp-hang, net-new-docs, bypass-4-field, index-mutex pileup)"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   description: |
@@ -12,5 +12,9 @@
     - a non-bypass commit never triggers the bypass-trailer 4-field validator
     - index-mutex contention degrades gracefully (clear retry, not hard 30s fail)
     - a 60-line docs change commits in ONE attempt
+  notes: |
+    Decomposed into 10 slices: RESILIENT-664, RESILIENT-665, RESILIENT-666, RESILIENT-667, RESILIENT-668, RESILIENT-669, RESILIENT-670, RESILIENT-671, RESILIENT-672, RESILIENT-673
+    [2026-09-02T17:56:48Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=4808B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: RESILIENT-000
 

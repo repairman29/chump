@@ -1,0 +1,15 @@
+- id: INFRA-3634
+  domain: INFRA
+  title: "MISSION: TREK-10 —  Reconcile the canonical-home decision (CJ vs Pixel) into one installer-readable config var"
+  status: done
+  priority: P1
+  effort: m
+  description: |
+    [DOC/xs] Part of the install-a-Trek-from-0 epic (outcome MISSION-010). Mines: docs/strategy/DATA_HOME_PLAN.md:1-40; INFRA-3618 evidence block (S0 stood up on CJ). Depends on: Substrate provisioner: reproduce S0 self-hosted Postgres + PostgREST canonical gap store as an idempotent script.
+  acceptance_criteria:
+    - "Resolve the plan/reality drift: DATA_HOME_PLAN.md homes the registry on Pixel (100.84.132.93:5432) but the hand-crank stood it up on CJ — pick one and record it as the canonical store address"
+    - Expose it as a single var (CHUMP_GAP_STORE_URL) that BOTH install-gap-substrate.sh (provision) and the node env-pin (connect) read; DATA_HOME_PLAN.md updated to match shipped reality with a dated note
+  closed_date: '2026-08-22'
+  closed_pr: 4109
+  outcome_id: MISSION-010
+

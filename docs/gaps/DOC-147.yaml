@@ -1,0 +1,11 @@
+- id: DOC-147
+  domain: DOC
+  title: "DOC: Remove stale /dashboard/next references from ROADMAP.md (DOC-097 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  acceptance_criteria:
+    - "All eight occurrences of \"/dashboard/next\" are removed or replaced with the correct route (/shop)."
+    - No broken markdown links remain after the edit.
+  depends_on: [DOC-144]
+

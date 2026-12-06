@@ -1,0 +1,33 @@
+- id: CREDIBLE-721
+  domain: CREDIBLE
+  title: "CREDIBLE: Identify noise patterns in drift flags (CREDIBLE-222 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Add a new constant `NOISE_PATTERNS` and a `--list-noise` CLI flag to the `main` function in `scripts/dev/drift-flag-triage.py` that enumerates all observed empty/unset spellings and `$VAR`‑interpolated path variants, and write the collected list to `docs/process/noise_patterns.md` for downstream normalization steps.
+    
+    Target file(s):
+    - scripts/dev/drift-flag-triage.py
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `python scripts/dev/drift-flag-triage.py --list-noise` prints a line containing the exact string `default= ` to stdout.
+    - "The file `scripts/dev/drift-flag-triage.py` defines a list constant named `NOISE_PATTERNS` that includes the entry `\"(unset)\"`."
+    - After execution with `--list-noise`, a markdown file `docs/process/noise_patterns.md` is created and contains a bullet entry for the pattern `<unset>`.
+    - The script’s `main` function (line ~155) returns exit code 0 when invoked with `--list-noise`.
+  notes: |
+    [chump harvest check 'almanac']
+    === primitives_index match for 'almanac' ===
+    
+    === cluster keyword match for 'almanac' ===
+      cluster misc (28 repos): workspace-docs, almanac, games-workspace, machine-substrate, grave-dancer, jeffadkins-dev, holler, privateer, opportunity-library, posse, realm-of-shadows, upshift-cli, space-shooter, crystal-rush, inversion, roblox-game-manager, kosmos, fulcrum, okr, project-2026-case, pixi-game, jeffadkins-me, bulwark, choose, derelict, registry, project-forge, project_forge
+    
+    === extracted_primitives (per-file, line-refd) match for 'almanac' ===
+    
+    === repo-description match for 'almanac' ===
+    
+    === HARVEST_ROADMAP.md mention of 'almanac' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'almanac' ===
+

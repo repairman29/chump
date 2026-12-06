@@ -1,0 +1,26 @@
+- id: EFFECTIVE-979
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Create unit test for zero‑edit nudge scenario (EFFECTIVE-448 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - A mock LlmClient is configured to emit more than two read‑only tool calls followed by an EndTurn prose reply.
+    - The test asserts that at least one edit‑nudge tool call is injected before the iteration terminates.
+    - The test also verifies that the nudge respects the retry cap (no more than two nudges).
+  depends_on: [EFFECTIVE-978]
+  notes: |
+    [chump harvest check 'execute-gap']
+    === primitives_index match for 'execute-gap' ===
+    
+    === cluster keyword match for 'execute-gap' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'execute-gap' ===
+    
+    === repo-description match for 'execute-gap' ===
+    
+    === HARVEST_ROADMAP.md mention of 'execute-gap' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'execute-gap' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+

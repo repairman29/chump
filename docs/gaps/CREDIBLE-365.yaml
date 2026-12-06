@@ -1,0 +1,15 @@
+- id: CREDIBLE-365
+  domain: CREDIBLE
+  title: "CREDIBLE: Create halt-class-emit.sh wrapper with failure-class taxonomy support (CREDIBLE-108 slice)"
+  status: already_satisfied
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - scripts/lib/halt-class-emit.sh is created and executable
+    - Function categorizes failures into transient vs permanent taxonomy
+    - Emits structured events for success, failure, and timeout statuses
+  closed_date: '2026-08-31'
+  closed_pr: 4338
+  evidence: |
+    already-satisfied backstop (INFRA-3826): worker cycle log agent-3-cycle13-CREDIBLE-365.log reports the work already shipped in PR #4338 (merged 2026-08-31); worktree had no diff to ship. Auto-closed by gap-doctor-reconcile --check-already-satisfied.
+

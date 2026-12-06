@@ -1,0 +1,20 @@
+- id: CREDIBLE-375
+  domain: CREDIBLE
+  title: "CREDIBLE: Add cost tracking stub to CI test (CREDIBLE-109 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Edit the `check` function in `scripts/ci/test-gen-cost-summary.sh` to emit a dummy cost payload JSON object (e.g., `{"cpu_seconds":0.5}`) to stdout in the prescribed format, then continue to return the original validation exit status unchanged.
+    
+    Target file(s):
+    - scripts/ci/test-gen-cost-summary.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "Running `scripts/ci/test-gen-cost-summary.sh` prints a line that exactly matches `{\"cpu_seconds\":0.5}` to stdout."
+    - The printed payload appears after any existing cost‑summary output, preserving the original output order defined in slice 5.
+    - The script exits with status code 0 when validation succeeds, identical to its pre‑change behavior.
+    - No other files in the repository are modified.
+  depends_on: [CREDIBLE-371, CREDIBLE-374]
+

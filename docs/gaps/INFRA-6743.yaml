@@ -1,0 +1,25 @@
+- id: INFRA-6743
+  domain: INFRA
+  title: "INFRA: INFRA-6448: Unit test for fix_trunk signal pickup without session restart (INFRA-2342 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Test injects a mock `fix_trunk` message into the URGENT‑INBOX poll.
+    - The session processes the signal and remains active (no restart event logged).
+  depends_on: [INFRA-6741, INFRA-6742]
+  notes: |
+    [chump harvest check 'polling']
+    === primitives_index match for 'polling' ===
+    
+    === cluster keyword match for 'polling' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'polling' ===
+    
+    === repo-description match for 'polling' ===
+    
+    === HARVEST_ROADMAP.md mention of 'polling' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'polling' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+

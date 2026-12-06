@@ -1,0 +1,29 @@
+- id: CREDIBLE-888
+  domain: CREDIBLE
+  title: "CREDIBLE: CREDIBLE-819: Verdict computation logic (CREDIBLE-215 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Combines test‑only classification and Almanac reachability to emit one of REACHES, TEST‑ONLY, or UNRELATED
+    - UNRELATED verdict includes a label `review-signal` and never triggers an automatic reject
+    - Verdict payload includes the citations that justify the decision and the edge‑resolution rate from Almanac
+    - All three verdicts are mutually exclusive and correctly prioritized (TEST‑ONLY overrides REACHES when applicable)
+  depends_on: [CREDIBLE-886, CREDIBLE-887]
+  notes: |
+    [chump harvest check 'mechanical']
+    === primitives_index match for 'mechanical' ===
+    
+    === cluster keyword match for 'mechanical' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'mechanical' ===
+    
+    === repo-description match for 'mechanical' ===
+    
+    === HARVEST_ROADMAP.md mention of 'mechanical' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'mechanical' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+

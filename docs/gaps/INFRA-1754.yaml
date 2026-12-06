@@ -1,10 +1,13 @@
 - id: INFRA-1754
   domain: INFRA
   title: "RESILIENT: track subprocess PID in worker leases for reaper kill capability"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   acceptance_criteria:
     - worker.sh (line 10-11, claude -p spawn) captures subprocess PID; lease written by chump claim includes 'pid' field; subagent-budget-reaper.sh can kill -15/-9 the process when budget exceeded
+  notes: |
+    [2026-08-29T00:24:34Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=0B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

@@ -1,0 +1,13 @@
+- id: INFRA-4768
+  domain: INFRA
+  title: "INFRA: Add integration test for the Gap Fairy pipeline (INFRA-3619 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Test fixture seeds a backlog with 573 near‑duplicate clusters, vague AC gaps, and a mix of P0‑P3 priorities
+    - Runs the fairy service in dry‑run then real mode
+    - Asserts that duplicate gaps are closed, vague AC gaps are primed, no P0/P1 gaps are furnaced, and a closed gap can be requeued successfully
+    - Verifies that gap_assay_report is emitted with expected counts
+  depends_on: [INFRA-4759, INFRA-4761, INFRA-4762, INFRA-4763, INFRA-4764, INFRA-4765, INFRA-4766, INFRA-4767]
+

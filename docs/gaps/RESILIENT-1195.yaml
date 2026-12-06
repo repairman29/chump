@@ -1,0 +1,28 @@
+- id: RESILIENT-1195
+  domain: RESILIENT
+  title: "RESILIENT: Execute full test suite to confirm no regressions (RESILIENT-1188 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  acceptance_criteria:
+    - All existing cargo test cases pass
+    - All CI test scripts (including the new gate‑red test) pass
+    - No new failures are introduced
+  depends_on: [RESILIENT-1194]
+  notes: |
+    [chump harvest check 'closes']
+    === primitives_index match for 'closes' ===
+    
+    === cluster keyword match for 'closes' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'closes' ===
+    
+    === repo-description match for 'closes' ===
+    
+    === HARVEST_ROADMAP.md mention of 'closes' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'closes' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

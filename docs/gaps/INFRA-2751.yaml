@@ -4,7 +4,19 @@
   status: open
   priority: P3
   effort: s
+  description: |
+    In check_pillar_coverage() within fleet-doctor-strict.sh, adjust the starvation gating logic so that a CREDIBLE pillar is reported green only when >=3 xs/s/m gaps are in pickable state, and update handle_health_pillars in web_server.rs to surface the refined starvation signal with an explicit count of pickable gaps per pillar.
+    
+    Target file(s):
+    - scripts/coord/fleet-doctor-strict.sh
+    - src/web_server.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - Picker reports >=3 pickable xs/s/m CREDIBLE-pillar gaps; starvation signal clears.
+    - Running `scripts/coord/fleet-doctor-strict.sh` with a curator state containing exactly 2 pickable xs, s, or m gaps in the CREDIBLE pillar emits a starvation warning matching the pattern `CREDIBLE.*starved.*2 pickable`.
+    - Running `scripts/coord/fleet-doctor-strict.sh` with a curator state containing exactly 3 pickable xs, s, or m gaps in the CREDIBLE pillar produces output matching `CREDIBLE.*healthy` and exits with code 0.
+    - "Calling `GET /health/pillars` on the web server returns a JSON array containing an entry for \"CREDIBLE\" with a field `pickable_gaps` whose value is the integer count of pickable xs/s/m gaps for that pillar."
+    - "Changing from 2 to 3 pickable gaps in the CREDIBLE pillar and re-invoking fleet-doctor-strict.sh clears the \"pillar starved\" signal in the health endpoint response within one poll interval."
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

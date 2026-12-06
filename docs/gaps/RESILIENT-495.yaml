@@ -1,0 +1,26 @@
+- id: RESILIENT-495
+  domain: RESILIENT
+  title: "RESILIENT: Self‑test to verify binary freshness after restart (RESILIENT-345 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - Self‑test runs `git rev-parse HEAD` inside the running binary's directory and compares it to `origin/main`
+    - Test passes only if the two commits match
+    - Failure triggers a warning and marks the organ as unhealthy
+  depends_on: [RESILIENT-494]
+  notes: |
+    [chump harvest check 'organ']
+    === primitives_index match for 'organ' ===
+    
+    === cluster keyword match for 'organ' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'organ' ===
+    
+    === repo-description match for 'organ' ===
+    
+    === HARVEST_ROADMAP.md mention of 'organ' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'organ' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

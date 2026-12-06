@@ -1,0 +1,25 @@
+- id: INFRA-6446
+  domain: INFRA
+  title: "INFRA: Add bounded interval handling for signal processing (INFRA-2342 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - A detected `fix_trunk` signal is processed within 500 ms of detection
+    - If processing exceeds the bound, a timeout warning is logged and the signal is dropped
+  depends_on: [INFRA-6445]
+  notes: |
+    [chump harvest check 'polling']
+    === primitives_index match for 'polling' ===
+    
+    === cluster keyword match for 'polling' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'polling' ===
+    
+    === repo-description match for 'polling' ===
+    
+    === HARVEST_ROADMAP.md mention of 'polling' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'polling' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+

@@ -11,4 +11,5 @@
     - docs/process/AUDIT_JOB_DECOMPOSITION.md 'Mirrored?' column updated to yes for every mirrored script in this cluster
     - scripts/ci/test-preflight-ci-parity.sh passes for the newly-mirrored scripts
   depends_on: [META-086]
+  opened_date: '2026-07-26'
 

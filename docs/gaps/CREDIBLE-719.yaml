@@ -1,0 +1,20 @@
+- id: CREDIBLE-719
+  domain: CREDIBLE
+  title: "CREDIBLE: Run cargo fmt and clippy checks (CREDIBLE-225 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Update the `write_pr_checks` function in `scripts/ci/test-pr-fmt-shepherd.sh` to invoke `cargo fmt -- --check` and `cargo clippy -- -D warnings` as part of the PR formatting checks, capture their exit codes, and cause the script to fail with a non‑zero status and a clear error message when either tool reports issues, while leaving all other behavior unchanged.
+    
+    Target file(s):
+    - scripts/ci/test-pr-fmt-shepherd.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `scripts/ci/test-pr-fmt-shepherd.sh` on a repository with no formatting or clippy warnings exits with status 0 and prints “cargo fmt --check passed”.
+    - Running `scripts/ci/test-pr-fmt-shepherd.sh` on a repository with a Rust file that fails `cargo fmt -- --check` exits with a non‑zero status and prints the formatting diff output.
+    - Running `scripts/ci/test-pr-fmt-shepherd.sh` on a repository where `cargo clippy -- -D warnings` emits any warning exits with a non‑zero status and prints the clippy warning messages.
+    - The `write_pr_checks` function in `scripts/ci/test-pr-fmt-shepherd.sh` invokes both `cargo fmt -- --check` and `cargo clippy -- -D warnings` in that order before completing.
+  depends_on: [CREDIBLE-717]
+

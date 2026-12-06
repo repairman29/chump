@@ -1,0 +1,12 @@
+- id: CREDIBLE-655
+  domain: CREDIBLE
+  title: "CREDIBLE: Add unit tests for mission-scoreboard.sh output and untagged calculation (CREDIBLE-421 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - A test suite (e.g., using bats) validates that the script’s JSON output conforms to the schema
+    - "Tests verify that \"untagged_pct\" matches expected values for a mocked repository list"
+    - All tests pass on a clean checkout
+  depends_on: [CREDIBLE-652, CREDIBLE-653, CREDIBLE-654]
+

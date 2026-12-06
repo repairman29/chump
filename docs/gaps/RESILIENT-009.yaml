@@ -14,5 +14,6 @@
     - Documented in docs/process/CLAUDE_GOTCHAS.md INFRA-779 section as the followup closing the during-add window
   notes: |
     Demoted P1→P2 2026-07-19 re-rank: open >60 days with no ship activity; P1 now reserved for current-cycle critical path (docs/ROADMAP.md). Re-promote freely if picked up.
+  opened_date: '2026-07-26'
   outcome_id: RESILIENT-000
 

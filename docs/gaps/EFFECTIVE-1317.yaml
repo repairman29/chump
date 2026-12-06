@@ -1,0 +1,36 @@
+- id: EFFECTIVE-1317
+  domain: EFFECTIVE
+  title: "EFFECTIVE: EFFECTIVE-1215: Add CI metrics collection for scaffold workflow (EFFECTIVE-440 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Add instrumentation to the scaffold workflow by modifying the `write_ci_yml_with_new_dir` function in `scripts/ci/test-path-filter-allowlist.sh` to capture start and end timestamps for merged‑skeleton generation and leaf‑gap creation, and by extending the `failing_ci_jobs` function in `scripts/coord/gap-gardener.py` to compute the leaf‑gap collision‑rate; both pieces then write a JSON artifact `scaffold_metrics.json` containing the measured times and collision‑rate.
+    
+    Target file(s):
+    - scripts/ci/test-path-filter-allowlist.sh
+    - scripts/coord/gap-gardener.py
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running the CI pipeline creates an artifact file `scaffold_metrics.json` that includes the keys `merged_skeleton_time_ms`, `leaf_gap_time_ms`, and `collision_rate`.
+    - The `write_ci_yml_with_new_dir` function in `scripts/ci/test-path-filter-allowlist.sh` records timestamps before and after the merged‑skeleton generation command and the leaf‑gap creation command, and passes the elapsed milliseconds to the JSON export step.
+    - The `failing_ci_jobs` function in `scripts/coord/gap-gardener.py` counts leaf‑gap collisions versus total leaf‑gap attempts and writes the computed `collision_rate` (a float between 0 and 1) into `scaffold_metrics.json`.
+    - A CI test that invokes the scaffold workflow asserts that `scaffold_metrics.json` contains numeric values > 0 for both time fields and a `collision_rate` value within the range [0,1].
+  depends_on: [EFFECTIVE-1315]
+  notes: |
+    [chump harvest check 'PILOT']
+    === primitives_index match for 'PILOT' ===
+    
+    === cluster keyword match for 'PILOT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'PILOT' ===
+    
+    === repo-description match for 'PILOT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'PILOT' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'PILOT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

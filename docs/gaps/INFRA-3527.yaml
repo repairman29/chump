@@ -1,7 +1,7 @@
 - id: INFRA-3527
   domain: INFRA
   title: wire RoadmapFromVisionContract into a real CLI command (INFRA-2267 follow-up)
-  status: open
+  status: blocked
   priority: P2
   effort: m
   description: |
@@ -11,5 +11,9 @@
     - output is a real docs/ROADMAP.md, not just console text
     - tested end-to-end against at least one real existing repo (retrofit case), not just net-new bootstrap
     - a human reviews the generated roadmap's phases and done-when criteria for actual usefulness before this ships as done
+  notes: |
+    Decomposed into 9 slices: INFRA-4194, INFRA-4195, INFRA-4196, INFRA-4197, INFRA-4198, INFRA-4199, INFRA-4200, INFRA-4201, INFRA-4202
+    [2026-09-03T16:25:34Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=1075B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
   source_doc: session 2026-08-02, first-mate portfolio audit; follows INFRA-2267
+  opened_date: '2026-08-19'
 

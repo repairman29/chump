@@ -1,0 +1,36 @@
+- id: EFFECTIVE-673
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Enforce new-only filing via prior-run diff (EFFECTIVE-389 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Update `scripts/ops/stale-pr-reaper.sh` by enhancing the filing workflow to compute a diff against a persisted snapshot of previously filed stable identities (stored in a hidden state file). The diff is calculated before any filing actions, and only identifiers not present in the prior snapshot are passed to the filing logic. The `is_filing_pr_title` function is amended to consult this snapshot so that titles already filed are ignored, preventing re‑filing of standing conditions.
+    
+    Target file(s):
+    - scripts/ops/stale-pr-reaper.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "? Running `scripts/ops/stale-pr-reaper.sh` on a repository that contains a single new stable identity creates exactly one filing message (e.g., “Filing : <id>”) and writes that `<id>` to the hidden state file `.effective_filed_ids` in the repository root."
+    - "? Executing `scripts/ops/stale-pr-reaper.sh` a second time on the same unchanged repository produces no filing messages, leaves the `.effective_filed_ids` file unchanged, and logs “Diff computed : 0 new items”."
+    - The updated `is_filing_pr_title` function returns `false` for any PR title that already exists in `.effective_filed_ids`, as verified by a unit test that calls `is_filing_pr_title` with a previously recorded title and asserts a false result.
+    - "A log entry “Diff computed: X new items” appears in the script output before any “Filing:” lines, confirming that the diff calculation occurs prior to filing."
+  depends_on: [EFFECTIVE-672]
+  notes: |
+    [chump harvest check 'schedule']
+    === primitives_index match for 'schedule' ===
+    
+    === cluster keyword match for 'schedule' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'schedule' ===
+    
+    === repo-description match for 'schedule' ===
+      bulwark: Zero-dependency resilience primitives for Node: circuit breaker, rate limiter, retry, fallback, scheduler, cache.
+    
+    === HARVEST_ROADMAP.md mention of 'schedule' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'schedule' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+

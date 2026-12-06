@@ -1,0 +1,13 @@
+- id: INFRA-4480
+  domain: INFRA
+  title: "INFRA: Implement reversible auto‑close (requeue) workflow (INFRA-3619 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Closed gaps with reason `duplicate` or `furnaced` expose a CLI command `gap requeue <id>`
+    - Requeue changes status back to `needs-prep` and moves the record from archive to active backlog
+    - Requeue operation is idempotent and logs `requeue_success`
+    - Integration test closes a gap then requeues it and verifies it reappears in the pickable pool after passing assay
+  depends_on: [INFRA-4475, INFRA-4476]
+

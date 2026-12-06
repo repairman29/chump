@@ -1,0 +1,36 @@
+- id: CREDIBLE-1075
+  domain: CREDIBLE
+  title: "CREDIBLE: CREDIBLE-1004: Implement consumer for `stale_post_merge_gap` events to auto‑reclose reopened gaps (CREDIBLE-268 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Add a new event‑handler registration for `stale_post_merge_gap` in `scripts/dispatch/fix-trunk-dispatcher.sh` that routes the event to a consumer function, and extend the `reopen_respawned_gaps` function in `scripts/ops/stuck-pr-filer.sh` to detect a reopened gap whose `closed_pr` is stale, invoke `gap ship <gap-id>` and set the gap’s status to `done` with a proper `closed_date`. The handler must ensure exactly one `gap ship` command is emitted per gap.
+    
+    Target file(s):
+    - scripts/dispatch/fix-trunk-dispatcher.sh
+    - scripts/ops/stuck-pr-filer.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `scripts/ops/stuck-pr-filer.sh` on a gap that has been reopened with status=open and a stale `closed_pr` prints a line containing `gap ship` with the correct gap ID (verified via stdout capture).
+    - After the script executes, `gap show --id <gap-id>` reports `status=done` and a non‑empty `closed_date` for that gap (checked in a shell‑test).
+    - The `emit_ambient` function in `scripts/dispatch/fix-trunk-dispatcher.sh` now registers a handler for `stale_post_merge_gap` and the event log contains exactly one `gap ship` entry per processed gap (validated by counting matching lines in the log file).
+    - "The integration test `crates/chump-coord/tests/a2a_layer1a.rs::backpressure_event_emitted_on_slow_consumer` passes when it simulates a `stale_post_merge_gap` event, confirming the consumer invokes `gap ship` and the gap reaches `status=done`."
+  depends_on: [CREDIBLE-1073]
+  notes: |
+    [chump harvest check 'merging']
+    === primitives_index match for 'merging' ===
+    
+    === cluster keyword match for 'merging' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'merging' ===
+    
+    === repo-description match for 'merging' ===
+    
+    === HARVEST_ROADMAP.md mention of 'merging' (deep-scan findings) ===
+      31:**This is exactly the failure mode the Harvester exists to prevent.** The investigation (INFRA-1812) confirmed the catalog *did* have a discovery-failure footprint — echeo was listed as a repo but `shredder.rs` was never indexed as a primitive — but the two implementations turned out to be fit-to-purpose for different consumers (INFRA-1719 feeds `chump gap decompose`'s LLM prompt context; echeo's shredder feeds a vector-embedding bounty matchmaker), with disjoint output schemas, incompatible tree-sitter ABI generations, and no code shared between them. Vendoring or merging would have cost more than it saved. The gap in the catalog itself is tracked as a follow-up: **INFRA-3526** (index per-file primitives, not just per-repo metadata, so this class of question surfaces automatically next time).
+    
+    === cross-pollination briefs mentioning 'merging' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-002-treesitter-lineage.md
+

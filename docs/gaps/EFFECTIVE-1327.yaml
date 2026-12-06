@@ -1,0 +1,37 @@
+- id: EFFECTIVE-1327
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Render faculty‑2 metric in cockpit pane (EFFECTIVE-508 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Extend the render method of `ChumpOperatorPagePanel` in `web/cockpit/operator-page-panel.js` to inject a new DOM element (e.g., `<div class="faculty2-metric">`) that displays the Faculty‑2 value and applies the status colour, and modify `ChumpViewCockpit` in `web/v2/cockpit.js` to request the `faculty2` metric from the backend and pass it to the panel’s render call.
+    
+    Target file(s):
+    - web/cockpit/operator-page-panel.js
+    - web/v2/cockpit.js
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In `web/cockpit/operator-page-panel.js`, the `render()` function creates an element with class `faculty2-metric` that contains the numeric Faculty‑2 value.
+    - In `web/v2/cockpit.js`, the data‑fetching routine includes a `faculty2` field in the JSON object supplied to `ChumpOperatorPagePanel.render`.
+    - Running `npm test` passes a new unit test `operator-page-panel.test.js` that asserts the presence of the `.faculty2-metric` element and verifies its colour class matches the returned status.
+    - Executing the end‑to‑end script `e2e-tauri/run.mjs` shows the Faculty‑2 metric visibly in the cockpit pane with the correct colour when the mock backend returns a predefined status.
+  notes: |
+    [chump harvest check 'phase']
+    === primitives_index match for 'phase' ===
+    
+    === cluster keyword match for 'phase' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'phase' ===
+    
+    === repo-description match for 'phase' ===
+      chump-proprietary: Autonomous swarm coordination system for Chump (Phase-1 simulation complete; not production).
+    
+    === HARVEST_ROADMAP.md mention of 'phase' (deep-scan findings) ===
+      186:- `mythseeker2` — ACTIVE refactor in progress (Feb 7, "75% REFACTORED — PHASE 2 COMPLETE"). Firebase Cloud Functions + Vertex AI → OpenAI fallback. Worth re-checking quarterly.
+    
+    === cross-pollination briefs mentioning 'phase' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+

@@ -1,7 +1,7 @@
 - id: INFRA-2525
   domain: INFRA
   title: "ZERO-WASTE P1: cull bypass env vars — 113 distinct CHUMP_*_(BYPASS|SKIP|IGNORE) escape hatches down to <=3; rule: a gate that needs a routine bypass is fixed or deleted"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   acceptance_criteria:
@@ -13,5 +13,8 @@
     - DEAD = referenced only at its def-site or for a removed gate — delete
     - "RULE: never delete a bypass while its gate still hard-blocks (breaks legit work); soften/remove the gate first, confirm the var is unused via grep, then delete from code + bypass-env-var-allowlist.txt"
     - this is a dedicated effort, NOT a marathon-tail rush — decompose per-bucket at claim time
+  notes: |
+    [2026-08-29T06:57:14Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=6001B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

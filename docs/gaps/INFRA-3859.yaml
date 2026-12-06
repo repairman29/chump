@@ -1,0 +1,13 @@
+- id: INFRA-3859
+  domain: INFRA
+  title: perf probe — delete me
+  status: superseded
+  priority: P3
+  effort: xs
+  acceptance_criteria:
+    - "The change described by \"perf probe — delete me\" is implemented in the relevant INFRA code path(s)."
+    - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
+    - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  notes: perf-probe, board cleanup
+  outcome_id: CHUMPOS
+

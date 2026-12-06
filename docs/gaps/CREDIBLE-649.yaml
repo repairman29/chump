@@ -1,0 +1,20 @@
+- id: CREDIBLE-649
+  domain: CREDIBLE
+  title: "CREDIBLE: Update CI scripts to execute new tests (CREDIBLE-185 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Add invocations of the new unit‑test and integration‑test binaries to the CI script `scripts/ci/test-subagent-epilogue-ref.sh`, placing the commands after the existing test steps and connecting their exit status to the existing `fail` function so the script returns a non‑zero code on failure and zero on success.
+    
+    Target file(s):
+    - scripts/ci/test-subagent-epilogue-ref.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - The file `scripts/ci/test-subagent-epilogue-ref.sh` contains a line `cargo test --test new_unit_tests` (or the exact binary name) before the final success message.
+    - The file `scripts/ci/test-subagent-epilogue-ref.sh` contains a line `cargo test --test new_integration_tests` whose exit status is passed to the `fail` function defined at line 33.
+    - Executing `scripts/ci/test-subagent-epilogue-ref.sh` exits with status 0 when both new test commands succeed and exits with a non‑zero status when either command fails.
+    - "A comment `# Added new unit and integration tests for CREDIBLE-185` appears directly above the newly added test commands."
+  depends_on: [CREDIBLE-647]
+

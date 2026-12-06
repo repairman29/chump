@@ -1,0 +1,28 @@
+- id: INFRA-6318
+  domain: INFRA
+  title: "INFRA: Create smoke‑test script `scripts/ci/test-github-cache-callsite-migration.sh` (INFRA-3833 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - Script invokes `chump-github-cache-cli refresh-open-prs` and then runs three real call‑site commands (e.g., `chump-github-cache-cli query‑pr <id>`) to verify data is present
+    - Script exits with code 0 only if all three call‑sites succeed and prints a clear success message
+    - Script is committed at the specified path and is executable
+  depends_on: [INFRA-6313]
+  notes: |
+    [chump harvest check 'ZERO-WASTE']
+    === primitives_index match for 'ZERO-WASTE' ===
+    
+    === cluster keyword match for 'ZERO-WASTE' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'ZERO-WASTE' ===
+    
+    === repo-description match for 'ZERO-WASTE' ===
+    
+    === HARVEST_ROADMAP.md mention of 'ZERO-WASTE' (deep-scan findings) ===
+      107:| **G6** | `ZERO-WASTE: archive 6 dead echeo-* variants + 3 dead 2029-* + 2 dead project_forge/-forge` | INFRA | ZERO-WASTE | P3 (hygiene) |
+      218:| `ZERO-WASTE: update INFRA-1818 archive list with Wave 3 confirmations (+2 confirmed: services-dashboard, service-frontends; total 13)` | ZERO-WASTE | P3 |
+    
+    === cross-pollination briefs mentioning 'ZERO-WASTE' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+

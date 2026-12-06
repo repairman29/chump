@@ -1,0 +1,28 @@
+- id: CREDIBLE-1298
+  domain: CREDIBLE
+  title: "CREDIBLE: CREDIBLE-1262: Implement consumer for stale_post_merge_gap to auto‑reclose reopened gaps (CREDIBLE-268 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - A new consumer listens for gaps with status=open and a non‑null closed_pr that matches a merged PR.
+    - The consumer invokes `gap ship` to transition the gap to done, ensuring closed_date is written.
+    - End‑to‑end test verifies that a gap left open with a stale closed_pr is automatically closed after the consumer runs.
+    - Consumer runs successfully in the CI pipeline without affecting other gap flows.
+  depends_on: [CREDIBLE-1294, CREDIBLE-1295, CREDIBLE-1297]
+  notes: |
+    [chump harvest check 'merging']
+    === primitives_index match for 'merging' ===
+    
+    === cluster keyword match for 'merging' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'merging' ===
+    
+    === repo-description match for 'merging' ===
+    
+    === HARVEST_ROADMAP.md mention of 'merging' (deep-scan findings) ===
+      31:**This is exactly the failure mode the Harvester exists to prevent.** The investigation (INFRA-1812) confirmed the catalog *did* have a discovery-failure footprint — echeo was listed as a repo but `shredder.rs` was never indexed as a primitive — but the two implementations turned out to be fit-to-purpose for different consumers (INFRA-1719 feeds `chump gap decompose`'s LLM prompt context; echeo's shredder feeds a vector-embedding bounty matchmaker), with disjoint output schemas, incompatible tree-sitter ABI generations, and no code shared between them. Vendoring or merging would have cost more than it saved. The gap in the catalog itself is tracked as a follow-up: **INFRA-3526** (index per-file primitives, not just per-repo metadata, so this class of question surfaces automatically next time).
+    
+    === cross-pollination briefs mentioning 'merging' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-002-treesitter-lineage.md
+

@@ -1,0 +1,35 @@
+- id: EFFECTIVE-1217
+  domain: EFFECTIVE
+  title: "EFFECTIVE: EFFECTIVE-1107: Documentation, cleanup, and final validation (EFFECTIVE-440 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Add a Rust doc comment to the `handle_broadcast` function in `src/web_server.rs` that explicitly describes the new scaffold‑and‑holes workflow, adjust the function body to satisfy `cargo fmt` and `cargo clippy` (e.g., remove unused imports, simplify match arms), and insert a new unit test `test_scaffold_and_holes_workflow` inside the existing `startup_validation_tests` module that asserts successful initialization of the scaffold‑and‑holes components.
+    
+    Target file(s):
+    - src/web_server.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - The file `src/web_server.rs` contains a `///` doc comment above `fn handle_broadcast` that mentions the scaffold‑and‑holes workflow.
+    - Running `cargo fmt -- --check` reports no formatting differences for `src/web_server.rs`.
+    - Running `cargo clippy -- -D warnings` reports zero warnings originating from `src/web_server.rs`.
+    - The test `test_scaffold_and_holes_workflow` in `src/web_server.rs` (module `startup_validation_tests`) executes and passes when `cargo test --test startup_validation_tests` is run.
+  depends_on: [EFFECTIVE-1216]
+  notes: |
+    [chump harvest check 'PILOT']
+    === primitives_index match for 'PILOT' ===
+    
+    === cluster keyword match for 'PILOT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'PILOT' ===
+    
+    === repo-description match for 'PILOT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'PILOT' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'PILOT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

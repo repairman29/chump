@@ -1,0 +1,37 @@
+- id: EFFECTIVE-1151
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Add unit test for POST intake and decomposition (EFFECTIVE-513 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Add a new Rust integration test file `post_intake.rs` that starts the in‑process EFFECTIVE server, sends a POST request with a valid mission JSON, asserts that the mission file is written to the expected location with identical contents, and verifies that the mock orchestrator’s `receive_job` function is invoked with the correct job identifier.
+    
+    Target file(s):
+    - crates/effective/tests/post_intake.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `cargo test --test post_intake` exits with a passing result after the POST intake implementation is completed.
+    - The test creates the file `missions/mission_12345.json` and its contents exactly match the JSON payload sent in the POST request.
+    - The mock orchestrator’s `receive_job` function records a single call with job ID `12345` as asserted by the test.
+    - Before the implementation, the same command (`cargo test --test post_intake`) fails with a non‑zero exit code, confirming the test initially fails.
+  depends_on: [EFFECTIVE-1148]
+  notes: |
+    [chump harvest check 'external']
+    === primitives_index match for 'external' ===
+    
+    === cluster keyword match for 'external' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'external' ===
+    
+    === repo-description match for 'external' ===
+    
+    === HARVEST_ROADMAP.md mention of 'external' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'external' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-019-mythseeker2-cascade-convergent.md
+

@@ -1,0 +1,30 @@
+- id: META-471
+  domain: META
+  title: "META: META-364: End‑to‑end integration test covering exception and override flow (META-108 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Test enables `CHUMP_IGNORE_WASTE_PAUSE` and the operator override toggle
+    - Test initiates a gap reservation that would normally be blocked by waste‑pause
+    - Test asserts that the gap is created and the reserve is not blocked
+    - Test verifies that success event, cost metric, and correct failure‑class (if any) are recorded
+    - Test cleans up all created resources after verification
+  depends_on: [META-465, META-466, META-467, META-468, META-469, META-470]
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

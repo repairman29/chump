@@ -1,0 +1,13 @@
+- id: INFRA-4472
+  domain: INFRA
+  title: "INFRA: Add Admission Gate to gap intake pipeline (INFRA-3619 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - When a gap is newly reserved its status is set to `needs-prep`
+    - Gate invokes the Gap Assay validator; only gaps that pass are transitioned to `ready`/pickable
+    - Rejected gaps remain `needs-prep` and emit a clear audit log entry
+    - Integration test confirms a good gap becomes pickable and a bad gap does not
+  depends_on: [INFRA-4471]
+

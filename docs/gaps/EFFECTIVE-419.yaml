@@ -14,6 +14,7 @@
   depends_on: [CREDIBLE-240]
   notes: |
     Description note: one word was eaten by shell backtick expansion at filing time — the sentence reads "so  symbols are halved" and should read "so KEY-kind symbols are halved". The mechanism is the h.kind == "key" branch in crates/almanac-core/src/retrieve.rs, which halves the score of every JSON key symbol.
+  opened_date: '2026-08-19'
   skills_required: "external_repo:repairman29/almanac"
   outcome_id: EFFECTIVE-000
 

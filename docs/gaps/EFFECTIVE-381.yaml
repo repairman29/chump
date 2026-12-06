@@ -1,7 +1,7 @@
 - id: EFFECTIVE-381
   domain: EFFECTIVE
   title: "EFFECTIVE: API-ground the dispatch prompt — inject verbatim signatures via almanac api before an agent writes code"
-  status: open
+  status: blocked
   priority: P2
   effort: s
   description: |
@@ -12,4 +12,7 @@
     - "injected signatures carry their path:line citation and the index's grounding commit, so a stale signature is detectable rather than silently trusted"
     - "kill switch honored: CHUMP_ALMANAC_DISPATCH_GROUNDING=0 disables this along with the existing grounding"
     - a test proves a gap naming a real fleet symbol gets that symbol's true signature in the prompt, and fails without the change
+  notes: |
+    [2026-08-29T08:18:45Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=6004B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-19'
 

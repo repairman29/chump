@@ -1,7 +1,7 @@
 - id: INFRA-1917
   domain: INFRA
   title: "EFFECTIVE: productize 7 curator roles as .claude/agents/ definitions + slash commands (mirror INFRA-1823 Harvester pattern, A2A-collected AC)"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   acceptance_criteria:
@@ -15,5 +15,8 @@
     - "Smoke test scripts/ci/test-curator-agent-productization.sh: spawning Agent(subagent_type=<role>) returns role-appropriate response; /<role> slash command invokes underlying script and surfaces stdout to user"
   notes: |
     2026-05-24T15:30Z consolidation: operator called the 7-day silent-curator wait early. 3 of 6 curators delivered concrete AC (target, handoff, shepherd — each 5 items). target also self-shipped .claude/skills/target/SKILL.md at 09:18Z proving the contribution→self-implement loop works. Silent 3 (ci-audit, decompose, md-links) got INFERRED AC drafted by opus-curator-overnight from session-name semantics + observed behavior + playbook docs; clearly marked _INFERRED in the source doc. Orchestrator-opus retired per operator 2026-05-24 — out of scope. Full role-by-role AC at docs/process/CURATOR_ROLE_PRODUCTIZATION_AC_2026-05-24.md. Implementation order recommendation in that doc: wave 1 (already done) = target; wave 2 = shepherd + handoff (curator-contributed AC); wave 3 = ci-audit + decompose + md-links (inferred AC, curator-confirm before implement). Each role ships as separate PR per CLAUDE.md one-gap-per-PR; can be stacked via bot-merge.sh --stack-on if deps emerge.
+    
+    [2026-08-29T01:08:54Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=0B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

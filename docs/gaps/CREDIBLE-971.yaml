@@ -1,0 +1,29 @@
+- id: CREDIBLE-971
+  domain: CREDIBLE
+  title: "CREDIBLE: CREDIBLE-882: Add wired‑stage lifecycle flag (CREDIBLE-299 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - A `wired` flag is introduced and set when networking/IPC wiring succeeds.
+    - The flag is stored alongside previous flags.
+    - Test script `scripts/ci/test-wired.sh` validates that `wired` is false before wiring and true after.
+  depends_on: [CREDIBLE-970]
+  notes: |
+    [chump harvest check 'lifecycle']
+    === primitives_index match for 'lifecycle' ===
+    
+    === cluster keyword match for 'lifecycle' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'lifecycle' ===
+    
+    === repo-description match for 'lifecycle' ===
+    
+    === HARVEST_ROADMAP.md mention of 'lifecycle' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'lifecycle' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-018-smugglers-context-pipeline.md
+

@@ -12,5 +12,6 @@
     - "Smoke test scripts/ci/test-broadcast-gap-vs-message.sh — broadcast.sh DONE INFRA-1234 → assert gap=INFRA-1234 + no body field. broadcast.sh DONE \"free-form prose message\" → assert body=free-form prose message + no gap field."
     - Pairs with — docs/process/OPUS_MESSAGE_PROTOCOL.md (event-type doctrine), INFRA-1998 (chump-messaging Rust absorption — benefits from clean typed message body before absorption).
     - Done definition — free-form messages stored in body field; gap field reserved for valid gap-IDs; smoke test green.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

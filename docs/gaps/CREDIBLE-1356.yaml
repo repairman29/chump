@@ -1,0 +1,28 @@
+- id: CREDIBLE-1356
+  domain: CREDIBLE
+  title: "CREDIBLE: Refactor test‑stale‑binary‑ship‑blocked.sh to use the new guard logic (CREDIBLE-237 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - The script now checks for the presence of its target before asserting staleness
+    - When the target is missing, the test fails instead of passing vacuously
+    - CI run shows the test correctly failing on a regression scenario
+  depends_on: [CREDIBLE-1355]
+  notes: |
+    [chump harvest check 'gates']
+    === primitives_index match for 'gates' ===
+    
+    === cluster keyword match for 'gates' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'gates' ===
+    
+    === repo-description match for 'gates' ===
+    
+    === HARVEST_ROADMAP.md mention of 'gates' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'gates' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

@@ -1,9 +1,12 @@
 - id: RESILIENT-295
   domain: RESILIENT
   title: "RESILIENT: self-rescue conductor is blind to RECENT stalls — reports HEALTHY on 3h window while 0 merged in 75min + armed PRs pile up; add a short-window stall detector so helsinki self-heals"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   acceptance_criteria:
     - the self-rescue conductor evaluates a recent window (<=30min) and reports UNHEALTHY when 0 merges plus armed-but-stuck PRs are present, instead of reporting HEALTHY off a stale 3h window.
+  notes: |
+    [2026-08-29T11:27:18Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=6004B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-10'
 

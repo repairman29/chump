@@ -1,7 +1,7 @@
 - id: INFRA-1478
   domain: INFRA
   title: "EFFECTIVE: offload-ready 5-minute onboarding for remote dedicated machine"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   description: |
@@ -14,5 +14,8 @@
     - Operator can disconnect laptop and remote workers continue running; reconnect resumes view of in-flight work
     - "Documented runbook for common topologies: solo with dedicated workstation, team with shared neural-farm Linux box, remote workers in different geo"
     - "CI test: simulate the 2-machine topology in CI (two containers); verify cross-machine fleet operates end-to-end"
+  notes: |
+    [2026-08-28T20:59:25Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=143, rc=143, cycle_log=0B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

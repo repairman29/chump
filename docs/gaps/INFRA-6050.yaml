@@ -1,0 +1,30 @@
+- id: INFRA-6050
+  domain: INFRA
+  title: "INFRA: Add CI script to verify Trust Panel output (INFRA-3505 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - File scripts/ci/test-trust_panel.sh is added
+    - "Script runs the compiled binary with the dashboard command and greps for \"Trust Panel\""
+    - Script exits with status 0 when the panel is present and non‑zero otherwise
+    - CI runs the script as part of cargo test suite
+  depends_on: [INFRA-6049]
+  notes: |
+    [chump harvest check 'trust']
+    === primitives_index match for 'trust' ===
+    
+    === cluster keyword match for 'trust' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'trust' ===
+    
+    === repo-description match for 'trust' ===
+    
+    === HARVEST_ROADMAP.md mention of 'trust' (deep-scan findings) ===
+      15:| **1** | `BEAST-MODE` HITL approval flow (Approve/Reject endpoints + `requiresHumanApproval` flag + `executionMode: DRAFT\|SOVEREIGN`) | [INFRA-1486](../gaps/INFRA-1486.yaml) Marcus trust gate (P0, open, next pickup) | **Vendor** the endpoint shape & state machine | Direct, production-ready, near-perfect fit for per-gap budgets |
+      103:| **G2** | `EFFECTIVE: vendor BEAST-MODE HITL approval flow into chump preflight + bot-merge (Marcus trust gate)` | INFRA | EFFECTIVE | P0 (Marcus blocker) |
+    
+    === cross-pollination briefs mentioning 'trust' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-003-beast-mode-hitl.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+

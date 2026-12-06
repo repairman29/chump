@@ -1,0 +1,11 @@
+- id: RESILIENT-1348
+  domain: RESILIENT
+  title: "RESILIENT: Add new tests to CI pipeline scripts (RESILIENT-1328 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - "`scripts/ci/test-*.sh` includes the new integration test"
+    - CI run reports the new test as part of the standard test suite
+  depends_on: [RESILIENT-1346, RESILIENT-1347]
+

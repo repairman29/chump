@@ -1,0 +1,32 @@
+- id: RESILIENT-604
+  domain: RESILIENT
+  title: "RESILIENT: Implement safe-deploy.sh script with atomic install and health verification (RESILIENT-523 slice)"
+  status: blocked
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - "The script ~/.chump/safe-deploy.sh exists, is executable, and performs: git fetch origin && git reset --hard origin/main; cargo build of both binaries; symbol verification (strings|grep) on each binary; atomic install via temp+mv; health check (chump --version and curl healthz); rollback to last good binary on failure; records deployed sha; touches changed crate source files."
+    - Running the script manually on CJ with a clean state results in a successful deploy with the binary running and health check passing.
+    - When the health check fails, the script restores the previous binary and exits with a non-zero code, logging the failure.
+  notes: |
+    [chump harvest check 'times']
+    === primitives_index match for 'times' ===
+    
+    === cluster keyword match for 'times' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'times' ===
+    
+    === repo-description match for 'times' ===
+    
+    === HARVEST_ROADMAP.md mention of 'times' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'times' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-003-beast-mode-hitl.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+    [2026-09-01T18:46:27Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=3331B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+

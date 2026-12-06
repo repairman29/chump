@@ -1,0 +1,20 @@
+- id: CREDIBLE-661
+  domain: CREDIBLE
+  title: "CREDIBLE: Add unit test for deterministic verdict on identical diff (CREDIBLE-207 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Insert a new unit‑test function `test_deterministic_verdict_identical_diff` into the existing `#[cfg(test)] mod tests` block in `src/execute_gap.rs` (around line 1446). The test builds a representative `Diff`, invokes `determine_verdict(&diff)` twice, and asserts that the two returned `Verdict` values are equal, exposing nondeterministic behavior.
+    
+    Target file(s):
+    - src/execute_gap.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - The new test `test_deterministic_verdict_identical_diff` is present in `src/execute_gap.rs` inside the `mod tests` section.
+    - The test constructs a `Diff`, calls `determine_verdict(&diff)` twice, and contains an `assert_eq!` comparing the two `Verdict` results.
+    - "Running `cargo test --quiet` before the deterministic‑verdict fix reports `test src::execute_gap::tests::test_deterministic_verdict_identical_diff ... FAILED`."
+    - "After applying the fix that makes `determine_verdict` deterministic, the same command reports `test src::execute_gap::tests::test_deterministic_verdict_identical_diff ... ok`."
+  depends_on: [CREDIBLE-660]
+

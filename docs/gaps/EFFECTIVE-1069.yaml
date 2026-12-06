@@ -1,0 +1,33 @@
+- id: EFFECTIVE-1069
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Inject edit‑nudge when zero edits detected (EFFECTIVE-448 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    In `crates/chump-verify/src/pr_ac_coverage.rs`, update `check_live_outcome` to inspect zero-edit detection results from slice 0 and schedule an edit-nudge retry event before the execution loop terminates, bypassing any `model_calls_count` limit checks when zero edits are detected.
+    
+    Target file(s):
+    - crates/chump-verify/src/pr_ac_coverage.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In `crates/chump-verify/src/pr_ac_coverage.rs`, `check_live_outcome` checks the zero-edit detection result from slice 0 and triggers an edit-nudge retry before loop termination.
+    - The edit-nudge retry is scheduled regardless of the current `model_calls_count`.
+    - Running `cargo test -p chump-verify` succeeds and confirms the edit-nudge injection behavior.
+  depends_on: [EFFECTIVE-1068]
+  notes: |
+    [chump harvest check 'execute-gap']
+    === primitives_index match for 'execute-gap' ===
+    
+    === cluster keyword match for 'execute-gap' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'execute-gap' ===
+    
+    === repo-description match for 'execute-gap' ===
+    
+    === HARVEST_ROADMAP.md mention of 'execute-gap' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'execute-gap' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+

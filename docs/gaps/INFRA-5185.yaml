@@ -1,0 +1,30 @@
+- id: INFRA-5185
+  domain: INFRA
+  title: "INFRA: Add Git lock wrapper to `queue-driver.sh` around identified critical sections (INFRA-1966 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - Each git command from `docs/critical_sections_queue-driver.md` is protected by `acquire_lock`/`release_lock`.
+    - Concurrent execution of two `queue-driver.sh` processes does not cause lock contention errors.
+    - The script logs lock acquisition and release for each protected block.
+  depends_on: [INFRA-5184, INFRA-5182]
+  notes: |
+    [chump harvest check 'CRITICAL']
+    === primitives_index match for 'CRITICAL' ===
+    
+    === cluster keyword match for 'CRITICAL' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'CRITICAL' ===
+    
+    === repo-description match for 'CRITICAL' ===
+    
+    === HARVEST_ROADMAP.md mention of 'CRITICAL' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'CRITICAL' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-018-smugglers-context-pipeline.md
+

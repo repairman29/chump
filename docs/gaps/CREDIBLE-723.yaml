@@ -1,0 +1,34 @@
+- id: CREDIBLE-723
+  domain: CREDIBLE
+  title: "CREDIBLE: Implement path normalization for $VAR‑interpolated values (CREDIBLE-222 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Modify the `_detect_cargo_target_root` function in `scripts/dispatch/run-fleet.sh` to expand any `$VAR` references in its input, resolve the resulting path to its canonical (absolute, symlink‑free) form using `realpath`, and return that normalized shape for all subsequent comparisons.
+    
+    Target file(s):
+    - scripts/dispatch/run-fleet.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "Running `scripts/dispatch/run-fleet.sh _detect_cargo_target_root \"$HOME/project/target\"` prints the exact string `/home/user/project/target` (assuming `$HOME` is `/home/user`)."
+    - "A unit test added to `scripts/dispatch/run-fleet.sh` asserts that `_detect_cargo_target_root \"$HOME/../$USER/../project\"` returns `/home/user/project`."
+    - "The function `_detect_cargo_target_root` returns identical normalized strings for the inputs `\"$HOME/project/../target\"` and `\"/home/user/project/target\"`."
+    - The script exits with status 0 when the normalized path exists and with status 1 when it does not, demonstrating that the comparison uses the normalized shape rather than the raw literal.
+  depends_on: [CREDIBLE-721]
+  notes: |
+    [chump harvest check 'almanac']
+    === primitives_index match for 'almanac' ===
+    
+    === cluster keyword match for 'almanac' ===
+      cluster misc (28 repos): workspace-docs, almanac, games-workspace, machine-substrate, grave-dancer, jeffadkins-dev, holler, privateer, opportunity-library, posse, realm-of-shadows, upshift-cli, space-shooter, crystal-rush, inversion, roblox-game-manager, kosmos, fulcrum, okr, project-2026-case, pixi-game, jeffadkins-me, bulwark, choose, derelict, registry, project-forge, project_forge
+    
+    === extracted_primitives (per-file, line-refd) match for 'almanac' ===
+    
+    === repo-description match for 'almanac' ===
+    
+    === HARVEST_ROADMAP.md mention of 'almanac' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'almanac' ===
+

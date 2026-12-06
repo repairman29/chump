@@ -1,8 +1,8 @@
 - id: INFRA-748
   domain: INFRA
   title: "RESILIENT: HTTP/SSE transport option for MCP servers (multi-machine fleet)"
-  status: open
-  priority: P3
+  status: blocked
+  priority: P2
   effort: l
   acceptance_criteria:
     - MCP servers can optionally listen on HTTP/SSE instead of stdio (configurable per-server in mcp-servers.json)
@@ -10,5 +10,9 @@
     - Remote MCP servers reachable from other machines in the NATS mesh (FLEET-006)
     - chump-mcp-lifecycle manages HTTP-transport servers with the same spawn/health/reap lifecycle as stdio
     - DNS-rebinding mitigations verified by security audit before merge
+  notes: |
+    Decomposed into 9 slices: INFRA-5902, INFRA-5903, INFRA-5904, INFRA-5905, INFRA-5906, INFRA-5907, INFRA-5908, INFRA-5909, INFRA-5910
+    [2026-09-11T12:39:08Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=76, rc=76, cycle_log=2198B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

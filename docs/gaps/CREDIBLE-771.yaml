@@ -1,0 +1,35 @@
+- id: CREDIBLE-771
+  domain: CREDIBLE
+  title: "CREDIBLE: Implement file‑overlap validation in the receiver (or helper script) (CREDIBLE-268 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Add file‑overlap validation to the `resolve_dirty_pr` function in `scripts/coord/queue-driver.sh`. After a PR is merged, the function extracts the set of files changed by the PR (using `git diff --name-only`) and compares it against the list of file paths mentioned in the gap’s acceptance_criteria. If at least one file overlaps, the function logs “Overlap found: <file>” and returns success so the gap can be marked done; otherwise it logs a warning “No overlapping files with gap acceptance criteria” and returns a non‑zero status, preventing the gap from being marked done. Unit‑test hooks are added to verify both paths.
+    
+    Target file(s):
+    - scripts/coord/queue-driver.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "In `scripts/coord/queue-driver.sh`, `resolve_dirty_pr` exits with code 0 and logs “Overlap found: crates/chump-github-cache/src/lib.rs” when the merged PR changes `crates/chump-github-cache/src/lib.rs`, which is listed in the gap’s acceptance_criteria."
+    - In `scripts/coord/queue-driver.sh`, `resolve_dirty_pr` exits with a non‑zero code and logs “No overlapping files with gap acceptance criteria” when the merged PR changes only `scripts/setup/chump-node-install.sh` and the gap’s acceptance_criteria list does not contain that file.
+    - Running `gap ship` on a gap whose acceptance_criteria include `crates/chump-github-cache/src/lib.rs` results in the receiver marking the gap as DONE (observable in the receiver status output) after a PR that modifies that file is merged.
+    - Running `gap ship` on a gap whose acceptance_criteria include `crates/chump-github-cache/src/lib.rs` leaves the gap unmarked (status remains NOT_DONE) and produces the warning log when a merged PR modifies only `scripts/setup/chump-node-install.sh`.
+  depends_on: [CREDIBLE-770]
+  notes: |
+    [chump harvest check 'merging']
+    === primitives_index match for 'merging' ===
+    
+    === cluster keyword match for 'merging' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'merging' ===
+    
+    === repo-description match for 'merging' ===
+    
+    === HARVEST_ROADMAP.md mention of 'merging' (deep-scan findings) ===
+      31:**This is exactly the failure mode the Harvester exists to prevent.** The investigation (INFRA-1812) confirmed the catalog *did* have a discovery-failure footprint — echeo was listed as a repo but `shredder.rs` was never indexed as a primitive — but the two implementations turned out to be fit-to-purpose for different consumers (INFRA-1719 feeds `chump gap decompose`'s LLM prompt context; echeo's shredder feeds a vector-embedding bounty matchmaker), with disjoint output schemas, incompatible tree-sitter ABI generations, and no code shared between them. Vendoring or merging would have cost more than it saved. The gap in the catalog itself is tracked as a follow-up: **INFRA-3526** (index per-file primitives, not just per-repo metadata, so this class of question surfaces automatically next time).
+    
+    === cross-pollination briefs mentioning 'merging' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-002-treesitter-lineage.md
+

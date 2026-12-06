@@ -4,7 +4,19 @@
   status: open
   priority: P3
   effort: s
+  description: |
+    Modify the `curator_decisions` function in `scripts/coord/opus-curator.sh` to detect when the RESILIENT pillar has fewer than 3 pickable xs/s/m gaps and, in that case, generate additional small/medium gaps (by decomposing larger epics or creating synthetic gaps) until the count reaches at least 3. Update the `run_curator` test in `scripts/ci/test-curator-auto-decompose.sh` to validate that after curator execution the picker reports ≥3 xs/s/m gaps for the RESILIENT pillar.
+    
+    Target file(s):
+    - scripts/coord/opus-curator.sh
+    - scripts/ci/test-curator-auto-decompose.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - Picker reports >=3 pickable xs/s/m RESILIENT-pillar gaps; starvation signal clears.
+    - Execute `scripts/coord/opus-curator.sh` against a state where the RESILIENT pillar has 0 xs/s/m gaps; after completion, querying the gap pool shows at least 3 newly created xs/s/m gaps for that pillar.
+    - Run `scripts/ci/test-curator-auto-decompose.sh`; the test case for `run_curator` passes by asserting that `scripts/dispatch/_pick_gap.py --pillar RESILIENT --size xs,s,m` returns a list with length ≥3.
+    - Invoke `scripts/coord/fleet-doctor-strict.sh` and observe that the `check_pillar_coverage` function (line 297) outputs 'OK' for the RESILIENT pillar and no starvation alert is emitted.
+    - "Call the `handle_health_pillars` endpoint (src/web_server.rs:4757) for the RESILIENT pillar; the response body includes `pickable_xs_s_m_gaps >= 3` and the `starvation` field is `false`."
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

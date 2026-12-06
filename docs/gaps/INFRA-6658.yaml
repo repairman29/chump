@@ -1,0 +1,26 @@
+- id: INFRA-6658
+  domain: INFRA
+  title: "INFRA: Fix orphaned bash loops in CJ script to use systemd roster (INFRA-6613 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - CJ script no longer contains independent bash loops for deployment
+    - CJ script starts the systemd roster and monitors its status
+    - "No \"607 not‑root deploy‑fail\" events appear in test runs"
+  depends_on: [INFRA-6657]
+  notes: |
+    [chump harvest check 'bootstrap']
+    === primitives_index match for 'bootstrap' ===
+    
+    === cluster keyword match for 'bootstrap' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'bootstrap' ===
+    
+    === repo-description match for 'bootstrap' ===
+    
+    === HARVEST_ROADMAP.md mention of 'bootstrap' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'bootstrap' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+

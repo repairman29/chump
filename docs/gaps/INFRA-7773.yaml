@@ -1,0 +1,77 @@
+- id: INFRA-7773
+  domain: INFRA
+  title: holler intake bypasses the fleet API -- drains via a hardcoded (missing) Mac chump-binary CLI shell instead of POST /api/gap; Mac-tethered + off-covenant
+  status: closed
+  priority: P1
+  effort: m
+  description: |
+    external_repo:repairman29/games
+    
+    WHAT: games/shared/playtest/holler-to-chump.mjs is the drain stage of the
+    holler feedback pipeline (bots/producers -> feedback_inbox -> THIS -> chump
+    gap registry). It currently files gaps via `spawnSync(CHUMP, ["gap",
+    "reserve", ...])` where CHUMP defaults to
+    /Users/jeffadkins/Projects/Chump/target/release/chump -- a path that does
+    not exist (verified `ls`: No such file or directory). It only works today if
+    a human manually sets CHUMP_BIN to a real local binary. Even when that env
+    var is set, this is still a local-CLI shell against a canonical-repo
+    checkout, not an API call -- off the operating covenant (command via the
+    create-API, never touch iron) and Mac-tethered, so it breaks completely
+    now that the Mac has been evacuated as the fleet node (helsinki/Mac
+    decommissioned; CJ is canonical, per mac-evacuated-cuphead-canonical.md).
+    
+    FIX: replace the spawnSync(CHUMP, [...]) calls with authenticated HTTP
+    POST /api/gap calls (op=reserve, then op=set for description/AC/notes --
+    mirrors the existing two-step reserve+set the script already does).
+    - Endpoint: POST /api/gap (INFRA-3689), same bearer auth as POST
+      /api/mission (EFFECTIVE-513): header carries the token, checked against
+      mission::configured_token() / CHUMP_BATPHONE_TOKEN via constant-time
+      compare (crates/chump-fleet-server/src/mission.rs,
+      crates/chump-fleet-server/src/routes.rs, gap_write.rs).
+    - REACHABILITY: chump-fleet-server binds 127.0.0.1:7070 on CJ (confirmed
+      live: `ss -tlnp` -> LISTEN 127.0.0.1:7070, pid of
+      target/release/chump-fleet-server). A drainer running on the Mac (or any
+      off-node box) cannot reach it. Resolution: run the drainer ON CJ (where
+      the games repo checkout should live / already can be cloned) and POST to
+      http://127.0.0.1:7070/api/gap. Bearer token comes from CJ's
+      ~/.chump/providers.env (CHUMP_BATPHONE_TOKEN), sourced the same way other
+      CJ organs source it (see scripts/dispatch/chump-gap-drain.service for the
+      `source ~/.chump/providers.env` pattern). Do NOT expose the port on the
+      tailnet as the default resolution -- that is the weaker fallback, only
+      if the drainer truly cannot run on-node.
+    - Preserve: the dedup ledger (.holler-bridge-ledger.json), the
+      SCREEN_EXPOSE/SCREEN_TARGET/SCREEN_DISABLE/SCREEN_INJECT security
+      screen (terminal, no --apply override), the parked-row skip, the
+      resolveRepo() logic, the per-gap PR-surfacing note via `gh pr list`.
+      Keep reading Supabase feedback_inbox directly for the source data --
+      that is the holler store, unaffected by this fix (HOLLER_SERVICE_KEY stays
+      an env var, never hardcoded).
+    - If the drainer is moved to run as a CJ organ (systemd --user timer), keep
+      that scoped and consistent with the fleet rootless direction -- the
+      core deliverable is the API-driven write path, not the scheduling wrapper.
+    - Also audit-only (do not necessarily fix unless they share the pattern):
+      privateer/report-holler.mjs and posse/report-holler.mjs -- determine
+      whether they drain via the same local-CLI-shell anti-pattern or whether
+      they are the opposite direction (reporting INTO holler, out of scope for
+      this gap).
+    
+    LANDING: this code lives in the games repo (repairman29/games), not
+    chump -- land it via that repo own normal flow (PR vs direct push --
+    check how games actually merges before assuming). The chump bot-merge.sh
+    pipeline is for the chump repo only and must not be used here. Do not touch
+    one-command-install slices (organ-manifest / bootstrap-manifest /
+    node-install / chump-mcp.json) -- out of scope, other specialists own those.
+  acceptance_criteria:
+    - "The change described by \"holler intake bypasses the fleet API -- drains via a hardcoded (missing) Mac chump-binary CLI shell instead of POST /api/gap; Mac-tethered + off-covenant\" is implemented in the relevant INFRA code path(s)."
+    - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
+    - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  notes: |
+    [2026-09-20T04:51:15Z] Fixed in repairman29/games-workspace commit f736d567acb63fb70ab63bf12ac3a634fbcee914 -- holler-to-chump.mjs now posts to chump-fleet-server POST /api/gap (bearer auth via CHUMP_BATPHONE_TOKEN) instead of spawnSync-ing the missing Mac chump binary. Verified live against CJ fleet-server: reserve/set(array AC)/add-note all round-tripped correctly (smoke test INFRA-7774, closed). privateer/report-holler.mjs and posse/report-holler.mjs audited -- opposite direction (write INTO holler via anon key), not the same anti-pattern, left unchanged.
+  closed_date: '2026-09-19'
+  outcome_id: MISSION-010
+  evidence: |
+    COMMAND: ls -la /Users/jeffadkins/Projects/Chump/target/release/chump (on the Mac, referenced as the default CHUMP_BIN in holler-to-chump.mjs)
+    OUTPUT: No such file or directory -- the hardcoded default binary path does not exist; the script only works if CHUMP_BIN env is manually overridden to a real local binary.
+    THEORY: shared/playtest/holler-to-chump.mjs drains holler feedback_inbox rows into fleet gaps via spawnSync(CHUMP, ["gap","reserve",...]) -- a local-CLI shell against a Mac-only binary path, not the fleet API. This is off operating-covenant (command via the create-API, never touch iron) and breaks entirely once the Mac is evacuated (mac-evacuated-cuphead-canonical.md; CJ is now the fleet node). The fleet already exposes the correct primitive: POST /api/gap (INFRA-3689, bearer-authed via mission::configured_token()/CHUMP_BATPHONE_TOKEN, same auth as POST /api/mission EFFECTIVE-513) at crates/chump-fleet-server/src/gap_write.rs + routes.rs. Confirmed live on CJ: chump-fleet-server pid running, `ss -tlnp` shows LISTEN 127.0.0.1:7070 only -- so a drainer on the Mac (or anywhere off-node) cannot reach it directly; the correct fix is to run the drainer ON the fleet node (CJ) as an organ, POSTing to localhost:7070/api/gap with the bearer token from ~/.chump/providers.env, matching the pattern of other CJ organs (e.g. chump-gap-drain.service/.timer).
+    ALT: expose CHUMP_FLEET_SERVER_BIND on the tailnet instead of moving the drainer -- rejected as the weaker default per the task brief; only a fallback if the drainer must stay off-node, which it does not (the games repo checkout can live on CJ same as any other repo).
+

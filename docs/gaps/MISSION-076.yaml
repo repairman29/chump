@@ -1,7 +1,7 @@
 - id: MISSION-076
   domain: MISSION
   title: "multi-repo execution lane: ChumpOS can TAG external-repo work but cannot EXECUTE it — 77 gaps stranded"
-  status: open
+  status: blocked
   priority: P2
   effort: l
   acceptance_criteria:
@@ -12,5 +12,9 @@
     - "RUN: many repos concurrently + autonomous merge. Gate on proven walk, a per-repo merge policy (which repos may auto-merge vs require a human), and a GLOBAL governor — the real parallelism limits are machine resources (145 live worktrees today; ~60-94 ptys per Agent-tool dispatch per SUBAGENT_DISPATCH), GitHub API rate (there is already a gh-throttle window + _chump_gh_classify_call), and inference capacity (Ollama contention observed 2026-08-06). NOT merge conflicts"
     - "WHY CROSS-REPO IS SAFER THAN TODAY: every collision hit on 2026-08-06/07 was WITHIN chump — main.rs +6081/-6089 conflict (PR #3499), a shared dirty checkout between sibling sessions, a DEPTH.md test-count race, an ALMANAC_HOME env race. Different repos touch different files; fanning out REDUCES contention on the one hot repo"
     - "OBSERVATION BEFORE ACTION: do not run autonomous agents across 90 repos while CREDIBLE-220 (nothing watches non-chump CI — two repos sat red ~6 months) and RESILIENT-247 (pr-rescue.sh exists but is unscheduled) are open. You cannot supervise what you cannot see"
+  notes: |
+    Decomposed into 6 slices: MISSION-097, MISSION-098, MISSION-099, MISSION-100, MISSION-101, MISSION-102
+    [2026-09-10T12:00:32Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=2875B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-19'
   outcome_id: MISSION-032
 

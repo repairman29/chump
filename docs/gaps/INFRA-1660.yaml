@@ -4,10 +4,17 @@
   status: open
   priority: P2
   effort: xs
+  description: |
+    Under the existing heading 'Tangled-stack rebase recipe (INFRA-1660, 2026-05-21)' in docs/process/CLAUDE_GOTCHAS.md, add a concrete step-by-step recipe for rebasing tangled-stack PRs using soft-reset. The recipe instructs developers to check out a fresh branch from the target base, soft-reset the feature branch to squash all dependent commits, recommit with a concise message, and force-push with lease. It includes exact `git` commands and a caution about rewriting shared history.
+    
+    Target file(s):
+    - docs/process/CLAUDE_GOTCHAS.md
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - "TODO: what events emitted on success/failure/timeout"
-    - "TODO: how cost tracked and reported to operator"
-    - "TODO: failure-class taxonomy (distinguish transient vs permanent)"
-    - "TODO: smoke test command to verify observability"
+    - When running `grep -A 20 'Tangled-stack rebase recipe' docs/process/CLAUDE_GOTCHAS.md`, the output includes the command `git reset --soft` and `git push --force-with-lease`.
+    - "A new paragraph before the commands explains the scenario: a PR with stacked dependent branches that need rebasing onto an updated base."
+    - "The recipe section is a level-3 heading (`###`) and appears in the table of contents if `doctoc` is used; verify with `grep 'tangled-stack' docs/process/CLAUDE_GOTCHAS.md` returns two lines (heading and TOC entry)."
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

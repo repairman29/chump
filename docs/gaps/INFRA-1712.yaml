@@ -1,13 +1,25 @@
 - id: INFRA-1712
   domain: INFRA
   title: "EFFECTIVE: PWA content-bots cost estimate + 'Run all enabled' button + smoke test (INFRA-1699 slice 4/4, META-066 phase 6d)"
-  status: open
+  status: done
   priority: P2
   effort: s
+  description: |
+    Add explicit content-bot run outcome accounting to `crates/chump-waste-tally/src/waste_tally.rs` so success, failure, and timeout each emit a distinct event and carry a transient/permanent failure class; extend `scripts/ci/test-pwa-cost-ceiling.sh` into a smoke test that invokes the cost-tally path and asserts the cost-report event is emitted; and document the PWA `Run all enabled` button plus the operator smoke-test command in the Roadmap section of `docs/agents/content-bots/README.md`.
+    
+    Target file(s):
+    - crates/chump-waste-tally/src/waste_tally.rs
+    - scripts/ci/test-pwa-cost-ceiling.sh
+    - docs/agents/content-bots/README.md
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - "TODO: what events emitted on success/failure/timeout"
-    - "TODO: how cost tracked and reported to operator"
-    - "TODO: failure-class taxonomy (distinguish transient vs permanent)"
-    - "TODO: smoke test command to verify observability"
+    - "? In `crates/chump-waste-tally/src/waste_tally.rs`, add a `record_content_bot_outcome` function that emits exactly one of `content_bot_run.completed`, `content_bot_run.failed`, or `content_bot_run.timed_out`, and includes `failure_class : transient|permanent` for failed or timed-out runs."
+    - In `crates/chump-waste-tally/src/waste_tally.rs`, update the cost-tally path so each outcome emits `content_bot.cost_report` with fields `bot_id`, `estimated_cost_ms`, `cost_floor_ms`, and `tally_id`.
+    - In `scripts/ci/test-pwa-cost-ceiling.sh`, extend `fail()` to trigger on a missing `content_bot.cost_report` event and on a timed-out run classified as `permanent`.
+    - In `docs/agents/content-bots/README.md` under Roadmap, document `bash scripts/ci/test-pwa-cost-ceiling.sh` as the observability smoke test and describe the PWA `Run all enabled` button as triggering all enabled bots once and surfacing each bot's cost and failure class.
+  opened_date: '2026-07-26'
+  closed_date: '2026-08-28'
+  closed_pr: 4278
   outcome_id: MISSION-010
 

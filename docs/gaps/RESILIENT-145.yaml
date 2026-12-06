@@ -1,7 +1,7 @@
 - id: RESILIENT-145
   domain: RESILIENT
   title: "RESILIENT: pre-push bypass-trailer validator (INFRA-2407) over-scans already-merged main commits on force-push of a rebuilt branch"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   description: |
@@ -11,5 +11,8 @@
     - Rebuilding a PR branch on current origin/main and force-pushing does NOT trip INFRA-2407 on merged commits.
     - A genuinely-new commit carrying a bypass token WITHOUT the 4 trailers is still blocked.
     - "Smoke test covers: rebuilt-branch force-push (pass) + new-commit-with-bare-bypass-token (block)."
+  notes: |
+    [2026-08-29T09:26:39Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=6004B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: RESILIENT-000
 

@@ -1,10 +1,13 @@
 - id: RESILIENT-257
   domain: RESILIENT
   title: "RESILIENT: fleet-doctor broadens to ops-defect self-diagnosis + auto-files VOA (broken daemon exit codes, false-positive alerts cross-checked vs validity/ship-rate) — the factory catches its own sloppy ops without a human noticing"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   acceptance_criteria:
     - fleet-doctor detects ops defects (broken daemon exit codes, false-positive stuck signals) and auto-files a VOA gap for each, with a machine-readable defect record.
+  notes: |
+    [2026-08-29T11:05:13Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=6004B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-19'
   outcome_id: COTG
 

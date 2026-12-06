@@ -1,14 +1,16 @@
 - id: INFRA-3506
   domain: INFRA
   title: "RESILIENT: [COTG-6.2] self-maintaining deployed tools (keep it alive without the user)"
-  status: open
-  priority: P3
+  status: blocked
+  priority: P2
   effort: m
   acceptance_criteria:
     - "The change described by \"[COTG-6.2] self-maintaining deployed tools (keep it alive without the user)\" is implemented in the relevant INFRA code path(s)."
     - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
     - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
   notes: |
-    [2026-07-29T03:21:24Z] DISCOVERY PARTIAL ~30% WRONG-TARGET -> BUILD external. src/fleet_self_doctor.rs + paramedic.rs heal the INTERNAL fleet only. Build delivered-tool monitoring; reuse the circuit-breaker scaffolding.
+    Decomposed into 9 slices: INFRA-6055, INFRA-6056, INFRA-6057, INFRA-6058, INFRA-6059, INFRA-6060, INFRA-6061, INFRA-6062, INFRA-6063
+    [2026-09-11T17:18:00Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=76, rc=76, cycle_log=2200B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-19'
   outcome_id: COTG
 

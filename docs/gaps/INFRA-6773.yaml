@@ -1,0 +1,38 @@
+- id: INFRA-6773
+  domain: INFRA
+  title: "INFRA: Extend preflight to honor `CHUMP_CLAIM_ALLOW_DUPLICATE_PR` flag (INFRA-6752 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - If the environment variable `CHUMP_CLAIM_ALLOW_DUPLICATE_PR` is set, the duplicate‑PR check is bypassed.
+    - When the flag is not set, the original duplicate‑PR behavior remains unchanged.
+  depends_on: [INFRA-6771]
+  notes: |
+    [chump harvest check 'clean']
+    === primitives_index match for 'clean' ===
+    
+    === cluster keyword match for 'clean' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'clean' ===
+    
+    === repo-description match for 'clean' ===
+    
+    === HARVEST_ROADMAP.md mention of 'clean' (deep-scan findings) ===
+      70:| `upshift` | Active (43d) | **Future Microservice** for gap workers — `upshift fix --dry-run --json` exposes a clean integration surface for "is this dep upgrade safe?" decisions. Not P0 today, but worth a CP brief once Marcus arc lands and Chump touches more Cargo.toml/package.json changes |
+      158:1. `mythseeker2` — TypeScript+Three.js+Firebase+OpenAI. 3D RPG. Harvest candidate: agent persona system if cleanly extracted.
+    
+    === cross-pollination briefs mentioning 'clean' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-003-beast-mode-hitl.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-005-echeo-ship-velocity-score.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-019-mythseeker2-cascade-convergent.md
+

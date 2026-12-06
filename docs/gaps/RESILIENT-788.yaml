@@ -1,0 +1,25 @@
+- id: RESILIENT-788
+  domain: RESILIENT
+  title: "RESILIENT: Validate timer re‑arm is not blocked after change (RESILIENT-426 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - After the activation start returns, the timer can be re‑armed within the expected interval.
+    - Logs confirm successful re‑arming and no residual lock or hang.
+  depends_on: [RESILIENT-787]
+  notes: |
+    [chump harvest check 'organ']
+    === primitives_index match for 'organ' ===
+    
+    === cluster keyword match for 'organ' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'organ' ===
+    
+    === repo-description match for 'organ' ===
+    
+    === HARVEST_ROADMAP.md mention of 'organ' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'organ' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

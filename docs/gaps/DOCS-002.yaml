@@ -1,11 +1,15 @@
 - id: DOCS-002
   domain: DOCS
   title: "DOCS: Run-the-Business roadmap track — the RUN half of COTG (customer 0)"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   acceptance_criteria:
     - "The change described by \"Run-the-Business roadmap track — the RUN half of COTG (customer 0)\" is implemented in the relevant DOCS code path(s)."
     - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
     - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  notes: |
+    Decomposed into 8 slices: DOCS-027, DOCS-028, DOCS-029, DOCS-030, DOCS-031, DOCS-032, DOCS-033, DOCS-034
+    [2026-09-03T20:50:17Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=1065B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-19'
 

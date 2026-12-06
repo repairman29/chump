@@ -1,0 +1,16 @@
+- id: INFRA-3620
+  domain: INFRA
+  title: "MISSION: TREK-01 —  node-install HOME phase: git-clone the repo into $NODE_DIR/repo (kill 'skipping in v1')"
+  status: done
+  priority: P0
+  effort: m
+  description: |
+    [RESILIENT/s] Part of the install-a-Trek-from-0 epic (outcome MISSION-010). Mines: scripts/setup/chump-node-install.sh ensure_home (:111 stub); scripts/setup/refresh-runner-binary.sh (git fetch origin main pattern). Depends on: none.
+  acceptance_criteria:
+    - "ensure_home() clones chump into $NODE_DIR/repo when .git is absent (authenticated clone via GH_TOKEN from providers.env), removing the info-only stub at chump-node-install.sh:111"
+    - "Idempotent: if $NODE_DIR/repo/.git exists, `git fetch origin main` + reset to origin/main instead of re-cloning; clone failure fails the phase loudly"
+    - self_test() asserts $NODE_DIR/repo/.git exists and HEAD is at origin/main, and --dry-run prints the clone/fetch commands without executing
+  closed_date: '2026-08-22'
+  closed_pr: 4097
+  outcome_id: MISSION-010
+

@@ -1,0 +1,35 @@
+- id: EFFECTIVE-1215
+  domain: EFFECTIVE
+  title: "EFFECTIVE: EFFECTIVE-1105: Instrument CI to measure CI‑time and collision‑rate (EFFECTIVE-440 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Extend the `faculty-collector.sh` script (around line 104, function `mkfac`) to record the wall‑clock start time, compute the elapsed time on exit, count occurrences of the string “merge‑race collision” in the script’s log output, and write a `ci_metrics.json` artifact containing `total_run_seconds` and `merge_race_collisions` to the directory defined by `$CI_ARTIFACTS`.
+    
+    Target file(s):
+    - scripts/ops/faculty-collector.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `scripts/ops/faculty-collector.sh` in a CI job creates a file `$CI_ARTIFACTS/ci_metrics.json` that includes a numeric `total_run_seconds` field.
+    - The same JSON file includes a numeric `merge_race_collisions` field whose value equals the number of lines containing the phrase “merge‑race collision” emitted by the script during that run.
+    - "The script prints a line `CI METRICS: <json>` to stdout immediately before exiting, where `<json>` matches the contents of `ci_metrics.json`."
+    - If the script exits with a non‑zero status, `ci_metrics.json` is still written and its `total_run_seconds` reflects the time elapsed up to the failure point.
+  depends_on: [EFFECTIVE-1212]
+  notes: |
+    [chump harvest check 'PILOT']
+    === primitives_index match for 'PILOT' ===
+    
+    === cluster keyword match for 'PILOT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'PILOT' ===
+    
+    === repo-description match for 'PILOT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'PILOT' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'PILOT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

@@ -1,7 +1,7 @@
 - id: INFRA-1482
   domain: INFRA
   title: "ZERO-WASTE: ci-yml-add-row merge driver fails on multi-step interleaved additions — returns rc=1 forcing manual conflict resolution (today: rebase of #2088 still needed manual ci.yml edit despite INFRA-1389 driver coverage)"
-  status: open
+  status: done
   priority: P2
   effort: s
   description: |
@@ -12,5 +12,7 @@
     - Add CI test scripts/ci/test-ci-yml-merge-driver.sh with N synthetic cases (additive-only, interleaved adds, both modify same step → keep conflict, both rename → keep conflict)
     - Emit kind=merge_driver_fallback to ambient.jsonl when the driver gives up (rc=1) so we can measure how often manual resolution is still needed
     - Pairs with INFRA-1389 (broad merge-driver coverage) — that gap added the registration; this gap improves the resolution algorithm itself
+  closed_date: '2026-08-24'
+  closed_pr: 4195
   outcome_id: MISSION-010
 

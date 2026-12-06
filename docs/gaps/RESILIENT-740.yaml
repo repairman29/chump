@@ -1,0 +1,29 @@
+- id: RESILIENT-740
+  domain: RESILIENT
+  title: "RESILIENT: Update Pixel node registration to set GPU/inference capability flag (RESILIENT-351 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Pixel node startup code sets the new capability flag to true.
+    - Running `cargo test` shows the flag present in the node profile returned by the registry.
+    - No regression in existing node‑registration tests.
+  depends_on: [RESILIENT-739]
+  notes: |
+    [chump harvest check 'aware']
+    === primitives_index match for 'aware' ===
+    
+    === cluster keyword match for 'aware' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'aware' ===
+    
+    === repo-description match for 'aware' ===
+    
+    === HARVEST_ROADMAP.md mention of 'aware' (deep-scan findings) ===
+      17:| **3** | `echeo::Matchmaker::calculate_ship_velocity_score()` (cosine sim + language/type boosts, returns 0–1.0) | INFRA-1764 (skill-aware routing via `routing_outcomes`) | **Vendor** the algorithm (~50 LOC of Rust) | Replaces heuristic pillar-balance scoring with a single deterministic number; identical math to what INFRA-1764 needs |
+    
+    === cross-pollination briefs mentioning 'aware' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-005-echeo-ship-velocity-score.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

@@ -1,7 +1,7 @@
 - id: INFRA-3504
   domain: INFRA
   title: "CREDIBLE: [COTG-5.3] honest completion hand-off (told, and true)"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   acceptance_criteria:
@@ -10,5 +10,7 @@
     - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
   notes: |
     [2026-07-29T03:21:24Z] DISCOVERY NOT-STARTED ~15% -> BUILD. depends on 3.1 (INFRA-3494) verification gate to hang off. (name collision: review_handoff.rs + chump-handoff are unrelated.)
+    [2026-09-01T14:14:12Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=4779B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-19'
   outcome_id: COTG
 

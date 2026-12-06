@@ -10,5 +10,6 @@
     - Enumerate the 19 scripts referenced by audit.yml lacking [PASS]/[FAIL] markers
     - Add pass()/fail() style output to each, or a documented rationale for exemption
     - "scripts/ci/test-audit-step-isolation.sh (from RESILIENT-044/#3733) continues to pass"
+  opened_date: '2026-08-19'
   outcome_id: RESILIENT-000
 

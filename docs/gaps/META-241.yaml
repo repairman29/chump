@@ -8,5 +8,6 @@
     - Monitoring is configured to track the percentage of policy-eligible PRs that are admin-merged by the daemon within 5 minutes of becoming eligible.
     - A dashboard or alert is set up to report on this SLO, aiming for > 80%.
   depends_on: [META-237]
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

@@ -1,0 +1,11 @@
+- id: INFRA-3865
+  domain: INFRA
+  title: "INFRA: Update fleet server configuration (INFRA-3860 slice)"
+  status: closed
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - fleet server is configured to use new health metrics endpoint
+  depends_on: [INFRA-3864]
+  notes: probe/test gap for BATPHONE build EFFECTIVE-513 — not real work
+

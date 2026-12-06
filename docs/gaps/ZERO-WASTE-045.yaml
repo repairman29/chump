@@ -14,5 +14,6 @@
     - a test proves that reserving a title near-identical to an existing gap surfaces that gap, and fails without the change
   notes: |
     THREE live receipts from the 2026-08-07 session, all by the agent that filed this gap, all AFTER filing it: (1) CREDIBLE-217 filed as a CONFIG-organ cadence sweep, already covered by EFFECTIVE-389 code-posse — superseded; (2) META-328 filed as a from-scratch coherence advisor specifying mechanical checks that ALREADY SHIP and run every 30 minutes (chump mission-grade INFRA-599, chump roadmap-status INFRA-606/1145 with starved_outcomes + untraced_p0 + --exit-on-drift) — re-scoped down to composition; (3) EFFECTIVE-383 avoided the same fate only by luck, because EFFECTIVE-386 shipped mid-session and someone noticed. All three were caught by a human asking, not by any check. The doctrine does not survive contact with an agent in flow — which is the argument FOR this automation, not against the rule. Note the dedupe must search CODE and SHIPPED COMMANDS too, not just gap titles: META-328's duplicate was a built CLI subcommand, invisible to any title-similarity search.
+  opened_date: '2026-08-19'
   outcome_id: ZERO-WASTE-000
 

@@ -1,0 +1,36 @@
+- id: CREDIBLE-523
+  domain: CREDIBLE
+  title: "CREDIBLE: CREDIBLE-441: Emit explicit \"ship‑count unavailable (<reason>)\" message (CREDIBLE-129 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Update the fleet-brief formatting in `crates/chump-coord/src/events.rs` so that when the ship count retrieval fails or returns `None`, the brief outputs `Ships: unavailable (<reason>)` containing the underlying error string instead of defaulting to `Ships: 0`. Update corresponding assertions in `scripts/ci/test-deliberator-tick-emits.sh` to validate the explicit unavailable state string.
+    
+    Target file(s):
+    - crates/chump-coord/src/events.rs
+    - scripts/ci/test-deliberator-tick-emits.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "When ship-count is unavailable or fails with an error in `crates/chump-coord/src/events.rs`, the fleet-brief output contains `Ships: unavailable (<reason>)` with the underlying failure reason."
+    - "Fleet-brief output in `crates/chump-coord/src/events.rs` does not output `Ships: 0` when ship count lookup fails or times out."
+    - "Running `scripts/ci/test-deliberator-tick-emits.sh` verifies that `Ships: unavailable` is emitted on ship-count retrieval failures."
+  depends_on: [CREDIBLE-521]
+  notes: |
+    [chump harvest check 'fleet-brief']
+    === primitives_index match for 'fleet-brief' ===
+    
+    === cluster keyword match for 'fleet-brief' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'fleet-brief' ===
+    
+    === repo-description match for 'fleet-brief' ===
+    
+    === HARVEST_ROADMAP.md mention of 'fleet-brief' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'fleet-brief' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

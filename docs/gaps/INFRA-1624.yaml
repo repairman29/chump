@@ -1,14 +1,23 @@
 - id: INFRA-1624
   domain: INFRA
   title: concurrency smoke seq1
-  status: open
+  status: blocked
   priority: P2
   effort: m
+  description: |
+    Enhance the `discover_test_scripts` function (or a new adjacent function) in `preflight.rs` to implement sequential concurrency smoke execution. The change adds per‑test event emission on success/failure/timeout, cost tracking and structured reporting, and a failure‑classification discriminator (transient vs permanent). Discovery remains unchanged; the new logic runs discovered scripts one at a time, aggregates results, and outputs a machine‑readable report for the operator.
+    
+    Target file(s):
+    - crates/chump-preflight/src/preflight.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - "TODO: what events emitted on success/failure/timeout"
-    - "TODO: how cost tracked and reported to operator"
-    - "TODO: failure-class taxonomy (distinguish transient vs permanent)"
-    - "TODO: smoke test command to verify observability"
+    - "In `crates/chump-preflight/src/preflight.rs`, running `cargo test preflight::tests::emits_completion_event` must pass; the test asserts that after executing a dummy smoke script the code emits a structured event containing fields `test_name`, `result` (`passed`|`failed`|`timeout`), `cost_cents`, and `failure_class`."
+    - "A unit test `preflight::tests::classifies_transient_failure` in the same file must simulate a network timeout and verify that the emitted event includes `failure_class: \"transient\"`; another test asserts a missing‑script error produces `failure_class: \"permanent\"`."
+    - Executing `cargo run --bin chump-preflight -- smoke-seq1 --list` must print the discovered test names in discovery order; invoking `cargo run --bin chump-preflight -- smoke-seq1 --run` must run them strictly one‑at‑a‑time, observable via timestamps in `--verbose` output where each test’s `start_ts` is not before the previous test’s `end_ts`.
+    - "The `smoke-seq1 --report-costs` subcommand must print a summary line `total_cost_usd: X.XX` to stdout, and individual test entries with `cost_cents` that sum to that total, verifiable with `cargo run --bin chump-preflight -- smoke-seq1 --report-costs` after a run."
+  notes: |
+    [2026-08-29T05:27:49Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=6001B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
   opened_date: '2026-05-18'
   outcome_id: MISSION-010
 

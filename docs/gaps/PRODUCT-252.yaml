@@ -1,0 +1,16 @@
+- id: PRODUCT-252
+  domain: PRODUCT
+  title: "[games-workspace] Arcade nightly playtester skips nights while jeffadkins.dev/games says every night at 3am"
+  status: blocked
+  priority: P2
+  effort: s
+  description: |
+    Confidence: operator_verified. holler row c2c5c1f1. shared/playtest/runs/ has September runs for 12 of 19 nights and none since 09-16. The job is a user crontab entry on the Mac (0 3 * * * nightly.sh) and cron does not fire while the laptop sleeps. The public arcade page claims it runs every night. Move nightly.sh to launchd (StartCalendarInterval, catches up on wake) or to owned iron with headless Chromium, and add it to cron-log-watch.py.
+  acceptance_criteria:
+    - 7 consecutive nightly runs present in shared/playtest/runs/
+    - A missed night raises an alert
+    - OR the sentence on jeffadkins.dev/games/ (repo repairman29/jeffadkins-dev) is changed to match reality; claim must not outrun its receipt
+  notes: |
+    [2026-09-20T07:34:09Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=1107B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  skills_required: "external_repo:repairman29/games-workspace"
+

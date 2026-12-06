@@ -1,7 +1,7 @@
 - id: GAME-009
   domain: GAME
   title: "[crystal-rush] Stranger bot: stuck on \"survive-30s\" (single run)"
-  status: open
+  status: blocked
   priority: P2
   effort: s
   description: |
@@ -16,6 +16,9 @@
     - "The originating check passes on re-run in repairman29/crystal-rush (tool + target in the description: surveyor edge -> verdict PASS; repeat milestone -> completed >=1/N; bot/widget error -> no longer reproduces)"
     - crystal-rush test suite stays green
     - FINDINGS.md / DEPTH.md in repairman29/crystal-rush updated in the same commit
+  notes: |
+    [2026-09-01T20:54:46Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=5160B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
   source_doc: "holler:feedback_events"
+  opened_date: '2026-08-19'
   skills_required: "external_repo:repairman29/crystal-rush"
 

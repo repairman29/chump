@@ -1,0 +1,30 @@
+- id: RESILIENT-1280
+  domain: RESILIENT
+  title: "RESILIENT: Modify health check to consider timer status for timer‑driven oneshots (RESILIENT-1258 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Health check now treats a timer‑driven oneshot as healthy when its associated .timer is active, even if the .service is inactive
+    - Existing non‑timer services continue to be evaluated by the original `is-active` check
+    - Code changes are covered by unit tests
+  depends_on: [RESILIENT-1279]
+  notes: |
+    [chump harvest check 'checks']
+    === primitives_index match for 'checks' ===
+    
+    === cluster keyword match for 'checks' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'checks' ===
+    
+    === repo-description match for 'checks' ===
+    
+    === HARVEST_ROADMAP.md mention of 'checks' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'checks' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-003-beast-mode-hitl.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

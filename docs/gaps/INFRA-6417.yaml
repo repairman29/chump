@@ -1,0 +1,29 @@
+- id: INFRA-6417
+  domain: INFRA
+  title: "INFRA: Smoke test: synthetic failing CI gate and parity verification (INFRA-2084 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Add a synthetic CI gate that always fails to .github/workflows/ci.yml
+    - Run chump preflight and verify it reports the synthetic gate as missing or failing
+    - Execute scripts/ci/preflight-vs-ci-parity-audit.sh and confirm it reports a zero delta after the gate is either added to preflight or allowlisted
+    - All tests pass on a fresh clone without manual intervention
+  depends_on: [INFRA-6416]
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

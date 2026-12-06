@@ -1,7 +1,7 @@
 - id: INFRA-3383
   domain: INFRA
   title: preflight-mirror docs/CLI/git-hooks hygiene guards (~30 scripts, META-086 cluster 5/5, self-closes META-086)
-  status: open
+  status: blocked
   priority: P2
   effort: m
   description: |
@@ -12,4 +12,8 @@
     - scripts/ci/preflight-ci-parity-exceptions.txt has no entries for scripts in this cluster (either mirrored or Tier-D documented in CI_GATES_INVENTORY.md)
     - cargo fmt/clippy/check pass; scripts/ci/test-preflight-ci-parity.sh passes
     - META-086 is closed after this gap ships (last of the 5 cluster sub-gaps)
+  notes: |
+    Decomposed into 15 slices: INFRA-4140, INFRA-4141, INFRA-4142, INFRA-4143, INFRA-4144, INFRA-4145, INFRA-4146, INFRA-4147, INFRA-4148, INFRA-4149, INFRA-4150, INFRA-4151, INFRA-4152, INFRA-4153, INFRA-4154
+    [2026-09-03T08:54:29Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=1076B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
 

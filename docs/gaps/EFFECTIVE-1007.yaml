@@ -1,0 +1,43 @@
+- id: EFFECTIVE-1007
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Recreate worktree and restore work for claim recovery (EFFECTIVE-178 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  description: |
+    Modify the `restore_autonomy` function in `scripts/ci/coord-surfaces-smoke.sh` to add idempotent worktree creation logic: check if the configured worktree directory exists, and if not, invoke `git worktree add` with the supplied branch name, ensuring all branch files are checked out; if the worktree already exists, skip creation without error and confirm readiness.
+    
+    Target file(s):
+    - scripts/ci/coord-surfaces-smoke.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In `scripts/ci/coord-surfaces-smoke.sh`, invoking `restore_autonomy` with a branch name creates the configured worktree directory and runs `git worktree add` for that branch.
+    - After the first invocation, a known file from the branch (e.g., `Cargo.toml` or any source file) exists inside the newly created worktree path, confirming a full checkout.
+    - A second invocation of `restore_autonomy` with the same branch detects the existing worktree, does not attempt a second `git worktree add`, and exits without error.
+    - The script prints a clear “Worktree ready” (or equivalent) message and exits with status code 0 on both first and subsequent runs.
+  depends_on: [EFFECTIVE-1006]
+  notes: |
+    [chump harvest check 'EFFECTIVE']
+    === primitives_index match for 'EFFECTIVE' ===
+    
+    === cluster keyword match for 'EFFECTIVE' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'EFFECTIVE' ===
+    
+    === repo-description match for 'EFFECTIVE' ===
+    
+    === HARVEST_ROADMAP.md mention of 'EFFECTIVE' (deep-scan findings) ===
+      102:| **G1** | `EFFECTIVE: investigate INFRA-1719 vs echeo/src/shredder.rs — confirm harvest lineage or file consolidation` | INFRA | EFFECTIVE | P1 |
+      103:| **G2** | `EFFECTIVE: vendor BEAST-MODE HITL approval flow into chump preflight + bot-merge (Marcus trust gate)` | INFRA | EFFECTIVE | P0 (Marcus blocker) |
+      104:| **G3** | `EFFECTIVE: extract chump-coord-mesh crate from chump-proprietary, consumed by both private + public mesh layer` | INFRA | EFFECTIVE | P1 |
+      105:| **G4** | `EFFECTIVE: vendor echeo::ShipVelocityScore as Chump gap-value scorer for routing_outcomes (INFRA-1764)` | INFRA | EFFECTIVE | P1 |
+      214:| `EFFECTIVE: harvest bot-simulation-service synthetic-load generator into Chump fleet test harness (CP-008)` | EFFECTIVE | P2 |
+      215:| `EFFECTIVE: vendor mock-services (Anthropic / OpenAI / Stripe / Supabase containers) into Chump CI fixture layer (CP-009)` | EFFECTIVE | P1 |
+      216:| `EFFECTIVE: compare project-forge OKR schema vs Chump state.db gap schema — extract any superior primitives (CP-010)` | EFFECTIVE | P2 |
+    
+    === cross-pollination briefs mentioning 'EFFECTIVE' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

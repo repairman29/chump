@@ -1,0 +1,20 @@
+- id: DOC-140
+  domain: DOC
+  title: "DOC: Commit documentation changes with proper message (DOC-095 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Update gap shipping logic in `crates/chump-gap-store/src/lib.rs` within `fn ship` and validation contracts in `crates/chump-handoff/src/contracts.rs` to ensure all modified documentation files are staged and committed with the exact commit message format "docs: add fleet build‑speed plan of record and update DISK_AWARE_FLEET / ROADMAP".
+    
+    Target file(s):
+    - crates/chump-gap-store/src/lib.rs
+    - crates/chump-handoff/src/contracts.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "`crates/chump-gap-store/src/lib.rs` stages all modified documentation files prior to invoking the commit step in `fn ship`."
+    - "The git commit operation created by `fn ship` uses the exact message: `docs: add fleet build‑speed plan of record and update DISK_AWARE_FLEET / ROADMAP`."
+    - Running `cargo test -p chump-handoff` passes contract assertions verifying the documentation commit format.
+  depends_on: [DOC-134, DOC-136, DOC-137, DOC-138, DOC-139]
+

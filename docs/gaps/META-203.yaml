@@ -9,5 +9,8 @@
     - "TODO: how cost tracked and reported to operator"
     - "TODO: failure-class taxonomy (distinguish transient vs permanent)"
     - "TODO: smoke test command to verify observability"
+  notes: |
+    Decomposed into 8 slices: META-1021, META-1022, META-1023, META-1024, META-1025, META-1026, META-1027, META-1028
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

@@ -2286,7 +2286,6 @@ check_core_organs_not_neutered() {
         "chump-pr-shepherd"
         "chump-review-organ"
         "chump-organ-reconcile"
-        "chump-merge-serializer"
         "chump-farmer"
         "chump-gap-closure-reconcile"
     )

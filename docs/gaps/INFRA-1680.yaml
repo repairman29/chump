@@ -11,5 +11,6 @@
     - Step name references INFRA-1662 (claude-reaper orphan claude subprocess sweeper).
     - "Local: 'bash scripts/ci/test-claude-reaper.sh' must still PASS (7/7)."
     - CI run on the PR shows the new step is green.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

@@ -1,0 +1,18 @@
+- id: INFRA-3855
+  domain: INFRA
+  title: TOOL DEBT — chump gap reserve is ~10s each (registry health check on every call); 9 reserves exceed a 2min budget. Cache/skip/batch the health check so reserve is sub-second
+  status: already_satisfied
+  priority: P1
+  effort: m
+  description: |
+    Files: crates/chump-gap-store (reserve path), the 'checking registry health... ok' step. AC: single reserve under 1s; a batch of 10 reserves under 15s; health check cached or made async. Jeff: this cannot be tolerated.
+  acceptance_criteria:
+    - "The change described by \"TOOL DEBT — chump gap reserve is ~10s each (registry health check on every call); 9 reserves exceed a 2min budget. Cache/skip/batch the health check so reserve is sub-second\" is implemented in the relevant INFRA code path(s)."
+    - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
+    - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  closed_date: '2026-08-31'
+  closed_pr: 4324
+  outcome_id: FLEET-BUILD-SPEED
+  evidence: |
+    already-satisfied backstop (INFRA-3826): worker cycle log agent-3-cycle5-INFRA-3855.log reports the work already shipped in PR #4324 (merged 2026-08-31); worktree had no diff to ship. Auto-closed by gap-doctor-reconcile --check-already-satisfied.
+

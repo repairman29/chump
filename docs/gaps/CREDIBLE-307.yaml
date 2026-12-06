@@ -1,0 +1,41 @@
+- id: CREDIBLE-307
+  domain: CREDIBLE
+  title: "CREDIBLE: Implement grounding check for symbol claims (CREDIBLE-208 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Add a `verify_symbol_claim_grounding` helper in src/improve.rs near `format_grounding_block` (line 3900) and call it from the symbol-claim processing path in `implement_gap` (line 1765). The helper takes a symbol claim with `path:line`, runs the almanac CLI in `--json` mode to confirm the symbol exists at that location in the current index, then runs `git diff --unified=0 -- <claimed_path>` to confirm the line is in the PR diff. It returns `grounded`/`ungrounded` status and a specific reason for ungrounded claims.
+    
+    Target file(s):
+    - src/improve.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "`src/improve.rs::verify_symbol_claim_grounding` runs `almanac --json` for a symbol claim and sets `grounded: false` with reason `symbol_not_found` when the JSON output does not contain the claimed symbol at `path:line`."
+    - "`src/improve.rs::verify_symbol_claim_grounding` runs `git diff --unified=0 -- <claimed_path>` and sets `grounded: false` with reason `line_not_in_diff` when the claimed `path:line` is not present in the diff line ranges."
+    - "`src/improve.rs::format_grounding_block` renders the helper result so each symbol claim displays `grounded: true` or `ungrounded` with a `reason` string."
+  depends_on: [CREDIBLE-306]
+  notes: |
+    [chump harvest check 'pipeline']
+    === primitives_index match for 'pipeline' ===
+    
+    === cluster keyword match for 'pipeline' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'pipeline' ===
+    
+    === repo-description match for 'pipeline' ===
+    
+    === HARVEST_ROADMAP.md mention of 'pipeline' (deep-scan findings) ===
+      159:2. `mixdown` — Python+Flask audio recording with AI metadata. Harvest candidate: audio pipeline if a content-bot needs it.
+      173:| **1** | `project-forge` (misc cluster) | 149 MB ACTIVE OKR platform (Next.js + Node + Postgres + AI insights + GCloud deploy) — not the dormant marketing-named thing the cluster label implied | **HIGH** — initiative hierarchy schema overlaps Chump's `state.db` gap registry; harvest the schema + AI-insights pipeline |
+      187:- `mission-engine-service` — Supabase + Redis + LLM choreographer pattern. **Directly applicable to Chump's gap-decompose pipeline.**
+      196:- `echeovid` — Multi-channel content-repurposing pipeline (NOT the 7-personas system the description implied).
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'pipeline' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-002-treesitter-lineage.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-018-smugglers-context-pipeline.md
+  opened_date: '2026-08-24'
+

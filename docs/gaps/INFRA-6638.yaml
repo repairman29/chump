@@ -1,0 +1,26 @@
+- id: INFRA-6638
+  domain: INFRA
+  title: "INFRA: Add integration test that runs chump-node-install.sh and validates full factory node provisioning (INFRA-6613 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - The CI‑style script executes chump-node-install.sh on a containerized bare‑box environment.
+    - After execution, a check confirms that all 26 ATC units are present and systemd manifests are active.
+    - The test exits with status 0 only when the full factory node is correctly bootstrapped.
+  depends_on: [INFRA-6635, INFRA-6637]
+  notes: |
+    [chump harvest check 'bootstrap']
+    === primitives_index match for 'bootstrap' ===
+    
+    === cluster keyword match for 'bootstrap' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'bootstrap' ===
+    
+    === repo-description match for 'bootstrap' ===
+    
+    === HARVEST_ROADMAP.md mention of 'bootstrap' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'bootstrap' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+

@@ -1,7 +1,7 @@
 - id: INFRA-1123
   domain: INFRA
   title: "CREDIBLE: A2A Layer 4f — signed provenance with key rotation + revocation + trust anchor (META-061)"
-  status: open
+  status: blocked
   priority: P2
   effort: l
   acceptance_criteria:
@@ -16,6 +16,8 @@
     - EVENT_REGISTRY.yaml entries for `sig_verification_failed`, `sig_verification_revoked`, `session_key_rotated` present before code ships
     - "Release gate: all six A2A layers running under signed-event mode for 7 days with `CHUMP_A2A_LAYER=4`; one chaos test for key revocation; < 0.5 CPU overhead at 32 workers × 100 events/min"
   notes: |
-    Demoted P1→P2 2026-07-19 re-rank: open >60 days with no ship activity; P1 now reserved for current-cycle critical path (docs/ROADMAP.md). Re-promote freely if picked up.
+    Decomposed into 14 slices: INFRA-5684, INFRA-5685, INFRA-5686, INFRA-5687, INFRA-5688, INFRA-5689, INFRA-5690, INFRA-5691, INFRA-5692, INFRA-5693, INFRA-5694, INFRA-5695, INFRA-5696, INFRA-5697
+    [2026-09-10T08:06:14Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=942B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

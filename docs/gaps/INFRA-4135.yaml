@@ -1,0 +1,25 @@
+- id: INFRA-4135
+  domain: INFRA
+  title: "INFRA: Add CI step to run the mirror‑gate test and enforce speed budget (INFRA-3377 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - CI pipeline includes a job that runs scripts/ci/test-preflight-content-guard-mirrors.sh
+    - CI pipeline includes a job that runs the benchmark and fails if the speed target is exceeded
+  depends_on: [INFRA-4133, INFRA-4134]
+  notes: |
+    [chump harvest check 'META-070']
+    === primitives_index match for 'META-070' ===
+    
+    === cluster keyword match for 'META-070' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'META-070' ===
+    
+    === repo-description match for 'META-070' ===
+    
+    === HARVEST_ROADMAP.md mention of 'META-070' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'META-070' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

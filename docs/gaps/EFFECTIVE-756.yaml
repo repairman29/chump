@@ -1,0 +1,11 @@
+- id: EFFECTIVE-756
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Add intent to README (EFFECTIVE-595) (EFFECTIVE-136 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - README.md exists in the repository root
+    - "The first body line of README.md exactly reads: \"Another intent\""
+  depends_on: [EFFECTIVE-755]
+

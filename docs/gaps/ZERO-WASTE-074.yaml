@@ -1,0 +1,27 @@
+- id: ZERO-WASTE-074
+  domain: ZERO-WASTE
+  title: "ZERO-WASTE: Unit tests for ambient event emission (ZERO-WASTE-014 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - Each filer unit test asserts that an ambient event is emitted with correct kind
+    - Tests fail if a gap record is still written
+  depends_on: [ZERO-WASTE-069, ZERO-WASTE-070, ZERO-WASTE-071]
+  notes: |
+    [chump harvest check 'ZERO-WASTE']
+    === primitives_index match for 'ZERO-WASTE' ===
+    
+    === cluster keyword match for 'ZERO-WASTE' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'ZERO-WASTE' ===
+    
+    === repo-description match for 'ZERO-WASTE' ===
+    
+    === HARVEST_ROADMAP.md mention of 'ZERO-WASTE' (deep-scan findings) ===
+      107:| **G6** | `ZERO-WASTE: archive 6 dead echeo-* variants + 3 dead 2029-* + 2 dead project_forge/-forge` | INFRA | ZERO-WASTE | P3 (hygiene) |
+      218:| `ZERO-WASTE: update INFRA-1818 archive list with Wave 3 confirmations (+2 confirmed: services-dashboard, service-frontends; total 13)` | ZERO-WASTE | P3 |
+    
+    === cross-pollination briefs mentioning 'ZERO-WASTE' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+

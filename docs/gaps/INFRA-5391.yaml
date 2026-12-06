@@ -1,0 +1,13 @@
+- id: INFRA-5391
+  domain: INFRA
+  title: "INFRA: Guardrails for furnace operation (INFRA-3619 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Furnace never closes gaps with priority P0 or P1
+    - When CHUMP_GAP_FAIRY_ENABLED is OFF, furnace does not run
+    - Dry‑run mode logs actions without changing gap status
+    - Daily furnace cap is enforced; excess candidates are left untouched and logged
+  depends_on: [INFRA-5390, INFRA-5385]
+

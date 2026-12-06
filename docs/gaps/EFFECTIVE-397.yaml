@@ -1,7 +1,7 @@
 - id: EFFECTIVE-397
   domain: EFFECTIVE
   title: "[almanac] tracemap reads 0.45% of chump's ambient stream — 70 event kinds, it groups only gap-run events"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   acceptance_criteria:
@@ -9,6 +9,10 @@
     - "The top unread kinds are the fleet's real operational signal and each answers a question nobody is asking today: farmer_auth_dead 769, farmer_heartbeat 769, github_api_call 561, operator_recall_suppressed 522, operator_recall 247, farmer_drain_guard 198, cache_miss 138, queue_health_check_failed 133"
     - Extend TRACES beyond gap-run grouping to summarize operational event classes over a window (rates, spikes, ratios) — e.g. 769 farmer_auth_dead is either a real recurring outage or a known false-positive class (INFRA-2031 precedent), and today nothing tells you which
     - "Keep the organ's coverage-honesty rule: state what share of the stream was interpreted, never imply a full read"
+  notes: |
+    Decomposed into 7 slices: EFFECTIVE-981, EFFECTIVE-982, EFFECTIVE-983, EFFECTIVE-984, EFFECTIVE-985, EFFECTIVE-986, EFFECTIVE-987
+    [2026-09-03T19:04:54Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=1080B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-19'
   skills_required: "external_repo:repairman29/almanac"
   outcome_id: ZERO-WASTE-000
 

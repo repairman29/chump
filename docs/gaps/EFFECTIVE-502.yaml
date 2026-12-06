@@ -1,0 +1,37 @@
+- id: EFFECTIVE-502
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Demote cloud CI preflight to non-blocking status (EFFECTIVE-372 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    In `atomic_claim.rs`, modify the `rating_picker_demotion` module so that cloud CI preflight failures are downgraded from blocking errors to advisory warnings, allowing demotion to proceed. In `kpi_report.rs`, adjust `build_impact_section` to label the cloud CI preflight as “advisory / non‑blocking” in the impact summary. In `heartbeat-mabel.sh`, remove the `cascade_ok` function’s invocation of the cloud CI preflight status endpoint, so local preflight remains the sole gate.
+    
+    Target file(s):
+    - crates/chump-atomic-claim/src/atomic_claim.rs
+    - crates/chump-kpi-report/src/kpi_report.rs
+    - scripts/dev/heartbeat-mabel.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "Run `cargo test rating_picker_demotion::test_demotion_with_cloud_ci_failure` and verify it passes, confirming that a cloud CI preflight failure does not prevent demotion."
+    - Execute `cargo run --bin kpi-report -- --impact` and inspect the generated `impact_section` text; the phrase “cloud CI preflight is advisory” must appear.
+    - Invoke `scripts/dev/heartbeat-mabel.sh cascade_ok` and check that the output no longer contains “cloud CI preflight” or “cloud_preflight_check”.
+    - Manually review the branch protection rules in the repository settings (or `.github/settings.yml` if versioned) and confirm the cloud CI preflight check is no longer listed as required.
+  depends_on: [EFFECTIVE-501]
+  notes: |
+    [chump harvest check 'local-first']
+    === primitives_index match for 'local-first' ===
+    
+    === cluster keyword match for 'local-first' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'local-first' ===
+    
+    === repo-description match for 'local-first' ===
+      chump: Self-hosted AI coding agent with persistent memory and bounded autonomy. Local-first, your keys, your data. Written in Rust.
+    
+    === HARVEST_ROADMAP.md mention of 'local-first' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'local-first' ===
+  opened_date: '2026-08-24'
+

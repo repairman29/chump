@@ -1,0 +1,11 @@
+- id: CREDIBLE-372
+  domain: CREDIBLE
+  title: "CREDIBLE: Document events emitted on success, failure, and timeout (CREDIBLE-109 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - A markdown file (EVENTS.md) is created under docs/observability
+    - "The file lists three events: SUCCESS, FAILURE, TIMEOUT"
+    - Each event entry includes a JSON payload schema and a brief description
+

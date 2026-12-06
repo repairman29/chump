@@ -1,0 +1,11 @@
+- id: CREDIBLE-514
+  domain: CREDIBLE
+  title: "CREDIBLE: Add cost tracking and operator reporting to halt-class emitter (CREDIBLE-108 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - halt-class-emit.sh accepts cost tracking parameters (e.g. execution duration/units)
+    - Formats and outputs cost metrics for operator visibility during event emission
+  depends_on: [CREDIBLE-513]
+

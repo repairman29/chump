@@ -1,0 +1,23 @@
+- id: CREDIBLE-354
+  domain: CREDIBLE
+  title: Debt Index 1/5 — regenerate CAPABILITIES_REGISTRY + liveness/stage cross-ref
+  status: done
+  priority: P1
+  effort: l
+  description: |
+    Files: scripts/dev/build-capabilities-registry.sh, docs/CAPABILITIES_REGISTRY.json (951 primitives, 3wk stale). AC: registry regenerated fresh; each primitive tagged lifecycle stage (built/wired/running/in-use) from systemctl is-active + ambient-in-window cross-ref; a first honest live_pct computed + printed.
+    
+    STAGE ADDED (2026-08-30, FTUE/ribbon): fresh_install_reproducible. Existing stages measure RUNNING-ON-REFERENCE-NODE-CJ (node-liveness). The TRUE ribbon metric is REPRODUCES-ON-A-CLEAN-INSTALL: fresh owned box -> one command -> working factory. For each manifest-enabled organ: is it in an installer roster (would chump-node-install.sh + install-helsinki-atc.sh reproduce it under its manifest unit on a bare owned box)?
+      COMPUTABLE DEFINITION: reproducible_pct = (manifest-enabled organs that ARE in the installer roster) / (manifest-enabled organs).
+      WHERE IT COMPUTES: the set manifest(enabled) INTERSECT installer-roster.
+        manifest(enabled) = enabled lines in scripts/ops/organ-manifest.txt (29 units @2026-08-30).
+        installer-roster = unit (or .service/.timer sibling) in install-helsinki-atc.sh SYSTEM_UNITS array, OR installed by a dedicated scripts/setup/install-*.sh the node bring-up invokes (discord-gateway<-install-discord-gateway.sh; almanac-liveness<-install-almanac-organ.sh/ensure_eyes; postgrest<-install-gap-substrate.sh/ensure_substrate; cj-disk-monitor<-install-node-housekeeping.sh).
+      PRIOR ART / HOME: scripts/ci/test-resilient-366-organ-roll-call.sh already tests both roll-call directions (installer-roster SUBSET manifest, and the INFRA-3826 reverse). reproducible_pct is the quantified generalization of that reverse roll-call; compute+print it in build-capabilities-registry.sh alongside live_pct.
+      FIRST STATIC READING (2026-08-30, HEAD bc78ef88): 20/29 = 69%. NOT reproducible under manifest unit: chump-ci-flake-rerun.timer, chump-process-organ-heal.timer, chump-outcome-verify-heal-consumer.timer, chump-cj-worker.service, chump-cj-sync.service, chump-faculty-collector.timer, chump-pr-book-settle.timer, chump-next-best-action.timer, chump-organ-deploy.timer (worker + process-organ-heal DO reproduce as a capability via chump-node-install.sh but under a different unit shape). Full audit: docs/audits/ftue-verifications/FTUE-VERIFICATION-2026-08-30.md.
+  acceptance_criteria:
+    - "The change described by \"Debt Index 1/5 — regenerate CAPABILITIES_REGISTRY + liveness/stage cross-ref\" is implemented in the relevant CREDIBLE code path(s)."
+    - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
+    - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  closed_pr: 4329
+  outcome_id: CREDIBLE-000
+

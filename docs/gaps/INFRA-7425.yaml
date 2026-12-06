@@ -1,0 +1,32 @@
+- id: INFRA-7425
+  domain: INFRA
+  title: "INFRA: Migrate third chunk of component CSS (chump-workflow-timeline and per‑view CSS) into component JS files (INFRA-1587 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - CSS lines 1217‑1495 and 1496‑1934 are removed from web/v2/index.html <style> block
+    - CSS is added to the shadow‑DOM of ChumpWorkflowTimeline (workflow-timeline.js) and the appropriate view component files
+    - All PRODUCT‑/INFRA‑ ticket comments are preserved as JSDoc above each class
+    - Index.html style block size is reduced to ≤600 LOC
+    - Visual snapshot tests run and pass with zero pixel delta
+    - Computed styles for all migrated elements match baseline at 375 px, 768 px, and 1440 px
+    - No new lint or TypeScript errors are introduced
+  depends_on: [INFRA-7424]
+  notes: |
+    [chump harvest check 'ZERO-WASTE']
+    === primitives_index match for 'ZERO-WASTE' ===
+    
+    === cluster keyword match for 'ZERO-WASTE' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'ZERO-WASTE' ===
+    
+    === repo-description match for 'ZERO-WASTE' ===
+    
+    === HARVEST_ROADMAP.md mention of 'ZERO-WASTE' (deep-scan findings) ===
+      107:| **G6** | `ZERO-WASTE: archive 6 dead echeo-* variants + 3 dead 2029-* + 2 dead project_forge/-forge` | INFRA | ZERO-WASTE | P3 (hygiene) |
+      218:| `ZERO-WASTE: update INFRA-1818 archive list with Wave 3 confirmations (+2 confirmed: services-dashboard, service-frontends; total 13)` | ZERO-WASTE | P3 |
+    
+    === cross-pollination briefs mentioning 'ZERO-WASTE' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+

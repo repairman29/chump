@@ -10,5 +10,6 @@
     - Replies are limited to 1-3 plain sentences
     - Repo names and counts are preserved as per VOICE_ADDENDUM
   depends_on: [PRODUCT-179]
+  opened_date: '2026-08-19'
   outcome_id: EFFECTIVE-000
 

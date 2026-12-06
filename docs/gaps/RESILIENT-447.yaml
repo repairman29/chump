@@ -1,0 +1,29 @@
+- id: RESILIENT-447
+  domain: RESILIENT
+  title: "RESILIENT: Integrate Tier 2 agent‑run runbook with approval flow (RESILIENT‑265) (RESILIENT-274 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - Tier 2 routing triggers a REALITY_CHECK step (mocked) followed by `request_approval(signal)` from `src/discord.rs`
+    - Approval request creates a Discord message with approve/deny buttons using `CreateButton` and `CreateActionRow`
+    - Unit test simulates button press and verifies that the approved path calls the appropriate runbook function
+    - "Denial path returns a clear `Result::Err` without invoking the runbook"
+  depends_on: [RESILIENT-445, RESILIENT-446]
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

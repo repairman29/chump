@@ -1,0 +1,20 @@
+- id: DOC-129
+  domain: DOC
+  title: "DOC: Write DISK REALITY section (DOC-095 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Add a new markdown file containing a level‑2 heading “DISK REALITY”, embed the Mac disk‑usage statistics (96% full, 20 GB free) and a concise impact analysis describing the operational risk of low disk space.
+    
+    Target file(s):
+    - docs/DISK_REALITY.md
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "docs/DISK_REALITY.md includes a level‑2 heading exactly matching `## DISK REALITY`."
+    - docs/DISK_REALITY.md contains the phrase `96% full` and the phrase `20 GB free` on the same line or adjacent lines.
+    - docs/DISK_REALITY.md provides an impact analysis paragraph that mentions at least two consequences (e.g., degraded performance, potential job failures) of the disk being near capacity.
+    - Rendering the markdown (e.g., via `markdown-cli docs/DISK_REALITY.md`) produces a heading and the listed content without errors.
+  depends_on: [DOC-127]
+

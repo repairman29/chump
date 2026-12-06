@@ -1,0 +1,13 @@
+- id: INFRA-4766
+  domain: INFRA
+  title: "INFRA: Create systemd timer and service (chump-gap-fairy.timer/.service) (INFRA-3619 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Timer triggers the fairy service at the configured interval (default 1h)
+    - Service executes the full intake → dedup → prime → furnace pipeline
+    - Service exits with status 0 on success and logs errors on failure
+    - Service is disabled by default and enabled only when CHUMP_GAP_FAIRY_ENABLED=ON
+  depends_on: [INFRA-4765]
+

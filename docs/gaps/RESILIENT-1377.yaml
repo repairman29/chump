@@ -1,0 +1,29 @@
+- id: RESILIENT-1377
+  domain: RESILIENT
+  title: "RESILIENT: Implement core migration logic and unit tests for legacy decomposed umbrellas (RESILIENT-1367 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - Implement a core function that scans gaps whose notes contain 'Decomposed into ...' and have status 'open' or 'blocked' with at least one open/unfinished child.
+    - Updates matching umbrella gaps to status 'decomposed' and appends an audit note indicating the migration.
+    - "Logic is idempotent: running against previously migrated gaps results in no additional mutations or duplicate notes."
+    - Child gaps are untouched during the parent status update.
+    - Unit tests pass verifying correct handling of open/blocked legacy umbrellas, finished umbrellas, and edge cases.
+  notes: |
+    [chump harvest check 'Migrate']
+    === primitives_index match for 'Migrate' ===
+    
+    === cluster keyword match for 'Migrate' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'Migrate' ===
+    
+    === repo-description match for 'Migrate' ===
+    
+    === HARVEST_ROADMAP.md mention of 'Migrate' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'Migrate' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+    [2026-09-19T04:58:30Z] EFFECTIVE-441: escalated required_model -> opus after 3 consecutive unverified_ship attempts
+  required_model: opus
+

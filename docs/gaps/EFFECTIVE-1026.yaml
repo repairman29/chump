@@ -1,0 +1,12 @@
+- id: EFFECTIVE-1026
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Create integration test that validates N green PRs in a single CI run (EFFECTIVE-427 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - A script under `scripts/ci/test-batched-integrator.sh` triggers the batched integrator on a fixture containing N PRs
+    - The script asserts that all N PRs finish green in one CI execution
+    - The script fails if the conflict‑skip change is absent
+  depends_on: [EFFECTIVE-1025]
+

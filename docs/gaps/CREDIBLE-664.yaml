@@ -1,0 +1,20 @@
+- id: CREDIBLE-664
+  domain: CREDIBLE
+  title: "CREDIBLE: Run cargo fmt and clippy, fix any warnings (CREDIBLE-207 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Refactor the `run` function in `crates/chump-preflight/src/preflight.rs` to eliminate all Clippy warnings (e.g., replace `unwrap`/`expect`, remove unnecessary clones, simplify match arms) and apply Rustfmt formatting so the file conforms to the project's style guidelines.
+    
+    Target file(s):
+    - crates/chump-preflight/src/preflight.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `cargo fmt --all` reports no files need formatting.
+    - Running `cargo clippy --all-targets -D warnings` completes with exit code 0 and produces no warnings for the `chump-preflight` crate.
+    - The `run` function in `crates/chump-preflight/src/preflight.rs` compiles without any Clippy warnings.
+    - Executing `scripts/coord/definition-of-ready-gate.sh` returns exit code 0, indicating the script still runs successfully.
+  depends_on: [CREDIBLE-658, CREDIBLE-659, CREDIBLE-660]
+

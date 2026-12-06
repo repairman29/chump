@@ -1,0 +1,14 @@
+- id: INFRA-7589
+  domain: INFRA
+  title: "INFRA: Create svc_abstraction (svc_is_alive / svc_revive) to select supervisor based on node capability (INFRA-3649 slice)"
+  status: already_satisfied
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - svc_is_alive returns true for a given organ if its supervisor reports the organ is running (systemd units via systemctl is-active, process organs via pid check of the launched script).
+    - "svc_revive invokes the correct supervisor: systemd path uses systemctl reset-failed && systemctl restart, process path launches ~/.chump/organs/<name>.sh with setsid/nohup detached and logs output."
+    - Both functions are added to a new file scripts/ops/svc_abstraction.sh and are source‑able by other scripts.
+  notes: |
+    Duplicate of already-shipped work: scripts/ops/svc-abstraction.sh implements svc_is_alive/svc_revive (systemd + process mechanisms) per INFRA-3723 (#4254) and INFRA-7330 (#4738). CI test at scripts/ci/test-svc-abstraction.sh. Closing as duplicate rather than shipping a redundant scripts/ops/svc_abstraction.sh.
+  closed_pr: 4738
+

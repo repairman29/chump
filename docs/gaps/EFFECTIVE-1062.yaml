@@ -1,0 +1,28 @@
+- id: EFFECTIVE-1062
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Implement escalation on persistent empty diffs (EFFECTIVE-465 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - If the edit‑nudge still results in an empty diff, the system retries with an increased per‑gap iteration budget
+    - If the retry also fails, the system falls back to an alternative stronger model (configurable)
+    - Escalation path logs the escalation reason and the parameters used
+    - A test gap that fails the first two attempts now yields a non‑empty diff after escalation
+  depends_on: [EFFECTIVE-1061]
+  notes: |
+    [chump harvest check 'floor']
+    === primitives_index match for 'floor' ===
+    
+    === cluster keyword match for 'floor' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'floor' ===
+    
+    === repo-description match for 'floor' ===
+    
+    === HARVEST_ROADMAP.md mention of 'floor' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'floor' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+

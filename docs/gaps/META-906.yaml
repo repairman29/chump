@@ -1,0 +1,32 @@
+- id: META-906
+  domain: META
+  title: "META: Add checkpoint mechanism for idempotent ingest (META-900 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  acceptance_criteria:
+    - The ingest organ records the last processed byte offset per file in a local checkpoint store.
+    - Re‑running the organ does not duplicate rows for already‑processed entries.
+    - Test run with a sample file twice results in exactly one row per transcript entry.
+  depends_on: [META-905]
+  notes: |
+    [chump harvest check 'Mirror']
+    === primitives_index match for 'Mirror' ===
+    
+    === cluster keyword match for 'Mirror' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'Mirror' ===
+    
+    === repo-description match for 'Mirror' ===
+    
+    === HARVEST_ROADMAP.md mention of 'Mirror' (deep-scan findings) ===
+      64:| `echeo-internal` | Probable mirror of `echeo`; investigate before separate harvest |
+    
+    === cross-pollination briefs mentioning 'Mirror' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-003-beast-mode-hitl.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+

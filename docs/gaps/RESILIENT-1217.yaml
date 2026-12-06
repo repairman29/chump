@@ -1,0 +1,26 @@
+- id: RESILIENT-1217
+  domain: RESILIENT
+  title: "RESILIENT: RESILIENT-1209: Prevent node checkout from leaving the main branch (RESILIENT-1205 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - After a node checkout operation the repository remains on the main branch.
+    - A unit test verifies that the checkout routine does not switch branches unintentionally.
+    - Existing branch‑related tests continue to pass.
+  depends_on: [RESILIENT-1214]
+  notes: |
+    [chump harvest check 'organ']
+    === primitives_index match for 'organ' ===
+    
+    === cluster keyword match for 'organ' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'organ' ===
+    
+    === repo-description match for 'organ' ===
+    
+    === HARVEST_ROADMAP.md mention of 'organ' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'organ' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

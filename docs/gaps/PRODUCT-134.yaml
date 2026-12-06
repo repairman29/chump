@@ -1,7 +1,7 @@
 - id: PRODUCT-134
   domain: PRODUCT
   title: "EFFECTIVE: 'Try Chump in your browser' — public sandboxed web playground that runs cockpit + 1 demo gap without install"
-  status: open
+  status: blocked
   priority: P2
   effort: l
   description: |
@@ -14,5 +14,7 @@
     - Capacity-limited (rate-limited per IP) to prevent abuse
     - "Cost target: <$20/mo on free-tier hosting"
   notes: |
-    Demoted P1→P2 2026-07-19 re-rank: open >60 days with no ship activity; P1 now reserved for current-cycle critical path (docs/ROADMAP.md). Re-promote freely if picked up.
+    Decomposed into 9 slices: PRODUCT-214, PRODUCT-215, PRODUCT-216, PRODUCT-217, PRODUCT-218, PRODUCT-219, PRODUCT-220, PRODUCT-221, PRODUCT-222
+    [2026-09-10T14:18:08Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=945B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
 

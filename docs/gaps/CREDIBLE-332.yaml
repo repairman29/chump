@@ -1,0 +1,18 @@
+- id: CREDIBLE-332
+  domain: CREDIBLE
+  title: "CREDIBLE: Dead grep detector script (CREDIBLE-274 slice)"
+  status: done
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - Script is executable and accepts a repository root directory as argument (defaults to current directory).
+    - Scans all files in 'scripts/ci' (recursively) for lines containing 'grep'.
+    - "Extracts the file path argument that is the target of the grep. Uses a heuristic: the last argument that does not start with a dash and is not a pattern after -e. For known cases, it correctly identifies the target."
+    - Checks if the target file exists relative to the repository root. If the target is an absolute path, treats it as relative to root (with a warning).
+    - "Outputs a list of findings: filename, line number, grep command, and absent target path."
+    - Outputs the total count of absent targets.
+    - When run against the repository state as of 2026-08-08, it identifies the vacuous grep in test-stale-binary-ship-blocked.sh (CREDIBLE-237).
+    - Script is placed in 'scripts/ci' or a similar location for discoverability.
+  closed_date: '2026-08-26'
+  closed_pr: 4242
+

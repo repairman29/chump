@@ -1,0 +1,36 @@
+- id: RESILIENT-487
+  domain: RESILIENT
+  title: "RESILIENT: Add integration test for NBA engine scoring with new metrics (RESILIENT-422 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  description: |
+    Add a new integration test function `test_nba_engine_scoring` inside the existing `#[cfg(test)]` module of `crates/chump-bench/src/bench.rs`. The test builds realistic pane data and a prediction set, calls `drive_engine` (the NBA engine entry point), computes the combined score using the newly‑added metrics, and asserts that the score equals the expected hard‑coded value. The test is annotated with `#[test]` and does not modify production code paths.
+    
+    Target file(s):
+    - crates/chump-bench/src/bench.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `cargo test --test bench` reports a passing test named `test_nba_engine_scoring` (output contains `test_nba_engine_scoring ... ok`).
+    - If the new metric calculation inside `drive_engine` is temporarily disabled (e.g., comment out the metric addition), the same `cargo test --test bench` run fails with an assertion panic in `test_nba_engine_scoring`.
+    - Executing `cargo test` on the whole repository still results in zero test failures, confirming that all existing tests in `crates/chump-bench/src/bench.rs` remain green.
+  depends_on: [RESILIENT-486]
+  notes: |
+    [chump harvest check 'phase']
+    === primitives_index match for 'phase' ===
+    
+    === cluster keyword match for 'phase' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'phase' ===
+    
+    === repo-description match for 'phase' ===
+      chump-proprietary: Autonomous swarm coordination system for Chump (Phase-1 simulation complete; not production).
+    
+    === HARVEST_ROADMAP.md mention of 'phase' (deep-scan findings) ===
+      186:- `mythseeker2` — ACTIVE refactor in progress (Feb 7, "75% REFACTORED — PHASE 2 COMPLETE"). Firebase Cloud Functions + Vertex AI → OpenAI fallback. Worth re-checking quarterly.
+    
+    === cross-pollination briefs mentioning 'phase' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+

@@ -2,7 +2,7 @@
 # THE PATH — the 5‑track ranked program
 
 **Author:** Oracle (orchestrator‑opus session)  
-**Updated:** 2026‑12‑06 06:45Z  
+**Updated:** 2026‑12‑06 18:12Z  
 **Refresh cadence:** every 3‑4 h by the Oracle role, or on major‑track shift.
 
 The document is the **single ranked source‑of‑truth** for what the fleet should be shipping. Curators should claim gaps from the “Next actions” lists below; everything else lives in the raw firehose (`chump gap list --status open`).
@@ -17,8 +17,8 @@ The document is the **single ranked source‑of‑truth** for what the fleet sho
 
 **Next actions (claim from top down):**
 1. **INFRA‑1790** – preflight markdown‑intra‑doc‑links gate (Tier C #4)  
-2. **INFRA‑1792** – preflight pr‑scope sanity gate (Tier C #6)  
-3. **INFRA‑1793** – preflight no‑claude‑leak gate (Tier C #7)  
+2. **INFRA‑1792** – preflight pr‑scope sanity gate (Tier C #6) ⚠ drift – merge conflict persists in CI pipeline.  
+3. **INFRA‑1793** – preflight no‑claude‑leak gate (Tier C #7)
 
 *Done when:* all three ship. Track 1 then moves to maintenance mode.
 
@@ -63,21 +63,21 @@ The document is the **single ranked source‑of‑truth** for what the fleet sho
 **Next actions (open high‑leverage gaps, ranked by impact & urgency):**
 1. **CREDIBLE‑1912** – auth‑status health monitor & auto‑gap generator (P1, m) – reacts to repeated `AUTH_DEAD` probes seen in the latest ambient events.  
 2. **INFRA‑1901** – implement “gap‑hand‑off” RPC (P1, m) **⚠ drift** – identified but not yet persisted in `state.db`.  
-3. **TBD‑A2A‑002** – design A2A back‑off & retry policy (P2, m) – placeholder for the next‑generation negotiation protocol.  
+3. **CREDIBLE‑1459** – gap done‑checks (P1, m) – provides reliable outcome feedback for hand‑off decisions.  
 
-*Done when:* health monitor auto‑files gaps, the hand‑off RPC is stable and persisted, and the retry policy is codified and covered by tests.
+*Done when:* the RPC is persisted, the health monitor auto‑files gaps, and done‑checks are integrated into the hand‑off workflow.
 
 ---
 
-## Track 5 — Demo & stakeholder showcase
+## Track 5 — Demo & showcase
 
-**Theme:** produce concrete, observable artifacts that prove each track’s value to external stakeholders and internal sponsors.
+**Theme:** surface high‑impact, ship‑ready capabilities for stakeholder review and external validation.
 
-**Why #5:** Demonstrations cement confidence, surface hidden dependencies, and provide a feedback loop for future prioritisation.
+**Why #5:** Demonstrations crystallize progress, attract resources, and provide concrete feedback loops for the other tracks.
 
-**Next actions (ranked by visibility):**
-1. **DEMO‑2101** – live “firewall gate” showcase (P2, m) – run a PR through all three preflight gates and display CI outcome.  
-2. **DEMO‑2102** – JIT daemon telemetry dashboard (P2, m) – visualise scheduler decisions and latency improvements.  
-3. **DEMO‑2103** – A2A hand‑off end‑to‑end demo (P3, m) – simulate a gap hand‑off between two agents and verify automatic closure.  
+**Next actions (ranked by showcase value):**
+1. **DEMO‑001** – live demo of firewall preflight gates in CI (track 1 output).  
+2. **DEMO‑002** – JIT daemon status dashboard (track 2 output).  
+3. **DEMO‑003** – A2A hand‑off simulation with auto‑gap generation (track 4 output).  
 
-*Done when:* each demo is recorded, published to the stakeholder portal, and receives a “green‑light” sign‑off from the governance board.
+*Done when:* each demo is recorded, reviewed by the steering committee, and approved for public release.

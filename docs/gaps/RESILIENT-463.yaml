@@ -1,0 +1,35 @@
+- id: RESILIENT-463
+  domain: RESILIENT
+  title: "RESILIENT: Cleanup old cargo/worktree/TMPDIR after successful validation (RESILIENT-322 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  description: |
+    Modify the `ship` function in `crates/chump-gap-store/src/lib.rs` to invoke a new `cleanup_worktree` routine after validation succeeds, and extend the existing `cleanup` function in `scripts/ci/battle-qa.sh` to safely remove the original cargo/worktree/TMPDIR directories, log the reclaimed space, and ensure no leftover files remain on the source volume.
+    
+    Target file(s):
+    - crates/chump-gap-store/src/lib.rs
+    - scripts/ci/battle-qa.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In `crates/chump-gap-store/src/lib.rs`, the `ship` function calls `cleanup_worktree()` only when the validation step returns `Ok` and does not call it on validation failure.
+    - In `scripts/ci/battle-qa.sh`, the `cleanup` function deletes the paths referenced by `$WORKTREE_DIR` and `$TMPDIR`, and prints a line matching `Reclaimed [0-9]+ MB` containing the reclaimed size.
+    - "After running the validation workflow (`cargo test -- --test-validate`), a check `test -d \"$WORKTREE_DIR\"` returns false, confirming the worktree directory has been removed."
+    - The CI log includes a `df -h` line showing that the `Available` column for the filesystem containing the worktree has increased by at least the size of the deleted directory (verified by parsing the `df` output).
+  depends_on: [RESILIENT-462]
+  notes: |
+    [chump harvest check 'orchestrator']
+    === primitives_index match for 'orchestrator' ===
+    
+    === cluster keyword match for 'orchestrator' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'orchestrator' ===
+    
+    === repo-description match for 'orchestrator' ===
+    
+    === HARVEST_ROADMAP.md mention of 'orchestrator' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'orchestrator' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-019-mythseeker2-cascade-convergent.md
+

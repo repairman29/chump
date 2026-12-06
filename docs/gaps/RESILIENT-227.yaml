@@ -1,7 +1,7 @@
 - id: RESILIENT-227
   domain: RESILIENT
   title: bot-merge stage_start's kill of the PREVIOUS stage's watchdog isn't fully reliable under load -- stale watchdog fires anyway
-  status: open
+  status: blocked
   priority: P2
   effort: s
   acceptance_criteria:
@@ -10,6 +10,8 @@
     - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
   notes: |
     Second live occurrence, same session, different stage pair: this time cargo-test (budget correctly 1200s per RESILIENT-133) was killed reporting 'budget 300s' after ALL 2699 tests passed and stage_done() successfully logged completion (542s elapsed). Confirms this isn't specific to the fmt->clippy transition -- it's a general race in the watchdog kill/rearm chain that can surface on any stage boundary. Both occurrences: the CURRENT stage's own watchdog was correctly armed with the right value (confirmed via its own 'starting ... (budget Ns)' log line matching RESILIENT-133's fix), work completed successfully within that budget, yet the process was still SIGTERM'd reporting a stale 300s figure -- meaning some EARLIER stage's un-killed watchdog is the actual culprit, not the current stage's own timer. Raises confidence this is systemic (global __STAGE_BUDGET_PID single-slot tracking losing track of an earlier watchdog under a kill race) rather than a one-off fluke.
+    [2026-08-29T12:21:07Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=6004B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-19'
   outcome_id: RESILIENT-000
   evidence: |
     COMMAND: shipped CREDIBLE-182 immediately after RESILIENT-133 merged (the

@@ -1,0 +1,29 @@
+- id: INFRA-7486
+  domain: INFRA
+  title: "INFRA: Add missing CI gates to chump preflight or allowlist (INFRA-2084 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - For each gate listed in DELTA, either a corresponding preflight implementation is added or an entry is created in preflight-vs-ci-parity-allowlist.txt
+    - "Allowlist entries include a clear reason (e.g., \"browser-stack-required\")"
+    - After changes, running the inventory script reports an empty DELTA list
+    - All added preflight implementations compile and pass unit tests
+  depends_on: [INFRA-7485]
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

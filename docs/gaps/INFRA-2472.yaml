@@ -1,7 +1,7 @@
 - id: INFRA-2472
   domain: INFRA
   title: "RESILIENT P1: lease files are filesystem-local — NATS mesh era needs cross-machine lease registry to prevent invisible collisions"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   acceptance_criteria:
@@ -11,5 +11,8 @@
     - All pre-push hooks + atomic_claim path-overlap checks (INFRA-2434 in flight) MUST consult the shared registry, not just local .chump-locks/
     - "Smoke test scripts/ci/test-multi-machine-lease.sh: simulate 2 sessions on different machines claiming same gap; second one refuses; first ones lease visible to second"
     - Companion to INFRA-2446 (lease-selection by branch) — that gap fixes the local-pick logic; this gap fixes the visibility scope
+  notes: |
+    [2026-08-29T06:54:15Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=6001B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

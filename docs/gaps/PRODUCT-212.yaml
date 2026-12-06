@@ -1,0 +1,26 @@
+- id: PRODUCT-212
+  domain: PRODUCT
+  title: "PRODUCT: Create end‑to‑end integration test for the Golden Ticket flow (PRODUCT-200 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - The test runs the scheduler in a controlled environment, verifies that a DM is sent, a rating reaction is recorded, and the rating is persisted to the JSON log.
+    - The test cleans up any created messages or log entries after execution.
+    - The integration test fails if any step (scheduler, DM send, rating capture, persistence) is broken.
+  depends_on: [PRODUCT-207, PRODUCT-208, PRODUCT-209]
+  notes: |
+    [chump harvest check 'TICKET']
+    === primitives_index match for 'TICKET' ===
+    
+    === cluster keyword match for 'TICKET' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'TICKET' ===
+    
+    === repo-description match for 'TICKET' ===
+    
+    === HARVEST_ROADMAP.md mention of 'TICKET' (deep-scan findings) ===
+      188:- `zendesk-background-agent` — Vercel + OpenAI embeddings for semantic ticket matching. Pattern reference for operator-recall de-duplication.
+    
+    === cross-pollination briefs mentioning 'TICKET' ===
+

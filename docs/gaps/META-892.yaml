@@ -1,0 +1,12 @@
+- id: META-892
+  domain: META
+  title: "META: Emit AdminMergeProposal decision from bot-merge.sh (META-195 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - bot-merge.sh emits a JSON line with `kind=admin_merge_proposal` when an admin‑merge request is processed
+    - Emitted JSON includes PR identifier and any operator‑override flag
+    - Script exits with status 0 after emission
+  depends_on: [META-891]
+

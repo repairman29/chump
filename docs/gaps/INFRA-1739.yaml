@@ -1,13 +1,17 @@
 - id: INFRA-1739
   domain: INFRA
   title: "RESILIENT: provider cascade re-aim for tier-ranked non-LLM resources — uplink/payment/GPU-rental (from 2026-05-22 audit, backlog until off-grid/multi-rail use-case)"
-  status: open
-  priority: P3
+  status: blocked
+  priority: P2
   effort: l
   acceptance_criteria:
     - "TODO: what events emitted on success/failure/timeout"
     - "TODO: how cost tracked and reported to operator"
     - "TODO: failure-class taxonomy (distinguish transient vs permanent)"
     - "TODO: smoke test command to verify observability"
+  notes: |
+    Decomposed into 12 slices: INFRA-5923, INFRA-5924, INFRA-5925, INFRA-5926, INFRA-5927, INFRA-5928, INFRA-5929, INFRA-5930, INFRA-5931, INFRA-5932, INFRA-5933, INFRA-5934
+    [2026-09-11T12:56:20Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=76, rc=76, cycle_log=2201B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

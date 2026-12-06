@@ -1,0 +1,20 @@
+- id: CREDIBLE-534
+  domain: CREDIBLE
+  title: "CREDIBLE: Extend sweep to additional instrument probes (launchd, config daemons, apt/brew tools) (CREDIBLE-274 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Extend the sweep logic in `scripts/ci/test-curator-liveness.sh` by adding three new probe handlers: (a) scan `scripts/launchd` and `~/Library/LaunchAgents` for launchd/plist jobs with zero running processes, (b) parse toml/config files for entries with `enabled=true` whose daemon binary is missing, and (c) list apt/brew‑installed tools that are not referenced by any script or environment variable; each handler must emit its own JSON section with type, identifier, and missing component metadata and append a corresponding markdown section to the combined report.
+    
+    Target file(s):
+    - scripts/ci/test-curator-liveness.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "Running `scripts/ci/test-curator-liveness.sh` on a repository that contains a launchd plist with no running process creates a JSON object under the top‑level `launchd` key whose `type` is `\"launchd\"`, `identifier` matches the plist filename, and `missing_component` is `null`."
+    - "The same execution produces a markdown section titled **\"Launchd Stale Jobs\"** that lists the detected plist filename."
+    - "When a toml/config entry with `enabled=true` references a daemon binary that does not exist on disk, the script adds a JSON entry under the top‑level `config_daemon` key with correct `type`, `identifier` (the config entry name), and `missing_component` set to the absent binary path, and a markdown section **\"Config Daemons Missing Binaries\"** lists that entry."
+    - "If an apt or brew package is installed in the environment but no file in the repository references its executable (via script source or `$PATH` usage), the script includes a JSON entry under the top‑level `package` key with `type` `\"package\"`, `identifier` equal to the package name, and `missing_component` set to `\"unused\"`, and a markdown section **\"Unused Packages\"** enumerates the package name."
+  depends_on: [CREDIBLE-531]
+

@@ -1,0 +1,13 @@
+- id: RESILIENT-757
+  domain: RESILIENT
+  title: "RESILIENT: Implement age‑check logic for empty‑branch worktree reaping (RESILIENT-380 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Worktree‑reaper now compares the creation/modification age of an empty‑branch worktree against `EMPTY_BRANCH_GRACE`
+    - Empty‑branch worktrees younger than the grace period are still skipped
+    - Empty‑branch worktrees older than the grace period are reaped like regular worktrees
+    - All existing worktree‑reaper code paths compile with the new logic
+  depends_on: [RESILIENT-755, RESILIENT-756]
+

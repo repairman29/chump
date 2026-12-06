@@ -1,0 +1,38 @@
+- id: CREDIBLE-814
+  domain: CREDIBLE
+  title: "CREDIBLE: Add gauge for \"running\" stage in CREDIBLE lifecycle (CREDIBLE-299 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Add a call to the lifecycle gauge setter inside the `execute` function of `src/spawn_worker_tool.rs` so that the gauge is set to the value `"running"` as soon as a worker is successfully started, and extend `scripts/ci/test-capability-lifecycle.sh` to query the gauge after runtime start and assert that the reported value is `"running"`.
+    
+    Target file(s):
+    - src/spawn_worker_tool.rs
+    - scripts/ci/test-capability-lifecycle.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "src/spawn_worker_tool.rs:execute must invoke `metrics::set_lifecycle_gauge(\"running\")` immediately after a successful worker spawn."
+    - scripts/ci/test-capability-lifecycle.sh must run `./scripts/ops/vital-signs.sh --gauge lifecycle` after starting the runtime and fail if the output does not contain the word `running`.
+    - Executing `cargo test --all` must complete with zero test failures, confirming no regressions.
+    - "The CI job `test-capability-lifecycle` must log the line `Lifecycle gauge: running` in its output."
+  depends_on: [CREDIBLE-813]
+  notes: |
+    [chump harvest check 'lifecycle']
+    === primitives_index match for 'lifecycle' ===
+    
+    === cluster keyword match for 'lifecycle' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'lifecycle' ===
+    
+    === repo-description match for 'lifecycle' ===
+    
+    === HARVEST_ROADMAP.md mention of 'lifecycle' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'lifecycle' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-018-smugglers-context-pipeline.md
+

@@ -8,5 +8,6 @@
     - The `auto-admin-merge-daemon.sh` script can successfully execute `gh pr merge --admin --squash <PR_NUMBER>`.
     - The merge operation is performed using the `chump-fleet-bot`'s PAT, ensuring the bot is the actor.
   depends_on: [META-211, META-212]
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

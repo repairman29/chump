@@ -1,0 +1,30 @@
+- id: INFRA-7402
+  domain: INFRA
+  title: "INFRA: Reconcile Brier metric emitters (3 surfaces) into a single canonical column (INFRA-3841 slice)"
+  status: blocked
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - INFRA code path for Brier now emits to one canonical column for all three surfaces
+    - Added unit test that validates correct aggregation of Brier values across the three surfaces
+    - Test fails without the change and passes after implementation
+    - cargo fmt, clippy, and full test suite run without warnings or regressions
+  notes: |
+    [chump harvest check 'phase']
+    === primitives_index match for 'phase' ===
+    
+    === cluster keyword match for 'phase' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'phase' ===
+    
+    === repo-description match for 'phase' ===
+      chump-proprietary: Autonomous swarm coordination system for Chump (Phase-1 simulation complete; not production).
+    
+    === HARVEST_ROADMAP.md mention of 'phase' (deep-scan findings) ===
+      186:- `mythseeker2` — ACTIVE refactor in progress (Feb 7, "75% REFACTORED — PHASE 2 COMPLETE"). Firebase Cloud Functions + Vertex AI → OpenAI fallback. Worth re-checking quarterly.
+    
+    === cross-pollination briefs mentioning 'phase' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+    [2026-09-18T13:46:54Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=1125B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+

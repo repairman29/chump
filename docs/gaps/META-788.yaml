@@ -1,0 +1,12 @@
+- id: META-788
+  domain: META
+  title: "META: META-659: Verify performance improvement and regression (META-202 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - Measure wall‑clock time of the fast‑checks stage and confirm a measurable reduction (e.g., ≥30% faster).
+    - All 30 test‑*.sh scripts pass in the new parallel execution.
+    - Aggregated results are identical to those from the sequential run (aside from timing).
+  depends_on: [META-787]
+

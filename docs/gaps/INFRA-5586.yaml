@@ -1,0 +1,29 @@
+- id: INFRA-5586
+  domain: INFRA
+  title: "INFRA: Prune index.html style block to <=300 LOC and pass visual regression and computed style checks (INFRA-1587 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - web/v2/index.html <style> block is reduced to <=300 LOC
+    - "web/v2/index.html <style> block contains ONLY design tokens, theme overrides, reset, header/footer/nav grid layout, shell media queries, and cross-cutting banners (#chump-toast-container, #chump-offline-banner, #chump-status-pill)"
+    - Visual snapshot test suite passes with zero pixel-delta without requiring baseline updates
+    - Computed styles for all chump-* elements show no regressions at 375px, 768px, and 1440px viewports
+  depends_on: [INFRA-5585]
+  notes: |
+    [chump harvest check 'ZERO-WASTE']
+    === primitives_index match for 'ZERO-WASTE' ===
+    
+    === cluster keyword match for 'ZERO-WASTE' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'ZERO-WASTE' ===
+    
+    === repo-description match for 'ZERO-WASTE' ===
+    
+    === HARVEST_ROADMAP.md mention of 'ZERO-WASTE' (deep-scan findings) ===
+      107:| **G6** | `ZERO-WASTE: archive 6 dead echeo-* variants + 3 dead 2029-* + 2 dead project_forge/-forge` | INFRA | ZERO-WASTE | P3 (hygiene) |
+      218:| `ZERO-WASTE: update INFRA-1818 archive list with Wave 3 confirmations (+2 confirmed: services-dashboard, service-frontends; total 13)` | ZERO-WASTE | P3 |
+    
+    === cross-pollination briefs mentioning 'ZERO-WASTE' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+

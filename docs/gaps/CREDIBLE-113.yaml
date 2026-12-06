@@ -10,5 +10,6 @@
     - the bypass-trailer validator fires ONLY when an actual bypass is used (a malformed Bypass-* trailer present, OR --no-verify / a CHUMP_*_SKIP env was actually set), NOT when bypass keywords appear in the commit body prose
     - "regression test: a commit message containing 'bypass', '--no-verify', and 'BYPASS_TRAILER_SCHEMA.md' in PROSE (with no actual bypass) is NOT rejected"
     - the validator still rejects a genuinely malformed Bypass-Reason/Bypass-Followup trailer (no regression in the real check)
+  opened_date: '2026-07-26'
   outcome_id: CREDIBLE-000
 

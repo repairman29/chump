@@ -1,0 +1,29 @@
+- id: RESILIENT-623
+  domain: RESILIENT
+  title: "RESILIENT: Gate queue-driver.yml workflow on strict flag (RESILIENT-083 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  acceptance_criteria:
+    - .github/workflows/queue-driver.yml modified to include a step that checks strict flag using the shared helper
+    - Rebase step is conditionally executed only when strict=true
+    - Workflow still triggers on push, check_suite, and cron but skips rebase when strict=false
+    - QUEUE_DRIVER_APP token used only during actual rebase
+  depends_on: [RESILIENT-622]
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

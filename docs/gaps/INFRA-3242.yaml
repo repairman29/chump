@@ -4,7 +4,17 @@
   status: open
   priority: P3
   effort: xs
+  description: |
+    Remove the entire file `infra/tests/fixtures/underfed_1.py` because it is an underfed synthetic test fixture that is never used in meaningful test paths, closing the gap by purging it.
+    
+    Target file(s):
+    - infra/tests/fixtures/underfed_1.py
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - Synthetic test-fixture gap (underfed-1); purge or close.
+    - The file `infra/tests/fixtures/underfed_1.py` is deleted from the repository.
+    - The test suite completes successfully with no test collection errors, import errors, or failures caused by the missing fixture.
+    - Gap INFRA-3242 is marked as closed/resolved in the issue tracker with the resolution “purged”.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

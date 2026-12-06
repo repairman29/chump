@@ -1,7 +1,7 @@
 - id: INFRA-1848
   domain: INFRA
   title: "EFFECTIVE: compare project-forge OKR schema vs Chump state.db gap schema (149MB active Next.js+Postgres OKR platform)"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   acceptance_criteria:
@@ -14,5 +14,8 @@
     - Coordinate with INFRA-1816 echeo Ship Velocity Score harvest — score and hierarchy are complementary substrate
     - "Vendoring lineage if any code ports: 'Vendored from repairman29/project-forge at commit SHA (CP-016)'"
     - Cross-pollination brief CP-016-project-forge-okr.md
+  notes: |
+    [2026-08-29T01:02:06Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=0B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

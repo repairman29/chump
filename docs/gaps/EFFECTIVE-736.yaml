@@ -1,0 +1,26 @@
+- id: EFFECTIVE-736
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Update autonomous scout flow to continue when readable intent docs are found (EFFECTIVE-416 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Scout no longer aborts the onboarding process for repositories that contain at least one readable intent document
+    - Existing scout behavior for repositories without intent docs remains unchanged
+  depends_on: [EFFECTIVE-735]
+  notes: |
+    [chump harvest check 'readable']
+    === primitives_index match for 'readable' ===
+    
+    === cluster keyword match for 'readable' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'readable' ===
+    
+    === repo-description match for 'readable' ===
+      oracle: Machine-readable knowledge layer for AI development tools
+    
+    === HARVEST_ROADMAP.md mention of 'readable' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'readable' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-005-echeo-ship-velocity-score.md
+

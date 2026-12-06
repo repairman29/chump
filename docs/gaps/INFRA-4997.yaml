@@ -1,0 +1,30 @@
+- id: INFRA-4997
+  domain: INFRA
+  title: "INFRA: Implement line‑range overlap detection for same‑file claims (INFRA-2434 slice)"
+  status: blocked
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - When an overlapping file is detected, the tool runs `git diff` between the tip of the open PR branch and its base to extract modified line ranges
+    - The claim also provides its own line‑range modifications (via a temporary diff of the proposed change)
+    - The claim is blocked only if the line‑range sets intersect; disjoint line ranges on the same file are allowed
+    - The refusal message is unchanged but now includes the overlapping line ranges for clarity
+  depends_on: [INFRA-4996]
+  notes: |
+    [chump harvest check 'ZERO-WASTE']
+    === primitives_index match for 'ZERO-WASTE' ===
+    
+    === cluster keyword match for 'ZERO-WASTE' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'ZERO-WASTE' ===
+    
+    === repo-description match for 'ZERO-WASTE' ===
+    
+    === HARVEST_ROADMAP.md mention of 'ZERO-WASTE' (deep-scan findings) ===
+      107:| **G6** | `ZERO-WASTE: archive 6 dead echeo-* variants + 3 dead 2029-* + 2 dead project_forge/-forge` | INFRA | ZERO-WASTE | P3 (hygiene) |
+      218:| `ZERO-WASTE: update INFRA-1818 archive list with Wave 3 confirmations (+2 confirmed: services-dashboard, service-frontends; total 13)` | ZERO-WASTE | P3 |
+    
+    === cross-pollination briefs mentioning 'ZERO-WASTE' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+    [2026-09-11T10:43:22Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=8022B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+

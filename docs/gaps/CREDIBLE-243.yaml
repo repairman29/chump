@@ -4,6 +4,18 @@
   status: open
   priority: P2
   effort: xs
+  description: |
+    Add a public `PresenceRecord` struct in `presence.rs` containing the exact fields `worker_id`, `backend`, `machine`, `skills`, `harness`, `started_at`, and `current_gap` with appropriate concrete types, and modify the `register_worker_rpc_handlers_with_presence` function in `rpc.rs` to construct and return a `PresenceRecord` instance as part of its RPC response payload.
+    
+    Target file(s):
+    - crates/chump-coord/src/presence.rs
+    - crates/chump-coord/src/rpc.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - "The PRESENCE record structure is defined with the required fields: worker_id, backend, machine, skills, harness, started_at, current_gap"
+    - In `crates/chump-coord/src/presence.rs` a `pub struct PresenceRecord` is defined with the seven required fields and compiles without errors.
+    - In `crates/chump-coord/src/rpc.rs` the function `register_worker_rpc_handlers_with_presence` now creates a `PresenceRecord` and includes it in the RPC response struct returned by the handler.
+    - "Running `cargo test` succeeds and a new test `presence_record_schema` (added in the repo) verifies that serializing a `PresenceRecord` to JSON yields an object containing keys `\"worker_id\"`, `\"backend\"`, `\"machine\"`, `\"skills\"`, `\"harness\"`, `\"started_at\"`, and `\"current_gap\"`."
+    - The binary `chump-coord` built with `cargo run --bin chump-coord -- --print-presence-schema` prints a JSON schema that lists exactly the seven fields defined in `PresenceRecord`.
+  opened_date: '2026-08-19'
 

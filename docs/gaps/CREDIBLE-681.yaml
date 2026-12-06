@@ -1,0 +1,33 @@
+- id: CREDIBLE-681
+  domain: CREDIBLE
+  title: "CREDIBLE: Update reporting to collapse noise counts (CREDIBLE-222 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Modify the `set_repo_fields` function in `crates/chump-gap-store/src/lib.rs` to aggregate noise‑pattern entries so that the generated drift report contains a single entry per distinct noise pattern. After collapsing, append a summary line `Noise patterns collapsed: X` (where X is the count of collapsed patterns derived from slice 0) to the report output.
+    
+    Target file(s):
+    - crates/chump-gap-store/src/lib.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "Running the report generation command (`cargo run --bin generate-drift-report`) produces a drift report in which the number of lines matching the regex `^Noise Pattern:` equals the count of distinct noise patterns, confirming that duplicate variants have been collapsed."
+    - "The generated report contains a line exactly matching `Noise patterns collapsed: <N>` where `<N>` is the integer count of collapsed patterns as calculated from slice 0, verified by parsing the report output."
+    - The `set_repo_fields` function in `crates/chump-gap-store/src/lib.rs` returns a `RepoFields` struct whose `noise_patterns` collection length equals the distinct pattern count, and unit tests asserting this length pass.
+  depends_on: [CREDIBLE-678]
+  notes: |
+    [chump harvest check 'almanac']
+    === primitives_index match for 'almanac' ===
+    
+    === cluster keyword match for 'almanac' ===
+      cluster misc (28 repos): workspace-docs, almanac, games-workspace, machine-substrate, grave-dancer, jeffadkins-dev, holler, privateer, opportunity-library, posse, realm-of-shadows, upshift-cli, space-shooter, crystal-rush, inversion, roblox-game-manager, kosmos, fulcrum, okr, project-2026-case, pixi-game, jeffadkins-me, bulwark, choose, derelict, registry, project-forge, project_forge
+    
+    === extracted_primitives (per-file, line-refd) match for 'almanac' ===
+    
+    === repo-description match for 'almanac' ===
+    
+    === HARVEST_ROADMAP.md mention of 'almanac' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'almanac' ===
+

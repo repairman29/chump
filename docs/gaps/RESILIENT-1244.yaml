@@ -1,0 +1,12 @@
+- id: RESILIENT-1244
+  domain: RESILIENT
+  title: "RESILIENT: Write integration test for health sentinel restart and watchdog (RESILIENT-1230 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - The test spins up a mock systemd client that initially reports `failed` and then `active` after a restart command.
+    - The test asserts that the restart command is issued and that the watchdog records a successful health check.
+    - The test fails if the restart logic is missing or the watchdog does not detect the active state.
+  depends_on: [RESILIENT-1241, RESILIENT-1242]
+

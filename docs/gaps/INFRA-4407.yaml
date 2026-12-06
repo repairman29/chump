@@ -1,0 +1,25 @@
+- id: INFRA-4407
+  domain: INFRA
+  title: "INFRA: Update parity documentation and trigger META-086 closure (INFRA-3373 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - docs/process/CI_PREFLIGHT_PARITY.md is updated to mark the cli-observability-misc cluster as mirrored
+    - Verify completion of all 5 META-086 sub-gaps and self-close META-086 per its AC 4
+  depends_on: [INFRA-4406]
+  notes: |
+    [chump harvest check 'META-070']
+    === primitives_index match for 'META-070' ===
+    
+    === cluster keyword match for 'META-070' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'META-070' ===
+    
+    === repo-description match for 'META-070' ===
+    
+    === HARVEST_ROADMAP.md mention of 'META-070' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'META-070' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

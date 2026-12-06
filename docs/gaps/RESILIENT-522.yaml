@@ -1,0 +1,35 @@
+- id: RESILIENT-522
+  domain: RESILIENT
+  title: "RESILIENT: Update CI scripts to execute new tests and enforce formatting (RESILIENT-376 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  description: |
+    Extend `scripts/ci/test-subagent-epilogue-ref.sh` to invoke the newly added unit‑test module in `crates/chump-gap-store/src/sync.rs` and the integration‑test module in `crates/chump-gap-store/src/maintenance/enricher.rs`, and to run `cargo fmt -- --check` for formatting enforcement. The script now uses the existing `fail` function (line 33) to abort on any test or formatting failure and prints explicit success messages when all checks pass.
+    
+    Target file(s):
+    - scripts/ci/test-subagent-epilogue-ref.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Executing `scripts/ci/test-subagent-epilogue-ref.sh` runs `cargo test` that exercises the `mod tests` blocks in `crates/chump-gap-store/src/sync.rs` and `crates/chump-gap-store/src/maintenance/enricher.rs` and exits with status 0 when they succeed.
+    - The script runs `cargo fmt -- --check` and exits with a non‑zero status if any source file fails the rustfmt check.
+    - On a successful run the script outputs the exact lines `All new tests passed` and `Formatting check passed`.
+    - On any test or formatting failure the script invokes the `fail` function defined at line 33 of `scripts/ci/test-subagent-epilogue-ref.sh` and prints the associated error message.
+  depends_on: [RESILIENT-519, RESILIENT-520, RESILIENT-521]
+  notes: |
+    [chump harvest check 'monitoring']
+    === primitives_index match for 'monitoring' ===
+    
+    === cluster keyword match for 'monitoring' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'monitoring' ===
+    
+    === repo-description match for 'monitoring' ===
+      analytics-platform-service: Comprehensive game analytics and monitoring platform with real-time metrics and player behavior analysis
+      services-dashboard: Services Dashboard - Monitoring and management interface for Smuggler RPG enterprise platform
+    
+    === HARVEST_ROADMAP.md mention of 'monitoring' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'monitoring' ===
+

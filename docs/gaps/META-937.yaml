@@ -1,0 +1,32 @@
+- id: META-937
+  domain: META
+  title: "META: META-823: Implement corrective-keyword exception handling for waste SLO breach (META-108 slice)"
+  status: done
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - "System accepts a new keyword \"corrective\" in gap definitions"
+    - "When a gap includes the \"corrective\" keyword, the fleet‑pause on waste‑SLO breach is bypassed"
+    - Configuration documentation lists the new keyword and its semantics
+    - "Unit test verifies that a gap with the \"corrective\" keyword does not trigger a pause, while a regular gap does"
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+  closed_date: '2026-09-19'
+  closed_pr: 4767
+  evidence: |
+    merged-pr-title closure (EFFECTIVE-1543): PR #4767 titled 'META-937: ...' merged 2026-09-19; canonical gap was left open (closed_pr NULL). Auto-closed by gap-doctor-reconcile --check-merged-pr-titles.
+

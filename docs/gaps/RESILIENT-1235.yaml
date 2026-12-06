@@ -1,0 +1,14 @@
+- id: RESILIENT-1235
+  domain: RESILIENT
+  title: "RESILIENT: Run cargo fmt and clippy, fix any warnings (RESILIENT-1229 slice)"
+  status: already_satisfied
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - "`cargo fmt` runs with no changes required"
+    - "`cargo clippy --all-targets -D warnings` completes with zero warnings"
+  depends_on: [RESILIENT-1232]
+  notes: |
+    Redundant auto-decomposition of RESILIENT-1229; the complete fix (per-cycle mkdir -p FLEET_LOG_DIR + test) landed whole in #4687. No separate work needed.
+  closed_pr: 4687
+

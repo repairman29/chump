@@ -1,0 +1,34 @@
+- id: EFFECTIVE-1073
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Write unit tests for zero‑edit nudge behavior (EFFECTIVE-448 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Add a new unit test named `test_zero_edit_nudge_behavior` inside the existing `mod tests` block of `desktop/src-tauri/src/lib.rs`. The test will configure a mock `LlmClient` to emit more than two read‑only tool calls followed by an `EndTurn` prose reply, then assert that at least one edit‑nudge is injected before termination and that the retry‑cap logic limits the total nudges to no more than two.
+    
+    Target file(s):
+    - desktop/src-tauri/src/lib.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - The file `desktop/src-tauri/src/lib.rs` contains a compiled test function `test_zero_edit_nudge_behavior` that runs without panics.
+    - The test verifies that the mock `LlmClient` receives at least one call to the edit‑nudge injection point (e.g., `inject_edit_nudge`) before the final `EndTurn` response.
+    - The test asserts that the count of edit‑nudge injections does not exceed 2, confirming the retry‑cap behavior.
+    - Executing `cargo test` (or `cargo test test_zero_edit_nudge_behavior`) reports the new test as passed.
+  depends_on: [EFFECTIVE-1072]
+  notes: |
+    [chump harvest check 'execute-gap']
+    === primitives_index match for 'execute-gap' ===
+    
+    === cluster keyword match for 'execute-gap' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'execute-gap' ===
+    
+    === repo-description match for 'execute-gap' ===
+    
+    === HARVEST_ROADMAP.md mention of 'execute-gap' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'execute-gap' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+

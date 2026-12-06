@@ -1,0 +1,11 @@
+- id: INFRA-5385
+  domain: INFRA
+  title: "INFRA: Add feature flags and defaults for Gap Fairy (INFRA-3619 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - Environment variable CHUMP_GAP_FAIRY_ENABLED defaults to OFF and can be toggled to ON
+    - Environment variable CHUMP_FAIRY_FURNACE_CAP defaults to 50 and is read at runtime
+    - Values are documented in docs/process/CAPABILITY_DECISIONS.md
+

@@ -1,0 +1,36 @@
+- id: CREDIBLE-783
+  domain: CREDIBLE
+  title: "CREDIBLE: Update negative‑assertion CI scripts to use the existence guard (CREDIBLE-237 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Update negative-assertion CI scripts scripts/ci/test-book-sync-guard.sh and scripts/ci/test-closed-pr-guard.sh to invoke assert_target_exists() before executing grep -q negative pattern checks, ensuring tests fail explicitly with a descriptive message if the target file or directory does not exist.
+    
+    Target file(s):
+    - scripts/ci/test-book-sync-guard.sh
+    - scripts/ci/test-closed-pr-guard.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - scripts/ci/test-book-sync-guard.sh calls assert_target_exists before evaluating grep -q negative assertions.
+    - scripts/ci/test-closed-pr-guard.sh calls assert_target_exists before evaluating grep -q negative assertions.
+    - Executing scripts/ci/test-book-sync-guard.sh or scripts/ci/test-closed-pr-guard.sh when the target file is missing exits non-zero with a target existence error message.
+  depends_on: [CREDIBLE-782]
+  notes: |
+    [chump harvest check 'gates']
+    === primitives_index match for 'gates' ===
+    
+    === cluster keyword match for 'gates' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'gates' ===
+    
+    === repo-description match for 'gates' ===
+    
+    === HARVEST_ROADMAP.md mention of 'gates' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'gates' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

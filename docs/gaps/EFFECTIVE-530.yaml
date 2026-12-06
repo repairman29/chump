@@ -1,0 +1,37 @@
+- id: EFFECTIVE-530
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Update PWA cockpit component to consume dynamic metric list (EFFECTIVE-508 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Modify the `ChumpOperatorPagePanel` class to fetch the dynamic metric list from `/api/metrics` on initialization and dynamically generate a tile for each metric returned, replacing any hardcoded metric list while preserving the existing rendering logic for `today_ships` and `ci_qa_score`.
+    
+    Target file(s):
+    - web/cockpit/operator-page-panel.js
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In `web/cockpit/operator-page-panel.js`, the `ChumpOperatorPagePanel` constructor or an init method calls `fetch('/api/metrics')` and stores the JSON response.
+    - The component iterates over the fetched metric array and creates a DOM tile element for each entry, appending it to the panel container.
+    - When `/api/metrics` returns entries for `today_ships` and `ci_qa_score`, their tiles render with the same visual output and data as the current hardcoded implementation.
+    - If the `/api/metrics` fetch fails, the panel displays a visible error state (e.g., an error message tile) rather than silently rendering nothing.
+  depends_on: [EFFECTIVE-527, EFFECTIVE-529]
+  notes: |
+    [chump harvest check 'phase']
+    === primitives_index match for 'phase' ===
+    
+    === cluster keyword match for 'phase' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'phase' ===
+    
+    === repo-description match for 'phase' ===
+      chump-proprietary: Autonomous swarm coordination system for Chump (Phase-1 simulation complete; not production).
+    
+    === HARVEST_ROADMAP.md mention of 'phase' (deep-scan findings) ===
+      186:- `mythseeker2` — ACTIVE refactor in progress (Feb 7, "75% REFACTORED — PHASE 2 COMPLETE"). Firebase Cloud Functions + Vertex AI → OpenAI fallback. Worth re-checking quarterly.
+    
+    === cross-pollination briefs mentioning 'phase' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+

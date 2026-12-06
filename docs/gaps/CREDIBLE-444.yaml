@@ -1,0 +1,36 @@
+- id: CREDIBLE-444
+  domain: CREDIBLE
+  title: "CREDIBLE: Unit test error‑handling path for ship‑count (CREDIBLE-129 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Add a new unit test function `test_ship_count_git_fetch_failure` inside the `mod tests` block of `crates/chump-orchestrator/src/self_test.rs` that mocks a git fetch failure, checks that the script sets the error flag, verifies the stdout contains the exact “Ships: unavailable” message with the failure reason, and asserts that the error is logged according to slice 4 specifications.
+    
+    Target file(s):
+    - crates/chump-orchestrator/src/self_test.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "In `crates/chump-orchestrator/src/self_test.rs` a `#[test] fn test_ship_count_git_fetch_failure()` compiles without errors."
+    - The test injects a mock for the git fetch command that returns a non‑zero exit status and asserts that the script’s error flag (e.g., `error_flag`) is set to `true` after execution.
+    - "The test captures the script’s stdout and asserts it contains the exact string `Ships: unavailable – git fetch failed`."
+    - "The test reads the log output and asserts that an entry matching the slice 4 error format (e.g., `Error: unable to fetch ship data`) is present."
+  depends_on: [CREDIBLE-439, CREDIBLE-440, CREDIBLE-441, CREDIBLE-442, CREDIBLE-443]
+  notes: |
+    [chump harvest check 'fleet-brief']
+    === primitives_index match for 'fleet-brief' ===
+    
+    === cluster keyword match for 'fleet-brief' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'fleet-brief' ===
+    
+    === repo-description match for 'fleet-brief' ===
+    
+    === HARVEST_ROADMAP.md mention of 'fleet-brief' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'fleet-brief' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-014-analytics-retention.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

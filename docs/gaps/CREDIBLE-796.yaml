@@ -1,0 +1,38 @@
+- id: CREDIBLE-796
+  domain: CREDIBLE
+  title: "CREDIBLE: Exclude boilerplate acceptance‑criteria lines from audit denominator (CREDIBLE-279 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Edit the `_cmd_audit` function in `scripts/coord/ci-audit-loop.sh` to filter out any lines that match the three known boilerplate regex patterns before computing the audit denominator, introducing a local helper `exclude_boilerplate` that returns the line count after exclusion and using its result for all denominator calculations.
+    
+    Target file(s):
+    - scripts/coord/ci-audit-loop.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "? Running `scripts/coord/ci-audit-loop.sh audit` on a test source file containing 10 lines, 3 of which match the boilerplate patterns, must produce stdout that includes the exact text `Adjusted denominator : 7`."
+    - The file `scripts/coord/ci-audit-loop.sh` must contain a new Bash function named `exclude_boilerplate` that accepts a file path and returns the count of non‑boilerplate lines.
+    - "? The audit report printed by `_cmd_audit` must still display the correct coverage percentage calculated from the adjusted denominator (e.g., `Coverage : 80%` for 8 covered lines out of the adjusted 10)."
+  notes: |
+    [chump harvest check 'closed']
+    === primitives_index match for 'closed' ===
+    
+    === cluster keyword match for 'closed' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'closed' ===
+    
+    === repo-description match for 'closed' ===
+    
+    === HARVEST_ROADMAP.md mention of 'closed' (deep-scan findings) ===
+      227:`EXTRACTED_PRIMITIVES` table only closed 16 of the 45 repos AC7 requires. Dispatched the
+    
+    === cross-pollination briefs mentioning 'closed' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-003-beast-mode-hitl.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

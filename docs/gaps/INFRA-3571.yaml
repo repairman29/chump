@@ -4,8 +4,17 @@
   status: open
   priority: P3
   effort: s
+  description: |
+    Add a test case in the test-ghost-lease-handoff.sh script that exercises the write_dead_claim function to verify it creates a dead claim file with the correct lease ID and timestamp, ensuring the new ghost lease handoff behavior works.
+    
+    Target file(s):
+    - scripts/ci/test-ghost-lease-handoff.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior
-    - The test fails without the change
+    - scripts/ci/test-ghost-lease-handoff.sh contains a test function that invokes write_dead_claim and asserts the existence of a dead_claim.json file with expected content
+    - Running `bash scripts/ci/test-ghost-lease-handoff.sh` exits with code 0 when the INFRA-3462 changes are present
+    - Running the same script after reverting the INFRA-3462 changes exits with a non-zero code or a test failure message
   depends_on: [INFRA-3570]
+  opened_date: '2026-08-19'
 

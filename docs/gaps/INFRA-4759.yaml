@@ -1,0 +1,14 @@
+- id: INFRA-4759
+  domain: INFRA
+  title: "INFRA: Add feature toggle CHUMP_GAP_FAIRY_ENABLED with default OFF (INFRA-3619 slice)"
+  status: blocked
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Environment variable CHUMP_GAP_FAIRY_ENABLED is read at startup
+    - Default value is OFF when variable is unset
+    - Toggle value is exposed via config dump and logs
+    - Code paths guarded by the toggle are skipped when OFF
+  notes: |
+    [2026-09-05T17:32:46Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=1075B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+

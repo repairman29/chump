@@ -1,0 +1,35 @@
+- id: RESILIENT-446
+  domain: RESILIENT
+  title: "RESILIENT: Integrate Tier 1 auto‑heal execution (RESILIENT‑273) into the routing logic (RESILIENT-274 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Edit the `routing_scoreboard` function in `crates/chump-gap-store/src/lib.rs` to detect when it returns `Tier::Tier1` and invoke a test‑only stub `auto_heal(signal)`; add the stub (guarded by `#[cfg(test)]`) that records each invocation in a static `TEST_AUTO_HEAL_CALLS` vector, so the unit test can assert a single call per Tier 1 signal while leaving production code untouched.
+    
+    Target file(s):
+    - crates/chump-gap-store/src/lib.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In `crates/chump-gap-store/src/lib.rs`, after routing a Tier 1 signal via `officer.route`, the `TEST_AUTO_HEAL_CALLS` vector contains exactly one entry for that signal.
+    - The `auto_heal` stub is compiled only under `cfg(test)` and does not appear in the release binary (verify with `cargo build --release` that the symbol is absent).
+    - For non‑Tier 1 signals (e.g., Tier 2), `routing_scoreboard` still returns the correct tier and `TEST_AUTO_HEAL_CALLS` remains unchanged after routing.
+  depends_on: [RESILIENT-445]
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

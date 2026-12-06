@@ -1,0 +1,38 @@
+- id: EFFECTIVE-1127
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Collect realized‑EV metric: P0 caught pre‑breakage (EFFECTIVE-510 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Add a new atomic `p0_prebreakage_counter` (exposed as a Prometheus counter named `p0_prebreakage_total`) to `crates/chump-gap-store/src/lib.rs`; modify the `list_p0_outcomes` function to increment this counter only when a P0 incident is auto‑filed before an actual breakage occurs, and register the counter so it appears on the existing `/metrics` HTTP endpoint. Add a concrete integration test in `crates/chump-planner/tests/integration.rs` that simulates both a qualifying pre‑breakage P0 and a non‑qualifying case and asserts the counter behavior.
+    
+    Target file(s):
+    - crates/chump-gap-store/src/lib.rs
+    - crates/chump-planner/tests/integration.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In `crates/chump-gap-store/src/lib.rs`, the `list_p0_outcomes` function increments `p0_prebreakage_counter` only when `outcome.is_auto_filed && !outcome.breakage_occurred` is true.
+    - The `/metrics` endpoint response includes a line `p0_prebreakage_total <value>` reflecting the current value of the counter.
+    - The test `test_p0_prebreakage_counter` added to `crates/chump-planner/tests/integration.rs` runs successfully with `cargo test` and verifies that the counter increments exactly once for a simulated pre‑breakage P0 and does not change for a non‑pre‑breakage scenario.
+    - "Executing `curl http://localhost:8080/metrics` after the test run shows `p0_prebreakage_total` equal to the number of qualifying pre‑breakage P0 incidents recorded during the test."
+  depends_on: [EFFECTIVE-1122]
+  notes: |
+    [chump harvest check 'phase']
+    === primitives_index match for 'phase' ===
+    
+    === cluster keyword match for 'phase' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'phase' ===
+    
+    === repo-description match for 'phase' ===
+      chump-proprietary: Autonomous swarm coordination system for Chump (Phase-1 simulation complete; not production).
+    
+    === HARVEST_ROADMAP.md mention of 'phase' (deep-scan findings) ===
+      186:- `mythseeker2` — ACTIVE refactor in progress (Feb 7, "75% REFACTORED — PHASE 2 COMPLETE"). Firebase Cloud Functions + Vertex AI → OpenAI fallback. Worth re-checking quarterly.
+    
+    === cross-pollination briefs mentioning 'phase' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+

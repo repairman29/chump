@@ -1,0 +1,17 @@
+- id: RESILIENT-523
+  domain: RESILIENT
+  title: auto-deploy times out (30min systemd limit < cold chump build) — every merge silently fails to reach the running binary; the fleet runs stale code
+  status: done
+  priority: P2
+  effort: m
+  description: |
+    PROVEN on CJ 2026-08-31: chump-auto-deploy.service has TimeoutStartUSec=30min, but a cold cargo build of the chump binary (190k+ LOC) exceeds 30min, so the service TIMES OUT and the install never lands. Evidence: last_deployed=48ea37fd but origin/main was at 2a5ad0a8d (INFRA-3687 gap-store fix) with the RUNNING binary built 12:38 (pre-merge) and canonical_max_id ABSENT from it — the fix merged but never ran. This is the fleet-wide 'merged != running disease' root: EVERY merge silently fails to deploy, so the fleet runs stale code and shipped fixes never take effect. Manual out-of-systemd build was required to land INFRA-3687. Fix options: (a) raise TimeoutStartSec well above worst-case cold-build (or set to infinity + rely on the reset-loop), and/or (b) BETTER: make refresh-runner-binary.sh use the provenance-gated PREBUILT binary download (EFFECTIVE-450 build-fleet-binaries artifact) instead of cold-compiling — a download is seconds and never times out. Also emit a LOUD signal when a deploy times out/fails (today it is silent). AC: after a merge to origin/main, the running binary on every fleet node carries the new code within N minutes, VERIFIED by a symbol/sha check, and a failed deploy pages loudly.
+  acceptance_criteria:
+    - a merge to origin/main results in the running chump binary on CJ carrying the new code within N min (sha/symbol-verified)
+    - a deploy that times out or fails emits a loud signal (not silent) so merged-not-running is caught
+    - prefer prebuilt-binary download (EFFECTIVE-450) over cold-compile so deploy cannot time out
+  notes: |
+    Decomposed into 7 slices: RESILIENT-603, RESILIENT-604, RESILIENT-605, RESILIENT-606, RESILIENT-607, RESILIENT-608, RESILIENT-609
+  closed_date: '2026-09-01'
+  outcome_id: MISSION-012
+

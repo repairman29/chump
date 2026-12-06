@@ -1,0 +1,25 @@
+- id: RESILIENT-792
+  domain: RESILIENT
+  title: "RESILIENT: Update documentation/comments to describe default TimeoutStartSec behavior (RESILIENT-426 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - Relevant module and function docs mention the default timeout applied when TimeoutStartSec is omitted.
+    - Documentation builds without errors.
+  depends_on: [RESILIENT-787]
+  notes: |
+    [chump harvest check 'organ']
+    === primitives_index match for 'organ' ===
+    
+    === cluster keyword match for 'organ' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'organ' ===
+    
+    === repo-description match for 'organ' ===
+    
+    === HARVEST_ROADMAP.md mention of 'organ' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'organ' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

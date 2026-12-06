@@ -17,4 +17,5 @@
     - "HONESTY: state the detector's false-positive floor in its own output, same rule as ZERO-WASTE-044. Almanac resolves only ~20-40 percent of import edges, so 'no caller' is weak evidence; D1/D2/D4 (no scheduler / never-invoked-on-documented-input / no execution telemetry) are far stronger than D3/D5 and should be ranked above them"
     - "EVIDENCE THIS IS THE FLEET'S MOST RECURRING FAILURE: the originating session hand-wired 6 instances; the 2026-08-07 session independently found 6 more (D1-D6 above) plus this gap itself sitting unbuilt. That is 13 known instances across two sessions"
   depends_on: [EFFECTIVE-389]
+  opened_date: '2026-08-19'
 

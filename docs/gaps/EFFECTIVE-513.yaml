@@ -1,0 +1,20 @@
+- id: EFFECTIVE-513
+  domain: EFFECTIVE
+  title: "BAT-PHONE — external task/mission acceptor: POST intake on the fleet HTTP server that accepts a mission/correction, decomposes-at-file, and hands ATC/orchestrator a job WITHOUT halting the fleet; unifies with next_best_action as the second dispatch source"
+  status: done
+  priority: P2
+  effort: l
+  description: |
+    Files: crates/chump-fleet-server (add POST /api/mission intake; today only GET routes), docs/design/MISSION_LAYER_INTERFACE.md + A2A_TWO_WAY_COMMS.md + OPERATOR_AGENT.md (existing scaffolding), crates/chump-orchestrator (ATC consumer), scripts/coord/next-best-action.sh. AC: a POSTed mission becomes a decomposed, AC-complete gap the orchestrator dispatches; fleet keeps running; same path serves NBA dispatches; recognized like a bat-phone (priority-injected, not halting).
+  acceptance_criteria:
+    - "The change described by \"POST intake on the fleet HTTP server that accepts a mission/correction, decomposes-at-file, and hands ATC/orchestrator a job WITHOUT halting the fleet; unifies with next_best_action as the second dispatch source\" is implemented in the relevant EFFECTIVE code path(s)."
+    - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
+    - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  notes: |
+    Decomposed into 9 slices: EFFECTIVE-1481, EFFECTIVE-1482, EFFECTIVE-1483, EFFECTIVE-1484, EFFECTIVE-1485, EFFECTIVE-1486, EFFECTIVE-1487, EFFECTIVE-1488, EFFECTIVE-1489
+  closed_date: '2026-08-31'
+  closed_pr: 4322
+  outcome_id: CHUMPOS
+  evidence: |
+    merged-pr-title closure (EFFECTIVE-1543): PR #4322 titled 'EFFECTIVE-513: ...' merged 2026-08-31; canonical gap was left open (closed_pr NULL). Auto-closed by gap-doctor-reconcile --check-merged-pr-titles.
+

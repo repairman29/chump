@@ -1,0 +1,25 @@
+- id: INFRA-4174
+  domain: INFRA
+  title: "INFRA: Create a new unified Ubuntu CI job definition (INFRA-3422 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - New job appears in CI config with a clear name (e.g., rust-build-once)
+    - Job runs on Ubuntu and is scheduled for every PR
+  depends_on: [INFRA-4173]
+  notes: |
+    [chump harvest check 'streamline']
+    === primitives_index match for 'streamline' ===
+    
+    === cluster keyword match for 'streamline' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'streamline' ===
+    
+    === repo-description match for 'streamline' ===
+      smuggler: Core Smugglers RPG game - streamlined version without AI utilities
+    
+    === HARVEST_ROADMAP.md mention of 'streamline' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'streamline' ===
+

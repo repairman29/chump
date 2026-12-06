@@ -1,0 +1,26 @@
+- id: INFRA-7738
+  domain: INFRA
+  title: "INFRA: Automated test for mid‑session fix_trunk signal handling (INFRA-2342 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Test starts a Claude Code session, injects a test fix_trunk signal into URGENT-INBOX
+    - Test asserts the signal is processed within the 5‑second bound
+    - Test verifies the session remains active without restart
+  depends_on: [INFRA-7735, INFRA-7736, INFRA-7737]
+  notes: |
+    [chump harvest check 'polling']
+    === primitives_index match for 'polling' ===
+    
+    === cluster keyword match for 'polling' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'polling' ===
+    
+    === repo-description match for 'polling' ===
+    
+    === HARVEST_ROADMAP.md mention of 'polling' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'polling' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+

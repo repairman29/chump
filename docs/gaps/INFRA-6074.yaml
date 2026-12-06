@@ -1,0 +1,25 @@
+- id: INFRA-6074
+  domain: INFRA
+  title: "INFRA: Locate bypass-var ceiling implementation in INFRA codebase (INFRA-6073 slice)"
+  status: blocked
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - All source files and functions where the bypass‑var ceiling logic is applied are identified and listed in a short markdown note.
+  notes: |
+    [chump harvest check 'ceiling']
+    === primitives_index match for 'ceiling' ===
+    
+    === cluster keyword match for 'ceiling' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'ceiling' ===
+    
+    === repo-description match for 'ceiling' ===
+    
+    === HARVEST_ROADMAP.md mention of 'ceiling' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'ceiling' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-005-echeo-ship-velocity-score.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+    [2026-09-13T19:48:18Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=3910B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+

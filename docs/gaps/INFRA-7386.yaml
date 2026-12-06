@@ -1,0 +1,32 @@
+- id: INFRA-7386
+  domain: INFRA
+  title: "INFRA: Add CI smoke‑test script `test-github-cache-callsite-migration.sh` (INFRA-3833 slice)"
+  status: done
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Script invokes `chump-github-cache-cli refresh-open-prs` against three real call‑sites (e.g., three distinct repositories)
+    - Script verifies that the cache DB contains entries for each repository after the run
+    - Script exits with status 0 only when all three call‑sites succeed
+  depends_on: [INFRA-7382]
+  notes: |
+    [chump harvest check 'ZERO-WASTE']
+    === primitives_index match for 'ZERO-WASTE' ===
+    
+    === cluster keyword match for 'ZERO-WASTE' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'ZERO-WASTE' ===
+    
+    === repo-description match for 'ZERO-WASTE' ===
+    
+    === HARVEST_ROADMAP.md mention of 'ZERO-WASTE' (deep-scan findings) ===
+      107:| **G6** | `ZERO-WASTE: archive 6 dead echeo-* variants + 3 dead 2029-* + 2 dead project_forge/-forge` | INFRA | ZERO-WASTE | P3 (hygiene) |
+      218:| `ZERO-WASTE: update INFRA-1818 archive list with Wave 3 confirmations (+2 confirmed: services-dashboard, service-frontends; total 13)` | ZERO-WASTE | P3 |
+    
+    === cross-pollination briefs mentioning 'ZERO-WASTE' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+  closed_date: '2026-09-18'
+  closed_pr: 4742
+  evidence: |
+    merged-pr-title closure (EFFECTIVE-1543): PR #4742 titled 'INFRA-7386: ...' merged 2026-09-18; canonical gap was left open (closed_pr NULL). Auto-closed by gap-doctor-reconcile --check-merged-pr-titles.
+

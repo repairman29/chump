@@ -8,6 +8,7 @@
     META-269 sub-7: cross-daemon contract test. Verifies sentinel-emitted ambient kinds match dispatcher-expected kinds.
   acceptance_criteria:
     - "- New CI test scripts/ci/test-daemon-contract.sh\n- Scans launchd daemons + their expected ambient event kinds\n- Verifies emitter scripts actually emit those kinds (grep for kind=X literal in source)\n- Fails on contract drift"
+  opened_date: '2026-07-26'
   skills_required: fix_trunk
   outcome_id: MISSION-010
 

@@ -1,0 +1,15 @@
+- id: RESILIENT-351
+  domain: RESILIENT
+  title: "OS/scheduler aware of Pixel local GPU + free local inference — register Pixel node capabilities so the fleet squeezes local juice (Jeff: Pixel GPU is always there). AC: Pixel node profile declares GPU/inference capability; scheduler places inference-suitable work on Pixel; a real job verified running on Pixel local compute."
+  status: blocked
+  priority: P2
+  effort: m
+  acceptance_criteria:
+    - "The change described by \"Pixel GPU is always there). AC: Pixel node profile declares GPU/inference capability; scheduler places inference-suitable work on Pixel; a real job verified running on Pixel local compute.\" is implemented in the relevant RESILIENT code path(s)."
+    - At least one test (cargo test or scripts/ci/test-*.sh) proves the new behavior and fails without the change.
+    - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
+  notes: |
+    Decomposed into 8 slices: RESILIENT-738, RESILIENT-739, RESILIENT-740, RESILIENT-741, RESILIENT-742, RESILIENT-743, RESILIENT-744, RESILIENT-745
+    [2026-09-03T22:59:52Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=1080B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-20'
+

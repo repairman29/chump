@@ -1,0 +1,37 @@
+- id: EFFECTIVE-1337
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Settle outcomes after dispatch/escalate (EFFECTIVE-510 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Update `calibration_settle` in `scripts/coord/lib/calibration.sh` and dispatch completion handlers in `crates/chump-orchestrator/src/dispatch.rs` so that once a dispatch or escalate action finishes, its outcome status (resolved, escalated, false-positive) is written to the NBA phase outcome store alongside existing phase records.
+    
+    Target file(s):
+    - scripts/coord/lib/calibration.sh
+    - crates/chump-orchestrator/src/dispatch.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "`calibration_settle` in `scripts/coord/lib/calibration.sh` correctly records outcome statuses (`resolved`, `escalated`, `false-positive`) to the NBA outcome store upon action completion."
+    - Completion handlers in `crates/chump-orchestrator/src/dispatch.rs` invoke outcome recording for `SpawnResult` completion events without dropping outcome metadata.
+    - Running `bash scripts/coord/lib/calibration.sh` or invoking `calibration_settle` successfully logs and persists settled outcomes without failing existing calibration tests.
+  depends_on: [EFFECTIVE-1336]
+  notes: |
+    [chump harvest check 'phase']
+    === primitives_index match for 'phase' ===
+    
+    === cluster keyword match for 'phase' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'phase' ===
+    
+    === repo-description match for 'phase' ===
+      chump-proprietary: Autonomous swarm coordination system for Chump (Phase-1 simulation complete; not production).
+    
+    === HARVEST_ROADMAP.md mention of 'phase' (deep-scan findings) ===
+      186:- `mythseeker2` — ACTIVE refactor in progress (Feb 7, "75% REFACTORED — PHASE 2 COMPLETE"). Firebase Cloud Functions + Vertex AI → OpenAI fallback. Worth re-checking quarterly.
+    
+    === cross-pollination briefs mentioning 'phase' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+

@@ -1,0 +1,31 @@
+- id: ZERO-WASTE-065
+  domain: ZERO-WASTE
+  title: "ZERO-WASTE: Reconcile ZERO-WASTE-020: make yaml-write default or retire no-op flag (ZERO-WASTE-056 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - The `gap ship --update-yaml` flag is either removed or made default/no-op in a way consistent with ZERO-WASTE-020; no code path can disable the yaml write when shipping.
+    - Help text, CLI parsing, and any config/docs referencing the flag are updated.
+    - All tests pass with the flag default behavior changed.
+  depends_on: [ZERO-WASTE-063]
+  notes: |
+    [chump harvest check 'ATOMIC']
+    === primitives_index match for 'ATOMIC' ===
+    
+    === cluster keyword match for 'ATOMIC' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'ATOMIC' ===
+    
+    === repo-description match for 'ATOMIC' ===
+    
+    === HARVEST_ROADMAP.md mention of 'ATOMIC' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'ATOMIC' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-003-beast-mode-hitl.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-005-echeo-ship-velocity-score.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-010-beast-mode-audit-logger.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+  opened_date: '2026-08-24'
+

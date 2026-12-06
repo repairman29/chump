@@ -1,0 +1,29 @@
+- id: INFRA-5572
+  domain: INFRA
+  title: "INFRA: Emit ambient events for local merge lifecycle (INFRA-2252 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - When a merge request is queued, the script emits an ambient event with kind=local_merge_queued and includes the request ID.
+    - When a merge successfully lands, an event with kind=local_merge_landed is emitted.
+    - If a merge cannot be processed (e.g., lock contention), an event with kind=local_merge_blocked is emitted.
+    - Events are published to the existing ambient event bus in the same format as other infra events.
+  depends_on: [INFRA-5567]
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

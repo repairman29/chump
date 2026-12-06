@@ -1,0 +1,10 @@
+- id: META-428
+  domain: META
+  title: "META: Define fast-check test discovery script for CI matrix generation (META-202 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  acceptance_criteria:
+    - A script or command dynamically discovers all `test-*.sh` fast-check scripts.
+    - Output format is formatted as a JSON array suitable for CI matrix job inputs.
+

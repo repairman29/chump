@@ -1,0 +1,37 @@
+- id: CREDIBLE-1116
+  domain: CREDIBLE
+  title: "CREDIBLE: Define representative gap set across Rust and TypeScript (CREDIBLE-230 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  description: |
+    Insert a new subsection under the “Representative gaps for model‑tier grading (CREDIBLE‑230 slice)” heading that enumerates exactly five Rust coding gaps and five TypeScript coding gaps. Each gap entry must contain three markdown fields: a concise description, an “Expected input” code block, and an “Expected output” code block. The list should be formatted as a markdown table or bullet list so that the document renders correctly.
+    
+    Target file(s):
+    - docs/eval/CREDIBLE-845-representative-gaps.md
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "The file docs/eval/CREDIBLE-845-representative-gaps.md contains a heading “### Rust gaps” followed by five distinct gap entries, each with a description line, an “Expected input” fenced code block, and an “Expected output” fenced code block."
+    - "The same file contains a heading “### TypeScript gaps” followed by five distinct gap entries, each with a description line, an “Expected input” fenced code block, and an “Expected output” fenced code block."
+    - Each gap entry’s description is no longer than one sentence and clearly states the coding task (e.g., “Add error handling to a file‑read function”).
+    - Rendering the markdown file with a standard markdown viewer shows both the Rust and TypeScript sections as separate lists without syntax errors.
+  notes: |
+    [chump harvest check 'inference']
+    === primitives_index match for 'inference' ===
+    
+    === cluster keyword match for 'inference' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'inference' ===
+      chump/src/inference_router.rs:8 — llm_router (//! See docs/arsenal/cross-pollination/CP-011-bicameral-mind.md for the)
+    
+    === repo-description match for 'inference' ===
+    
+    === HARVEST_ROADMAP.md mention of 'inference' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'inference' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

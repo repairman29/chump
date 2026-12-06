@@ -4,10 +4,19 @@
   status: open
   priority: P3
   effort: s
+  description: |
+    In both `_pick_gap.py:main` and `_pick_and_claim_gap.py:main`, add a pre‑check that queries the health‑pillar coverage endpoint (see `src/web_server.rs:handle_health_pillars`) for available XS/S/M gaps. When zero pickable gaps exist, emit a structured “pillar_starved” event with a `failure_class: transient|permanent` tag, log the coverage snapshot, and exit non‑zero with an operator‑visible cost summary before any gap‑claim attempt.
+    
+    Target file(s):
+    - scripts/dispatch/_pick_and_claim_gap.py
+    - scripts/dispatch/_pick_gap.py
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - "TODO: what events emitted on success/failure/timeout"
-    - "TODO: how cost tracked and reported to operator"
-    - "TODO: failure-class taxonomy (distinguish transient vs permanent)"
-    - "TODO: smoke test command to verify observability"
+    - "Run `python3 scripts/dispatch/_pick_gap.py --dry-run` on a cluster where `curl -s localhost:4757/health-pillars` returns zero xs/s/m gaps; verify stdout contains a JSON line with `event: pillar_starved` and `failure_class` set to either `transient` or `permanent`."
+    - "In `scripts/dispatch/_pick_and_claim_gap.py:main`, after the `pillar_starved` event is emitted, confirm the process exits with code 2 and stderr includes a line matching `cost_accrued: <number>`."
+    - "Using the same `_pick_gap.py` invocation, point the health endpoint at a mocked server returning `xs_gaps:1,s_gaps:0,m_gaps:0`; verify normal gap‑picking proceeds, the `pillar_starved` event is absent, and the exit code is 0."
+    - Execute `bash scripts/coord/fleet-doctor-strict.sh check_pillar_coverage` immediately after a `pillar_starved` exit; confirm it reports the exact timestamp and `failure_class` from the emitted event without fetching fresh data.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

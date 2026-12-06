@@ -1,7 +1,7 @@
 - id: EFFECTIVE-221
   domain: EFFECTIVE
   title: "EFFECTIVE: chump-commit auto-inject Net-new-docs trailer + surface commit-msg-hook rejections"
-  status: open
+  status: blocked
   priority: P2
   effort: s
   description: |
@@ -11,5 +11,8 @@
     - "if not auto-injecting, chump-commit.sh exits NON-ZERO and prints a clear 'COMMIT REJECTED — add Net-new-docs: +N trailer' as its LAST output line (survives a '"
     - " tail' pipe)"
     - "regression test: committing a new docs/foo.md via chump-commit.sh either succeeds without the caller manually adding the trailer, or fails non-zero with the clear message"
+  notes: |
+    [2026-08-29T07:47:58Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=6004B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: EFFECTIVE-000
 

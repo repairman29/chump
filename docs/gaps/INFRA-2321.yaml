@@ -6,5 +6,8 @@
   effort: m
   acceptance_criteria:
     - All ~47 bogus/typo action versions across ci-advisory, ci-nightly, audit-weekly and experimental workflows are corrected to valid published versions; actionlint passes on those files.
+  notes: |
+    Decomposed into 8 slices: INFRA-7722, INFRA-7723, INFRA-7724, INFRA-7725, INFRA-7726, INFRA-7727, INFRA-7728, INFRA-7729
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

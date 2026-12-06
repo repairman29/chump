@@ -11,5 +11,8 @@
     - AGENTS.md mirrors the same discipline section
     - SUBAGENT_DISPATCH.md adds a 'before filing a missing-primitive gap, verify against origin/main' default step
     - scripts/dev/verify-existence.sh --explicit-source-check option that errors if anything other than origin/main is the source (catches accidental local checks)
+  notes: |
+    Decomposed into 4 slices: META-960, META-961, META-962, META-963
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

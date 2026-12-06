@@ -1,0 +1,33 @@
+- id: EFFECTIVE-659
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Implement AC-judge on Mac for preflight gate (EFFECTIVE-372 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Add a new function `run_ac_judge_mac` in `crates/chump-preflight/src/preflight.rs` that locates and executes the `ac_judge` script (reusing `discover_test_scripts` to find it) and integrate it into the preflight gate’s scoped check sequence after the capped gate logic, so that the gate fails with a clear error message if the script exits non-zero on macOS.
+    
+    Target file(s):
+    - crates/chump-preflight/src/preflight.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - Running `cargo run -- preflight` on a macOS machine with a PR that has an `ac_judge` script in the repository root executes the script, and the gate exits with code 1 if the script fails.
+    - The preflight output includes the line `Running AC judge on Mac...` before script execution and either `AC judge passed` or `AC judge FAILED` after.
+    - "The function `run_ac_judge_mac` is defined in `crates/chump-preflight/src/preflight.rs` and is called from `run_preflight_checks` after the capped gate logic block, guarded by `#[cfg(target_os = \"macos\")]`."
+  depends_on: [EFFECTIVE-655, EFFECTIVE-656]
+  notes: |
+    [chump harvest check 'local-first']
+    === primitives_index match for 'local-first' ===
+    
+    === cluster keyword match for 'local-first' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'local-first' ===
+    
+    === repo-description match for 'local-first' ===
+      chump: Self-hosted AI coding agent with persistent memory and bounded autonomy. Local-first, your keys, your data. Written in Rust.
+    
+    === HARVEST_ROADMAP.md mention of 'local-first' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'local-first' ===
+

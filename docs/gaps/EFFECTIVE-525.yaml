@@ -1,0 +1,37 @@
+- id: EFFECTIVE-525
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Document and enumerate all ~48 unseen metrics and their source fields (EFFECTIVE-508 slice)"
+  status: open
+  priority: P1
+  effort: xs
+  description: |
+    Create a new markdown file `docs/metrics/unseen-metrics.md` that enumerates all ~48 unseen metrics, extracting their name, description, source data field, and category directly from the struct definitions, doc comments, and field names in the `crates/ambient-cli/src/ambient_emit.rs` module (specifically the `Metric` struct and its associated constants/impls).
+    
+    Target file(s):
+    - docs/metrics/unseen-metrics.md
+    - crates/ambient-cli/src/ambient_emit.rs
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - File `docs/metrics/unseen-metrics.md` exists and contains a markdown table with exactly 48 rows (excluding header) corresponding to the unseen metrics.
+    - The table columns are `Name`, `Description`, `Source Data Field`, `Category`, and every `Source Data Field` cell contains a field name that appears in the `Metric` struct definition in `crates/ambient-cli/src/ambient_emit.rs`.
+    - Running `grep -c '^|' docs/metrics/unseen-metrics.md` prints `49` (one header line plus 48 data rows).
+    - A pull request comment from the product owner contains the phrase `approved` for the enumerated list.
+  notes: |
+    [chump harvest check 'phase']
+    === primitives_index match for 'phase' ===
+    
+    === cluster keyword match for 'phase' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'phase' ===
+    
+    === repo-description match for 'phase' ===
+      chump-proprietary: Autonomous swarm coordination system for Chump (Phase-1 simulation complete; not production).
+    
+    === HARVEST_ROADMAP.md mention of 'phase' (deep-scan findings) ===
+      186:- `mythseeker2` — ACTIVE refactor in progress (Feb 7, "75% REFACTORED — PHASE 2 COMPLETE"). Firebase Cloud Functions + Vertex AI → OpenAI fallback. Worth re-checking quarterly.
+    
+    === cross-pollination briefs mentioning 'phase' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+

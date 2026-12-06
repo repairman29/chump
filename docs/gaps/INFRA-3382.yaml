@@ -1,7 +1,7 @@
 - id: INFRA-3382
   domain: INFRA
   title: preflight-mirror CI-infra + observability-coverage gates (~10 scripts, META-086 cluster 4/5)
-  status: open
+  status: blocked
   priority: P2
   effort: s
   description: |
@@ -11,4 +11,7 @@
     - chump preflight exits non-zero when any of these gates would fail, matching CI behavior
     - scripts/ci/preflight-ci-parity-exceptions.txt has no entries for scripts in this cluster (either mirrored or Tier-D documented in CI_GATES_INVENTORY.md)
     - cargo fmt/clippy/check pass; scripts/ci/test-preflight-ci-parity.sh passes
+  notes: |
+    [2026-09-01T15:33:03Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=4799B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
 

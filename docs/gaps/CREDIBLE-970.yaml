@@ -1,0 +1,37 @@
+- id: CREDIBLE-970
+  domain: CREDIBLE
+  title: "CREDIBLE: CREDIBLE-881: Add deployed‑stage lifecycle flag (CREDIBLE-299 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Update `scripts/arsenal/build.py` to record a boolean `deployed` lifecycle flag in capability metadata upon successful build and deployment completion, and document the `deployed` attribute state transition under comparison axes in `docs/architecture/ACP_CAPABILITY_COMPARISON.md`.
+    
+    Target file(s):
+    - scripts/arsenal/build.py
+    - docs/architecture/ACP_CAPABILITY_COMPARISON.md
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "`scripts/arsenal/build.py` sets the `deployed` metadata flag to `true` upon successful execution and `false` when a deployment error occurs."
+    - "`docs/architecture/ACP_CAPABILITY_COMPARISON.md` documents the `deployed` stage flag and its false-to-true state transition in capability metadata."
+    - Executing `python3 scripts/arsenal/build.py` writes capability metadata JSON containing the `deployed` field.
+  depends_on: [CREDIBLE-969]
+  notes: |
+    [chump harvest check 'lifecycle']
+    === primitives_index match for 'lifecycle' ===
+    
+    === cluster keyword match for 'lifecycle' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'lifecycle' ===
+    
+    === repo-description match for 'lifecycle' ===
+    
+    === HARVEST_ROADMAP.md mention of 'lifecycle' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'lifecycle' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-018-smugglers-context-pipeline.md
+

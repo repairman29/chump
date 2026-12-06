@@ -1,7 +1,7 @@
 - id: DOC-031
   domain: DOC
   title: "CREDIBLE: reconcile CLAUDE.md / AGENTS.md / DISPATCH_RULES.md into single agent doctrine"
-  status: open
+  status: blocked
   priority: P2
   effort: s
   acceptance_criteria:
@@ -9,4 +9,7 @@
     - CLAUDE.md references AGENTS.md for coordination rules instead of duplicating; retains only Claude-Code-specific overlay
     - docs/process/CHUMP_DISPATCH_RULES.md is generated from / references AGENTS.md so chump-local agents get same doctrine
     - No coordination rule exists in only one of the three files — verified by CI lint
+  notes: |
+    [2026-08-29T07:16:55Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=5998B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
 

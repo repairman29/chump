@@ -1,0 +1,25 @@
+- id: INFRA-4710
+  domain: INFRA
+  title: "INFRA: Integrate polling loop into active Claude session (INFRA-2342 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - Active Claude sessions invoke `pollUrgentInbox()` at runtime without requiring a restart.
+    - When a `fix_trunk` signal is detected, the session calls the existing `handleFixTrunk()` handler.
+  depends_on: [INFRA-4708, INFRA-4709]
+  notes: |
+    [chump harvest check 'polling']
+    === primitives_index match for 'polling' ===
+    
+    === cluster keyword match for 'polling' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'polling' ===
+    
+    === repo-description match for 'polling' ===
+    
+    === HARVEST_ROADMAP.md mention of 'polling' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'polling' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+

@@ -1,0 +1,26 @@
+- id: INFRA-4014
+  domain: INFRA
+  title: "INFRA: Implement curator gate invocations for Cluster‑C (INFRA-3356 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - "`register_cluster_c_gates()` calls each of the 7 curator scripts listed in the survey doc."
+    - Each script is executed via the existing script‑runner helper and any non‑zero exit propagates as an error.
+    - Unit test `test_curator_gates_success` passes when all mocked curator scripts return 0.
+  depends_on: [INFRA-4013]
+  notes: |
+    [chump harvest check 'META-070']
+    === primitives_index match for 'META-070' ===
+    
+    === cluster keyword match for 'META-070' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'META-070' ===
+    
+    === repo-description match for 'META-070' ===
+    
+    === HARVEST_ROADMAP.md mention of 'META-070' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'META-070' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+

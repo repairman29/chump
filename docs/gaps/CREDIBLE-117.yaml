@@ -9,5 +9,6 @@
   acceptance_criteria:
     - Case added to DURABLE_FIX_DOCTRINE.md §case-studies (alongside CREDIBLE-111)
     - Updates to CREDIBLE-106 umbrella note that Gate 4 'workaround-application audit' is missing from the original 3-gate proposal
+  opened_date: '2026-07-26'
   outcome_id: CREDIBLE-000
 

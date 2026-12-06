@@ -4,10 +4,19 @@
   status: open
   priority: P2
   effort: xs
+  description: |
+    Add an early check in `run_claim` (atomic_claim.rs) that queries the GitHub API for an open pull request on the target branch; if one exists, return a dedicated `ClaimError::OpenPullRequest`, emit a `claim_aborted_open_pr` telemetry event, and ensure the CI helper `make_claim_branch` propagates this as a non‑zero exit with a clear message.
+    
+    Target file(s):
+    - crates/chump-atomic-claim/src/atomic_claim.rs
+    - scripts/ci/test-last-mile-rescuer.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
   acceptance_criteria:
-    - "TODO: what events emitted on success/failure/timeout"
-    - "TODO: how cost tracked and reported to operator"
-    - "TODO: failure-class taxonomy (distinguish transient vs permanent)"
-    - "TODO: smoke test command to verify observability"
+    - "crates/chump-atomic-claim/src/atomic_claim.rs:run_claim returns Err(ClaimError::OpenPullRequest) when an open PR is detected on the claim branch."
+    - "crates/chump-atomic-claim/src/atomic_claim.rs:run_claim emits a telemetry event named `claim_aborted_open_pr` in the same failure path."
+    - "scripts/ci/test-last-mile-rescuer.sh:make_claim_branch exits with status 1 and prints “Open PR exists” when the underlying `run_claim` reports an open‑PR error."
+    - The telemetry log contains a `cost` entry labeled `claim_aborted_open_pr` with a non‑negative value for each aborted claim.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

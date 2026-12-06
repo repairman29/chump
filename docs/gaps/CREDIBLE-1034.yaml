@@ -1,0 +1,38 @@
+- id: CREDIBLE-1034
+  domain: CREDIBLE
+  title: "CREDIBLE: Implement CapabilityLifecycleGauge state tracker (CREDIBLE-299 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Add a new file `credible/capability_lifecycle_gauge.go` defining a `CapabilityLifecycleGauge` struct that stores a capability ID and a `LifecycleStage` enum, and implement safe transition helper methods (`CurrentStage() LifecycleStage`, `TransitionTo(next LifecycleStage) error`) that enforce strictly forward progression; also add `credible/capability_lifecycle_gauge_test.go` with unit tests exercising valid forward transitions and rejecting out‑of‑order or backward stage updates.
+    
+    Target file(s):
+    - credible/capability_lifecycle_gauge.go
+    - credible/capability_lifecycle_gauge_test.go
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - The file `credible/capability_lifecycle_gauge.go` contains a `CapabilityLifecycleGauge` struct with fields `ID string` and `stage LifecycleStage`, and a method `TransitionTo(next LifecycleStage) error` that returns nil only when `next` is a later stage than the current one.
+    - The test `TestValidTransitions` in `credible/capability_lifecycle_gauge_test.go` calls `TransitionTo` sequentially through all defined lifecycle stages and asserts that each call returns no error.
+    - The test `TestInvalidBackwardTransition` in `credible/capability_lifecycle_gauge_test.go` sets the gauge to a later stage and then attempts to transition to an earlier stage, asserting that an error is returned.
+    - Executing `go test ./credible` completes with exit code 0 and reports the two tests passing.
+  depends_on: [CREDIBLE-1033]
+  notes: |
+    [chump harvest check 'lifecycle']
+    === primitives_index match for 'lifecycle' ===
+    
+    === cluster keyword match for 'lifecycle' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'lifecycle' ===
+    
+    === repo-description match for 'lifecycle' ===
+    
+    === HARVEST_ROADMAP.md mention of 'lifecycle' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'lifecycle' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-018-smugglers-context-pipeline.md
+

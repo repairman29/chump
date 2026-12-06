@@ -1,0 +1,28 @@
+- id: RESILIENT-536
+  domain: RESILIENT
+  title: "RESILIENT: Add detailed logging around push and gh‑pr‑create steps (RESILIENT-140 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - Push command logs its exit code, stdout, and stderr
+    - gh pr create GraphQL call logs request payload, response status, and any error messages
+    - Logs are emitted to the same heartbeat stream for easy correlation
+  depends_on: [RESILIENT-533]
+  notes: |
+    [chump harvest check 'bot-merge']
+    === primitives_index match for 'bot-merge' ===
+    
+    === cluster keyword match for 'bot-merge' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'bot-merge' ===
+    
+    === repo-description match for 'bot-merge' ===
+    
+    === HARVEST_ROADMAP.md mention of 'bot-merge' (deep-scan findings) ===
+      103:| **G2** | `EFFECTIVE: vendor BEAST-MODE HITL approval flow into chump preflight + bot-merge (Marcus trust gate)` | INFRA | EFFECTIVE | P0 (Marcus blocker) |
+    
+    === cross-pollination briefs mentioning 'bot-merge' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-003-beast-mode-hitl.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+

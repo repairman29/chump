@@ -1,0 +1,11 @@
+- id: INFRA-4228
+  domain: INFRA
+  title: "INFRA: Run cargo fmt and clippy, fix any warnings (INFRA-3582 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - "`cargo fmt --all` makes the codebase formatted"
+    - "`cargo clippy --all-targets -D warnings` completes with zero warnings"
+  depends_on: [INFRA-4225, INFRA-4226, INFRA-4227]
+

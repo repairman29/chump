@@ -1,0 +1,38 @@
+- id: EFFECTIVE-1077
+  domain: EFFECTIVE
+  title: "EFFECTIVE: EFFECTIVE-889: Verify declared rate‑limit and context limits (EFFECTIVE-409 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Add a new verification step to `scripts/ci/test-required-check-health.sh` that defines and calls a `verify_rate_limits` function. This function iterates over each configured slot, performs an HTTP GET to `/v1/models`, extracts the rate‑limit headers (`X‑RateLimit‑Limit‑RPM`, `X‑RateLimit‑Limit‑RPD`, `X‑Context‑Limit`), compares them to the corresponding values stored in the `.env` file, and writes any mismatches to a `rate_limit_findings.txt` report. The script now fails (non‑zero exit) when mismatches are present, otherwise it succeeds with an empty report.
+    
+    Target file(s):
+    - scripts/ci/test-required-check-health.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - The file `scripts/ci/test-required-check-health.sh` contains a new `verify_rate_limits` function that is invoked before the script’s final exit.
+    - When the `.env` values for all slots match the headers returned by `/v1/models`, executing `scripts/ci/test-required-check-health.sh` creates an empty `rate_limit_findings.txt` file and exits with status 0.
+    - When the `.env` value for slot 8 (e.g., `RPM_8`) differs from the `X‑RateLimit‑Limit‑RPM` header returned for that slot, running the script produces a `rate_limit_findings.txt` file containing a line that mentions “slot 8 RPM mismatch” and the script exits with status 1.
+    - The `rate_limit_findings.txt` report lists each observed discrepancy in the format `<slot> <header> expected=<value_from_.env> actual=<value_from_response>` for any mismatched RPM, RPD, or CONTEXT_K across slots 4, 8, 12‑15.
+  depends_on: [EFFECTIVE-1074]
+  notes: |
+    [chump harvest check 'inference']
+    === primitives_index match for 'inference' ===
+    
+    === cluster keyword match for 'inference' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'inference' ===
+      chump/src/inference_router.rs:8 — llm_router (//! See docs/arsenal/cross-pollination/CP-011-bicameral-mind.md for the)
+    
+    === repo-description match for 'inference' ===
+    
+    === HARVEST_ROADMAP.md mention of 'inference' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'inference' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-001-neural-farm-into-chump.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-006-openclaw-memory-pattern.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-011-bicameral-mind.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-012-ai-gm-ensemble.md
+

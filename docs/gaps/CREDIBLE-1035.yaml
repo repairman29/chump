@@ -1,0 +1,37 @@
+- id: CREDIBLE-1035
+  domain: CREDIBLE
+  title: "CREDIBLE: Emit telemetry metrics for capability lifecycle transitions (CREDIBLE-299 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Insert a call to the existing `emit` function inside `scripts/ops/organ-reconcile.sh` right after the code that updates a capability’s lifecycle stage, passing a gauge metric named `capability_stage` with the numeric stage value (1‑6) and a `capability` label, so that each stage transition is exported to the system metrics collector.
+    
+    Target file(s):
+    - scripts/ops/organ-reconcile.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "In `scripts/ops/organ-reconcile.sh`, the function handling lifecycle updates now includes a line `emit \"capability_stage\" \"$stage_value\" \"capability=$CAPABILITY_NAME\"` for every stage change."
+    - "Executing `scripts/ci/test-capability-lifecycle.sh` prints a line matching `capability_stage{capability=\"[^\"]+\"} [1-6]` for each transition."
+    - Querying the metrics endpoint after the test run returns a gauge `capability_stage` with the latest numeric value for the tested capability.
+    - Running `scripts/ci/test-gate-telemetry.sh` still succeeds, confirming that existing telemetry emission is unchanged.
+  depends_on: [CREDIBLE-1034]
+  notes: |
+    [chump harvest check 'lifecycle']
+    === primitives_index match for 'lifecycle' ===
+    
+    === cluster keyword match for 'lifecycle' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'lifecycle' ===
+    
+    === repo-description match for 'lifecycle' ===
+    
+    === HARVEST_ROADMAP.md mention of 'lifecycle' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'lifecycle' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-007-acp-alignment.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-013-bot-simulation.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-018-smugglers-context-pipeline.md
+

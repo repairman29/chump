@@ -1,7 +1,7 @@
 - id: INFRA-3462
   domain: INFRA
   title: "EFFECTIVE: route the code-reviewer through the shared LLM service — gateway --model + reviewer uses chump llm-complete (PR-2, the proof; kills the OAuth-only reviewer bug at the root, not the skip band-aid)"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   acceptance_criteria:
@@ -10,5 +10,7 @@
     - cargo fmt + clippy --all-targets -D warnings + check pass; no regression to existing tests.
   notes: |
     Decomposed into 5 slices: INFRA-3568, INFRA-3569, INFRA-3570, INFRA-3571, INFRA-3572
+    [2026-08-29T01:55:53Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=1, rc=1, cycle_log=0B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-08-19'
   outcome_id: MISSION-010
 

@@ -1,0 +1,37 @@
+- id: CREDIBLE-1014
+  domain: CREDIBLE
+  title: "CREDIBLE: Guard negative assertions against vacuous‑pass by checking target existence (CREDIBLE-237 slice)"
+  status: open
+  priority: P2
+  effort: s
+  description: |
+    Modify the `assert_contains` function in `scripts/ci/test-gate-signal-audit.sh` and the `emit_ambient` function in `scripts/git-hooks/pre-push-ci-regression-guard.sh` to first verify that the searched pattern or target file actually exists; if it does not, abort the script with a clear error message instead of allowing a silent pass, while preserving the original failure behavior when the pattern is present.
+    
+    Target file(s):
+    - scripts/ci/test-gate-signal-audit.sh
+    - scripts/git-hooks/pre-push-ci-regression-guard.sh
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - "In `scripts/ci/test-gate-signal-audit.sh`, `assert_contains` exits with status 1 and prints “Pattern not found: <pattern>” when the supplied grep pattern is absent from the repository."
+    - In `scripts/ci/test-gate-signal-audit.sh`, when the pattern is present, `assert_contains` still performs the original `grep -q … && fail` logic and causes the script to fail as before.
+    - "? In `scripts/git-hooks/pre-push-ci-regression-guard.sh`, `emit_ambient` checks for the existence of the target file before running `grep -q`; if the file is missing, it exits with status 1 and prints “Guard target missing : <path>”."
+    - A CI test that runs each modified script with a deliberately missing pattern/file confirms that the script exits with code 1 and the expected error message, demonstrating that vacuous passes are prevented.
+  depends_on: [CREDIBLE-1008]
+  notes: |
+    [chump harvest check 'gates']
+    === primitives_index match for 'gates' ===
+    
+    === cluster keyword match for 'gates' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'gates' ===
+    
+    === repo-description match for 'gates' ===
+    
+    === HARVEST_ROADMAP.md mention of 'gates' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'gates' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-009-mock-services.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-016-project-forge-okr.md
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

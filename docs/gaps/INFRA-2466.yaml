@@ -6,5 +6,6 @@
   effort: s
   acceptance_criteria:
     - Picker reports >=3 pickable xs/s/m EFFECTIVE-pillar gaps; starvation signal clears.
+  opened_date: '2026-07-26'
   outcome_id: MISSION-010
 

@@ -1,0 +1,27 @@
+- id: EFFECTIVE-500
+  domain: EFFECTIVE
+  title: "EFFECTIVE: Replace full workspace preflight check with scoped check in src/preflight.rs (EFFECTIVE-372 slice)"
+  status: open
+  priority: P1
+  effort: s
+  acceptance_criteria:
+    - The preflight BLOCKING gate at src/preflight.rs no longer runs `cargo check --workspace`.
+    - When a changed crate is detected, the gate runs `cargo check -p <changed-crate>` with the capped/nice/load-aware runner.
+    - When no crate is detected or mapping is ambiguous, the gate fails safe with a clear message instead of falling back to full workspace check.
+  depends_on: [EFFECTIVE-498, EFFECTIVE-499]
+  notes: |
+    [chump harvest check 'local-first']
+    === primitives_index match for 'local-first' ===
+    
+    === cluster keyword match for 'local-first' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'local-first' ===
+    
+    === repo-description match for 'local-first' ===
+      chump: Self-hosted AI coding agent with persistent memory and bounded autonomy. Local-first, your keys, your data. Written in Rust.
+    
+    === HARVEST_ROADMAP.md mention of 'local-first' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'local-first' ===
+  opened_date: '2026-08-24'
+

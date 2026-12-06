@@ -1,0 +1,30 @@
+- id: INFRA-7504
+  domain: INFRA
+  title: "INFRA: Process queued merges and apply to local main (INFRA-2252 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - script reads pending PersistentMission<MergeRequest> entries in FIFO order
+    - each merge is applied to the local main branch using git merge
+    - "on successful merge, mission status is updated to \"landed\""
+    - "on merge conflict, mission status is updated to \"blocked\" and processing stops for that mission"
+    - script works correctly with both NATS lock and file‑lock fallback
+  depends_on: [INFRA-7502, INFRA-7500, INFRA-7501]
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+

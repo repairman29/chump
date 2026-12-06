@@ -1,7 +1,7 @@
 - id: RESILIENT-077
   domain: RESILIENT
   title: "RESILIENT P1: farmer guards trunk + CI capacity — trunk-red auto-dispatch, ghost-runner restart, saturation throttle (playbook #5)"
-  status: open
+  status: blocked
   priority: P2
   effort: m
   description: |
@@ -11,5 +11,8 @@
     - farmer detects a ghost-online self-hosted runner (online but idle while jobs are queued) and restarts it within a tick
     - farmer detects sustained CI saturation (queued > runner_count for > N min) and emits kind=ci_saturation_throttle so the conductor/operator can dial back
     - all three checks are skipped when AUTONOMY_LEVEL=0
+  notes: |
+    [2026-09-02T16:16:15Z] INFRA-3832 auto-block: 3 consecutive non-ship cycles (last kind=rc=75, rc=75, cycle_log=4808B). Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing.
+  opened_date: '2026-07-26'
   outcome_id: RESILIENT-000
 

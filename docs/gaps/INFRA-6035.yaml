@@ -1,0 +1,26 @@
+- id: INFRA-6035
+  domain: INFRA
+  title: "INFRA: Add CI script to exercise the new behavior (INFRA-3497 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - A new script `scripts/ci/test-depth.sh` exists and is executable.
+    - The script runs the newly added unit test (or a small integration scenario) and exits with status 0 on success.
+    - The script is referenced in the CI configuration (e.g., in `.github/workflows/ci.yml`).
+  depends_on: [INFRA-6033]
+  notes: |
+    [chump harvest check 'honesty']
+    === primitives_index match for 'honesty' ===
+    
+    === cluster keyword match for 'honesty' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'honesty' ===
+    
+    === repo-description match for 'honesty' ===
+    
+    === HARVEST_ROADMAP.md mention of 'honesty' (deep-scan findings) ===
+    
+    === cross-pollination briefs mentioning 'honesty' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-017-mission-engine-choreographer.md
+

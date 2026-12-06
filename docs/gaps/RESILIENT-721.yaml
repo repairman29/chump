@@ -1,0 +1,10 @@
+- id: RESILIENT-721
+  domain: RESILIENT
+  title: "RESILIENT: Research Linux process hierarchy and systemd mechanisms for orphan detection (RESILIENT-317 slice)"
+  status: open
+  priority: P2
+  effort: xs
+  acceptance_criteria:
+    - Documented method for identifying orphaned Claude processes on systemd nodes (e.g., parent PID = 1 or not under live worker tree).
+    - Decision recorded on whether to use /proc, systemd-cgls, or other APIs.
+

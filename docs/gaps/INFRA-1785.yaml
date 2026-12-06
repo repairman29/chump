@@ -1,13 +1,17 @@
 - id: INFRA-1785
   domain: INFRA
   title: "EFFECTIVE: Demo recipe + ingest smoke test (INFRA-1746 validation)"
-  status: open
+  status: done
   priority: P2
   effort: s
   acceptance_criteria:
-    - "TODO: what events emitted on success/failure/timeout"
-    - "TODO: how cost tracked and reported to operator"
-    - "TODO: failure-class taxonomy (distinguish transient vs permanent)"
-    - "TODO: smoke test command to verify observability"
+    - "Events: kind=ingest_initiated/ingest_validated/ingest_failed emitted by phase-1a validation (src/ingest.rs), and kind=ingest_orchestrate_started/ingest_complete/ingest_orchestrate_failed emitted by phase-5 orchestration (src/ingest_orchestrate.rs) when run with --confirm-mutations — both registered in docs/observability/EVENT_REGISTRY.yaml and documented in docs/process/INGEST_ORCHESTRATE_OBSERVABILITY.md"
+    - "Cost: total_cost_usd_cents accumulated across all 4 phases (librarian/cartographer/evangelist/systematizer) and reported in the kind=ingest_complete ambient event and the .chump-ingest/certificate.json ingestion_cost_usd_cents field; always 0 in v1 since all phases are static scans (zero LLM/API calls), enforced against CHUMP_INGEST_BUDGET_USD via check_budget() ahead of each phase"
+    - "Failure taxonomy: FailureClass::PathNotFound/IoError/BudgetExceeded in src/ingest_orchestrate.rs, with .transient()/.as_str() distinguishing permanent (bad path, invalid budget — operator action required) from transient (IO error mid-scan — safe to retry); each phase failure class is mapped through map_{librarian,cartograph,evangelist,systematizer}_class() and carried in the ingest_orchestrate_failed event as failure_class + transient"
+    - "Smoke tests: scripts/ci/test-ingest-smoke.sh (phase 1a validation), test-ingest-librarian-smoke.sh (phase 1b), test-ingest-preflight-smoke.sh (safety pre-flight), and test-ingest-orchestrate-smoke.sh (phases 1b-4 + certificate) all runnable directly, <30s each, no network, isolate ambient writes via scratch CHUMP_REPO/CHUMP_HOME"
+    - "Demo recipe: docs/demos/ingest-demo.md — reproducible end-to-end manual walkthrough against a throwaway fixture repo (build binary, create fixture, phase-1a validate, phase-5 orchestrate + inspect certificate.json, failure-path demo, cleanup) plus the automated-equivalent smoke test commands"
+  opened_date: '2026-07-26'
+  closed_date: '2026-08-27'
+  closed_pr: 4282
   outcome_id: MISSION-010
 

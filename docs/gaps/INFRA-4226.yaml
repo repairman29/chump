@@ -1,0 +1,11 @@
+- id: INFRA-4226
+  domain: INFRA
+  title: "INFRA: Add unit test for gh_api_probe silent behavior (INFRA-3582 slice)"
+  status: open
+  priority: P2
+  effort: s
+  acceptance_criteria:
+    - A new `cargo test` verifies that `gh_api_probe --silent` returns quickly
+    - The test fails on the pre‑fix code and passes after the fix
+  depends_on: [INFRA-4225]
+

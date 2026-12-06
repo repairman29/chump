@@ -1,0 +1,38 @@
+- id: INFRA-3787
+  domain: INFRA
+  title: "INFRA: Implement lazy-init for Anthropic SDK past argparse (INFRA-1809 slice)"
+  status: open
+  priority: P1
+  effort: s
+  description: |
+    Replace the eager construction of the Anthropic SDK client in `chump/cli.py` with a lazy‑initialization wrapper that defers client creation until the first runtime use after argument parsing, and enforce a creation timeout equal to `CHUMP_STARTUP_TIMEOUT_MS`; update the implementation notes in `docs/arsenal/cross-pollination/CP-009-mock-services.md` to reflect this new behavior.
+    
+    Target file(s):
+    - chump/cli.py
+    - docs/arsenal/cross-pollination/CP-009-mock-services.md
+    
+    (Spec enriched by chump-gap-enricher — EFFECTIVE-446. Original filer context preserved below.)
+  acceptance_criteria:
+    - In `chump/cli.py`, the function that provides the Anthropic client (e.g., `get_anthropic_client`) returns a proxy that only instantiates the real SDK client on first call, and no SDK client is created during module import or initial CLI startup.
+    - Executing `chump --version` terminates without any Anthropic SDK initialization (no client creation log entry, no network request to Anthropic endpoints).
+    - Executing `chump --help` terminates without any Anthropic SDK initialization (no client creation log entry, no network request to Anthropic endpoints).
+    - Running `chump preflight` triggers the lazy client creation, which completes within `CHUMP_STARTUP_TIMEOUT_MS` and the command exits successfully, confirming the timeout wrapper works as intended.
+  depends_on: [INFRA-3786]
+  notes: |
+    [chump harvest check 'RESILIENT']
+    === primitives_index match for 'RESILIENT' ===
+    
+    === cluster keyword match for 'RESILIENT' ===
+    
+    === extracted_primitives (per-file, line-refd) match for 'RESILIENT' ===
+    
+    === repo-description match for 'RESILIENT' ===
+    
+    === HARVEST_ROADMAP.md mention of 'RESILIENT' (deep-scan findings) ===
+      106:| **G5** | `RESILIENT: vendor openclaw memory schema (SQLite + FTS + embeddings cache) into Chump memory_db (INFRA-1765 substrate)` | INFRA | RESILIENT | P2 |
+      217:| `RESILIENT: harvest mission-engine-service Supabase+Redis+LLM choreographer pattern for Chump gap-decompose pipeline (CP-011)` | RESILIENT | P2 |
+    
+    === cross-pollination briefs mentioning 'RESILIENT' ===
+      /home/jeff/Projects/chump/docs/arsenal/cross-pollination/CP-008-chump-coord-mesh.md
+  opened_date: '2026-08-24'
+

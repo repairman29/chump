@@ -1,7 +1,7 @@
 - id: INFRA-1942
   domain: INFRA
   title: "RESILIENT: Monitor auto-restart on kill — curator inbox-watcher should re-arm itself when Claude Code Monitor is killed by timeout/harness-restart (INFRA-1936 follow-up)"
-  status: open
+  status: done
   priority: P2
   effort: s
   acceptance_criteria:
@@ -12,5 +12,8 @@
     - Cross-reference INFRA-1941 (the session-start sibling) — INFRA-1942 covers mid-session resilience; together they bracket the watcher lifecycle (start + middle)
   notes: |
     Filed by curator-opus-target-2026-05-23 after Monitor bo2mnd8z0 was killed across a session boundary today (2026-05-24). Without explicit re-arm discipline, the operator-as-messenger antipattern silently returns mid-session. Pairs with INFRA-1941 (start-time nag) and INFRA-1936 (the original pattern doc + agent-body instruction).
+  opened_date: '2026-07-26'
+  closed_date: '2026-08-28'
+  closed_pr: 4293
   outcome_id: MISSION-010
 
