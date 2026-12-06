@@ -3885,3 +3885,14 @@ CHUMP_REGISTRY_SNAPSHOT_SCP
 # detected in: (standard input)
 CHUMP_REGISTRY_SNAPSHOT_SLIM_HOST
 CHUMP_PREFLIGHT_FAIL_COOLDOWN_S
+CHUMP_REVIVE_BRANCH_EXISTS
+# detected in: (standard input)
+CHUMP_REVIVE_DISABLE
+# detected in: (standard input)
+CHUMP_REVIVE_MAX_AGE_DAYS
+# detected in: (standard input)
+CHUMP_REVIVE_NOW_EPOCH
+# detected in: (standard input)
+CHUMP_REVIVE_PR_JSON
+# detected in: (standard input)
+CHUMP_ROT_REAPER_APPROVED_PRS

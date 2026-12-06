@@ -160,6 +160,8 @@ pub fn default_tokens_per_kind(kind: &str) -> u64 {
 /// classifier promotes `event=session_end` + `outcome=abandoned` into
 /// that synthetic kind for tally purposes.
 pub const WASTE_KINDS: &[&str] = &[
+    // ZERO-WASTE-154: a gap re-picked after its PR was closed unmerged.
+    "rework_after_close",
     "fleet_wedge",
     "fleet_starved",
     "lease_expired_server",
@@ -1440,7 +1442,9 @@ mod tests {
         // INFRA-773: +2 review_handoff_failed + review_handoff_timeout = 18.
         // INFRA-950: +6 (bot_merge_hang, bot_merge_hot_file, pr_stuck_cluster,
         //             fleet_auth_fallback, slo_breach, missing_attribution) = 24.
-        assert_eq!(WASTE_KINDS.len(), 24);
+        // ZERO-WASTE-154: +1 rework_after_close = 25.
+        assert_eq!(WASTE_KINDS.len(), 25);
+        assert!(WASTE_KINDS.contains(&"rework_after_close"));
     }
 
     #[test]

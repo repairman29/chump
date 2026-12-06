@@ -547,6 +547,31 @@ requeue_gaps() {  # <pr_num> <age_h> <reason_short> <title>
     done
 }
 
+# ── ZERO-WASTE-154: never hygiene-close a PR with a current-head APPROVE ─────
+# 2026-11-25 hygiene closed 73 PRs incl. review-organ APPROVEd ones; the fleet
+# redid 25 from scratch (49 runs, 0 landed). An APPROVE for the CURRENT head means
+# the work is good and only needs a rebase/re-run — so HOLD, never close. (A
+# CONFLICTING PR is only reaped after the conflict consumer's rebase failed —
+# CLASS 1 — which is the one allowed exception.)
+# TEST HOOK: CHUMP_ROT_REAPER_APPROVED_PRS="12 34" marks PRs as approved.
+pr_has_current_head_approve() {  # <pr_num> <head_sha>
+    local pr="$1" head="$2" login hits
+    if [[ -n "${CHUMP_ROT_REAPER_APPROVED_PRS:-}" ]]; then
+        [[ " ${CHUMP_ROT_REAPER_APPROVED_PRS} " == *" $pr "* ]]; return
+    fi
+    [[ -z "$head" ]] && return 1
+    login="$(gh api user --jq .login 2>/dev/null || true)"
+    [[ -z "$login" ]] && return 1
+    hits="$(gh api "repos/{owner}/{repo}/issues/${pr}/comments" --paginate \
+        --jq "[.[] | select(.user.login==\"${login}\") | select(.body|test(\"VERDICT: APPROVE\")) | select(.body|contains(\"${head:0:12}\"))] | length" 2>/dev/null | paste -sd+ | bc 2>/dev/null || echo 0)"
+    [[ "${hits:-0}" -gt 0 ]]
+}
+hold_approved_pr() {  # <pr> <age_h> <reason>
+    printf '{"ts":"%s","kind":"pr_reap_held_approved","source":"rot-reaper","pr":%s,"age_h":%s,"reason":"%s"}\n' \
+        "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$1" "$2" "$3" >> "$AMBIENT_LOG" 2>/dev/null || true
+}
+# scanner-anchor: "kind":"pr_reap_held_approved"
+
 # ── label + close a PR terminally ─────────────────────────────────────────────
 # The label is what makes the close STICK: revivers (post-push-integrity-watch)
 # skip any PR bearing it, so the reap↔revive fight that rotted #3792 can't recur.
@@ -839,6 +864,11 @@ while IFS=$'\t' read -r PR_NUM MERGEABLE CREATED TITLE MSTATE ISDRAFT HASAM REQF
             info "PR #$PR_NUM — required-red is SYSTEMIC (main/trunk RED per trunk-sentinel; red gate(s): ${REQ_FAIL_CHECKS:-<aggregate>}) → HOLD, not reap (RESILIENT-1188)."
             hold_systemic_red "$PR_NUM" "$REQ_FAIL_CHECKS" "$AGE" "$TITLE"
             continue
+        fi
+        if pr_has_current_head_approve "$PR_NUM" "${HEAD:-}"; then
+            info "PR #$PR_NUM — required-red ${AGE}h but has a current-head APPROVE → HOLD, rebase/re-run instead of close (ZERO-WASTE-154)."
+            hold_approved_pr "$PR_NUM" "$AGE" "required-check-red"
+            SKIPPED=$((SKIPPED + 1)); continue
         fi
         if [[ "$CLOSED" -ge "$MAX_CLOSE" ]]; then
             warn "Reached MAX_CLOSE=$MAX_CLOSE this run; deferring the rest."

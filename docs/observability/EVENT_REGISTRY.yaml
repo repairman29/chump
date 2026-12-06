@@ -15347,3 +15347,17 @@ events:
     emitter_paths: [scripts/coord/gap-open-pr-guard.sh]
     trigger: >
       Audit found one or more gaps with more than one open gap_prs row (count field).
+  - kind: pr_reap_held_approved
+    effect_metric: self
+    emitter: scripts/ops/rot-reaper.sh (ZERO-WASTE-154)
+    trigger: the rot-reaper would have closed an open PR whose current head carries a review-organ VERDICT APPROVE; it holds (rebase/re-run) instead of discarding approved work
+    consumers: [board-cycle, fleet-brief]
+    fields_required: [ts, kind, pr, reason]
+
+  - kind: rework_after_close
+    effect_metric: self
+    emitter: scripts/coord/revive-closed-pr-branch.sh (ZERO-WASTE-154)
+    trigger: a worker picks a gap that already has a closed-unmerged PR under 30 days old; outcome=revived reuses the old branch, outcome=fresh logs why it could not (branch deleted / rebase conflict)
+    consumers: [waste-tally]
+    fields_required: [ts, kind, gap_id, outcome, reason]
+

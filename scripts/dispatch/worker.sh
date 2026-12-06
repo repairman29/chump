@@ -1973,8 +1973,12 @@ except Exception:
     wt_path="${CHUMP_WORKTREE_BASE:-$REPO_ROOT/.claude/worktrees}/$wt_name"
     branch="chump/${wt_name}"
 
-    log "creating worktree $wt_path on branch $branch"
-    if ! git -C "$REPO_ROOT" worktree add -b "$branch" "$wt_path" origin/main >/dev/null 2>&1; then
+    # ZERO-WASTE-154: revive a recent closed-unmerged PR's branch instead of redoing it.
+    _start_ref="$(bash "$REPO_ROOT/scripts/coord/revive-closed-pr-branch.sh" "$GAP_ID" 2>>"${WORKER_LOG:-/dev/stderr}" || true)"
+    [ -z "$_start_ref" ] && _start_ref="origin/main"
+
+    log "creating worktree $wt_path on branch $branch (start $_start_ref)"
+    if ! git -C "$REPO_ROOT" worktree add -b "$branch" "$wt_path" "$_start_ref" >/dev/null 2>&1; then
         # INFRA-271: don't sleep 30s on worktree-add failure — most failures
         # here are transient (sibling worker briefly held a git lock, or the
         # branch we picked happened to collide with a stale leftover). Skip
@@ -1984,6 +1988,16 @@ except Exception:
         rm -f "${CHUMP_REPO:-$REPO_ROOT}/.chump-locks/.gap-${GAP_ID}.lock" 2>/dev/null || true
         _emit_worker_stuck "worktree_create_fail: gap=$GAP_ID git worktree add failed"
         continue
+    fi
+    if [ "$_start_ref" != "origin/main" ]; then
+        # Revived branch: rebase onto main; on conflict log why and fall back to a fresh tree.
+        if ! git -C "$wt_path" rebase origin/main >/dev/null 2>&1; then
+            git -C "$wt_path" rebase --abort >/dev/null 2>&1 || true
+            git -C "$wt_path" reset --hard origin/main >/dev/null 2>&1 || true
+            log "revive of $_start_ref for $GAP_ID hit rebase conflicts → fresh start from origin/main"
+            printf '{"ts":"%s","kind":"rework_after_close","gap_id":"%s","outcome":"fresh","reason":"rebase_conflict"}\n' \
+                "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$GAP_ID" >> "$REPO_ROOT/.chump-locks/ambient.jsonl" 2>/dev/null || true
+        fi
     fi
 
     # RESILIENT-2285: batphone mode claimed on the remote hub; mirror a local
