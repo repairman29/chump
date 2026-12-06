@@ -2489,18 +2489,23 @@ fn implement_gap(opts: &Opts, clone_dir: &Path, gap: &ProposedGap) -> Result<Str
             Some("opus") => "claude-opus-4-7".to_string(),
             Some("fable") => "claude-fable-5".to_string(),
             Some(m) if !m.trim().is_empty() && m != "haiku" => m.trim().to_string(),
-            _ => "claude-fable-5".to_string(),
+            // ZERO-WASTE-156: unset FLEET_MODEL means the cheapest capable rung.
+            _ => default_claude_model().to_string(),
         };
+        let claude_fallback = claude_fallback_models(&claude_model);
         eprintln!(
-            "[improve] backend=claude (opt-in) — spawning external claude CLI (model={claude_model})"
+            "[improve] backend=claude (opt-in) — spawning external claude CLI (model={claude_model}, fallback={})",
+            claude_fallback.unwrap_or("none")
         );
         let mut c = Command::new(&claude_bin);
         c.arg("-p")
             .arg(std::fs::read_to_string(&prompt_file)?)
             .arg("--dangerously-skip-permissions")
             .args(["--model", &claude_model])
-            .args(["--fallback-model", "opus,sonnet"])
             .current_dir(&work_dir);
+        if let Some(fb) = claude_fallback {
+            c.args(["--fallback-model", fb]);
+        }
         // MISSION-063: author the agent's commits under its identity, not the token.
         id.apply_git_env(&mut c);
         // B4 + RESILIENT-106: inject OAUTH token and neutralize conflicting
@@ -2696,11 +2701,14 @@ fn implement_gap(opts: &Opts, clone_dir: &Path, gap: &ProposedGap) -> Result<Str
             Some("sonnet") => "claude-sonnet-4-6".to_string(),
             Some("opus") => "claude-opus-4-7".to_string(),
             Some("fable") => "claude-fable-5".to_string(),
-            _ => "claude-fable-5".to_string(),
+            // ZERO-WASTE-156: unset FLEET_MODEL means the cheapest capable rung.
+            _ => default_claude_model().to_string(),
         };
+        let claude_fallback = claude_fallback_models(&claude_model);
         eprintln!(
             "[improve] EFFECTIVE-366 escalation: free/sub cascade {why} — \
-             escalating to the Claude Ultra final rung ({claude_model} -> opus -> sonnet)"
+             escalating to the Claude subscription rung (model={claude_model}, fallback={})",
+            claude_fallback.unwrap_or("none")
         );
         let claude_bin =
             std::env::var("CHUMP_IMPROVE_CLAUDE_BIN").unwrap_or_else(|_| "claude".to_string());
@@ -2709,8 +2717,10 @@ fn implement_gap(opts: &Opts, clone_dir: &Path, gap: &ProposedGap) -> Result<Str
             .arg(&prompt)
             .arg("--dangerously-skip-permissions")
             .args(["--model", &claude_model])
-            .args(["--fallback-model", "opus,sonnet"])
             .current_dir(&work_dir);
+        if let Some(fb) = claude_fallback {
+            c.args(["--fallback-model", fb]);
+        }
         id.apply_git_env(&mut c);
         let oauth_path = configure_claude_auth_env(&mut c);
         if oauth_path {
@@ -7365,5 +7375,43 @@ Some prose from the agent.
                 citation: "wherewithal:src/backoff.rs:19".to_string()
             }
         );
+    }
+}
+
+/// ZERO-WASTE-156: when `FLEET_MODEL` is unset the worker runs on the cheapest
+/// capable rung of the subscription pool. The frontier models (fable/opus)
+/// are only ever chosen explicitly.
+pub(crate) fn default_claude_model() -> &'static str {
+    "claude-sonnet-4-6"
+}
+
+/// Fallback chain for `--fallback-model`: only ever steps DOWN in cost, so an
+/// explicit fable/opus pick degrades toward sonnet and sonnet has no fallback.
+pub(crate) fn claude_fallback_models(model: &str) -> Option<&'static str> {
+    match model {
+        "claude-fable-5" => Some("opus,sonnet"),
+        "claude-opus-4-7" => Some("sonnet"),
+        _ => None,
+    }
+}
+
+#[cfg(test)]
+mod zero_waste_156_default_model_tests {
+    use super::*;
+
+    #[test]
+    fn unset_default_is_sonnet_with_no_fallback() {
+        assert_eq!(default_claude_model(), "claude-sonnet-4-6");
+        assert_eq!(claude_fallback_models(default_claude_model()), None);
+    }
+
+    #[test]
+    fn explicit_frontier_models_fall_back_downward_only() {
+        assert_eq!(
+            claude_fallback_models("claude-fable-5"),
+            Some("opus,sonnet")
+        );
+        assert_eq!(claude_fallback_models("claude-opus-4-7"), Some("sonnet"));
+        assert_eq!(claude_fallback_models("some-custom-model"), None);
     }
 }
