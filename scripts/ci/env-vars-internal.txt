@@ -3801,3 +3801,10 @@ CHUMP_WORKER_AUTO_DISPATCH
 CHUMP_WORKER_LEGACY_SH
 HOMEDRIVE
 HOMEPATH
+
+# AUTO (INFRA-1853): chump-commit.sh detected new CHUMP_* env refs.
+# Replace the AUTO marker with a real description on the next commit.
+# detected in: (standard input)
+CHUMP_CI_HEALTH_GH_REPO
+# detected in: (standard input)
+CHUMP_CI_HEALTH_NO_CACHE
