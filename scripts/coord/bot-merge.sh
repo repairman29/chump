@@ -2701,6 +2701,18 @@ if [[ "$_BM_MODE" == "A" ]]; then
     fi
 fi
 
+# ── META-206: docs-only diffs skip the integrator batch queue ────────────────
+# No Rust/scripts/Cargo in the diff → batching adds latency for zero benefit.
+# Route to per-PR Mode B. Fail-closed: empty/uncomputable diff stays as-is.
+_bm_substep "mode-a-docs-only-force-b"
+if [[ "$_BM_MODE" == "A" ]]; then
+    _bm_changed="$(git diff --name-only origin/main...HEAD 2>/dev/null || true)"
+    if [[ -n "$_bm_changed" ]] && ! printf '%s\n' "$_bm_changed" | grep -qvE '\.md$'; then  # pipefail-sweep-allowed
+        _BM_MODE="B"
+        _BM_MODE_REASON="docs-only diff (.md files only) — skip integrator batching (META-206)"
+    fi
+fi
+
 info "INFRA-2133: routing mode=${_BM_MODE} reason=${_BM_MODE_REASON:-default}"
 
 if [[ "$_BM_MODE" == "A" ]]; then
