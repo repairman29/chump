@@ -3169,6 +3169,12 @@ events:
     trigger: pillar bias kicks in
     consumers: [fleet-brief]
 
+  - kind: chump_bin_skew
+    effect_metric: self
+    emitter: picker
+    trigger: picker skipped a stale/contract-skewed chump binary (CREDIBLE-1703)
+    consumers: [fleet-brief]
+
   - kind: curator_decision
     effect_metric: self
     emitter: scripts/coord/opus-curator.sh (INFRA-848)
