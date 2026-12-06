@@ -290,6 +290,18 @@ for c in comments:
         fi
     fi
 
+    # INFRA-3604: CONFLICTING-PR guard. A PR whose branch conflicts with main
+    # (mergeable=CONFLICTING / DIRTY) cannot merge as-is; reopening it just
+    # resurrects rot into the merge-queue jam (receipt 2026-08-19: #3919/#3910
+    # closed 03:14:1x, reopened ~25s later, both DIRTY+P2). Same policy as the
+    # stale-pr-reaper: keep a PR alive only if its branch is mergeable. The gap
+    # stays open so a fresh, clean PR can be picked. Fail-open on lookup miss.
+    _mergeable="$(gh pr view "$pr_num" --repo "$REPO_SLUG" --json mergeable --jq '.mergeable' </dev/null 2>/dev/null || true)"
+    if [[ "$_mergeable" == "CONFLICTING" ]]; then
+        log "SKIP reopen PR #$pr_num — branch is CONFLICTING with main (INFRA-3604; retire, don't resurrect; gap stays open for clean re-pick)."
+        continue
+    fi
+
     # This is an incident: a chump/* PR was closed (not merged) within our window.
     INCIDENTS=$((INCIDENTS + 1))
     log "INCIDENT: PR #$pr_num branch=$branch state_reason=$state_reason closed_at=$closed_at"
