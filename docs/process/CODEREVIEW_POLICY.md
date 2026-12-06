@@ -165,3 +165,34 @@ gates the arm through `chump_ship::arm_policy::require_allowed_at` with
   read errors.)
 - `scripts/ci/test-arm-policy.sh` enforces that no executable `gh pr merge ... --auto`
   call appears in `crates/` outside those three gated call sites.
+
+### Server-side review hold (`CREDIBLE-1526`)
+
+An ESCALATE used to be enforced only by the client that ran `bot-merge.sh`; any
+other script could arm the PR (#5581 merged unreviewed). The hold is now
+server-side:
+
+1. `code-reviewer-agent.sh --post` labels an ESCALATE'd PR `review-held`
+   (emits `kind=review_hold_applied`).
+2. `.github/workflows/review-hold.yml` runs the `review-hold` check, which
+   **fails while `review-held` / `review-needs-mutants` is on the PR** and passes
+   otherwise (so requiring it never blocks ordinary PRs).
+3. Once `review-hold` is a required context, a held PR cannot merge even when
+   armed. A human clears the hold by removing the label after approving.
+4. Client side, every arm path goes through `arm_policy_allows`
+   (`scripts/coord/lib/arm-policy.sh`, honours `review-held`);
+   `scripts/ci/test-arm-policy.sh` fails any new `gh pr merge --auto` site that
+   doesn't use it.
+5. The HELD list (with diff stat) appears in the SessionStart digest and
+   `fleet-brief.sh` via `scripts/coord/review-held-list.sh`.
+
+**Operator action (branch protection is yours to apply).** After this merges and
+the `review-hold` check has reported once, add it as a required context
+(preserving existing ones — `verified` today), then move it from
+`pending_operator_apply` into `required_status_checks` in
+`docs/baselines/branch-protection-main.json`:
+
+```bash
+gh api -X POST repos/:owner/:repo/branches/main/protection/required_status_checks/contexts \
+  --input - <<< '["review-hold"]'
+```
