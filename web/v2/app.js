@@ -6075,8 +6075,16 @@ function reconcileInitialRoute() {
 window.addEventListener('popstate', () => {
   try {
     const params = new URLSearchParams(location.search);
-    const urlMode = params.get('mode') === 'advanced' ? 'advanced' : 'simple';
     const curMode = document.documentElement.getAttribute('data-ui-mode') === 'advanced' ? 'advanced' : 'simple';
+    // PRODUCT-437: only an explicit ?mode= switches modes on history navigation.
+    // A URL with no ?mode= keeps the current mode, so Back from a deep link never
+    // flips the fleet cockpit into Studio (review finding on #6002).
+    const modeParam = params.get('mode');
+    const urlMode = modeParam === 'advanced'
+      ? 'advanced'
+      : (modeParam === 'simple' || modeParam === 'studio')
+        ? 'simple'
+        : curMode;
     if (urlMode !== curMode) {
       document.dispatchEvent(
         new CustomEvent('chump:set-ui-mode', { detail: { mode: urlMode, pushHistory: false } })
