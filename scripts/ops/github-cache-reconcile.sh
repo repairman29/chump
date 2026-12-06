@@ -40,24 +40,23 @@ if [[ -z "$REPO_NWO" ]]; then
     exit 0
 fi
 
-PRS_JSON="$(gh api "repos/$REPO_NWO/pulls?state=open&per_page=100" 2>/dev/null)"
-if [[ -z "$PRS_JSON" ]]; then
+PRS_TMP="$(mktemp "${TMPDIR:-/tmp}/chump-prs-reconcile.XXXXXX.json")"
+trap 'rm -f "$PRS_TMP"' EXIT
+gh api "repos/$REPO_NWO/pulls?state=open&per_page=100" >"$PRS_TMP" 2>/dev/null || true
+if [[ ! -s "$PRS_TMP" ]]; then
     # API call failed entirely — bail (different from "no open PRs").
     echo "cache-reconcile: gh api returned empty — exit"
     exit 0
 fi
-# INFRA-1106: don't early-exit on PRS_JSON=="[]" — the cold-start block in
-# the python heredoc still has work to do (warming pr_state rows whose
-# mergeable_state is empty, even when the bulk list returns no rows).
-[[ "$PRS_JSON" == "[]" ]] && PRS_JSON="[]"
 
 DRIFT_COUNT=0
-python3 - "$CACHE_DB" "$AMBIENT" "$MODE" "$PRS_JSON" <<'PY'
+python3 - "$CACHE_DB" "$AMBIENT" "$MODE" "$PRS_TMP" <<'PY'
 import json, sqlite3, sys
 from datetime import datetime, timezone
 
-db_path, ambient, mode, prs_raw = sys.argv[1:5]
-prs = json.loads(prs_raw)
+db_path, ambient, mode, prs_file = sys.argv[1:5]
+with open(prs_file, "r", encoding="utf-8") as _fh:
+    prs = json.load(_fh)
 now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 conn = sqlite3.connect(db_path)
