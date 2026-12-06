@@ -12,6 +12,10 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT"
 [ -d book/src ] || exit 0
+if ! command -v python3 >/dev/null 2>&1; then
+    echo "sync-book-from-docs.sh: python3 is required for the link rewrite step (none on PATH); book/src NOT updated" >&2
+    exit 2
+fi
 
 # source path → chapter file (book/src/<chapter>)
 PAIRS="

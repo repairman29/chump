@@ -29,3 +29,4 @@ scripts/ci/test-tauri-filter-scope.sh
 scripts/ci/test-triage-cargo-test-failure.sh
 
 scripts/ci/test-product-437-default-cockpit.sh
+scripts/ci/test-book-sync-link-rewrite.sh

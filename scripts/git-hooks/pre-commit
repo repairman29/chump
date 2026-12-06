@@ -1442,7 +1442,13 @@ if [ "${CHUMP_BOOK_SYNC_CHECK:-1}" != "0" ]; then
     if [ -n "$DOCS_PROCESS_STAGED" ]; then
         SYNC_SCRIPT="scripts/dev/sync-book-from-docs.sh"
         if [ -x "$SYNC_SCRIPT" ]; then
-            bash "$SYNC_SCRIPT" >/dev/null 2>&1 || true
+            SYNC_ERR=$(bash "$SYNC_SCRIPT" 2>&1 >/dev/null) || {
+                echo "" >&2
+                echo "🚫 book sync guard (INFRA-170): scripts/dev/sync-book-from-docs.sh failed, so book/ drift cannot be judged:" >&2
+                printf '%s\n' "$SYNC_ERR" | sed 's/^/     /' >&2
+                echo "   Fix the script's environment (e.g. install python3) or bypass once with CHUMP_BOOK_SYNC_CHECK=0." >&2
+                exit 1
+            }
             BOOK_DRIFT=$(git diff --name-only -- 'book/' 2>/dev/null || true)
             if [ -n "$BOOK_DRIFT" ]; then
                 echo "" >&2
