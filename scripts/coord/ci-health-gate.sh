@@ -63,35 +63,56 @@ if [[ "${CHUMP_CI_HEALTH_GATE_DISABLE:-0}" == "1" ]]; then
     exit 0
 fi
 
-# ── Pipeline-jam side-check via github_cache.db ──────────────────────────────
-# Source cache lib so we can query open PRs without a live GH API call.
-CACHE_LIB="$REPO_ROOT/scripts/lib/github_cache.sh"
+# ── Pipeline-jam side-check (INFRA-8050: fail-CLOSED on a blind sensor) ───────
+# Source of truth is a live `gh pr list` (counts mergeStateStatus==BLOCKED).
+# If gh errors (unauthenticated root service, transport failure) we fall back
+# to the webhook cache; if that is empty too we are BLIND — never "healthy".
+# Empty-from-auth-failure must not be confused with genuinely-zero open PRs.
 blocked_pct=0
 total_open=0
 total_blocked=0
-if [[ -f "$CACHE_LIB" ]]; then
-    # shellcheck source=/dev/null
-    source "$CACHE_LIB" 2>/dev/null || true
-    if declare -f cache_query_open_prs >/dev/null 2>&1; then
-        # cache_query_open_prs emits "number\ttitle\thead_ref" per row
-        open_prs="$(cache_query_open_prs 2>/dev/null || true)"
-        if [[ -n "$open_prs" ]]; then
-            total_open="$(printf '%s\n' "$open_prs" | wc -l | tr -d ' ')"
-            # A PR is BLOCKED when its mergeStateStatus is BLOCKED.
-            # The cache stores this; we approximate via a dedicated query
-            # if available, else fall back to counting PRs with BLOCKED in
-            # the cached status column.
-            if declare -f cache_query_behind_prs >/dev/null 2>&1; then
-                # cache_query_behind_prs returns one number per line (the PR numbers that are BEHIND/BLOCKED)
-                blocked_rows="$(cache_query_behind_prs 2>/dev/null || true)"
-                total_blocked=0
-                [[ -n "$blocked_rows" ]] && total_blocked="$(printf '%s\n' "$blocked_rows" | grep -c . || true)"
-            fi
-            if [[ "$total_open" -gt 0 ]]; then
-                blocked_pct=$(( total_blocked * 100 / total_open ))
+blind=0
+blind_reason=""
+GH_REPO="${CHUMP_CI_HEALTH_GH_REPO:-repairman29/chump}"
+if [[ "$JAM_THRESHOLD" -gt 100 ]]; then
+    : # jam path explicitly disabled — no probe needed
+else
+    gh_json=""
+    if command -v gh >/dev/null 2>&1 && gh_json="$(gh pr list --repo "$GH_REPO" --state open --limit 200 --json mergeStateStatus 2>/dev/null)" \
+        && printf '%s' "$gh_json" | python3 -c 'import json,sys; assert isinstance(json.load(sys.stdin),list)' 2>/dev/null; then
+        read -r total_open total_blocked < <(printf '%s' "$gh_json" | python3 -c '
+import json,sys
+d=json.load(sys.stdin)
+print(len(d), sum(1 for p in d if p.get("mergeStateStatus")=="BLOCKED"))')
+    else
+        # gh failed — try the webhook cache.
+        CACHE_LIB="$REPO_ROOT/scripts/coord/lib/github_cache.sh"
+        open_prs=""
+        if [[ -f "$CACHE_LIB" && "${CHUMP_CI_HEALTH_NO_CACHE:-0}" != "1" ]]; then
+            # shellcheck source=/dev/null
+            source "$CACHE_LIB" 2>/dev/null || true
+            if declare -f cache_query_open_prs >/dev/null 2>&1; then
+                open_prs="$(cache_query_open_prs 2>/dev/null || true)"
             fi
         fi
+        if [[ -n "$open_prs" ]]; then
+            total_open="$(printf '%s\n' "$open_prs" | wc -l | tr -d ' ')"
+            if declare -f cache_query_behind_prs >/dev/null 2>&1; then
+                blocked_rows="$(cache_query_behind_prs 2>/dev/null || true)"
+                [[ -n "$blocked_rows" ]] && total_blocked="$(printf '%s\n' "$blocked_rows" | grep -c . || true)"
+            fi
+        else
+            blind=1
+            blind_reason="gh_failed_and_cache_empty"
+        fi
     fi
+    if [[ "$total_open" -gt 0 ]]; then
+        blocked_pct=$(( total_blocked * 100 / total_open ))
+    fi
+fi
+if [[ "$blind" == "1" ]]; then
+    echo "[ci-health-gate] BLIND: cannot read open PRs ($blind_reason) — verdict UNKNOWN, not healthy"
+    _emit "ci_health_gate_blind" '"reason":"'"$blind_reason"'"'
 fi
 echo "[ci-health-gate] pipeline-jam check: total_open=$total_open total_blocked=$total_blocked blocked_pct=${blocked_pct}%"
 
@@ -158,7 +179,11 @@ if [[ -n "$breach_reason" ]]; then
 fi
 
 # ── Recovery check ────────────────────────────────────────────────────────────
-if [[ -f "$PAUSE_FILE" ]]; then
+if [[ -f "$PAUSE_FILE" && "$blind" == "1" ]]; then
+    echo "[ci-health-gate] blind — leaving existing fleet-pause in place (INFRA-8050)"
+    echo 0 > "$CONSEC_FILE" 2>/dev/null || true
+    exit 0
+elif [[ -f "$PAUSE_FILE" ]]; then
     # Determine what kind of breach we're recovering from
     prior_reason=""
     if command -v python3 >/dev/null 2>&1; then
@@ -223,6 +248,10 @@ if [[ -f "$PAUSE_FILE" ]]; then
 else
     # No pause file — healthy
     echo 0 > "$CONSEC_FILE" 2>/dev/null || true
+    if [[ "$blind" == "1" ]]; then
+        echo "[ci-health-gate] degraded/unknown — PR sensor blind, slo_rc=$slo_rc (not reporting healthy)"
+        exit 0
+    fi
     echo "[ci-health-gate] healthy — blocked_pct=${blocked_pct}% slo_rc=$slo_rc"
 fi
 
