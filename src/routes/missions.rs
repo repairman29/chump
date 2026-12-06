@@ -4059,6 +4059,78 @@ fn load_claude_oauth_token_if_needed() -> Option<String> {
         .map(ToString::to_string)
 }
 
+/// Env opt-in for bypass flags (CREDIBLE-1709). Default OFF: Studio-spawned agents keep
+/// permission prompts and Chump hooks. Set `CHUMP_STUDIO_UNSAFE_AUTONOMY=1` to restore
+/// the old bypass-everything behaviour (and OAuth token injection).
+fn studio_unsafe_autonomy_enabled() -> bool {
+    matches!(
+        std::env::var("CHUMP_STUDIO_UNSAFE_AUTONOMY").as_deref(),
+        Ok("1") | Ok("true")
+    )
+}
+
+fn emit_studio_unsafe_autonomy(mission_id: &str, harness: &str) {
+    use std::io::Write;
+    let root = std::env::var_os("CHUMP_REPO")
+        .map(PathBuf::from)
+        .or_else(|| std::env::current_dir().ok())
+        .unwrap_or_else(|| PathBuf::from("."));
+    let dir = root.join(".chump-locks");
+    let _ = fs::create_dir_all(&dir);
+    let line = serde_json::json!({
+        "ts": chrono::Utc::now().format("%Y-%m-%dT%H:%M:%SZ").to_string(),
+        "kind": "studio_unsafe_autonomy",
+        "mission_id": mission_id,
+        "harness": harness,
+    });
+    if let Ok(mut f) = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(dir.join("ambient.jsonl"))
+    {
+        let _ = writeln!(f, "{line}");
+    }
+}
+
+/// Argv for a harness spawn. Bypass flags only when `unsafe_mode` (CREDIBLE-1709).
+fn harness_argv(kind: HarnessKind, prompt: &str, unsafe_mode: bool) -> Vec<String> {
+    let mut v: Vec<String> = Vec::new();
+    match kind {
+        HarnessKind::Claude => {
+            v.push("-p".into());
+            if unsafe_mode {
+                v.push("--dangerously-skip-permissions".into());
+            }
+            v.extend(
+                ["--setting-sources", "project,local", "--strict-mcp-config"].map(String::from),
+            );
+            if unsafe_mode {
+                v.push("--settings".into());
+                v.push(r#"{"disableAllHooks":true}"#.into());
+            }
+            v.extend(["--output-format", "stream-json", "--verbose"].map(String::from));
+            v.push(prompt.into());
+        }
+        HarnessKind::Agy => {
+            v.extend(["--mode", "agent"].map(String::from));
+            if unsafe_mode {
+                v.push("--yolo".into());
+            }
+            v.push("-p".into());
+            v.push(prompt.into());
+        }
+        HarnessKind::Codex => {
+            v.push("exec".into());
+            if unsafe_mode {
+                v.push("--dangerously-bypass-approvals-and-sandbox".into());
+            }
+            v.push(prompt.into());
+        }
+        _ => v.push(prompt.into()),
+    }
+    v
+}
+
 async fn run_single_harness_attempt(
     mission_id: &str,
     meta: &MissionMeta,
@@ -4073,39 +4145,33 @@ async fn run_single_harness_attempt(
 
     let exe_bin = std::env::current_exe().unwrap_or_else(|_| PathBuf::from("chump"));
     let harness_label = kind.label();
+    let unsafe_mode = studio_unsafe_autonomy_enabled();
+    if unsafe_mode {
+        emit_studio_unsafe_autonomy(mission_id, harness_label);
+    }
 
     let mut cmd = match kind {
         HarnessKind::Claude => {
             let claude = find_executable(&["claude"]).unwrap_or_else(|| PathBuf::from("claude"));
             let mut c = TokioCommand::new(claude);
-            c.args([
-                "-p",
-                "--dangerously-skip-permissions",
-                "--setting-sources",
-                "project,local",
-                "--strict-mcp-config",
-                "--settings",
-                r#"{"disableAllHooks":true}"#,
-                "--output-format",
-                "stream-json",
-                "--verbose",
-                prompt,
-            ]);
-            if let Some(tok) = load_claude_oauth_token_if_needed() {
-                c.env("CLAUDE_CODE_OAUTH_TOKEN", tok);
+            c.args(harness_argv(kind, prompt, unsafe_mode));
+            if unsafe_mode {
+                if let Some(tok) = load_claude_oauth_token_if_needed() {
+                    c.env("CLAUDE_CODE_OAUTH_TOKEN", tok);
+                }
             }
             c
         }
         HarnessKind::Agy => {
             let agy = find_executable(&["agy"]).unwrap_or_else(|| PathBuf::from("agy"));
             let mut c = TokioCommand::new(agy);
-            c.args(["--mode", "agent", "--yolo", "-p", prompt]);
+            c.args(harness_argv(kind, prompt, unsafe_mode));
             c
         }
         HarnessKind::Codex => {
             let codex = find_executable(&["codex"]).unwrap_or_else(|| PathBuf::from("codex"));
             let mut c = TokioCommand::new(codex);
-            c.args(["exec", "--dangerously-bypass-approvals-and-sandbox", prompt]);
+            c.args(harness_argv(kind, prompt, unsafe_mode));
             c
         }
         HarnessKind::OpenCode => {
@@ -9648,6 +9714,47 @@ pub async fn handle_preview_static(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn default_harness_argv_has_no_bypass_flags() {
+        for k in [HarnessKind::Claude, HarnessKind::Agy, HarnessKind::Codex] {
+            let a = harness_argv(k, "hi", false).join(" ");
+            for bad in [
+                "--dangerously-skip-permissions",
+                "--yolo",
+                "--dangerously-bypass-approvals-and-sandbox",
+                "disableAllHooks",
+            ] {
+                assert!(!a.contains(bad), "{a} contains {bad}");
+            }
+        }
+    }
+
+    #[test]
+    fn unsafe_harness_argv_has_bypass_flags() {
+        let c = harness_argv(HarnessKind::Claude, "hi", true).join(" ");
+        assert!(c.contains("--dangerously-skip-permissions") && c.contains("disableAllHooks"));
+        assert!(harness_argv(HarnessKind::Agy, "hi", true).contains(&"--yolo".to_string()));
+        assert!(harness_argv(HarnessKind::Codex, "hi", true)
+            .join(" ")
+            .contains("--dangerously-bypass-approvals-and-sandbox"));
+    }
+
+    #[test]
+    fn unsafe_env_enables_and_emits_ambient_event() {
+        let tmp = std::env::temp_dir().join(format!("chump-1709-{}", std::process::id()));
+        let _ = fs::create_dir_all(&tmp);
+        std::env::set_var("CHUMP_REPO", &tmp);
+        std::env::set_var("CHUMP_STUDIO_UNSAFE_AUTONOMY", "1");
+        assert!(studio_unsafe_autonomy_enabled());
+        emit_studio_unsafe_autonomy("m1", "claude");
+        std::env::remove_var("CHUMP_STUDIO_UNSAFE_AUTONOMY");
+        std::env::remove_var("CHUMP_REPO");
+        assert!(!studio_unsafe_autonomy_enabled());
+        let body = fs::read_to_string(tmp.join(".chump-locks/ambient.jsonl")).unwrap();
+        assert!(body.contains("\"kind\":\"studio_unsafe_autonomy\""));
+        let _ = fs::remove_dir_all(&tmp);
+    }
 
     #[test]
     fn extract_json_object_handles_markdown_fences_and_prose() {
