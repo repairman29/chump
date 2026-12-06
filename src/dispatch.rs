@@ -1227,7 +1227,7 @@ fn create_dispatch_worktree_from(
 
     let (worktree_path, default_branch) = dispatch_paths(repo_root, gap_id);
     if let Some(head) = repair_branch {
-        return create_repair_worktree(repo_root, &worktree_path, head);
+        return create_repair_worktree(repo_root, gap_id, &worktree_path, head);
     }
     let branch_name = default_branch;
 
@@ -1308,7 +1308,12 @@ fn write_worktree_search_ignore(worktree: &Path) {
 
 /// INFRA-8199: check out an open PR's head branch into `worktree_path`,
 /// based at `origin/<head>`. See [`create_dispatch_worktree_from`].
-fn create_repair_worktree(repo_root: &Path, worktree_path: &Path, head: &str) -> Result<PathBuf> {
+fn create_repair_worktree(
+    repo_root: &Path,
+    gap_id: &str,
+    worktree_path: &Path,
+    head: &str,
+) -> Result<PathBuf> {
     if worktree_path.exists() {
         let _ = Command::new("git")
             .arg("-C")
@@ -1365,7 +1370,12 @@ fn create_repair_worktree(repo_root: &Path, worktree_path: &Path, head: &str) ->
     // head); when it carries uncommitted work, remove it (a diverged local
     // branch tip was preserved above) and fall through to a fresh `-B`.
     if let Some(other) = worktree_holding_branch(repo_root, head) {
-        if other != worktree_path {
+        let same_path = |a: &Path, b: &Path| {
+            let ca = std::fs::canonicalize(a).unwrap_or_else(|_| a.to_path_buf());
+            let cb = std::fs::canonicalize(b).unwrap_or_else(|_| b.to_path_buf());
+            ca == cb
+        };
+        if !same_path(&other, worktree_path) {
             // Never take over anything but a fleet worktree (the main checkout
             // can hold the branch too; resetting it would hand an operator's
             // checkout to a headless agent).
@@ -1398,11 +1408,10 @@ fn create_repair_worktree(repo_root: &Path, worktree_path: &Path, head: &str) ->
             // A worker may still be mid-run there (a clean tree just means it
             // has committed so far): a live claim lease for this gap means hands
             // off, clean or dirty. The organ retries next tick and its log says why.
-            if let Some(lease) = live_claim_lease(repo_root, worktree_path) {
+            if let Some(lease) = live_claim_lease(repo_root, gap_id, &[&other, worktree_path]) {
                 bail!(
-                    "RESILIENT-2232: worktree {} holds {head} and a live claim lease exists ({}); not resetting or removing it — retry after the worker finishes",
-                    other.display(),
-                    lease.display()
+                    "RESILIENT-2232: worktree {} holds {head} and a live claim lease exists ({lease}); not resetting or removing it — retry after the worker finishes",
+                    other.display()
                 );
             }
             if !dirty {
@@ -1489,21 +1498,72 @@ fn create_repair_worktree(repo_root: &Path, worktree_path: &Path, head: &str) ->
     Ok(worktree_path.to_path_buf())
 }
 
-/// RESILIENT-2232: a live `chump claim` lease for the gap whose dispatch path is
-/// (exact gap id: the `claim-<gap>-` prefix ends in `-`, so `infra-10` never
-/// matches a lease for `infra-100`; pinned by `resilient_2232_lease_match_is_exact_gap_id`)
-/// `worktree_path` (`.claude/worktrees/<gap-lower>`): any
-/// `.chump-locks/claim-<gap-lower>-*.json` in `repo_root`.
-fn live_claim_lease(repo_root: &Path, worktree_path: &Path) -> Option<PathBuf> {
-    let gap_lower = worktree_path.file_name()?.to_str()?.to_lowercase();
-    let prefix = format!("claim-{gap_lower}-");
-    let dir = std::fs::read_dir(repo_root.join(".chump-locks")).ok()?;
-    dir.flatten().map(|e| e.path()).find(|p| {
-        p.file_name()
-            .and_then(|n| n.to_str())
-            .map(|n| n.starts_with(&prefix) && n.ends_with(".json"))
-            .unwrap_or(false)
-    })
+/// RESILIENT-2232: is there a LIVE claim lease for `gap_id`? Checked before a
+/// repair resets or removes a worktree that holds the PR branch.
+///
+/// Source of truth is the gap store's `leases` table (what `chump gap preflight`
+/// reads: `GapStore::active_leases`, expiry-filtered), resolved through the ONE
+/// resolver (`CHUMP_STATE_DB` > main checkout). Defense in depth: lease FILES the
+/// way real workers write them, `<lock_dir>/<session_id>.json` carrying
+/// `"gap_id"` (session ids look like `dispatch-<gap>-<pid>-<ts>` or
+/// `fleet-cj-agent1-<pid>-<ts>`, so the NAME is not matched), in
+/// `repo_root/.chump-locks/` and in each candidate worktree's own
+/// `.chump-locks/`. A file whose numeric `expires_at` is in the past is not live.
+/// Match is on the exact gap id, case-insensitive (INFRA-10 never matches
+/// INFRA-100). Legacy `claim-<gap-lower>-*.json` names still count.
+fn live_claim_lease(repo_root: &Path, gap_id: &str, worktrees: &[&Path]) -> Option<String> {
+    if let Ok(store) = chump_gap_store::GapStore::open(repo_root) {
+        if let Ok(leases) = store.active_leases() {
+            if let Some((g, session)) = leases.iter().find(|(g, _)| g.eq_ignore_ascii_case(gap_id))
+            {
+                return Some(format!("gap-store lease on {g} held by session {session}"));
+            }
+        }
+    }
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs() as i64)
+        .unwrap_or(0);
+    let gap_lower = gap_id.to_ascii_lowercase();
+    let legacy_prefix = format!("claim-{gap_lower}-");
+    let mut dirs: Vec<PathBuf> = vec![repo_root.join(".chump-locks")];
+    dirs.extend(worktrees.iter().map(|w| w.join(".chump-locks")));
+    for dir in dirs {
+        let Ok(rd) = std::fs::read_dir(&dir) else {
+            continue;
+        };
+        for entry in rd.flatten() {
+            let path = entry.path();
+            let Some(name) = path.file_name().and_then(|n| n.to_str()) else {
+                continue;
+            };
+            if !name.ends_with(".json") {
+                continue;
+            }
+            if name.starts_with(&legacy_prefix) {
+                return Some(format!("lease file {}", path.display()));
+            }
+            let Ok(text) = std::fs::read_to_string(&path) else {
+                continue;
+            };
+            let Ok(val) = serde_json::from_str::<serde_json::Value>(&text) else {
+                continue;
+            };
+            let Some(g) = val.get("gap_id").and_then(|v| v.as_str()) else {
+                continue;
+            };
+            if !g.eq_ignore_ascii_case(gap_id) {
+                continue;
+            }
+            if let Some(exp) = val.get("expires_at").and_then(|v| v.as_i64()) {
+                if exp <= now {
+                    continue;
+                }
+            }
+            return Some(format!("lease file {}", path.display()));
+        }
+    }
+    None
 }
 
 /// RESILIENT-2232: the worktree (if any) that currently has `branch` checked
@@ -4205,7 +4265,7 @@ mod tests {
         let touched: Vec<&str> = std::str::from_utf8(&main_status.stdout)
             .unwrap()
             .lines()
-            .filter(|l| !l.ends_with(".claude/"))
+            .filter(|l| !l.ends_with(".claude/") && !l.ends_with(".chump/"))
             .collect();
         assert!(touched.is_empty(), "main checkout untouched: {touched:?}");
         assert_eq!(
@@ -4272,9 +4332,22 @@ mod tests {
         let tmp = tempfile::TempDir::new().expect("create tempdir");
         let (repo_root, worker_wt, _pr_sha) = resilient_2232_fixture(tmp.path());
         std::fs::write(worker_wt.join("scratch.txt"), "uncommitted").unwrap();
-        let locks = repo_root.join(".chump-locks");
+        // The lease the way a real worker writes it: `<ITS worktree>/.chump-locks/<session_id>.json`
+        // (session id `fleet-cj-agent1-<pid>-<ts>`: nothing in the NAME says which gap).
+        let locks = worker_wt.join(".chump-locks");
         std::fs::create_dir_all(&locks).unwrap();
-        std::fs::write(locks.join("claim-credible-9998-abc123.json"), "{}").unwrap();
+        let future = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_secs()
+            + 3600;
+        std::fs::write(
+            locks.join("fleet-cj-agent1-3619796-1796589182.json"),
+            format!(
+                r#"{{"session_id":"fleet-cj-agent1-3619796-1796589182","gap_id":"CREDIBLE-9998","expires_at":{future}}}"#
+            ),
+        )
+        .unwrap();
 
         let err = create_dispatch_worktree_from(
             &repo_root,
@@ -4297,9 +4370,26 @@ mod tests {
     fn resilient_2232_repair_refuses_clean_worktree_with_live_lease() {
         let tmp = tempfile::TempDir::new().expect("create tempdir");
         let (repo_root, worker_wt, _pr_sha) = resilient_2232_fixture(tmp.path());
-        let locks = repo_root.join(".chump-locks");
-        std::fs::create_dir_all(&locks).unwrap();
-        std::fs::write(locks.join("claim-credible-9998-abc123.json"), "{}").unwrap();
+        // The lease where `chump gap preflight` reads it: the gap store's `leases`
+        // table (session_id PK, gap_id, worktree, expires_at unix). Same resolver as
+        // production (`GapStore::open(repo_root)` → CHUMP_STATE_DB > main checkout).
+        let store = chump_gap_store::GapStore::open(&repo_root).expect("open store");
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_secs() as i64;
+        store
+            .conn_for_test()
+            .execute(
+                "INSERT INTO leases(session_id,gap_id,worktree,expires_at) VALUES(?1,?2,?3,?4)",
+                rusqlite::params![
+                    "fleet-cj-agent1-3619796-1796589182",
+                    "CREDIBLE-9998",
+                    worker_wt.to_string_lossy().to_string(),
+                    now + 3600
+                ],
+            )
+            .expect("seed live lease");
 
         let err = create_dispatch_worktree_from(
             &repo_root,
@@ -4309,6 +4399,10 @@ mod tests {
         .expect_err("a clean worktree with a live lease must not be reused");
         let msg = format!("{err:#}");
         assert!(msg.contains("live claim lease"), "clear reason: {msg}");
+        assert!(
+            msg.contains("fleet-cj-agent1-3619796-1796589182"),
+            "names the holding session: {msg}"
+        );
         assert!(worker_wt.exists(), "worker worktree left in place");
         let holder = worktree_holding_branch(&repo_root, "chump/credible-9998-fleet-1-20261206")
             .expect("branch still checked out somewhere");
@@ -4317,37 +4411,75 @@ mod tests {
             worker_wt.canonicalize().unwrap(),
             "the worker still holds its branch"
         );
+
+        // Liveness, not existence: once the lease has EXPIRED the worktree is free
+        // and the repair reuses it (the worker is gone; preflight would agree).
+        store
+            .conn_for_test()
+            .execute(
+                "UPDATE leases SET expires_at=?1 WHERE session_id=?2",
+                rusqlite::params![now - 60, "fleet-cj-agent1-3619796-1796589182"],
+            )
+            .expect("expire lease");
+        drop(store);
+        let reused = create_dispatch_worktree_from(
+            &repo_root,
+            "CREDIBLE-9998",
+            Some("chump/credible-9998-fleet-1-20261206"),
+        )
+        .expect("expired lease does not block the repair");
+        assert_eq!(
+            reused.canonicalize().unwrap(),
+            worker_wt.canonicalize().unwrap(),
+            "the clean worktree is reused once the lease is dead"
+        );
     }
 
-    /// RESILIENT-2232: the lease match is on the exact gap id. A live lease for
-    /// INFRA-100 must not block a repair of INFRA-10 (and vice versa).
+    /// RESILIENT-2232: the lease match is on the exact gap id, read from the
+    /// lease BODY (`gap_id`), not the file name. A live lease for INFRA-100 or
+    /// INFRA-1 must not block a repair of INFRA-10; an expired one for INFRA-10
+    /// must not either; the legacy `claim-<gap>-*.json` name still counts.
     #[test]
     fn resilient_2232_lease_match_is_exact_gap_id() {
         let tmp = tempfile::TempDir::new().expect("create tempdir");
         let repo_root = tmp.path().join("main");
-        let locks = repo_root.join(".chump-locks");
+        let wt = repo_root.join(".claude/worktrees/infra-10-fleet-1");
+        let locks = wt.join(".chump-locks");
         std::fs::create_dir_all(&locks).unwrap();
-        std::fs::write(locks.join("claim-infra-100-fleet-1.json"), "{}").unwrap();
-        std::fs::write(locks.join("claim-infra-1-fleet-1.json"), "{}").unwrap();
-        let wt_10 = repo_root.join(".claude/worktrees/infra-10");
+        // Keep the store out of it: an empty store has no leases.
+        std::env::remove_var("CHUMP_STATE_DB");
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_secs() as i64;
+        let lease = |session: &str, gap: &str, exp: i64| {
+            std::fs::write(
+                locks.join(format!("{session}.json")),
+                format!(r#"{{"session_id":"{session}","gap_id":"{gap}","expires_at":{exp}}}"#),
+            )
+            .unwrap();
+        };
+        lease("dispatch-infra-100-11-1", "INFRA-100", now + 3600);
+        lease("fleet-cj-agent1-22-2", "INFRA-1", now + 3600);
+        lease("dispatch-infra-10-33-3", "INFRA-10", now - 60); // expired
         assert!(
-            live_claim_lease(&repo_root, &wt_10).is_none(),
-            "leases for INFRA-100 / INFRA-1 must not match INFRA-10"
+            live_claim_lease(&repo_root, "INFRA-10", &[&wt]).is_none(),
+            "INFRA-100 / INFRA-1 / an EXPIRED INFRA-10 lease must not match INFRA-10"
         );
-        std::fs::write(locks.join("claim-infra-10-fleet-2.json"), "{}").unwrap();
-        let hit = live_claim_lease(&repo_root, &wt_10).expect("exact-id lease is found");
         assert!(
-            hit.ends_with("claim-infra-10-fleet-2.json"),
-            "{}",
-            hit.display()
+            live_claim_lease(&repo_root, "INFRA-100", &[&wt]).is_some(),
+            "INFRA-100's own live lease is found"
         );
-        let wt_100 = repo_root.join(".claude/worktrees/infra-100");
-        let hit100 = live_claim_lease(&repo_root, &wt_100).expect("INFRA-100 lease found");
-        assert!(
-            hit100.ends_with("claim-infra-100-fleet-1.json"),
-            "{}",
-            hit100.display()
-        );
+        lease("fleet-cj-agent1-44-4", "infra-10", now + 3600); // case-insensitive id
+        let hit =
+            live_claim_lease(&repo_root, "INFRA-10", &[&wt]).expect("live INFRA-10 lease found");
+        assert!(hit.contains("fleet-cj-agent1-44-4.json"), "{hit}");
+        // legacy name in the repo root still counts
+        let root_locks = repo_root.join(".chump-locks");
+        std::fs::create_dir_all(&root_locks).unwrap();
+        std::fs::write(root_locks.join("claim-infra-7-abc.json"), "{}").unwrap();
+        assert!(live_claim_lease(&repo_root, "INFRA-7", &[&wt]).is_some());
+        assert!(live_claim_lease(&repo_root, "INFRA-70", &[&wt]).is_none());
     }
 
     /// INFRA-8199 AC2: a repair dispatch's worktree must start from the open

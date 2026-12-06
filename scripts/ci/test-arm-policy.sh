@@ -1121,10 +1121,14 @@ n5="$(grep -c 'chump dispatch' "$ORGLOG.chump" 2>/dev/null || true)"; n5="${n5:-
 # case 6: a non-numeric cap falls back to 1 instead of breaking arithmetic.
 rm -rf "$STAMP2232"
 echo '{"labels":[],"comments":[]}' >"$ORGCMT"
-CHUMP_REPAIR_CAP_CHANGES=banana organ_run_keep_stamps --pr 204
+# two CHANGES REQUIRED PRs in the tick: a fallback of 1 dispatches exactly one (a
+# fallback that let both through, or broke arithmetic, fails here).
+export ORG_HEAD_OID_206="beef0206beef0206beef0206beef0206beef0206"
+CHUMP_REPAIR_CAP_CHANGES=banana organ_run_keep_stamps --pr 204 --pr 206
 n6="$(grep -c 'chump dispatch' "$ORGLOG.chump" 2>/dev/null || true)"; n6="${n6:-0}"
-[[ "$n6" == 1 ]] && ok "RESILIENT-2232 case 6: non-numeric CHUMP_REPAIR_CAP_CHANGES falls back to 1" \
-    || bad "RESILIENT-2232 case 6: non-numeric cap broke dispatch, got $n6"
+[[ "$n6" == 1 ]] && ok "RESILIENT-2232 case 6: non-numeric CHUMP_REPAIR_CAP_CHANGES falls back to exactly 1 (two held PRs → one dispatch)" \
+    || bad "RESILIENT-2232 case 6: non-numeric cap fallback wrong, got $n6 (want 1)"
+unset ORG_HEAD_OID_206
 # case 7 (review on #6021): the starvation fix itself. In ONE tick a CI-red repair
 # fires first (PR 203: APPROVE, FAILURE rollup) and a CHANGES REQUIRED repair must
 # STILL fire for the PR walked after it (204). MUTANT: shared cap restored → 1.
@@ -1189,13 +1193,20 @@ ORG_DISPATCH_RC=1 CHUMP_REPAIR_ATTEMPT_CAP=1 organ_run_keep_stamps --pr 204 --pr
 n10="$(grep -c 'chump dispatch' "$ORGLOG.chump" 2>/dev/null || true)"; n10="${n10:-0}"
 [[ "$n10" == 1 ]] && ok "RESILIENT-2232 case 10: CHUMP_REPAIR_ATTEMPT_CAP=1 bounds failing attempts per tick" \
     || bad "RESILIENT-2232 case 10: attempt ceiling not honoured, got $n10"
-rm -rf "$STAMP2232"
-echo '{"labels":[],"comments":[]}' >"$ORGCMT"
-CHUMP_REPAIR_ATTEMPT_CAP=banana organ_run_keep_stamps --pr 204
-n10b="$(grep -c 'chump dispatch' "$ORGLOG.chump" 2>/dev/null || true)"; n10b="${n10b:-0}"
-[[ "$n10b" == 1 ]] && ok "RESILIENT-2232 case 10: non-numeric CHUMP_REPAIR_ATTEMPT_CAP falls back to 5" \
-    || bad "RESILIENT-2232 case 10: non-numeric attempt cap broke dispatch, got $n10b"
-unset ORG_HEAD_OID_206
+# six failing repairs in one tick (4 CI-red on APPROVE'd PRs 203/207/208/209 via a
+# FAILURE rollup, 2 CHANGES on 204/206): the ceiling must stop at exactly 5, both
+# when set explicitly and when the env is garbage (mutant: fallback 1 → 1 here).
+export ORG_ROLLUP='{"statusCheckRollup":[{"status":"COMPLETED","conclusion":"FAILURE","name":"fast-checks"},{"status":"COMPLETED","conclusion":"FAILURE","name":"verified"}],"headRefOid":"deadbeef1234567890abcdef1234567890abcdef"}'
+export ORG_HEAD_OID_204="cafe0204cafe0204cafe0204cafe0204cafe0204"
+for capval in 5 banana; do
+  rm -rf "$STAMP2232" "$D/checkout/.chump-locks/ci-repair-dispatched"
+  echo '{"labels":[],"comments":[]}' >"$ORGCMT"
+  ORG_DISPATCH_RC=1 CHUMP_REPAIR_ATTEMPT_CAP=$capval organ_run_keep_stamps --pr 203 --pr 204 --pr 206 --pr 207 --pr 208 --pr 209
+  n10b="$(grep -c 'chump dispatch' "$ORGLOG.chump" 2>/dev/null || true)"; n10b="${n10b:-0}"
+  [[ "$n10b" == 5 ]] && ok "RESILIENT-2232 case 10: CHUMP_REPAIR_ATTEMPT_CAP=$capval → exactly 5 of 6 failing repairs attempted" \
+      || bad "RESILIENT-2232 case 10: CHUMP_REPAIR_ATTEMPT_CAP=$capval attempted $n10b of 6 (want 5) ($(cat "$ORGLOG.chump"))"
+done
+unset ORG_ROLLUP ORG_HEAD_OID_204 ORG_HEAD_OID_206
 rm -rf "$STAMP2232"
 echo '{"labels":[],"comments":[]}' >"$ORGCMT"
 
