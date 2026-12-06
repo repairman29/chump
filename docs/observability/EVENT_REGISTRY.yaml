@@ -15347,3 +15347,11 @@ events:
     emitter_paths: [scripts/coord/gap-open-pr-guard.sh]
     trigger: >
       Audit found one or more gaps with more than one open gap_prs row (count field).
+  - kind: stale_branch_reap_summary
+    effect_metric: self
+    emitter: scripts/ops/stale-branch-reaper.sh (INFRA-8071)
+    trigger: stale-branch-reaper.sh finished a run; carries reaped count (also
+      counts would-reap in dry-run), no_pr_reaped, and execute flag.
+    consumers: [fleet-brief, ops-audit]
+    fields_required: [ts, kind, reaped, no_pr_reaped, execute]
+

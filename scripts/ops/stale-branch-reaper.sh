@@ -21,8 +21,12 @@
 #   5. Skips branches with NO PR whose gap-ID has not shipped (safety: could be
 #      active WIP) and FLAGS them for review; never deletes them.
 #
+# INFRA-8071: branches with NO PR whose tip is older than
+# CHUMP_BRANCH_REAPER_NOPR_AGE_DAYS (default 7) are now reaped too; the one-time
+# backfill is simply a first `--execute` run. Timer: install-stale-branch-reaper-launchd.sh.
+#
 # Usage:
-#   ./scripts/ops/stale-branch-reaper.sh             # dry-run by default
+#   ./scripts/ops/stale-branch-reaper.sh             # dry-run by default (--dry-run explicit)
 #   ./scripts/ops/stale-branch-reaper.sh --execute   # actually delete refs
 #
 # Environment:
@@ -69,7 +73,16 @@ reaper_rotate_log /tmp/chump-stale-branch-reaper.err.log
 trap 'rc=$?; [[ $rc -ne 0 ]] && reaper_finish fail "{\"exit\":$rc}"' EXIT
 
 EXECUTE=0
-[[ "${1:-}" == "--execute" ]] && EXECUTE=1
+for _a in "$@"; do
+    case "$_a" in
+        --execute) EXECUTE=1 ;;
+        --dry-run) EXECUTE=0 ;;
+    esac
+done
+# INFRA-8071: age (days since last commit) before a branch with NO PR is reaped.
+CHUMP_BRANCH_REAPER_NOPR_AGE_DAYS="${CHUMP_BRANCH_REAPER_NOPR_AGE_DAYS:-7}"
+NOPR_AGE_THRESHOLD_SECS=$(( CHUMP_BRANCH_REAPER_NOPR_AGE_DAYS * 86400 ))
+NOPR_REAPED=0
 
 REMOTE="${REMOTE:-origin}"
 BASE="${BASE:-main}"
@@ -185,10 +198,19 @@ while IFS=$'\t' read -r REFNAME COMMITTERDATE; do
                 continue
             fi
         else
-            SKIPPED_NO_PR=$((SKIPPED_NO_PR + 1))
-            SKIPPED_FLAGGED=$((SKIPPED_FLAGGED + 1))
-            info "Flag: $BRANCH (no PR, gap-id ${gid:-none} not shipped — keep for review)"
-            continue
+            # INFRA-8071: no PR at all and tip older than the no-PR threshold =
+            # abandoned push (no open PR protects it). Reap; younger = keep.
+            tip_age=$(( NOW_EPOCH - ${COMMITTERDATE:-0} ))
+            if [[ "${COMMITTERDATE:-0}" -gt 0 && "$tip_age" -ge "$NOPR_AGE_THRESHOLD_SECS" ]]; then
+                shipped_reason="no PR, tip $(( tip_age / 86400 ))d old"
+                close_epoch=$(( NOW_EPOCH - PR_AGE_THRESHOLD_SECS ))
+                NOPR_REAPED=$((NOPR_REAPED + 1))
+            else
+                SKIPPED_NO_PR=$((SKIPPED_NO_PR + 1))
+                SKIPPED_FLAGGED=$((SKIPPED_FLAGGED + 1))
+                info "Keep: $BRANCH (no PR, tip < ${CHUMP_BRANCH_REAPER_NOPR_AGE_DAYS}d old — maybe active WIP)"
+                continue
+            fi
         fi
     fi
 
@@ -252,6 +274,11 @@ done < <(git for-each-ref --format='%(refname)%09%(committerdate:unix)' \
 
 echo ""
 green "=== reaper done: $REAPED reaped, $SKIPPED_PR skipped (open PR), $SKIPPED_NO_PR skipped (no PR, $SKIPPED_FLAGGED flagged), $SKIPPED_FRESH skipped (fresh) ==="
+
+# INFRA-8071: explicit per-run ambient event with the reap count.
+printf '{"ts":"%s","kind":"stale_branch_reap_summary","reaped":%s,"no_pr_reaped":%s,"execute":%s}\n' \
+    "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$REAPED" "$NOPR_REAPED" "$EXECUTE" \
+    >> "${REAPER_LOCK_DIR:-$(_reaper_main_repo)/.chump-locks}/ambient.jsonl" 2>/dev/null || true
 
 # INFRA-120: emit heartbeat + reaper_run event so the watchdog and other
 # agents can see this reaper completed.
