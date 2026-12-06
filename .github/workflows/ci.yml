@@ -1514,6 +1514,9 @@ jobs:
       - name: node-refresh units render canonical checkout (INFRA-8597)
         run: bash scripts/ci/test-infra-8597-node-refresh-canonical-checkout.sh
 
+      - name: node-refresh worker-PATH verify (INFRA-8051)
+        run: bash scripts/ci/test-infra-8051-node-refresh-worker-path-verify.sh
+
       - name: subagent pre-exit check armed/unarmed (CREDIBLE-1518)
         run: bash scripts/ci/test-subagent-pre-exit-check.sh
 

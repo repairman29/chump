@@ -176,6 +176,38 @@ emit() {
 }
 log() { printf '[%s] %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$*" | tee -a "$LOG"; }
 
+# INFRA-8051 (port of RESILIENT-408 from the dead macOS auto-deploy.sh):
+# after an install/skip, verify the `chump` a WORKER's PATH resolves to (which
+# may differ from TARGET_BIN) embeds the same build sha as the freshly-verified
+# TARGET_BIN. Mismatch => binary_auto_deploy_failed reason=worker_binary_sha_mismatch.
+_resolve_worker_bin() {
+    if [[ -n "${CHUMP_WORKER_BIN:-}" ]]; then printf '%s' "$CHUMP_WORKER_BIN"; return 0; fi
+    if [[ -x "$HOME/.cargo/bin/chump" ]]; then printf '%s' "$HOME/.cargo/bin/chump"; return 0; fi
+    local p; p="$(command -v chump 2>/dev/null || true)"
+    if [[ -n "$p" ]]; then printf '%s' "$p"; return 0; fi
+    printf '%s' "$TARGET_BIN"
+}
+_bin_build_sha() {
+    "$1" --version 2>/dev/null | grep -oE '\(([a-f0-9]+) built' | head -1 | sed 's/[( ]//g;s/built//'
+}
+_verify_worker_path() {
+    local worker want got
+    worker="$(_resolve_worker_bin)"
+    want="$(_bin_build_sha "$TARGET_BIN")"
+    if [[ -z "$want" ]]; then return 0; fi   # install-target sha unknowable; install paths already gate this
+    got="$(_bin_build_sha "$worker")"
+    if [[ -n "$got" && ( "$got" == "$want"* || "$want" == "$got"* ) ]]; then
+        log "OK: worker-PATH chump ($worker) sha $got matches $TARGET_BIN"
+        return 0
+    fi
+    log "FAIL: worker-PATH chump ($worker) sha '${got:-unknown}' != installed $TARGET_BIN sha $want"
+    emit binary_auto_deploy_failed "\"reason\":\"worker_binary_sha_mismatch\",\"worker_bin\":\"$worker\",\"worker_sha\":\"${got:-unknown}\",\"target_bin\":\"$TARGET_BIN\",\"expected_sha\":\"$want\""
+    return 1
+}
+if [[ "${CHUMP_NODE_REFRESH_VERIFY_ONLY:-0}" == "1" ]]; then
+    _verify_worker_path; exit $?
+fi
+
 # RESILIENT-1041: emit a halt-class signal via THIS script's own emit() (and
 # therefore its own $NODE_AMBIENT), rather than scripts/lib/halt-class-emit.sh
 # directly — that library resolves its ambient path from `git
@@ -835,6 +867,7 @@ if [[ "$INSTALLED_SHA" == "$MAIN_SHA"* || "$MAIN_SHA" == "$INSTALLED_SHA"* ]] \
     log "SKIP: binary already current ($INSTALLED_SHA); source tree already at origin/main HEAD"
     emit node_binary_refresh_skipped "\"reason\":\"already_current\",\"sha\":\"$INSTALLED_SHA\""
     _reconcile_role_organs
+    _verify_worker_path || exit 1
     exit 0
 fi
 
@@ -880,6 +913,7 @@ ARTIFACT_SHA_SHORT="$(git rev-parse --short=12 "$ARTIFACT_SHA" 2>/dev/null || ec
 if _try_artifact_pull "$ARTIFACT_SHA" "$ARTIFACT_SHA_SHORT"; then
     _reconcile_role_organs
     ls -t "$LOG_DIR"/refresh-*.log 2>/dev/null | tail -n +25 | xargs -r rm -f 2>/dev/null || true
+    _verify_worker_path || exit 1
     exit 0
 fi
 
@@ -892,11 +926,13 @@ fi
 if _try_release_pull "$FULL_SHA" "$MAIN_SHA"; then
     _reconcile_role_organs
     ls -t "$LOG_DIR"/refresh-*.log 2>/dev/null | tail -n +25 | xargs -r rm -f 2>/dev/null || true
+    _verify_worker_path || exit 1
     exit 0
 fi
 if [[ "$ARTIFACT_SHA" != "$FULL_SHA" ]] && _try_release_pull "$ARTIFACT_SHA" "$ARTIFACT_SHA_SHORT"; then
     _reconcile_role_organs
     ls -t "$LOG_DIR"/refresh-*.log 2>/dev/null | tail -n +25 | xargs -r rm -f 2>/dev/null || true
+    _verify_worker_path || exit 1
     exit 0
 fi
 
@@ -995,4 +1031,5 @@ _reconcile_role_organs
 
 # Prune old logs (keep last 24)
 ls -t "$LOG_DIR"/refresh-*.log 2>/dev/null | tail -n +25 | xargs -r rm -f 2>/dev/null || true
+_verify_worker_path || exit 1
 exit 0

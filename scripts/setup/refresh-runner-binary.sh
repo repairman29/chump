@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# DEAD / macOS-ONLY (INFRA-8051): not the fleet deploy authority. The live Linux
+# deploy path is scripts/ops/node-refresh-chump.sh (which now also verifies the
+# worker-PATH binary sha). Kept for legacy macOS hosts only.
 # scripts/setup/refresh-runner-binary.sh — CREDIBLE-076
 #
 # Rebuild the chump binary from current origin/main and hardcopy it to
