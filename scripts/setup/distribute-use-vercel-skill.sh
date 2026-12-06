@@ -8,7 +8,7 @@ SRC="$ROOT/.claude/skills/use-vercel/SKILL.md"
 MODE=install
 [ "${1:-}" = "--check" ] && { MODE=check; shift; }
 [ -f "$SRC" ] || { echo "missing canonical $SRC" >&2; exit 1; }
-TARGETS=("$HOME/.claude/skills" "$HOME/Projects/.claude/skills" "${CHUMP_FLEET_SKILLS_DIR:-}" "$@")
+TARGETS=("$HOME/.claude/skills" "$HOME/Projects/.claude/skills" "${FLEET_SKILLS_DIR:-}" "$@")
 rc=0
 for t in "${TARGETS[@]}"; do
   [ -n "$t" ] || continue
