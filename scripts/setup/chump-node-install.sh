@@ -1378,6 +1378,11 @@ place_role_unit_files() {
         "\"unit\":\"$unit\",\"run_scope\":\"${ORGAN_RUN_SCOPE[$unit]}\",\"install_scope\":\"$install_scope\",\"host\":\"${detected_host:-unknown}\""
       continue
     fi
+    # INFRA-8057: embed-only nodes (role_assigned=gpu-embed) never get shipping organs.
+    if CHUMP_NODE_ROLE="$ROLE" _organ_lib_call organ_node_is_embed_only && _organ_lib_call organ_is_shipping_organ "$unit"; then
+      info ORGANS "skip $unit: shipping organ, this node is embed-only (INFRA-8057)"
+      continue
+    fi
     role="${ORGAN_ROLE[$unit]:-brain}"
     in_role=0
     if [ -z "$rf" ]; then in_role=1
@@ -1686,6 +1691,10 @@ FHS"
           continue
         fi
       fi
+    fi
+    if CHUMP_NODE_ROLE="$ROLE" _organ_lib_call organ_node_is_embed_only && _organ_lib_call organ_is_shipping_organ "chump-$name.service"; then
+      info ORGANS "$name skipped: shipping organ, this node is embed-only (INFRA-8057)"
+      continue
     fi
     svc_install "$name" "$exec"
     if [ "$name" = worker ] && ! worker_execution_enabled; then
