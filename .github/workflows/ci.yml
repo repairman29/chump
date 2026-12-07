@@ -700,6 +700,9 @@ jobs:
       - name: Fleet-health sentinel gate (RESILIENT-1052)
         run: bash scripts/ci/test-fleet-health-sentinel.sh
 
+      - name: Role-liveness alarm gate (RESILIENT-2240)
+        run: bash scripts/ci/test-resilient-2240-role-liveness.sh
+
       # INFRA-7769 (docs/strategy/ONE_COMMAND_INSTALL.md section 1, INFRA-7756
       # slice A): proves a REAL pre-unification organ-manifest.txt (frozen
       # fixture, lines copied from commit e16215781, the last commit before
