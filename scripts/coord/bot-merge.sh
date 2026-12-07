@@ -3378,25 +3378,18 @@ fi
 DOC_ONLY=0
 _changed_files=$(git diff --name-only "${REMOTE}/${BASE_BRANCH}...HEAD" 2>/dev/null || true)
 if [[ -n "$_changed_files" ]]; then
+    # RESILIENT-2253: express lane — skip cargo clippy/test whenever the diff
+    # touches no Rust source / cargo manifest / lockfile / workspace-hack file
+    # (same rule as the pre-push express lane). Applies to --repair runs too.
+    # shellcheck source=lib/cargo-express-lane.sh
+    . "$REPO_ROOT/scripts/coord/lib/cargo-express-lane.sh"
     _rs_count=0
     _unsafe_count=0
-    while IFS= read -r _f; do
-        [[ -z "$_f" ]] && continue
-        case "$_f" in
-            # Cargo manifests change the build graph → NOT safe (must run clippy).
-            Cargo.toml|Cargo.lock|*/Cargo.toml|*/Cargo.lock) _unsafe_count=$((_unsafe_count + 1)) ;;
-            *.rs)                              _rs_count=$((_rs_count + 1)) ;;
-            # INFRA-8112: a diff of only these cannot change clippy's result
-            # (clippy lints Rust). CI still runs clippy as the real gate. The
-            # safe-set previously omitted *.yml and .github/* — so a gate-wiring
-            # PR (e.g. wiring gitleaks/osv-scanner into .github/workflows/*.yml)
-            # fell through to a full `cargo clippy --workspace` that timed out
-            # the 900s wall-clock budget on slow nodes (INFRA-2426). That is the
-            # bot_merge_timeout that blocked INFRA-8112 from shipping.
-            scripts/*|docs/*|.github/*|*.md|*.yaml|*.yml|*.sh) ;;
-            *)                                 _unsafe_count=$((_unsafe_count + 1)) ;;
-        esac
-    done <<< "$_changed_files"
+    if chump_diff_needs_cargo <<< "$_changed_files"; then
+        _rs_count=1
+    else
+        info "[bot-merge] RESILIENT-2253: express lane — no Rust/manifest/lockfile/workspace-hack in diff vs ${REMOTE}/${BASE_BRANCH}; skipping cargo clippy/test"
+    fi
     if [[ $_rs_count -eq 0 && $_unsafe_count -eq 0 ]]; then
         DOC_ONLY=1
         # Only flip SKIP_TESTS if the caller hadn't already (--fast / --skip-tests
@@ -3512,6 +3505,12 @@ if [[ -f "$_BM_ADMISSION_GATE" ]]; then
     source "$_BM_ADMISSION_GATE"
 fi
 
+# RESILIENT-2253: per-node cargo-heavy lock + express-lane classifier.
+if [[ -f "${REPO_ROOT}/scripts/coord/lib/cargo-express-lane.sh" ]]; then
+    # shellcheck source=lib/cargo-express-lane.sh
+    . "${REPO_ROOT}/scripts/coord/lib/cargo-express-lane.sh"
+fi
+
 # INFRA-1063 AC #5: wrapper for cargo invocations that detects build-dir lock
 # contention.  Cargo emits "Blocking waiting for file lock on build directory"
 # to stderr when it cannot acquire the lock; we tee output to a temp file,
@@ -3527,11 +3526,18 @@ _run_cargo_with_lock_detect() {
         info "RESILIENT-1640: checking cargo admission ceiling before '${label}'..."
         chump_admission_wait_cargo
     fi
+    # RESILIENT-2253: one cargo-heavy phase at a time per node.
+    if declare -F chump_cargo_node_lock_acquire >/dev/null 2>&1; then
+        chump_cargo_node_lock_acquire "$label"
+    fi
     _tmpout="$(mktemp)"
     set +e
     run_timed_hb "$label" "$timeout_secs" cargo "$@" 2>&1 | tee -a "$_tmpout"
     _rc=${PIPESTATUS[0]}
     set -e
+    if declare -F chump_cargo_node_lock_release >/dev/null 2>&1; then
+        chump_cargo_node_lock_release
+    fi
     if grep -q "Blocking waiting for file lock on build directory" "$_tmpout" 2>/dev/null; then
         local _ambient _now _gap_label
         _ambient="${LOCK_DIR:-${REPO_ROOT:-.}/.chump-locks}/ambient.jsonl"

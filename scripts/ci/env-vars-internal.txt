@@ -3920,3 +3920,6 @@ CHUMP_REPAIR_CAP_CI_RED
 # Repairs dispatch while alive repair count < CHUMP_REPAIR_MAX_LIVE.
 # Defaults to max(2, cores/2). Dead pids never count as live.
 CHUMP_REPAIR_MAX_LIVE
+CHUMP_CARGO_NODE_LOCK
+# detected in: (standard input)
+CHUMP_CARGO_NODE_LOCK_WAIT_S
