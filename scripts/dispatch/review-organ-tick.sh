@@ -204,11 +204,32 @@ REPAIR_ATTEMPT_CAP="${CHUMP_REPAIR_ATTEMPT_CAP:-5}"
 [[ "$REPAIR_ATTEMPT_CAP" =~ ^[0-9]+$ ]] || { log "WARN: CHUMP_REPAIR_ATTEMPT_CAP='$REPAIR_ATTEMPT_CAP' is not a non-negative integer; using 5"; REPAIR_ATTEMPT_CAP=5; }
 REPAIR_STAMP_DIR="${CHUMP_REPAIR_STAMP_DIR:-$CHECKOUT/.chump-locks/changes-repair-dispatched}"
 
-# run_repair_dispatch <gap> <logprefix> — RESILIENT-2232: run `chump dispatch
-# --repair`, KEEP its stderr (the old `>/dev/null 2>&1` hid every failure cause;
-# on 2026-12-06 all 16 dispatches died on a worktree collision and the journal
-# only ever said "failed"). Returns the dispatch exit code; logs the last lines.
+# run_repair_dispatch <gap> <logprefix> [<kind> <pr> <head>] — RESILIENT-2232:
+# run `chump dispatch --repair`, KEEP its output (the old `>/dev/null 2>&1` hid
+# every failure cause; on 2026-12-06 all 16 dispatches died on a worktree
+# collision and the journal only ever said "failed"). Returns the dispatch exit
+# code; logs the last lines.
+# CREDIBLE-1717: keep STDOUT too, in a per-(kind, pr, head) log under
+# $CHUMP_REPAIR_LOG_DIR. `chump dispatch` inherits the backend's stdio and the
+# claude CLI prints its model/auth refusals on STDOUT, so the RESILIENT-2232
+# `2>&1 >/dev/null` capture recorded #6020/#6018 (2026-12-07 02:16Z/02:21Z) as
+# "claude -p exited 1" with a stray r2d2 line as the only cause; the real one
+# ("There's an issue with the selected model (openai/gpt-oss-120b)",
+# RESILIENT-2238) was only seen by re-running the dispatch by hand.
 REPAIR_DISPATCH_ERR=""
+REPAIR_LOG_DIR="${CHUMP_REPAIR_LOG_DIR:-$CHECKOUT/.chump-locks/repair-logs}"
+REPAIR_LOG_KEEP="${CHUMP_REPAIR_LOG_KEEP:-200}"         # newest logs kept; older pruned
+[[ "$REPAIR_LOG_KEEP" =~ ^[0-9]+$ ]] || REPAIR_LOG_KEEP=200
+REPAIR_LOG_MAX_BYTES=2000000                              # a log is trimmed to its tail past this
+REPAIR_ERR_LINES="${CHUMP_REPAIR_ERR_LINES:-20}"          # lines of the combined tail carried in WARN + ambient err
+[[ "$REPAIR_ERR_LINES" =~ ^[0-9]+$ ]] || REPAIR_ERR_LINES=20
+# repair_log_prune — keep the newest $REPAIR_LOG_KEEP files in $REPAIR_LOG_DIR.
+repair_log_prune() {
+    local n
+    n="$(ls -1 "$REPAIR_LOG_DIR" 2>/dev/null | wc -l | tr -d ' ')"
+    (( n > REPAIR_LOG_KEEP )) || return 0
+    ( cd "$REPAIR_LOG_DIR" 2>/dev/null && ls -1t | tail -n +"$((REPAIR_LOG_KEEP + 1))" | xargs -r rm -f -- ) 2>/dev/null || true
+}
 # RESILIENT-2235: a failed repair dispatch is backed off per (pr, head) for
 # CHUMP_REPAIR_FAIL_BACKOFF_SECS (default 3600) so a wall of PRs whose repair
 # fails deterministically (gap not in the store, bad branch name) does not eat
@@ -242,16 +263,37 @@ repair_record_result() {
     fi
 }
 run_repair_dispatch() {
-    local gap="$1" prefix="$2" derr rc=0
+    local gap="$1" prefix="$2" kind="${3:-repair}" pr="${4:-0}" head="${5:-nohead}" rc=0 logf size
+    # CREDIBLE-1717: the dispatch's combined stdout+stderr goes to a per-(kind,
+    # pr, head) log; one attempt is appended per run so a retried (pr, head)
+    # keeps its history. Falls back to a temp file if the dir is unwritable so
+    # a full disk never turns into a silent, unlogged dispatch.
+    mkdir -p "$REPAIR_LOG_DIR" 2>/dev/null || true
+    logf="$REPAIR_LOG_DIR/${kind}-${pr}-${head}.log"
+    if ! { : >> "$logf"; } 2>/dev/null; then
+        logf="$(mktemp "${TMPDIR:-/tmp}/review-organ-repair-${kind}-${pr}.XXXXXX" 2>/dev/null || echo /dev/null)"
+    fi
     # RESILIENT-2235: pin the dispatch to the canonical checkout + store, the
     # same pin as `gap show`/`gap ship` (CREDIBLE-1604). Unpinned, `chump
     # dispatch` resolved the store from its cwd (the node clone's stale mirror)
     # and every repair preflight died with "<gap> not found in state.db"
     # (#6007, #6010, #6018 on 2026-12-06) — 0 repairs started after #6021.
-    derr="$(CHUMP_REPO="$CHECKOUT" CHUMP_STATE_DB="$ORGAN_GAP_STORE" chump dispatch "$gap" --backend headless --repair 2>&1 >/dev/null)" || rc=$?
+    {
+        printf '[review-organ %s] attempt: chump dispatch %s --backend headless --repair (kind=%s pr=%s head=%s)\n' "$(ts)" "$gap" "$kind" "$pr" "$head"
+        CHUMP_REPO="$CHECKOUT" CHUMP_STATE_DB="$ORGAN_GAP_STORE" chump dispatch "$gap" --backend headless --repair 2>&1 </dev/null
+    } >> "$logf" 2>&1 || rc=$?
+    printf '[review-organ %s] exit=%s\n' "$(ts)" "$rc" >> "$logf" 2>/dev/null || true
+    # Bound the log: keep the tail once it grows past REPAIR_LOG_MAX_BYTES.
+    size="$(stat -c %s "$logf" 2>/dev/null || stat -f %z "$logf" 2>/dev/null || echo 0)"
+    if (( size > REPAIR_LOG_MAX_BYTES )) && [[ "$logf" != /dev/null ]]; then
+        tail -c "$((REPAIR_LOG_MAX_BYTES / 2))" "$logf" > "$logf.tmp" 2>/dev/null && mv -f "$logf.tmp" "$logf" 2>/dev/null || true
+    fi
+    repair_log_prune
     REPAIR_DISPATCH_ERR=""
     if (( rc != 0 )); then
-        REPAIR_DISPATCH_ERR="$(printf '%s\n' "$derr" | grep -v '^\s*$' | tail -n 3 | tr '\n' ' ' | cut -c1-400)"
+        # The last lines of the COMBINED stream (stdout carries the claude CLI's
+        # refusals), control chars stripped, plus where the whole log lives.
+        REPAIR_DISPATCH_ERR="$(tr '\r' '\n' < "$logf" 2>/dev/null | grep -v '^\s*$' | tail -n "$REPAIR_ERR_LINES" | tr '\n' ' ' | cut -c1-1500) [log: $logf]"
         log "WARN: ${prefix}repair dispatch for $gap failed (exit $rc): $REPAIR_DISPATCH_ERR"
     fi
     return "$rc"
@@ -556,7 +598,7 @@ dispatch_repair() {
     log "PR #$pr: CHANGES REQUIRED → dispatching one repair for $gap onto the PR head branch (--repair, no auto-merge)"
     local rc=0
     REPAIR_ATTEMPTS=$((REPAIR_ATTEMPTS + 1))
-    run_repair_dispatch "$gap" "" || rc=$?
+    run_repair_dispatch "$gap" "" changes "$pr" "$head" || rc=$?
     repair_record_result changes "$pr" "$head" "$rc"
     if (( rc == 0 )); then
         printf '%s\n' "$(ts)" > "$stamp" 2>/dev/null || true
@@ -692,7 +734,7 @@ sys.exit(1)
     log "PR #$pr: deterministic CI-red on required check '$failed_check' for head ${head:0:12} → dispatching repair for $gap (--repair, no auto-merge)"
     local rc=0
     REPAIR_ATTEMPTS=$((REPAIR_ATTEMPTS + 1))
-    run_repair_dispatch "$gap" "CI-red " || rc=$?
+    run_repair_dispatch "$gap" "CI-red " ci-red "$pr" "$head" || rc=$?
     repair_record_result ci-red "$pr" "$head" "$rc"
     # RESILIENT-2232: stamp (and count against the cap) only a dispatch that
     # started; a failed one retries next tick (after the RESILIENT-2235 backoff)

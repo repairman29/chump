@@ -712,6 +712,10 @@ if [[ "${1:-} ${2:-}" == "gap ship" ]]; then exit "${ORG_GAP_SHIP_RC:-0}"; fi
 # ORG_DISPATCH_FAIL_GAPS: space-separated gap ids whose dispatch fails (others succeed).
 if [[ "${1:-}" == "dispatch" ]]; then
   for _g in ${ORG_DISPATCH_FAIL_GAPS:-}; do [[ "$_g" == "${2:-}" ]] && { echo "fatal: stub dispatch refused for $_g" >&2; exit 1; }; done
+  # CREDIBLE-1717: model the backend's STDOUT (the claude CLI prints its model /
+  # auth refusals there, not on stderr). Also a CR-progress line like git's
+  # "Updating files: 74%\r75%" so control chars are proven stripped.
+  if [[ -n "${ORG_DISPATCH_STDOUT:-}" ]]; then printf 'Updating files:  74%%\rUpdating files:  75%%\n%s\n' "$ORG_DISPATCH_STDOUT"; fi
   echo "fatal: stub dispatch refused" >&2; exit "${ORG_DISPATCH_RC:-0}"
 fi
 exit 0
@@ -721,7 +725,7 @@ mkdir -p "$D/checkout"; git init -q "$D/checkout" >/dev/null 2>&1
 export ORGLOG="$D/org.log" ORGCMT="$D/cmt.json"
 organ_run() { # <pr> [extra args...]
     : >"$ORGLOG.merges"; : >"$ORGLOG.chump"; : >"$ORGLOG.edits"; : >"$ORGLOG.store"; : >"$ORGLOG.repo"; : >"$D/amb.jsonl"
-    rm -rf "$D/checkout/.chump-locks/ci-repair-dispatched" "$D/checkout/.chump-locks/changes-repair-dispatched" "$D/checkout/.chump-locks/repair-failed"
+    rm -rf "$D/checkout/.chump-locks/ci-repair-dispatched" "$D/checkout/.chump-locks/changes-repair-dispatched" "$D/checkout/.chump-locks/repair-failed" "$D/checkout/.chump-locks/repair-logs"
     echo '{"labels":[],"comments":[]}' >"$ORGCMT"
     ( export PATH="$D/bin:$PATH" CHUMP_AMBIENT_LOG="$D/amb.jsonl"
       bash "$ORGAN" --claude-bin "$D/bin/claude" --checkout "$D/checkout" "$@" ) >/dev/null 2>&1 || true
@@ -744,7 +748,7 @@ ORGAN_RC=0
 organ_run_rc() { # <launch-cwd> <pr> [extra args...]
     local cwd="$1"; shift
     : >"$ORGLOG.merges"; : >"$ORGLOG.chump"; : >"$ORGLOG.edits"; : >"$ORGLOG.store"; : >"$ORGLOG.repo"; : >"$D/amb.jsonl"
-    rm -rf "$D/checkout/.chump-locks/ci-repair-dispatched" "$D/checkout/.chump-locks/changes-repair-dispatched" "$D/checkout/.chump-locks/repair-failed"
+    rm -rf "$D/checkout/.chump-locks/ci-repair-dispatched" "$D/checkout/.chump-locks/changes-repair-dispatched" "$D/checkout/.chump-locks/repair-failed" "$D/checkout/.chump-locks/repair-logs"
     echo '{"labels":[],"comments":[]}' >"$ORGCMT"
     ORGAN_RC=0
     # `|| ORGAN_RC=$?` keeps the deliberately-non-zero tick from tripping set -e.
@@ -1288,6 +1292,77 @@ CHUMP_REPAIR_FAIL_BACKOFF_SECS=banana organ_run_keep_stamps --pr 204
 n3e="$(grep -c 'chump dispatch' "$ORGLOG.chump" 2>/dev/null || true)"; n3e="${n3e:-0}"
 [[ "$n3e" == 0 ]] && ok "RESILIENT-2235 case 3c: non-numeric CHUMP_REPAIR_FAIL_BACKOFF_SECS falls back to 3600 (still backs off)" \
     || bad "RESILIENT-2235 case 3c: garbage window disabled the backoff, got $n3e"
+# ── CREDIBLE-1717: the organ keeps the dispatch's STDOUT (claude's refusals live
+# there), in a per-(kind, pr, head) log, and carries the combined tail in the
+# WARN line + ambient err. Mutant: restore `2>&1 >/dev/null` → err lacks the
+# stdout refusal and no log file exists.
+LOGS1717="$D/checkout/.chump-locks/repair-logs"
+rm -rf "$STAMP2232" "$CIST2232" "$FAIL2235" "$LOGS1717"
+echo '{"labels":[],"comments":[]}' >"$ORGCMT"
+ORG_DISPATCH_RC=1 ORG_DISPATCH_STDOUT="There's an issue with the selected model (openai/gpt-oss-120b). It may not exist." \
+    organ_run_keep_stamps --pr 204
+ev1717="$(grep '"kind":"pr_repair_dispatched","pr":204' "$D/amb.jsonl" 2>/dev/null | tail -1)"
+[[ "$ev1717" == *'"ok":false'* && "$ev1717" == *"issue with the selected model (openai/gpt-oss-120b)"* ]] \
+    && ok "CREDIBLE-1717 case 1: a refusal printed on STDOUT only reaches the pr_repair_dispatched err field" \
+    || bad "CREDIBLE-1717 case 1: stdout refusal missing from ambient err: ${ev1717:-<no event>}"
+[[ "$ev1717" == *"stub dispatch refused"* ]] \
+    && ok "CREDIBLE-1717 case 1: stderr is still carried alongside stdout" \
+    || bad "CREDIBLE-1717 case 1: stderr line missing from ambient err: $ev1717"
+[[ "$ev1717" == *"[log: $LOGS1717/changes-204-deadbeef1234567890abcdef1234567890abcdef.log]"* ]] \
+    && ok "CREDIBLE-1717 case 1: err names the per-(kind, pr, head) log path" \
+    || bad "CREDIBLE-1717 case 1: log path missing from err: $ev1717"
+f1717="$LOGS1717/changes-204-deadbeef1234567890abcdef1234567890abcdef.log"
+if [[ -f "$f1717" ]] && grep -q 'issue with the selected model' "$f1717" && grep -q 'stub dispatch refused' "$f1717" \
+   && grep -q 'attempt: chump dispatch CREDIBLE-9204 --backend headless --repair (kind=changes pr=204' "$f1717" && grep -q 'exit=1' "$f1717"; then
+    ok "CREDIBLE-1717 case 1: the log holds the attempt header, both streams and the exit code"
+else
+    bad "CREDIBLE-1717 case 1: log file missing or incomplete: $(cat "$f1717" 2>/dev/null | head -5)"
+fi
+# control chars (git's \r progress) never reach the JSON err; the event line must parse.
+if printf '%s' "$ev1717" | tr -d '\n' | grep -q $'\r'; then
+    bad "CREDIBLE-1717 case 1: carriage return leaked into the ambient event"
+else
+    ok "CREDIBLE-1717 case 1: CR progress output is stripped from the ambient err"
+fi
+printf '%s\n' "$ev1717" | python3 -c 'import json,sys; json.loads(sys.stdin.readline())' 2>/dev/null \
+    && ok "CREDIBLE-1717 case 1: the ambient event is valid JSON with the combined tail inside" \
+    || bad "CREDIBLE-1717 case 1: ambient event is not valid JSON: $ev1717"
+# case 1b: a second attempt on the same (pr, head) APPENDS (history kept), and
+# the CI-red path logs under ci-red-<pr>-<head>.
+touch -t 202001010000 "$FAIL2235/changes-204-deadbeef1234567890abcdef1234567890abcdef"
+ORG_DISPATCH_RC=1 ORG_DISPATCH_STDOUT="second refusal" organ_run_keep_stamps --pr 204
+n1717="$(grep -c 'attempt: chump dispatch' "$f1717" 2>/dev/null || true)"; n1717="${n1717:-0}"
+[[ "$n1717" == 2 ]] && grep -q 'second refusal' "$f1717" \
+    && ok "CREDIBLE-1717 case 1b: a retried (pr, head) appends its attempt to the same log" \
+    || bad "CREDIBLE-1717 case 1b: expected 2 attempt headers in $f1717, got $n1717"
+# (fresh comments file: the 204 runs above left a CHANGES REQUIRED verdict in
+# $ORGCMT, which would route 203 down the CHANGES path instead of CI-red)
+rm -rf "$STAMP2232" "$CIST2232" "$FAIL2235"
+echo '{"labels":[],"comments":[]}' >"$ORGCMT"
+export ORG_ROLLUP_203='{"statusCheckRollup":[{"status":"COMPLETED","conclusion":"FAILURE","name":"fast-checks"}],"headRefOid":"deadbeef1234567890abcdef1234567890abcdef"}'
+ORG_DISPATCH_RC=1 ORG_DISPATCH_STDOUT="ci-red refusal on stdout" organ_run_keep_stamps --pr 203
+ev1717c="$(grep '"kind":"pr_repair_dispatched","pr":203' "$D/amb.jsonl" 2>/dev/null | tail -1)"
+[[ -f "$LOGS1717/ci-red-203-deadbeef1234567890abcdef1234567890abcdef.log" && "$ev1717c" == *"ci-red refusal on stdout"* ]] \
+    && ok "CREDIBLE-1717 case 1c: the CI-red path logs under ci-red-<pr>-<head> and carries stdout in err" \
+    || bad "CREDIBLE-1717 case 1c: ci-red log/err missing ($(ls -A "$LOGS1717" 2>/dev/null); ${ev1717c:-<no event>})"
+unset ORG_ROLLUP_203
+# case 1d: a SUCCESSFUL dispatch leaves err empty (no noise on the happy path) but still logs.
+rm -rf "$STAMP2232" "$CIST2232" "$FAIL2235" "$LOGS1717"
+echo '{"labels":[],"comments":[]}' >"$ORGCMT"
+ORG_DISPATCH_STDOUT="worked" organ_run_keep_stamps --pr 204
+ev1717d="$(grep '"kind":"pr_repair_dispatched","pr":204' "$D/amb.jsonl" 2>/dev/null | tail -1)"
+[[ "$ev1717d" == *'"ok":true'* && "$ev1717d" == *'"err":""'* && -f "$f1717" ]] \
+    && ok "CREDIBLE-1717 case 1d: a started repair has an empty err and still a log on disk" \
+    || bad "CREDIBLE-1717 case 1d: expected ok:true + empty err + log, got: ${ev1717d:-<no event>} ($(ls -A "$LOGS1717" 2>/dev/null))"
+# case 1e: the log dir is pruned to CHUMP_REPAIR_LOG_KEEP newest files.
+rm -rf "$STAMP2232" "$CIST2232" "$FAIL2235" "$LOGS1717"; mkdir -p "$LOGS1717"
+for i in 1 2 3 4 5; do printf 'old\n' > "$LOGS1717/changes-9$i-oldhead.log"; touch -t "20200101000$i" "$LOGS1717/changes-9$i-oldhead.log"; done
+echo '{"labels":[],"comments":[]}' >"$ORGCMT"
+CHUMP_REPAIR_LOG_KEEP=3 organ_run_keep_stamps --pr 204
+n1717e="$(ls -1 "$LOGS1717" 2>/dev/null | wc -l | tr -d ' ')"
+[[ "$n1717e" == 3 && -f "$f1717" && ! -f "$LOGS1717/changes-91-oldhead.log" ]] \
+    && ok "CREDIBLE-1717 case 1e: repair-logs pruned to the newest CHUMP_REPAIR_LOG_KEEP files (newest attempt kept)" \
+    || bad "CREDIBLE-1717 case 1e: expected 3 logs incl. the new one, got $n1717e: $(ls -A "$LOGS1717" 2>/dev/null)"
 # case 4: five deterministically failing PRs + one repairable PR walked last. Tick 1
 # spends the 5-attempt ceiling on the failures; tick 2 skips them (backoff, not
 # counted as attempts) and the repairable PR is dispatched.
