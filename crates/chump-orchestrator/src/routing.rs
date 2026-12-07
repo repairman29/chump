@@ -324,6 +324,37 @@ routes:
       - { backend: claude, why: research-needs-frontier }
 "#;
 
+    /// CREDIBLE-1712: docs/dispatch/routing.yaml `backends:` keys must equal
+    /// the DispatchBackend variants (exhaustive match forces updates).
+    #[test]
+    fn backends_section_matches_enum_variants() {
+        let all = [
+            DispatchBackend::Claude,
+            DispatchBackend::Agy,
+            DispatchBackend::ChumpLocal,
+        ];
+        for b in all {
+            match b {
+                DispatchBackend::Claude | DispatchBackend::Agy | DispatchBackend::ChumpLocal => {}
+            }
+        }
+        let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let text = std::fs::read_to_string(RoutingTable::yaml_path(&root)).unwrap();
+        let v: serde_yaml::Value = serde_yaml::from_str(&text).unwrap();
+        let map = v["backends"].as_mapping().expect("backends: section");
+        let mut yaml: Vec<String> = map
+            .keys()
+            .map(|k| k.as_str().unwrap().to_string())
+            .collect();
+        let mut want: Vec<String> = all.iter().map(|b| b.label().to_string()).collect();
+        yaml.sort();
+        want.sort();
+        assert_eq!(yaml, want);
+        let agy = &v["backends"]["agy"]["aliases"];
+        assert!(agy.as_sequence().unwrap().iter().any(|a| a == "gemini"));
+        assert!(v["backends"]["agy"]["sovereign_deny"].is_sequence());
+    }
+
     #[test]
     fn routing_table_loads_from_yaml() {
         let dir = tempfile::tempdir().unwrap();

@@ -25,6 +25,25 @@
 #   provider_pfx  — provider prefix label (TOGETHER, GROQ, ...) for log + telemetry
 #   why           — one-line rationale captured in dispatch logs
 
+# CREDIBLE-1712: declared backends — one key per DispatchBackend variant
+# (crates/chump-orchestrator/src/dispatch.rs). A CI test
+# (routing::tests::backends_section_matches_enum_variants) fails if this map
+# and the enum drift. Aliases are accepted spellings of the same backend.
+backends:
+  claude:
+    aliases: []
+    gating_env: [CHUMP_DISPATCH_BACKEND]
+  agy:
+    # Antigravity CLI (Google AI Ultra). `gemini` is an alias — the legacy
+    # gemini CLI is retired; both spellings route through the agy binary.
+    aliases: [antigravity, gemini]
+    gating_env: [CHUMP_DISPATCH_BACKEND, CHUMP_AGY_BIN, AGY_MODEL, CHUMP_IMPROVE_BACKEND]
+    # Sovereign boundary: never route these to a consumer/cloud rail.
+    sovereign_deny: [customer-data, secrets, credentials]
+  chump-local:
+    aliases: [chump_local, local]
+    gating_env: [CHUMP_DISPATCH_BACKEND]
+
 default_candidates:
   - { backend: chump-local, model: meta-llama/Llama-3.3-70B-Instruct-Turbo-Free, provider_pfx: TOGETHER, why: free-tier-default }
   - { backend: chump-local, model: openai/gpt-oss-120b, provider_pfx: GROQ, why: groq-fallback }
