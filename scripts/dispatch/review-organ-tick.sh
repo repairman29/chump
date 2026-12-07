@@ -1278,12 +1278,19 @@ ship_merged_gap() {
     # WARN that let every organ landing silently leave its gap open and undercount
     # the PHASE-R rollup. It is NEVER a WARN anymore.
     git -C "$CHECKOUT" fetch origin main -q 2>/dev/null || true
-    if CHUMP_REPO="$CHECKOUT" CHUMP_STATE_DB="$ORGAN_GAP_STORE" chump gap ship "$gap" --closed-pr "$pr" >/dev/null 2>&1; then
+    # RESILIENT-2236 (AC1): keep the ship's stderr — a refusal's reason (e.g. "branch
+    # is 145 commits behind origin/main") must reach the journal + the event.
+    local ship_err_file ship_err
+    ship_err_file="$(mktemp 2>/dev/null || echo /dev/null)"
+    if CHUMP_REPO="$CHECKOUT" CHUMP_STATE_DB="$ORGAN_GAP_STORE" chump gap ship "$gap" --closed-pr "$pr" >/dev/null 2>"$ship_err_file"; then
+        rm -f "$ship_err_file"
         log "PR #$pr: shipped $gap --closed-pr $pr (organ landing recorded in $ORGAN_GAP_STORE)"
     else
-        emit "$(printf '{"ts":"%s","kind":"review_organ_gap_ship_failed","pr":%s,"gap":"%s","store":"%s","checkout":"%s","head":"%s"}' \
-            "$(ts)" "$pr" "$(json_str "$gap")" "$(json_str "$ORGAN_GAP_STORE")" "$(json_str "$CHECKOUT")" "$(json_str "$head")")"
-        log "FAIL: PR #$pr merged but 'chump gap ship $gap --closed-pr $pr' was REFUSED against $CHECKOUT — the organ landing left its gap open (CREDIBLE-1604). Tick fails loud."
+        ship_err="$(tail -n 5 "$ship_err_file" 2>/dev/null | tr '\n' ' ' | cut -c1-500)"
+        rm -f "$ship_err_file"
+        emit "$(printf '{"ts":"%s","kind":"review_organ_gap_ship_failed","pr":%s,"gap":"%s","store":"%s","checkout":"%s","head":"%s","reason":"%s"}' \
+            "$(ts)" "$pr" "$(json_str "$gap")" "$(json_str "$ORGAN_GAP_STORE")" "$(json_str "$CHECKOUT")" "$(json_str "$head")" "$(json_str "$ship_err")")"
+        log "FAIL: PR #$pr merged but 'chump gap ship $gap --closed-pr $pr' was REFUSED against $CHECKOUT (reason: ${ship_err:-<none>}) — the organ landing left its gap open (CREDIBLE-1604). Tick fails loud."
         ORGAN_TICK_FAIL=1
         return 1
     fi

@@ -1737,6 +1737,7 @@ mod tests {
     }
 
     #[test]
+    #[serial_test::serial]
     fn userprofile_fallback_resolves_paths_and_claude_credentials_without_tmp() {
         let dir = tempfile::tempdir().unwrap();
         let claude_dir = dir.path().join(".claude");

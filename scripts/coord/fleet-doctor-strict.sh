@@ -2350,6 +2350,33 @@ check_core_organs_not_neutered() {
     fi
 }
 
+# ── RESILIENT-2236: script-host-refresh timer must be enabled when installed ──
+# A disabled chump-script-host-refresh.timer lets the organ's canonical checkout
+# drift past the gap-ship stale threshold (every organ landing then leaves its
+# gap open). Only fires when the service unit is installed on this node.
+check_script_host_refresh_enabled() {
+    local unit_dirs="${CHUMP_SYSTEMD_UNIT_DIRS:-$HOME/.config/systemd/user /etc/systemd/system /etc/systemd/user}"
+    local sctl="${CHUMP_SYSTEMCTL_BIN:-}"
+    if [[ -z "$sctl" ]] && [[ "$(uname -s)" == "Linux" ]] && command -v systemctl >/dev/null 2>&1; then
+        sctl="systemctl"
+    fi
+    local d found=0
+    for d in $unit_dirs; do
+        [[ -f "$d/chump-script-host-refresh.service" ]] && found=1
+    done
+    if [[ "$found" -eq 0 || -z "$sctl" ]]; then
+        register_check "script-host-refresh-enabled" "skip" "script-host-refresh unit not installed here (or no systemctl)" ""
+        return
+    fi
+    if "$sctl" --user is-enabled chump-script-host-refresh.timer >/dev/null 2>&1; then
+        register_check "script-host-refresh-enabled" "pass" "GREEN: chump-script-host-refresh.timer enabled" ""
+    else
+        register_check "script-host-refresh-enabled" "fail" \
+            "RED: chump-script-host-refresh.timer installed but not enabled — organ checkout will drift past the gap-ship stale threshold" \
+            "systemctl --user enable --now chump-script-host-refresh.timer (or rerun scripts/setup/install-node-refresh-systemd.sh)"
+    fi
+}
+
 # ── Check 25 (RESILIENT-1657): closetjunky node hardening items (a)-(e) ──────
 # Verifies that on closetjunky (or when CHUMP_DOCTOR_CJ_ROOT is set in CI),
 # all five node-hardening items (a)-(e) provisioned by
@@ -2439,6 +2466,7 @@ check_cargo_nextest
 check_installed_unit_host_literals
 check_organ_home_placement
 check_core_organs_not_neutered
+check_script_host_refresh_enabled
 check_cj_node_hardening
 
 # ── Render output ──────────────────────────────────────────────────────────────

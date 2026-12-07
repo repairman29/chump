@@ -707,7 +707,7 @@ if [[ "${1:-} ${2:-}" == "gap show" ]]; then exit "${ORG_GAP_SHOW_RC:-0}"; fi
 # INFRA-2423 auto-fetch still blocks, or a proof-of-merge guard trips). The organ
 # must then FAIL LOUD (emit review_organ_gap_ship_failed + non-zero tick), never
 # the old WARN. Default rc 0 so the happy-path ship/link-pr assertions still pass.
-if [[ "${1:-} ${2:-}" == "gap ship" ]]; then exit "${ORG_GAP_SHIP_RC:-0}"; fi
+if [[ "${1:-} ${2:-}" == "gap ship" ]]; then [[ -n "${ORG_GAP_SHIP_ERR:-}" ]] && echo "$ORG_GAP_SHIP_ERR" >&2; exit "${ORG_GAP_SHIP_RC:-0}"; fi
 # RESILIENT-2232: model a repair dispatch that fails (e.g. worktree collision).
 # ORG_DISPATCH_FAIL_GAPS: space-separated gap ids whose dispatch fails (others succeed).
 if [[ "${1:-}" == "dispatch" ]]; then
@@ -915,7 +915,10 @@ grep -qE '^chump gap ship ' "$ORGLOG.chump" 2>/dev/null \
 # revert the ship `else` branch to the old WARN-only (drop the emit +
 # ORGAN_TICK_FAIL=1 + return 1) → no event is emitted and the tick exits 0; both
 # assertions below fail.
-ORG_GAP_SHOW_RC=0 ORG_GAP_SHIP_RC=1 organ_run_rc "$D/nodeco" --pr 203
+ORG_GAP_SHOW_RC=0 ORG_GAP_SHIP_RC=1 ORG_GAP_SHIP_ERR="branch is 145 commits behind origin/main (threshold 15)" organ_run_rc "$D/nodeco" --pr 203
+grep -q '"reason":"[^"]*145 commits behind' "$D/amb.jsonl" 2>/dev/null \
+    && ok "organ RESILIENT-2236 AC1: ship refusal text reaches review_organ_gap_ship_failed reason" \
+    || bad "organ RESILIENT-2236 AC1: stub refusal text missing from event reason (amb: $(tr '\n' '|' <"$D/amb.jsonl" 2>/dev/null))"
 grep -q '"kind":"review_organ_gap_ship_failed"' "$D/amb.jsonl" 2>/dev/null \
     && ok "organ CREDIBLE-1604 AC4: a REFUSED gap ship emits review_organ_gap_ship_failed" \
     || bad "organ CREDIBLE-1604 AC4: no review_organ_gap_ship_failed on a ship refusal (amb: $(tr '\n' '|' <"$D/amb.jsonl" 2>/dev/null))"
@@ -2524,6 +2527,20 @@ grep -q '"err":"[^"]*selected model (stub/refused-1717)' "$D/amb.jsonl" && ok "C
 if ls "$D/checkout/.chump-locks/repair-logs/"*.log >/dev/null 2>&1 && grep -q 'refused-1717' "$D/checkout/.chump-locks/repair-logs/"*.log; then
     ok "CREDIBLE-1717: repair-logs/<kind>-<pr>-<head>.log exists with the refusal"
 else bad "CREDIBLE-1717: no repair log with the refusal"; fi
+
+# RESILIENT-2236 AC2: script-host-refresh timer installed-but-not-enabled is RED.
+W20="$TMP/w20-systemd"; mkdir -p "$W20"
+: > "$W20/chump-script-host-refresh.service"
+W20_BIN="$TMP/w20-sctl"
+printf '#!/bin/sh\n[ "$2" = is-enabled ] && { echo disabled; exit 1; }\nexit 0\n' > "$W20_BIN"; chmod +x "$W20_BIN"
+(
+    export FLEET_DOCTOR_SOURCED=1 CHUMP_SYSTEMD_UNIT_DIRS="$W20" CHUMP_SYSTEMCTL_BIN="$W20_BIN" CHUMP_AMBIENT_LOG="$TMP/w20-amb.jsonl"
+    # shellcheck disable=SC1090
+    source "$REPO_ROOT/scripts/coord/fleet-doctor-strict.sh"
+    check_script_host_refresh_enabled
+    [[ "$FAIL_COUNT" -ge 1 ]]
+) && ok "RESILIENT-2236 AC2: disabled script-host-refresh timer is detected RED" \
+    || bad "RESILIENT-2236 AC2: disabled script-host-refresh timer not detected"
 
 echo
 echo "=== test-arm-policy: $PASS passed, $FAIL failed ==="
