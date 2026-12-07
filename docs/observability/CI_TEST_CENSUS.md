@@ -1,6 +1,6 @@
 ---
 doc_tag: log
-last_audited: 2026-12-06
+last_audited: 2026-12-07
 ---
 
 # scripts/ci test census
@@ -13,39 +13,36 @@ Rule: a new scripts/ci test is wired or it is deleted. The shrink-only gate
 (`scripts/ci/test-census-shrink-only.sh`) fails any PR that adds an unwired
 test or grows the red count. See docs/process/CI_GATES_INVENTORY.md.
 
-- Run date: 2026-12-06 (generated 2026-12-06T14:01:54Z)
-- Mode: full on linux; tests run this time: 482
+- Run date: 2026-12-07 (generated 2026-12-07T16:07:17Z)
+- Mode: full on linux; tests run this time: 484
 - Per-test timeout: 240s; jobs: 6
 
 | total | wired | unwired | red | pass | fail | timeout | skip | not run |
 |---|---|---|---|---|---|---|---|---|
-| 482 | 481 | 1 | 12 | 470 | 11 | 1 | 0 | 0 |
+| 484 | 483 | 1 | 9 | 475 | 9 | 0 | 0 | 0 |
 
 | | green | red |
 |---|---|---|
-| wired | 469 | 12 |
+| wired | 474 | 9 |
 | unwired | 1 | 0 |
 
-## wired-red (12)
+## wired-red (9)
 
 - `test-bot-merge-watchdog.sh` (fail, exit 1, run:linux)
 - `test-capabilities-registry.sh` (fail, exit 1, run:linux)
-- `test-cargo-target-reaper-class-d-open-idle.sh` (timeout, exit 124, run:linux)
-- `test-census-shrink-only.sh` (fail, exit 1, run:linux)
 - `test-docs-delta-commit-msg.sh` (fail, exit 1, run:linux)
 - `test-fleet-kill-switch.sh` (fail, exit 1, run:linux)
 - `test-mock-services-integration.sh` (fail, exit 125, run:linux)
-- `test-mock-services.sh` (fail, exit 125, run:linux)
-- `test-organ-manifest-run-scope.sh` (fail, exit 1, run:linux)
 - `test-pr-stuck-auto-respawn.sh` (fail, exit 1, run:linux)
 - `test-pre-push-rebase-allow.sh` (fail, exit 1, run:linux)
 - `test-run-fleet-cross-repo.sh` (fail, exit 1, run:linux)
+- `test-stale-process-watchdog.sh` (fail, exit 1, run:linux)
 
 ## unwired-red (0)
 
 (none)
 
-## wired-green (469)
+## wired-green (474)
 
 - `test-a2a-rpc-observability.sh`
 - `test-acp-real-clients.sh`
@@ -114,10 +111,12 @@ test or grows the red count. See docs/process/CI_GATES_INVENTORY.md.
 - `test-cache-mergestatestatus.sh`
 - `test-cargo-mutex-isolation.sh`
 - `test-cargo-target-no-worktree-default.sh`
+- `test-cargo-target-reaper-class-d-open-idle.sh`
 - `test-cargo-target-reaper-class-d.sh`
 - `test-cargo-target-reaper.sh`
 - `test-cascade-cancellation-status-description.sh`
 - `test-cascade-rebase-observability.sh`
+- `test-census-shrink-only.sh`
 - `test-change-approval.sh`
 - `test-changes-job-self-hosted.sh`
 - `test-check-agent-roles-registered.sh`
@@ -329,6 +328,7 @@ test or grows the red count. See docs/process/CI_GATES_INVENTORY.md.
 - `test-migration-pipeline-gates.sh`
 - `test-mission-picker-worker.sh`
 - `test-mission-picker.sh`
+- `test-mock-services.sh`
 - `test-model-registry.sh`
 - `test-no-anthropic-smoke.sh`
 - `test-no-claude-leak.sh`
@@ -342,6 +342,7 @@ test or grows the red count. See docs/process/CI_GATES_INVENTORY.md.
 - `test-no-title-regex-gate-fixtures.sh`
 - `test-no-verify-audit.sh`
 - `test-node-admission-ceiling.sh`
+- `test-node-orchestrator-tmpdir-place.sh`
 - `test-notify-kind-escalation-coverage.sh`
 - `test-notify-operator.sh`
 - `test-obs-coverage-guard.sh`
@@ -358,6 +359,7 @@ test or grows the red count. See docs/process/CI_GATES_INVENTORY.md.
 - `test-ops-organ-census.sh`
 - `test-orchestrate-session-summary.sh`
 - `test-organ-manifest-bom-integration.sh`
+- `test-organ-manifest-run-scope.sh`
 - `test-orphan-branch-sweeper.sh`
 - `test-orphan-pr-closer.sh`
 - `test-orphan-worktree-prune.sh`
@@ -419,6 +421,7 @@ test or grows the red count. See docs/process/CI_GATES_INVENTORY.md.
 - `test-prereg-content-guard.sh`
 - `test-private-topology-guard.sh`
 - `test-product-378-mission-studio.sh`
+- `test-product-437-default-cockpit.sh`
 - `test-provision-no-host-literals.sh`
 - `test-public-doc-privacy.sh`
 - `test-publish-guard-report-only.sh`
@@ -476,7 +479,6 @@ test or grows the red count. See docs/process/CI_GATES_INVENTORY.md.
 - `test-stale-binary-ship-blocked.sh`
 - `test-stale-branch-rebase.sh`
 - `test-stale-pr-rebase-bot.sh`
-- `test-stale-process-watchdog.sh`
 - `test-stale-worktree-reaper-stash.sh`
 - `test-stale-worktree-reaper-tmp.sh`
 - `test-state-db-restore.sh`
