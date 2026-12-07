@@ -3089,6 +3089,10 @@ fn current_branch(repo_root: &Path) -> Result<String> {
     Ok(String::from_utf8_lossy(&out.stdout).trim().to_string())
 }
 
+fn preflight_allows_existing_open_pr(mode: &DispatchMode) -> bool {
+    matches!(mode, DispatchMode::Repair { .. })
+}
+
 fn preflight(ws: &Workspace) -> Result<()> {
     let opts = ws.opts();
     // INFRA-987 completion: scripts/coord/gap-preflight.sh was deleted (#2014) in
@@ -3107,14 +3111,21 @@ fn preflight(ws: &Workspace) -> Result<()> {
     // state.db explicitly (db_path() checks CHUMP_STATE_DB first).
     // INFRA-8190: the ONE resolver (CHUMP_STATE_DB > main checkout).
     let state_db = chump_gap_store::store_path::state_db_path(&opts.repo_root);
-    let status = Command::new(&exe)
-        .args(["gap", "preflight", opts.gap_id])
+    let mut cmd = Command::new(&exe);
+    cmd.args(["gap", "preflight", opts.gap_id])
         // INFRA-302 blocker (3): run from the worktree so any worktree-scoped
         // state (lease files at `<wt>/.chump-locks/`) is visible to the check.
         .current_dir(ws.working_dir())
-        .env("CHUMP_STATE_DB", &state_db)
-        .status()
-        .context("invoke chump gap preflight")?;
+        .env("CHUMP_STATE_DB", &state_db);
+    // RESILIENT-2232: a --repair dispatch targets the gap's EXISTING open PR by
+    // definition, so the CREDIBLE-1613 "open PR already exists" refusal in
+    // `chump gap preflight` would reject every repair (live: 5/5 organ repairs on
+    // 2026-12-07 died here). Scope the duplicate-PR bypass to this child only,
+    // and only in explicit Repair mode — never an ambient default.
+    if preflight_allows_existing_open_pr(&opts.mode) {
+        cmd.env(crate::dispatch_repair::ALLOW_DUP_ENV, "1");
+    }
+    let status = cmd.status().context("invoke chump gap preflight")?;
     if !status.success() {
         bail!(
             "chump gap preflight rejected {} (exit {})",
@@ -4176,6 +4187,14 @@ mod tests {
         );
         let pr_sha = git(&worker_wt, &["rev-parse", "HEAD"]);
         (repo_root, worker_wt, pr_sha)
+    }
+
+    #[test]
+    fn resilient_2232_repair_preflight_tolerates_the_gaps_open_pr() {
+        assert!(preflight_allows_existing_open_pr(&DispatchMode::Repair {
+            head_branch: "chump/x".into()
+        }));
+        assert!(!preflight_allows_existing_open_pr(&DispatchMode::Work));
     }
 
     #[test]
