@@ -396,10 +396,30 @@ impl ModelConfig {
     }
 }
 
+/// ZERO-WASTE-155: a paid Claude Platform key (`sk-ant-api0…`) is never the
+/// silent default for a clean install. Subscription/OAuth and the local stack
+/// are the floor; `CHUMP_INIT_ALLOW_PAID=1` opts the paid rail in on purpose.
+pub(crate) fn anthropic_key_usable_for_init(key: &str, allow_paid: bool) -> bool {
+    let k = key.trim();
+    if k.is_empty() {
+        return false;
+    }
+    !k.starts_with("sk-ant-api0") || allow_paid
+}
+
 fn detect_model() -> ModelConfig {
     // 1. Anthropic API key → Claude (no local server needed)
     if let Ok(k) = std::env::var("ANTHROPIC_API_KEY") {
-        if !k.trim().is_empty() {
+        let allow_paid = std::env::var("CHUMP_INIT_ALLOW_PAID")
+            .map(|v| v.trim() == "1")
+            .unwrap_or(false);
+        if !k.trim().is_empty() && !anthropic_key_usable_for_init(&k, allow_paid) {
+            eprintln!(
+                "  ANTHROPIC_API_KEY looks like a paid platform key (sk-ant-api0…); not using it for init. \
+                 Set CHUMP_INIT_ALLOW_PAID=1 to choose the paid rail on purpose."
+            );
+        }
+        if anthropic_key_usable_for_init(&k, allow_paid) {
             return ModelConfig {
                 api_base: None,
                 api_key: k,
@@ -798,5 +818,34 @@ mod tests {
         let m = resolve_fleet_model(true).unwrap();
         assert_eq!(m, "fable");
         std::env::remove_var("FLEET_MODEL");
+    }
+}
+
+#[cfg(test)]
+mod zero_waste_155_paid_key_guard_tests {
+    use super::anthropic_key_usable_for_init;
+
+    #[test]
+    fn paid_platform_key_is_refused_by_default() {
+        assert!(!anthropic_key_usable_for_init("sk-ant-api03-abcdef", false));
+        assert!(!anthropic_key_usable_for_init(
+            "  sk-ant-api03-abcdef  ",
+            false
+        ));
+    }
+
+    #[test]
+    fn paid_platform_key_is_used_only_with_explicit_opt_in() {
+        assert!(anthropic_key_usable_for_init("sk-ant-api03-abcdef", true));
+    }
+
+    #[test]
+    fn subscription_or_other_keys_pass_and_empty_fails() {
+        assert!(anthropic_key_usable_for_init(
+            "sk-ant-oat01-subscription",
+            false
+        ));
+        assert!(!anthropic_key_usable_for_init("   ", false));
+        assert!(!anthropic_key_usable_for_init("", true));
     }
 }
