@@ -260,7 +260,17 @@ impl GapStore {
     /// checkout's `.chump/state.db` (linked worktrees resolve to their main
     /// checkout) > `<repo_root>/.chump/state.db`.
     pub fn db_path(repo_root: &Path) -> PathBuf {
-        store_path::state_db_path(repo_root)
+        // CREDIBLE-1715: under `cargo test` of this crate, never honour
+        // CHUMP_STATE_DB — a worker daemon exporting it made fixture
+        // `GapStore::open(tempdir)` write leases into the LIVE store.
+        #[cfg(test)]
+        {
+            store_path::resolve_with(repo_root, None, None).path
+        }
+        #[cfg(not(test))]
+        {
+            store_path::state_db_path(repo_root)
+        }
     }
 
     /// Test-only accessor for the underlying connection. Production callers
@@ -15799,5 +15809,30 @@ esac
         assert_eq!(parsed[2], "item with # hash comment syntax inside");
         assert_eq!(parsed[3], "- leading dash bullet item");
         assert_eq!(parsed[4], "unquoted_yaml_key: value after colon-space");
+    }
+}
+
+#[cfg(test)]
+mod credible_1715_env_isolation {
+    use super::*;
+
+    /// CREDIBLE-1715: a fixture store must resolve inside its tempdir even
+    /// when CHUMP_STATE_DB points at a production store.
+    #[test]
+    fn fixture_store_ignores_chump_state_db() {
+        let live = tempfile::tempdir().unwrap();
+        let fixture = tempfile::tempdir().unwrap();
+        let live_db = live.path().join("live.db");
+        // SAFETY: only this test touches CHUMP_STATE_DB in this crate.
+        unsafe { std::env::set_var("CHUMP_STATE_DB", &live_db) };
+        let p = GapStore::db_path(fixture.path());
+        let _ = GapStore::open(fixture.path());
+        unsafe { std::env::remove_var("CHUMP_STATE_DB") };
+        assert!(
+            p.starts_with(fixture.path()),
+            "resolved outside tempdir: {}",
+            p.display()
+        );
+        assert!(!live_db.exists(), "fixture wrote to CHUMP_STATE_DB path");
     }
 }
