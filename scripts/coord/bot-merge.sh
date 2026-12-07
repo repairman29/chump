@@ -141,6 +141,12 @@ fi
 #                  Used for related work that would otherwise file-conflict if
 #                  shipped in parallel (INFRA-061 / M3).
 #
+#   --repair-pr N / --repair-of HEAD-BRANCH
+#                  RESILIENT-2237: this run is a REPAIR of open PR #N on
+#                  HEAD-BRANCH (what `chump dispatch --repair` sets via
+#                  CHUMP_REPAIR_PR / CHUMP_REPAIR_OF). Both gap pre-flights pass
+#                  the target through, so the CREDIBLE-1613 one-PR-per-gap gate
+#                  admits the PR being repaired and still refuses any other.
 #   --gap GAP-ID   One or more gap IDs to check against origin/main before proceeding.
 #                  If any gap is already `done` or claimed by another agent, the
 #                  script aborts early. Repeat for multiple gaps: --gap A --gap B
@@ -883,6 +889,8 @@ NEXT_IS_GAP=0
 # recent open PR's gap).
 STACK_ON_GAP=""
 NEXT_IS_STACK_ON=0
+NEXT_IS_REPAIR_PR=0
+NEXT_IS_REPAIR_OF=0
 # INFRA-2673: --progress-file PATH allows callers (especially background
 # invocations via run_in_background=true) to observe incremental phase
 # progress by tailing a line-oriented log. Each phase boundary writes one
@@ -908,6 +916,16 @@ for arg in "$@"; do
     if [[ $NEXT_IS_STACK_ON -eq 1 ]]; then
         STACK_ON_GAP="$arg"
         NEXT_IS_STACK_ON=0
+        continue
+    fi
+    if [[ $NEXT_IS_REPAIR_PR -eq 1 ]]; then
+        CHUMP_REPAIR_PR="$arg"; export CHUMP_REPAIR_PR
+        NEXT_IS_REPAIR_PR=0
+        continue
+    fi
+    if [[ $NEXT_IS_REPAIR_OF -eq 1 ]]; then
+        CHUMP_REPAIR_OF="$arg"; export CHUMP_REPAIR_OF
+        NEXT_IS_REPAIR_OF=0
         continue
     fi
     if [[ $NEXT_IS_BRANCH_PREFIX -eq 1 ]]; then
@@ -938,6 +956,8 @@ for arg in "$@"; do
     fi
     case "$arg" in
         --gap)             NEXT_IS_GAP=1 ;;
+        --repair-pr)       NEXT_IS_REPAIR_PR=1 ;;    # RESILIENT-2237
+        --repair-of)       NEXT_IS_REPAIR_OF=1 ;;    # RESILIENT-2237
         --stack-on)        NEXT_IS_STACK_ON=1 ;;
         --progress-file)   NEXT_IS_PROGRESS_FILE=1 ;;
         --lane)               NEXT_IS_LANE=1 ;;      # INFRA-1767: internal|user-facing|critical
@@ -2912,6 +2932,31 @@ Bypass: CHUMP_BOT_MERGE_AUTO_COMMIT_M=0 to opt out (handles staging manually)."
     fi
 fi
 
+# RESILIENT-2237-helper-begin
+# RESILIENT-2237 (slice 2): the argv for BOTH `chump gap preflight` calls
+# below. A `chump dispatch --repair` names the open PR it is repairing in
+# CHUMP_REPAIR_PR / CHUMP_REPAIR_OF (also settable with --repair-pr/--repair-of).
+# Without them, preflight's CREDIBLE-1613 one-PR-per-gap gate refuses the very
+# PR being repaired, and the work step's commits are stranded (closetjunky
+# 2026-12-07: #6005 514s, #6014 337s, #6003 539s, exit 10 every time; the organ
+# counted 0 successful repairs all time). Populates _BM_PREFLIGHT_ARGV (no
+# mapfile: /bin/bash 3.2 on macOS). A non-numeric PR is ignored, so the gate
+# stays strict rather than admitting a garbage target.
+_bm_gap_preflight_argv() {
+    _BM_PREFLIGHT_ARGV=("${GAP_IDS[@]}")
+    if [[ -n "${CHUMP_REPAIR_PR:-}" && -n "${CHUMP_REPAIR_OF:-}" ]]; then
+        if [[ "$CHUMP_REPAIR_PR" =~ ^[0-9]+$ ]]; then
+            _BM_PREFLIGHT_ARGV+=(--repair-of "$CHUMP_REPAIR_OF" --repair-pr "$CHUMP_REPAIR_PR")
+            if declare -F info >/dev/null 2>&1; then
+                info "RESILIENT-2237: repair of PR #${CHUMP_REPAIR_PR} (${CHUMP_REPAIR_OF}) — preflight told the repair target"
+            fi
+        else
+            printf '[bot-merge] WARN: CHUMP_REPAIR_PR=%q is not a PR number; preflight runs strict (RESILIENT-2237)\n' "$CHUMP_REPAIR_PR" >&2
+        fi
+    fi
+}
+# RESILIENT-2237-helper-end
+
 # ── 0. Gap pre-flight (abort if work is already done on main) ─────────────────
 # META-156 AC#1: step=preflight
 if [[ ${#GAP_IDS[@]} -gt 0 ]]; then
@@ -2919,7 +2964,8 @@ if [[ ${#GAP_IDS[@]} -gt 0 ]]; then
     info "Running gap pre-flight for: ${GAP_IDS[*]} …"
     # INFRA-193: when speculative, export so gap-preflight allows the
     # concurrent-speculative case (still blocks non-speculative collisions).
-    if ! CHUMP_SPECULATIVE="$SPECULATIVE" chump gap preflight "${GAP_IDS[@]}"; then
+    _bm_gap_preflight_argv
+    if ! CHUMP_SPECULATIVE="$SPECULATIVE" chump gap preflight "${_BM_PREFLIGHT_ARGV[@]}"; then
         red "Gap pre-flight failed — aborting to avoid duplicate work."
         red "The gaps are already done or claimed. Pick a different gap from docs/gaps.yaml."
         _bm_step_done "preflight" 10
@@ -3291,7 +3337,8 @@ elif [[ "$BEHIND" -gt 0 ]]; then
         # INFRA-509: INFRA-344 filing-style PR detection removed — post-INFRA-498,
         # gap YAMLs are no longer added as new files in PRs; state.db is canonical.
         # Always run preflight here so we catch gaps completed on main while rebasing.
-        if ! CHUMP_SPECULATIVE="$SPECULATIVE" chump gap preflight "${GAP_IDS[@]}"; then
+        _bm_gap_preflight_argv
+        if ! CHUMP_SPECULATIVE="$SPECULATIVE" chump gap preflight "${_BM_PREFLIGHT_ARGV[@]}"; then
             # EFFECTIVE-312: when THIS run claimed the gap (the claim step above
             # set _BM_OWN_CLAIM=1), preflight's
             # live-claim failure is our own lease — not "completed on main".
