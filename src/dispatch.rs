@@ -4465,10 +4465,7 @@ mod tests {
         }
         for (gap, _, _, still_held) in &cases {
             reap_dead_leases_for_repair(tmp.path(), gap);
-            let held = store
-                .active_leases()
-                .unwrap()
-                .contains_key(&gap.to_string());
+            let held = store.active_leases().unwrap().contains_key(*gap);
             assert_eq!(held, *still_held, "{gap}");
             store
                 .conn_for_test()
