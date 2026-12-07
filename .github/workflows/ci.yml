@@ -1553,6 +1553,9 @@ jobs:
       - name: fleet-server serves batphone picker + claim routes (RESILIENT-2254)
         run: bash scripts/ci/test-fleet-server-batphone-picker.sh
 
+      - name: blocked re-triage expiry + organ (RESILIENT-2244)
+        run: bash scripts/ci/test-blocked-retriage.sh
+
       - name: pre-push cargo-test full-suite gate (INFRA-761)
         run: bash scripts/ci/test-pre-push-test-gate.sh
 
