@@ -123,26 +123,9 @@ impl Decision {
     }
 }
 
-/// Priority decision for a NEW gap in `pillar` at `priority`.
-pub fn decide(pillar: &str, priority: &str, shares: &Shares, open_p0: usize) -> Decision {
-    if shares.total == 0 {
-        return Decision::Keep;
-    }
-    if shares.pct(pillar) > CAP_PCT {
-        return match priority {
-            "P0" | "P1" => Decision::Demote { to: "P2" },
-            _ => Decision::Keep,
-        };
-    }
-    if (pillar == "EFFECTIVE" || pillar == "CREDIBLE")
-        && shares.effective_plus_credible_pct() < FLOOR_PCT
-    {
-        return match priority {
-            "P2" => Decision::Bump { to: "P1" },
-            "P1" if open_p0 < P0_BUDGET => Decision::Bump { to: "P0" },
-            _ => Decision::Keep,
-        };
-    }
+/// CREDIBLE-1721: retired. Quotas never change a gap's priority; the share
+/// numbers are advisory signals (`kind=priority_mix_advisory`). Always `Keep`.
+pub fn decide(_pillar: &str, _priority: &str, _shares: &Shares, _open_p0: usize) -> Decision {
     Decision::Keep
 }
 
@@ -195,44 +178,19 @@ mod tests {
     }
 
     #[test]
-    fn over_cap_demotes_p0_p1_to_p2() {
-        let s = shares(&[("RESILIENT", 5), ("EFFECTIVE", 3), ("CREDIBLE", 2)], 0);
-        assert_eq!(
-            decide("RESILIENT", "P1", &s, 0),
-            Decision::Demote { to: "P2" }
-        );
-        assert_eq!(
-            decide("RESILIENT", "P0", &s, 0),
-            Decision::Demote { to: "P2" }
-        );
-        assert_eq!(decide("RESILIENT", "P2", &s, 0), Decision::Keep);
-    }
-
-    #[test]
-    fn under_floor_bumps_effective_and_credible() {
-        let s = shares(&[("RESILIENT", 3), ("EFFECTIVE", 1), ("ZERO-WASTE", 3)], 3);
-        assert_eq!(
-            decide("EFFECTIVE", "P2", &s, 0),
-            Decision::Bump { to: "P1" }
-        );
-        assert_eq!(decide("CREDIBLE", "P1", &s, 0), Decision::Bump { to: "P0" });
-        // P0 budget full: no P1→P0 bump.
-        assert_eq!(decide("CREDIBLE", "P1", &s, P0_BUDGET), Decision::Keep);
-        assert_eq!(decide("CREDIBLE", "P3", &s, 0), Decision::Keep);
-    }
-
-    #[test]
-    fn cap_wins_over_floor_and_no_data_keeps() {
-        // EFFECTIVE alone is over cap while EFF+CRED is under the floor.
-        let s = shares(&[("EFFECTIVE", 4)], 6);
-        assert_eq!(
-            decide("EFFECTIVE", "P1", &s, 0),
-            Decision::Demote { to: "P2" }
-        );
-        assert_eq!(
-            decide("RESILIENT", "P1", &Shares::default(), 0),
-            Decision::Keep
-        );
+    fn decide_never_mutates_priority() {
+        // CREDIBLE-1721: no share, floor, or P0 count may change priority.
+        let over = shares(&[("RESILIENT", 5), ("EFFECTIVE", 3), ("CREDIBLE", 2)], 0);
+        let under = shares(&[("RESILIENT", 3), ("EFFECTIVE", 1), ("ZERO-WASTE", 3)], 3);
+        for s in [&over, &under, &Shares::default()] {
+            for pillar in PILLARS {
+                for prio in ["P0", "P1", "P2", "P3"] {
+                    for p0 in [0, P0_BUDGET, 99] {
+                        assert_eq!(decide(pillar, prio, s, p0), Decision::Keep);
+                    }
+                }
+            }
+        }
     }
 
     #[test]
