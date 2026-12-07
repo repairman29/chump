@@ -3232,6 +3232,45 @@ pub fn repair_ship_env(mode: &DispatchMode) -> Vec<(&'static str, String)> {
     }
 }
 
+/// Resolve `scripts/coord/bot-merge.sh` for the ship phase.
+///
+/// In `DispatchMode::Repair`, if `repo_root/scripts/coord/bot-merge.sh` is
+/// missing or predates RESILIENT-2237 slice 2 (lacks `CHUMP_REPAIR_PR`), fall
+/// back to a refreshed sibling checkout under `home_dir` (`chump-host` or
+/// `Projects/chump`) that carries `CHUMP_REPAIR_PR` support so stale
+/// `$HOME/chump` checkouts cannot silently strand repair dispatches with
+/// `bot-merge.sh exited 10` (CREDIBLE-1613). Non-repair modes always use
+/// `repo_root/scripts/coord/bot-merge.sh`.
+pub fn resolve_bot_merge_script(
+    repo_root: &Path,
+    mode: &DispatchMode,
+    home_dir: Option<&Path>,
+) -> PathBuf {
+    let primary = repo_root.join("scripts/coord/bot-merge.sh");
+    if !matches!(mode, DispatchMode::Repair { .. }) {
+        return primary;
+    }
+    let primary_has_repair = std::fs::read_to_string(&primary)
+        .map(|body| body.contains("CHUMP_REPAIR_PR"))
+        .unwrap_or(false);
+    if primary_has_repair {
+        return primary;
+    }
+    if let Some(home) = home_dir {
+        for rel in ["chump-host", "Projects/chump"] {
+            let cand = home.join(rel).join("scripts/coord/bot-merge.sh");
+            if cand != primary
+                && std::fs::read_to_string(&cand)
+                    .map(|body| body.contains("CHUMP_REPAIR_PR"))
+                    .unwrap_or(false)
+            {
+                return cand;
+            }
+        }
+    }
+    primary
+}
+
 fn claim(ws: &Workspace) -> Result<()> {
     let opts = ws.opts();
     // INFRA-987 completion: scripts/coord/gap-claim.sh was deleted (#2014) and its
@@ -3288,7 +3327,16 @@ fn ship(ws: &Workspace) -> Result<ShipResult> {
     if let Err(msg) = crate::admit::gate_cargo_before_ship(&opts.repo_root, step_budget) {
         return Ok(ShipResult::Aborted { error: msg });
     }
-    let script = opts.repo_root.join("scripts/coord/bot-merge.sh");
+    let home_dir = std::env::var_os("HOME").map(PathBuf::from);
+    let primary_script = opts.repo_root.join("scripts/coord/bot-merge.sh");
+    let script = resolve_bot_merge_script(&opts.repo_root, &opts.mode, home_dir.as_deref());
+    if script != primary_script {
+        eprintln!(
+            "[dispatch] repo_root bot-merge.sh lacks CHUMP_REPAIR_PR ({}); using refreshed script-host {}",
+            primary_script.display(),
+            script.display()
+        );
+    }
     if !script.exists() {
         bail!("bot-merge.sh missing at {}", script.display());
     }
@@ -6301,5 +6349,79 @@ mod resilient_2237_preflight_args_tests {
     #[test]
     fn non_repair_modes_export_no_repair_env() {
         assert!(repair_ship_env(&DispatchMode::Work).is_empty());
+    }
+
+    #[test]
+    fn repair_mode_uses_primary_bot_merge_when_it_supports_repair_pr() {
+        let dir = tempfile::tempdir().unwrap();
+        let repo = dir.path().join("chump");
+        let primary = repo.join("scripts/coord/bot-merge.sh");
+        std::fs::create_dir_all(primary.parent().unwrap()).unwrap();
+        std::fs::write(&primary, "#!/usr/bin/env bash\n# uses CHUMP_REPAIR_PR\n").unwrap();
+
+        let host_script = dir.path().join("chump-host/scripts/coord/bot-merge.sh");
+        std::fs::create_dir_all(host_script.parent().unwrap()).unwrap();
+        std::fs::write(
+            &host_script,
+            "#!/usr/bin/env bash\n# uses CHUMP_REPAIR_PR\n",
+        )
+        .unwrap();
+
+        let mode = DispatchMode::Repair {
+            head_branch: "chump/credible-1714-fleet-1".to_string(),
+            pr_number: 6037,
+        };
+        assert_eq!(
+            crate::dispatch::resolve_bot_merge_script(&repo, &mode, Some(dir.path())),
+            primary
+        );
+    }
+
+    #[test]
+    fn repair_mode_falls_back_to_refreshed_script_host_when_primary_is_stale() {
+        let dir = tempfile::tempdir().unwrap();
+        let repo = dir.path().join("chump");
+        let primary = repo.join("scripts/coord/bot-merge.sh");
+        std::fs::create_dir_all(primary.parent().unwrap()).unwrap();
+        std::fs::write(&primary, "#!/usr/bin/env bash\n# pre-6042 stale script\n").unwrap();
+
+        let host_script = dir.path().join("chump-host/scripts/coord/bot-merge.sh");
+        std::fs::create_dir_all(host_script.parent().unwrap()).unwrap();
+        std::fs::write(
+            &host_script,
+            "#!/usr/bin/env bash\n# supports CHUMP_REPAIR_PR\n",
+        )
+        .unwrap();
+
+        let mode = DispatchMode::Repair {
+            head_branch: "chump/credible-1714-fleet-1".to_string(),
+            pr_number: 6037,
+        };
+        assert_eq!(
+            crate::dispatch::resolve_bot_merge_script(&repo, &mode, Some(dir.path())),
+            host_script
+        );
+    }
+
+    #[test]
+    fn work_mode_always_uses_primary_bot_merge_even_if_stale() {
+        let dir = tempfile::tempdir().unwrap();
+        let repo = dir.path().join("chump");
+        let primary = repo.join("scripts/coord/bot-merge.sh");
+        std::fs::create_dir_all(primary.parent().unwrap()).unwrap();
+        std::fs::write(&primary, "#!/usr/bin/env bash\n# pre-6042 stale script\n").unwrap();
+
+        let host_script = dir.path().join("chump-host/scripts/coord/bot-merge.sh");
+        std::fs::create_dir_all(host_script.parent().unwrap()).unwrap();
+        std::fs::write(
+            &host_script,
+            "#!/usr/bin/env bash\n# supports CHUMP_REPAIR_PR\n",
+        )
+        .unwrap();
+
+        assert_eq!(
+            crate::dispatch::resolve_bot_merge_script(&repo, &DispatchMode::Work, Some(dir.path())),
+            primary
+        );
     }
 }
