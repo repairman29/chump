@@ -3193,6 +3193,71 @@ fn preflight(ws: &Workspace) -> Result<()> {
     Ok(())
 }
 
+/// CREDIBLE-1718: bare flags `chump dispatch <GAP>` understands.
+const DISPATCH_BOOL_FLAGS: &[&str] = &[
+    "--auto-merge",
+    "--skip-tests",
+    "--repair",
+    "--print-prompt",
+    "--dry-run",
+];
+/// CREDIBLE-1718: value-taking flags (consume the next argv token).
+const DISPATCH_VALUE_FLAGS: &[&str] = &["--paths", "--backend", "--model", "--prompt"];
+
+/// CREDIBLE-1718 AC1: first unknown `-`-prefixed flag in the argv tail after
+/// `<GAP-ID>`, so a typo or unimplemented flag is a usage error instead of
+/// being silently dropped (which turned an operator "dry run" into a real run).
+pub fn first_unknown_dispatch_flag(tail: &[String]) -> Option<String> {
+    let mut i = 0;
+    while i < tail.len() {
+        let a = tail[i].as_str();
+        if DISPATCH_VALUE_FLAGS.contains(&a) {
+            i += 2;
+            continue;
+        }
+        if a.starts_with('-') && !DISPATCH_BOOL_FLAGS.contains(&a) {
+            return Some(a.to_string());
+        }
+        i += 1;
+    }
+    None
+}
+
+/// CREDIBLE-1718 AC2: `--dry-run`. Runs `chump gap preflight` (read-only) from
+/// the repo root under a throwaway session id, prints the work command that
+/// WOULD run, and returns. No worktree, no lease, no backend spawn.
+pub fn dry_run(opts: &DispatchOptions, model: &str, work_prompt: Option<&str>) -> Result<()> {
+    let exe = std::env::current_exe().context("resolve chump binary for gap preflight")?;
+    let state_db = chump_gap_store::store_path::state_db_path(&opts.repo_root);
+    let session = format!("dispatch-dryrun-{}", std::process::id());
+    let status = Command::new(&exe)
+        .args(preflight_args(opts.gap_id, &opts.mode))
+        .current_dir(&opts.repo_root)
+        .env("CHUMP_STATE_DB", &state_db)
+        .env("CHUMP_SESSION_ID", &session)
+        .status()
+        .context("invoke chump gap preflight")?;
+    println!(
+        "[dry-run] preflight {} (exit {})",
+        if status.success() { "OK" } else { "REJECTED" },
+        status.code().unwrap_or(-1)
+    );
+    println!("[dry-run] mode={:?} model={model:?}", opts.mode);
+    match (&opts.work, work_prompt) {
+        (WorkBackend::Headless { .. }, Some(p)) => println!(
+            "[dry-run] would run: claude -p <prompt {} bytes> --model {model} (new worktree, new lease)",
+            p.len()
+        ),
+        (WorkBackend::ExecGap, _) => println!(
+            "[dry-run] would run: chump --execute-gap {} (new worktree, new lease)",
+            opts.gap_id
+        ),
+        _ => println!("[dry-run] would run: (interactive — caller makes the edits)"),
+    }
+    println!("[dry-run] no worktree created, no lease taken, no backend spawned");
+    Ok(())
+}
+
 /// RESILIENT-2237: the argv for the `chump gap preflight` subprocess. Repair
 /// mode names the PR being repaired (`--repair-of <head-branch> --repair-pr <N>`);
 /// every other mode passes nothing extra, so the open-PR gate stays strict.
@@ -6422,6 +6487,41 @@ mod resilient_2237_preflight_args_tests {
         assert_eq!(
             crate::dispatch::resolve_bot_merge_script(&repo, &DispatchMode::Work, Some(dir.path())),
             primary
+        );
+    }
+}
+
+#[cfg(test)]
+mod credible_1718_dispatch_flag_tests {
+    use super::first_unknown_dispatch_flag;
+
+    fn v(a: &[&str]) -> Vec<String> {
+        a.iter().map(|s| s.to_string()).collect()
+    }
+
+    #[test]
+    fn known_flags_pass() {
+        let t = v(&[
+            "--backend",
+            "headless",
+            "--repair",
+            "--dry-run",
+            "--print-prompt",
+            "--model",
+            "m",
+            "--paths",
+            "a,b",
+            "--prompt",
+            "-x is a value",
+        ]);
+        assert_eq!(first_unknown_dispatch_flag(&t), None);
+    }
+
+    #[test]
+    fn unknown_flag_is_reported() {
+        assert_eq!(
+            first_unknown_dispatch_flag(&v(&["--backend", "headless", "--dryrun"])),
+            Some("--dryrun".to_string())
         );
     }
 }
