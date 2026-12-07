@@ -194,6 +194,61 @@ impl DispatchBackend {
     }
 }
 
+/// CREDIBLE-1711 — embedded copy of the routing table; its `sovereign_repos:`
+/// list is the deny-list for cloud-rail backends.
+const ROUTING_YAML: &str = include_str!("../../../docs/dispatch/routing.yaml");
+
+/// Sovereign repo names (lowercase) from `routing.yaml` plus the
+/// comma-separated `CHUMP_SOVEREIGN_REPOS` env var.
+pub fn sovereign_repos() -> Vec<String> {
+    let mut out: Vec<String> = serde_yaml::from_str::<serde_yaml::Value>(ROUTING_YAML)
+        .ok()
+        .and_then(|v| v.get("sovereign_repos").cloned())
+        .and_then(|v| serde_yaml::from_value::<Vec<String>>(v).ok())
+        .unwrap_or_default();
+    if let Ok(extra) = std::env::var("CHUMP_SOVEREIGN_REPOS") {
+        out.extend(extra.split(',').map(str::to_string));
+    }
+    out.into_iter()
+        .map(|s| s.trim().to_ascii_lowercase())
+        .filter(|s| !s.is_empty())
+        .collect()
+}
+
+/// True if `repo` (`owner/name`, bare name, or a git remote URL) is sovereign.
+pub fn is_sovereign_repo(repo: &str) -> bool {
+    let r = repo.trim().trim_end_matches('/').trim_end_matches(".git");
+    let r = r.to_ascii_lowercase();
+    let name = r.rsplit(['/', ':']).next().unwrap_or("");
+    sovereign_repos()
+        .iter()
+        .any(|s| s == &r || s == name || s.rsplit('/').next() == Some(name))
+}
+
+/// Refuse cloud backends (Agy) for sovereign repos; fall back to Claude.
+pub fn guard_backend_for_repo(backend: DispatchBackend, repo: &str) -> DispatchBackend {
+    if backend == DispatchBackend::Agy && is_sovereign_repo(repo) {
+        eprintln!(
+            "[dispatch] REFUSED backend=agy for sovereign repo {repo:?}; falling back to claude"
+        );
+        return DispatchBackend::Claude;
+    }
+    backend
+}
+
+/// Best-effort origin remote of a worktree (empty if unknown).
+fn worktree_origin(worktree: &Path) -> String {
+    std::process::Command::new("git")
+        .arg("-C")
+        .arg(worktree)
+        .args(["remote", "get-url", "origin"])
+        .output()
+        .ok()
+        .filter(|o| o.status.success())
+        .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
+        .unwrap_or_default()
+}
+
 /// Normalize shorthand Gemini 4 / Google Ultra model names to exact `agy models` IDs.
 pub fn normalize_agy_model(raw: &str) -> String {
     let trimmed = raw.trim();
@@ -607,6 +662,11 @@ impl Spawner for RealSpawner {
         // forks the Anthropic CLI; `chump-local` runs Chump's own multi-turn
         // agent loop through whatever provider OPENAI_API_BASE+OPENAI_MODEL
         // resolve to (Together free tier, mistral.rs, Ollama, hosted OpenAI).
+        let backend = if backend == DispatchBackend::Agy {
+            guard_backend_for_repo(backend, &worktree_origin(worktree))
+        } else {
+            backend
+        };
         match backend {
             DispatchBackend::Claude => self.spawn_claude_cli(worktree, prompt),
             DispatchBackend::Agy => self.spawn_agy_cli(worktree, prompt),

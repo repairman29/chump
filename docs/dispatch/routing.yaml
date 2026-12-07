@@ -25,6 +25,16 @@
 #   provider_pfx  — provider prefix label (TOGETHER, GROQ, ...) for log + telemetry
 #   why           — one-line rationale captured in dispatch logs
 
+# CREDIBLE-1711: sovereign-repo deny-list. Dispatch to a cloud-rail backend
+# (agy / Google) is REFUSED for these repos (matched on the repo name, i.e.
+# `owner/name` or bare `name`) and falls back to `claude`. Extend at runtime
+# with CHUMP_SOVEREIGN_REPOS=comma,separated. Read by
+# crates/chump-orchestrator/src/dispatch.rs (sovereign_repos) and its tests.
+sovereign_repos:
+  - holler
+  - paycraft
+  - carrier
+
 default_candidates:
   - { backend: chump-local, model: meta-llama/Llama-3.3-70B-Instruct-Turbo-Free, provider_pfx: TOGETHER, why: free-tier-default }
   - { backend: chump-local, model: openai/gpt-oss-120b, provider_pfx: GROQ, why: groq-fallback }
