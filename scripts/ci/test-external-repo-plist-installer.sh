@@ -28,8 +28,8 @@ export CHUMP_REPO_ROOT="$REPO_ROOT"
 
 # ── macOS guard ────────────────────────────────────────────────────────────
 if ! command -v launchctl &>/dev/null; then
-    echo "[test-external-repo-plist-installer] PASS: launchctl not found (not macOS; launchd plist check N/A)"
-    exit 0
+    echo "[test-external-repo-plist-installer] SKIP: launchctl not found (not macOS; launchd plist check N/A)"
+    exit 77
 fi
 
 # ── Binary resolution ──────────────────────────────────────────────────────
@@ -50,7 +50,7 @@ if [[ -z "$CHUMP_BIN" ]] && command -v chump &>/dev/null; then
 fi
 if [[ -z "$CHUMP_BIN" || ! -x "$CHUMP_BIN" ]]; then
     echo "[test-external-repo-plist-installer] SKIP: chump binary not found (run cargo build first)" >&2
-    exit 0
+    exit 77
 fi
 
 echo "[test-external-repo-plist-installer] using binary: $CHUMP_BIN"

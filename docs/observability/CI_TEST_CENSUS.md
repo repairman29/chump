@@ -13,6 +13,10 @@ Rule: a new scripts/ci test is wired or it is deleted. The shrink-only gate
 (`scripts/ci/test-census-shrink-only.sh`) fails any PR that adds an unwired
 test or grows the red count. See docs/process/CI_GATES_INVENTORY.md.
 
+Exit codes: a test that is N/A on this platform must print a `SKIP` line and
+exit 77 (autotools convention) - the census counts it as skipped, not red.
+A `SKIP` that exits 0 counts as red (CREDIBLE-1528): do not relabel SKIP as PASS.
+
 - Run date: 2026-12-09 (generated 2026-12-09T18:25:32Z)
 - Mode: full on linux; tests run this time: 504
 - Per-test timeout: 240s; jobs: 6
