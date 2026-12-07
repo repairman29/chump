@@ -2416,7 +2416,8 @@ pub(crate) async fn dispatch_gap_or_tail(args: Vec<String>) -> Result<()> {
                         "Usage: chump gap preflight <GAP-ID> [--repair-of <head-branch>] [--repair-pr <N>]\n\n\
                          Check whether a gap is pickable (open, unclaimed, in state.db).\n\
                          --repair-of/--repair-pr name the open PR a `chump dispatch --repair`\n\
-                         is repairing; that PR is admitted, any other open PR still blocks.\n\
+                         is repairing: that PR is admitted; an open gap_prs row for a\n\
+                         different PR still blocks (RESILIENT-2237).\n\
                          Exits 0 if pickable, 1 if blocked, 2 on usage error."
                     );
                     return Ok(());
@@ -2428,16 +2429,7 @@ pub(crate) async fn dispatch_gap_or_tail(args: Vec<String>) -> Result<()> {
                 // RESILIENT-2237: `chump dispatch --repair` names the PR it is
                 // repairing so the CREDIBLE-1613 gate below admits exactly
                 // that PR (and still refuses any other open PR for the gap).
-                let repair_of: Option<String> = args
-                    .iter()
-                    .position(|a| a == "--repair-of")
-                    .and_then(|i| args.get(i + 1))
-                    .cloned();
-                let repair_pr: Option<u64> = args
-                    .iter()
-                    .position(|a| a == "--repair-pr")
-                    .and_then(|i| args.get(i + 1))
-                    .and_then(|v| v.parse::<u64>().ok());
+                let (repair_pr, repair_of) = dispatch_repair::parse_repair_target(&args);
                 match store.preflight(&gap_id) {
                     Ok(gap_store::PreflightResult::Available) => {
                         // INFRA-2472: local state.db only reflects claims this
@@ -2459,14 +2451,34 @@ pub(crate) async fn dispatch_gap_or_tail(args: Vec<String>) -> Result<()> {
                         // CREDIBLE-1613: Refuse re-claim when an open PR already exists
                         // for this gap in gap_prs OR via `gh pr list --state open --json number,headRefName`.
                         if !dispatch_repair::allow_duplicate_pr_from_env() {
-                            let mut open_pr: Option<(u64, String)> =
-                                store.list_prs_for_gap(&gap_id).ok().and_then(|rows| {
+                            // RESILIENT-2237: look at EVERY open gap_prs row, not just
+                            // the first: a second open PR for the gap that is NOT the
+                            // repair target must still block (prefer a non-admitted
+                            // row; with no target every row is non-admitted, so this
+                            // is the first open row exactly as before).
+                            let open_rows: Vec<(u64, String)> = store
+                                .list_prs_for_gap(&gap_id)
+                                .ok()
+                                .map(|rows| {
                                     rows.into_iter()
-                                        .find(|r| {
+                                        .filter(|r| {
                                             r.state.eq_ignore_ascii_case("open") && r.pr_number > 0
                                         })
                                         .map(|r| (r.pr_number as u64, r.head_sha))
-                                });
+                                        .collect()
+                                })
+                                .unwrap_or_default();
+                            let mut open_pr: Option<(u64, String)> = open_rows
+                                .iter()
+                                .find(|(n, h)| {
+                                    !dispatch_repair::repair_target_admits(
+                                        (*n, h),
+                                        repair_pr,
+                                        repair_of.as_deref(),
+                                    )
+                                })
+                                .or_else(|| open_rows.first())
+                                .cloned();
                             if open_pr.is_none() {
                                 open_pr = dispatch_repair::find_open_pr_by_branch_prefix(
                                     &repo_root, &gap_id,

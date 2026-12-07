@@ -271,11 +271,30 @@ pub fn repair_target_admits(
     }
     if let Some(b) = target_branch {
         let b = b.trim();
-        if !b.is_empty() && !head_ref.trim().is_empty() && b.eq_ignore_ascii_case(head_ref.trim()) {
+        // git branch names are case-sensitive: exact match only.
+        if !b.is_empty() && b == head_ref.trim() {
             return true;
         }
     }
     false
+}
+
+/// RESILIENT-2237: parse `--repair-pr <N>` and `--repair-of <head-branch>`
+/// out of a `chump gap preflight` argv. Pure so the parser is pinned on its
+/// own: a swapped flag name, a dropped `u64` parse, or a value-less flag each
+/// changes the result here. Unparseable or missing values read as `None`
+/// (the gate then refuses, the safe side).
+pub fn parse_repair_target(args: &[String]) -> (Option<u64>, Option<String>) {
+    let value_after = |flag: &str| -> Option<String> {
+        args.iter()
+            .position(|a| a == flag)
+            .and_then(|i| args.get(i + 1))
+            .map(|v| v.trim().to_string())
+            .filter(|v| !v.is_empty() && !v.starts_with("--"))
+    };
+    let pr = value_after("--repair-pr").and_then(|v| v.parse::<u64>().ok());
+    let branch = value_after("--repair-of");
+    (pr, branch)
 }
 
 /// The refusal printed when a dispatch hits an open PR and repair was not
@@ -989,7 +1008,7 @@ mod tests {
 
 #[cfg(test)]
 mod resilient_2237_tests {
-    use super::repair_target_admits;
+    use super::{parse_repair_target, repair_target_admits};
 
     #[test]
     fn admits_the_pr_named_by_number() {
@@ -1002,15 +1021,66 @@ mod resilient_2237_tests {
     }
 
     #[test]
-    fn admits_the_pr_named_by_head_branch() {
+    fn admits_the_pr_named_by_head_branch_exact_case_only() {
         let b = "chump/credible-1710-fleet-1-20261206-191816";
         assert!(repair_target_admits((6018, b), None, Some(b)));
         assert!(repair_target_admits(
             (6018, b),
             None,
+            Some(&format!("  {b} "))
+        ));
+        assert!(!repair_target_admits(
+            (6018, b),
+            None,
             Some(&b.to_ascii_uppercase())
         ));
         assert!(repair_target_admits((6018, b), Some(1), Some(b)));
+    }
+
+    #[test]
+    fn parse_repair_target_reads_both_flags_in_any_order() {
+        let a = |s: &str| s.split(' ').map(String::from).collect::<Vec<_>>();
+        assert_eq!(
+            parse_repair_target(&a("gap preflight X --repair-of chump/x-1 --repair-pr 6018")),
+            (Some(6018), Some("chump/x-1".into()))
+        );
+        assert_eq!(
+            parse_repair_target(&a("gap preflight X --repair-pr 6018 --repair-of chump/x-1")),
+            (Some(6018), Some("chump/x-1".into()))
+        );
+        assert_eq!(parse_repair_target(&a("gap preflight X")), (None, None));
+        assert_eq!(
+            parse_repair_target(&a("gap preflight X --repair-pr 6018")),
+            (Some(6018), None)
+        );
+        assert_eq!(
+            parse_repair_target(&a("gap preflight X --repair-of chump/x-1")),
+            (None, Some("chump/x-1".into()))
+        );
+    }
+
+    #[test]
+    fn parse_repair_target_refuses_garbage_and_missing_values() {
+        let a = |s: &str| s.split(' ').map(String::from).collect::<Vec<_>>();
+        // non-numeric PR → None (the gate then refuses)
+        assert_eq!(
+            parse_repair_target(&a("gap preflight X --repair-pr six")),
+            (None, None)
+        );
+        // flag with no value, or whose "value" is the next flag
+        assert_eq!(
+            parse_repair_target(&a("gap preflight X --repair-pr")),
+            (None, None)
+        );
+        assert_eq!(
+            parse_repair_target(&a("gap preflight X --repair-of --repair-pr 6018")),
+            (Some(6018), None)
+        );
+        // the flags are not interchangeable (mutant: swapped lookup)
+        assert_eq!(
+            parse_repair_target(&a("gap preflight X --repair-of 6018")),
+            (None, Some("6018".into()))
+        );
     }
 
     #[test]

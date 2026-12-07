@@ -117,8 +117,10 @@ OUT="$(run_dispatch "$PR_OPEN" CHUMP_CLAIM_ALLOW_DUPLICATE_PR=0 2>&1)"; RC=$?
 : > "$AMB"
 OUT="$(run_dispatch "$PR_OPEN" CHUMP_CLAIM_ALLOW_DUPLICATE_PR=1 2>&1)"; RC=$?
 [[ $RC -eq 0 ]] && ok "override proceeds (rc=0)" || fail "override run failed rc=$RC: $OUT"
-grep -q 'mode=Repair { head_branch: "claude/credible-1491" }' <<<"$OUT" \
-    && ok "mode is Repair on the PR head branch" || fail "mode not Repair on PR head: $OUT"
+# RESILIENT-2237: Repair also carries the PR number so `chump gap preflight`
+# can be told WHICH open PR is being repaired (--repair-of/--repair-pr).
+grep -q 'mode=Repair { head_branch: "claude/credible-1491", pr_number: 5473 }' <<<"$OUT" \
+    && ok "mode is Repair on the PR head branch and carries the PR number (RESILIENT-2237)" || fail "mode not Repair on PR head: $OUT"
 grep -q 'REPAIRING an existing pull request' <<<"$OUT" && ok "prompt is a repair brief" || fail "not a repair brief"
 grep -q 'PR #5473' <<<"$OUT" && ok "brief names PR #5473" || fail "brief missing PR number"
 grep -q 'git push origin HEAD:claude/credible-1491' <<<"$OUT" && ok "brief says fix and push to the head branch" || fail "brief missing push instruction"
