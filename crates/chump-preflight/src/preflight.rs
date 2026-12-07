@@ -3124,6 +3124,13 @@ pub fn run(argv: &[String]) -> i32 {
             ],
             GateKind::Scripts,
         ));
+        // RESILIENT-322: node-orchestrator place_tmpdir() routing test.
+        // Routes TMPDIR to data volume when /tmp is full; purely local.
+        steps.push(step(
+            "node-orchestrator-tmpdir-place",
+            &["bash", "scripts/ci/test-node-orchestrator-tmpdir-place.sh"],
+            GateKind::Scripts,
+        ));
         // CREDIBLE-1518: subagent pre-exit check reads autoMergeRequest, not
         // the REST-only merge_method field; stubbed gh, armed + unarmed fixtures.
         steps.push(step(
