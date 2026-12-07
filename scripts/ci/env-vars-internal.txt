@@ -3814,3 +3814,14 @@ CHUMP_REPAIR_LOG_DIR
 CHUMP_ORCH_TMPDIR_PLACE
 # detected in: (standard input)
 CHUMP_ORCH_TMP_PROBE
+
+# AUTO (INFRA-1853): chump-commit.sh detected new CHUMP_* env refs.
+# Replace the AUTO marker with a real description on the next commit.
+# detected in: (standard input)
+CHUMP_GH_HEADROOM_FLOOR_PCT
+# detected in: (standard input)
+CHUMP_GH_HEADROOM_TTL_S
+# detected in: (standard input)
+CHUMP_GH_MUTATION_MAX
+# detected in: (standard input)
+CHUMP_GH_PUSHBACK_WINDOW_MIN
