@@ -1863,6 +1863,9 @@ jobs:
           CHUMP_CENSUS_ALLOW_GROWTH: ${{ startsWith(github.head_ref, 'census/') && '1' || '0' }}
         run: bash scripts/ci/test-census-shrink-only.sh
 
+      - name: INFRA-8070 cloud-shift doorbell smoke test
+        run: bash scripts/ci/test-cloud-shift-doorbell.sh
+
       - name: structural preflight subset on the bot-merge push path (RESILIENT-1622)
         # Proves `chump preflight --structural` exists + lists the seven no-build
         # gates, bot-merge runs it before push, the pre-push hook runs it under

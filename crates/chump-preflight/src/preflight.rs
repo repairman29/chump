@@ -229,6 +229,10 @@ const CLI_OBSERVABILITY_MISC_SCRIPTS: &[(&str, &str)] = &[
         "cli-arg-validation",
         "scripts/ci/test-cli-arg-validation.sh",
     ),
+    (
+        "cloud-shift-doorbell",
+        "scripts/ci/test-cloud-shift-doorbell.sh",
+    ),
     ("cli-exit-codes", "scripts/ci/test-cli-exit-codes.sh"),
     ("cli-fleet-coord", "scripts/ci/test-cli-fleet-coord.sh"),
     ("cli-help", "scripts/ci/test-cli-help.sh"),
