@@ -948,3 +948,8 @@ organ_revived  # reason: RESILIENT-1692 — emitted by scripts/ops/organ-reconci
 agent_bypass_refused  # reason: CREDIBLE-1566 — emitted by scripts/git-hooks/{pre-push,commit-msg,lib/off-rails-guard.sh} (outside PROD_PATHS); scanner-anchor in src/dispatch.rs and reserved here so register-without-emit passes.
 cloud_agent_status  # reason: RESILIENT-1466 — payload kind published to NATS chump.cloud.status by scripts/coord/emit-cloud-status.sh (python-built JSON, not a shell ambient emit).
 cloud_status_decay  # reason: RESILIENT-1466 — emitted by scripts/coord/cloud-status-audit.sh (JetStream off / CLOUD stream missing / fleet-recorder dark).
+
+# ── INFRA-8070: cloud-shift doorbell waker ──────────────────────────────────
+cloud_doorbell_skipped  # reason: INFRA-8070 — emitted by scripts/coord/cloud-shift-doorbell.sh via local emit() helper (positional arg to printf), not a grep-scannable "kind":"X" literal. Scanner-anchor comment at emit site; reserved to satisfy register-without-emit.
+cloud_doorbell_fired  # reason: INFRA-8070 — same as cloud_doorbell_skipped; emitted by scripts/coord/cloud-shift-doorbell.sh via local emit() helper.
+cloud_doorbell_fire_failed  # reason: INFRA-8070 — same as cloud_doorbell_skipped; emitted by scripts/coord/cloud-shift-doorbell.sh via local emit() helper.

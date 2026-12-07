@@ -15347,3 +15347,40 @@ events:
     emitter_paths: [scripts/coord/gap-open-pr-guard.sh]
     trigger: >
       Audit found one or more gaps with more than one open gap_prs row (count field).
+  # ── INFRA-8070: cloud-shift doorbell waker ─────────────────────────────────────
+  - kind: cloud_doorbell_skipped
+    status: active
+    effect_metric: self
+    emitter: scripts/coord/cloud-shift-doorbell.sh (INFRA-8070)
+    emitter_paths: [scripts/coord/cloud-shift-doorbell.sh]
+    trigger: >
+      Emitted when the cloud-shift doorbell waker tick skips firing due to
+      FLEET_DISPATCH_PAUSED kill switch, circuit breaker active (3+ consecutive junk/fail),
+      or min gap enforcement.
+    consumers: [scripts/ops/vital-signs.sh]
+    fields_required: [ts, kind, reason]
+
+  - kind: cloud_doorbell_fired
+    status: active
+    effect_metric: self
+    emitter: scripts/coord/cloud-shift-doorbell.sh (INFRA-8070)
+    emitter_paths: [scripts/coord/cloud-shift-doorbell.sh]
+    trigger: >
+      Emitted when the cloud-shift doorbell waker successfully fires the
+      Chump-Cloud-Agent routine via RemoteTrigger API due to eligible work or
+      queued reply on cloud-default consumer.
+    consumers: [scripts/ops/vital-signs.sh]
+    fields_required: [ts, kind, work, reply]
+
+  - kind: cloud_doorbell_fire_failed
+    status: active
+    effect_metric: self
+    emitter: scripts/coord/cloud-shift-doorbell.sh (INFRA-8070)
+    emitter_paths: [scripts/coord/cloud-shift-doorbell.sh]
+    trigger: >
+      Emitted when the cloud-shift doorbell waker attempts to fire but the
+      RemoteTrigger API call fails (missing credentials or network error);
+      failure increments the circuit breaker counter.
+    consumers: [scripts/ops/vital-signs.sh]
+    fields_required: [ts, kind, work, reply]
+

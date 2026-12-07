@@ -20,7 +20,7 @@ NOW=${CHUMP_DOORBELL_NOW:-$(date +%s)}
 AMBIENT=${CHUMP_AMBIENT_LOG:-.chump-locks/ambient.jsonl}
 mkdir -p "$STATE_DIR"
 
-emit() { # kind reason
+emit() { # kind reason (INFRA-8070: event registry scanner-anchor for cloud_doorbell_*)
   printf '{"ts":"%s","kind":"%s","reason":"%s"}\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$1" "$2" >>"$AMBIENT" 2>/dev/null || true
 }
 read_int() { local v; v=$(cat "$1" 2>/dev/null); [[ $v =~ ^[0-9]+$ ]] && echo "$v" || echo 0; }
