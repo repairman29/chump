@@ -576,6 +576,11 @@ process_worktree() {
             esac
             ;;
         *)
+            # RESILIENT-128: a prunable registration whose directory is gone is
+            # safe to prune from any location (nothing on disk to lose).
+            if [[ "$wt_prunable" -eq 1 && ! -d "$wt_path" && "$wt_path" != "$REPO_ROOT" ]]; then
+                :
+            else
             case "$wt_source" in
                 tmp_chump|rescue-pattern|tmp-age)
                     [[ "$wt_path" == "$REPO_ROOT" ]] && return 0
@@ -588,6 +593,7 @@ process_worktree() {
                     fi
                     ;;
             esac
+            fi
             ;;
     esac
 
