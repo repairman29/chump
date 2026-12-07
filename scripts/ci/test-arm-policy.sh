@@ -712,6 +712,7 @@ if [[ "${1:-} ${2:-}" == "gap ship" ]]; then exit "${ORG_GAP_SHIP_RC:-0}"; fi
 # ORG_DISPATCH_FAIL_GAPS: space-separated gap ids whose dispatch fails (others succeed).
 if [[ "${1:-}" == "dispatch" ]]; then
   for _g in ${ORG_DISPATCH_FAIL_GAPS:-}; do [[ "$_g" == "${2:-}" ]] && { echo "fatal: stub dispatch refused for $_g" >&2; exit 1; }; done
+  if [[ -n "${ORG_DISPATCH_STDOUT:-}" ]]; then echo "$ORG_DISPATCH_STDOUT"; exit 1; fi
   echo "fatal: stub dispatch refused" >&2; exit "${ORG_DISPATCH_RC:-0}"
 fi
 exit 0
@@ -2512,6 +2513,17 @@ W19_DOC_AMB="$TMP/w19-doc-amb.jsonl"
 ) && grep -q '"kind":"core_organ_neutered"' "$W19_DOC_AMB" \
     && ok "RESILIENT-1559: check_core_organs_not_neutered detects ExecStart=/bin/true drop-in and emits core_organ_neutered" \
     || bad "RESILIENT-1559: check_core_organs_not_neutered missed ExecStart=/bin/true drop-in"
+
+# ── CREDIBLE-1717: a refusal printed on STDOUT only reaches the event + a log ──
+echo "[CREDIBLE-1717] dispatch stdout-only refusal is captured"
+rm -rf "$STAMP2232" "$CIST2232" "$FAIL2235" "$D/checkout/.chump-locks/repair-logs"
+echo '{"labels":[],"comments":[]}' >"$ORGCMT"
+ORG_DISPATCH_STDOUT="There's an issue with the selected model (stub/refused-1717)" organ_run_keep_stamps --pr 204
+grep -q '"err":"[^"]*selected model (stub/refused-1717)' "$D/amb.jsonl" && ok "CREDIBLE-1717: stdout refusal text is in the event err" \
+    || bad "CREDIBLE-1717: stdout refusal missing from event ($(cat "$D/amb.jsonl"))"
+if ls "$D/checkout/.chump-locks/repair-logs/"*.log >/dev/null 2>&1 && grep -q 'refused-1717' "$D/checkout/.chump-locks/repair-logs/"*.log; then
+    ok "CREDIBLE-1717: repair-logs/<kind>-<pr>-<head>.log exists with the refusal"
+else bad "CREDIBLE-1717: no repair log with the refusal"; fi
 
 echo
 echo "=== test-arm-policy: $PASS passed, $FAIL failed ==="
