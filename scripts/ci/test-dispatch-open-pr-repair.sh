@@ -196,6 +196,54 @@ grep -q -- '--repair-pr)       NEXT_IS_REPAIR_PR=1' "$BM" && grep -q -- '--repai
     && ok "bot-merge.sh accepts --repair-pr/--repair-of for hand use" \
     || fail "bot-merge.sh missing --repair-pr/--repair-of flags"
 
+# ── 6. RESILIENT-2246: the checkpoint tag carries a message ──────────────────
+# With tag.gpgsign=true a bare `git tag` is annotated+signed and needs a message;
+# non-tty bot-merge runs have no editor, so the arm step died (PR #6048).
+grep -qE 'run_timed 60 git tag -a -m "bot-merge checkpoint for PR #\$\{TARGET_PR\}' "$BM" \
+    && ok "bot-merge.sh checkpoint tag is created with -a -m (RESILIENT-2246)" \
+    || fail "bot-merge.sh checkpoint tag has no message"
+grep -qE 'run_timed 60 git tag "\$\{CHECKPOINT_TAG\}" HEAD' "$BM" \
+    && fail "bot-merge.sh still has the bare checkpoint tag" \
+    || ok "no bare checkpoint tag left in bot-merge.sh"
+# Receipt in a throwaway repo: the message-less annotated form fails without an
+# editor; the -a -m form succeeds and produces a tag object.
+# The tagger identity is passed with -c: CI runners have no git identity and an
+# annotated tag needs one (the first CI run of this receipt failed on that alone).
+tag_repo="$(mktemp -d)"
+(
+    cd "$tag_repo" \
+        && git init -q \
+        && git -c user.name=t -c user.email=t@t commit -q --allow-empty -m base
+) >/dev/null 2>&1
+if ( cd "$tag_repo" && env -u EDITOR -u VISUAL GIT_EDITOR=false git -c user.name=t -c user.email=t@t tag -a nomsg HEAD ) >/dev/null 2>&1; then
+    fail "annotated tag without a message unexpectedly succeeded"
+else
+    ok "annotated tag without a message fails with no editor (the failure the fix removes)"
+fi
+if ( cd "$tag_repo" && env -u EDITOR -u VISUAL GIT_EDITOR=false git -c user.name=t -c user.email=t@t tag -a -m "bot-merge checkpoint for PR #1 at x" withmsg HEAD ) >/dev/null 2>&1 \
+    && [[ "$(git -C "$tag_repo" cat-file -t withmsg 2>/dev/null)" == "tag" ]]; then
+    ok "annotated tag with -a -m succeeds with no editor and is a tag object"
+else
+    fail "annotated tag with -a -m failed"
+fi
+rm -rf "$tag_repo"
+
+# ── 7. RESILIENT-2247: chump claim admits the repair target ──────────────────
+# bot-merge exports CHUMP_REPAIR_PR/CHUMP_REPAIR_OF in repair mode (slice 2);
+# the INFRA-1982 gate inside `chump claim` must honor them, not only the blanket
+# CHUMP_CLAIM_ALLOW_DUPLICATE_PR bypass. The decision is a pure fn with Rust
+# unit tests (resilient_2247_repair_target_tests); here we pin the wiring.
+AC="$REPO_ROOT/crates/chump-atomic-claim/src/atomic_claim.rs"
+grep -qE '^pub fn repair_target_matches\(' "$AC" \
+    && ok "atomic_claim.rs defines repair_target_matches (RESILIENT-2247)" \
+    || fail "atomic_claim.rs missing repair_target_matches"
+grep -qE 'std::env::var\("CHUMP_REPAIR_PR"\)' "$AC" && grep -qE 'std::env::var\("CHUMP_REPAIR_OF"\)' "$AC" \
+    && ok "INFRA-1982 claim gate reads CHUMP_REPAIR_PR and CHUMP_REPAIR_OF" \
+    || fail "claim gate does not read the repair target env"
+grep -qE 'mod resilient_2247_repair_target_tests' "$AC" \
+    && ok "repair_target_matches has unit tests" \
+    || fail "no unit tests for repair_target_matches"
+
 echo
 echo "=== $PASS passed, $FAIL failed ==="
 [[ $FAIL -eq 0 ]]

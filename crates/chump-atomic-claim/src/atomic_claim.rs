@@ -1070,15 +1070,30 @@ pub fn run_claim(mut args: ClaimArgs) -> Result<ClaimReport> {
             if let Some((open_pr, open_branch)) =
                 check_open_pr_for_gap(&args.repo_root, &args.gap_id)
             {
-                let ambient_log_dup = args.repo_root.join(".chump-locks/ambient.jsonl");
-                emit_claim_open_pr_dup_blocked(&ambient_log_dup, &args.gap_id, open_pr);
-                bail!(
-                    "INFRA-1982: open PR #{} already covers {} (branch: {}).\n  \
-                     Resolve there or use CHUMP_CLAIM_ALLOW_DUPLICATE_PR=1 to override.",
+                // RESILIENT-2247: a repair of the PR's OWN branch is not
+                // duplicate work. bot-merge in Repair mode exports the target
+                // (CHUMP_REPAIR_PR / CHUMP_REPAIR_OF, RESILIENT-2237 slice 2);
+                // when the PR this gate found IS that target, admit it.
+                if repair_target_matches(
+                    std::env::var("CHUMP_REPAIR_PR").ok().as_deref(),
+                    std::env::var("CHUMP_REPAIR_OF").ok().as_deref(),
                     open_pr,
-                    args.gap_id,
-                    open_branch,
-                );
+                    &open_branch,
+                ) {
+                    eprintln!(
+                        "[claim] RESILIENT-2247: open PR #{open_pr} is the repair target ({open_branch}) — admitted"
+                    );
+                } else {
+                    let ambient_log_dup = args.repo_root.join(".chump-locks/ambient.jsonl");
+                    emit_claim_open_pr_dup_blocked(&ambient_log_dup, &args.gap_id, open_pr);
+                    bail!(
+                        "INFRA-1982: open PR #{} already covers {} (branch: {}).\n  \
+                         Resolve there or use CHUMP_CLAIM_ALLOW_DUPLICATE_PR=1 to override.",
+                        open_pr,
+                        args.gap_id,
+                        open_branch,
+                    );
+                }
             }
         }
     }
@@ -2917,6 +2932,30 @@ fn emit_claim_aborted_pr_in_flight_event(
             use std::io::Write;
             f.write_all(line.as_bytes())
         });
+}
+
+/// RESILIENT-2247: true when the open PR the INFRA-1982 gate found is exactly
+/// the repair target bot-merge was told about: same PR number AND same head
+/// branch. bot-merge exports `CHUMP_REPAIR_PR` / `CHUMP_REPAIR_OF` only in
+/// Repair mode (RESILIENT-2237 slice 2), so outside a repair both are unset and
+/// this is `false`. A non-numeric PR, a blank branch, a number that matches
+/// with a different branch, or the reverse, all stay refused: the blanket
+/// `CHUMP_CLAIM_ALLOW_DUPLICATE_PR` bypass is NOT consulted here.
+pub fn repair_target_matches(
+    pr_env: Option<&str>,
+    of_env: Option<&str>,
+    open_pr: u64,
+    open_branch: &str,
+) -> bool {
+    match (pr_env, of_env) {
+        (Some(p), Some(b)) => {
+            let b = b.trim();
+            p.trim().parse::<u64>().ok() == Some(open_pr)
+                && !b.is_empty()
+                && b == open_branch.trim()
+        }
+        _ => false,
+    }
 }
 
 /// INFRA-1982: Scan open PRs for any that already cover this gap ID.
@@ -9865,5 +9904,80 @@ mod gap_claim_marker_tests {
             wt.starts_with('/') && !wt.contains(':'),
             "Unix lease-only worktree must satisfy RESILIENT-2233 local-path guard, got {wt:?}"
         );
+    }
+}
+
+#[cfg(test)]
+mod resilient_2247_repair_target_tests {
+    use super::repair_target_matches;
+
+    #[test]
+    fn exact_target_is_admitted() {
+        assert!(repair_target_matches(
+            Some("6048"),
+            Some("chump/doc-180-claim"),
+            6048,
+            "chump/doc-180-claim"
+        ));
+    }
+
+    #[test]
+    fn whitespace_around_env_values_is_tolerated() {
+        assert!(repair_target_matches(
+            Some(" 6048\n"),
+            Some(" chump/doc-180-claim "),
+            6048,
+            "chump/doc-180-claim"
+        ));
+    }
+
+    #[test]
+    fn outside_repair_mode_nothing_is_admitted() {
+        assert!(!repair_target_matches(
+            None,
+            None,
+            6048,
+            "chump/doc-180-claim"
+        ));
+        assert!(!repair_target_matches(
+            Some("6048"),
+            None,
+            6048,
+            "chump/doc-180-claim"
+        ));
+        assert!(!repair_target_matches(
+            None,
+            Some("chump/doc-180-claim"),
+            6048,
+            "chump/doc-180-claim"
+        ));
+    }
+
+    #[test]
+    fn a_different_pr_or_branch_stays_refused() {
+        assert!(!repair_target_matches(
+            Some("6049"),
+            Some("chump/doc-180-claim"),
+            6048,
+            "chump/doc-180-claim"
+        ));
+        assert!(!repair_target_matches(
+            Some("6048"),
+            Some("chump/other-branch"),
+            6048,
+            "chump/doc-180-claim"
+        ));
+        assert!(!repair_target_matches(
+            Some("abc"),
+            Some("chump/doc-180-claim"),
+            6048,
+            "chump/doc-180-claim"
+        ));
+        assert!(!repair_target_matches(
+            Some("6048"),
+            Some("   "),
+            6048,
+            "chump/doc-180-claim"
+        ));
     }
 }

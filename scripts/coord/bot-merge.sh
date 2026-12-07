@@ -4963,7 +4963,12 @@ if [[ $AUTO_MERGE -eq 1 ]]; then
             CHECKPOINT_TAG="pr-${TARGET_PR}-checkpoint"
             if ! git rev-parse --quiet --verify "refs/tags/${CHECKPOINT_TAG}" >/dev/null; then
                 info "Pinning checkpoint tag ${CHECKPOINT_TAG} (squash-loss insurance) …"
-                run_timed 60 git tag "${CHECKPOINT_TAG}" HEAD
+                # RESILIENT-2246: the tag carries a message. With tag.gpgsign=true a
+                # bare `git tag` becomes an annotated, signed tag that needs one, and a
+                # non-tty run has no editor ("Terminal is dumb, but EDITOR unset"), so
+                # every bot-merge on closetjunky died here after the PR existed and
+                # before the arm (PR #6048, 2026-12-07). -a -m works signed or not.
+                run_timed 60 git tag -a -m "bot-merge checkpoint for PR #${TARGET_PR} at $(git rev-parse --short HEAD)" "${CHECKPOINT_TAG}" HEAD
                 if ! run_timed_hb "git push checkpoint tag" 120 git push origin "${CHECKPOINT_TAG}"; then
                     red "Failed to push checkpoint tag ${CHECKPOINT_TAG}."
                     exit 2
