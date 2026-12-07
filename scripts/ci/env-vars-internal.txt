@@ -3885,3 +3885,8 @@ CHUMP_REGISTRY_SNAPSHOT_SCP
 # detected in: (standard input)
 CHUMP_REGISTRY_SNAPSHOT_SLIM_HOST
 CHUMP_PREFLIGHT_FAIL_COOLDOWN_S
+CHUMP_BINARY_PEER
+# detected in: (standard input)
+CHUMP_BINARY_PEER_PATH
+# detected in: (standard input)
+CHUMP_GLIBC_SHIM_DIR
