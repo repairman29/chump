@@ -393,6 +393,41 @@ fn run_inner(args: &[String]) -> Result<i32> {
         return Ok(0);
     }
 
+    // ZERO-WASTE-161: look-back reconcile. If the target repo already has a MERGED PR naming
+    // this gap ID, fold the gap `already_satisfied` with the PR receipt and spend no agent run.
+    if let Some(gap_id) = opts.gap_id.as_deref() {
+        if let Some(receipt) = merged_pr_lookback(&gh_bin, &opts.owner_repo, gap_id) {
+            println!(
+                "[improve] LOOK-BACK (ZERO-WASTE-161): '{gap_id}' already closed in {} — \
+                 {receipt}; folding already_satisfied, skipping the agent.",
+                opts.owner_repo
+            );
+            emit_already_satisfied_skipped(&opts.owner_repo, gap_id, &receipt);
+            let bin = std::env::var("CHUMP_IMPROVE_CHUMP_BIN")
+                .or_else(|_| std::env::var("CHUMP_BIN"))
+                .ok()
+                .or_else(|| {
+                    std::env::current_exe()
+                        .ok()
+                        .map(|p| p.to_string_lossy().into_owned())
+                })
+                .unwrap_or_else(|| "chump".to_string());
+            let _ = Command::new(&bin)
+                .args([
+                    "gap",
+                    "set",
+                    gap_id,
+                    "--status",
+                    "already_satisfied",
+                    "--evidence",
+                    &format!("look-back reconcile (ZERO-WASTE-161): {receipt}"),
+                ])
+                .status();
+            emit_cycle_complete(&opts.owner_repo, gap_id, "skipped_already_merged", None);
+            return Ok(0);
+        }
+    }
+
     // INFRA-3477/3478: prepare the shared clone under a lock — clone-if-missing
     // (the `--gap` path skips the scout that clones) + refresh to the remote
     // default branch (so the PR branches from CURRENT main, not a stale reused
@@ -653,6 +688,71 @@ fn run_inner(args: &[String]) -> Result<i32> {
 }
 
 // ── Stage implementations ─────────────────────────────────────────────────
+
+/// ZERO-WASTE-161: true if `text` contains `gap_id` as a whole token (so `FOO-16` never
+/// matches `FOO-161`). Pure.
+fn text_names_gap(text: &str, gap_id: &str) -> bool {
+    let b = text.as_bytes();
+    let mut from = 0;
+    while let Some(i) = text[from..].find(gap_id) {
+        let start = from + i;
+        let end = start + gap_id.len();
+        let before_ok =
+            start == 0 || !(b[start - 1].is_ascii_alphanumeric() || b[start - 1] == b'-');
+        let after_ok = end >= b.len() || !(b[end].is_ascii_alphanumeric() || b[end] == b'-');
+        if before_ok && after_ok {
+            return true;
+        }
+        from = end;
+    }
+    false
+}
+
+/// ZERO-WASTE-161: pick the first MERGED PR (from `gh pr list --json number,title,body,mergedAt`)
+/// whose title/body names `gap_id`; returns a receipt `merged PR #N on DATE`. Pure.
+pub(crate) fn find_merged_pr_hit(json: &str, gap_id: &str) -> Option<String> {
+    let v: serde_json::Value = serde_json::from_str(json).ok()?;
+    for pr in v.as_array()? {
+        let merged_at = pr.get("mergedAt").and_then(|x| x.as_str()).unwrap_or("");
+        if merged_at.is_empty() {
+            continue;
+        }
+        let title = pr.get("title").and_then(|x| x.as_str()).unwrap_or("");
+        let body = pr.get("body").and_then(|x| x.as_str()).unwrap_or("");
+        if text_names_gap(title, gap_id) || text_names_gap(body, gap_id) {
+            let n = pr.get("number").and_then(|x| x.as_u64()).unwrap_or(0);
+            let date = merged_at.split('T').next().unwrap_or(merged_at);
+            return Some(format!("merged PR #{n} on {date} names {gap_id}"));
+        }
+    }
+    None
+}
+
+/// ZERO-WASTE-161: query the target repo's merged PRs for `gap_id`. FAIL-OPEN (None on any
+/// gh error) so a flaky gh never suppresses real work.
+fn merged_pr_lookback(gh_bin: &str, owner_repo: &str, gap_id: &str) -> Option<String> {
+    let out = Command::new(gh_bin)
+        .args([
+            "pr",
+            "list",
+            "--repo",
+            owner_repo,
+            "--state",
+            "merged",
+            "--search",
+            &format!("{gap_id} in:title,body"),
+            "--json",
+            "number,title,body,mergedAt",
+            "--limit",
+            "20",
+        ])
+        .output()
+        .ok()?;
+    if !out.status.success() {
+        return None;
+    }
+    find_merged_pr_hit(&String::from_utf8_lossy(&out.stdout), gap_id)
+}
 
 /// EFFECTIVE-353 + INFRA-8091: load a filed gap from the canonical chump gap store.
 /// Resolves `CHUMP_STATE_DB` first, then `.chump/state.db` under the current repo
@@ -5022,6 +5122,38 @@ mod tests {
     };
     use std::fs;
     use tempfile::TempDir;
+
+    // ── ZERO-WASTE-161: merged-PR look-back ─────────────────────────────────
+    #[test]
+    fn zw161_lookback_hits_merged_pr_and_ignores_unmerged_and_prefix_ids() {
+        let json = r#"[
+          {"number":5,"title":"fix PRODUCT-9999","body":"","mergedAt":null},
+          {"number":6,"title":"Closes PRODUCT-99990","body":"","mergedAt":"2026-12-01T10:00:00Z"},
+          {"number":7,"title":"Closes PRODUCT-9999","body":"","mergedAt":"2026-12-02T10:00:00Z"}
+        ]"#;
+        let r = find_merged_pr_hit(json, "PRODUCT-9999").expect("hit");
+        assert!(r.contains("#7") && r.contains("2026-12-02"), "{r}");
+        assert!(find_merged_pr_hit(json, "PRODUCT-1234").is_none());
+        assert!(find_merged_pr_hit("garbage", "PRODUCT-9999").is_none());
+    }
+
+    #[test]
+    fn zw161_lookback_stub_gh_hit_and_miss() {
+        use std::os::unix::fs::PermissionsExt;
+        let tmp = TempDir::new().unwrap();
+        let gh = tmp.path().join("gh");
+        fs::write(
+            &gh,
+            "#!/bin/sh\necho '[{\"number\":3,\"title\":\"Closes PRODUCT-9999\",\"body\":\"\",\"mergedAt\":\"2026-12-02T00:00:00Z\"}]'\n",
+        )
+        .unwrap();
+        fs::set_permissions(&gh, fs::Permissions::from_mode(0o755)).unwrap();
+        let g = gh.to_str().unwrap();
+        assert!(merged_pr_lookback(g, "o/r", "PRODUCT-9999")
+            .unwrap()
+            .contains("#3"));
+        assert!(merged_pr_lookback(g, "o/r", "PRODUCT-1").is_none());
+    }
 
     // ── EFFECTIVE-353: --gap loads the REAL filed gap, not a placeholder ────
 
