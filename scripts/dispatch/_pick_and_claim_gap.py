@@ -94,6 +94,7 @@ from collections import Counter
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _external_lookback import evidence, external_repo_of, find_merged_hit  # noqa: E402
 from _dep_resolution import (  # noqa: E402
     MalformedDepList,
     PICKABLE_STATUSES,
@@ -1424,6 +1425,17 @@ def main() -> int:
             reasons["external_repo_gate_closed"] += 1
             skipped_external_gaps += 1
             continue
+        # ZERO-WASTE-161: refuse to dispatch an external gap already named in a
+        # merged PR/commit of its target repo — log the PR, spend no agent run.
+        if _has_external_repo_tag(g):
+            _lb_repo = external_repo_of(g.get("skills_required", ""))
+            _lb_hit = find_merged_hit(
+                _lb_repo, gid, cache_dir=os.environ.get("CHUMP_LOCK_DIR", "")
+            )
+            if _lb_hit:
+                reasons["external_already_merged"] += 1
+                sys.stderr.write(f"external look-back: {evidence(_lb_repo, gid, _lb_hit)}\n")
+                continue
         # INFRA-1259 (ported, INFRA-8224): skip vague / TODO-only AC gaps.
         # curator_mode ONLY (mirrors the old _pick_gap.py). The worker claim /
         # claim-preview path keeps its prior behavior (it never filtered on AC),
