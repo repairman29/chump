@@ -3215,6 +3215,23 @@ pub fn preflight_args(gap_id: &str, mode: &DispatchMode) -> Vec<String> {
     args
 }
 
+/// RESILIENT-2237 (slice 2): the env that tells `scripts/coord/bot-merge.sh`
+/// which open PR a `--repair` dispatch is repairing, so ITS two
+/// `chump gap preflight` calls pass `--repair-of/--repair-pr` too. Every
+/// other mode exports nothing, so bot-merge's open-PR gate stays strict.
+pub fn repair_ship_env(mode: &DispatchMode) -> Vec<(&'static str, String)> {
+    match mode {
+        DispatchMode::Repair {
+            head_branch,
+            pr_number,
+        } => vec![
+            ("CHUMP_REPAIR_PR", pr_number.to_string()),
+            ("CHUMP_REPAIR_OF", head_branch.clone()),
+        ],
+        _ => Vec::new(),
+    }
+}
+
 fn claim(ws: &Workspace) -> Result<()> {
     let opts = ws.opts();
     // INFRA-987 completion: scripts/coord/gap-claim.sh was deleted (#2014) and its
@@ -3294,6 +3311,14 @@ fn ship(ws: &Workspace) -> Result<ShipResult> {
         cmd.env("CHUMP_SESSION_ID", &ws.session_id);
     }
     cmd.env("CHUMP_DISPATCH_GAP", opts.gap_id);
+    // RESILIENT-2237 (slice 2): bot-merge.sh runs its OWN `chump gap preflight`
+    // twice (before rebase, after rebase). Without the repair target it hits
+    // the CREDIBLE-1613 one-PR-per-gap gate on the very PR being repaired and
+    // exits 10 AFTER the work step ran (closetjunky 2026-12-07: #6005 514s,
+    // #6014 337s, #6003 539s, all stranded). Hand it the target by env.
+    for (k, v) in repair_ship_env(&opts.mode) {
+        cmd.env(k, v);
+    }
     // INFRA-302 blocker (3): bot-merge.sh derives the branch via
     // `git rev-parse --abbrev-ref HEAD` — it MUST run inside the
     // dispatch's fresh worktree, not the main checkout, or it pushes
@@ -6223,7 +6248,7 @@ mod tests {
 
 #[cfg(test)]
 mod resilient_2237_preflight_args_tests {
-    use super::{preflight_args, DispatchMode};
+    use super::{preflight_args, repair_ship_env, DispatchMode};
 
     #[test]
     fn repair_mode_names_the_pr_being_repaired() {
@@ -6251,5 +6276,30 @@ mod resilient_2237_preflight_args_tests {
             preflight_args("CREDIBLE-1710", &DispatchMode::Work),
             vec!["gap", "preflight", "CREDIBLE-1710"]
         );
+    }
+
+    // RESILIENT-2237 slice 2: the ship phase (bot-merge.sh) must learn the
+    // repair target too, or its own preflight refuses the PR being repaired.
+    #[test]
+    fn repair_mode_exports_the_target_to_bot_merge() {
+        let mode = DispatchMode::Repair {
+            head_branch: "chump/infra-8059-fleet-1-20261111-165900".to_string(),
+            pr_number: 6005,
+        };
+        assert_eq!(
+            repair_ship_env(&mode),
+            vec![
+                ("CHUMP_REPAIR_PR", "6005".to_string()),
+                (
+                    "CHUMP_REPAIR_OF",
+                    "chump/infra-8059-fleet-1-20261111-165900".to_string()
+                ),
+            ]
+        );
+    }
+
+    #[test]
+    fn non_repair_modes_export_no_repair_env() {
+        assert!(repair_ship_env(&DispatchMode::Work).is_empty());
     }
 }
