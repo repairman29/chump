@@ -216,6 +216,12 @@ REPAIR_CAP_CI_RED="${CHUMP_REPAIR_CAP_CI_RED:-1}"
 # REPAIR_ATTEMPT_CAP bounds the total dispatch attempts per tick (success or
 # failure) so a wall of failing PRs cannot turn a tick into N dispatch processes.
 REPAIR_ATTEMPTS=0
+# RESILIENT-2251: repairs are DEFERRED to a final pass so arm + fresh-review work
+# over every open PR completes first; each dispatch is wall-capped (seconds).
+REPAIR_DISPATCH_WALL_SECS="${CHUMP_REPAIR_DISPATCH_WALL_SECS:-20}"
+[[ "$REPAIR_DISPATCH_WALL_SECS" =~ ^[0-9]+$ ]] || REPAIR_DISPATCH_WALL_SECS=20
+REPAIR_DEFER=1
+declare -a REPAIR_QUEUE=()
 REPAIR_ATTEMPT_CAP="${CHUMP_REPAIR_ATTEMPT_CAP:-5}"
 [[ "$REPAIR_ATTEMPT_CAP" =~ ^[0-9]+$ ]] || { log "WARN: CHUMP_REPAIR_ATTEMPT_CAP='$REPAIR_ATTEMPT_CAP' is not a non-negative integer; using 5"; REPAIR_ATTEMPT_CAP=5; }
 REPAIR_STAMP_DIR="${CHUMP_REPAIR_STAMP_DIR:-$CHECKOUT/.chump-locks/changes-repair-dispatched}"
@@ -275,7 +281,26 @@ run_repair_dispatch() {
     # dispatch` resolved the store from its cwd (the node clone's stale mirror)
     # and every repair preflight died with "<gap> not found in state.db"
     # (#6007, #6010, #6018 on 2026-12-06) — 0 repairs started after #6021.
-    derr="$(CHUMP_REPO="$CHECKOUT" CHUMP_STATE_DB="$ORGAN_GAP_STORE" chump dispatch "$gap" --backend headless --repair 2>&1)" || rc=$?
+    # RESILIENT-2251: a repair is a full bot-merge (15-20 min). Run it DETACHED
+    # and wait at most REPAIR_DISPATCH_WALL_SECS: a dispatch that fails fast
+    # (preflight/auth) reports its real rc; one still running past the wall has
+    # started (rc 0) and keeps going in its own session — it can never consume
+    # the tick budget. The outcome is read from its log by a later tick.
+    local outf rcf
+    outf="$(mktemp)"; rcf="$outf.rc"
+    ( CHUMP_REPO="$CHECKOUT" CHUMP_STATE_DB="$ORGAN_GAP_STORE" \
+        setsid bash -c 'chump dispatch "$1" --backend headless --repair >"$2" 2>&1; echo $? >"$3"' _ "$gap" "$outf" "$rcf" \
+        </dev/null >/dev/null 2>&1 & )
+    local waited=0
+    while [[ ! -s "$rcf" ]] && (( waited < REPAIR_DISPATCH_WALL_SECS )); do sleep 1; waited=$((waited+1)); done
+    if [[ -s "$rcf" ]]; then
+        rc="$(cat "$rcf" 2>/dev/null || echo 1)"; [[ "$rc" =~ ^[0-9]+$ ]] || rc=1
+        derr="$(cat "$outf" 2>/dev/null)"; rm -f "$outf" "$rcf"
+    else
+        derr="(repair for $gap still running after ${REPAIR_DISPATCH_WALL_SECS}s — detached; output: $outf)"
+        log "PR #$pr: ${prefix}repair for $gap detached after ${REPAIR_DISPATCH_WALL_SECS}s wall cap (RESILIENT-2251)"
+        rc=0
+    fi
     if [[ -n "$logf" ]]; then
         printf '%s\n' "$derr" | tail -c 200000 > "$logf" 2>/dev/null || logf=""
     fi
@@ -555,6 +580,7 @@ derive_gap_for_pr() {
 # would only hit a guaranteed-refused cycle, so the organ does not run it.
 dispatch_repair() {
     local pr="$1" head="$2" branch gap
+    if [[ "$REPAIR_DEFER" == 1 ]]; then REPAIR_QUEUE+=("changes $pr $head"); return 0; fi
     if [[ "$REPAIR_DISPATCH_ENABLED" != 1 ]]; then
         log "PR #$pr: CHANGES REQUIRED — repair dispatch path OFF (--disable-repair); no repair dispatched"
         return 0
@@ -614,6 +640,7 @@ dispatch_repair() {
 #     --auto-merge) and emit kind=pr_repair_dispatched.
 maybe_dispatch_ci_red_repair() {
     local pr="$1" head="$2"
+    if [[ "$REPAIR_DEFER" == 1 ]]; then REPAIR_QUEUE+=("ci-red $pr $head"); return 0; fi
     if [[ "$REPAIR_DISPATCH_ENABLED" != 1 ]]; then
         return 0
     fi
@@ -1353,6 +1380,15 @@ log "tick start (${#prs[@]} PRs, shard=$SHARD, checkout=$CHECKOUT)"
 ensure_review_labels
 git -C "$CHECKOUT" fetch origin main -q 2>/dev/null || true
 for pr in "${prs[@]}"; do process_pr "$pr"; done
+# RESILIENT-2251: repair pass — only after every PR's arm + review work is done.
+REPAIR_DEFER=0
+if (( ${#REPAIR_QUEUE[@]} )); then
+    log "repair pass: ${#REPAIR_QUEUE[@]} queued (arm + review passes complete)"
+    for _q in "${REPAIR_QUEUE[@]}"; do
+        read -r _kind _pr _head <<<"$_q"
+        if [[ "$_kind" == changes ]]; then dispatch_repair "$_pr" "$_head"; else maybe_dispatch_ci_red_repair "$_pr" "$_head"; fi
+    done
+fi
 
 emit "$(printf '{"ts":"%s","kind":"review_organ_tick","reviewed":%s,"approved":%s,"changes_required":%s,"held_mutants":%s,"armed":%s,"dispatched":%s,"skipped":%s}' \
     "$(ts)" "$REVIEWED" "$APPROVED" "$CHANGES" "$HELD_MUTANTS" "$ARMED" "$DISPATCHED" "$SKIPPED")"
