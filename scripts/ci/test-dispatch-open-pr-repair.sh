@@ -207,18 +207,20 @@ grep -qE 'run_timed 60 git tag "\$\{CHECKPOINT_TAG\}" HEAD' "$BM" \
     || ok "no bare checkpoint tag left in bot-merge.sh"
 # Receipt in a throwaway repo: the message-less annotated form fails without an
 # editor; the -a -m form succeeds and produces a tag object.
+# The tagger identity is passed with -c: CI runners have no git identity and an
+# annotated tag needs one (the first CI run of this receipt failed on that alone).
 tag_repo="$(mktemp -d)"
 (
     cd "$tag_repo" \
         && git init -q \
         && git -c user.name=t -c user.email=t@t commit -q --allow-empty -m base
 ) >/dev/null 2>&1
-if ( cd "$tag_repo" && env -u EDITOR -u VISUAL GIT_EDITOR=false git tag -a nomsg HEAD ) >/dev/null 2>&1; then
+if ( cd "$tag_repo" && env -u EDITOR -u VISUAL GIT_EDITOR=false git -c user.name=t -c user.email=t@t tag -a nomsg HEAD ) >/dev/null 2>&1; then
     fail "annotated tag without a message unexpectedly succeeded"
 else
     ok "annotated tag without a message fails with no editor (the failure the fix removes)"
 fi
-if ( cd "$tag_repo" && env -u EDITOR -u VISUAL GIT_EDITOR=false git tag -a -m "bot-merge checkpoint for PR #1 at x" withmsg HEAD ) >/dev/null 2>&1 \
+if ( cd "$tag_repo" && env -u EDITOR -u VISUAL GIT_EDITOR=false git -c user.name=t -c user.email=t@t tag -a -m "bot-merge checkpoint for PR #1 at x" withmsg HEAD ) >/dev/null 2>&1 \
     && [[ "$(git -C "$tag_repo" cat-file -t withmsg 2>/dev/null)" == "tag" ]]; then
     ok "annotated tag with -a -m succeeds with no editor and is a tag object"
 else
