@@ -395,6 +395,11 @@ const AUTH_BYPASS_PATHS: &[&str] = &[
     "/api/auth/check",
 ];
 
+/// CREDIBLE-1706: /api/missions routes require CHUMP_WEB_TOKEN to be set.
+fn missions_requires_token(path: &str) -> bool {
+    path == "/api/missions" || path.starts_with("/api/missions/")
+}
+
 /// INFRA-1014: axum middleware enforcing CHUMP_WEB_TOKEN on /api/* routes.
 ///
 /// Replaces the per-handler `check_auth` pattern for new routes (existing
@@ -414,7 +419,23 @@ pub(crate) async fn auth_middleware(
 ) -> axum::response::Response {
     let required = match std::env::var("CHUMP_WEB_TOKEN") {
         Ok(t) if !t.trim().is_empty() => t.trim().to_string(),
-        _ => return next.run(req).await,
+        _ => {
+            // CREDIBLE-1706: Studio (/api/missions/*) exposes project files and
+            // runs agents; never serve it without a configured token.
+            if missions_requires_token(req.uri().path()) {
+                emit_auth_unauthorized(req.uri().path(), "token_not_configured");
+                return (
+                    StatusCode::UNAUTHORIZED,
+                    Json(serde_json::json!({
+                        "error": "unauthorized",
+                        "reason": "token_not_configured",
+                        "hint": "Set CHUMP_WEB_TOKEN to use /api/missions",
+                    })),
+                )
+                    .into_response();
+            }
+            return next.run(req).await;
+        }
     };
 
     let path = req.uri().path();
@@ -10614,7 +10635,9 @@ pub async fn start_web_server(port: u16) -> Result<()> {
     // Middleware no-ops when the env is unset (today's default) so this is a
     // strict addition — existing deployments without the env see no behavior
     // change.
-    let api = api.layer(axum::middleware::from_fn(auth_middleware));
+    let api = api.layer(axum::middleware::from_fn(
+        crate::web_server::auth_middleware,
+    ));
     let api = if crate::env_flags::chump_web_http_trace() {
         api.layer(TraceLayer::new_for_http())
     } else {
@@ -10960,6 +10983,20 @@ mod api_battle_tests {
             .header("x-csrf-token", "t")
             .body(Body::from(body.to_string()))
             .unwrap()
+    }
+
+    #[tokio::test]
+    #[serial]
+    async fn missions_routes_401_when_web_token_unset() {
+        let _dir = gap_write_test_env();
+        let mut app = build_api_router().layer(axum::middleware::from_fn(
+            crate::web_server::auth_middleware,
+        ));
+        for uri in ["/api/missions", "/api/missions/file?id=x&file=a.txt"] {
+            let req = Request::builder().uri(uri).body(Body::empty()).unwrap();
+            let res = Service::call(&mut app, req).await.unwrap();
+            assert_eq!(res.status(), StatusCode::UNAUTHORIZED, "{uri}");
+        }
     }
 
     #[tokio::test]

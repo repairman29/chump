@@ -6148,6 +6148,31 @@ fn language_hint_for_file(rel: &str) -> &'static str {
     }
 }
 
+/// CREDIBLE-1706: true when a project-relative path names a secret-bearing file
+/// (dotenv files, private keys, certificates, credential stores) that the
+/// Studio file endpoint must never serve.
+pub fn is_secret_file_path(rel: &str) -> bool {
+    rel.split('/').any(|seg| {
+        let l = seg.to_ascii_lowercase();
+        l == ".env"
+            || l.starts_with(".env.")
+            || l.ends_with(".env")
+            || l.ends_with(".pem")
+            || l.ends_with(".key")
+            || l.ends_with(".p12")
+            || l.ends_with(".pfx")
+            || l.ends_with(".keystore")
+            || l == ".npmrc"
+            || l == ".netrc"
+            || l == ".pgpass"
+            || l == "credentials"
+            || l == "credentials.json"
+            || l.starts_with("id_rsa")
+            || l.starts_with("id_ed25519")
+            || l.starts_with("id_ecdsa")
+    })
+}
+
 /// Safe canonicalized project file reader for the CEO Studio Code Inspector.
 pub fn read_project_file_safe(
     repo_dir: &Path,
@@ -6162,6 +6187,12 @@ pub fn read_project_file_safe(
         || clean.starts_with(".git/")
     {
         return Err((StatusCode::BAD_REQUEST, "Invalid file path".to_string()));
+    }
+    if is_secret_file_path(clean) {
+        return Err((
+            StatusCode::FORBIDDEN,
+            "Secret files are not served".to_string(),
+        ));
     }
     let canon_repo = repo_dir.canonicalize().map_err(|_| {
         (
@@ -10476,6 +10507,18 @@ mod tests {
         assert!(read_project_file_safe(&repo, "../outside.txt").is_err());
         assert!(read_project_file_safe(&repo, "/etc/passwd").is_err());
         assert!(read_project_file_safe(&repo, ".git/config").is_err());
+    }
+
+    #[test]
+    fn read_project_file_safe_denies_secret_files() {
+        let tmp = tempfile::tempdir().expect("invariant: tempdir");
+        let repo = tmp.path().join("demo");
+        std::fs::create_dir_all(repo.join("sub")).expect("invariant: sub dir");
+        for f in [".env", ".env.local", "sub/.env", "secrets.pem"] {
+            std::fs::write(repo.join(f), "SECRET=1\n").expect("invariant: write");
+            let err = read_project_file_safe(&repo, f).expect_err(f);
+            assert_eq!(err.0, StatusCode::FORBIDDEN, "{f}");
+        }
     }
 
     #[test]
