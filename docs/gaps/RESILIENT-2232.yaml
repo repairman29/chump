@@ -1,0 +1,19 @@
+- id: RESILIENT-2232
+  domain: RESILIENT
+  title: "RESILIENT: review-organ repair dispatch fails on worktree branch collision; CHANGES REQUIRED verdicts never get reworked"
+  status: done
+  priority: P1
+  effort: M
+  acceptance_criteria:
+    - repair dispatch reuses the existing worktree for the gap's branch (or removes a stale one) instead of failing on git worktree add
+    - a CI test reproduces the collision (worktree exists for branch) and asserts the repair run proceeds
+    - review-organ-tick logs pr_repair_dispatched with exit=0 on closetjunky for at least one CHANGES REQUIRED PR, verified by a follow-up commit on that PR's branch
+  notes: |
+    RECEIPT 2026-12-07T04:31Z: review organ repair loop fired end to end on closetjunky binary 20cf05b6: 04:17:38Z organ dispatched chump dispatch RESILIENT-2236 --backend headless --repair on PR #6025 (head f6b9055c); preflight admitted (RESILIENT-2237), model=sonnet after skipping pinned openai/gpt-oss-120b@chump-local (RESILIENT-2238), claude -p work step ran 17 min, pushed commit d2b7b9484a85 'RESILIENT-2236 (repair): serialize userprofile test' (src/auth.rs +1) at 04:30:29Z; CI re-running on the new head. ok:false events for #6030/#6026 landed in ambient.jsonl (emit path restored, RESILIENT-2239).
+  opened_date: '2026-12-06'
+  closed_date: '2026-12-07'
+  closed_pr: 6021
+  outcome_id: NODE-SHIPS
+  evidence: |
+    COMMAND: chump dispatch CREDIBLE-1710 --backend headless --repair --dry-run OUTPUT: fatal: 'chump/credible-1710-fleet-1-20261206-191816' is already used by worktree; [dispatch] failed: resolving workspace THEORY: dispatch always creates a fresh worktree per gap branch; repair re-targets a branch the worker worktree still holds ALT: worker worktree should be reaped after PR open (then repair would create fresh); either fix closes the loop
+
