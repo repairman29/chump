@@ -242,16 +242,31 @@ repair_record_result() {
     fi
 }
 run_repair_dispatch() {
-    local gap="$1" prefix="$2" derr rc=0
+    local gap="$1" prefix="$2" kind="${3:-repair}" pr="${4:-0}" head="${5:-nohead}" derr rc=0
+    # CREDIBLE-1717: capture the dispatch's COMBINED stdout+stderr. The claude CLI
+    # prints model/auth refusals on STDOUT, so the old `2>&1 >/dev/null` kept only
+    # stderr and #6018/#6020 were recorded as a bare "claude -p exited 1". The full
+    # stream goes to a bounded per-attempt log; the WARN + event carry its tail.
+    local logdir="${CHUMP_REPAIR_LOG_DIR:-$CHECKOUT/.chump-locks/repair-logs}" logf=""
+    if mkdir -p "$logdir" 2>/dev/null; then
+        logf="$logdir/${kind}-${pr}-${head}.log"
+        # prune: keep the newest 50 logs
+        # shellcheck disable=SC2012
+        ls -1t "$logdir"/*.log 2>/dev/null | tail -n +51 | xargs -r rm -f 2>/dev/null || true
+    fi
     # RESILIENT-2235: pin the dispatch to the canonical checkout + store, the
     # same pin as `gap show`/`gap ship` (CREDIBLE-1604). Unpinned, `chump
     # dispatch` resolved the store from its cwd (the node clone's stale mirror)
     # and every repair preflight died with "<gap> not found in state.db"
     # (#6007, #6010, #6018 on 2026-12-06) — 0 repairs started after #6021.
-    derr="$(CHUMP_REPO="$CHECKOUT" CHUMP_STATE_DB="$ORGAN_GAP_STORE" chump dispatch "$gap" --backend headless --repair 2>&1 >/dev/null)" || rc=$?
+    derr="$(CHUMP_REPO="$CHECKOUT" CHUMP_STATE_DB="$ORGAN_GAP_STORE" chump dispatch "$gap" --backend headless --repair 2>&1)" || rc=$?
+    if [[ -n "$logf" ]]; then
+        printf '%s\n' "$derr" | tail -c 200000 > "$logf" 2>/dev/null || logf=""
+    fi
     REPAIR_DISPATCH_ERR=""
     if (( rc != 0 )); then
-        REPAIR_DISPATCH_ERR="$(printf '%s\n' "$derr" | grep -v '^\s*$' | tail -n 3 | tr '\n' ' ' | cut -c1-400)"
+        REPAIR_DISPATCH_ERR="$(printf '%s\n' "$derr" | grep -v '^\s*$' | tail -n 20 | tr '\n' ' ' | cut -c1-2000)"
+        [[ -n "$logf" ]] && REPAIR_DISPATCH_ERR="$REPAIR_DISPATCH_ERR [log: $logf]"
         log "WARN: ${prefix}repair dispatch for $gap failed (exit $rc): $REPAIR_DISPATCH_ERR"
     fi
     return "$rc"
@@ -556,7 +571,7 @@ dispatch_repair() {
     log "PR #$pr: CHANGES REQUIRED → dispatching one repair for $gap onto the PR head branch (--repair, no auto-merge)"
     local rc=0
     REPAIR_ATTEMPTS=$((REPAIR_ATTEMPTS + 1))
-    run_repair_dispatch "$gap" "" || rc=$?
+    run_repair_dispatch "$gap" "" changes "$pr" "$head" || rc=$?
     repair_record_result changes "$pr" "$head" "$rc"
     if (( rc == 0 )); then
         printf '%s\n' "$(ts)" > "$stamp" 2>/dev/null || true
@@ -692,7 +707,7 @@ sys.exit(1)
     log "PR #$pr: deterministic CI-red on required check '$failed_check' for head ${head:0:12} → dispatching repair for $gap (--repair, no auto-merge)"
     local rc=0
     REPAIR_ATTEMPTS=$((REPAIR_ATTEMPTS + 1))
-    run_repair_dispatch "$gap" "CI-red " || rc=$?
+    run_repair_dispatch "$gap" "CI-red " ci-red "$pr" "$head" || rc=$?
     repair_record_result ci-red "$pr" "$head" "$rc"
     # RESILIENT-2232: stamp (and count against the cap) only a dispatch that
     # started; a failed one retries next tick (after the RESILIENT-2235 backoff)
