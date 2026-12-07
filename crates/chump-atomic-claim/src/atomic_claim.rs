@@ -960,7 +960,17 @@ fn run_claim_lease_only(args: ClaimArgs) -> Result<ClaimReport> {
         guard.disarm();
     }
 
-    if let Err(e) = write_db_claim(&effective_root, &args.gap_id, &session_id, "", 14_400) {
+    // RESILIENT-2250: stamp the absolute local repo root into leases.worktree
+    // (never "") so RESILIENT-2233's dead-session reaper recognizes local fleet
+    // worker leases instead of skipping them as remote/empty.
+    let lease_worktree = effective_root.to_string_lossy();
+    if let Err(e) = write_db_claim(
+        &effective_root,
+        &args.gap_id,
+        &session_id,
+        lease_worktree.as_ref(),
+        14_400,
+    ) {
         let _ = std::fs::remove_file(&lease_file);
         return Err(e.context("writing state.db leases row"));
     }
@@ -9800,5 +9810,60 @@ mod gap_claim_marker_tests {
             "competing session must be rejected by --lease-only"
         );
         assert!(!lock_dir.join("sess-beta.json").exists());
+    }
+
+    #[test]
+    fn resilient_2250_lease_only_records_local_repo_root_in_leases_worktree() {
+        let dir = tempdir().unwrap();
+        let chump_dir = dir.path().join(".chump");
+        std::fs::create_dir_all(&chump_dir).unwrap();
+        let lock_dir = dir.path().join(".chump-locks");
+        std::fs::create_dir_all(&lock_dir).unwrap();
+
+        let db_path = chump_dir.join("state.db");
+        let conn = rusqlite::Connection::open(&db_path).unwrap();
+        conn.execute_batch(
+            "CREATE TABLE leases (
+                session_id TEXT PRIMARY KEY,
+                gap_id TEXT NOT NULL,
+                worktree TEXT NOT NULL,
+                expires_at INTEGER NOT NULL
+            );",
+        )
+        .unwrap();
+        drop(conn);
+
+        let argv = vec![
+            "claim".to_string(),
+            "RESILIENT-2250".to_string(),
+            "--role".to_string(),
+            "fleet".to_string(),
+            "--session".to_string(),
+            "fleet-cj-agent1-4000099-1796589182".to_string(),
+            "--lease-only".to_string(),
+        ];
+        let mut args = ClaimArgs::from_argv(&argv, dir.path().to_path_buf()).unwrap();
+        args.repo_root = dir.path().to_path_buf();
+        let report = run_claim_lease_only(args).unwrap();
+        assert_eq!(report.gap_id, "RESILIENT-2250");
+
+        let conn = rusqlite::Connection::open(&db_path).unwrap();
+        let wt: String = conn
+            .query_row(
+                "SELECT worktree FROM leases WHERE session_id=?1 AND gap_id=?2",
+                rusqlite::params!["fleet-cj-agent1-4000099-1796589182", "RESILIENT-2250"],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(wt, dir.path().to_string_lossy());
+        assert!(
+            Path::new(&wt).is_absolute(),
+            "lease-only worktree must be an absolute local path, got {wt:?}"
+        );
+        #[cfg(unix)]
+        assert!(
+            wt.starts_with('/') && !wt.contains(':'),
+            "Unix lease-only worktree must satisfy RESILIENT-2233 local-path guard, got {wt:?}"
+        );
     }
 }
