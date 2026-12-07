@@ -2407,6 +2407,16 @@ pub(crate) async fn dispatch_gap_or_tail(args: Vec<String>) -> Result<()> {
                             // repair target must still block (prefer a non-admitted
                             // row; with no target every row is non-admitted, so this
                             // is the first open row exactly as before).
+                            // CREDIBLE-1720: a gap_prs row only ever left `open` on
+                            // merge, so PRs GitHub closed blocked repairs forever.
+                            // Verify rows against GitHub first; fail-open if gh is down.
+                            let gh_bin = std::env::var("CHUMP_GH_BIN")
+                                .ok()
+                                .filter(|s| !s.trim().is_empty())
+                                .unwrap_or_else(|| "gh".to_string());
+                            dispatch_repair::reconcile_gap_pr_rows(
+                                &store, &repo_root, &gh_bin, &gap_id,
+                            );
                             let open_rows: Vec<(u64, String)> = store
                                 .list_prs_for_gap(&gap_id)
                                 .ok()

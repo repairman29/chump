@@ -209,6 +209,70 @@ pub fn find_open_pr_by_branch_prefix(repo_root: &Path, gap_id: &str) -> Option<(
     match_open_pr_by_branch_prefix(gap_id, &prs)
 }
 
+/// CREDIBLE-1720: ask GitHub for a PR's state (`OPEN`/`CLOSED`/`MERGED`).
+/// `None` when gh is unavailable or errors (callers must then trust the row).
+pub fn github_pr_state(repo_root: &Path, gh_bin: &str, pr_number: u64) -> Option<String> {
+    let out = Command::new(gh_bin)
+        .args([
+            "pr",
+            "view",
+            &pr_number.to_string(),
+            "--json",
+            "state",
+            "-q",
+            ".state",
+        ])
+        .current_dir(repo_root)
+        .output()
+        .ok()?;
+    if !out.status.success() {
+        return None;
+    }
+    let s = String::from_utf8_lossy(&out.stdout)
+        .trim()
+        .to_ascii_uppercase();
+    if s.is_empty() {
+        None
+    } else {
+        Some(s)
+    }
+}
+
+/// CREDIBLE-1720: verify every `open` gap_prs row for `gap_id` against GitHub;
+/// CLOSED rows become `closed`, MERGED rows become `merged`. Returns the number
+/// of rows reconciled. Fail-open when gh cannot answer.
+pub fn reconcile_gap_pr_rows(
+    store: &chump_gap_store::GapStore,
+    repo_root: &Path,
+    gh_bin: &str,
+    gap_id: &str,
+) -> usize {
+    let rows = match store.list_prs_for_gap(gap_id) {
+        Ok(r) => r,
+        Err(_) => return 0,
+    };
+    let mut n = 0;
+    for r in rows {
+        if !r.state.eq_ignore_ascii_case("open") || r.pr_number <= 0 {
+            continue;
+        }
+        match github_pr_state(repo_root, gh_bin, r.pr_number as u64).as_deref() {
+            Some("CLOSED") => {
+                if store.mark_pr_closed(gap_id, r.pr_number).is_ok() {
+                    n += 1;
+                }
+            }
+            Some("MERGED") => {
+                if store.mark_pr_merged(gap_id, r.pr_number).is_ok() {
+                    n += 1;
+                }
+            }
+            _ => {}
+        }
+    }
+    n
+}
+
 /// CREDIBLE-1613: Emit `kind=gap_reclaimed_with_open_pr` (`gap_id`, `pr_number`,
 /// `head_ref`) to the ambient log (`CHUMP_AMBIENT_LOG` or `<repo_root>/.chump-locks/ambient.jsonl`).
 pub fn emit_gap_reclaimed_with_open_pr(
@@ -1082,6 +1146,46 @@ mod tests {
         assert_eq!(v["gap_id"], "CREDIBLE-1613");
         assert_eq!(v["pr_number"], 5801);
         assert_eq!(v["head_ref"], "chump/credible-1613-reclaim-guard");
+    }
+}
+
+#[cfg(test)]
+#[cfg(unix)]
+mod credible_1720_tests {
+    use super::*;
+    use std::os::unix::fs::PermissionsExt;
+
+    #[test]
+    fn reconcile_closes_rows_github_reports_closed() {
+        let tmp = tempfile::tempdir().unwrap();
+        let stub = tmp.path().join("gh-stub");
+        // `gh pr view N ...`: 8005866 CLOSED, 8005998 OPEN, 8006000 MERGED
+        std::fs::write(
+            &stub,
+            "#!/usr/bin/env bash\ncase \"$3\" in 8005866) echo CLOSED;; 8006000) echo MERGED;; *) echo OPEN;; esac\n",
+        )
+        .unwrap();
+        std::fs::set_permissions(&stub, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let repo = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(repo.path().join(".chump")).unwrap();
+        let store = chump_gap_store::GapStore::open(repo.path()).unwrap();
+        let gap = format!("CREDIBLE-1720-R{}", std::process::id());
+        for (n, sha) in [(5866, "a"), (5998, "b"), (6000, "c")] {
+            let n = n + 8_000_000;
+            store.link_pr(&gap, n, sha).unwrap();
+        }
+        let got = reconcile_gap_pr_rows(&store, tmp.path(), stub.to_str().unwrap(), &gap);
+        assert_eq!(got, 2);
+        let state = |n: i64| {
+            store
+                .get_pr_link(&gap, n + 8_000_000)
+                .unwrap()
+                .unwrap()
+                .state
+        };
+        assert_eq!(state(5866), "closed");
+        assert_eq!(state(5998), "open");
+        assert_eq!(state(6000), "merged");
     }
 }
 
