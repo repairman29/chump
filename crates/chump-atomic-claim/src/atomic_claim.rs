@@ -2924,19 +2924,6 @@ fn emit_claim_aborted_pr_in_flight_event(
         });
 }
 
-/// INFRA-1982: Scan open PRs for any that already cover this gap ID.
-///
-/// Returns `Some((pr_num, branch))` if an open PR is found where either:
-///   (a) the PR title contains the gap ID (case-insensitive), OR
-///   (b) the PR's head branch starts with `chump/<gap-id-lowercase>`
-///
-/// This check catches the duplicate-PR failure mode that title-similarity
-/// reserve-time gating cannot: two agents file two gap IDs for the same
-/// problem, both claim and push, creating two in-flight PRs that step on
-/// each other.
-///
-/// Best-effort: `gh` failures return None (offline fallback).
-/// Bypass: `CHUMP_CLAIM_ALLOW_DUPLICATE_PR=1` (mirrors `--allow-duplicate-pr`).
 /// RESILIENT-2247: true when the open PR the INFRA-1982 gate found is exactly
 /// the repair target bot-merge was told about: same PR number AND same head
 /// branch. bot-merge exports `CHUMP_REPAIR_PR` / `CHUMP_REPAIR_OF` only in
@@ -2961,6 +2948,19 @@ pub fn repair_target_matches(
     }
 }
 
+/// INFRA-1982: Scan open PRs for any that already cover this gap ID.
+///
+/// Returns `Some((pr_num, branch))` if an open PR is found where either:
+///   (a) the PR title contains the gap ID (case-insensitive), OR
+///   (b) the PR's head branch starts with `chump/<gap-id-lowercase>`
+///
+/// This check catches the duplicate-PR failure mode that title-similarity
+/// reserve-time gating cannot: two agents file two gap IDs for the same
+/// problem, both claim and push, creating two in-flight PRs that step on
+/// each other.
+///
+/// Best-effort: `gh` failures return None (offline fallback).
+/// Bypass: `CHUMP_CLAIM_ALLOW_DUPLICATE_PR=1` (mirrors `--allow-duplicate-pr`).
 pub fn check_open_pr_for_gap(repo_root: &Path, gap_id: &str) -> Option<(u64, String)> {
     // Search by gap ID in PR titles
     let out = Command::new("gh")
@@ -9868,16 +9868,51 @@ mod resilient_2247_repair_target_tests {
 
     #[test]
     fn outside_repair_mode_nothing_is_admitted() {
-        assert!(!repair_target_matches(None, None, 6048, "chump/doc-180-claim"));
-        assert!(!repair_target_matches(Some("6048"), None, 6048, "chump/doc-180-claim"));
-        assert!(!repair_target_matches(None, Some("chump/doc-180-claim"), 6048, "chump/doc-180-claim"));
+        assert!(!repair_target_matches(
+            None,
+            None,
+            6048,
+            "chump/doc-180-claim"
+        ));
+        assert!(!repair_target_matches(
+            Some("6048"),
+            None,
+            6048,
+            "chump/doc-180-claim"
+        ));
+        assert!(!repair_target_matches(
+            None,
+            Some("chump/doc-180-claim"),
+            6048,
+            "chump/doc-180-claim"
+        ));
     }
 
     #[test]
     fn a_different_pr_or_branch_stays_refused() {
-        assert!(!repair_target_matches(Some("6049"), Some("chump/doc-180-claim"), 6048, "chump/doc-180-claim"));
-        assert!(!repair_target_matches(Some("6048"), Some("chump/other-branch"), 6048, "chump/doc-180-claim"));
-        assert!(!repair_target_matches(Some("abc"), Some("chump/doc-180-claim"), 6048, "chump/doc-180-claim"));
-        assert!(!repair_target_matches(Some("6048"), Some("   "), 6048, "chump/doc-180-claim"));
+        assert!(!repair_target_matches(
+            Some("6049"),
+            Some("chump/doc-180-claim"),
+            6048,
+            "chump/doc-180-claim"
+        ));
+        assert!(!repair_target_matches(
+            Some("6048"),
+            Some("chump/other-branch"),
+            6048,
+            "chump/doc-180-claim"
+        ));
+        assert!(!repair_target_matches(
+            Some("abc"),
+            Some("chump/doc-180-claim"),
+            6048,
+            "chump/doc-180-claim"
+        ));
+        assert!(!repair_target_matches(
+            Some("6048"),
+            Some("   "),
+            6048,
+            "chump/doc-180-claim"
+        ));
     }
 }
