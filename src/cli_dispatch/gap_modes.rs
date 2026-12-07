@@ -2413,8 +2413,11 @@ pub(crate) async fn dispatch_gap_or_tail(args: Vec<String>) -> Result<()> {
                     .any(|a| matches!(a.as_str(), "--help" | "-h"))
                 {
                     println!(
-                        "Usage: chump gap preflight <GAP-ID>\n\n\
+                        "Usage: chump gap preflight <GAP-ID> [--repair-of <head-branch>] [--repair-pr <N>]\n\n\
                          Check whether a gap is pickable (open, unclaimed, in state.db).\n\
+                         --repair-of/--repair-pr name the open PR a `chump dispatch --repair`\n\
+                         is repairing: that PR is admitted; an open gap_prs row for a\n\
+                         different PR still blocks (RESILIENT-2237).\n\
                          Exits 0 if pickable, 1 if blocked, 2 on usage error."
                     );
                     return Ok(());
@@ -2423,6 +2426,10 @@ pub(crate) async fn dispatch_gap_or_tail(args: Vec<String>) -> Result<()> {
                     println!("Usage: chump gap preflight <GAP-ID>");
                     std::process::exit(2);
                 });
+                // RESILIENT-2237: `chump dispatch --repair` names the PR it is
+                // repairing so the CREDIBLE-1613 gate below admits exactly
+                // that PR (and still refuses any other open PR for the gap).
+                let (repair_pr, repair_of) = dispatch_repair::parse_repair_target(&args);
                 match store.preflight(&gap_id) {
                     Ok(gap_store::PreflightResult::Available) => {
                         // INFRA-2472: local state.db only reflects claims this
@@ -2444,29 +2451,63 @@ pub(crate) async fn dispatch_gap_or_tail(args: Vec<String>) -> Result<()> {
                         // CREDIBLE-1613: Refuse re-claim when an open PR already exists
                         // for this gap in gap_prs OR via `gh pr list --state open --json number,headRefName`.
                         if !dispatch_repair::allow_duplicate_pr_from_env() {
-                            let mut open_pr: Option<(u64, String)> =
-                                store.list_prs_for_gap(&gap_id).ok().and_then(|rows| {
+                            // RESILIENT-2237: look at EVERY open gap_prs row, not just
+                            // the first: a second open PR for the gap that is NOT the
+                            // repair target must still block (prefer a non-admitted
+                            // row; with no target every row is non-admitted, so this
+                            // is the first open row exactly as before).
+                            let open_rows: Vec<(u64, String)> = store
+                                .list_prs_for_gap(&gap_id)
+                                .ok()
+                                .map(|rows| {
                                     rows.into_iter()
-                                        .find(|r| {
+                                        .filter(|r| {
                                             r.state.eq_ignore_ascii_case("open") && r.pr_number > 0
                                         })
                                         .map(|r| (r.pr_number as u64, r.head_sha))
-                                });
+                                        .collect()
+                                })
+                                .unwrap_or_default();
+                            let mut open_pr: Option<(u64, String)> =
+                                dispatch_repair::select_open_pr_row(
+                                    &open_rows,
+                                    repair_pr,
+                                    repair_of.as_deref(),
+                                );
                             if open_pr.is_none() {
                                 open_pr = dispatch_repair::find_open_pr_by_branch_prefix(
                                     &repo_root, &gap_id,
                                 );
                             }
                             if let Some((pr_number, head_ref)) = open_pr {
-                                let _ = store.link_pr(&gap_id, pr_number as i64, &head_ref);
-                                dispatch_repair::emit_gap_reclaimed_with_open_pr(
-                                    &repo_root, &gap_id, pr_number, &head_ref,
-                                );
-                                eprintln!(
-                                    "[preflight] FAIL {} — open PR #{} (head_ref={}) already exists for this gap (CREDIBLE-1613).",
-                                    gap_id, pr_number, head_ref
-                                );
-                                std::process::exit(1);
+                                if dispatch_repair::repair_target_admits(
+                                    (pr_number, &head_ref),
+                                    repair_pr,
+                                    repair_of.as_deref(),
+                                ) {
+                                    println!(
+                                        "[preflight] OK {} — repair of open PR #{} ({}) admitted (RESILIENT-2237).",
+                                        gap_id, pr_number, head_ref
+                                    );
+                                } else {
+                                    let _ = store.link_pr(&gap_id, pr_number as i64, &head_ref);
+                                    dispatch_repair::emit_gap_reclaimed_with_open_pr(
+                                        &repo_root, &gap_id, pr_number, &head_ref,
+                                    );
+                                    let target = match (repair_pr, repair_of.as_deref()) {
+                                        (None, None) => String::new(),
+                                        (p, b) => format!(
+                                            "; not the repair target (--repair-pr {} --repair-of {})",
+                                            p.map(|n| n.to_string()).unwrap_or_else(|| "-".into()),
+                                            b.unwrap_or("-")
+                                        ),
+                                    };
+                                    eprintln!(
+                                        "[preflight] FAIL {} — open PR #{} (head_ref={}) already exists for this gap (CREDIBLE-1613){}.",
+                                        gap_id, pr_number, head_ref, target
+                                    );
+                                    std::process::exit(1);
+                                }
                             }
                         }
                         println!("[preflight] OK {} — open and unclaimed.", gap_id);

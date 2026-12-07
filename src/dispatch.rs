@@ -128,10 +128,13 @@ pub enum DispatchMode {
     /// Fresh worktree off `origin/main`, work, ship. The default.
     #[default]
     Work,
-    /// An open PR already covers the gap and the operator set
-    /// `CHUMP_CLAIM_ALLOW_DUPLICATE_PR=1`: the worktree starts from the PR's
-    /// head branch (not `origin/main`) so the repair lands on that PR.
-    Repair { head_branch: String },
+    /// An open PR already covers the gap and the caller passed `--repair`
+    /// (CREDIBLE-1589; the legacy `CHUMP_CLAIM_ALLOW_DUPLICATE_PR=1` env is
+    /// still honored): the worktree starts from the PR's head branch (not
+    /// `origin/main`) so the repair lands on that PR. RESILIENT-2237: the PR
+    /// number rides along so `chump gap preflight` can be told WHICH open PR
+    /// is being repaired and admit exactly that one.
+    Repair { head_branch: String, pr_number: u64 },
     /// The agent only proposes (e.g. `chump gap decompose <ID> --dry-run`)
     /// and stops for review: no ship step runs.
     ReviewOnly,
@@ -1101,7 +1104,7 @@ impl<'a> Workspace<'a> {
                 // it in place so the operator can inspect.
                 // INFRA-8199: a repair starts from the open PR's head branch.
                 let repair_base = match &opts.mode {
-                    DispatchMode::Repair { head_branch } => Some(head_branch.as_str()),
+                    DispatchMode::Repair { head_branch, .. } => Some(head_branch.as_str()),
                     _ => None,
                 };
                 let working_dir =
@@ -2990,7 +2993,7 @@ fn detect_stranded_work(ws: &Workspace) -> Option<stranded::Stranded> {
     // measured against that branch rather than origin/main.
     let base = match &opts.mode {
         DispatchMode::Work => "origin/main".to_string(),
-        DispatchMode::Repair { head_branch } => format!("origin/{head_branch}"),
+        DispatchMode::Repair { head_branch, .. } => format!("origin/{head_branch}"),
         DispatchMode::ReviewOnly => return None,
     };
     match stranded::check_and_save(
@@ -3107,8 +3110,13 @@ fn preflight(ws: &Workspace) -> Result<()> {
     // state.db explicitly (db_path() checks CHUMP_STATE_DB first).
     // INFRA-8190: the ONE resolver (CHUMP_STATE_DB > main checkout).
     let state_db = chump_gap_store::store_path::state_db_path(&opts.repo_root);
+    // RESILIENT-2237: in Repair mode the open PR is the one being repaired, so
+    // tell preflight which PR that is; its CREDIBLE-1613 open-PR gate admits
+    // exactly that PR and keeps refusing any other. Without this the gate
+    // refused every organ repair ("open PR #N already exists for this gap")
+    // right after the CREDIBLE-1589 dispatch-level gate had admitted it.
     let status = Command::new(&exe)
-        .args(["gap", "preflight", opts.gap_id])
+        .args(preflight_args(opts.gap_id, &opts.mode))
         // INFRA-302 blocker (3): run from the worktree so any worktree-scoped
         // state (lease files at `<wt>/.chump-locks/`) is visible to the check.
         .current_dir(ws.working_dir())
@@ -3123,6 +3131,28 @@ fn preflight(ws: &Workspace) -> Result<()> {
         );
     }
     Ok(())
+}
+
+/// RESILIENT-2237: the argv for the `chump gap preflight` subprocess. Repair
+/// mode names the PR being repaired (`--repair-of <head-branch> --repair-pr <N>`);
+/// every other mode passes nothing extra, so the open-PR gate stays strict.
+pub fn preflight_args(gap_id: &str, mode: &DispatchMode) -> Vec<String> {
+    let mut args = vec![
+        "gap".to_string(),
+        "preflight".to_string(),
+        gap_id.to_string(),
+    ];
+    if let DispatchMode::Repair {
+        head_branch,
+        pr_number,
+    } = mode
+    {
+        args.push("--repair-of".to_string());
+        args.push(head_branch.clone());
+        args.push("--repair-pr".to_string());
+        args.push(pr_number.to_string());
+    }
+    args
 }
 
 fn claim(ws: &Workspace) -> Result<()> {
@@ -3151,7 +3181,7 @@ fn claim(ws: &Workspace) -> Result<()> {
     // CREDIBLE-1566: record the PR's head branch on the lease during a --repair dispatch
     // so off-rails branch guards pass without needing an Off-Rails-Bypass trailer.
     let lease_branch = match &opts.mode {
-        DispatchMode::Repair { head_branch } => Some(head_branch.as_str()),
+        DispatchMode::Repair { head_branch, .. } => Some(head_branch.as_str()),
         _ => None,
     };
     let prev_repo = std::env::var("CHUMP_REPO").ok();
@@ -6077,5 +6107,38 @@ mod tests {
             Some(v) => std::env::set_var("CHUMP_SESSION_ID", v),
             None => std::env::remove_var("CHUMP_SESSION_ID"),
         }
+    }
+}
+
+#[cfg(test)]
+mod resilient_2237_preflight_args_tests {
+    use super::{preflight_args, DispatchMode};
+
+    #[test]
+    fn repair_mode_names_the_pr_being_repaired() {
+        let mode = DispatchMode::Repair {
+            head_branch: "chump/credible-1710-fleet-1-20261206-191816".to_string(),
+            pr_number: 6018,
+        };
+        assert_eq!(
+            preflight_args("CREDIBLE-1710", &mode),
+            vec![
+                "gap",
+                "preflight",
+                "CREDIBLE-1710",
+                "--repair-of",
+                "chump/credible-1710-fleet-1-20261206-191816",
+                "--repair-pr",
+                "6018",
+            ]
+        );
+    }
+
+    #[test]
+    fn work_mode_passes_nothing_extra_so_the_open_pr_gate_stays_strict() {
+        assert_eq!(
+            preflight_args("CREDIBLE-1710", &DispatchMode::Work),
+            vec!["gap", "preflight", "CREDIBLE-1710"]
+        );
     }
 }
