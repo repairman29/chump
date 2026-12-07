@@ -5138,6 +5138,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(unix)]
     fn zw161_lookback_stub_gh_hit_and_miss() {
         use std::os::unix::fs::PermissionsExt;
         let tmp = TempDir::new().unwrap();
