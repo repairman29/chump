@@ -1918,6 +1918,41 @@ mod tests {
     // INFRA-065: env-vs-advisor precedence
 
     #[test]
+    fn sovereign_repo_refuses_agy_and_falls_back() {
+        for r in [
+            "repairman29/holler",
+            "holler",
+            "git@github.com:repairman29/Paycraft.git",
+        ] {
+            assert_eq!(
+                guard_backend_for_repo(DispatchBackend::Agy, r),
+                DispatchBackend::Claude,
+                "{r}"
+            );
+        }
+    }
+
+    #[test]
+    fn non_sovereign_repo_agy_proceeds() {
+        assert_eq!(
+            guard_backend_for_repo(DispatchBackend::Agy, "repairman29/chump"),
+            DispatchBackend::Agy
+        );
+        assert_eq!(
+            guard_backend_for_repo(DispatchBackend::Claude, "repairman29/holler"),
+            DispatchBackend::Claude
+        );
+    }
+
+    #[test]
+    fn routing_yaml_documents_sovereign_deny_list() {
+        let l = sovereign_repos();
+        for n in ["holler", "paycraft", "carrier"] {
+            assert!(l.iter().any(|x| x == n), "{n} missing from routing.yaml");
+        }
+    }
+
+    #[test]
     #[serial_test::serial]
     fn resolve_for_gap_env_overrides_advisor() {
         with_backend_env(Some("claude"), || {
