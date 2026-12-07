@@ -40,6 +40,11 @@ backends:
     gating_env: [CHUMP_DISPATCH_BACKEND, CHUMP_AGY_BIN, AGY_MODEL, CHUMP_IMPROVE_BACKEND]
     # Sovereign boundary: never route these to a consumer/cloud rail.
     sovereign_deny: [customer-data, secrets, credentials]
+    # CREDIBLE-1711: repo deny-list. Dispatching a gap for any of these repos
+    # (bare name or owner/name; case-insensitive) with backend=agy is refused
+    # and falls back to claude. Extend at runtime via CHUMP_SOVEREIGN_REPOS
+    # (comma-separated). Read by dispatch::sovereign_repos + the routing CI test.
+    sovereign_repos: [holler, paycraft, carrier]
   chump-local:
     aliases: [chump_local, local]
     gating_env: [CHUMP_DISPATCH_BACKEND]

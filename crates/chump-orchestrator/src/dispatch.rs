@@ -194,6 +194,64 @@ impl DispatchBackend {
     }
 }
 
+/// CREDIBLE-1711 — built-in sovereign repos (customer data; never sent to
+/// Google rails). Mirrors `backends.agy.sovereign_repos` in routing.yaml.
+pub const DEFAULT_SOVEREIGN_REPOS: &[&str] = &["holler", "paycraft", "carrier"];
+
+/// Sovereign repo list: built-ins + routing.yaml `backends.agy.sovereign_repos`
+/// + `CHUMP_SOVEREIGN_REPOS` (comma-separated). Lowercased.
+pub fn sovereign_repos(repo_root: Option<&Path>) -> Vec<String> {
+    let mut out: Vec<String> = DEFAULT_SOVEREIGN_REPOS
+        .iter()
+        .map(|s| s.to_string())
+        .collect();
+    if let Some(root) = repo_root {
+        if let Ok(text) = std::fs::read_to_string(crate::routing::RoutingTable::yaml_path(root)) {
+            if let Ok(v) = serde_yaml::from_str::<serde_yaml::Value>(&text) {
+                if let Some(seq) = v["backends"]["agy"]["sovereign_repos"].as_sequence() {
+                    out.extend(seq.iter().filter_map(|x| x.as_str()).map(str::to_lowercase));
+                }
+            }
+        }
+    }
+    if let Ok(e) = std::env::var("CHUMP_SOVEREIGN_REPOS") {
+        out.extend(
+            e.split(',')
+                .map(|s| s.trim().to_lowercase())
+                .filter(|s| !s.is_empty()),
+        );
+    }
+    out.sort();
+    out.dedup();
+    out
+}
+
+/// True when `repo` (`name` or `owner/name`) is on the sovereign list.
+pub fn is_sovereign_repo(repo: &str, repo_root: Option<&Path>) -> bool {
+    let r = repo.trim().to_lowercase();
+    let name = r.rsplit('/').next().unwrap_or(&r);
+    sovereign_repos(repo_root)
+        .iter()
+        .any(|s| s == &r || s == name)
+}
+
+/// CREDIBLE-1711 — refuse cloud (agy) backends for sovereign repos; fall back
+/// to `Claude`. Returns the (possibly replaced) backend plus a refusal reason.
+pub fn apply_sovereign_guard(
+    backend: DispatchBackend,
+    repo: &str,
+    repo_root: Option<&Path>,
+) -> (DispatchBackend, Option<String>) {
+    if backend == DispatchBackend::Agy && is_sovereign_repo(repo, repo_root) {
+        let why = format!(
+            "sovereign-repo guard: {repo} refused on agy (Google rails); fell back to claude"
+        );
+        eprintln!("[dispatch] WARN {why}");
+        return (DispatchBackend::Claude, Some(why));
+    }
+    (backend, None)
+}
+
 /// Normalize shorthand Gemini 4 / Google Ultra model names to exact `agy models` IDs.
 pub fn normalize_agy_model(raw: &str) -> String {
     let trimmed = raw.trim();
@@ -607,6 +665,21 @@ impl Spawner for RealSpawner {
         // forks the Anthropic CLI; `chump-local` runs Chump's own multi-turn
         // agent loop through whatever provider OPENAI_API_BASE+OPENAI_MODEL
         // resolve to (Together free tier, mistral.rs, Ollama, hosted OpenAI).
+        // CREDIBLE-1711: sovereign-repo guard — never pipe sovereign repos to agy.
+        let target_repo = std::env::var("CHUMP_DISPATCH_REPO").ok().or_else(|| {
+            Command::new("git")
+                .args(["-C"])
+                .arg(worktree)
+                .args(["remote", "get-url", "origin"])
+                .output()
+                .ok()
+                .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
+                .map(|u| u.trim_end_matches(".git").to_string())
+        });
+        let backend = match target_repo {
+            Some(r) if !r.is_empty() => apply_sovereign_guard(backend, &r, None).0,
+            _ => backend,
+        };
         match backend {
             DispatchBackend::Claude => self.spawn_claude_cli(worktree, prompt),
             DispatchBackend::Agy => self.spawn_agy_cli(worktree, prompt),
@@ -1853,6 +1926,45 @@ mod tests {
             let h = dispatch_gap_with(&spawner, &gap, Path::new("/repo"), "origin/main").unwrap();
             assert_eq!(h.backend, DispatchBackend::ChumpLocal);
         });
+    }
+
+    // CREDIBLE-1711: sovereign-repo guard
+    #[test]
+    #[serial_test::serial]
+    fn sovereign_repo_refused_on_agy_and_falls_back() {
+        let (b, why) = apply_sovereign_guard(DispatchBackend::Agy, "repairman29/holler", None);
+        assert_eq!(b, DispatchBackend::Claude);
+        assert!(why.is_some());
+        let (b, _) = apply_sovereign_guard(DispatchBackend::Agy, "Paycraft", None);
+        assert_eq!(b, DispatchBackend::Claude);
+    }
+
+    #[test]
+    #[serial_test::serial]
+    fn non_sovereign_repo_proceeds_on_agy() {
+        let (b, why) = apply_sovereign_guard(DispatchBackend::Agy, "repairman29/chump", None);
+        assert_eq!(b, DispatchBackend::Agy);
+        assert!(why.is_none());
+    }
+
+    #[test]
+    #[serial_test::serial]
+    fn sovereign_env_extends_list() {
+        std::env::set_var("CHUMP_SOVEREIGN_REPOS", "secretrepo, other");
+        let hit = is_sovereign_repo("me/SecretRepo", None);
+        std::env::remove_var("CHUMP_SOVEREIGN_REPOS");
+        assert!(hit);
+    }
+
+    #[test]
+    fn routing_yaml_sovereign_repos_documented() {
+        let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let list = sovereign_repos(Some(&root));
+        for d in DEFAULT_SOVEREIGN_REPOS {
+            assert!(list.iter().any(|x| x == d));
+        }
+        let text = std::fs::read_to_string(crate::routing::RoutingTable::yaml_path(&root)).unwrap();
+        assert!(text.contains("sovereign_repos: [holler, paycraft, carrier]"));
     }
 
     // INFRA-065: env-vs-advisor precedence
