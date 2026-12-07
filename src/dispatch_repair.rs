@@ -256,7 +256,9 @@ pub fn allow_duplicate_pr_from_env() -> bool {
 /// `open` is the open PR the gate found as `(number, head_ref)` where
 /// `head_ref` is the branch name (gh lookup) or the head sha (gap_prs row).
 /// The PR is admitted only when the caller named it as the repair target:
-/// by number (`--repair-pr`) or by head branch (`--repair-of`). Any other
+/// by number (`--repair-pr`), or by head branch (`--repair-of`) when the row
+/// came from the gh lookup (a gap_prs row carries a sha, so in practice
+/// `--repair-pr` is what matches; dispatch always passes both). Any other
 /// open PR, or no target at all, is refused exactly as before.
 pub fn repair_target_admits(
     open: (u64, &str),
@@ -277,6 +279,24 @@ pub fn repair_target_admits(
         }
     }
     false
+}
+
+/// RESILIENT-2237: which open `gap_prs` row the preflight gate acts on.
+/// `rows` are the gap's OPEN rows as `(pr_number, head_ref)` in store order
+/// (newest first). A row that is NOT the repair target wins, so a second open
+/// PR for the gap still blocks whatever its position; otherwise the first row
+/// (the target) is returned and admitted by the caller. With no target every
+/// row is non-admitted, so this is the first open row exactly as before.
+/// Pure so BOTH orderings are pinned regardless of `opened_at` timing.
+pub fn select_open_pr_row(
+    rows: &[(u64, String)],
+    target_pr: Option<u64>,
+    target_branch: Option<&str>,
+) -> Option<(u64, String)> {
+    rows.iter()
+        .find(|(n, h)| !repair_target_admits((*n, h), target_pr, target_branch))
+        .or_else(|| rows.first())
+        .cloned()
 }
 
 /// RESILIENT-2237: parse `--repair-pr <N>` and `--repair-of <head-branch>`
@@ -1008,7 +1028,7 @@ mod tests {
 
 #[cfg(test)]
 mod resilient_2237_tests {
-    use super::{parse_repair_target, repair_target_admits};
+    use super::{parse_repair_target, repair_target_admits, select_open_pr_row};
 
     #[test]
     fn admits_the_pr_named_by_number() {
@@ -1035,6 +1055,34 @@ mod resilient_2237_tests {
             Some(&b.to_ascii_uppercase())
         ));
         assert!(repair_target_admits((6018, b), Some(1), Some(b)));
+    }
+
+    #[test]
+    fn select_open_pr_row_prefers_a_non_target_row_in_either_order() {
+        let target = (5473u64, "deadbeef".to_string());
+        let other = (5474u64, "cafebabe".to_string());
+        // target newest (first) and another open PR older: the OTHER row is
+        // returned, so the caller refuses (mutant: first-row-only → target → admit)
+        assert_eq!(
+            select_open_pr_row(&[target.clone(), other.clone()], Some(5473), None),
+            Some(other.clone())
+        );
+        // other newest, target older: still the other row
+        assert_eq!(
+            select_open_pr_row(&[other.clone(), target.clone()], Some(5473), None),
+            Some(other.clone())
+        );
+        // only the target: returned (caller admits)
+        assert_eq!(
+            select_open_pr_row(std::slice::from_ref(&target), Some(5473), None),
+            Some(target.clone())
+        );
+        // no target: first row, exactly the old first-open-row refusal
+        assert_eq!(
+            select_open_pr_row(&[other.clone(), target.clone()], None, None),
+            Some(other)
+        );
+        assert_eq!(select_open_pr_row(&[], Some(5473), None), None);
     }
 
     #[test]

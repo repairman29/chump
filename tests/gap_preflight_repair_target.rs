@@ -83,6 +83,8 @@ fn run_preflight(repo: &Path, bin_dir: &Path, gap: &str, extra: &[&str]) -> Outp
         .env("CHUMP_PREFLIGHT_NO_SUGGEST", "1")
         .env_remove("CHUMP_CLAIM_ALLOW_DUPLICATE_PR")
         .env_remove("CHUMP_SESSION_ID")
+        // the fake gh on PATH must be the one the gate runs (CI may set CHUMP_GH_BIN)
+        .env_remove("CHUMP_GH_BIN")
         .output()
         .expect("spawn chump gap preflight")
 }
@@ -186,19 +188,64 @@ fn preflight_admits_only_the_named_repair_target() {
     );
 
     // 6. A second OPEN gap_prs row for a different PR blocks even when the
-    // first row is the repair target (every open row is checked).
+    // TARGET is the newest row. `list_prs_for_gap` orders by opened_at DESC and
+    // opened_at is whole seconds, so the ordering is pinned explicitly instead
+    // of by timing: the target row is forced newest (+100s) and the other open
+    // row older (-100s). A revert to "first open row only" picks the target
+    // here and admits; this step kills that mutant.
     store
         .link_pr(&gap, OTHER_PR, "cafebabecafebabecafebabecafebabecafebabe")
         .expect("link a second open PR");
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .expect("clock")
+        .as_secs() as i64;
+    let conn = store.conn_for_test();
+    conn.execute(
+        "UPDATE gap_prs SET opened_at = ?1 WHERE gap_id = ?2 AND pr_number = ?3",
+        rusqlite::params![now + 100, gap, PR as i64],
+    )
+    .expect("make the target row newest");
+    conn.execute(
+        "UPDATE gap_prs SET opened_at = ?1 WHERE gap_id = ?2 AND pr_number = ?3",
+        rusqlite::params![now - 100, gap, OTHER_PR],
+    )
+    .expect("make the other row older");
+    let ordered: Vec<i64> = store
+        .list_prs_for_gap(&gap)
+        .expect("list rows")
+        .into_iter()
+        .filter(|r| r.state.eq_ignore_ascii_case("open"))
+        .map(|r| r.pr_number)
+        .collect();
+    assert_eq!(
+        ordered,
+        vec![PR as i64, OTHER_PR],
+        "fixture: the target row must come back first (newest)"
+    );
     let out = run_preflight(&repo, &bin, &gap, &["--repair-pr", &PR.to_string()]);
     let t = text(&out);
     assert_eq!(
         out.status.code(),
         Some(1),
-        "a different open PR for the gap must still block: {t}"
+        "a different open PR must still block even when the target row is newest: {t}"
     );
     assert!(
         t.contains(&format!("open PR #{OTHER_PR}")),
         "refusal names the OTHER open PR: {t}"
+    );
+
+    // 7. Once that other PR is no longer open, only OPEN rows count: admitted again.
+    conn.execute(
+        "UPDATE gap_prs SET state = 'merged' WHERE gap_id = ?1 AND pr_number = ?2",
+        rusqlite::params![gap, OTHER_PR],
+    )
+    .expect("close the other PR");
+    let out = run_preflight(&repo, &bin, &gap, &["--repair-pr", &PR.to_string()]);
+    let t = text(&out);
+    assert_eq!(
+        out.status.code(),
+        Some(0),
+        "non-open rows must not block: {t}"
     );
 }

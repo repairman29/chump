@@ -2468,17 +2468,12 @@ pub(crate) async fn dispatch_gap_or_tail(args: Vec<String>) -> Result<()> {
                                         .collect()
                                 })
                                 .unwrap_or_default();
-                            let mut open_pr: Option<(u64, String)> = open_rows
-                                .iter()
-                                .find(|(n, h)| {
-                                    !dispatch_repair::repair_target_admits(
-                                        (*n, h),
-                                        repair_pr,
-                                        repair_of.as_deref(),
-                                    )
-                                })
-                                .or_else(|| open_rows.first())
-                                .cloned();
+                            let mut open_pr: Option<(u64, String)> =
+                                dispatch_repair::select_open_pr_row(
+                                    &open_rows,
+                                    repair_pr,
+                                    repair_of.as_deref(),
+                                );
                             if open_pr.is_none() {
                                 open_pr = dispatch_repair::find_open_pr_by_branch_prefix(
                                     &repo_root, &gap_id,
