@@ -15362,3 +15362,14 @@ events:
     expected_volume: "0-5 per tick on a healthy system; elevated during CI instability"
     # payload: {ts: string, kind: "review_organ_ci_refired", pr: number, head: string, reason: string}
 
+  - kind: ci_health_gate_blind
+    status: active
+    effect_metric: self
+    emitter: scripts/coord/ci-health-gate.sh (INFRA-8050)
+    emitter_paths: [scripts/coord/ci-health-gate.sh]
+    trigger: >
+      Emitted by ci-health-gate.sh when the PR-state sensor is blind (gh/cache
+      error), so the gate fails closed and keeps the pause instead of reporting
+      a false "healthy".
+    consumers: [scripts/coord/ci-health-gate.sh]
+    fields_required: [ts, kind, reason]
