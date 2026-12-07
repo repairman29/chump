@@ -607,3 +607,9 @@ organs:
     home: cuphead
     run_scope: any
     platforms: "systemd"
+  - unit: chump-blocked-retriage.timer
+    state: enabled
+    role: brain
+    home: closetjunky
+    run_scope: any
+    platforms: "systemd"

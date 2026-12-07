@@ -15404,3 +15404,15 @@ events:
     expected_volume: "0-5 per tick on a healthy system; elevated during CI instability"
     # payload: {ts: string, kind: "review_organ_ci_refired", pr: number, head: string, reason: string}
 
+  - kind: blocked_retriage
+    effect_metric: self
+    emitter: scripts/dispatch/blocked-retriage.sh (RESILIENT-2244)
+    trigger: an expired INFRA-3832 auto-block was re-triaged (reopen / decompose / close)
+    consumers: [fleet-brief]
+    fields_required: [gap_id, action]
+  - kind: decompose_request
+    effect_metric: self
+    emitter: scripts/dispatch/blocked-retriage.sh (RESILIENT-2244)
+    trigger: an expired auto-block on an effort>=m gap is routed to the decompose curator
+    consumers: [decompose]
+    fields_required: [gap_id]

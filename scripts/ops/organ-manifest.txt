@@ -753,3 +753,4 @@ retired     chump-auto-arm-sweeper.timer    role=brain home=cuphead  # retired: 
 retired     chump-auto-arm-sweeper.service  role=brain home=cuphead  # retired: done by the GitHub merge queue (PHASE-R R3)
 retired     chump-auto-merge-armer.timer    role=brain home=cuphead  # retired: done by the GitHub merge queue (PHASE-R R3)
 retired     chump-auto-merge-armer.service  role=brain home=cuphead  # retired: done by the GitHub merge queue (PHASE-R R3)
+enabled     chump-blocked-retriage.timer  role=brain requires=bin:chump platforms=systemd home=closetjunky  # RESILIENT-2244: expire + re-triage INFRA-3832 auto-blocks; tracked scripts/dispatch/chump-blocked-retriage.{service,timer}
