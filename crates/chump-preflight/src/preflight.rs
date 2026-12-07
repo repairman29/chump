@@ -525,7 +525,7 @@ fn run_step(s: &Step) -> Outcome {
     let result = cmd.output();
     let elapsed_ms = started.elapsed().as_millis();
     match result {
-        Ok(o) if o.status.success() => Outcome {
+        Ok(o) if o.status.success() || o.status.code() == Some(77) => Outcome {
             status: Status::Pass,
             elapsed_ms,
             captured: None,
@@ -1410,7 +1410,7 @@ fn discover_test_scripts(repo_root: &std::path::Path) -> Vec<std::path::PathBuf>
         // Pure local, no network needed when --skip-arch-decision is honored.
         "scripts/ci/test-bootstrap-smoke.sh",
         // INFRA-2275: external-repo plist installer smoke test. macOS-only;
-        // skips cleanly on Linux via [SKIP] exit 0 path. Runs when
+        // exits 77 (SKIP) on Linux (and preflight.rs treats 77 as pass). Runs when
         // src/onboard.rs OR scripts/plists/com.chump.external-repo-loop.plist.template touched.
         "scripts/ci/test-external-repo-plist-installer.sh",
         // INFRA-1881: rust template smoke test — asserts `chump bootstrap <path> --template rust`
