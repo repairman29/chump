@@ -782,6 +782,7 @@ done
 #    unit still active/enabled that is NOT in the role-filtered expected set
 #    gets disabled --now + reset-failed. Unfiltered (whole-manifest)
 #    reconciles skip this — there's nothing "out of role" to reap there.
+DRIFT_REMOVED_THIS_RUN=()
 if [[ -n "$ROLE_FILTER" ]]; then
   declare -A EXPECTED_UNIT
   for unit in "${ENABLED[@]}"; do EXPECTED_UNIT["$unit"]=1; done
@@ -814,7 +815,31 @@ if [[ -n "$ROLE_FILTER" ]]; then
     # that is present-but-out-of-role or no longer in the manifest at all —
     # the self-cleaning pass that replaces the 28-unit hand-reap on mugman)
     emit organ_reconcile_drift_removed "\"unit\":\"$unit\""
+    DRIFT_REMOVED_THIS_RUN+=("$unit")
   done < <(discover_live_chump_units)
+  # RESILIENT-2240 (AC3): streak alarm. A unit drift-removed on 3 consecutive
+  # runs means something keeps placing it (389 events/45min went unnoticed).
+  # State: $CHUMP_STATE_DIR/organ-reconcile-drift-streak.tsv (unit<TAB>count).
+  _STREAK_FILE="${CHUMP_STATE_DIR:-${HOME:-/root}/.chump}/organ-reconcile-drift-streak.tsv"
+  _STREAK_NEW=""
+  for unit in "${DRIFT_REMOVED_THIS_RUN[@]+"${DRIFT_REMOVED_THIS_RUN[@]}"}"; do
+    _prev="$(awk -F'\t' -v u="$unit" '$1==u {print $2}' "$_STREAK_FILE" 2>/dev/null | head -1)"
+    _n=$(( ${_prev:-0} + 1 ))
+    _STREAK_NEW+="${unit}"$'\t'"${_n}"$'\n'
+    if [[ "$_n" -eq 3 ]]; then
+      echo "DRIFT-LOOP: $unit drift-removed on 3 consecutive reconcile runs — something keeps re-placing it"
+      # scanner-anchor: "kind":"organ_reconcile_drift_loop"
+      emit organ_reconcile_drift_loop "\"severity\":\"halt\",\"unit\":\"$unit\",\"consecutive_runs\":3"
+      _notifier="$REPO_ROOT/scripts/coord/lib/notify-operator.sh"
+      if [[ "${CHUMP_ORGAN_RECONCILE_NOTIFY:-1}" != "0" && -f "$_notifier" ]]; then
+        ( CHUMP_NOTIFY_KIND=organ_reconcile_drift_loop CHUMP_NOTIFY_SEVERITY=halt \
+          bash -c 'source "$1"; notify_operator "$2"' _ "$_notifier" \
+          "[organ-reconcile] $unit drift-removed 3 runs in a row (out-of-role but re-placed)" ) >/dev/null 2>&1 || true
+      fi
+    fi
+  done
+  mkdir -p "$(dirname "$_STREAK_FILE")" 2>/dev/null || true
+  printf '%s' "$_STREAK_NEW" > "$_STREAK_FILE" 2>/dev/null || true
 fi
 
 # RESILIENT-1600: reap every live retired/decommissioned organ (decommissioned != removed).

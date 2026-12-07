@@ -722,7 +722,7 @@ do_fleet_pass() {
 run_once() {
     case "$MODE" in
         local)                do_local_pass ;;
-        fleet)                do_fleet_pass ;;
+        fleet)                do_fleet_pass; bash "$SCRIPT_DIR/fleet-role-liveness.sh" || true ;;  # RESILIENT-2240
         report-json)          scan_and_heal_local >/dev/null 2>&1; snapshot_json ;;
         check-sites)          check_vercel_insights ;;
         check-product-trunks) check_product_trunks ;;

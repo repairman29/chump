@@ -15404,3 +15404,22 @@ events:
     expected_volume: "0-5 per tick on a healthy system; elevated during CI instability"
     # payload: {ts: string, kind: "review_organ_ci_refired", pr: number, head: string, reason: string}
 
+  - kind: fleet_role_no_live_node
+    effect_metric: self
+    emitter: scripts/ops/fleet-role-liveness.sh (RESILIENT-2240)
+    trigger: >-
+      an organ-manifest role (e.g. brain) has zero live home nodes per
+      tailscale status — its organs run nowhere. Pages (severity=halt).
+    consumers: [ambient, notify-operator (page)]
+    fields_required: [ts, kind, severity, role, homes]
+
+  - kind: organ_reconcile_drift_loop
+    effect_metric: self
+    emitter: scripts/ops/organ-reconcile.sh (RESILIENT-2240)
+    trigger: >-
+      the same unit was drift-removed on 3 consecutive role-scoped reconcile
+      runs (emitted once, on the 3rd) — something keeps re-placing an
+      out-of-role organ. Pages (severity=halt).
+    consumers: [ambient, notify-operator (page)]
+    fields_required: [ts, kind, severity, unit, consecutive_runs]
+
