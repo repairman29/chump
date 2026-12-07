@@ -54,6 +54,12 @@ if CHUMP_CENSUS_ALLOW_GROWTH=1 check "$base"; then bad "ALLOW_GROWTH excused a n
 printf '      - run: bash scripts/ci/test-new.sh\n' >> "$fx/.github/workflows/ci.yml"
 check "$base" && ok "wiring the new test passes" || bad "wired new test failed: $(cat "$T/out")"
 rm "$fx/scripts/ci/test-new.sh"
+# RESILIENT-2231: wiring via preflight-extra-test-scripts.txt satisfies the gate.
+printf '#!/usr/bin/env bash\nexit 0\n' > "$fx/scripts/ci/test-extra.sh"
+if check "$base"; then bad "unwired test-extra.sh passed"; fi
+printf 'scripts/ci/test-extra.sh\n' > "$fx/scripts/ci/preflight-extra-test-scripts.txt"
+check "$base" && ok "RESILIENT-2231: wiring via preflight-extra-test-scripts.txt passes" || bad "extra-list wiring failed: $(cat "$T/out")"
+rm "$fx/scripts/ci/test-extra.sh" "$fx/scripts/ci/preflight-extra-test-scripts.txt"
 
 python3 - "$base" "$T/red.json" "$T/shrunk.json" <<'PY'
 import json, sys

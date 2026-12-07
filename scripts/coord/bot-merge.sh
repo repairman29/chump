@@ -4179,6 +4179,14 @@ if [[ "$_bm_pf_help" == *--structural* ]]; then
 fi
 unset _bm_pf_help
 
+# RESILIENT-2231: refuse to push a new scripts/ci test that is not wired (census
+# shrink-only gate would fail CI). Runs under --fast too; names the fix.
+if [[ -x "$REPO_ROOT/scripts/coord/check-new-ci-tests-wired.sh" ]]; then
+    if ! "$REPO_ROOT/scripts/coord/check-new-ci-tests-wired.sh" "origin/main"; then
+        _bm_fail "preflight" 10 "RESILIENT-2231: new scripts/ci test(s) unwired — add to scripts/ci/preflight-extra-test-scripts.txt"
+    fi
+fi
+
 # ── 5. Push ───────────────────────────────────────────────────────────────────
 # META-156 AC#1: step=push
 _bm_step_start "push"
