@@ -145,6 +145,57 @@ OUT="$(run_dispatch "$PR_NONE" 2>&1)"; RC=$?
 grep -q 'mode=Work' <<<"$OUT" && ok "no-PR mode is Work" || fail "no-PR mode not Work: $OUT"
 grep -q 'INFRA-8199 guard' <<<"$OUT" && ok "work prompt carries the no-self-filing guard" || fail "work prompt missing guard"
 
+# ── 5. RESILIENT-2237 slice 2: bot-merge.sh tells ITS preflight the target ──
+# The dispatch-side preflight learned --repair-of/--repair-pr in slice 1, but
+# the ship phase runs scripts/coord/bot-merge.sh, which calls `chump gap
+# preflight` twice on its own. Without the target those calls hit the
+# CREDIBLE-1613 gate on the PR being repaired and exit 10 after the work step
+# (closetjunky 2026-12-07: #6005/#6014/#6003, 0 successful repairs all time).
+# Extract the helper between its markers and drive it directly — the same
+# verbatim-source pattern as test-bot-merge-expired-lease-identity.sh.
+BM="$REPO_ROOT/scripts/coord/bot-merge.sh"
+HELPER="$TMP/preflight-argv.sh"
+sed -n '/^# RESILIENT-2237-helper-begin$/,/^# RESILIENT-2237-helper-end$/p' "$BM" > "$HELPER"
+if grep -q '^_bm_gap_preflight_argv()' "$HELPER"; then
+    ok "bot-merge.sh carries _bm_gap_preflight_argv between its RESILIENT-2237 markers"
+else
+    fail "bot-merge.sh lost the RESILIENT-2237 helper markers"
+fi
+# both call sites use the helper's argv, none still passes bare GAP_IDS
+N_HELPER=$(grep -c 'chump gap preflight "${_BM_PREFLIGHT_ARGV\[@\]}"' "$BM")
+N_BARE=$(grep -c 'chump gap preflight "${GAP_IDS\[@\]}"' "$BM")
+[[ "$N_HELPER" -eq 2 && "$N_BARE" -eq 0 ]] \
+    && ok "both bot-merge preflight call sites pass the repair target (helper=$N_HELPER bare=$N_BARE)" \
+    || fail "bot-merge preflight call sites: helper=$N_HELPER (want 2) bare=$N_BARE (want 0)"
+# dispatch exports the target to the ship phase
+grep -q 'repair_ship_env(&opts.mode)' "$REPO_ROOT/src/dispatch.rs" \
+    && ok "dispatch ship() exports CHUMP_REPAIR_PR/OF to bot-merge.sh" \
+    || fail "dispatch ship() no longer exports the repair target"
+# RESILIENT-1618: new internal env vars land as fragments, never in the monolith
+REG="$(bash "$REPO_ROOT/scripts/ci/gen-registries.sh" env-vars 2>/dev/null)"
+grep -q '^CHUMP_REPAIR_PR$' <<<"$REG" && grep -q '^CHUMP_REPAIR_OF$' <<<"$REG" \
+    && ok "CHUMP_REPAIR_PR/OF registered (env-vars.d fragments, RESILIENT-1618)" \
+    || fail "CHUMP_REPAIR_PR/OF missing from the generated env-var registry"
+argv_of() {  # $1=CHUMP_REPAIR_PR $2=CHUMP_REPAIR_OF → prints argv, one per line
+    ( GAP_IDS=("INFRA-8059"); CHUMP_REPAIR_PR="$1"; CHUMP_REPAIR_OF="$2"
+      # shellcheck disable=SC1090
+      . "$HELPER"; _bm_gap_preflight_argv 2>/dev/null; printf '%s\n' "${_BM_PREFLIGHT_ARGV[@]}" )
+}
+A="$(argv_of 6005 chump/infra-8059-fleet-1-20261111-165900)"
+[[ "$A" == $'INFRA-8059\n--repair-of\nchump/infra-8059-fleet-1-20261111-165900\n--repair-pr\n6005' ]] \
+    && ok "repair target → preflight argv carries --repair-of/--repair-pr" \
+    || fail "repair argv wrong: $(tr '\n' ' ' <<<"$A")"
+A="$(argv_of "" "")"
+[[ "$A" == "INFRA-8059" ]] && ok "no target → bare gap id (gate stays strict)" || fail "bare argv wrong: $A"
+A="$(argv_of 6005 "")"
+[[ "$A" == "INFRA-8059" ]] && ok "PR without branch → strict" || fail "half target admitted: $A"
+A="$(argv_of banana chump/x)"
+[[ "$A" == "INFRA-8059" ]] && ok "non-numeric PR → strict (no garbage target)" || fail "garbage PR admitted: $A"
+# the CLI flags populate the same env
+grep -q -- '--repair-pr)       NEXT_IS_REPAIR_PR=1' "$BM" && grep -q -- '--repair-of)       NEXT_IS_REPAIR_OF=1' "$BM" \
+    && ok "bot-merge.sh accepts --repair-pr/--repair-of for hand use" \
+    || fail "bot-merge.sh missing --repair-pr/--repair-of flags"
+
 echo
 echo "=== $PASS passed, $FAIL failed ==="
 [[ $FAIL -eq 0 ]]
