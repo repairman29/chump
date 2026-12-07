@@ -38,6 +38,9 @@ source "$(dirname "$0")/../lib/reaper-instrumentation.sh"
 # Absolute dir of THIS script — used to locate sibling helpers (e.g.
 # lib/classify-blocked-pr.py) independently of cwd or REAPER_REPO_ROOT.
 REAPER_SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+# ZERO-WASTE-154: never close a current-head-APPROVEd PR for hygiene.
+# shellcheck source=lib/approved-pr-guard.sh
+source "$REAPER_SCRIPT_DIR/lib/approved-pr-guard.sh"
 reaper_setup pr
 reaper_check_disk_headroom  # INFRA-453: exit 0 + ALERT if <5% free
 reaper_rotate_log /tmp/chump-stale-pr-reaper.out.log
@@ -944,6 +947,16 @@ except Exception:
         SINCE_MINS=$(mins_since "$ATTEMPTED_AT")
         if [[ "$SINCE_MINS" -lt "$RECLOSE_MINS" ]]; then
             info "  PR #$PR_NUM still BLOCKED but only ${SINCE_MINS}m since rebase attempt (need ${RECLOSE_MINS}m) — waiting."
+            continue
+        fi
+
+        # ZERO-WASTE-154: a current-head APPROVE is never closed for hygiene
+        # unless the rebase fails with conflicts (then mergeable=CONFLICTING).
+        if ! pr_close_allowed_for_hygiene "$PR_NUM"; then
+            warn "  PR #$PR_NUM has a current-head APPROVE and is not conflicting — SPARING (ZERO-WASTE-154); rebase/revive instead of close."
+            approved_pr_spared_emit "$PR_NUM" stale-pr-reaper
+            respawn_state_clear "$PR_NUM"
+            RESPAWN_SPARED=$((RESPAWN_SPARED + 1))
             continue
         fi
 

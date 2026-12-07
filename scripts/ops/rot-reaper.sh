@@ -134,6 +134,8 @@ set -uo pipefail
 # shellcheck source=../lib/reaper-instrumentation.sh
 source "$(dirname "$0")/../lib/reaper-instrumentation.sh"
 source "$(dirname "$0")/../lib/safe-reopen-gap.sh"
+# ZERO-WASTE-154: never close a current-head-APPROVEd PR unless it conflicts.
+source "$(dirname "$0")/lib/approved-pr-guard.sh"
 reaper_setup rot
 reaper_rotate_log /tmp/chump-rot-reaper.out.log
 reaper_rotate_log /tmp/chump-rot-reaper.err.log
@@ -561,6 +563,11 @@ ensure_label() {
 }
 label_and_close() {  # <pr_num> <close_msg>
     local pr="$1" msg="$2"
+    if [[ $DRY_RUN -ne 1 ]] && ! pr_close_allowed_for_hygiene "$pr"; then
+        warn "PR #$pr has a current-head APPROVE and is not conflicting — SPARING (ZERO-WASTE-154)."
+        approved_pr_spared_emit "$pr" rot-reaper
+        return 1
+    fi
     ensure_label
     # Label BEFORE close so a reviver polling in the close window already sees it.
     # (Guarded with `if` so this line does not begin with a bare `gh pr edit`,

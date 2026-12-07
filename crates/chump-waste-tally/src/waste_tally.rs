@@ -113,6 +113,68 @@ pub struct WasteReport {
     /// Useful when paired with `chump waste-tally --tokens` to size the
     /// daily token spend a single waste class is consuming.
     pub total_tokens_burned: u64,
+    /// ZERO-WASTE-154: unique gaps whose PR was closed (hygiene/reaper) and
+    /// then re-claimed from scratch later in the window — rework that the
+    /// close caused. Not a `WASTE_KINDS` entry: derived by [`count_rework_after_close`].
+    pub rework_after_close: u64,
+}
+
+/// ZERO-WASTE-154: ambient kinds that record a PR being closed unmerged by
+/// hygiene, each carrying the gap(s) as `gap_ids` (comma list) or `gap_id`.
+pub const PR_CLOSE_KINDS: &[&str] = &[
+    "pr_auto_closed_for_respawn",
+    "pr_retired_stale_conflicting",
+    "pr_reaped",
+    "pr_hygiene_close",
+];
+
+/// ZERO-WASTE-154 AC3: count unique gaps that have a `gap_claimed` event AFTER
+/// a PR-close event for the same gap, both inside the window (>= cutoff unix).
+pub fn count_rework_after_close(contents: &str, cutoff: u64) -> u64 {
+    use std::collections::{HashMap, HashSet};
+    let mut first_close: HashMap<String, u64> = HashMap::new();
+    let mut claims: Vec<(String, u64)> = Vec::new();
+    for line in contents.lines() {
+        let Some(kind) = extract_field(line, "kind") else {
+            continue;
+        };
+        let is_close = PR_CLOSE_KINDS.contains(&kind.as_str());
+        if !is_close && kind != "gap_claimed" {
+            continue;
+        }
+        let Some(ts) = extract_field(line, "ts").and_then(|t| parse_iso8601_to_unix(&t)) else {
+            continue;
+        };
+        if ts < cutoff {
+            continue;
+        }
+        let mut ids: Vec<String> = Vec::new();
+        for f in ["gap_ids", "gap_id", "gap"] {
+            if let Some(v) = extract_field(line, f) {
+                ids.extend(
+                    v.split(',')
+                        .map(|x| x.trim().to_string())
+                        .filter(|x| !x.is_empty()),
+                );
+            }
+        }
+        for id in ids {
+            if is_close {
+                first_close
+                    .entry(id)
+                    .and_modify(|t| *t = (*t).min(ts))
+                    .or_insert(ts);
+            } else {
+                claims.push((id, ts));
+            }
+        }
+    }
+    let reworked: HashSet<&String> = claims
+        .iter()
+        .filter(|(id, ts)| first_close.get(id).is_some_and(|c| ts > c))
+        .map(|(id, _)| id)
+        .collect();
+    reworked.len() as u64
 }
 
 /// INFRA-951: default token estimate per waste kind for events that don't
@@ -867,6 +929,7 @@ pub fn build_report(repo_root: &Path, since_secs: u64) -> WasteReport {
         entries,
         total_cost_usd,
         total_tokens_burned,
+        rework_after_close: count_rework_after_close(&contents, cutoff),
     }
 }
 
@@ -901,6 +964,10 @@ impl WasteReport {
             hours.max(1),
             self.total_incidents,
             self.total_events
+        ));
+        out.push_str(&format!(
+            "  rework_after_close: {} (gaps re-claimed after their PR was closed)\n",
+            self.rework_after_close
         ));
         if self.entries.is_empty() {
             out.push_str("  (no waste events in window — fleet healthy 🎉)\n");
@@ -958,12 +1025,13 @@ impl WasteReport {
             })
             .collect();
         format!(
-            r#"{{"since_seconds":{},"total_events":{},"total_incidents":{},"total_cost_usd":{:.6},"total_tokens_burned":{},"entries":[{}]}}"#,
+            r#"{{"since_seconds":{},"total_events":{},"total_incidents":{},"total_cost_usd":{:.6},"total_tokens_burned":{},"rework_after_close":{},"entries":[{}]}}"#,
             self.since_seconds,
             self.total_events,
             self.total_incidents,
             self.total_cost_usd,
             self.total_tokens_burned,
+            self.rework_after_close,
             entries_json.join(",")
         )
     }
@@ -1109,6 +1177,36 @@ fn json_escape(s: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn zero_waste_154_rework_after_close_counts_reclaimed_gaps() {
+        let log = concat!(
+            r#"{"ts":"2026-11-25T00:50:00Z","kind":"pr_auto_closed_for_respawn","pr":5848,"gap_ids":"INFRA-1,INFRA-2"}"#,
+            "\n",
+            r#"{"ts":"2026-11-25T01:00:00Z","kind":"pr_reaped","pr":5857,"gap_id":"INFRA-3"}"#,
+            "\n",
+            r#"{"ts":"2026-12-06T10:00:00Z","kind":"gap_claimed","gap_id":"INFRA-1"}"#,
+            "\n",
+            r#"{"ts":"2026-12-06T11:00:00Z","kind":"gap_claimed","gap_id":"INFRA-1"}"#,
+            "\n",
+            r#"{"ts":"2026-12-06T12:00:00Z","kind":"gap_claimed","gap_id":"INFRA-9"}"#,
+            "\n",
+            r#"{"ts":"2026-11-24T00:00:00Z","kind":"gap_claimed","gap_id":"INFRA-3"}"#,
+            "\n",
+        );
+        // INFRA-1 reclaimed after close (counted once); INFRA-9 never closed;
+        // INFRA-3 claim predates its close.
+        assert_eq!(count_rework_after_close(log, 0), 1);
+        // Window excludes the close events -> nothing to attribute.
+        let cutoff = parse_iso8601_to_unix("2026-12-01T00:00:00Z").unwrap();
+        assert_eq!(count_rework_after_close(log, cutoff), 0);
+        let r = WasteReport {
+            rework_after_close: 4,
+            ..Default::default()
+        };
+        assert!(r.render_text().contains("rework_after_close: 4"));
+        assert!(r.render_json().contains(r#""rework_after_close":4"#));
+    }
 
     fn tempdir() -> std::path::PathBuf {
         // INFRA-1070: pid+nanos can collide on platforms with sub-nanosecond
@@ -1784,6 +1882,7 @@ mod tests {
             ],
             total_cost_usd: 6.0,
             total_tokens_burned: 1_500_000,
+            ..Default::default()
         };
         let text = report.render_text_tokens();
         assert!(
@@ -1830,6 +1929,7 @@ mod tests {
             }],
             total_cost_usd: 0.17,
             total_tokens_burned: 42_000,
+            ..Default::default()
         };
         let json = report.render_json();
         assert!(

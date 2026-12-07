@@ -255,6 +255,78 @@ def _emit_ambient(event: dict) -> None:
             pass
 
 
+def closed_unmerged_pr_for_gap(rows: list, gap_id: str, now: float | None = None,
+                               max_days: float = 30.0):
+    """ZERO-WASTE-154: most recent closed-UNMERGED PR for ``gap_id`` closed
+    < ``max_days`` ago, from ``gh pr list --state closed --json
+    number,title,headRefName,closedAt,mergedAt`` rows. Pure (fixture-testable).
+    Returns the row dict (+ ``age_days``) or None."""
+    from datetime import datetime, timezone
+    now = time.time() if now is None else now
+    best = None
+    pat = re.compile(r"(?<![A-Z0-9-])" + re.escape(gap_id) + r"(?!\d)")
+    for r in rows or []:
+        if r.get("mergedAt") or not pat.search(r.get("title") or ""):
+            continue
+        try:
+            t = datetime.fromisoformat((r.get("closedAt") or "").replace("Z", "+00:00"))
+            age = (now - t.timestamp()) / 86400.0
+        except Exception:
+            continue
+        if age < 0 or age >= max_days:
+            continue
+        if best is None or age < best["age_days"]:
+            best = dict(r, age_days=age)
+    return best
+
+
+def _note_rework_after_close(repo_root: str, gap_id: str, lock_dir: Path) -> None:
+    """ZERO-WASTE-154 AC2: a gap being re-picked while a closed-unmerged PR
+    (< 30d) exists must REVIVE that branch or log why not -- never silently
+    start from scratch (2026-12-06: 25 gaps redone, 49 sonnet runs, 0 landed).
+    Writes .chump-locks/revive-hint-<GAP>.json (branch to check out) and emits
+    kind=gap_rework_after_close (consumed by waste-tally rework_after_close).
+    Best-effort: never raises, never blocks the claim."""
+    try:
+        if not _GAP_ID_SAFE.match(gap_id or ""):
+            return
+        override = os.environ.get("CHUMP_PICKER_CLOSED_PR_JSON")
+        if override is not None:
+            rows = json.loads(override or "[]")
+        else:
+            r = subprocess.run(
+                ["gh", "pr", "list", "--state", "closed", "--search",
+                 f"{gap_id} in:title", "--limit", "20", "--json",
+                 "number,title,headRefName,closedAt,mergedAt"],
+                cwd=repo_root if os.path.isdir(repo_root) else None,
+                capture_output=True, text=True,
+                timeout=int(os.environ.get("CHUMP_PICKER_OPEN_PR_GH_TIMEOUT_S", "20")))
+            if r.returncode != 0:
+                _emit_ambient({"kind": "gap_rework_after_close", "gap_id": gap_id,
+                               "action": "not_revived", "reason": "gh_lookup_failed"})
+                return
+            rows = json.loads(r.stdout or "[]")
+        hit = closed_unmerged_pr_for_gap(rows, gap_id)
+        if not hit:
+            return
+        branch = hit.get("headRefName") or ""
+        ev = {"kind": "gap_rework_after_close", "gap_id": gap_id,
+              "pr": hit.get("number"), "branch": branch,
+              "age_days": round(hit["age_days"], 1)}
+        if branch:
+            ev["action"] = "revive_branch"
+            (lock_dir / f"revive-hint-{gap_id}.json").write_text(json.dumps(
+                {"gap_id": gap_id, "pr": hit.get("number"), "branch": branch}))
+            sys.stderr.write(f"[picker] {gap_id}: closed-unmerged PR #{hit.get('number')} "
+                             f"({hit['age_days']:.0f}d) -- revive branch {branch}\n")
+        else:
+            ev["action"] = "not_revived"
+            ev["reason"] = "no_head_ref"
+        _emit_ambient(ev)
+    except Exception:
+        pass
+
+
 def _emit_skipped_open_pr(gaps: list, source: str) -> None:
     """INFRA-8176: one event per cycle naming every gap skipped because it
     already has an open un-merged PR, so re-pick churn is measurable."""
@@ -1768,6 +1840,7 @@ def main() -> int:
                 reasons["claim_race_lost"] += 1
                 continue
             _emit_pick_events(gap_id)
+            _note_rework_after_close(repo_root, gap_id, lock_dir)
             # FLEET-046 + INFRA-720: log when rebalancing influenced the pick.
             if rebalance_enabled and (monopoly_domain or starved_pillars or under_represented_pillars):
                 ambient_path = os.environ.get(
