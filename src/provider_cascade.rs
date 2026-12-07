@@ -2671,11 +2671,18 @@ fn build_provider_single() -> Box<dyn Provider + Send + Sync> {
             .or_else(|_| std::env::var("GOOGLE_API_KEY"))
             .ok();
         let mistral_key = std::env::var("MISTRAL_API_KEY").ok();
-        if let Some((cloud_base, cloud_key, cloud_model)) = resolve_clean_install_cloud_fallback(
-            anthropic_key.as_deref(),
-            gemini_key.as_deref(),
-            mistral_key.as_deref(),
-        ) {
+        // ZERO-WASTE-155: cloud fallback is opt-in (paid rails).
+        let allow_paid = std::env::var("CHUMP_INIT_ALLOW_PAID").as_deref() == Ok("1");
+        if let Some((cloud_base, cloud_key, cloud_model)) = allow_paid
+            .then(|| {
+                resolve_clean_install_cloud_fallback(
+                    anthropic_key.as_deref(),
+                    gemini_key.as_deref(),
+                    mistral_key.as_deref(),
+                )
+            })
+            .flatten()
+        {
             let fallback = std::env::var("CHUMP_FALLBACK_API_BASE")
                 .ok()
                 .filter(|s| !s.is_empty());

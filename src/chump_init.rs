@@ -173,6 +173,7 @@ pub fn run_init(repo_root: &Path, args: &InitArgs) -> Result<()> {
     // UX-001: detect model, write .env (repo-local), start server, open browser
     let model_cfg = detect_model();
     println!("  [*] model detection ... {}", model_cfg.summary());
+    println!("  [*] rail: {}", model_cfg.rail());
     if model_cfg.source.contains("Ollama") {
         let models = fetch_ollama_models("http://localhost:11434/v1/models");
         if !models.is_empty() {
@@ -388,6 +389,16 @@ impl ModelConfig {
         self.model.is_some()
     }
 
+    fn rail(&self) -> &'static str {
+        if self.source.contains("paid rail") || self.source.starts_with("OPENAI_API_KEY") {
+            "paid API key"
+        } else if self.model.is_some() {
+            "local"
+        } else {
+            "subscription/local (no paid key used; set CHUMP_INIT_ALLOW_PAID=1 to allow)"
+        }
+    }
+
     fn summary(&self) -> String {
         match &self.model {
             Some(m) => format!("found {} via {}", m, self.source),
@@ -396,17 +407,27 @@ impl ModelConfig {
     }
 }
 
+/// ZERO-WASTE-155: choose the Anthropic API-key rail only if the key is not a
+/// metered `sk-ant-api*` key, or the operator opted in via `CHUMP_INIT_ALLOW_PAID=1`.
+fn anthropic_model_config(key: Option<String>, allow_paid: bool) -> Option<ModelConfig> {
+    let k = key.filter(|k| !k.trim().is_empty())?;
+    if k.trim().starts_with("sk-ant-api") && !allow_paid {
+        return None;
+    }
+    Some(ModelConfig {
+        api_base: None,
+        api_key: k,
+        model: Some("claude-sonnet-4-6".into()),
+        source: "ANTHROPIC_API_KEY (paid rail)",
+    })
+}
+
 fn detect_model() -> ModelConfig {
-    // 1. Anthropic API key → Claude (no local server needed)
-    if let Ok(k) = std::env::var("ANTHROPIC_API_KEY") {
-        if !k.trim().is_empty() {
-            return ModelConfig {
-                api_base: None,
-                api_key: k,
-                model: Some("claude-sonnet-4-6".into()),
-                source: "ANTHROPIC_API_KEY",
-            };
-        }
+    // 1. Anthropic API key → Claude, only when paid rails are explicitly allowed
+    //    (ZERO-WASTE-155): a metered `sk-ant-api*` key is never picked by default.
+    let allow_paid = std::env::var("CHUMP_INIT_ALLOW_PAID").as_deref() == Ok("1");
+    if let Some(cfg) = anthropic_model_config(std::env::var("ANTHROPIC_API_KEY").ok(), allow_paid) {
+        return cfg;
     }
 
     // 2. Ollama on default port
@@ -604,6 +625,20 @@ fn open_browser(url: &str) {
 mod tests {
     use super::*;
     use serial_test::serial;
+
+    #[test]
+    fn paid_key_ignored_without_flag() {
+        let k = Some("sk-ant-api03-abc".to_string());
+        assert!(anthropic_model_config(k, false).is_none());
+    }
+
+    #[test]
+    fn paid_key_used_with_allow_paid() {
+        let k = Some("sk-ant-api03-abc".to_string());
+        let c = anthropic_model_config(k, true).unwrap();
+        assert_eq!(c.api_key, "sk-ant-api03-abc");
+        assert_eq!(c.rail(), "paid API key");
+    }
 
     #[test]
     fn from_argv_empty_uses_defaults() {
