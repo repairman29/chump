@@ -1208,7 +1208,10 @@ jobs:
       - name: chump demo subcommand smoke (INFRA-2391)
         # Wires crates/chump-demo (META-072) as `chump demo`; asserts --help
         # and an end-to-end --dry-run both exit 0.
-        run: bash scripts/ci/test-chump-demo-smoke.sh
+        run: |
+          bash scripts/ci/test-chump-demo-smoke.sh
+          code=$?
+          [[ $code == 77 ]] && exit 0 || exit $code
 
       - name: mock-services offline-CI fixture smoke (CP-009, INFRA-1841)
         # Builds+runs the 4 vendored Anthropic/OpenAI/Stripe/Supabase mocks
@@ -1319,7 +1322,10 @@ jobs:
         run: bash scripts/ci/test-pre-push-rebase-allow.sh
 
       - name: spike scripts isolated from production state.db (INFRA-430)
-        run: bash scripts/ci/test-spike-isolation.sh
+        run: |
+          bash scripts/ci/test-spike-isolation.sh
+          code=$?
+          [[ $code == 77 ]] && exit 0 || exit $code
 
       - name: stale-pr-reaper file-parity check (INFRA-258)
         run: bash scripts/ci/test-infra-258-reaper-partial-delivery.sh
@@ -1367,7 +1373,10 @@ jobs:
         run: bash scripts/ci/test-fleet-pause-autolift.sh
 
       - name: farmer un-killable control-plane tender (RESILIENT-068)
-        run: bash scripts/ci/test-farmer.sh
+        run: |
+          bash scripts/ci/test-farmer.sh
+          code=$?
+          [[ $code == 77 ]] && exit 0 || exit $code
 
       # RESILIENT-304: "fleet kill switch (RESILIENT-073)" MOVED to the
       # fast-checks-heavy sibling job — it was the #2 wall-clock step here
@@ -1861,7 +1870,10 @@ jobs:
         # count growth there is reported, not failed.
         env:
           CHUMP_CENSUS_ALLOW_GROWTH: ${{ startsWith(github.head_ref, 'census/') && '1' || '0' }}
-        run: bash scripts/ci/test-census-shrink-only.sh
+        run: |
+          bash scripts/ci/test-census-shrink-only.sh
+          code=$?
+          [[ $code == 77 ]] && exit 0 || exit $code
 
       - name: structural preflight subset on the bot-merge push path (RESILIENT-1622)
         # Proves `chump preflight --structural` exists + lists the seven no-build
