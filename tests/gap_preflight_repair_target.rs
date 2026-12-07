@@ -85,6 +85,8 @@ fn run_preflight(repo: &Path, bin_dir: &Path, gap: &str, extra: &[&str]) -> Outp
         .env_remove("CHUMP_SESSION_ID")
         // the fake gh on PATH must be the one the gate runs (CI may set CHUMP_GH_BIN)
         .env_remove("CHUMP_GH_BIN")
+        // ambient events go under the tempdir, never an inherited fleet log
+        .env_remove("CHUMP_AMBIENT_LOG")
         .output()
         .expect("spawn chump gap preflight")
 }
@@ -105,6 +107,18 @@ fn preflight_admits_only_the_named_repair_target() {
     init_repo(&repo);
 
     // Seed the isolated store with one open gap (P3: no outcome/evidence gates).
+    // `GapStore::open` resolves the db through CHUMP_STATE_DB FIRST (INFRA-8190),
+    // so a shell that exports it (every fleet node does) would otherwise make
+    // this seed land in the REAL store (CREDIBLE-1715) while the child reads
+    // the tempdir one. Pin the test process to the same tempdir path the child
+    // gets; this test binary runs this one test, so no sibling races the env.
+    let state_db = repo.join(".chump").join("state.db");
+    std::env::set_var("CHUMP_STATE_DB", &state_db);
+    assert_eq!(
+        chump_gap_store::GapStore::db_path(&repo),
+        state_db,
+        "seed store must resolve to the tempdir, never the real store"
+    );
     let store = chump_gap_store::GapStore::open(&repo).expect("open store");
     let gap = store
         .reserve(
