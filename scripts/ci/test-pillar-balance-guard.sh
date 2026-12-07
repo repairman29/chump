@@ -4,7 +4,8 @@
 #
 # Tests the pillar-balance guard in `chump gap reserve`:
 #   AC8: synthetic registry with 7 RESILIENT / 3 others — reserve another
-#        RESILIENT asserts block (exit 1); with --force-pillar allows.
+#        RESILIENT proceeds with an advisory warn (CREDIBLE-1721 retired the
+#        block); --force-pillar is accepted and reported retired.
 #   AC9: synthetic registry with 1 EFFECTIVE / 9 others — reserve any
 #        non-EFFECTIVE asserts warn mentions Effective under-fed.
 #
@@ -75,8 +76,8 @@ reserve_check() {
         2>&1
 }
 
-# ── Scenario A: 7 RESILIENT + 3 other → BLOCK on 8th RESILIENT ────────────
-echo "--- Scenario A: 7 RESILIENT + 3 others → block on 8th RESILIENT ---"
+# ── Scenario A: 7 RESILIENT + 3 other → ADVISORY on 8th RESILIENT ────────────
+echo "--- Scenario A: 7 RESILIENT + 3 others → advisory (no block) on 8th RESILIENT ---"
 
 # Seed 7 RESILIENT gaps with real ACs (not TODO placeholders)
 for i in $(seq 1 7); do
@@ -89,33 +90,36 @@ for i in $(seq 1 3); do
         --acceptance-criteria "verify feature-$i works" || true
 done
 
-# Now try to reserve an 8th RESILIENT — should be blocked (ratio = 8/11 ≈ 73% >> 50%)
-out_block="$(reserve_check --domain INFRA --title "RESILIENT: should-be-blocked-$$" \
-    --priority P2 --effort xs --acceptance-criteria "verify block works")"
+# CREDIBLE-1721: pool share is ADVISORY — an 8th RESILIENT (8/11 ≈ 73%) must
+# proceed (exit 0) and print the PILLAR WARN advisory, never refuse intake.
+out_block="$(reserve_check --domain INFRA --title "RESILIENT: over-share-advisory-$$" \
+    --priority P2 --effort xs --acceptance-criteria "verify advisory works")"
 exit_block=$?
 
-if [ "$exit_block" -ne 0 ]; then
-    ok "8th RESILIENT reserve exits non-zero (blocked)"
+if [ "$exit_block" -eq 0 ]; then
+    ok "8th RESILIENT reserve proceeds (advisory, not blocked — CREDIBLE-1721)"
 else
-    fail "8th RESILIENT reserve should have been blocked, but exited 0"
+    fail "8th RESILIENT reserve should proceed (advisory only), got exit $exit_block: $out_block"
 fi
 
-if echo "$out_block" | grep -qi "PILLAR BLOCKED\|pillar.*blocked\|INFRA-1152"; then
-    ok "block message mentions PILLAR BLOCKED / INFRA-1152"
+if echo "$out_block" | grep -q "PILLAR BLOCKED"; then
+    fail "reserve still prints PILLAR BLOCKED (block retired by CREDIBLE-1721): $out_block"
+elif echo "$out_block" | grep -qi "PILLAR WARN\|INFRA-1152"; then
+    ok "advisory message mentions PILLAR WARN / INFRA-1152"
 else
-    fail "block message missing PILLAR BLOCKED keyword: $out_block"
+    fail "advisory message missing PILLAR WARN keyword: $out_block"
 fi
 
-# With --force-pillar, the same reserve should succeed
+# --force-pillar is retired: accepted (exit 0) and reported as ignored.
 out_force="$(reserve_check --domain INFRA --title "RESILIENT: force-override-$$" \
     --priority P2 --effort xs --acceptance-criteria "verify force works" \
     --force-pillar 2>&1)"
 exit_force=$?
 
-if [ "$exit_force" -eq 0 ]; then
-    ok "--force-pillar overrides block (exit 0)"
+if [ "$exit_force" -eq 0 ] && echo "$out_force" | grep -q "force-pillar is retired"; then
+    ok "--force-pillar accepted and reported retired (exit 0)"
 else
-    fail "--force-pillar should override block, got exit $exit_force: $out_force"
+    fail "--force-pillar should exit 0 with retired notice, got exit $exit_force: $out_force"
 fi
 
 # ── Scenario B: 1 EFFECTIVE + 9 others → warn on non-EFFECTIVE ────────────
