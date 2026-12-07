@@ -1745,7 +1745,7 @@ def main() -> int:
                 # so the mission-picker gate can observe it.
                 if picked_mission_rank == 0 and active_mission:
                     displaced = any(
-                        c[0] == picked_prio_rank and c[1] == 1
+                        c[0] == picked_prio_rank and c[1] > 0
                         for c in candidates
                         if c[5] != picked_gid
                     )

@@ -3444,6 +3444,11 @@ pub fn run(argv: &[String]) -> i32 {
             GateKind::Scripts,
         ));
         steps.push(step(
+            "picker-doc-wiring-deprioritize",
+            &["bash", "scripts/ci/test-picker-doc-wiring-deprioritize.sh"],
+            GateKind::Scripts,
+        ));
+        steps.push(step(
             "r1-inflight-no-repick",
             &["python3", "-I", "scripts/ci/test-r1-inflight-no-repick.py"],
             GateKind::Scripts,
