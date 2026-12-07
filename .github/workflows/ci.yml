@@ -1872,6 +1872,9 @@ jobs:
       - name: node attribution — host field, trailer rewrites, node-output query (INFRA-8059)
         run: bash scripts/ci/test-node-attribution.sh
 
+      - name: embed nodes never run shipping organs (INFRA-8057)
+        run: bash scripts/ci/test-infra-8057-embed-no-shipping.sh
+
       - name: structural preflight subset on the bot-merge push path (RESILIENT-1622)
         # Proves `chump preflight --structural` exists + lists the seven no-build
         # gates, bot-merge runs it before push, the pre-push hook runs it under
