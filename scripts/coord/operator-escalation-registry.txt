@@ -97,3 +97,5 @@ cj_worker_unit_stopped	page	# CREDIBLE-1705: hub worker unit not active >30m —
 fleet_zero_merges	page	# CREDIBLE-1705: zero fleet merges >12h with open gaps — raised once by offnode-deadman-watch.sh, re-armed on first merge
 store_backup_stale	page	# RESILIENT-2282: gap-store backup missing, >36h stale, or fails restore drill
 store_collapsed	page	# RESILIENT-2282: live gap store collapsed >90% vs last backup snapshot
+fleet_role_no_live_node	page	# RESILIENT-2240: an organ-manifest role has zero live nodes — operator must bring a node online
+organ_reconcile_drift_loop	page	# RESILIENT-2240: organ-reconcile drifted 3 runs in a row — auto-heal is not converging
