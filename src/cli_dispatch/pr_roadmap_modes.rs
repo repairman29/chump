@@ -1568,24 +1568,35 @@ pub(crate) async fn dispatch_pr_roadmap(args: Vec<String>) -> Result<()> {
                 .as_ref()
                 .map(|r| r.description.clone())
                 .unwrap_or_default();
-            // routing.yaml override: a matched route whose first candidate pins
-            // a concrete `model:` wins over the footprint heuristic.
-            let routing_override = gap_row.as_ref().and_then(|r| {
-                chump_orchestrator::dispatch::select_candidates_for_gap(
-                    &canonical_root,
-                    &gap_id,
-                    &r.priority,
-                    &r.effort,
-                )
-                .into_iter()
-                .find_map(|c| c.model)
-            });
+            // routing.yaml override: a matched route candidate that pins a
+            // concrete `model:` wins over the footprint heuristic — but only a
+            // candidate for the backend this dispatch will actually run.
+            // RESILIENT-2238: the chump-local/GROQ `openai/gpt-oss-120b` pin
+            // used to be handed to `claude -p`, which refuses it and exits 1.
+            let routing = gap_row
+                .as_ref()
+                .map(|r| {
+                    let cands = chump_orchestrator::dispatch::select_candidates_for_gap(
+                        &canonical_root,
+                        &gap_id,
+                        &r.priority,
+                        &r.effort,
+                    );
+                    dispatch_model_defaults::routing_override_for_backend(&cands, &backend)
+                })
+                .unwrap_or_default();
+            if let Some(note) = routing.note.as_deref() {
+                eprintln!("[dispatch] routing.yaml: {note}");
+            }
             match dispatch_model_defaults::select_default_model(
                 paths.as_deref(),
                 &description,
-                routing_override.as_deref(),
+                routing.model.as_deref(),
             ) {
-                Some(sel) => {
+                Some(mut sel) => {
+                    if let Some(note) = routing.note.as_deref() {
+                        sel.reason = format!("{}; {note}", sel.reason);
+                    }
                     eprintln!(
                         "[dispatch] layer-aware default: model={} budget={}s ({})",
                         sel.model, sel.budget_secs, sel.reason
