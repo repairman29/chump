@@ -974,7 +974,11 @@ pub(crate) async fn dispatch_gap_or_tail(args: Vec<String>) -> Result<()> {
                         .unwrap_or_else(|| "New gap".into())
                 });
                 let mut priority = flag("--priority").unwrap_or_else(|| "P2".into());
-                let p0_override_reason = flag("--p0-override").or_else(|| flag("--cap-override"));
+                // CREDIBLE-1721: --cap-override is retired (pillar cap no longer mutates priority).
+                if flag("--cap-override").is_some() {
+                    eprintln!("[reserve] --cap-override is retired (CREDIBLE-1721): quotas no longer change priority; flag ignored");
+                }
+                let p0_override_reason = flag("--p0-override");
                 let reserve_description = flag("--description").unwrap_or_default();
                 let all_rows_for_reserve = store.list(None).unwrap_or_default();
 
@@ -1005,25 +1009,19 @@ pub(crate) async fn dispatch_gap_or_tail(args: Vec<String>) -> Result<()> {
                                 pending_p0_override = Some((open_p0_count, reason.to_string()));
                             }
                             _ => {
+                                // CREDIBLE-1721: advisory only — never refuse intake on a count.
                                 eprintln!(
-                                    "chump gap reserve: open P0 budget ({OPEN_P0_BUDGET}) exceeded — currently {open_p0_count} open P0 gaps (CREDIBLE-1543)."
+                                    "[reserve] advisory: {open_p0_count} open P0 gaps (reference budget {OPEN_P0_BUDGET}); proceeding at {priority} (CREDIBLE-1721)."
                                 );
-                                eprintln!(
-                                    "Demote or close an existing P0 first, file at P1/P2, or pass --p0-override <reason> (audited to ambient.jsonl)."
-                                );
-                                std::process::exit(1);
                             }
                         }
                     }
                 }
 
-                // ── CREDIBLE-072: per-pillar weekly merge-share cap / floor ─────
-                // A NEW gap in a pillar that already holds >30% of the last 7
-                // days' merges is demoted to P2; when EFFECTIVE+CREDIBLE are
-                // under 50% combined, a NEW gap in either is bumped one tier
-                // (P0 bumps held to the P0 budget). `--cap-override <reason>`
-                // keeps the requested priority and is logged. Every decision
-                // other than "keep" emits kind=pillar_cap_demote.
+                // ── CREDIBLE-1721: priority-mix is an ADVISORY signal, never a mutation ──
+                // (retires the CREDIBLE-072 cap/floor demote+bump). One
+                // kind=priority_mix_advisory event carries the numbers; the
+                // requested priority is kept as-is.
                 let mut pillar_cap_event: Option<String> = None;
                 if pillar_cap::enabled() {
                     if let Some(pillar) = pillar_cap::pillar_of(&title, &domain) {
@@ -1043,39 +1041,13 @@ pub(crate) async fn dispatch_gap_or_tail(args: Vec<String>) -> Result<()> {
                             .iter()
                             .filter(|g| g.status == "open" && g.priority == "P0")
                             .count();
-                        let cap_override = flag("--cap-override");
-                        let decision = pillar_cap::decide(pillar, &priority, &shares, open_p0);
-                        let (decision_label, new_priority) = match (&cap_override, &decision) {
-                            (_, pillar_cap::Decision::Keep) => ("keep", None),
-                            (Some(_), _) => ("override", None),
-                            (None, pillar_cap::Decision::Demote { to })
-                            | (None, pillar_cap::Decision::Bump { to }) => {
-                                (decision.label(), Some(to.to_string()))
-                            }
-                        };
-                        if decision_label != "keep" {
-                            let from = priority.clone();
-                            let to = new_priority.clone().unwrap_or_else(|| priority.clone());
-                            if !args.iter().any(|a| a == "--quiet") {
-                                eprintln!(
-                                    "[reserve] CREDIBLE-072: {pillar} is {:.0}% of 7d merges — {decision_label} {from} → {to}",
-                                    shares.pct(pillar)
-                                );
-                            }
-                            let ts = chrono::Utc::now().format("%Y-%m-%dT%H:%M:%SZ").to_string();
-                            let reason = cap_override
-                                .clone()
-                                .unwrap_or_default()
-                                .replace(['"', '\\'], "");
-                            // gap_id is filled in once the reserve succeeds.
-                            pillar_cap_event = Some(format!(
-                                r#"{{"ts":"{ts}","kind":"pillar_cap_demote","gap_id":"{{GAP_ID}}","pillar":"{pillar}","current_share":{:.1},"decision":"{decision_label}","from":"{from}","to":"{to}","override_reason":"{reason}"}}"#,
-                                shares.pct(pillar)
-                            ));
-                        }
-                        if let Some(p) = new_priority {
-                            priority = p;
-                        }
+                        let ts = chrono::Utc::now().format("%Y-%m-%dT%H:%M:%SZ").to_string();
+                        // gap_id is filled in once the reserve succeeds.
+                        pillar_cap_event = Some(format!(
+                            r#"{{"ts":"{ts}","kind":"priority_mix_advisory","gap_id":"{{GAP_ID}}","pillar":"{pillar}","merge_share_7d_pct":{:.1},"merges_7d":{},"open_p0":{open_p0},"priority":"{priority}"}}"#,
+                            shares.pct(pillar),
+                            shares.total
+                        ));
                     }
                 }
                 let effort = flag("--effort").unwrap_or_else(|| "m".into());
@@ -1654,6 +1626,9 @@ pub(crate) async fn dispatch_gap_or_tail(args: Vec<String>) -> Result<()> {
                 // open-pickable distribution and warn/block overweighted pillars.
                 // Bypass: CHUMP_PILLAR_BALANCE_DISABLE=1 or --force-pillar flag.
                 let force_pillar = args.iter().any(|a| a == "--force-pillar");
+                if force_pillar {
+                    eprintln!("[reserve] --force-pillar is retired (CREDIBLE-1721): pool share no longer blocks reserve; flag ignored");
+                }
                 let pillar_balance_disabled =
                     std::env::var("CHUMP_PILLAR_BALANCE_DISABLE").as_deref() == Ok("1");
                 if !pillar_balance_disabled && !force {
@@ -1761,49 +1736,9 @@ pub(crate) async fn dispatch_gap_or_tail(args: Vec<String>) -> Result<()> {
                             .collect();
                             underfed.retain(|p| p != proposed_pillar.as_str());
 
-                            if new_ratio >= block_threshold && !force_pillar {
-                                eprintln!(
-                                    "[reserve] PILLAR BLOCKED (INFRA-1152): {} would be {:.0}% of open-pickable gaps (threshold {:.0}%).",
-                                    proposed_pillar,
-                                    new_ratio * 100.0,
-                                    block_threshold * 100.0,
-                                );
-                                eprintln!(
-                                    "[reserve]   Current distribution ({} pickable gaps):",
-                                    total_pickable
-                                );
-                                let mut sorted_pillars: Vec<_> = pillar_counts.iter().collect();
-                                sorted_pillars.sort_by(|a, b| b.1.cmp(a.1));
-                                for (p, cnt) in &sorted_pillars {
-                                    eprintln!(
-                                        "[reserve]     {:12} {:3} ({:.0}%)",
-                                        p,
-                                        cnt,
-                                        (**cnt as f64) / (total_pickable as f64) * 100.0
-                                    );
-                                }
-                                if !underfed.is_empty() {
-                                    eprintln!(
-                                        "[reserve]   Under-fed pillars (< {:.0}%): {}",
-                                        underfed_threshold * 100.0,
-                                        underfed.join(", ")
-                                    );
-                                }
-                                eprintln!("[reserve]   To override: add --force-pillar, or set CHUMP_PILLAR_BALANCE_DISABLE=1");
-                                // Emit ambient event
-                                let emit_path = worktree_root.join("scripts/dev/ambient-emit.sh");
-                                if emit_path.exists() {
-                                    let _ = std::process::Command::new("bash")
-                                        .arg(&emit_path)
-                                        .arg("pillar_balance_block")
-                                        .arg(format!("pillar={proposed_pillar}"))
-                                        .arg(format!("ratio={new_ratio:.2}"))
-                                        .arg(format!("total_pickable={total_pickable}"))
-                                        .current_dir(&worktree_root)
-                                        .status();
-                                }
-                                std::process::exit(1);
-                            } else if new_ratio >= warn_threshold {
+                            // CREDIBLE-1721: block retired — pool share is advisory only.
+                            let _ = (block_threshold, force_pillar);
+                            if new_ratio >= warn_threshold {
                                 eprintln!(
                                     "[reserve] PILLAR WARN (INFRA-1152): {} will be {:.0}% of open-pickable gaps (warn at {:.0}%).",
                                     proposed_pillar,
