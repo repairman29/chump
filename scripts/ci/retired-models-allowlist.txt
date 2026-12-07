@@ -1,0 +1,5 @@
+# Legacy test fixtures that parse dated model ids (not live API calls).
+src/agent_loop/prompt_assembler.rs
+src/execute_gap.rs
+src/gen.rs
+src/model_overlay.rs

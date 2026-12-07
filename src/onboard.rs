@@ -1564,7 +1564,7 @@ struct LlmGap {
 ///
 /// Model routing:
 /// - Online path (ANTHROPIC_API_KEY or CLAUDE_CODE_OAUTH_TOKEN present):
-///   `claude-sonnet-4-5` — capable enough for multi-step repo reasoning.
+///   `claude-sonnet-5-5` — capable enough for multi-step repo reasoning.
 /// - Offline / no cloud key: caller should have already checked; this
 ///   function propagates the `claude` exit code as an error so the caller
 ///   can fall back to provider_cascade.
@@ -1581,7 +1581,7 @@ fn spawn_agentic_scout(clone_dir: &Path, owner_repo: &str, max_gaps: usize) -> R
     let model = std::env::var("CHUMP_ONBOARD_SCOUT_MODEL")
         .ok()
         .filter(|m| !m.trim().is_empty())
-        .unwrap_or_else(|| "claude-sonnet-4-5".to_string());
+        .unwrap_or_else(|| "claude-sonnet-5-5".to_string());
 
     let prompt = build_scout_prompt(owner_repo, max_gaps, clone_dir);
 

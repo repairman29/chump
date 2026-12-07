@@ -737,3 +737,12 @@ models:
       every call (observed dragging the full bench heat 2026-08-02). Live provider slot 7
       disabled (RESILIENT-228). Same Llama-3.3-70B is served by groq/together/nvidia —
       route there, not here. Very low RPD (120), 8K context only even when up."
+
+# ── Retired model ids (INFRA-9552) ──────────────────────────────────────────
+# Ids the provider no longer serves. scripts/ci/test-no-retired-models.sh fails
+# when live code/scripts name one. Format: id|retired-date|replacement
+# (parsed from scripts/ci/retired-models.txt, which mirrors this block.)
+retired_models:
+  - model_id: claude-sonnet-4-5-20250929
+    retired: "2026-11-30"
+    replacement: claude-sonnet-5-5

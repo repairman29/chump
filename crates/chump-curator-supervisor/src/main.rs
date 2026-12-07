@@ -1672,7 +1672,7 @@ async fn spawn_sonnet(
     // doesn't block on LLM latency. Background process inherits ambient.
     tokio::spawn(async move {
         let status = tokio::process::Command::new("claude")
-            .args(["-p", "--model", "claude-sonnet-4-5", &prompt])
+            .args(["-p", "--model", "claude-sonnet-5-5", &prompt])
             .status()
             .await;
         match status {

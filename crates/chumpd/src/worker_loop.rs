@@ -723,9 +723,9 @@ mod tests {
         // and forwarded into the spawned tick subprocess environment.
         fs::write(
             state_dir.join("node.env"),
-            "export FLEET_MODEL=claude-sonnet-4-5\n\
+            "export FLEET_MODEL=claude-sonnet-5-5\n\
              FLEET_BACKEND=claude\n\
-             ANTHROPIC_DEFAULT_SONNET_MODEL=claude-sonnet-4-5\n\
+             ANTHROPIC_DEFAULT_SONNET_MODEL=claude-sonnet-5-5\n\
              BASH_DEFAULT_TIMEOUT_MS=120000\n\
              BASH_MAX_TIMEOUT_MS=600000\n",
         )
@@ -758,7 +758,7 @@ mod tests {
         assert_eq!(rc, 0);
         let dumped = fs::read_to_string(&env_dump).unwrap();
         assert!(
-            dumped.contains("FLEET_MODEL=claude-sonnet-4-5"),
+            dumped.contains("FLEET_MODEL=claude-sonnet-5-5"),
             "tick subprocess must receive FLEET_MODEL from node.env: {dumped}"
         );
         assert!(
@@ -766,7 +766,7 @@ mod tests {
             "tick subprocess must receive FLEET_BACKEND: {dumped}"
         );
         assert!(
-            dumped.contains("ANTHROPIC_DEFAULT_SONNET_MODEL=claude-sonnet-4-5"),
+            dumped.contains("ANTHROPIC_DEFAULT_SONNET_MODEL=claude-sonnet-5-5"),
             "tick subprocess must receive ANTHROPIC_DEFAULT_SONNET_MODEL: {dumped}"
         );
         assert!(
