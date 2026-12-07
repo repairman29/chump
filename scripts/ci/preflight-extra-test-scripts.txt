@@ -17,6 +17,9 @@ scripts/ci/test-auto-arm-sweeper.sh
 # RESILIENT-110 (MISSION-036 / MISSION-038): external-scan-reaper + onboard-scout-scheduler
 scripts/ci/test-external-scan-reaper.sh
 scripts/ci/test-onboard-scout-scheduler.sh
+# RESILIENT-1605: fleet-doctor mcp-spawn check — verifies enabled MCP servers
+# have spawnable commands and no env vars point at the retired helsinki IP.
+scripts/ci/test-fleet-doctor-mcp-spawn.sh
 # CREDIBLE-1514 census convergence (unwired -> 0): fast local-safe CI test scripts
 scripts/ci/test-chump-commit-auto-envvar.sh
 scripts/ci/test-gap-ship-integration.sh

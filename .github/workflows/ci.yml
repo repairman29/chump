@@ -811,6 +811,12 @@ jobs:
       - name: Organ binary skew gate (RESILIENT-1905)
         run: bash scripts/ci/test-resilient-1905-organ-binary-skew.sh
 
+      # RESILIENT-1605 AC3: fleet-doctor mcp-spawn check verifies enabled MCP
+      # servers have spawnable commands and no env vars point at the retired
+      # helsinki IP (100.101.188.30). Hermetic, <1s, pure local.
+      - name: Fleet-doctor mcp-spawn check (RESILIENT-1605)
+        run: bash scripts/ci/test-fleet-doctor-mcp-spawn.sh
+
       # INFRA-1808: bootstrap-auto-install smoke — the hourly launchd job
       # (install-bootstrap-auto-launchd.sh) that self-runs
       # chump-fleet-bootstrap.sh --install must generate a valid plist and
