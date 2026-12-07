@@ -221,7 +221,7 @@ def render_md(doc):
         "(`scripts/ci/test-census-shrink-only.sh`) fails any PR that adds an unwired",
         "test or grows the red count. See docs/process/CI_GATES_INVENTORY.md.",
         "",
-        "Exit codes: a test that is N/A on this platform must print a `SKIP` line and",
+        "Exit codes: a test that is N/A on this system must print a `SKIP` line and",
         "exit 77 (autotools convention) - the census counts it as skipped, not red.",
         "A `SKIP` that exits 0 counts as red (CREDIBLE-1528): do not relabel SKIP as PASS.",
         "",
