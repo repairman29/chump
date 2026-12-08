@@ -499,6 +499,7 @@ enabled     chump-fleet-server.service  role=data requires=bin:git platforms=sys
 # call.sh) that would otherwise fire the moment this timer was added to
 # install-helsinki-atc.sh's SYSTEM_UNITS without a matching manifest line.
 enabled     chump-almanac-liveness.timer  role=data requires=bin:git home=cuphead
+enabled     chump-store-backup.timer  role=data requires=bin:sqlite3 home=cuphead  # RESILIENT-2282: daily gap-store .backup + offsite + restore drill
 enabled     chump-jeff-bus-ingest.timer  role=data requires=bin:python3 home=cuphead  # META-900: conversation-bus inbound ingester (Claude Code transcripts -> chump_web_messages)
 enabled     chump-faculty-collector.timer  role=data requires=bin:gh,bin:jq home=cuphead
 enabled     chump-pr-book.timer            role=trust requires=bin:gh,bin:jq platforms=systemd,launchd home=cuphead  # INFRA-8144: append-only per-PR prediction ledger (scripts/coord/pr-book.sh every 15min) feeding chump-pr-book-settle.timer.

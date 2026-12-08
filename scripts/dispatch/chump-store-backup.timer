@@ -1,0 +1,13 @@
+# RESILIENT-2282 — daily gap-store backup. OnUnitInactiveSec re-arms a oneshot
+# (see RESILIENT-1455).
+[Unit]
+Description=Chump gap-store daily backup (RESILIENT-2282)
+
+[Timer]
+OnBootSec=10min
+OnUnitActiveSec=24h
+OnUnitInactiveSec=24h
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -15143,3 +15143,40 @@ events:
     fields_required: [ts, kind, pr, gap, head, reason, failed_check, exit, err]
 
   # ── CREDIBLE-1653: review organ disarms a PR armed over a negative verdict ──
+
+  # ── RESILIENT-2282: gap-store backup organ ──────────────────────────────────
+  - kind: store_backup_ok
+    status: active
+    effect_metric: resilient
+    emitter: scripts/ops/store-backup.sh (RESILIENT-2282)
+    emitter_paths: [scripts/ops/store-backup.sh, scripts/ops/store-restore-drill.sh]
+    trigger: daily sqlite .backup succeeded and opened; or the restore drill opened the newest backup (<=36h old) in scratch.
+    consumers: [ambient, fleet-brief, ops-audit]
+    fields_required: [ts, kind, gaps]
+
+  - kind: store_backup_offsite_ok
+    status: active
+    effect_metric: resilient
+    emitter: scripts/ops/store-backup.sh (RESILIENT-2282)
+    emitter_paths: [scripts/ops/store-backup.sh]
+    trigger: weekly rclone copy of the newest backup to gdrive:chump-store-backups succeeded (receipt in .chump/backups/offsite-receipt.txt).
+    consumers: [ambient, ops-audit]
+    fields_required: [ts, kind, remote, file]
+
+  - kind: store_backup_stale
+    status: active
+    effect_metric: resilient
+    emitter: scripts/ops/store-restore-drill.sh (RESILIENT-2282)
+    emitter_paths: [scripts/ops/store-backup.sh, scripts/ops/store-restore-drill.sh]
+    trigger: no backup, backup unreadable, backup older than 36h, or offsite copy failed. Pages via curated Discord.
+    consumers: [ambient, fleet-brief, operator-recall]
+    fields_required: [ts, kind, reason]
+
+  - kind: store_collapsed
+    status: active
+    effect_metric: resilient
+    emitter: scripts/ops/store-guard.sh (RESILIENT-2282)
+    emitter_paths: [scripts/ops/store-guard.sh]
+    trigger: gaps count < 10% of .chump/backups/last-count; organs must refuse writes (exit 3). Pages via curated Discord.
+    consumers: [ambient, fleet-brief, operator-recall]
+    fields_required: [ts, kind, gaps_now, gaps_last]
