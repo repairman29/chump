@@ -1755,11 +1755,12 @@ sgf_body="$(awk '/^CHUMP_SHIP_GATE_GLOBS=\(/{f=1;next} f&&/^\)/{f=0} f{print}' "
 # Symmetric difference of the two glob sets must be EXACTLY the two intentional
 # entries. Restoring the broad list (scripts/ci/* in the shared source) or
 # dropping any shared gate from either list changes the sym-diff and fails.
-shared_globs="$(printf '%s\n' "$sgf_body" | grep -oE "'[^']+'" | tr -d "'" | sort -u)"
+# comm requires C-locale (ASCII) sort order.
+shared_globs="$(printf '%s\n' "$sgf_body" | grep -oE "'[^']+'" | tr -d "'" | LC_ALL=C sort -u)"
 bm_body="$(awk '/^BOT_MERGE_GATE_FILE_GLOBS=\(/{f=1;next} f&&/^\)/{f=0} f{print}' "$BOTMERGE")"
-bm_globs="$(printf '%s\n' "$bm_body" | grep -oE "'[^']+'" | tr -d "'" | sort -u)"
-only_shared="$(comm -23 <(printf '%s\n' "$shared_globs") <(printf '%s\n' "$bm_globs"))"
-only_bm="$(comm -13 <(printf '%s\n' "$shared_globs") <(printf '%s\n' "$bm_globs"))"
+bm_globs="$(printf '%s\n' "$bm_body" | grep -oE "'[^']+'" | tr -d "'" | LC_ALL=C sort -u)"
+only_shared="$(LC_ALL=C comm -23 <(printf '%s\n' "$shared_globs") <(printf '%s\n' "$bm_globs"))"
+only_bm="$(LC_ALL=C comm -13 <(printf '%s\n' "$shared_globs") <(printf '%s\n' "$bm_globs"))"
 [[ "$only_shared" == "scripts/coord/bot-merge.sh" ]] \
     && ok "CREDIBLE-1590: only the shared list holds scripts/coord/bot-merge.sh (review of the merge script)" \
     || bad "CREDIBLE-1590: shared-only gate globs unexpected: [$only_shared]"
@@ -2074,7 +2075,7 @@ run_1599 224
 grep -q '^MERGE pr merge 224 --squash --match-head-commit' "$ORGLOG.merges" \
     && ok "CREDIBLE-1599 same patch-id: updated head (new sha, same diff) ARMS head-pinned" \
     || bad "CREDIBLE-1599 same patch-id: updated head did not arm (merges: $(cat "$ORGLOG.merges"))"
-grep -q 're-approved after a branch update' "$ORGLOG.cmt.224" \
+grep -q 'inherited verdict: APPROVE\|re-approved after a branch update' "$ORGLOG.cmt.224" \
     && ok "CREDIBLE-1599 same patch-id: armed WITHOUT a new model review (re-stamp verdict; mutant: skip the patch-id re-arm)" \
     || bad "CREDIBLE-1599 same patch-id: no re-stamp verdict — a fresh review ran (cmt: $(sed -n '1,6p' "$ORGLOG.cmt.224" 2>/dev/null | tr '\n' '|'))"
 
