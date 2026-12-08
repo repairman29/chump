@@ -1490,6 +1490,12 @@ PY
         # _pick_and_claim_gap.py); surface both here.
         gap_json_file="$(mktemp -t fleet-gaps.XXXXXX)"
         printf '%s' "$gap_json" > "$gap_json_file"
+        # ZERO-WASTE-161: hourly-throttled look-back — fold external gaps already
+        # named in a merged PR/commit of their target repo (receipt on the row)
+        # and write the hits ledger the picker consults. Best-effort, no new secrets.
+        python3 "$REPO_ROOT/scripts/coord/external-lookback-reconcile.py" --apply \
+            --gaps-json "$gap_json_file" --min-interval-s 3600 \
+            --ledger "$REPO_ROOT/.chump-locks/external-lookback-hits.json" >/dev/null 2>&1 || true
         _pick_stderr_file="$(mktemp -t fleet-pick-stderr.XXXXXX)"
         pick="$(FLEET_PRIORITY_FILTER="$FLEET_PRIORITY_FILTER" \
                 FLEET_DOMAIN_FILTER="$FLEET_DOMAIN_FILTER" \

@@ -1508,6 +1508,19 @@ def main() -> int:
         "CHUMP_EXTERNAL_REPO_PICK_OK", ""
     ).strip().lower() in ("1", "true")
     skipped_external_gaps = 0
+    # ZERO-WASTE-161: gaps the look-back reconcile found already named in a
+    # merged PR/commit of their target repo — never spend an agent run on them.
+    lookback_hits = {}
+    try:
+        _lb = os.environ.get("EXTERNAL_LOOKBACK_HITS_FILE") or os.path.join(
+            os.environ.get("CHUMP_LOCK_DIR")
+            or os.path.join(os.environ.get("CHUMP_REPO") or os.getcwd(), ".chump-locks"),
+            "external-lookback-hits.json")
+        if os.path.isfile(_lb):
+            with open(_lb) as _f:
+                lookback_hits = json.load(_f) or {}
+    except Exception:
+        lookback_hits = {}
 
     effective_prio = _effective_priorities(gaps)
     candidates = []
@@ -1546,6 +1559,13 @@ def main() -> int:
         if _has_external_repo_tag(g) and not external_repo_gate_open:
             reasons["external_repo_gate_closed"] += 1
             skipped_external_gaps += 1
+            continue
+        if gid in lookback_hits and _has_external_repo_tag(g):
+            _h = lookback_hits[gid]
+            reasons["external_lookback_already_merged"] += 1
+            sys.stderr.write(
+                f"external look-back: skip {gid} — already named in merged "
+                f"{_h.get('ref')} of {_h.get('repo')} ({_h.get('date')})\n")
             continue
         # INFRA-1259 (ported, INFRA-8224): skip vague / TODO-only AC gaps.
         # curator_mode ONLY (mirrors the old _pick_gap.py). The worker claim /
