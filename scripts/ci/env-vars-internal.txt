@@ -3910,8 +3910,13 @@ CHUMP_RETRIAGE_RUN_DECOMPOSE
 CHUMP_FLEET_NODES_DIR
 # detected in: (standard input)
 CHUMP_NODE_EMBED_ONLY
+# RESILIENT-2261: per-tick dispatch cap for CHANGES REQUIRED repairs.
+# Defaults to unbounded (1000000); the real protection is CHUMP_REPAIR_MAX_LIVE.
 CHUMP_REPAIR_CAP_CHANGES
-# detected in: (standard input)
+# RESILIENT-2261: per-tick dispatch cap for CI-red repairs.
+# Defaults to unbounded (1000000); the real protection is CHUMP_REPAIR_MAX_LIVE.
 CHUMP_REPAIR_CAP_CI_RED
-# detected in: (standard input)
+# RESILIENT-2261: maximum number of alive detached repair processes.
+# Repairs dispatch while alive repair count < CHUMP_REPAIR_MAX_LIVE.
+# Defaults to max(2, cores/2). Dead pids never count as live.
 CHUMP_REPAIR_MAX_LIVE
