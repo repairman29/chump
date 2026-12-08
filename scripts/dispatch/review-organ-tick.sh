@@ -40,8 +40,10 @@
 # HARD RULES (Chief 2026-10-20): no CHUMP_* env var changes a safety input. The
 # claude binary, the review brief, the gate-file list, the scoped read roots and
 # the budget are CONSTANTS or explicit CLI args a test passes and the unit never
-# passes (--claude-bin, --pr, --self-login, --checkout, --shard). The only env knob is the
-# ENABLED kill switch, which can only STOP the organ.
+# passes (--claude-bin, --pr, --self-login, --checkout, --shard, --no-repair). The only env
+# knob is the ENABLED kill switch, which can only STOP the organ. --no-repair
+# (RESILIENT-2262) = shard node without the canonical store: no repair dispatch,
+# no local gap ship; the hub's merged-PR look-back records its landings.
 #
 # SHIPPED DISABLED: paired with chump-review-organ.{service,timer}; no organ
 # manifest line enables it. Rendering + enabling is the operator's step.
@@ -75,6 +77,15 @@ REPO=""                # owner/repo; empty = current checkout's repo
 # --disable-repair (and --enable-repair) are test seams that the systemd unit
 # never passes.
 ENABLE_REPAIR=1
+# RESILIENT-2262: --no-repair makes this node a review/arm/merge SHARD that does
+# not hold the canonical gap store (cuphead, ASK-090): no repair dispatch (every
+# one died at preflight "not found in state.db" and burned the attempt ceiling)
+# and no post-merge `gap ship` into the local replica — the landing is delegated
+# to the canonical hub, whose organ ships it from its merged-PR look-back. A CLI
+# arg, never an env knob (HARD RULES; the 2026-12-08 stopgap drop-in used
+# CHUMP_REPAIR_CAP_*=0 and is retired by this flag). A resolved store that reads
+# 0 gaps auto-selects the same mode, loudly (see organ_store_is_empty below).
+NO_REPAIR=0
 # RESILIENT-2255: --shard odd|even|all partitions the DISCOVERED PR list by PR
 # number so two organs (closetjunky + cuphead) never review the same PR in one
 # tick. Explicit --pr args are never filtered. A CLI arg, not an env var (HARD RULES).
@@ -92,6 +103,7 @@ while (( $# )); do
         --shard)          SHARD="${2:-}"; shift 2 ;;
         --enable-repair)  ENABLE_REPAIR=1; shift ;;
         --disable-repair) ENABLE_REPAIR=0; shift ;;
+        --no-repair)      ENABLE_REPAIR=0; NO_REPAIR=1; shift ;;
         -h|--help)        sed -n '2,45p' "$0"; exit 0 ;;
         *)                echo "[review-organ] unknown argument '$1'" >&2; exit 2 ;;
     esac
@@ -201,6 +213,34 @@ emit() { printf '%s\n' "$1" >> "$AMBIENT" 2>/dev/null || true; }
 # scanner-anchor: "kind":"review_organ_gap_ship_failed"
 # scanner-anchor: "kind":"pr_repair_dispatched"
 # scanner-anchor: "kind":"pr_disarmed_negative_verdict"
+# scanner-anchor: "kind":"review_organ_store_empty"
+# scanner-anchor: "kind":"review_organ_gap_ship_delegated"
+# scanner-anchor: "kind":"review_organ_hub_lookback_shipped"
+
+# RESILIENT-2262: a node whose resolved store holds 0 gaps is NOT the canonical
+# hub (a reset or replica store); repairs and ships from it can only fail or land
+# in the wrong store. Auto-select --no-repair, loudly. The probe is ONE read-only
+# `chump gap list` pinned to the resolved store, read only far enough to tell a
+# literal empty list from anything else; a missing binary, a refusal or a
+# non-empty list leaves the mode exactly as the CLI said. This detect is a FLOOR
+# under the explicit flag, never a substitute: cuphead's replica (a YAML-mirror
+# import of ~12.6k gaps) reads non-empty and still must not ship locally, so its
+# unit passes --no-repair.
+organ_store_is_empty() {
+    local out
+    # No store file → no probe: `chump gap list` would CREATE an empty store at
+    # the pinned path and a fresh hub would wrongly read as a shard (review on
+    # #6082). A missing store is left for the post-merge step to fail loud on.
+    [[ -f "$ORGAN_GAP_STORE" ]] || return 1
+    out="$(CHUMP_REPO="$CHECKOUT" CHUMP_STATE_DB="$ORGAN_GAP_STORE" chump gap list --json 2>/dev/null | head -c 64 | tr -d '[:space:]')"
+    [[ "$out" == "[]" ]]
+}
+if (( NO_REPAIR == 0 )) && organ_store_is_empty; then
+    NO_REPAIR=1; ENABLE_REPAIR=0; REPAIR_DISPATCH_ENABLED=0
+    emit "$(printf '{"ts":"%s","kind":"review_organ_store_empty","store":"%s","checkout":"%s","shard":"%s"}' \
+        "$(ts)" "$(json_str "$ORGAN_GAP_STORE")" "$(json_str "$CHECKOUT")" "$SHARD")"
+    log "WARN: the gap store this node resolved ($ORGAN_GAP_STORE) holds 0 gaps — this node is NOT the canonical hub; selecting --no-repair (repairs + post-merge gap ship are delegated to the hub, RESILIENT-2262)"
+fi
 
 REVIEWED=0; APPROVED=0; CHANGES=0; HELD_MUTANTS=0; ARMED=0; DISPATCHED=0; SKIPPED=0
 # RESILIENT-2232: separate per-tick caps for the two repair kinds so CI-red
@@ -1453,6 +1493,18 @@ ship_merged_gap() {
         log "PR #$pr: merged but no gap id in branch '$branch' — gap not auto-shipped (reconciler backstop covers a linked PR)"
         return 0
     fi
+    # RESILIENT-2262: on a --no-repair shard the local store is NOT canonical
+    # (reset, or a stale replica that would swallow the ship silently), so the
+    # organ records NOTHING here — not a link-pr, not a ship — and does not treat
+    # the absence of the gap as a store miss. The merged PR on GitHub IS the
+    # published landing; the canonical hub's organ ships it from its look-back
+    # (hub_lookback_ship_merged) within one hub tick.
+    if (( NO_REPAIR )); then
+        emit "$(printf '{"ts":"%s","kind":"review_organ_gap_ship_delegated","pr":%s,"gap":"%s","head":"%s","store":"%s"}' \
+            "$(ts)" "$pr" "$(json_str "$gap")" "$(json_str "$head")" "$(json_str "$ORGAN_GAP_STORE")")"
+        log "PR #$pr: merged head-pinned on a --no-repair shard — gap $gap NOT shipped into the local store; the canonical hub's merged-PR look-back records closed_pr (RESILIENT-2262)"
+        return 0
+    fi
     # CREDIBLE-1602 (AC4): the post-merge gap step runs against the ONE
     # canonical store ($ORGAN_GAP_STORE, resolved through state-store.sh) and
     # FAILS LOUD when the merged PR's gap is NOT in that store — it NEVER
@@ -1512,6 +1564,64 @@ ship_merged_gap() {
     fi
 }
 
+# hub_lookback_ship_merged — RESILIENT-2262 (AC2). The canonical hub records
+# the landings a --no-repair shard merged but could not ship: list the PRs
+# MERGED in the last 36h, derive each gap from its head branch (the same
+# derive_gap_from_branch the merge path uses), and for every gap still `open`
+# in THIS store write the typed gap_prs link and ship it with the merged PR as
+# closed_pr — THROUGH `chump gap`, pinned to the resolved store and canonical
+# checkout exactly like ship_merged_gap, never a direct state.db write. Runs
+# only where the store is canonical (never under --no-repair) and only for the
+# organ's OWN repo (never inside the --repo froogle sweep, whose store falls
+# back to the chump store: a froogle branch that happens to spell a chump gap
+# id must not close that chump gap with a froogle PR number). Idempotent: a gap
+# already done is skipped and does NOT count against the cap, so the hub's own
+# inline-shipped merges cost one `gap show` each; the cap bounds OPEN gaps acted
+# on per tick (HUB_LOOKBACK_MAX). A REFUSED ship here is the same failure
+# CREDIBLE-1604 made loud on the inline path — after this change the look-back
+# is the ONLY path that records a shard's landing, so a refusal emits
+# review_organ_gap_ship_failed and fails the tick; it is never a WARN.
+HUB_LOOKBACK_HOURS=36
+HUB_LOOKBACK_MAX=20
+hub_lookback_ship_merged() {
+    (( NO_REPAIR )) && return 0
+    [[ -n "$REPO" ]] && return 0
+    local since rows n branch oid gap status acted=0 shipped=0 err_file err
+    since="$(date -u -d "-${HUB_LOOKBACK_HOURS} hours" +%Y-%m-%d 2>/dev/null || date -u -v-"${HUB_LOOKBACK_HOURS}"H +%Y-%m-%d 2>/dev/null || true)"
+    rows="$(CHUMP_GH_CALL_CRITICALITY=background GH pr list --state merged --limit 60 \
+        ${since:+--search "merged:>=$since"} --json number,headRefName,headRefOid \
+        --jq '.[] | "\(.number)\t\(.headRefName)\t\(.headRefOid // "")"' 2>/dev/null || true)"
+    [[ -z "$rows" ]] && return 0
+    while IFS=$'\t' read -r n branch oid; do
+        [[ "$n" =~ ^[0-9]+$ ]] || continue
+        gap="$(derive_gap_from_branch "$branch")"
+        [[ -z "$gap" ]] && continue
+        status="$(CHUMP_REPO="$CHECKOUT" CHUMP_STATE_DB="$ORGAN_GAP_STORE" chump gap show "$gap" 2>/dev/null \
+            | sed -nE 's/^[[:space:]]*status:[[:space:]]*([A-Za-z_]+).*/\1/p' | head -n1)"
+        [[ "$status" == open ]] || continue
+        (( acted >= HUB_LOOKBACK_MAX )) && { log "hub look-back: cap ($HUB_LOOKBACK_MAX open gaps per tick) reached; the rest wait for the next tick"; break; }
+        acted=$((acted + 1))
+        CHUMP_REPO="$CHECKOUT" CHUMP_STATE_DB="$ORGAN_GAP_STORE" chump gap link-pr "$gap" "$n" --sha "$oid" >/dev/null 2>&1 \
+            || log "WARN: hub look-back: PR #$n link-pr $gap failed (reconciler FK backstop may miss it)"
+        err_file="$(mktemp 2>/dev/null || echo /dev/null)"
+        if CHUMP_REPO="$CHECKOUT" CHUMP_STATE_DB="$ORGAN_GAP_STORE" chump gap ship "$gap" --closed-pr "$n" >/dev/null 2>"$err_file"; then
+            shipped=$((shipped + 1))
+            emit "$(printf '{"ts":"%s","kind":"review_organ_hub_lookback_shipped","pr":%s,"gap":"%s","head":"%s","store":"%s"}' \
+                "$(ts)" "$n" "$(json_str "$gap")" "$(json_str "$oid")" "$(json_str "$ORGAN_GAP_STORE")")"
+            log "hub look-back: PR #$n merged (branch $branch) but $gap was still open here — shipped $gap --closed-pr $n (RESILIENT-2262)"
+        else
+            err="$(tail -n 5 "$err_file" 2>/dev/null | tr '\n' ' ' | cut -c1-500)"
+            emit "$(printf '{"ts":"%s","kind":"review_organ_gap_ship_failed","pr":%s,"gap":"%s","store":"%s","checkout":"%s","head":"%s","reason":"%s","via":"hub_lookback"}' \
+                "$(ts)" "$n" "$(json_str "$gap")" "$(json_str "$ORGAN_GAP_STORE")" "$(json_str "$CHECKOUT")" "$(json_str "$oid")" "$(json_str "$err")")"
+            log "FAIL: hub look-back: PR #$n merged but 'chump gap ship $gap --closed-pr $n' was REFUSED against $CHECKOUT (reason: ${err:-<none>}) — a shard's landing left its gap open (CREDIBLE-1604 / RESILIENT-2262). Tick fails loud."
+            ORGAN_TICK_FAIL=1
+        fi
+        rm -f "$err_file"
+    done <<<"$rows"
+    (( acted )) && log "hub look-back: $acted open gap(s) behind PRs merged since ${since:-<unknown>}; shipped $shipped (RESILIENT-2262)"
+    return 0
+}
+
 # ── list of PRs to process ──
 declare -a prs=()
 if (( ${#ONLY_PRS[@]} )); then
@@ -1523,16 +1633,25 @@ else
 fi
 
 log "tick start (${#prs[@]} PRs, shard=$SHARD, checkout=$CHECKOUT)"
+# RESILIENT-2262 (AC1): one line per tick names the mode so the journal shows
+# WHY no repair ran and where the landings go.
+(( NO_REPAIR )) && log "repair dispatch OFF (--no-repair): this node is a review/arm/merge shard without the canonical gap store — repairs and post-merge gap ship are delegated to the canonical hub (RESILIENT-2262)"
 # AC1: every tick (re)creates the hold labels if absent, idempotently — so the
 # label_add holds below can never no-op against a repo that lacks them.
 ensure_review_labels
 # RESILIENT-2251: settle last tick's detached repairs before anything else.
 reconcile_detached_repairs
+# RESILIENT-2262: the canonical hub records the landings its shard(s) merged.
+hub_lookback_ship_merged
 git -C "$CHECKOUT" fetch origin main -q 2>/dev/null || true
 for pr in "${prs[@]}"; do process_pr "$pr"; done
 # RESILIENT-2251: repair pass — only after every PR's arm + review work is done.
 REPAIR_DEFER=0
-if (( ${#REPAIR_QUEUE[@]} )); then
+if (( NO_REPAIR )); then
+    # RESILIENT-2262 (AC1): a shard node runs no repair pass at all — the mode
+    # line above is the one log line; the queue is dropped unlogged per PR.
+    REPAIR_QUEUE=()
+elif (( ${#REPAIR_QUEUE[@]} )); then
     log "repair pass: ${#REPAIR_QUEUE[@]} queued (arm + review passes complete)"
     for _q in "${REPAIR_QUEUE[@]}"; do
         read -r _kind _pr _head <<<"$_q"
@@ -1545,7 +1664,9 @@ emit "$(printf '{"ts":"%s","kind":"review_organ_tick","reviewed":%s,"approved":%
 log "tick done (reviewed=$REVIEWED approved=$APPROVED changes=$CHANGES held_mutants=$HELD_MUTANTS armed=$ARMED dispatched=$DISPATCHED skipped=$SKIPPED)"
 if [[ ( "$ORIG_ARGC" -eq 0 || ( "${#ONLY_PRS[@]}" -eq 0 && "$CHECKOUT" == "$HOME/chump" ) ) && -z "$REPO" && -d "$HOME/.chump/external/repairman29/froogle/.git" ]]; then
     log "sweeping external repo repairman29/froogle ($HOME/.chump/external/repairman29/froogle)"
-    bash "$0" --repo repairman29/froogle --checkout "$HOME/.chump/external/repairman29/froogle" --shard "$SHARD" ${SELF_LOGIN:+--self-login "$SELF_LOGIN"} || ORGAN_TICK_FAIL=1
+    # RESILIENT-2262: a shard node sweeps froogle as a shard too (no repair, no local ship).
+    NO_REPAIR_ARG=""; (( NO_REPAIR )) && NO_REPAIR_ARG="--no-repair"
+    bash "$0" --repo repairman29/froogle --checkout "$HOME/.chump/external/repairman29/froogle" --shard "$SHARD" ${SELF_LOGIN:+--self-login "$SELF_LOGIN"} $NO_REPAIR_ARG || ORGAN_TICK_FAIL=1
 fi
 # CREDIBLE-1602/1604 (AC4): a post-merge gap step that could not find its gap in
 # the canonical store (review_organ_gap_store_miss) or had its ship REFUSED
