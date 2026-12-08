@@ -15404,3 +15404,9 @@ events:
     expected_volume: "0-5 per tick on a healthy system; elevated during CI instability"
     # payload: {ts: string, kind: "review_organ_ci_refired", pr: number, head: string, reason: string}
 
+  - kind: store_replaced
+    effect_metric: self
+    emitter: scripts/coord/store-canary.sh (RESILIENT-2283)
+    trigger: the canonical gap store state.db inode changed (file replaced/wiped)
+    consumers: [discord]
+

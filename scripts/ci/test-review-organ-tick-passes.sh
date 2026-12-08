@@ -22,6 +22,8 @@ killtree() { local kids c; kids=$(pgrep -P "$1" 2>/dev/null); kill -9 "$1" 2>/de
 reap_detached() { local pf; for pf in "$TMP"/rlogs/detached-*.pid; do [[ -f "$pf" ]] && killtree "$(cat "$pf" 2>/dev/null)"; done; sleep 0.2; }
 cleanup() { reap_detached; rm -rf "$TMP"; }
 trap cleanup EXIT
+# RESILIENT-2283: never touch the canonical hub store; assert inode+size unchanged at exit.
+SANDBOX_STORE_NO_PIN=1 . "$REPO_ROOT/scripts/ci/lib/sandbox-store.sh"; sandbox_store_arm
 mkdir -p "$TMP/bin" "$TMP/data" "$TMP/home" "$TMP/co"
 export TMP HOME="$TMP/home" CHUMP_AMBIENT_LOG="$TMP/ambient.jsonl"
 export CHUMP_REPAIR_STAMP_DIR="$TMP/stamps" CHUMP_CI_REPAIR_STAMP_DIR="$TMP/cistamps" \

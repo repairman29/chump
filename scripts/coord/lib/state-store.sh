@@ -92,7 +92,35 @@ chump_state_db() {
         printf 'chump: warning: not inside a git checkout; gap store falls back to %s (set CHUMP_STATE_DB or run from the chump checkout) [INFRA-8190]\n' \
             "${line#*$'\t'}" >&2
     fi
-    printf '%s\n' "${line#*$'\t'}"
+    local path="${line#*$'\t'}"
+    # RESILIENT-2283: never hand the canonical hub store to a test/scratch caller.
+    if [[ "$src" != "env" ]] && _chump_store_is_canonical "$path" && _chump_store_caller_is_scratch; then
+        local scratch="${CHUMP_SANDBOX_STORE_DIR:-${TMPDIR:-/tmp}/chump-scratch-store-$(id -u)}"
+        mkdir -p "$scratch" 2>/dev/null
+        if [[ -z "${_CHUMP_STORE_GUARD_LOGGED:-}" ]]; then
+            printf 'chump: store guard: refusing canonical %s for a test/scratch caller; using %s [RESILIENT-2283]\n' \
+                "$path" "$scratch/state.db" >&2
+            _CHUMP_STORE_GUARD_LOGGED=1
+        fi
+        path="$scratch/state.db"
+    fi
+    printf '%s\n' "$path"
+}
+
+# RESILIENT-2283 helpers. Canonical = the hub store the fleet lives on.
+_chump_store_is_canonical() {
+    local p="$1" canon="${HOME:-/nonexistent}/chump/.chump/state.db"
+    [[ "$p" == "$canon" ]] && return 0
+    [[ -e "$p" && -e "$canon" && "$p" -ef "$canon" ]] && return 0
+    return 1
+}
+# Scratch caller: CHUMP_TEST=1 (every receipt harness), or cwd under /tmp
+# (and, for tests only, a .claude/worktrees checkout).
+_chump_store_caller_is_scratch() {
+    [[ "${CHUMP_STORE_ALLOW_CANONICAL:-}" == "1" ]] && return 1
+    [[ "${CHUMP_TEST:-}" == "1" ]] && return 0
+    case "$PWD" in /tmp/*|/private/tmp/*|/var/folders/*) return 0 ;; esac
+    return 1
 }
 
 # chump_state_db_source [<root>]  ->  which precedence rule fired

@@ -113,6 +113,8 @@ echo "[b] stubbed gh: held PRs are skipped, unlabeled PRs armed"
 
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
+# RESILIENT-2283: never touch the canonical hub store; assert inode+size unchanged at exit.
+SANDBOX_STORE_NO_PIN=1 . "$REPO_ROOT/scripts/ci/lib/sandbox-store.sh"; sandbox_store_arm
 mkdir -p "$TMP/bin"
 export STUB_LOG="$TMP/gh.log"
 : >"$STUB_LOG"
