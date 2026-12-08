@@ -79,7 +79,13 @@ for t in json.load(open(sys.argv[2])).get("tests", []):
 PY
 }
 
-mapfile -t NEW < <(newly_unwired "$TMP/live")
+# A failed classification must never read as "nothing to wire": capture the
+# function's exit code (process substitution would drop it) and stop on it.
+if ! newly_unwired "$TMP/live" > "$TMP/new.txt"; then
+    echo "wire-unwired-tests: census classification failed before the edit — nothing changed" >&2
+    exit 2
+fi
+mapfile -t NEW < "$TMP/new.txt"
 if [[ ${#NEW[@]} -eq 0 ]]; then
     echo "wire-unwired-tests: no newly-unwired scripts/ci tests — nothing to wire"
     exit 3
@@ -93,7 +99,12 @@ for n in "${NEW[@]}"; do
     printf '# %s: wired mechanically (census shrink-only, CREDIBLE-1514)\nscripts/ci/%s\n' "$GAP" "$n" >> "$DIR/$EXTRA"
 done
 
-mapfile -t LEFT < <(newly_unwired "$TMP/after")
+if ! newly_unwired "$TMP/after" > "$TMP/left.txt"; then
+    echo "wire-unwired-tests: census classification failed after the edit — not committing" >&2
+    git -C "$DIR" checkout -- "$EXTRA" 2>/dev/null || true
+    exit 2
+fi
+mapfile -t LEFT < "$TMP/left.txt"
 if [[ ${#LEFT[@]} -gt 0 ]]; then
     echo "wire-unwired-tests: still unwired after edit: ${LEFT[*]}" >&2
     git -C "$DIR" checkout -- "$EXTRA" 2>/dev/null || true
@@ -106,7 +117,7 @@ git -C "$DIR" -c user.name="${GIT_AUTHOR_NAME:-chump-wire-fixer}" -c user.email=
 
 Mechanical, no model: ${NEW[*]}
 
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>" -- "$EXTRA"
+Co-Authored-By: chump wire-unwired-tests.sh (mechanical, no model) <wire-fixer@chump.local>" -- "$EXTRA"
 echo "wire-unwired-tests: committed $(git -C "$DIR" rev-parse --short HEAD)"
 if (( PUSH )); then
     git -C "$DIR" push origin "$PUSH_REF"

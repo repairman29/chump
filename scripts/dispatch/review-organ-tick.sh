@@ -711,7 +711,7 @@ sys.exit(1)
     if [[ "$failed_check" == "fast-checks" && -x "$CHECKOUT/scripts/coord/wire-unwired-tests.sh" ]]; then
         local wrc=0 wout
         wout="$(bash "$CHECKOUT/scripts/coord/wire-unwired-tests.sh" --pr "$pr" ${REPO:+--repo "$REPO"} --gap "$gap" 2>&1)" || wrc=$?
-        if (( wrc == 0 )); then
+        if fixer_rc_skips_model_repair "$wrc"; then
             log "PR #$pr: census-shrink fixer wired unwired scripts/ci tests for $gap (no model call) — skipping model repair"
             printf '%s\n' "$failed_check" > "$stamp_file" 2>/dev/null || true
             emit "$(printf '{"ts":"%s","kind":"pr_repair_dispatched","pr":%s,"gap":"%s","head":"%s","reason":"ci_red_wire_fixer","failed_check":"%s","ok":true,"exit":0,"err":""}' \
@@ -746,6 +746,14 @@ sys.exit(1)
 # A forged VERDICT comment from any other account is ignored (CREDIBLE-1542 review
 # REQUIRED): it must not short-circuit the independent review. Reads comments via
 # gh (no local ref needed); the comments payload carries `author.login`.
+# ZERO-WASTE-164: the ONLY fixer exit that skips the model repair is 0 (wired +
+# committed + pushed). 3 (nothing to wire), 4 (still unwired), 2 (census or env
+# failure) and anything else fall through to the model repair. Pinned by
+# scripts/ci/test-zero-waste-164-wire-unwired.sh, which lifts this function.
+fixer_rc_skips_model_repair() {
+    [[ "${1:-}" == "0" ]]
+}
+
 current_head_verdict() {
     local pr="$1" head="$2" payload
     payload="$(CHUMP_GH_CALL_CRITICALITY=background GH pr view "$pr" ${REPO:+--repo "$REPO"} \
