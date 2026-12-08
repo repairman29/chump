@@ -1535,6 +1535,9 @@ jobs:
       - name: review-organ tick defers repairs to a final pass (RESILIENT-2251)
         run: bash scripts/ci/test-review-organ-tick-passes.sh
 
+      - name: vercel-resolve known target + unverifiable name (INFRA-8174)
+        run: bash scripts/ci/test-vercel-resolve.sh
+
       - name: pre-push cargo-test full-suite gate (INFRA-761)
         run: bash scripts/ci/test-pre-push-test-gate.sh
 

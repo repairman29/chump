@@ -3173,6 +3173,12 @@ pub fn run(argv: &[String]) -> i32 {
             &["bash", "scripts/ci/test-review-organ-tick-passes.sh"],
             GateKind::Scripts,
         ));
+        // INFRA-8174: vercel-resolve known target + unverifiable name.
+        steps.push(step(
+            "vercel-resolve",
+            &["bash", "scripts/ci/test-vercel-resolve.sh"],
+            GateKind::Scripts,
+        ));
         // INFRA-8193: docs/gaps/*.yaml is an export-only mirror of state.db;
         // fail when a new script or Rust path writes it outside the export.
         steps.push(step(
