@@ -2542,6 +2542,31 @@ printf '#!/bin/sh\n[ "$2" = is-enabled ] && { echo disabled; exit 1; }\nexit 0\n
 ) && ok "RESILIENT-2236 AC2: disabled script-host-refresh timer is detected RED" \
     || bad "RESILIENT-2236 AC2: disabled script-host-refresh timer not detected"
 
+echo "[z] RESILIENT-2255 review organ --shard odd|even|all partitions the discovered PR list"
+# The filter is the organ's own function, lifted verbatim so a drift in the
+# script is a drift in this receipt. Mutants that must fail here: `% 2 == 1`
+# flipped, the `*)` arm returning 1, the validation regex accepting anything.
+SHARD_ORGAN="$REPO_ROOT/scripts/dispatch/review-organ-tick.sh"
+shard_keeps() { ( SHARD="$1"; eval "$(sed -n '/^organ_shard_keeps()/,/^}/p' "$SHARD_ORGAN")"; organ_shard_keeps "$2" ); }
+shard_list() { local s="$1" n out=""; for n in 6050 6051 6052 6053; do shard_keeps "$s" "$n" && out+="$n "; done; printf '%s' "${out% }"; }
+[[ "$(shard_list odd)" == "6051 6053" ]] && ok "RESILIENT-2255: --shard odd keeps only odd PR numbers" \
+    || bad "RESILIENT-2255: --shard odd kept '$(shard_list odd)'"
+[[ "$(shard_list even)" == "6050 6052" ]] && ok "RESILIENT-2255: --shard even keeps only even PR numbers" \
+    || bad "RESILIENT-2255: --shard even kept '$(shard_list even)'"
+[[ "$(shard_list all)" == "6050 6051 6052 6053" ]] && ok "RESILIENT-2255: --shard all keeps the full list" \
+    || bad "RESILIENT-2255: --shard all kept '$(shard_list all)'"
+grep -qE 'SHARD=all$' "$SHARD_ORGAN" && ok "RESILIENT-2255: default shard is all (single-organ behaviour unchanged)" \
+    || bad "RESILIENT-2255: default shard is not all"
+grep -qF 'organ_shard_keeps "$n" && prs+=("$n")' "$SHARD_ORGAN" && ok "RESILIENT-2255: filter is applied to the discovered list" \
+    || bad "RESILIENT-2255: discovered list is not filtered"
+grep -qF 'prs=("${ONLY_PRS[@]}")' "$SHARD_ORGAN" && ok "RESILIENT-2255: explicit --pr args bypass the shard filter" \
+    || bad "RESILIENT-2255: explicit --pr path changed"
+SHARD_D="$TMP/shard"; mkdir -p "$SHARD_D"
+bash "$SHARD_ORGAN" --shard bogus --checkout "$SHARD_D" >/dev/null 2>"$SHARD_D/err"; shard_rc=$?
+[[ "$shard_rc" -eq 2 ]] && grep -q -- '--shard must be odd, even or all' "$SHARD_D/err" \
+    && ok "RESILIENT-2255: an invalid --shard fails loudly (exit 2) before any gh call" \
+    || bad "RESILIENT-2255: invalid --shard rc=$shard_rc err=$(head -c 120 "$SHARD_D/err")"
+
 echo
 echo "=== test-arm-policy: $PASS passed, $FAIL failed ==="
 [[ "$FAIL" -eq 0 ]]
