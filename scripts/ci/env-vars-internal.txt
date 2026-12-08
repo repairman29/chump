@@ -3885,4 +3885,7 @@ CHUMP_REGISTRY_SNAPSHOT_SCP
 # detected in: (standard input)
 CHUMP_REGISTRY_SNAPSHOT_SLIM_HOST
 CHUMP_PREFLIGHT_FAIL_COOLDOWN_S
+# ZERO-WASTE-166: directory for tracking review-organ re-approve-loop debouncing state
+# (one file per (pr, count) pair that has already emitted kind=review_organ_reapprove_loop).
+# Defaults to $CHECKOUT/.chump-locks/reapprove-loop; set for test isolation only.
 CHUMP_REAPPROVE_LOOP_DIR
