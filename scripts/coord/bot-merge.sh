@@ -3381,8 +3381,10 @@ if [[ -n "$_changed_files" ]]; then
     # RESILIENT-2253: express lane — skip cargo clippy/test whenever the diff
     # touches no Rust source / cargo manifest / lockfile / workspace-hack file
     # (same rule as the pre-push express lane). Applies to --repair runs too.
-    # shellcheck source=lib/cargo-express-lane.sh
-    . "$REPO_ROOT/scripts/coord/lib/cargo-express-lane.sh"
+    if [[ -f "$SCRIPT_DIR/lib/cargo-express-lane.sh" ]]; then
+        # shellcheck source=lib/cargo-express-lane.sh
+        . "$SCRIPT_DIR/lib/cargo-express-lane.sh"
+    fi
     _rs_count=0
     _unsafe_count=0
     if chump_diff_needs_cargo <<< "$_changed_files"; then
@@ -3506,9 +3508,9 @@ if [[ -f "$_BM_ADMISSION_GATE" ]]; then
 fi
 
 # RESILIENT-2253: per-node cargo-heavy lock + express-lane classifier.
-if [[ -f "${REPO_ROOT}/scripts/coord/lib/cargo-express-lane.sh" ]]; then
+if [[ -f "$SCRIPT_DIR/lib/cargo-express-lane.sh" ]]; then
     # shellcheck source=lib/cargo-express-lane.sh
-    . "${REPO_ROOT}/scripts/coord/lib/cargo-express-lane.sh"
+    . "$SCRIPT_DIR/lib/cargo-express-lane.sh"
 fi
 
 # INFRA-1063 AC #5: wrapper for cargo invocations that detects build-dir lock
