@@ -14696,6 +14696,20 @@ events:
     expected_volume: "0 on a healthy single-store node; non-zero only during a gap-store split-brain"
     # payload: {ts: string, kind: "review_organ_gap_store_miss", pr: number, gap: string, store: string, head: string}
 
+  - kind: review_organ_ship_delegated
+    effect_metric: resilient
+    emitter: scripts/dispatch/review-organ-tick.sh (RESILIENT-2262)
+    # scanner-anchor: "kind":"review_organ_ship_delegated"
+    trigger: >
+      A --no-repair review organ (a shard node without the canonical gap store,
+      e.g. cuphead) merged a PR and delegated the gap ship to the hub instead of
+      writing its empty local store; the hub's gap-closure reconciler look-back
+      records closed_pr from the merged PR.
+    consumers: [fleet-brief, ops-audit]
+    fields_required: [ts, kind, pr, gap, head, repo]
+    expected_volume: "one per PR merged by a delegated node"
+    # payload: {ts: string, kind: "review_organ_ship_delegated", pr: number, gap: string, head: string, repo: string}
+
   - kind: review_organ_gap_ship_failed
     effect_metric: credible
     emitter: scripts/dispatch/review-organ-tick.sh (CREDIBLE-1604)

@@ -2574,6 +2574,45 @@ bash "$SHARD_ORGAN" --shard bogus --checkout "$SHARD_D" >/dev/null 2>"$SHARD_D/e
     && ok "RESILIENT-2255: an invalid --shard fails loudly (exit 2) before any gh call" \
     || bad "RESILIENT-2255: invalid --shard rc=$shard_rc err=$(head -c 120 "$SHARD_D/err")"
 
+# ── RESILIENT-2262: delegated (--no-repair) node ─────────────────────────────
+# Every fixture store is pinned under $TMP via CHUMP_STATE_DB — NEVER the resolved
+# default (the first fleet attempt wiped the real canonical store that way).
+CANON_STORE_BEFORE="$(cd "$REPO_ROOT" && ( source scripts/coord/lib/state-store.sh; chump_state_db "$REPO_ROOT" ) 2>/dev/null)"
+CANON_SUM_BEFORE="$( [[ -f "$CANON_STORE_BEFORE" ]] && cksum <"$CANON_STORE_BEFORE" || echo none )"
+nr_ndisp() { local n; n="$(grep -c 'chump dispatch' "$ORGLOG.chump" 2>/dev/null || true)"; echo "${n:-0}"; }
+nr_run() { # <extra args...>  (CHUMP_STATE_DB pinned to scratch store $NR_STORE)
+    : >"$ORGLOG.merges"; : >"$ORGLOG.chump"; : >"$ORGLOG.edits"; : >"$ORGLOG.store"; : >"$ORGLOG.repo"; : >"$D/amb.jsonl"
+    rm -rf "$D/checkout/.chump-locks/ci-repair-dispatched" "$D/checkout/.chump-locks/changes-repair-dispatched" "$D/checkout/.chump-locks/repair-failed"
+    echo '{"labels":[],"comments":[]}' >"$ORGCMT"
+    ( export PATH="$D/bin:$PATH" CHUMP_AMBIENT_LOG="$D/amb.jsonl" CHUMP_STATE_DB="$NR_STORE"
+      bash "$ORGAN" --claude-bin "$D/bin/claude" --checkout "$D/checkout" "$@" ) >/dev/null 2>&1 || true
+}
+NR_STORE="$TMP/nr-scratch/state.db"; mkdir -p "$TMP/nr-scratch"; : >"$NR_STORE"
+nr_run --pr 204 --no-repair
+[[ "$(nr_ndisp)" == 0 ]] && ok "RESILIENT-2262 AC1/3: --no-repair → zero dispatch calls on a CHANGES REQUIRED PR" \
+    || bad "RESILIENT-2262 AC1/3: --no-repair dispatched ($(cat "$ORGLOG.chump"))"
+nr_run --pr 204
+[[ "$(nr_ndisp)" == 1 ]] && ok "RESILIENT-2262: control — without --no-repair the same PR dispatches one repair" \
+    || bad "RESILIENT-2262: control run dispatched $(nr_ndisp) (flag-ignored mutant guard)"
+# empty store (real sqlite file, 0 gaps) auto-selects --no-repair
+if command -v sqlite3 >/dev/null 2>&1; then
+    NR_STORE="$TMP/nr-scratch/empty.db"; rm -f "$NR_STORE"
+    sqlite3 "$NR_STORE" 'CREATE TABLE gaps (id TEXT PRIMARY KEY);'
+    nr_run --pr 204
+    [[ "$(nr_ndisp)" == 0 ]] && ok "RESILIENT-2262 AC1/3: empty store (0 gaps) auto-selects --no-repair → zero dispatch" \
+        || bad "RESILIENT-2262 AC1/3: empty store still dispatched ($(cat "$ORGLOG.chump"))"
+    # AC2/3: merge on the shard node → ship delegated, local store never written
+    nr_run --pr 203
+    grep -qE '^chump gap ship ' "$ORGLOG.chump" && bad "RESILIENT-2262 AC2/3: delegated node wrote the ship to its local store ($(cat "$ORGLOG.chump"))" \
+        || ok "RESILIENT-2262 AC2/3: delegated node never runs gap ship against the local store"
+    grep -q '"kind":"review_organ_ship_delegated","pr":203,"gap":"CREDIBLE-9203"' "$D/amb.jsonl" \
+        && ok "RESILIENT-2262 AC2: merge published review_organ_ship_delegated (hub reconciler records closed_pr)" \
+        || bad "RESILIENT-2262 AC2: no review_organ_ship_delegated event ($(cat "$D/amb.jsonl" 2>/dev/null | tail -3))"
+fi
+CANON_SUM_AFTER="$( [[ -f "$CANON_STORE_BEFORE" ]] && cksum <"$CANON_STORE_BEFORE" || echo none )"
+[[ "$CANON_SUM_BEFORE" == "$CANON_SUM_AFTER" ]] && ok "RESILIENT-2262 AC3: canonical store untouched by the fixtures" \
+    || bad "RESILIENT-2262 AC3: CANONICAL STORE CHANGED during the test"
+
 echo
 echo "=== test-arm-policy: $PASS passed, $FAIL failed ==="
 [[ "$FAIL" -eq 0 ]]

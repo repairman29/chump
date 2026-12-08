@@ -75,6 +75,9 @@ REPO=""                # owner/repo; empty = current checkout's repo
 # --disable-repair (and --enable-repair) are test seams that the systemd unit
 # never passes.
 ENABLE_REPAIR=1
+# RESILIENT-2262: --no-repair = delegated node (no canonical gap store): no repair
+# dispatch, and post-merge ship is delegated to the hub. CLI arg, never an env var.
+NO_REPAIR=0
 # RESILIENT-2255: --shard odd|even|all partitions the DISCOVERED PR list by PR
 # number so two organs (closetjunky + cuphead) never review the same PR in one
 # tick. Explicit --pr args are never filtered. A CLI arg, not an env var (HARD RULES).
@@ -92,6 +95,8 @@ while (( $# )); do
         --shard)          SHARD="${2:-}"; shift 2 ;;
         --enable-repair)  ENABLE_REPAIR=1; shift ;;
         --disable-repair) ENABLE_REPAIR=0; shift ;;
+        # RESILIENT-2262: shard node without the canonical gap store (cuphead).
+        --no-repair)      NO_REPAIR=1; shift ;;
         -h|--help)        sed -n '2,45p' "$0"; exit 0 ;;
         *)                echo "[review-organ] unknown argument '$1'" >&2; exit 2 ;;
     esac
@@ -171,6 +176,21 @@ if [[ ! -f "$ORGAN_GAP_STORE" && -f "$HOME/chump/.chump/state.db" && ( -n "$REPO
     ORGAN_GAP_STORE="$(chump_state_db "$HOME/chump")"
 fi
 
+# RESILIENT-2262 AC1: an empty/absent local store (0 gaps) cannot preflight a repair
+# or record a ship — auto-select --no-repair, loudly. Reads the resolved store only.
+if [[ "$NO_REPAIR" != 1 ]]; then
+    _ngaps=""
+    # Only a real (non-zero-byte) store whose gaps table is empty counts — an absent
+    # store is a different failure (store-miss path), not a delegated node.
+    if [[ -s "$ORGAN_GAP_STORE" ]] && command -v sqlite3 >/dev/null 2>&1; then _ngaps="$(sqlite3 "file:$ORGAN_GAP_STORE?mode=ro" 'SELECT COUNT(*) FROM gaps' 2>/dev/null || true)"; fi
+    if [[ "$_ngaps" == 0 ]]; then
+        NO_REPAIR=1
+        printf '[review-organ] WARN: gap store %s has 0 gaps — auto-selecting --no-repair (repairs skipped, ship delegated to hub; RESILIENT-2262)\n' "$ORGAN_GAP_STORE" >&2
+    fi
+fi
+[[ "$NO_REPAIR" == 1 ]] && ENABLE_REPAIR=0
+REPAIR_DISPATCH_ENABLED="$ENABLE_REPAIR"
+
 AMBIENT="${CHUMP_AMBIENT_LOG:-$REPO_ROOT/.chump-locks/ambient.jsonl}"
 mkdir -p "$(dirname "$AMBIENT")" 2>/dev/null || true
 ts() { date -u +%Y-%m-%dT%H:%M:%SZ; }
@@ -198,6 +218,7 @@ emit() { printf '%s\n' "$1" >> "$AMBIENT" 2>/dev/null || true; }
 # scanner-anchor: "kind":"pr_review_verdict"
 # scanner-anchor: "kind":"review_organ_label_error"
 # scanner-anchor: "kind":"review_organ_gap_store_miss"
+# scanner-anchor: "kind":"review_organ_ship_delegated"
 # scanner-anchor: "kind":"review_organ_gap_ship_failed"
 # scanner-anchor: "kind":"pr_repair_dispatched"
 # scanner-anchor: "kind":"pr_disarmed_negative_verdict"
@@ -1453,6 +1474,16 @@ ship_merged_gap() {
         log "PR #$pr: merged but no gap id in branch '$branch' — gap not auto-shipped (reconciler backstop covers a linked PR)"
         return 0
     fi
+    # RESILIENT-2262 AC2: delegated node — never write the local (empty) store.
+    # Publish the landing (ambient kind=review_organ_ship_delegated carries gap+PR+sha)
+    # and let the hub's chump-gap-closure-reconcile timer (look-back over merged PRs,
+    # head-branch pass) record closed_pr within one hub tick.
+    if [[ "$NO_REPAIR" == 1 ]]; then
+        emit "$(printf '{"ts":"%s","kind":"review_organ_ship_delegated","pr":%s,"gap":"%s","head":"%s","repo":"%s"}' \
+            "$(ts)" "$pr" "$(json_str "$gap")" "$(json_str "$head")" "$(json_str "$REPO")")"
+        log "PR #$pr: merged $gap — --no-repair node: ship DELEGATED to hub (closure reconciler look-back records closed_pr); local store untouched"
+        return 0
+    fi
     # CREDIBLE-1602 (AC4): the post-merge gap step runs against the ONE
     # canonical store ($ORGAN_GAP_STORE, resolved through state-store.sh) and
     # FAILS LOUD when the merged PR's gap is NOT in that store — it NEVER
@@ -1532,7 +1563,9 @@ git -C "$CHECKOUT" fetch origin main -q 2>/dev/null || true
 for pr in "${prs[@]}"; do process_pr "$pr"; done
 # RESILIENT-2251: repair pass — only after every PR's arm + review work is done.
 REPAIR_DEFER=0
-if (( ${#REPAIR_QUEUE[@]} )); then
+if [[ "$NO_REPAIR" == 1 ]]; then
+    log "--no-repair: repair dispatch + deferred repair pass skipped (${#REPAIR_QUEUE[@]} queued dropped; delegated node, RESILIENT-2262)"
+elif (( ${#REPAIR_QUEUE[@]} )); then
     log "repair pass: ${#REPAIR_QUEUE[@]} queued (arm + review passes complete)"
     for _q in "${REPAIR_QUEUE[@]}"; do
         read -r _kind _pr _head <<<"$_q"
