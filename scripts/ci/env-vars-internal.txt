@@ -3893,3 +3893,28 @@ CHUMP_GLIBC_SHIM_DIR
 CHUMP_CLOUD_NODE_PATTERN
 # detected in: (standard input)
 CHUMP_NODE_ID
+CHUMP_LW_AMBIENT
+# detected in: (standard input)
+CHUMP_LW_IP
+# detected in: (standard input)
+CHUMP_LW_MAX_RELOADS
+# detected in: (standard input)
+CHUMP_LW_MODPROBE
+# detected in: (standard input)
+CHUMP_LW_NETWORKCTL
+# detected in: (standard input)
+CHUMP_LW_NOW
+# detected in: (standard input)
+CHUMP_LW_PING
+# detected in: (standard input)
+CHUMP_LW_RELOAD_AT
+# detected in: (standard input)
+CHUMP_LW_STATE_DIR
+# detected in: (standard input)
+CHUMP_LW_SYSFS
+# detected in: (standard input)
+CHUMP_LW_SYSTEMCTL
+# detected in: (standard input)
+CHUMP_LW_UNIT_DIR
+# detected in: (standard input)
+CHUMP_LW_WPA_AT

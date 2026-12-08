@@ -1,0 +1,13 @@
+# RESILIENT-2284 — Wi-Fi-only hub link watchdog (template; __REPO_ROOT__ is
+# rendered by scripts/node/install-link-watchdog.sh). Runs as root: it needs
+# to restart the wpa/NetworkManager supervisor and reload iwlwifi.
+[Unit]
+Description=Chump Wi-Fi link watchdog (RESILIENT-2284)
+After=network.target
+
+[Service]
+Type=oneshot
+Environment=CHUMP_REPO_ROOT=__REPO_ROOT__
+Environment=CHUMP_LW_AMBIENT=__REPO_ROOT__/.chump-locks/ambient.jsonl
+SyslogIdentifier=wifi-watchdog
+ExecStart=/bin/bash __REPO_ROOT__/scripts/node/link-watchdog.sh

@@ -1,0 +1,12 @@
+# RESILIENT-2284 — 30 s cadence; two failed checks (~60 s) restart wpa, four
+# (~120 s) reload the driver (capped 3/h inside the script).
+[Unit]
+Description=Run the Chump Wi-Fi link watchdog every 30 s (RESILIENT-2284)
+
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=30s
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target

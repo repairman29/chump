@@ -1,0 +1,10 @@
+  - kind: link_watchdog_recovered
+    effect_metric: self
+    emitter: scripts/node/link-watchdog.sh (RESILIENT-2284)
+    trigger: >-
+      The Wi-Fi link watchdog escalated (wpa/NetworkManager restart or driver
+      reload) and the default-route link is healthy again; carries down_secs.
+    consumers: [fleet-brief, cockpit]
+    fields_required: [ts, kind, fails, down_secs, iface]
+    expected_volume: "0 on a healthy hub; a few per day while the iwlwifi 3160 stall persists"
+    status: stable

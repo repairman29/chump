@@ -1,0 +1,11 @@
+  - kind: link_watchdog_exhausted
+    effect_metric: self
+    emitter: scripts/node/link-watchdog.sh (RESILIENT-2284)
+    trigger: >-
+      The Wi-Fi link is still down and the driver-reload cap (3/hour) is spent;
+      the watchdog refuses further reloads. Pages via the curated Discord
+      stream (once per outage).
+    consumers: [fleet-brief, cockpit, discord-curated]
+    fields_required: [ts, kind, reloads_1h, cap, fails, iface]
+    expected_volume: "0 normally; 1 per outage that outlasts three reloads"
+    status: stable

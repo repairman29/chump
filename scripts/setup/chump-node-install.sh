@@ -2222,6 +2222,11 @@ elif install_budget_exceeded; then
 else
   run_timeout "$(install_budget_remaining_s)" bash "$(dirname "$0")/install-node-housekeeping.sh" \
     || info ORGANS "housekeeping install skipped or timed out"
+  # RESILIENT-2284: Wi-Fi link watchdog — self-gates on a wireless default route.
+  if [ "$(id -u)" = 0 ] && command -v systemctl >/dev/null 2>&1; then
+    bash "$(dirname "$0")/../node/install-link-watchdog.sh" \
+      || info ORGANS "link-watchdog install skipped"
+  fi
 fi
 echo
 self_test
