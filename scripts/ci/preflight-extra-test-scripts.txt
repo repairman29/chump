@@ -63,3 +63,4 @@ scripts/ci/test-store-unreachable.sh
 # RESILIENT-2227: test cloud-status-audit decay detection
 scripts/ci/test-cloud-status-audit.sh
 scripts/ci/test-vercel-resolve.sh
+scripts/ci/test-adversarial-audit.sh
