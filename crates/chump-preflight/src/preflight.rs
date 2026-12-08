@@ -3167,6 +3167,12 @@ pub fn run(argv: &[String]) -> i32 {
             &["bash", "scripts/ci/test-gap-verb-unknown-flag.sh"],
             GateKind::Scripts,
         ));
+        // RESILIENT-2251: review-organ tick defers repairs to a final pass.
+        steps.push(step(
+            "review-organ-tick-passes",
+            &["bash", "scripts/ci/test-review-organ-tick-passes.sh"],
+            GateKind::Scripts,
+        ));
         // INFRA-8193: docs/gaps/*.yaml is an export-only mirror of state.db;
         // fail when a new script or Rust path writes it outside the export.
         steps.push(step(

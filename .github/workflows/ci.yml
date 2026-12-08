@@ -1532,6 +1532,9 @@ jobs:
       - name: gap mutation verbs reject unknown flags and handle --help (CREDIBLE-1565)
         run: bash scripts/ci/test-gap-verb-unknown-flag.sh
 
+      - name: review-organ tick defers repairs to a final pass (RESILIENT-2251)
+        run: bash scripts/ci/test-review-organ-tick-passes.sh
+
       - name: pre-push cargo-test full-suite gate (INFRA-761)
         run: bash scripts/ci/test-pre-push-test-gate.sh
 
