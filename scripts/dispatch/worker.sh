@@ -2057,6 +2057,7 @@ ${comprehend_hint}
 
 ${_hard_rules_inject}
 ══ HARD RULES (full text in ${_hard_rules_doc} if you need it) ══
+- A new scripts/ci/test-*.sh MUST be wired in the same PR or deleted (census shrink-only gate, CREDIBLE-1514): run bash scripts/coord/wire-unwired-tests.sh --dir . (ZERO-WASTE-164) before committing a new test, or the PR arrives red.
 - Work ONLY in this worktree: ${wt_path}
 - Commit via: scripts/coord/chump-commit.sh <files…> -m \"msg\"
 - Ship via:   scripts/coord/bot-merge.sh --gap ${GAP_ID} --auto-merge --fast

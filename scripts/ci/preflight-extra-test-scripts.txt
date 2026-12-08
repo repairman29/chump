@@ -29,3 +29,5 @@ scripts/ci/test-tauri-filter-scope.sh
 scripts/ci/test-triage-cargo-test-failure.sh
 
 scripts/ci/test-product-437-default-cockpit.sh
+# ZERO-WASTE-164: mechanical census-shrink fixer
+scripts/ci/test-zero-waste-164-wire-unwired.sh
