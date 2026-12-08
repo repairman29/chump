@@ -56,6 +56,8 @@ pub fn build_router(store: SharedStore, repo_root: PathBuf) -> Router {
         .route("/api/mission", post(post_mission))
         .route("/api/gap", post(post_gap))
         .route("/api/gaps", get(get_gaps))
+        .route("/api/gaps/next", get(get_gaps_next))
+        .route("/api/gap/claim/{id}", post(post_gap_claim))
         .route("/api/store/gaps", get(get_store_gaps))
         .route("/api/store/gaps/{id}", get(get_store_gap_by_id))
         .route("/api/doc/{name}", get(get_doc))
@@ -386,6 +388,118 @@ async fn get_gaps(
         }
         Err(e) => {
             tracing::error!("GET /api/gaps task join error: {e}");
+            (
+                axum::http::StatusCode::INTERNAL_SERVER_ERROR,
+                Json(serde_json::json!({"error": "internal error"})),
+            )
+                .into_response()
+        }
+    }
+}
+
+#[derive(Debug, serde::Deserialize)]
+struct GapsNextQuery {
+    domain: Option<String>,
+    priority: Option<String>,
+    effort: Option<String>,
+}
+
+/// GET /api/gaps/next (RESILIENT-2254) — batphone picker on the hub binary.
+/// Same fail-closed bearer auth as `/api/gaps`.
+async fn get_gaps_next(
+    State(s): State<AppState>,
+    headers: axum::http::HeaderMap,
+    Query(q): Query<GapsNextQuery>,
+) -> Response {
+    if let Some(rejection) = check_bearer_auth(&headers) {
+        return rejection;
+    }
+    let repo_root = s.repo_root.clone();
+    let r = tokio::task::spawn_blocking(move || {
+        gap_write::pick_next_gap(
+            &repo_root,
+            q.domain.as_deref(),
+            q.priority.as_deref(),
+            q.effort.as_deref(),
+        )
+    })
+    .await;
+    match r {
+        Ok(Ok(v)) => Json(v).into_response(),
+        Ok(Err(e)) => {
+            tracing::error!("GET /api/gaps/next failed: {e}");
+            (
+                axum::http::StatusCode::INTERNAL_SERVER_ERROR,
+                Json(serde_json::json!({"gap": null, "error": e.to_string()})),
+            )
+                .into_response()
+        }
+        Err(e) => {
+            tracing::error!("GET /api/gaps/next join error: {e}");
+            (
+                axum::http::StatusCode::INTERNAL_SERVER_ERROR,
+                Json(serde_json::json!({"error": "internal error"})),
+            )
+                .into_response()
+        }
+    }
+}
+
+/// POST /api/gap/claim/{id} (RESILIENT-2254) — writes a real lease row into
+/// the hub `state.db` for the `X-Session-ID` session.
+async fn post_gap_claim(
+    State(s): State<AppState>,
+    headers: axum::http::HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
+    if let Some(rejection) = check_bearer_auth(&headers) {
+        return rejection;
+    }
+    let valid_id = !id.is_empty()
+        && id.len() <= 64
+        && id
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_');
+    if !valid_id {
+        return (
+            axum::http::StatusCode::BAD_REQUEST,
+            Json(serde_json::json!({"error": "invalid gap id"})),
+        )
+            .into_response();
+    }
+    let session = headers
+        .get("x-session-id")
+        .and_then(|v| v.to_str().ok())
+        .map(|v| v.trim().to_string())
+        .unwrap_or_default();
+    if session.is_empty() || session.len() > 200 {
+        return (
+            axum::http::StatusCode::BAD_REQUEST,
+            Json(serde_json::json!({"error": "X-Session-ID header required"})),
+        )
+            .into_response();
+    }
+    let ttl = std::env::var("CHUMP_GAP_CLAIM_TTL_SECS")
+        .ok()
+        .and_then(|v| v.parse::<i64>().ok())
+        .filter(|v| *v > 0)
+        .unwrap_or(gap_write::REMOTE_CLAIM_TTL_SECS);
+    let repo_root = s.repo_root.clone();
+    let r =
+        tokio::task::spawn_blocking(move || gap_write::claim_gap(&repo_root, &id, &session, ttl))
+            .await;
+    match r {
+        Ok(Ok(v)) => Json(v).into_response(),
+        Ok(Err(e)) => {
+            tracing::error!("POST /api/gap/claim failed: {e}");
+            (
+                axum::http::StatusCode::INTERNAL_SERVER_ERROR,
+                Json(serde_json::json!({"status": "error", "error": e.to_string()})),
+            )
+                .into_response()
+        }
+        Err(e) => {
+            tracing::error!("POST /api/gap/claim join error: {e}");
             (
                 axum::http::StatusCode::INTERNAL_SERVER_ERROR,
                 Json(serde_json::json!({"error": "internal error"})),
