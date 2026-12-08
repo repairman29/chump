@@ -40,8 +40,10 @@
 # HARD RULES (Chief 2026-10-20): no CHUMP_* env var changes a safety input. The
 # claude binary, the review brief, the gate-file list, the scoped read roots and
 # the budget are CONSTANTS or explicit CLI args a test passes and the unit never
-# passes (--claude-bin, --pr, --self-login, --checkout, --shard). The only env knob is the
-# ENABLED kill switch, which can only STOP the organ.
+# passes (--claude-bin, --pr, --self-login, --checkout, --shard, --no-repair). The only env
+# knob is the ENABLED kill switch, which can only STOP the organ. --no-repair
+# (RESILIENT-2262) = shard node without the canonical store: no repair dispatch,
+# no local gap ship; the hub's merged-PR look-back records its landings.
 #
 # SHIPPED DISABLED: paired with chump-review-organ.{service,timer}; no organ
 # manifest line enables it. Rendering + enabling is the operator's step.
@@ -226,6 +228,10 @@ emit() { printf '%s\n' "$1" >> "$AMBIENT" 2>/dev/null || true; }
 # unit passes --no-repair.
 organ_store_is_empty() {
     local out
+    # No store file → no probe: `chump gap list` would CREATE an empty store at
+    # the pinned path and a fresh hub would wrongly read as a shard (review on
+    # #6082). A missing store is left for the post-merge step to fail loud on.
+    [[ -f "$ORGAN_GAP_STORE" ]] || return 1
     out="$(CHUMP_REPO="$CHECKOUT" CHUMP_STATE_DB="$ORGAN_GAP_STORE" chump gap list --json 2>/dev/null | head -c 64 | tr -d '[:space:]')"
     [[ "$out" == "[]" ]]
 }
@@ -1565,18 +1571,24 @@ ship_merged_gap() {
 # in THIS store write the typed gap_prs link and ship it with the merged PR as
 # closed_pr — THROUGH `chump gap`, pinned to the resolved store and canonical
 # checkout exactly like ship_merged_gap, never a direct state.db write. Runs
-# only where the store is canonical (never under --no-repair). Idempotent: a
-# gap already done is skipped, so the hub's own merges (shipped inline) cost one
-# `gap show` each. Bounded: at most HUB_LOOKBACK_MAX gap-bearing PRs per tick.
-# A refused ship here is a WARN, not a tick failure — the look-back is the
-# backstop, and gap-doctor-reconcile's head-branch pass sits behind it.
+# only where the store is canonical (never under --no-repair) and only for the
+# organ's OWN repo (never inside the --repo froogle sweep, whose store falls
+# back to the chump store: a froogle branch that happens to spell a chump gap
+# id must not close that chump gap with a froogle PR number). Idempotent: a gap
+# already done is skipped and does NOT count against the cap, so the hub's own
+# inline-shipped merges cost one `gap show` each; the cap bounds OPEN gaps acted
+# on per tick (HUB_LOOKBACK_MAX). A REFUSED ship here is the same failure
+# CREDIBLE-1604 made loud on the inline path — after this change the look-back
+# is the ONLY path that records a shard's landing, so a refusal emits
+# review_organ_gap_ship_failed and fails the tick; it is never a WARN.
 HUB_LOOKBACK_HOURS=36
 HUB_LOOKBACK_MAX=20
 hub_lookback_ship_merged() {
     (( NO_REPAIR )) && return 0
-    local since rows n branch oid gap status scanned=0 shipped=0 err_file err
+    [[ -n "$REPO" ]] && return 0
+    local since rows n branch oid gap status acted=0 shipped=0 err_file err
     since="$(date -u -d "-${HUB_LOOKBACK_HOURS} hours" +%Y-%m-%d 2>/dev/null || date -u -v-"${HUB_LOOKBACK_HOURS}"H +%Y-%m-%d 2>/dev/null || true)"
-    rows="$(CHUMP_GH_CALL_CRITICALITY=background GH pr list ${REPO:+--repo "$REPO"} --state merged --limit 60 \
+    rows="$(CHUMP_GH_CALL_CRITICALITY=background GH pr list --state merged --limit 60 \
         ${since:+--search "merged:>=$since"} --json number,headRefName,headRefOid \
         --jq '.[] | "\(.number)\t\(.headRefName)\t\(.headRefOid // "")"' 2>/dev/null || true)"
     [[ -z "$rows" ]] && return 0
@@ -1584,11 +1596,11 @@ hub_lookback_ship_merged() {
         [[ "$n" =~ ^[0-9]+$ ]] || continue
         gap="$(derive_gap_from_branch "$branch")"
         [[ -z "$gap" ]] && continue
-        (( scanned >= HUB_LOOKBACK_MAX )) && break
-        scanned=$((scanned + 1))
         status="$(CHUMP_REPO="$CHECKOUT" CHUMP_STATE_DB="$ORGAN_GAP_STORE" chump gap show "$gap" 2>/dev/null \
             | sed -nE 's/^[[:space:]]*status:[[:space:]]*([A-Za-z_]+).*/\1/p' | head -n1)"
         [[ "$status" == open ]] || continue
+        (( acted >= HUB_LOOKBACK_MAX )) && { log "hub look-back: cap ($HUB_LOOKBACK_MAX open gaps per tick) reached; the rest wait for the next tick"; break; }
+        acted=$((acted + 1))
         CHUMP_REPO="$CHECKOUT" CHUMP_STATE_DB="$ORGAN_GAP_STORE" chump gap link-pr "$gap" "$n" --sha "$oid" >/dev/null 2>&1 \
             || log "WARN: hub look-back: PR #$n link-pr $gap failed (reconciler FK backstop may miss it)"
         err_file="$(mktemp 2>/dev/null || echo /dev/null)"
@@ -1598,12 +1610,15 @@ hub_lookback_ship_merged() {
                 "$(ts)" "$n" "$(json_str "$gap")" "$(json_str "$oid")" "$(json_str "$ORGAN_GAP_STORE")")"
             log "hub look-back: PR #$n merged (branch $branch) but $gap was still open here — shipped $gap --closed-pr $n (RESILIENT-2262)"
         else
-            err="$(tail -n 3 "$err_file" 2>/dev/null | tr '\n' ' ' | cut -c1-300)"
-            log "WARN: hub look-back: PR #$n merged but 'chump gap ship $gap --closed-pr $n' was refused (${err:-<none>}); gap-doctor-reconcile's head-branch pass is the next backstop"
+            err="$(tail -n 5 "$err_file" 2>/dev/null | tr '\n' ' ' | cut -c1-500)"
+            emit "$(printf '{"ts":"%s","kind":"review_organ_gap_ship_failed","pr":%s,"gap":"%s","store":"%s","checkout":"%s","head":"%s","reason":"%s","via":"hub_lookback"}' \
+                "$(ts)" "$n" "$(json_str "$gap")" "$(json_str "$ORGAN_GAP_STORE")" "$(json_str "$CHECKOUT")" "$(json_str "$oid")" "$(json_str "$err")")"
+            log "FAIL: hub look-back: PR #$n merged but 'chump gap ship $gap --closed-pr $n' was REFUSED against $CHECKOUT (reason: ${err:-<none>}) — a shard's landing left its gap open (CREDIBLE-1604 / RESILIENT-2262). Tick fails loud."
+            ORGAN_TICK_FAIL=1
         fi
         rm -f "$err_file"
     done <<<"$rows"
-    (( scanned )) && log "hub look-back: scanned $scanned gap-bearing PR(s) merged since ${since:-<unknown>}; shipped $shipped left open by shard merges (RESILIENT-2262)"
+    (( acted )) && log "hub look-back: $acted open gap(s) behind PRs merged since ${since:-<unknown>}; shipped $shipped (RESILIENT-2262)"
     return 0
 }
 

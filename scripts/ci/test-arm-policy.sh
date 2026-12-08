@@ -2598,7 +2598,9 @@ bash "$SHARD_ORGAN" --shard bogus --checkout "$SHARD_D" >/dev/null 2>"$SHARD_D/e
 # detect → case 2 dispatches / no event; ship into the local store on a shard →
 # case 3 records a `gap ship`; drop the hub look-back → case 4 ships nothing;
 # look-back re-ships a done gap → case 5; run the look-back under --no-repair →
-# case 5b; an unpinned or out-of-fixture store → case 6. Every fixture store in
+# case 5b; look-back inside the --repo sweep → case 5c; a refused look-back ship
+# downgraded to a WARN → case 7 (no event / exit 0); probe creates a missing
+# store → case 2b; an unpinned or out-of-fixture store → case 6. Every fixture store in
 # this section is pinned under the test dir (the first fleet attempt at this gap
 # wrote its fixture to the REAL canonical store via the resolver default and wiped
 # it, 2026-12-08T14:48:45Z) — case 6 asserts the machine's canonical store is
@@ -2638,7 +2640,9 @@ noff="$(grep -c 'repair dispatch OFF (--no-repair)' "$D/2262.c1" 2>/dev/null || 
 grep -q 'repair pass:' "$D/2262.c1" && bad "RESILIENT-2262 AC1: the deferred repair pass still ran under --no-repair" \
     || ok "RESILIENT-2262 AC1: the deferred repair pass is skipped under --no-repair"
 [[ "$ORGAN_RC" -eq 0 ]] && ok "RESILIENT-2262 AC1: a --no-repair tick over held PRs exits 0" || bad "RESILIENT-2262 AC1: --no-repair tick rc=$ORGAN_RC"
-# case 2 (AC1/AC3): a store that reads 0 gaps auto-selects --no-repair, loudly.
+# case 2 (AC1/AC3): a store FILE that reads 0 gaps auto-selects --no-repair, loudly.
+# The fixture store is a placeholder file under the test dir (pinned by --checkout).
+mkdir -p "$D/checkout/.chump"; : >"$D/checkout/.chump/state.db"
 ORG_GAP_LIST_OUT='[]' CHUMP_REPAIR_FAIL_BACKOFF_SECS=0 run_2262 "$D/2262.c2" --pr 204 --pr 206 --pr 208
 n2="$(grep -c 'chump dispatch' "$ORGLOG.chump" 2>/dev/null || true)"; n2="${n2:-0}"
 [[ "$n2" == 0 ]] && ok "RESILIENT-2262 AC1: empty store (0 gaps) → zero repair dispatch calls without the flag (mutant: detect dropped)" \
@@ -2652,6 +2656,18 @@ grep -q 'gap list --json' "$ORGLOG.chump" && ok "RESILIENT-2262 AC1: the detect 
 # the default stub prints nothing for `gap list`, and the baseline above dispatched.
 grep -q 'review_organ_store_empty' "$D/2262.base" && bad "RESILIENT-2262 AC1: an empty probe output was read as an empty store" \
     || ok "RESILIENT-2262 AC1: an unreadable/non-list probe does NOT select --no-repair"
+# case 2b: NO store file → no probe at all (a probe would CREATE an empty store
+# and a fresh hub would wrongly read as a shard); mode stays as the CLI said.
+rm -f "$D/checkout/.chump/state.db"
+ORG_GAP_LIST_OUT='[]' CHUMP_REPAIR_FAIL_BACKOFF_SECS=0 run_2262 "$D/2262.c2b" --pr 204 --pr 206 --pr 208
+grep -q 'gap list --json' "$ORGLOG.chump" && bad "RESILIENT-2262 AC1: probe ran against a MISSING store file (would create it)" \
+    || ok "RESILIENT-2262 AC1: no probe when the store file is missing (mutant: probe creates the store)"
+grep -q 'review_organ_store_empty' "$D/amb.jsonl" && bad "RESILIENT-2262 AC1: a missing store was read as an empty store" \
+    || ok "RESILIENT-2262 AC1: a missing store does not select --no-repair"
+n2b="$(grep -c 'chump dispatch' "$ORGLOG.chump" 2>/dev/null || true)"; n2b="${n2b:-0}"
+[[ "$n2b" -ge 1 ]] && ok "RESILIENT-2262 AC1: with no store file the repair path stays as the CLI said (dispatched $n2b)" \
+    || bad "RESILIENT-2262 AC1: missing store silently disabled repairs"
+mkdir -p "$D/checkout/.chump"; : >"$D/checkout/.chump/state.db"
 # case 3 (AC2/AC3): on a --no-repair shard a head-pinned merge ships NOTHING
 # locally, emits review_organ_gap_ship_delegated, and the tick exits 0.
 echo '{"labels":[],"comments":[]}' >"$ORGCMT"
@@ -2698,6 +2714,28 @@ ORG_MERGED_ROWS=$'777\tclaude/credible-9777-x\tabc123abc123' ORG_GAP_SHOW_OUT=$'
 grep -q 'pr list .*--state merged' "$ORGLOG" && bad "RESILIENT-2262 AC2: a --no-repair shard ran the hub look-back" \
     || ok "RESILIENT-2262 AC2: the hub look-back runs only where the store is canonical (never under --no-repair)"
 grep -q 'gap ship' "$ORGLOG.chump" && bad "RESILIENT-2262 AC2: shard shipped during look-back" || ok "RESILIENT-2262 AC2: --no-repair shard shipped nothing"
+# case 5c: the --repo sweep (froogle) runs NO look-back — its store falls back to
+# the chump store, and a froogle branch spelling a chump gap id must not close it.
+ORG_MERGED_ROWS=$'777\tclaude/credible-9777-x\tabc123abc123' ORG_GAP_SHOW_OUT=$'- id: CREDIBLE-9777\n  status: open' \
+  run_2262 "$D/2262.c5c" --pr 204 --disable-repair --repo repairman29/froogle
+grep -q 'pr list .*--state merged' "$ORGLOG" && bad "RESILIENT-2262 AC2: the --repo sweep ran the hub look-back (mutant: REPO guard dropped)" \
+    || ok "RESILIENT-2262 AC2: no look-back inside the --repo external sweep"
+grep -q 'gap ship CREDIBLE-9777' "$ORGLOG.chump" && bad "RESILIENT-2262 AC2: froogle sweep shipped a chump gap" || ok "RESILIENT-2262 AC2: froogle sweep shipped nothing"
+# case 7 (CREDIBLE-1604 parity, review on #6082): a REFUSED look-back ship is the
+# only record of a shard's landing — it must emit review_organ_gap_ship_failed and
+# fail the tick, never a WARN. MUTANT (killed here): downgrade to WARN / drop the
+# ORGAN_TICK_FAIL → no event and rc 0.
+ORG_MERGED_ROWS=$'777\tclaude/credible-9777-x\tabc123abc123' ORG_GAP_SHOW_OUT=$'- id: CREDIBLE-9777\n  status: open' \
+  ORG_GAP_SHIP_RC=1 ORG_GAP_SHIP_ERR='branch is 145 commits behind origin/main' \
+  run_2262 "$D/2262.c7" --pr 204 --disable-repair
+grep -q '"kind":"review_organ_gap_ship_failed","pr":777,"gap":"CREDIBLE-9777"' "$D/amb.jsonl" \
+    && ok "RESILIENT-2262 AC2: a refused look-back ship emits review_organ_gap_ship_failed (pr 777 / CREDIBLE-9777)" \
+    || bad "RESILIENT-2262 AC2: refused look-back ship emitted no ship_failed event (amb: $(cat "$D/amb.jsonl"))"
+grep -q '"reason":"[^"]*145 commits behind' "$D/amb.jsonl" && ok "RESILIENT-2262 AC2: the refusal reason reaches the event" \
+    || bad "RESILIENT-2262 AC2: refusal reason missing from the event"
+[[ "$ORGAN_RC" -ne 0 ]] && ok "RESILIENT-2262 AC2: a refused look-back ship fails the tick (rc=$ORGAN_RC), never a WARN" \
+    || bad "RESILIENT-2262 AC2: tick exited 0 over a refused look-back ship"
+grep -q 'FAIL: hub look-back' "$D/2262.c7" && ok "RESILIENT-2262 AC2: the refusal is logged as FAIL" || bad "RESILIENT-2262 AC2: refusal not logged as FAIL"
 # case 6 (AC3): every store the organ pinned in this section is under the fixture
 # dir, nothing ran with CHUMP_STATE_DB unset, and the canonical store is untouched.
 out_store="$(cut -f1 "$D/2262.stores" | grep -v '^<unset>$' | grep -v "^$D/" | head -n1 || true)"
