@@ -819,6 +819,203 @@ pub fn query_store_gap_by_id(
     }
 }
 
+// ── RESILIENT-2254: batphone picker + claim (hub binary) ────────────────────
+//
+// RESILIENT-1013 shipped `GET /api/gaps/next` + `POST /api/gap/claim/{id}`
+// into `src/web_server.rs` (loopback-only `chump serve`), but the hub runs
+// this binary on :7070. These are the same routes, reading/writing the
+// canonical `state.db` leases table directly.
+
+/// Default lease TTL for a remote claim (override: `CHUMP_GAP_CLAIM_TTL_SECS`).
+pub const REMOTE_CLAIM_TTL_SECS: i64 = 7200;
+
+fn unix_now() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs() as i64)
+        .unwrap_or(0)
+}
+
+fn effort_rank(e: &str) -> u8 {
+    match e.trim().to_ascii_lowercase().as_str() {
+        "xs" => 0,
+        "s" => 1,
+        "m" => 2,
+        "l" => 3,
+        "xl" => 4,
+        _ => 9,
+    }
+}
+
+fn csv_filter(v: Option<&str>) -> Option<Vec<String>> {
+    v.map(|s| {
+        s.split(',')
+            .map(|t| t.trim().to_string())
+            .filter(|t| !t.is_empty())
+            .collect::<Vec<_>>()
+    })
+    .filter(|v| !v.is_empty())
+}
+
+/// Pick the single highest-priority claimable gap (open, no live lease).
+/// Returns `{"gap": {...}|null}` — the shape `worker.sh` parses.
+pub fn pick_next_gap(
+    repo_root: &Path,
+    domain: Option<&str>,
+    priority: Option<&str>,
+    effort: Option<&str>,
+) -> anyhow::Result<serde_json::Value> {
+    let db_path = resolve_state_db_path(repo_root);
+    if !db_path.is_file() {
+        return Ok(serde_json::json!({ "gap": null }));
+    }
+    let conn = rusqlite::Connection::open_with_flags(
+        &db_path,
+        rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
+    )?;
+    let now = unix_now();
+    let mut stmt = conn.prepare(
+        "SELECT id, title, domain, priority, effort, status, \
+                COALESCE(acceptance_criteria,''), COALESCE(created_at,0) \
+         FROM gaps \
+         WHERE status='open' \
+           AND id NOT IN (SELECT gap_id FROM leases WHERE expires_at > ?1)",
+    )?;
+    let prios = csv_filter(priority);
+    let efforts = csv_filter(effort);
+    type Row = (String, String, String, String, String, String, String, i64);
+    let mut rows: Vec<Row> = stmt
+        .query_map(rusqlite::params![now], |r| -> rusqlite::Result<Row> {
+            Ok((
+                r.get(0)?,
+                r.get(1)?,
+                r.get(2)?,
+                r.get(3)?,
+                r.get(4)?,
+                r.get(5)?,
+                r.get(6)?,
+                r.get(7)?,
+            ))
+        })?
+        .filter_map(|r| r.ok())
+        .filter(|g| {
+            domain
+                .map(|d| d.trim().is_empty() || g.2.eq_ignore_ascii_case(d.trim()))
+                .unwrap_or(true)
+        })
+        .filter(|g| {
+            prios
+                .as_ref()
+                .map(|ps| ps.iter().any(|p| priority_matches(&g.3, p)))
+                .unwrap_or(true)
+        })
+        .filter(|g| {
+            efforts
+                .as_ref()
+                .map(|es| es.iter().any(|e| e.eq_ignore_ascii_case(g.4.trim())))
+                .unwrap_or(true)
+        })
+        .collect();
+    rows.sort_by(|a, b| {
+        priority_rank(&a.3)
+            .cmp(&priority_rank(&b.3))
+            .then(effort_rank(&a.4).cmp(&effort_rank(&b.4)))
+            .then(b.7.cmp(&a.7))
+    });
+    let next = rows.into_iter().next().map(|g| {
+        let ac_count = serde_json::from_str::<Vec<serde_json::Value>>(&g.6)
+            .map(|v| v.len())
+            .unwrap_or(0);
+        let title: String = g.1.chars().take(200).collect();
+        serde_json::json!({
+            "id": g.0,
+            "title": title,
+            "domain": g.2,
+            "priority": g.3,
+            "effort": g.4,
+            "status": g.5,
+            "acceptance_criteria_count": ac_count,
+        })
+    });
+    Ok(serde_json::json!({ "gap": next }))
+}
+
+/// Atomically claim `gap_id` for `session_id` in the canonical `leases` table.
+/// Returns the worker.sh-compatible JSON; `status` is `claimed`, `blocked`,
+/// or `not_found`.
+pub fn claim_gap(
+    repo_root: &Path,
+    gap_id: &str,
+    session_id: &str,
+    ttl_secs: i64,
+) -> anyhow::Result<serde_json::Value> {
+    let db_path = resolve_state_db_path(repo_root);
+    if !db_path.is_file() {
+        return Ok(serde_json::json!({"status": "not_found", "error": "gap store not found"}));
+    }
+    let mut conn = rusqlite::Connection::open(&db_path)?;
+    conn.busy_timeout(std::time::Duration::from_secs(10))?;
+    let tx = conn.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
+    let status: Option<String> = tx
+        .query_row(
+            "SELECT status FROM gaps WHERE id=?1",
+            rusqlite::params![gap_id],
+            |r| r.get(0),
+        )
+        .ok();
+    let Some(status) = status else {
+        return Ok(serde_json::json!({
+            "error": "Gap not found in registry", "status": "not_found"
+        }));
+    };
+    if status != "open" {
+        return Ok(serde_json::json!({
+            "error": "Gap is already closed or done", "status": "blocked"
+        }));
+    }
+    let now = unix_now();
+    let other: Option<String> = tx
+        .query_row(
+            "SELECT session_id FROM leases WHERE gap_id=?1 AND expires_at>?2 AND session_id!=?3",
+            rusqlite::params![gap_id, now, session_id],
+            |r| r.get(0),
+        )
+        .ok();
+    if let Some(o) = other {
+        return Ok(serde_json::json!({
+            "error": format!("Gap already claimed by session {o}"), "status": "blocked"
+        }));
+    }
+    // CREDIBLE-160 single-session: one live lease per session.
+    let held: Option<String> = tx
+        .query_row(
+            "SELECT gap_id FROM leases WHERE session_id=?1 AND expires_at>?2 AND gap_id!=?3",
+            rusqlite::params![session_id, now, gap_id],
+            |r| r.get(0),
+        )
+        .ok();
+    if let Some(h) = held {
+        return Ok(serde_json::json!({
+            "error": format!("Session already holds a live lease on {h}"), "status": "blocked"
+        }));
+    }
+    let wt = format!("/tmp/chump-{gap_id}");
+    tx.execute(
+        "INSERT INTO leases(session_id,gap_id,worktree,expires_at) VALUES(?1,?2,?3,?4) \
+         ON CONFLICT(session_id) DO UPDATE SET gap_id=excluded.gap_id, \
+             worktree=excluded.worktree, expires_at=excluded.expires_at",
+        rusqlite::params![session_id, gap_id, wt, now + ttl_secs],
+    )?;
+    tx.commit()?;
+    Ok(serde_json::json!({
+        "gap_id": gap_id,
+        "status": "claimed",
+        "session_id": session_id,
+        "worktree_path": wt,
+        "expires_at": now + ttl_secs,
+    }))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1074,5 +1271,58 @@ mod tests {
 
         let missing = query_store_gap_by_id(tmp.path(), "DOES-NOT-EXIST").expect("query missing");
         assert!(missing.is_none());
+    }
+
+    #[test]
+    fn pick_and_claim_write_lease_row_resilient_2254() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let chump_dir = tmp.path().join(".chump");
+        std::fs::create_dir_all(&chump_dir).unwrap();
+        let conn = rusqlite::Connection::open(chump_dir.join("state.db")).unwrap();
+        conn.execute_batch(
+            "CREATE TABLE gaps (id TEXT PRIMARY KEY, title TEXT, description TEXT, domain TEXT,
+                priority TEXT, status TEXT, effort TEXT, skills_required TEXT,
+                acceptance_criteria TEXT, depends_on TEXT, parent_id TEXT, notes TEXT,
+                closed_pr INTEGER, closed_date TEXT, created_at INTEGER);
+             CREATE TABLE leases (session_id TEXT PRIMARY KEY, gap_id TEXT NOT NULL,
+                worktree TEXT NOT NULL DEFAULT '', expires_at INTEGER NOT NULL);
+             INSERT INTO gaps VALUES ('A-1','a','', 'A','P2','open','s','','[\"x\"]','[]',NULL,'',NULL,'',1),
+                                     ('A-2','b','', 'A','P1','open','m','','[]','[]',NULL,'',NULL,'',2),
+                                     ('A-3','c','', 'A','P0','done','s','','[]','[]',NULL,'',NULL,'',3);",
+        )
+        .unwrap();
+        drop(conn);
+        let next = pick_next_gap(tmp.path(), None, Some("P0,P1,P2"), None).unwrap();
+        assert_eq!(next["gap"]["id"], "A-2");
+        let c = claim_gap(tmp.path(), "A-2", "remote-1", 600).unwrap();
+        assert_eq!(c["status"], "claimed");
+        // lease row visible; second session blocked; picker skips it.
+        let conn = rusqlite::Connection::open(chump_dir.join("state.db")).unwrap();
+        let sid: String = conn
+            .query_row(
+                "SELECT session_id FROM leases WHERE gap_id='A-2'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(sid, "remote-1");
+        assert_eq!(
+            claim_gap(tmp.path(), "A-2", "remote-2", 600).unwrap()["status"],
+            "blocked"
+        );
+        assert_eq!(
+            claim_gap(tmp.path(), "A-1", "remote-1", 600).unwrap()["status"],
+            "blocked"
+        );
+        assert_eq!(
+            claim_gap(tmp.path(), "A-3", "remote-2", 600).unwrap()["status"],
+            "blocked"
+        );
+        assert_eq!(
+            claim_gap(tmp.path(), "Z-9", "remote-2", 600).unwrap()["status"],
+            "not_found"
+        );
+        let next = pick_next_gap(tmp.path(), None, None, None).unwrap();
+        assert_eq!(next["gap"]["id"], "A-1");
     }
 }
