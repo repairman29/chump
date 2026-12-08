@@ -3827,4 +3827,6 @@ CHUMP_GH_MUTATION_MAX
 CHUMP_GH_SECONDARY_WINDOW_MIN
 # detected in: (standard input)
 CHUMP_GH_THROTTLE_ALWAYS
+# RESILIENT-2251: seconds the review organ waits for a headless repair dispatch
+# before detaching it as PENDING (default 20; must be >= 1, else 20).
 CHUMP_REPAIR_DISPATCH_WALL_SECS

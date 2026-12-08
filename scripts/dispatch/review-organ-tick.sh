@@ -219,7 +219,14 @@ REPAIR_ATTEMPTS=0
 # RESILIENT-2251: repairs are DEFERRED to a final pass so arm + fresh-review work
 # over every open PR completes first; each dispatch is wall-capped (seconds).
 REPAIR_DISPATCH_WALL_SECS="${CHUMP_REPAIR_DISPATCH_WALL_SECS:-20}"
-[[ "$REPAIR_DISPATCH_WALL_SECS" =~ ^[0-9]+$ ]] || REPAIR_DISPATCH_WALL_SECS=20
+[[ "$REPAIR_DISPATCH_WALL_SECS" =~ ^[1-9][0-9]*$ ]] || REPAIR_DISPATCH_WALL_SECS=20
+# A repair still running at the wall is PENDING (rc 75), never a success: the
+# caller writes <pr>-<head>.pending and reconcile_detached_repairs() settles it
+# on a later tick from the fixed-name rc/pid files. 5400s = the scope's
+# RuntimeMaxSec; past it with no rc the repair is treated as died.
+REPAIR_RC_PENDING=75
+REPAIR_DETACHED_MAX_SECS=5400
+REPAIR_LAUNCHER=""
 REPAIR_DEFER=1
 declare -a REPAIR_QUEUE=()
 REPAIR_ATTEMPT_CAP="${CHUMP_REPAIR_ATTEMPT_CAP:-5}"
@@ -267,12 +274,85 @@ repair_record_result() {
 # manager can start a transient scope with the exact flags we use (probe runs
 # `true`); otherwise "setsid" (Termux, CI runners, no linger).
 repair_launcher() {
-    if command -v systemd-run >/dev/null 2>&1 \
-        && systemd-run --user --scope --quiet --collect -p RuntimeMaxSec=5400 -- true >/dev/null 2>&1; then
-        echo scope
-    else
-        echo setsid
+    if [[ -z "$REPAIR_LAUNCHER" ]]; then
+        if command -v systemd-run >/dev/null 2>&1 \
+            && systemd-run --user --scope --quiet --collect -p "RuntimeMaxSec=$REPAIR_DETACHED_MAX_SECS" -- true >/dev/null 2>&1; then
+            REPAIR_LAUNCHER=scope
+        else
+            REPAIR_LAUNCHER=setsid
+        fi
     fi
+    echo "$REPAIR_LAUNCHER"
+}
+
+# RESILIENT-2251: fixed-name files for a detached repair (kind, pr, head), under
+# the repair log dir so a later tick can find them. Prints "out rc pid".
+repair_detached_files() {
+    local kind="$1" pr="$2" head="$3" base
+    base="${CHUMP_REPAIR_LOG_DIR:-$CHECKOUT/.chump-locks/repair-logs}/detached-${kind}-${pr}-${head}"
+    printf '%s %s %s' "$base.out" "$base.rc" "$base.pid"
+}
+
+# repair_mark_pending <stamp-path> <kind> <pr> <head> <gap> <failed_check>
+repair_mark_pending() {
+    local stamp="$1" kind="$2" pr="$3" head="$4" gap="$5" fc="${6:-}" outf rcf pidf
+    read -r outf rcf pidf <<<"$(repair_detached_files "$kind" "$pr" "$head")"
+    printf '{"kind":"%s","pr":%s,"head":"%s","gap":"%s","failed_check":"%s","started_at":%s,"out":"%s","rc_file":"%s","pid_file":"%s"}\n' \
+        "$kind" "$pr" "$(json_str "$head")" "$(json_str "$gap")" "$(json_str "$fc")" "$(date +%s)" \
+        "$(json_str "$outf")" "$(json_str "$rcf")" "$(json_str "$pidf")" > "$stamp.pending" 2>/dev/null || true
+}
+
+# reconcile_detached_repairs — tick start. Every <pr>-<head>.pending: rc file
+# present -> finished (0: success stamp; else: failure stamp + backoff); no rc
+# and the pid is gone or the repair is older than REPAIR_DETACHED_MAX_SECS ->
+# died (as a failure); otherwise still running, leave it.
+# scanner-anchor: "kind":"pr_repair_detached"
+# scanner-anchor: "kind":"pr_repair_failed"
+reconcile_detached_repairs() {
+    local f kind pr head gap fc started outf rcf pidf rc pid alive now age tail logf
+    local ci_dir="${CHUMP_CI_REPAIR_STAMP_DIR:-$CHECKOUT/.chump-locks/ci-repair-dispatched}"
+    now="$(date +%s)"
+    for f in "$REPAIR_STAMP_DIR"/*.pending "$ci_dir"/*.pending; do
+        [[ -f "$f" ]] || continue
+        read -r kind pr head gap fc started outf rcf pidf <<<"$(python3 -c '
+import json, sys
+try:
+    d = json.load(open(sys.argv[1]))
+    print(d["kind"], d["pr"], d["head"], d.get("gap") or "-", d.get("failed_check") or "-", d["started_at"], d["out"], d["rc_file"], d["pid_file"])
+except Exception:
+    sys.exit(1)
+' "$f" 2>/dev/null)" || { log "WARN: unreadable pending stamp $f — removing"; rm -f "$f"; continue; }
+        [[ "$fc" == "-" ]] && fc=""
+        [[ "$gap" == "-" ]] && gap=""
+        rc=""
+        if [[ -s "$rcf" ]]; then
+            rc="$(cat "$rcf" 2>/dev/null)"; [[ "$rc" =~ ^[0-9]+$ ]] || rc=1
+        else
+            pid="$(cat "$pidf" 2>/dev/null || true)"; alive=0
+            [[ "$pid" =~ ^[0-9]+$ ]] && kill -0 "$pid" 2>/dev/null && alive=1
+            age=$(( now - started ))
+            if (( alive == 1 && age < REPAIR_DETACHED_MAX_SECS )); then
+                continue
+            fi
+            rc=1
+            log "PR #$pr: detached ${kind} repair for $gap (head ${head:0:12}) died without an exit code (pid ${pid:-none} alive=$alive age=${age}s) — recording failure (RESILIENT-2251)"
+        fi
+        logf="${CHUMP_REPAIR_LOG_DIR:-$CHECKOUT/.chump-locks/repair-logs}/${kind}-${pr}-${head}.log"
+        tail="$(tail -c 200000 "$outf" 2>/dev/null | grep -v '^\s*$' | tail -n 20 | tr '\n' ' ' | cut -c1-2000)"
+        { tail -c 200000 "$outf" 2>/dev/null || printf '(no output captured)\n'; } > "$logf" 2>/dev/null || true
+        repair_record_result "$kind" "$pr" "$head" "$rc"
+        if (( rc == 0 )); then
+            printf '%s\n' "${fc:-$(ts)}" > "${f%.pending}" 2>/dev/null || true
+            log "PR #$pr: detached ${kind} repair for $gap (head ${head:0:12}) finished ok — success stamp written"
+        else
+            log "WARN: detached ${kind} repair for $gap (PR #$pr head ${head:0:12}) failed (exit $rc): ${tail:0:300} [log: $logf]"
+            emit "$(printf '{"ts":"%s","kind":"pr_repair_failed","pr":%s,"gap":"%s","head":"%s","reason":"%s","failed_check":"%s","exit":%s,"err":"%s"}' \
+                "$(ts)" "$pr" "$(json_str "$gap")" "$(json_str "$head")" "$([[ $kind == ci-red ]] && echo ci_red || echo changes_required)" "$(json_str "$fc")" "$rc" "$(json_str "$tail [log: $logf]")")"
+        fi
+        emit "$(printf '{"ts":"%s","kind":"pr_repair_dispatched","pr":%s,"gap":"%s","head":"%s","reason":"%s","failed_check":"%s","ok":%s,"exit":%s,"err":"%s"}' \
+            "$(ts)" "$pr" "$(json_str "$gap")" "$(json_str "$head")" "$([[ $kind == ci-red ]] && echo ci_red || echo changes_required)" "$(json_str "$fc")" "$([[ $rc == 0 ]] && echo true || echo false)" "$rc" "$(json_str "$tail")")"
+        rm -f "$f" "$outf" "$rcf" "$pidf" 2>/dev/null || true
+    done
 }
 
 run_repair_dispatch() {
@@ -298,8 +378,10 @@ run_repair_dispatch() {
     # (preflight/auth) reports its real rc; one still running past the wall has
     # started (rc 0) and keeps going in its own session — it can never consume
     # the tick budget. The outcome is read from its log by a later tick.
-    local outf rcf launcher
-    outf="$(mktemp)"; rcf="$outf.rc"
+    local outf rcf pidf launcher
+    read -r outf rcf pidf <<<"$(repair_detached_files "$kind" "$pr" "$head")"
+    mkdir -p "$(dirname "$outf")" 2>/dev/null || { outf="$(mktemp)"; rcf="$outf.rc"; pidf="$outf.pid"; }
+    rm -f "$outf" "$rcf" "$pidf" 2>/dev/null || true
     # The organ unit is KillMode=control-group: a setsid child is still in the
     # service's cgroup and dies when the tick exits or hits TimeoutStartSec. A
     # transient systemd scope is its own cgroup under the user manager, so the
@@ -307,12 +389,12 @@ run_repair_dispatch() {
     launcher="$(repair_launcher)"
     if [[ "$launcher" == scope ]]; then
         ( CHUMP_REPO="$CHECKOUT" CHUMP_STATE_DB="$ORGAN_GAP_STORE" \
-            systemd-run --user --scope --quiet --collect --unit "chump-repair-${pr}-$(date +%s)" -p RuntimeMaxSec=5400 -- \
-            bash -c 'chump dispatch "$1" --backend headless --repair >"$2" 2>&1; echo $? >"$3"' _ "$gap" "$outf" "$rcf" \
+            systemd-run --user --scope --quiet --collect --unit "chump-repair-${pr}-$(date +%s)" -p "RuntimeMaxSec=$REPAIR_DETACHED_MAX_SECS" -- \
+            bash -c 'echo $$ >"$4"; chump dispatch "$1" --backend headless --repair >"$2" 2>&1; echo $? >"$3"' _ "$gap" "$outf" "$rcf" "$pidf" \
             </dev/null >/dev/null 2>&1 & )
     else
         ( CHUMP_REPO="$CHECKOUT" CHUMP_STATE_DB="$ORGAN_GAP_STORE" \
-            setsid bash -c 'chump dispatch "$1" --backend headless --repair >"$2" 2>&1; echo $? >"$3"' _ "$gap" "$outf" "$rcf" \
+            setsid bash -c 'echo $$ >"$4"; chump dispatch "$1" --backend headless --repair >"$2" 2>&1; echo $? >"$3"' _ "$gap" "$outf" "$rcf" "$pidf" \
             </dev/null >/dev/null 2>&1 & )
     fi
     log "PR #$pr: ${prefix}repair for $gap launched via $launcher (RESILIENT-2251)"
@@ -320,17 +402,17 @@ run_repair_dispatch() {
     while [[ ! -s "$rcf" ]] && (( waited < REPAIR_DISPATCH_WALL_SECS )); do sleep 1; waited=$((waited+1)); done
     if [[ -s "$rcf" ]]; then
         rc="$(cat "$rcf" 2>/dev/null || echo 1)"; [[ "$rc" =~ ^[0-9]+$ ]] || rc=1
-        derr="$(cat "$outf" 2>/dev/null)"; rm -f "$outf" "$rcf"
+        derr="$(cat "$outf" 2>/dev/null)"; rm -f "$outf" "$rcf" "$pidf"
     else
-        derr="(repair for $gap still running after ${REPAIR_DISPATCH_WALL_SECS}s — detached; output: $outf)"
-        log "PR #$pr: ${prefix}repair for $gap detached after ${REPAIR_DISPATCH_WALL_SECS}s wall cap (RESILIENT-2251)"
-        rc=0
+        derr="(repair for $gap still running after ${REPAIR_DISPATCH_WALL_SECS}s — detached, outcome pending; output: $outf)"
+        log "PR #$pr: ${prefix}repair for $gap detached after ${REPAIR_DISPATCH_WALL_SECS}s wall cap — outcome PENDING, reconciled on a later tick (RESILIENT-2251)"
+        rc=$REPAIR_RC_PENDING
     fi
     if [[ -n "$logf" ]]; then
         printf '%s\n' "$derr" | tail -c 200000 > "$logf" 2>/dev/null || logf=""
     fi
     REPAIR_DISPATCH_ERR=""
-    if (( rc != 0 )); then
+    if (( rc != 0 && rc != REPAIR_RC_PENDING )); then
         REPAIR_DISPATCH_ERR="$(printf '%s\n' "$derr" | grep -v '^\s*$' | tail -n 20 | tr '\n' ' ' | cut -c1-2000)"
         [[ -n "$logf" ]] && REPAIR_DISPATCH_ERR="$REPAIR_DISPATCH_ERR [log: $logf]"
         log "WARN: ${prefix}repair dispatch for $gap failed (exit $rc): $REPAIR_DISPATCH_ERR"
@@ -625,6 +707,10 @@ dispatch_repair() {
     if [[ -f "$stamp" ]]; then
         return 0
     fi
+    if [[ -f "$stamp.pending" ]]; then
+        log "PR #$pr: CHANGES REQUIRED — a detached repair for head ${head:0:12} is still in flight (pending); not dispatching another"
+        return 0
+    fi
     if repair_backoff_active changes "$pr" "$head"; then
         log "PR #$pr: CHANGES REQUIRED — last repair dispatch for head ${head:0:12} failed within ${REPAIR_FAIL_BACKOFF_SECS}s; backing off (RESILIENT-2235)"
         return 0
@@ -639,6 +725,15 @@ dispatch_repair() {
     local rc=0
     REPAIR_ATTEMPTS=$((REPAIR_ATTEMPTS + 1))
     run_repair_dispatch "$gap" "" changes "$pr" "$head" || rc=$?
+    if (( rc == REPAIR_RC_PENDING )); then
+        # Started, outcome unknown: pending stamp (blocks a second dispatch for
+        # this head), counts against the per-tick cap, is NOT a success.
+        repair_mark_pending "$stamp" changes "$pr" "$head" "$gap" ""
+        DISPATCHED_CHANGES=$((DISPATCHED_CHANGES + 1))
+        emit "$(printf '{"ts":"%s","kind":"pr_repair_detached","pr":%s,"gap":"%s","head":"%s","reason":"changes_required","failed_check":"","wall_secs":%s}' \
+            "$(ts)" "$pr" "$(json_str "$gap")" "$(json_str "$head")" "$REPAIR_DISPATCH_WALL_SECS")"
+        return 0
+    fi
     repair_record_result changes "$pr" "$head" "$rc"
     if (( rc == 0 )); then
         printf '%s\n' "$(ts)" > "$stamp" 2>/dev/null || true
@@ -759,6 +854,10 @@ sys.exit(1)
         log "PR #$pr: CI-red repair already dispatched for head ${head:0:12} ($failed_check) — skipping (idempotent)"
         return 0
     fi
+    if [[ -f "$stamp_file.pending" ]]; then
+        log "PR #$pr: CI-red repair for head ${head:0:12} is still in flight (pending) — not dispatching another"
+        return 0
+    fi
     if repair_backoff_active ci-red "$pr" "$head"; then
         log "PR #$pr: CI-red repair for head ${head:0:12} failed within ${REPAIR_FAIL_BACKOFF_SECS}s; backing off (RESILIENT-2235)"
         return 0
@@ -793,6 +892,13 @@ sys.exit(1)
     local rc=0
     REPAIR_ATTEMPTS=$((REPAIR_ATTEMPTS + 1))
     run_repair_dispatch "$gap" "CI-red " ci-red "$pr" "$head" || rc=$?
+    if (( rc == REPAIR_RC_PENDING )); then
+        repair_mark_pending "$stamp_file" ci-red "$pr" "$head" "$gap" "$failed_check"
+        DISPATCHED_CI_RED=$((DISPATCHED_CI_RED + 1))
+        emit "$(printf '{"ts":"%s","kind":"pr_repair_detached","pr":%s,"gap":"%s","head":"%s","reason":"ci_red","failed_check":"%s","wall_secs":%s}' \
+            "$(ts)" "$pr" "$(json_str "$gap")" "$(json_str "$head")" "$(json_str "$failed_check")" "$REPAIR_DISPATCH_WALL_SECS")"
+        return 0
+    fi
     repair_record_result ci-red "$pr" "$head" "$rc"
     # RESILIENT-2232: stamp (and count against the cap) only a dispatch that
     # started; a failed one retries next tick (after the RESILIENT-2235 backoff)
@@ -1403,6 +1509,8 @@ log "tick start (${#prs[@]} PRs, shard=$SHARD, checkout=$CHECKOUT)"
 # AC1: every tick (re)creates the hold labels if absent, idempotently — so the
 # label_add holds below can never no-op against a repo that lacks them.
 ensure_review_labels
+# RESILIENT-2251: settle last tick's detached repairs before anything else.
+reconcile_detached_repairs
 git -C "$CHECKOUT" fetch origin main -q 2>/dev/null || true
 for pr in "${prs[@]}"; do process_pr "$pr"; done
 # RESILIENT-2251: repair pass — only after every PR's arm + review work is done.

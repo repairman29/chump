@@ -14,7 +14,10 @@ PASS=0; FAIL=0
 ok()  { echo "  PASS: $*"; PASS=$((PASS+1)); }
 bad() { echo "  FAIL: $*" >&2; FAIL=$((FAIL+1)); }
 
-TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
+TMP="$(mktemp -d)"
+killtree() { local kids c; kids=$(pgrep -P "$1" 2>/dev/null); kill -9 "$1" 2>/dev/null || true; for c in $kids; do killtree "$c"; done; }
+cleanup() { local pf; for pf in "$TMP"/rlogs/detached-*.pid; do [[ -f "$pf" ]] && killtree "$(cat "$pf" 2>/dev/null)"; done; rm -rf "$TMP"; }
+trap cleanup EXIT
 mkdir -p "$TMP/bin" "$TMP/data" "$TMP/home" "$TMP/co"
 export TMP HOME="$TMP/home" CHUMP_AMBIENT_LOG="$TMP/ambient.jsonl"
 export CHUMP_REPAIR_STAMP_DIR="$TMP/stamps" CHUMP_CI_REPAIR_STAMP_DIR="$TMP/cistamps" \
@@ -61,7 +64,7 @@ exit 0
 GH
 cat >"$TMP/bin/chump" <<'CH'
 #!/usr/bin/env bash
-if [[ "$1" == dispatch ]]; then echo "dispatch $2" >>"$TMP/events.log"; sleep 15; exit 0; fi
+if [[ "$1" == dispatch ]]; then echo "dispatch $2" >>"$TMP/events.log"; sleep "$(cat "$TMP/dispatch_sleep" 2>/dev/null || echo 15)"; exit 0; fi
 exit 0
 CH
 # review-ro-claude.sh runs claude under `env -i`, so bake the log path in.
@@ -111,5 +114,47 @@ disp2=$(grep -c '^dispatch ' "$TMP/events.log"); scopes2=$(grep -c '^scope ' "$T
     || bad "fallback: dispatches=$disp2 scopes=$scopes2"
 grep -q 'launched via setsid' "$TMP/tick2.out" && ok "tick log names the launcher (setsid)" || bad "tick log does not name the launcher"
 grep -q 'launched via scope' "$TMP/tick.out" && ok "tick log names the launcher (scope)" || bad "tick log does not name the scope launcher"
+ORGAN="$REPO_ROOT/scripts/dispatch/review-organ-tick.sh"
+pinfo() { python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print(d[sys.argv[2]])' "$1" "$2"; }
+
+echo "[phase 3] a repair still running at the wall is PENDING, not a success"
+: >"$TMP/events.log"; : >"$TMP/ambient.jsonl"; rm -rf "$TMP/stamps" "$TMP/cistamps" "$TMP/fail" "$TMP/rlogs"
+echo 300 >"$TMP/dispatch_sleep"
+PATH="$TMP/bin2:$TMP/bin:$PATH" bash "$ORGAN" \
+    --checkout "$TMP/co" --self-login organbot --claude-bin "$TMP/bin/claude" >"$TMP/tick3.out" 2>&1
+disp3=$(grep -c '^dispatch ' "$TMP/events.log")
+pend3=$(ls "$TMP/stamps"/*.pending 2>/dev/null | wc -l | tr -d ' ')
+succ3=$(ls "$TMP/stamps" 2>/dev/null | grep -vc '\.pending$')
+(( disp3 > 0 && pend3 == disp3 )) && ok "every detached repair left a .pending stamp ($pend3/$disp3)" || bad "pending=$pend3 dispatches=$disp3"
+(( succ3 == 0 )) && ok "no success stamp for a repair still running at the wall" || bad "$succ3 success stamps written for running repairs"
+det3=$(grep -c '"kind":"pr_repair_detached"' "$TMP/ambient.jsonl"); okt3=$(grep -c '"kind":"pr_repair_dispatched".*"ok":true' "$TMP/ambient.jsonl")
+(( det3 == disp3 && okt3 == 0 )) && ok "pending repairs emit pr_repair_detached and never ok:true ($det3)" || bad "detached=$det3 ok:true=$okt3"
+grep -q 'outcome PENDING' "$TMP/tick3.out" && ok "tick log says the outcome is pending" || bad "no PENDING log line"
+pidsok=0; for pf in "$TMP"/rlogs/detached-*.pid; do [[ -s "$pf" ]] && kill -0 "$(cat "$pf")" 2>/dev/null && pidsok=$((pidsok+1)); done
+(( pidsok == disp3 )) && ok "pid file names a live repair for each pending stamp ($pidsok)" || bad "live pids=$pidsok dispatches=$disp3"
+
+echo "[phase 4] next tick reconciles: finished ok / failed / died / still running"
+mapfile -t PEND < <(ls "$TMP/stamps"/*.pending 2>/dev/null | sort)
+if (( ${#PEND[@]} < 4 )); then bad "need >=4 pending stamps for phase 4, have ${#PEND[@]}"; else
+  A="${PEND[0]}"; Bp="${PEND[1]}"; C="${PEND[2]}"; D="${PEND[3]}"
+  echo 0 > "$(pinfo "$A" rc_file)"
+  echo 7 > "$(pinfo "$Bp" rc_file)"; echo "boom from B" > "$(pinfo "$Bp" out)"
+  killtree "$(cat "$(pinfo "$C" pid_file)")"; sleep 1
+  gA=$(pinfo "$A" gap); gB=$(pinfo "$Bp" gap); gC=$(pinfo "$C" gap); gD=$(pinfo "$D" gap)
+  prB=$(pinfo "$Bp" pr); hB=$(pinfo "$Bp" head); prC=$(pinfo "$C" pr); hC=$(pinfo "$C" head)
+  : >"$TMP/events.log"; : >"$TMP/ambient.jsonl"
+  PATH="$TMP/bin2:$TMP/bin:$PATH" bash "$ORGAN" \
+      --checkout "$TMP/co" --self-login organbot --claude-bin "$TMP/bin/claude" >"$TMP/tick4.out" 2>&1
+  [[ -f "${A%.pending}" && ! -f "$A" ]] && ok "A finished rc 0 -> success stamp, pending cleared" || bad "A: success=$([[ -f ${A%.pending} ]] && echo y || echo n) pending=$([[ -f $A ]] && echo y || echo n)"
+  [[ ! -f "${Bp%.pending}" && ! -f "$Bp" && -f "$TMP/fail/changes-$prB-$hB" ]] && ok "B finished rc 7 -> no success stamp, pending cleared, failure stamp written" || bad "B: success=$([[ -f ${Bp%.pending} ]] && echo y || echo n) pending=$([[ -f $Bp ]] && echo y || echo n) fail=$([[ -f $TMP/fail/changes-$prB-$hB ]] && echo y || echo n)"
+  grep -q '"kind":"pr_repair_failed".*"exit":7' "$TMP/ambient.jsonl" && ok "B emits pr_repair_failed with exit 7" || bad "no pr_repair_failed exit 7 event"
+  grep -q 'boom from B' "$TMP/rlogs/changes-$prB-$hB.log" 2>/dev/null && ok "B output preserved in the repair log" || bad "B output not in rlogs/changes-$prB-$hB.log"
+  [[ ! -f "${C%.pending}" && ! -f "$C" && -f "$TMP/fail/changes-$prC-$hC" ]] && grep -q 'died without an exit code' "$TMP/tick4.out" \
+      && ok "C died (no rc, pid gone) -> recorded as failure, named in the log" || bad "C: pending=$([[ -f $C ]] && echo y || echo n) fail=$([[ -f $TMP/fail/changes-$prC-$hC ]] && echo y || echo n) log=$(grep -c 'died without' "$TMP/tick4.out")"
+  [[ -f "$D" && ! -f "${D%.pending}" ]] && ok "D still running -> pending kept, no success stamp" || bad "D: pending=$([[ -f $D ]] && echo y || echo n) success=$([[ -f ${D%.pending} ]] && echo y || echo n)"
+  redisp=0; for g in "$gA" "$gB" "$gC" "$gD"; do grep -q "^dispatch $g\$" "$TMP/events.log" && redisp=$((redisp+1)); done
+  (( redisp == 0 )) && ok "none of A/B/C/D re-dispatched (success stamp, backoff, backoff, pending)" || bad "$redisp of A/B/C/D were re-dispatched"
+  grep -q 'still in flight (pending)' "$TMP/tick4.out" && ok "tick log names the in-flight pending repair" || bad "no in-flight log line for D"
+fi
 echo "passed=$PASS failed=$FAIL"
 (( FAIL == 0 )) || { grep -m8 "no verdict\|reviewer\|PR #1021" "$TMP/tick.out" >&2; tail -15 "$TMP/tick.out" >&2; exit 1; }
