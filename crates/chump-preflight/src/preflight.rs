@@ -2591,7 +2591,10 @@ pub fn run(argv: &[String]) -> i32 {
         ));
         steps.push(step(
             "claim-persistent-root",
-            &["bash", "scripts/ci/test-claim-persistent-root-resilient-2256.sh"],
+            &[
+                "bash",
+                "scripts/ci/test-claim-persistent-root-resilient-2256.sh",
+            ],
             GateKind::Scripts,
         ));
         steps.push(step(
