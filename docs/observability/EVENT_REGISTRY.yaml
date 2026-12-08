@@ -14715,6 +14715,55 @@ events:
     expected_volume: "0 on a healthy node; non-zero only when a merged PR's gap could not be shipped"
     # payload: {ts: string, kind: "review_organ_gap_ship_failed", pr: number, gap: string, store: string, checkout: string, head: string}
 
+  - kind: review_organ_store_empty
+    effect_metric: resilient
+    emitter: scripts/dispatch/review-organ-tick.sh (RESILIENT-2262)
+    # scanner-anchor: "kind":"review_organ_store_empty"
+    trigger: >
+      The review organ's resolved gap store read as a literal empty list (0
+      gaps) at tick start, so the node is NOT the canonical hub (a reset or
+      replica store). The organ auto-selected --no-repair for this tick: no
+      repair dispatch (each would die at preflight "not found in state.db") and
+      no post-merge `gap ship` into the local store; landings are delegated to
+      the canonical hub's merged-PR look-back. cuphead 2026-12-08 (ASK-090
+      second organ) is the receipt.
+    consumers: [fleet-brief, ops-audit]
+    fields_required: [ts, kind, store, checkout, shard]
+    expected_volume: "0 on the canonical hub; 1 per tick on a shard node whose store was reset"
+    # payload: {ts: string, kind: "review_organ_store_empty", store: string, checkout: string, shard: string}
+
+  - kind: review_organ_gap_ship_delegated
+    effect_metric: credible
+    emitter: scripts/dispatch/review-organ-tick.sh (RESILIENT-2262)
+    # scanner-anchor: "kind":"review_organ_gap_ship_delegated"
+    trigger: >
+      A --no-repair shard organ merged a PR head-pinned and deliberately did NOT
+      run `gap link-pr` / `gap ship` against its local (non-canonical) store.
+      The merged PR on GitHub is the published landing; the canonical hub's
+      organ ships the gap from its merged-PR look-back
+      (review_organ_hub_lookback_shipped) within one hub tick. Distinct from
+      review_organ_gap_store_miss: this is the designed path on a shard, not a
+      wrong-store fault, and the tick exits 0.
+    consumers: [fleet-brief, ops-audit]
+    fields_required: [ts, kind, pr, gap, head, store]
+    expected_volume: "1 per PR a shard organ merges"
+    # payload: {ts: string, kind: "review_organ_gap_ship_delegated", pr: number, gap: string, head: string, store: string}
+
+  - kind: review_organ_hub_lookback_shipped
+    effect_metric: credible
+    emitter: scripts/dispatch/review-organ-tick.sh (RESILIENT-2262)
+    # scanner-anchor: "kind":"review_organ_hub_lookback_shipped"
+    trigger: >
+      The canonical hub's review organ found a PR merged in the last 36h whose
+      head-branch gap was still `open` in the canonical store (a shard organ
+      merged it and delegated the ship, or an earlier inline ship was missed)
+      and shipped it through `chump gap link-pr` + `chump gap ship --closed-pr`,
+      pinned to the canonical store and checkout. One event per gap shipped.
+    consumers: [fleet-brief, ops-audit]
+    fields_required: [ts, kind, pr, gap, head, store]
+    expected_volume: "≈ the number of PRs shard organs merge; 0 when every landing shipped inline"
+    # payload: {ts: string, kind: "review_organ_hub_lookback_shipped", pr: number, gap: string, head: string, store: string}
+
   - kind: orphan_branch_manifest_pr
     effect_metric: zero_waste
     emitter: scripts/coord/orphan-branch-sweeper.sh (CREDIBLE-1604)
