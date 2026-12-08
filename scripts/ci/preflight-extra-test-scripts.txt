@@ -57,3 +57,4 @@ scripts/ci/test-cache-reconcile-e2big.sh
 scripts/ci/test-fleet-doctor-peer-reachability.sh
 # RESILIENT-1902: wired mechanically (census shrink-only, CREDIBLE-1514)
 scripts/ci/test-registry-snapshot.sh
+scripts/ci/test-gap-open-pr-guard.sh

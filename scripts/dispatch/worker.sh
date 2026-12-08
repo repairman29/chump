@@ -1950,6 +1950,21 @@ except Exception:
         continue
     fi
 
+    # ── RESILIENT-2260: a non-repair ship never opens a second PR ─────────
+    # A refused repair (CREDIBLE-1613) must not fall through to a fresh
+    # "Ship gap" on a new branch. No env override on fleet nodes.
+    if ! "$REPO_ROOT/scripts/coord/gap-open-pr-guard.sh" guard "$GAP_ID" >/dev/null 2>"${TMPDIR:-/tmp}/.guard-$$.err"; then
+        log "$(cat "${TMPDIR:-/tmp}/.guard-$$.err" 2>/dev/null)"; rm -f "${TMPDIR:-/tmp}/.guard-$$.err"
+        for _lf in "$REPO_ROOT/.chump-locks/"*"${GAP_ID}"*.json "$REPO_ROOT/.chump-locks/.gap-${GAP_ID}.lock"; do rm -f "$_lf" 2>/dev/null || true; done
+        _cd_dir="$REPO_ROOT/.chump-locks/cooldown"; mkdir -p "$_cd_dir" 2>/dev/null || true
+        printf '{"gap_id":"%s","until":%d,"agent":"%s","ts":"%s","reason":"open_pr_exists"}\n' \
+            "$GAP_ID" "$(( $(date +%s) + ${CHUMP_PREFLIGHT_FAIL_COOLDOWN_S:-900} ))" "$AGENT_ID" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            > "$_cd_dir/${AGENT_ID}-${GAP_ID}.json" 2>/dev/null || true
+        _emit_worker_stuck "open_pr_exists: gap=$GAP_ID refused pre-claim (RESILIENT-2260)"
+        continue
+    fi
+    rm -f "${TMPDIR:-/tmp}/.guard-$$.err" 2>/dev/null || true
+
     # ── Worktree ──────────────────────────────────────────────────────────
     sid="$(date +%Y%m%d-%H%M%S)"
     gap_lower="$(printf '%s' "$GAP_ID" | tr '[:upper:]' '[:lower:]')"

@@ -15239,6 +15239,8 @@ events:
     consumers: [scripts/ops/vital-signs.sh, scripts/coord/fleet-doctor-strict.sh]
     fields_required: [ts, kind, pr, merge_state_status, stalled_hours, action]
 
+
+  # ── RESILIENT-2260 ──
   - kind: pr_repair_detached
     status: active
     effect_metric: resilient
@@ -15330,3 +15332,18 @@ events:
     trigger: weekly rclone copy of the gap-store backup to Drive failed or its listing receipt lacks the file.
     consumers: [ambient, fleet-brief, ops-audit]
     fields_required: [ts, kind, remote]
+  - kind: ship_refused_open_pr
+    status: active
+    effect_metric: zero_waste
+    emitter: scripts/coord/gap-open-pr-guard.sh (RESILIENT-2260)
+    emitter_paths: [scripts/coord/gap-open-pr-guard.sh, scripts/dispatch/worker.sh]
+    trigger: >
+      Worker refused a non-repair ship dispatch pre-claim because gap_prs holds an
+      open PR row for the gap (a refused repair must never become a duplicate ship).
+  - kind: gap_duplicate_open_prs
+    status: active
+    effect_metric: zero_waste
+    emitter: scripts/coord/gap-open-pr-guard.sh audit (RESILIENT-2260)
+    emitter_paths: [scripts/coord/gap-open-pr-guard.sh]
+    trigger: >
+      Audit found one or more gaps with more than one open gap_prs row (count field).
