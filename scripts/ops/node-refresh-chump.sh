@@ -825,6 +825,9 @@ if [[ -x "$TARGET_BIN" ]]; then
     log "installed $TARGET_BIN sha = $INSTALLED_SHA"
 fi
 
+# INFRA-8051: worker-PATH post-deploy verify (RESILIENT-408 port).
+source "$_NODE_REFRESH_DIR/../lib/worker-bin-verify.sh"
+
 # Idempotency: binary SHA already matches the green pin → skip the build (no
 # cargo). The SOURCE tree was already converged to origin/main HEAD above, so a
 # skip here still leaves the checkout current — this is precisely the bash-only-
@@ -835,6 +838,7 @@ if [[ "$INSTALLED_SHA" == "$MAIN_SHA"* || "$MAIN_SHA" == "$INSTALLED_SHA"* ]] \
     log "SKIP: binary already current ($INSTALLED_SHA); source tree already at origin/main HEAD"
     emit node_binary_refresh_skipped "\"reason\":\"already_current\",\"sha\":\"$INSTALLED_SHA\""
     _reconcile_role_organs
+    verify_worker_path_binary || exit 1
     exit 0
 fi
 
@@ -879,6 +883,7 @@ ARTIFACT_SHA_SHORT="$(git rev-parse --short=12 "$ARTIFACT_SHA" 2>/dev/null || ec
 
 if _try_artifact_pull "$ARTIFACT_SHA" "$ARTIFACT_SHA_SHORT"; then
     _reconcile_role_organs
+    verify_worker_path_binary || exit 1
     ls -t "$LOG_DIR"/refresh-*.log 2>/dev/null | tail -n +25 | xargs -r rm -f 2>/dev/null || true
     exit 0
 fi
@@ -891,11 +896,13 @@ fi
 # pointer (FULL_SHA / MAIN_SHA) first, then the nearest built ancestor.
 if _try_release_pull "$FULL_SHA" "$MAIN_SHA"; then
     _reconcile_role_organs
+    verify_worker_path_binary || exit 1
     ls -t "$LOG_DIR"/refresh-*.log 2>/dev/null | tail -n +25 | xargs -r rm -f 2>/dev/null || true
     exit 0
 fi
 if [[ "$ARTIFACT_SHA" != "$FULL_SHA" ]] && _try_release_pull "$ARTIFACT_SHA" "$ARTIFACT_SHA_SHORT"; then
     _reconcile_role_organs
+    verify_worker_path_binary || exit 1
     ls -t "$LOG_DIR"/refresh-*.log 2>/dev/null | tail -n +25 | xargs -r rm -f 2>/dev/null || true
     exit 0
 fi
@@ -992,6 +999,7 @@ NEW_SHA="$("$TARGET_BIN" --version 2>/dev/null | grep -oE '\(([a-f0-9]+) built' 
 log "OK: $TARGET_BIN now at sha $NEW_SHA (green-main = $MAIN_SHA)"
 emit node_binary_refreshed "\"prev_sha\":\"$INSTALLED_SHA\",\"new_sha\":\"$NEW_SHA\",\"main_sha\":\"$MAIN_SHA\""
 _reconcile_role_organs
+verify_worker_path_binary || exit 1
 
 # Prune old logs (keep last 24)
 ls -t "$LOG_DIR"/refresh-*.log 2>/dev/null | tail -n +25 | xargs -r rm -f 2>/dev/null || true

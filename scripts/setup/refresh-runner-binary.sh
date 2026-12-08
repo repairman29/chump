@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# DEAD / macOS-ONLY (INFRA-8051): NOT the fleet deploy authority. The live Linux
+# authority is scripts/ops/node-refresh-chump.sh (with worker-PATH verify). The
+# launchd agent for this script is no longer loaded; do not rely on it.
 # scripts/setup/refresh-runner-binary.sh — CREDIBLE-076
 #
 # Rebuild the chump binary from current origin/main and hardcopy it to
