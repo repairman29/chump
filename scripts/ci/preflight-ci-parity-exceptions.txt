@@ -37,6 +37,9 @@ check-mass-deletion.sh     # reason: reads PR diff via GitHub API + event contex
 test-pr-ac-coverage.sh     # reason: reads PR file list via github.event.pull_request.number; Tier-D
 Warn if PR diff            # reason: uses steps.filter.outputs.code — GitHub Actions output only; Tier-D
 
+# ── Cargo build/cache ops (shell-only test of cargo express lane logic) ─────────
+test-cargo-express-lane.sh # reason: RESILIENT-2253 pure shell test for cargo express lane lib; in preflight-extra-test-scripts.txt
+
 # ── Release / staleness (requires live GitHub API state) ─────────────────────
 check-release-staleness.sh # reason: calls GitHub releases API; Tier-D
 
