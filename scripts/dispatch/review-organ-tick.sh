@@ -40,7 +40,7 @@
 # HARD RULES (Chief 2026-10-20): no CHUMP_* env var changes a safety input. The
 # claude binary, the review brief, the gate-file list, the scoped read roots and
 # the budget are CONSTANTS or explicit CLI args a test passes and the unit never
-# passes (--claude-bin, --pr, --self-login, --checkout). The only env knob is the
+# passes (--claude-bin, --pr, --self-login, --checkout, --shard). The only env knob is the
 # ENABLED kill switch, which can only STOP the organ.
 #
 # SHIPPED DISABLED: paired with chump-review-organ.{service,timer}; no organ
@@ -75,6 +75,10 @@ REPO=""                # owner/repo; empty = current checkout's repo
 # --disable-repair (and --enable-repair) are test seams that the systemd unit
 # never passes.
 ENABLE_REPAIR=1
+# RESILIENT-2255: --shard odd|even|all partitions the DISCOVERED PR list by PR
+# number so two organs (closetjunky + cuphead) never review the same PR in one
+# tick. Explicit --pr args are never filtered. A CLI arg, not an env var (HARD RULES).
+SHARD=all
 declare -a ONLY_PRS=()
 ORIG_ARGC=$#
 while (( $# )); do
@@ -85,12 +89,24 @@ while (( $# )); do
         --skip-same-login-non-fleet) SKIP_SAME_LOGIN_NON_FLEET=1; shift ;;
         --repo)           REPO="${2:-}"; shift 2 ;;
         --pr)             ONLY_PRS+=("${2:-}"); shift 2 ;;
+        --shard)          SHARD="${2:-}"; shift 2 ;;
         --enable-repair)  ENABLE_REPAIR=1; shift ;;
         --disable-repair) ENABLE_REPAIR=0; shift ;;
         -h|--help)        sed -n '2,45p' "$0"; exit 0 ;;
         *)                echo "[review-organ] unknown argument '$1'" >&2; exit 2 ;;
     esac
 done
+
+[[ "$SHARD" =~ ^(odd|even|all)$ ]] || { echo "[review-organ] --shard must be odd, even or all (got '$SHARD')" >&2; exit 2; }
+# RESILIENT-2255: keep a discovered PR number for this organ's shard.
+organ_shard_keeps() {
+    local n="$1"
+    case "$SHARD" in
+        odd)  (( n % 2 == 1 )) ;;
+        even) (( n % 2 == 0 )) ;;
+        *)    return 0 ;;
+    esac
+}
 
 cd "$REPO_ROOT" || { echo "[review-organ] cannot cd repo root" >&2; exit 1; }
 
@@ -1301,12 +1317,12 @@ declare -a prs=()
 if (( ${#ONLY_PRS[@]} )); then
     prs=("${ONLY_PRS[@]}")
 else
-    while IFS= read -r n; do [[ "$n" =~ ^[0-9]+$ ]] && prs+=("$n"); done < <(
+    while IFS= read -r n; do [[ "$n" =~ ^[0-9]+$ ]] && organ_shard_keeps "$n" && prs+=("$n"); done < <(
         CHUMP_GH_CALL_CRITICALITY=background GH pr list ${REPO:+--repo "$REPO"} \
             --state open --limit 200 --json number --jq '.[].number' 2>/dev/null || true)
 fi
 
-log "tick start (${#prs[@]} PRs, checkout=$CHECKOUT)"
+log "tick start (${#prs[@]} PRs, shard=$SHARD, checkout=$CHECKOUT)"
 # AC1: every tick (re)creates the hold labels if absent, idempotently — so the
 # label_add holds below can never no-op against a repo that lacks them.
 ensure_review_labels
@@ -1318,7 +1334,7 @@ emit "$(printf '{"ts":"%s","kind":"review_organ_tick","reviewed":%s,"approved":%
 log "tick done (reviewed=$REVIEWED approved=$APPROVED changes=$CHANGES held_mutants=$HELD_MUTANTS armed=$ARMED dispatched=$DISPATCHED skipped=$SKIPPED)"
 if [[ ( "$ORIG_ARGC" -eq 0 || ( "${#ONLY_PRS[@]}" -eq 0 && "$CHECKOUT" == "$HOME/chump" ) ) && -z "$REPO" && -d "$HOME/.chump/external/repairman29/froogle/.git" ]]; then
     log "sweeping external repo repairman29/froogle ($HOME/.chump/external/repairman29/froogle)"
-    bash "$0" --repo repairman29/froogle --checkout "$HOME/.chump/external/repairman29/froogle" ${SELF_LOGIN:+--self-login "$SELF_LOGIN"} || ORGAN_TICK_FAIL=1
+    bash "$0" --repo repairman29/froogle --checkout "$HOME/.chump/external/repairman29/froogle" --shard "$SHARD" ${SELF_LOGIN:+--self-login "$SELF_LOGIN"} || ORGAN_TICK_FAIL=1
 fi
 # CREDIBLE-1602/1604 (AC4): a post-merge gap step that could not find its gap in
 # the canonical store (review_organ_gap_store_miss) or had its ship REFUSED
