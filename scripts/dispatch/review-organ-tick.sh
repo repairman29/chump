@@ -720,6 +720,23 @@ sys.exit(1)
         return 0
     fi
 
+    # ZERO-WASTE-164: the dominant fast-checks red is the census shrink-only gate (a
+    # new scripts/ci test added unwired). That fix is mechanical — run the no-model
+    # fixer FIRST; fall back to the model repair only when it cannot resolve it
+    # (exit 3 = no unwired test to wire, anything else = fixer failed).
+    if [[ "$failed_check" == "fast-checks" && -x "$CHECKOUT/scripts/coord/wire-unwired-tests.sh" ]]; then
+        local wrc=0 wout
+        wout="$(bash "$CHECKOUT/scripts/coord/wire-unwired-tests.sh" --pr "$pr" ${REPO:+--repo "$REPO"} --gap "$gap" 2>&1)" || wrc=$?
+        if fixer_rc_skips_model_repair "$wrc"; then
+            log "PR #$pr: census-shrink fixer wired unwired scripts/ci tests for $gap (no model call) — skipping model repair"
+            printf '%s\n' "$failed_check" > "$stamp_file" 2>/dev/null || true
+            emit "$(printf '{"ts":"%s","kind":"pr_repair_dispatched","pr":%s,"gap":"%s","head":"%s","reason":"ci_red_wire_fixer","failed_check":"%s","ok":true,"exit":0,"err":""}' \
+                "$(ts)" "$pr" "$(json_str "$gap")" "$(json_str "$head")" "$(json_str "$failed_check")")"
+            return 0
+        fi
+        log "PR #$pr: census-shrink fixer did not resolve (exit $wrc) — falling back to model repair"
+    fi
+
     log "PR #$pr: deterministic CI-red on required check '$failed_check' for head ${head:0:12} → dispatching repair for $gap (--repair, no auto-merge)"
     local rc=0
     REPAIR_ATTEMPTS=$((REPAIR_ATTEMPTS + 1))
@@ -745,6 +762,14 @@ sys.exit(1)
 # A forged VERDICT comment from any other account is ignored (CREDIBLE-1542 review
 # REQUIRED): it must not short-circuit the independent review. Reads comments via
 # gh (no local ref needed); the comments payload carries `author.login`.
+# ZERO-WASTE-164: the ONLY fixer exit that skips the model repair is 0 (wired +
+# committed + pushed). 3 (nothing to wire), 4 (still unwired), 2 (census or env
+# failure) and anything else fall through to the model repair. Pinned by
+# scripts/ci/test-zero-waste-164-wire-unwired.sh, which lifts this function.
+fixer_rc_skips_model_repair() {
+    [[ "${1:-}" == "0" ]]
+}
+
 current_head_verdict() {
     local pr="$1" head="$2" payload
     payload="$(CHUMP_GH_CALL_CRITICALITY=background GH pr view "$pr" ${REPO:+--repo "$REPO"} \

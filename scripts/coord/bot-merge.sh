@@ -4219,6 +4219,7 @@ if [[ "$_bm_pf_help" == *--structural* ]]; then
         rm -f "$_bm_struct_out"
         red "RESILIENT-1622: structural preflight subset FAILED before push — gate(s): ${_bm_struct_gates}"
         red "  → Fix locally (each miss costs a full CI round)."
+        red "  → Rule (ZERO-WASTE-164): a new scripts/ci test is wired or deleted. census-shrink-only? run: bash scripts/coord/wire-unwired-tests.sh --dir . (mechanical, no model), then re-ship."
         _bm_fail "preflight" 10 "RESILIENT-1622 structural subset refused — failing gate(s): ${_bm_struct_gates}"
     fi
     rm -f "$_bm_struct_out"
