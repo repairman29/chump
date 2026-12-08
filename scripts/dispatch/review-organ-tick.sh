@@ -225,8 +225,19 @@ REPAIR_DISPATCH_WALL_SECS="${CHUMP_REPAIR_DISPATCH_WALL_SECS:-20}"
 # on a later tick from the fixed-name rc/pid files. 5400s = the scope's
 # RuntimeMaxSec; past it with no rc the repair is treated as died.
 REPAIR_RC_PENDING=75
+# set by run_repair_dispatch when the wall expired with no exit code; callers
+# test THIS, not the return value, so a real `chump dispatch` exiting 75 inside
+# the wall is a plain failure, never mistaken for "pending".
+REPAIR_PENDING=0
 REPAIR_DETACHED_MAX_SECS=5400
 REPAIR_LAUNCHER=""
+# The detached child: $1 gap, $2 out, $3 rc file, $4 pid file. It writes its
+# exit code ONLY while the pid file still names it: a launch that reconcile
+# already reaped or that a later launch for the same (kind, pr, head) replaced
+# can never forge an outcome for the new one (the receipt's phases hit exactly
+# this on a fast runner: a 15s stub from phase 2 wrote rc=0 into phase 3's file).
+# shellcheck disable=SC2016
+REPAIR_CHILD_CMD='echo $$ >"$4"; chump dispatch "$1" --backend headless --repair >"$2" 2>&1; rc=$?; [[ "$(cat "$4" 2>/dev/null)" == "$$" ]] && echo "$rc" >"$3"'
 REPAIR_DEFER=1
 declare -a REPAIR_QUEUE=()
 REPAIR_ATTEMPT_CAP="${CHUMP_REPAIR_ATTEMPT_CAP:-5}"
@@ -314,14 +325,18 @@ reconcile_detached_repairs() {
     now="$(date +%s)"
     for f in "$REPAIR_STAMP_DIR"/*.pending "$ci_dir"/*.pending; do
         [[ -f "$f" ]] || continue
-        read -r kind pr head gap fc started outf rcf pidf <<<"$(python3 -c '
+        # Fields are TAB-separated: failed_check can carry spaces ("cargo-test-shard (1/4)"),
+        # which under a space split shifted started/rc_file/pid_file and recorded a
+        # still-running CI-red repair as failed (review 2026-12-08T05:48Z).
+        IFS=$'\t' read -r kind pr head gap fc started outf rcf pidf <<<"$(python3 -c '
 import json, sys
 try:
     d = json.load(open(sys.argv[1]))
-    print(d["kind"], d["pr"], d["head"], d.get("gap") or "-", d.get("failed_check") or "-", d["started_at"], d["out"], d["rc_file"], d["pid_file"])
+    print("\t".join(str(x) for x in (d["kind"], d["pr"], d["head"], d.get("gap") or "-", d.get("failed_check") or "-", d["started_at"], d["out"], d["rc_file"], d["pid_file"])))
 except Exception:
     sys.exit(1)
 ' "$f" 2>/dev/null)" || { log "WARN: unreadable pending stamp $f — removing"; rm -f "$f"; continue; }
+        [[ "$started" =~ ^[0-9]+$ ]] || { log "WARN: malformed pending stamp $f (started_at='$started') — removing"; rm -f "$f"; continue; }
         [[ "$fc" == "-" ]] && fc=""
         [[ "$gap" == "-" ]] && gap=""
         rc=""
@@ -357,6 +372,7 @@ except Exception:
 
 run_repair_dispatch() {
     local gap="$1" prefix="$2" kind="${3:-repair}" pr="${4:-0}" head="${5:-nohead}" derr rc=0
+    REPAIR_PENDING=0
     # CREDIBLE-1717: capture the dispatch's COMBINED stdout+stderr. The claude CLI
     # prints model/auth refusals on STDOUT, so the old `2>&1 >/dev/null` kept only
     # stderr and #6018/#6020 were recorded as a bare "claude -p exited 1". The full
@@ -390,11 +406,11 @@ run_repair_dispatch() {
     if [[ "$launcher" == scope ]]; then
         ( CHUMP_REPO="$CHECKOUT" CHUMP_STATE_DB="$ORGAN_GAP_STORE" \
             systemd-run --user --scope --quiet --collect --unit "chump-repair-${pr}-$(date +%s)" -p "RuntimeMaxSec=$REPAIR_DETACHED_MAX_SECS" -- \
-            bash -c 'echo $$ >"$4"; chump dispatch "$1" --backend headless --repair >"$2" 2>&1; echo $? >"$3"' _ "$gap" "$outf" "$rcf" "$pidf" \
+            bash -c "$REPAIR_CHILD_CMD" _ "$gap" "$outf" "$rcf" "$pidf" \
             </dev/null >/dev/null 2>&1 & )
     else
         ( CHUMP_REPO="$CHECKOUT" CHUMP_STATE_DB="$ORGAN_GAP_STORE" \
-            setsid bash -c 'echo $$ >"$4"; chump dispatch "$1" --backend headless --repair >"$2" 2>&1; echo $? >"$3"' _ "$gap" "$outf" "$rcf" "$pidf" \
+            setsid bash -c "$REPAIR_CHILD_CMD" _ "$gap" "$outf" "$rcf" "$pidf" \
             </dev/null >/dev/null 2>&1 & )
     fi
     log "PR #$pr: ${prefix}repair for $gap launched via $launcher (RESILIENT-2251)"
@@ -407,12 +423,13 @@ run_repair_dispatch() {
         derr="(repair for $gap still running after ${REPAIR_DISPATCH_WALL_SECS}s — detached, outcome pending; output: $outf)"
         log "PR #$pr: ${prefix}repair for $gap detached after ${REPAIR_DISPATCH_WALL_SECS}s wall cap — outcome PENDING, reconciled on a later tick (RESILIENT-2251)"
         rc=$REPAIR_RC_PENDING
+        REPAIR_PENDING=1
     fi
     if [[ -n "$logf" ]]; then
         printf '%s\n' "$derr" | tail -c 200000 > "$logf" 2>/dev/null || logf=""
     fi
     REPAIR_DISPATCH_ERR=""
-    if (( rc != 0 && rc != REPAIR_RC_PENDING )); then
+    if (( rc != 0 && REPAIR_PENDING == 0 )); then
         REPAIR_DISPATCH_ERR="$(printf '%s\n' "$derr" | grep -v '^\s*$' | tail -n 20 | tr '\n' ' ' | cut -c1-2000)"
         [[ -n "$logf" ]] && REPAIR_DISPATCH_ERR="$REPAIR_DISPATCH_ERR [log: $logf]"
         log "WARN: ${prefix}repair dispatch for $gap failed (exit $rc): $REPAIR_DISPATCH_ERR"
@@ -725,7 +742,7 @@ dispatch_repair() {
     local rc=0
     REPAIR_ATTEMPTS=$((REPAIR_ATTEMPTS + 1))
     run_repair_dispatch "$gap" "" changes "$pr" "$head" || rc=$?
-    if (( rc == REPAIR_RC_PENDING )); then
+    if (( REPAIR_PENDING == 1 )); then
         # Started, outcome unknown: pending stamp (blocks a second dispatch for
         # this head), counts against the per-tick cap, is NOT a success.
         repair_mark_pending "$stamp" changes "$pr" "$head" "$gap" ""
@@ -892,7 +909,7 @@ sys.exit(1)
     local rc=0
     REPAIR_ATTEMPTS=$((REPAIR_ATTEMPTS + 1))
     run_repair_dispatch "$gap" "CI-red " ci-red "$pr" "$head" || rc=$?
-    if (( rc == REPAIR_RC_PENDING )); then
+    if (( REPAIR_PENDING == 1 )); then
         repair_mark_pending "$stamp_file" ci-red "$pr" "$head" "$gap" "$failed_check"
         DISPATCHED_CI_RED=$((DISPATCHED_CI_RED + 1))
         emit "$(printf '{"ts":"%s","kind":"pr_repair_detached","pr":%s,"gap":"%s","head":"%s","reason":"ci_red","failed_check":"%s","wall_secs":%s}' \

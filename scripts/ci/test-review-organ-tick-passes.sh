@@ -16,7 +16,11 @@ bad() { echo "  FAIL: $*" >&2; FAIL=$((FAIL+1)); }
 
 TMP="$(mktemp -d)"
 killtree() { local kids c; kids=$(pgrep -P "$1" 2>/dev/null); kill -9 "$1" 2>/dev/null || true; for c in $kids; do killtree "$c"; done; }
-cleanup() { local pf; for pf in "$TMP"/rlogs/detached-*.pid; do [[ -f "$pf" ]] && killtree "$(cat "$pf" 2>/dev/null)"; done; rm -rf "$TMP"; }
+# Detached stub repairs outlive a tick by design; reap them before the next
+# phase or a stale one finishing later writes into the fixed-name rc file the
+# next phase's launch just claimed (that is what went red in CI on 95aa4377).
+reap_detached() { local pf; for pf in "$TMP"/rlogs/detached-*.pid; do [[ -f "$pf" ]] && killtree "$(cat "$pf" 2>/dev/null)"; done; sleep 0.2; }
+cleanup() { reap_detached; rm -rf "$TMP"; }
 trap cleanup EXIT
 mkdir -p "$TMP/bin" "$TMP/data" "$TMP/home" "$TMP/co"
 export TMP HOME="$TMP/home" CHUMP_AMBIENT_LOG="$TMP/ambient.jsonl"
@@ -106,7 +110,7 @@ scopes=$(grep -c '^scope chump-repair-' "$TMP/events.log")
 (( disp > 0 && scopes == disp )) && ok "every repair launched in its own systemd scope ($scopes/$disp)" \
     || bad "repairs not launched via systemd-run scope: scopes=$scopes dispatches=$disp"
 # Fallback: no usable systemd-run -> repairs still launch (setsid), never silently skipped.
-: >"$TMP/events.log"; rm -rf "$TMP/stamps" "$TMP/cistamps" "$TMP/fail"
+reap_detached; : >"$TMP/events.log"; rm -rf "$TMP/stamps" "$TMP/cistamps" "$TMP/fail" "$TMP/rlogs"
 PATH="$TMP/bin3:$TMP/bin:$PATH" bash "$REPO_ROOT/scripts/dispatch/review-organ-tick.sh" \
     --checkout "$TMP/co" --self-login organbot --claude-bin "$TMP/bin/claude" >"$TMP/tick2.out" 2>&1
 disp2=$(grep -c '^dispatch ' "$TMP/events.log"); scopes2=$(grep -c '^scope ' "$TMP/events.log")
@@ -118,7 +122,7 @@ ORGAN="$REPO_ROOT/scripts/dispatch/review-organ-tick.sh"
 pinfo() { python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print(d[sys.argv[2]])' "$1" "$2"; }
 
 echo "[phase 3] a repair still running at the wall is PENDING, not a success"
-: >"$TMP/events.log"; : >"$TMP/ambient.jsonl"; rm -rf "$TMP/stamps" "$TMP/cistamps" "$TMP/fail" "$TMP/rlogs"
+reap_detached; : >"$TMP/events.log"; : >"$TMP/ambient.jsonl"; rm -rf "$TMP/stamps" "$TMP/cistamps" "$TMP/fail" "$TMP/rlogs"
 echo 300 >"$TMP/dispatch_sleep"
 PATH="$TMP/bin2:$TMP/bin:$PATH" bash "$ORGAN" \
     --checkout "$TMP/co" --self-login organbot --claude-bin "$TMP/bin/claude" >"$TMP/tick3.out" 2>&1
@@ -156,5 +160,65 @@ if (( ${#PEND[@]} < 4 )); then bad "need >=4 pending stamps for phase 4, have ${
   (( redisp == 0 )) && ok "none of A/B/C/D re-dispatched (success stamp, backoff, backoff, pending)" || bad "$redisp of A/B/C/D were re-dispatched"
   grep -q 'still in flight (pending)' "$TMP/tick4.out" && ok "tick log names the in-flight pending repair" || bad "no in-flight log line for D"
 fi
+echo "[phase 5] CI-red repairs with a space in the failed check: pending, then reconciled"
+python3 - <<'PY'
+import json, os
+t = os.environ["TMP"]
+for n in (1101, 1102):
+    sha = f"{n:040x}"
+    d = {"isDraft": False, "isCrossRepository": False, "headRefOid": sha,
+         "author": {"login": "dev"}, "headRefName": f"chump/resilient-{n}-x", "labels": [],
+         "title": f"PR {n}", "body": "", "autoMergeRequest": None, "mergeStateStatus": "BLOCKED",
+         "files": [{"path": "docs/x.md"}],
+         "comments": [{"body": "VERDICT: APPROVE\nhead: %s\nblockers: none" % sha,
+                       "author": {"login": "organbot"}, "createdAt": "2026-01-01T00:00:00Z"}],
+         "statusCheckRollup": [
+             {"name": "cargo-test-shard (1/4)", "status": "COMPLETED", "conclusion": "FAILURE"},
+             {"name": "verified", "status": "COMPLETED", "conclusion": "FAILURE"}]}
+    json.dump(d, open(f"{t}/data/{n}.json", "w"))
+open(f"{t}/data/list", "w").write("1101\n1102\n")
+PY
+reap_detached; : >"$TMP/events.log"; : >"$TMP/ambient.jsonl"; rm -rf "$TMP/stamps" "$TMP/cistamps" "$TMP/fail" "$TMP/rlogs"
+echo 300 >"$TMP/dispatch_sleep"
+CHUMP_REPAIR_CAP_CI_RED=5 PATH="$TMP/bin2:$TMP/bin:$PATH" bash "$ORGAN" \
+    --checkout "$TMP/co" --self-login organbot --claude-bin "$TMP/bin/claude" >"$TMP/tick5.out" 2>&1
+disp5=$(grep -c '^dispatch ' "$TMP/events.log")
+cpend=$(ls "$TMP/cistamps"/*.pending 2>/dev/null | wc -l | tr -d ' ')
+csucc=$(ls "$TMP/cistamps" 2>/dev/null | grep -vc '\.pending$')
+(( disp5 == 2 && cpend == 2 )) && ok "both CI-red repairs detached with a .pending stamp ($cpend/$disp5)" || bad "ci-red: dispatches=$disp5 pending=$cpend (tick5.out: $(grep -c 'CI-red' "$TMP/tick5.out") CI-red lines)"
+(( csucc == 0 )) && ok "no CI-red success stamp while the repair runs" || bad "$csucc ci-red success stamps"
+grep -q '"kind":"pr_repair_detached".*"reason":"ci_red".*"failed_check":"cargo-test-shard (1/4)"' "$TMP/ambient.jsonl" \
+    && ok "pr_repair_detached carries the space-bearing failed check" || bad "no ci_red pr_repair_detached with failed_check 'cargo-test-shard (1/4)'"
+mapfile -t CP < <(ls "$TMP/cistamps"/*.pending 2>/dev/null | sort)
+if (( ${#CP[@]} < 2 )); then bad "need 2 ci-red pending stamps, have ${#CP[@]}"; else
+  E="${CP[0]}"; F="${CP[1]}"
+  echo 0 > "$(pinfo "$E" rc_file)"
+  gE=$(pinfo "$E" gap); gF=$(pinfo "$F" gap); prF=$(pinfo "$F" pr); hF=$(pinfo "$F" head)
+  : >"$TMP/events.log"; : >"$TMP/ambient.jsonl"
+  CHUMP_REPAIR_CAP_CI_RED=5 PATH="$TMP/bin2:$TMP/bin:$PATH" bash "$ORGAN" \
+      --checkout "$TMP/co" --self-login organbot --claude-bin "$TMP/bin/claude" >"$TMP/tick6.out" 2>&1
+  [[ -f "${E%.pending}" && ! -f "$E" ]] && [[ "$(cat "${E%.pending}")" == "cargo-test-shard (1/4)" ]] \
+      && ok "E finished rc 0 -> ci-red success stamp carries the failed check, pending cleared" \
+      || bad "E: success=$([[ -f ${E%.pending} ]] && echo y || echo n) content='$(cat "${E%.pending}" 2>/dev/null)' pending=$([[ -f $E ]] && echo y || echo n)"
+  [[ -f "$F" && ! -f "${F%.pending}" && ! -f "$TMP/fail/ci-red-$prF-$hF" ]] \
+      && ok "F still running -> pending kept, no success stamp, no failure stamp" \
+      || bad "F: pending=$([[ -f $F ]] && echo y || echo n) success=$([[ -f ${F%.pending} ]] && echo y || echo n) fail=$([[ -f $TMP/fail/ci-red-$prF-$hF ]] && echo y || echo n)"
+  ! grep -qE "died without an exit code|detached ci-red repair for $gF .*failed" "$TMP/tick6.out" \
+      && ok "a still-running CI-red repair is not reported died or failed" || bad "F was reported died/failed: $(grep -E 'died|failed' "$TMP/tick6.out" | head -1 | cut -c1-120)"
+  redisp5=0; for g in "$gE" "$gF"; do grep -q "^dispatch $g\$" "$TMP/events.log" && redisp5=$((redisp5+1)); done
+  (( redisp5 == 0 )) && ok "neither CI-red head re-dispatched (success stamp / pending)" || bad "$redisp5 of E/F re-dispatched"
+  grep -q 'is still in flight (pending) — not dispatching another' "$TMP/tick6.out" && ok "tick log names the in-flight CI-red repair" || bad "no in-flight log line for F"
+fi
+echo "[phase 6] a launch the pid file no longer names writes no exit code (stale-launch guard)"
+if [[ -n "${F:-}" && -f "$F" ]]; then
+  pidfF=$(pinfo "$F" pid_file); rcF=$(pinfo "$F" rc_file); pidF=$(cat "$pidfF")
+  kill -0 "$pidF" 2>/dev/null && ok "F's wrapper $pidF is alive before the guard test" || bad "F's wrapper $pidF not alive"
+  echo 999999 > "$pidfF"            # a later launch (or reconcile) replaced the pid file
+  leaf="$pidF"; while k=$(pgrep -P "$leaf" 2>/dev/null | head -1); [[ -n "$k" ]]; do leaf="$k"; done
+  kill "$leaf" 2>/dev/null          # end the stub's sleep so the wrapper reaches its exit-code write
+  for _ in 1 2 3 4 5 6 7 8 9 10; do kill -0 "$pidF" 2>/dev/null || break; sleep 0.5; done
+  ! kill -0 "$pidF" 2>/dev/null && ok "stale wrapper exited once its sleep was killed" || bad "wrapper $pidF still alive"
+  [[ ! -s "$rcF" ]] && ok "no exit code written by a launch the pid file no longer names" || bad "stale launch forged rc '$(cat "$rcF")'"
+else bad "phase 6 needs F pending from phase 5"; fi
 echo "passed=$PASS failed=$FAIL"
 (( FAIL == 0 )) || { grep -m8 "no verdict\|reviewer\|PR #1021" "$TMP/tick.out" >&2; tail -15 "$TMP/tick.out" >&2; exit 1; }
