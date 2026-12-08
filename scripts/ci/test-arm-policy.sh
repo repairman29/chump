@@ -2568,7 +2568,8 @@ grep -qF -- '--checkout "$HOME/.chump/external/repairman29/froogle" --shard "$SH
 grep -qF 'shard=$SHARD,' "$SHARD_ORGAN" && ok "RESILIENT-2255: the tick-start log line names the shard" \
     || bad "RESILIENT-2255: tick-start log line does not name the shard"
 SHARD_D="$TMP/shard"; mkdir -p "$SHARD_D"
-bash "$SHARD_ORGAN" --shard bogus --checkout "$SHARD_D" >/dev/null 2>"$SHARD_D/err"; shard_rc=$?
+shard_rc=0
+bash "$SHARD_ORGAN" --shard bogus --checkout "$SHARD_D" >/dev/null 2>"$SHARD_D/err" || shard_rc=$?
 [[ "$shard_rc" -eq 2 ]] && grep -q -- '--shard must be odd, even or all' "$SHARD_D/err" \
     && ok "RESILIENT-2255: an invalid --shard fails loudly (exit 2) before any gh call" \
     || bad "RESILIENT-2255: invalid --shard rc=$shard_rc err=$(head -c 120 "$SHARD_D/err")"
