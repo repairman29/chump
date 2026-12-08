@@ -1857,6 +1857,16 @@ except Exception:
             _dispatch_fail_count=$((_dispatch_fail_count + 1))
         fi
         chump session-track --end "$GAP_ID" --outcome "$_outcome" >/dev/null 2>&1 || true
+
+        # ── RESILIENT-2222: release THIS session's store lease at cycle end ──────
+        # A looping worker's pid stays alive across cycles, so the RESILIENT-2233
+        # dead-pid reaper never fires and the lease outlived the cycle by the full
+        # TTL (4h on CJ). Every review-organ repair of the PR this cycle opened then
+        # died at preflight "live-claimed by session <this worker>" (17 of the last
+        # 50 repair logs on closetjunky, 2026-12-08). The open PR (CREDIBLE-1613)
+        # keeps the gap from being re-picked; the lease has nothing left to protect.
+        # Idempotent; scoped to CHUMP_SESSION_ID, so no other session's lease moves.
+        CHUMP_REPO="$REPO_ROOT" chump gap release "$GAP_ID" >/dev/null 2>&1 || true
         _cycle_end_s=$(date +%s)
         _cycle_elapsed=$(( _cycle_end_s - ${_cycle_start_s:-_cycle_end_s} ))
         _amb="${CHUMP_AMBIENT_LOG:-$REPO_ROOT/.chump-locks/ambient.jsonl}"
@@ -3260,6 +3270,16 @@ for p in prs:
         _outcome="starved"
     fi
     chump session-track --end "$GAP_ID" --outcome "$_outcome" >/dev/null 2>&1 || true
+
+    # ── RESILIENT-2222: release THIS session's store lease at cycle end ──────
+    # A looping worker's pid stays alive across cycles, so the RESILIENT-2233
+    # dead-pid reaper never fires and the lease outlived the cycle by the full
+    # TTL (4h on CJ). Every review-organ repair of the PR this cycle opened then
+    # died at preflight "live-claimed by session <this worker>" (17 of the last
+    # 50 repair logs on closetjunky, 2026-12-08). The open PR (CREDIBLE-1613)
+    # keeps the gap from being re-picked; the lease has nothing left to protect.
+    # Idempotent; scoped to CHUMP_SESSION_ID, so no other session's lease moves.
+    CHUMP_REPO="$REPO_ROOT" chump gap release "$GAP_ID" >/dev/null 2>&1 || true
 
     # INFRA-536: emit cycle_end timing event so p90 can be computed from
     # ambient.jsonl (e.g. jq 'select(.event=="cycle_end")|.elapsed_s').

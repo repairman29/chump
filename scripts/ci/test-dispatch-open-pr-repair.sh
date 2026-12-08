@@ -244,6 +244,81 @@ grep -qE 'mod resilient_2247_repair_target_tests' "$AC" \
     && ok "repair_target_matches has unit tests" \
     || fail "no unit tests for repair_target_matches"
 
+# ── 8. RESILIENT-2222: a live lease yields to a repair of its OWN open PR ────
+# Real binary, real store, pinned under $TMP (never the resolver default).
+# The opener session claims the gap and its PR is linked; a different session
+# (the review organ's repair dispatch) runs preflight with the repair target.
+STORE_2222="$TMP/store-2222/state.db"
+mkdir -p "$(dirname "$STORE_2222")"
+g2222() {
+    (
+        cd "$FIX" || exit 99
+        env -u CHUMP_NATS_URL -u CHUMP_SESSION_ID -u CHUMP_CLAIM_ALLOW_DUPLICATE_PR \
+            PATH="$STUB:$PATH" STUB_PR_JSON="$PR_NONE" \
+            CHUMP_AMBIENT_LOG="$AMB" CHUMP_AMBIENT_NATS=0 CHUMP_REPO="$FIX" \
+            CHUMP_STATE_DB="$STORE_2222" CHUMP_PREFLIGHT_NO_SUGGEST=1 CHUMP_CLAIM_NO_NATS=1 \
+            "$@"
+    )
+}
+RES="$(g2222 env CHUMP_GAP_RESERVE_NO_SIMILARITY=1 CHUMP_GAP_RESERVE_NO_EVIDENCE=1 CHUMP_RESERVE_SCAN_OPEN_PRS=0 "$BIN" gap reserve --domain INFRA --title "INFRA: RESILIENT-2222 lease-yields fixture" --priority P3 --effort s --force 2>&1)"
+GID="$(grep -oE 'INFRA-[0-9]+' <<<"$RES" | head -n1)"
+if [[ -n "$GID" && -f "$STORE_2222" ]]; then
+    ok "fixture gap $GID reserved in a pinned store (not the resolver default)"
+else
+    fail "fixture reserve failed: $RES"
+fi
+if [[ -n "$GID" ]]; then
+    g2222 "$BIN" gap claim "$GID" --session opener-1-1 --ttl 3600 >/dev/null 2>&1 \
+        && ok "opener session holds a live lease on $GID" || fail "claim failed"
+    g2222 "$BIN" gap link-pr "$GID" 777 --sha deadbeef >/dev/null 2>&1 \
+        && ok "open PR #777 linked to $GID" || fail "link-pr failed"
+    OUT="$(g2222 env CHUMP_SESSION_ID=organ-repair-9-9 "$BIN" gap preflight "$GID" 2>&1)"; RC=$?
+    [[ $RC -ne 0 ]] && grep -q 'live-claimed by session opener-1-1' <<<"$OUT" \
+        && ok "no repair target → the lease still refuses (unchanged)" \
+        || fail "no-target preflight should refuse (rc=$RC): $OUT"
+    : > "$AMB"
+    OUT="$(g2222 env CHUMP_SESSION_ID=organ-repair-9-9 "$BIN" gap preflight "$GID" --repair-pr 777 --repair-of chump/fixture 2>&1)"; RC=$?
+    [[ $RC -eq 0 ]] && grep -q 'RESILIENT-2222' <<<"$OUT" && grep -q '#777' <<<"$OUT" \
+        && ok "repair of the gap's own open PR #777 is admitted over the live lease" \
+        || fail "repair preflight should be admitted (rc=$RC): $OUT"
+    grep -q '"kind":"preflight_repair_admitted_over_lease"' "$AMB" && grep -q '"lease_session":"opener-1-1"' "$AMB" \
+        && ok "admission is observable: kind=preflight_repair_admitted_over_lease names the lease session" \
+        || fail "admission event missing: $(cat "$AMB")"
+    OUT="$(g2222 env CHUMP_SESSION_ID=organ-repair-9-9 "$BIN" gap preflight "$GID" --repair-pr 778 --repair-of chump/other 2>&1)"; RC=$?
+    [[ $RC -ne 0 ]] && grep -q 'live-claimed' <<<"$OUT" \
+        && ok "MUTANT KILLED: a different PR as the target is still refused by the lease" \
+        || fail "wrong-target repair must refuse (rc=$RC): $OUT"
+    g2222 "$BIN" gap link-pr "$GID" 779 --sha cafebabe --multi >/dev/null 2>&1 || true
+    OUT="$(g2222 env CHUMP_SESSION_ID=organ-repair-9-9 "$BIN" gap preflight "$GID" --repair-pr 777 --repair-of chump/fixture 2>&1)"; RC=$?
+    [[ $RC -ne 0 ]] \
+        && ok "a second open PR (#779) for the gap still blocks even with #777 as target" \
+        || fail "second open PR should block (rc=$RC): $OUT"
+    g2222 "$BIN" gap unlink-pr "$GID" 779 --reason "RESILIENT-2222 fixture" >/dev/null 2>&1 || true
+    OUT="$(g2222 env CHUMP_SESSION_ID=stranger-2-2 "$BIN" gap release "$GID" 2>&1)"; RC=$?
+    [[ $RC -eq 0 ]] && grep -q 'no-op' <<<"$OUT" \
+        && ok "chump gap release by another session is a no-op (lease untouched)" \
+        || fail "stranger release should be a no-op (rc=$RC): $OUT"
+    OUT="$(g2222 env CHUMP_SESSION_ID=organ-repair-9-9 "$BIN" gap preflight "$GID" 2>&1)"; RC=$?
+    [[ $RC -ne 0 ]] && grep -q 'opener-1-1' <<<"$OUT" \
+        && ok "lease still held by the opener after the stranger's release" \
+        || fail "lease should survive a stranger's release (rc=$RC): $OUT"
+    : > "$AMB"
+    OUT="$(g2222 env CHUMP_SESSION_ID=opener-1-1 "$BIN" gap release "$GID" 2>&1)"; RC=$?
+    [[ $RC -eq 0 ]] && grep -q "released $GID" <<<"$OUT" \
+        && ok "the owner releases its own lease (chump gap release)" \
+        || fail "owner release failed (rc=$RC): $OUT"
+    grep -q '"kind":"lease_released"' "$AMB" && grep -q 'RESILIENT-2222' "$AMB" \
+        && ok "owner release is observable (kind=lease_released, RESILIENT-2222 note)" \
+        || fail "lease_released event missing: $(cat "$AMB")"
+    OUT="$(g2222 env CHUMP_SESSION_ID=organ-repair-9-9 "$BIN" gap preflight "$GID" --repair-pr 777 --repair-of chump/fixture 2>&1)"; RC=$?
+    [[ $RC -eq 0 ]] && grep -q 'RESILIENT-2237' <<<"$OUT" \
+        && ok "after the release the ordinary RESILIENT-2237 path admits the repair" \
+        || fail "post-release repair preflight failed (rc=$RC): $OUT"
+fi
+grep -q 'chump gap release "\$GAP_ID"' "$REPO_ROOT/scripts/dispatch/worker.sh" \
+    && ok "worker.sh releases its own lease at cycle end (RESILIENT-2222)" \
+    || fail "worker.sh does not call chump gap release at cycle end"
+
 echo
 echo "=== $PASS passed, $FAIL failed ==="
 [[ $FAIL -eq 0 ]]
