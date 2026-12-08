@@ -33,3 +33,5 @@ scripts/ci/test-product-437-default-cockpit.sh
 scripts/ci/test-zero-waste-164-wire-unwired.sh
 # ZERO-WASTE-164: wired mechanically (census shrink-only, CREDIBLE-1514)
 scripts/ci/test-gh-headroom-throttle.sh
+# RESILIENT-128: wired mechanically (census shrink-only, CREDIBLE-1514)
+scripts/ci/test-worktree-reaper-prunable.sh
