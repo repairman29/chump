@@ -14805,7 +14805,7 @@ events:
     consumers: [ambient, fleet-brief, ops-audit]
     fields_required: [ts, kind, pr, gap, head, reason, failed_check]
 
-  # ── CREDIBLE-1653: review organ disarms a PR armed over a negative verdict ──
+  # ── RESILIENT-2251: detached repair lifecycle (pending -> finished/failed) ──
   - kind: pr_disarmed_negative_verdict
     status: active
     effect_metric: credible
@@ -15119,3 +15119,27 @@ events:
     consumers: [scripts/ops/vital-signs.sh, scripts/coord/fleet-doctor-strict.sh]
     fields_required: [ts, kind, pr, merge_state_status, stalled_hours, action]
 
+  - kind: pr_repair_detached
+    status: active
+    effect_metric: resilient
+    emitter: scripts/dispatch/review-organ-tick.sh (RESILIENT-2251)
+    emitter_paths: [scripts/dispatch/review-organ-tick.sh]
+    trigger: a headless repair dispatched by the review organ was still running when the
+      per-dispatch wall (CHUMP_REPAIR_DISPATCH_WALL_SECS, default 20s) expired; it keeps
+      running in its own systemd scope (or setsid) and a `<pr>-<head>.pending` stamp records
+      it. This is NOT a success; reconcile_detached_repairs() settles it on a later tick.
+    consumers: [ambient, fleet-brief, ops-audit]
+    fields_required: [ts, kind, pr, gap, head, reason, failed_check, wall_secs]
+
+  - kind: pr_repair_failed
+    status: active
+    effect_metric: resilient
+    emitter: scripts/dispatch/review-organ-tick.sh (RESILIENT-2251)
+    emitter_paths: [scripts/dispatch/review-organ-tick.sh]
+    trigger: reconcile_detached_repairs() found a pending repair whose rc file is non-zero, or
+      whose process is gone (or older than REPAIR_DETACHED_MAX_SECS) with no rc; the failure
+      stamp is written (RESILIENT-2235 backoff applies) and the output tail is in `err`.
+    consumers: [ambient, fleet-brief, ops-audit]
+    fields_required: [ts, kind, pr, gap, head, reason, failed_check, exit, err]
+
+  # ── CREDIBLE-1653: review organ disarms a PR armed over a negative verdict ──
