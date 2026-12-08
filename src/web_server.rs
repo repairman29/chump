@@ -7938,6 +7938,47 @@ async fn handle_debt() -> Json<serde_json::Value> {
     }))
 }
 
+/// EFFECTIVE-1950: cockpit Oracle cost tile payload from `.chump/oracle-cost.json`.
+/// tone: green (ok, 0.00) | red (any non-zero) | grey (unreachable / no-credential /
+/// missing / stale >36h).
+fn oracle_cost_payload(
+    path: &std::path::Path,
+    now: chrono::DateTime<chrono::Utc>,
+) -> serde_json::Value {
+    let grey = |why: &str| serde_json::json!({"tone": "grey", "status": why});
+    let Ok(raw) = std::fs::read_to_string(path) else {
+        return grey("missing");
+    };
+    let Ok(mut v) = serde_json::from_str::<serde_json::Value>(&raw) else {
+        return grey("invalid");
+    };
+    let status = v
+        .get("status")
+        .and_then(|x| x.as_str())
+        .unwrap_or("")
+        .to_string();
+    let fresh = v
+        .get("collected_at")
+        .and_then(|x| x.as_str())
+        .and_then(|t| chrono::DateTime::parse_from_rfc3339(t).ok())
+        .map(|t| {
+            now.signed_duration_since(t.with_timezone(&chrono::Utc)) <= chrono::Duration::hours(36)
+        })
+        .unwrap_or(false);
+    let total = v.get("total_7d").and_then(|x| x.as_f64()).unwrap_or(0.0);
+    let mtd = v.get("mtd").and_then(|x| x.as_f64()).unwrap_or(0.0);
+    let tone = if status != "ok" || !fresh {
+        "grey"
+    } else if total > 0.0 || mtd > 0.0 {
+        "red"
+    } else {
+        "green"
+    };
+    v["tone"] = serde_json::json!(tone);
+    v["stale"] = serde_json::json!(!fresh);
+    v
+}
+
 /// GET /api/dashboard-summary — INFRA-8179: honest landing/ci_qa health on the
 /// `chump --web` serve path (mirrors `chump-fleet-server::dashboard::build_summary`).
 async fn handle_dashboard_summary() -> Json<serde_json::Value> {
@@ -8060,7 +8101,44 @@ async fn handle_dashboard_summary() -> Json<serde_json::Value> {
         "active_leases": [],
         "window_hours": 24,
         "ribbon_acceptance": [],
+        "oracle_cost": oracle_cost_payload(
+            &repo_root.join(".chump").join("oracle-cost.json"),
+            chrono::Utc::now(),
+        ),
     }))
+}
+
+#[cfg(test)]
+mod oracle_cost_tests {
+    use super::oracle_cost_payload;
+
+    #[test]
+    fn tones() {
+        let d = tempfile::tempdir().unwrap();
+        let p = d.path().join("o.json");
+        let now = chrono::Utc::now();
+        let w = |status: &str, total: f64, at: chrono::DateTime<chrono::Utc>| {
+            std::fs::write(
+                &p,
+                serde_json::json!({"status": status, "total_7d": total, "mtd": total,
+                    "collected_at": at.to_rfc3339()})
+                .to_string(),
+            )
+            .unwrap();
+        };
+        assert_eq!(
+            oracle_cost_payload(&p.with_extension("x"), now)["tone"],
+            "grey"
+        );
+        w("ok", 0.0, now);
+        assert_eq!(oracle_cost_payload(&p, now)["tone"], "green");
+        w("ok", 0.01, now);
+        assert_eq!(oracle_cost_payload(&p, now)["tone"], "red");
+        w("unreachable", 0.0, now);
+        assert_eq!(oracle_cost_payload(&p, now)["tone"], "grey");
+        w("ok", 0.0, now - chrono::Duration::hours(40));
+        assert_eq!(oracle_cost_payload(&p, now)["tone"], "grey");
+    }
 }
 
 /// POST /api/gap/claim/:id — Claim a gap and create a worktree for it.

@@ -35,6 +35,8 @@ class ChumpOperatorPagePanel extends HTMLElement {
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       const data = await r.json();
       this._render({ data });
+      const tile = await this._oracleTile();
+      if (this.firstElementChild) this.firstElementChild.insertAdjacentHTML('beforeend', tile);
     } catch (e) {
       this._render({ error: String(e) });
     }
@@ -50,6 +52,19 @@ class ChumpOperatorPagePanel extends HTMLElement {
     } finally {
       this._poll();
     }
+  }
+
+  // EFFECTIVE-1950: Oracle cost tile (green 0.00 / red non-zero / grey unreachable|stale).
+  async _oracleTile() {
+    let oc = {};
+    try {
+      const r = await fetch('/api/dashboard-summary');
+      if (r.ok) oc = (await r.json()).oracle_cost || {};
+    } catch (e) { /* grey */ }
+    const color = oc.tone === 'green' ? 'var(--success)' : oc.tone === 'red' ? 'var(--error)' : 'var(--text-dim, gray)';
+    const val = typeof oc.total_7d === 'number' ? `$${oc.total_7d.toFixed(2)} / 7d` : (oc.status || 'no data');
+    return `<div data-oracle-cost style="margin-top:6px;padding-top:6px;border-top:1px solid var(--border)">
+      Oracle cost <strong style="color:${color}">${val}</strong></div>`;
   }
 
   _severityStyle(sev) {

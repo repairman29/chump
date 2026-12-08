@@ -3817,6 +3817,12 @@ events:
     trigger: an event needs operator attention
     consumers: [discord, telegram messaging adapter]
 
+  - kind: oracle_cost_nonzero
+    effect_metric: self
+    emitter: scripts/ops/oracle-cost.sh (EFFECTIVE-1950)
+    trigger: Oracle Cloud usage-api shows cost > 0 (once per day while cost > 0)
+    consumers: [discord]
+
   - kind: studio_unsafe_autonomy
     effect_metric: self
     emitter: src/routes/missions.rs (CREDIBLE-1709)

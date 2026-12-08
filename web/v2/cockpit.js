@@ -5648,6 +5648,18 @@ class ChumpViewCockpit extends HTMLElement {
             </div>
           </article>
 
+          <article class="kpi-card" id="kpi-oracle-card">
+            <div class="kpi-top">
+              <span class="kpi-label">Oracle cost</span>
+              <span class="kpi-chip" id="kpi-oracle-chip">—</span>
+            </div>
+            <div class="kpi-value-row">
+              <span class="kpi-value" id="kpi-oracle-7d">—</span>
+              <span class="kpi-unit">7d</span>
+            </div>
+            <div class="kpi-sub"><span id="kpi-oracle-sub">no reading</span></div>
+          </article>
+
           <article class="kpi-card">
             <div class="kpi-top">
               <span class="kpi-label">4-Pillar Posture</span>
@@ -6204,6 +6216,20 @@ class ChumpViewCockpit extends HTMLElement {
       postureChip.className = 'kpi-chip ok';
     }
     if (modelSub) modelSub.textContent = this.#truncate(String(lastModel), 28);
+
+    // EFFECTIVE-1950: Oracle cost tile — green at 0.00, red non-zero, grey unreachable/stale.
+    const oc = summary.oracle_cost || {};
+    const ocChip = this.#shadow.getElementById('kpi-oracle-chip');
+    const oc7 = this.#shadow.getElementById('kpi-oracle-7d');
+    const ocSub = this.#shadow.getElementById('kpi-oracle-sub');
+    if (ocChip) {
+      const tone = oc.tone || 'grey';
+      ocChip.className = `kpi-chip ${tone === 'green' ? 'ok' : tone === 'red' ? 'err' : ''}`;
+      ocChip.textContent = tone === 'green' ? 'OK' : tone === 'red' ? 'COST' : 'no data';
+      if (oc7) oc7.textContent = typeof oc.total_7d === 'number' ? `$${oc.total_7d.toFixed(2)}` : '—';
+      if (ocSub) ocSub.textContent = typeof oc.mtd === 'number'
+        ? `MTD $${oc.mtd.toFixed(2)}${oc.stale ? ' · stale' : ''}` : String(oc.status || 'no reading');
+    }
 
     // KPI 4: 4-Pillar Posture & GitHub Budget
     const rl = stack.github_rate_limit || stack.gh_rate_limit;

@@ -1,0 +1,7 @@
+[Unit]
+Description=Poll Oracle Cloud cost daily (EFFECTIVE-1950)
+[Timer]
+OnCalendar=*-*-* 06:15:00 UTC
+Persistent=true
+[Install]
+WantedBy=timers.target

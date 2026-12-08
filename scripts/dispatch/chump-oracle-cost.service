@@ -1,0 +1,6 @@
+[Unit]
+Description=Chump Oracle Cloud cost poll (EFFECTIVE-1950, cockpit tile)
+[Service]
+Type=oneshot
+Environment=HOME=__HOME__
+ExecStart=/bin/bash -lc "cd __REPO_ROOT__; exec bash scripts/ops/oracle-cost.sh"
