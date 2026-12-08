@@ -1573,6 +1573,9 @@ jobs:
       - name: model-registry schema validation (INFRA-739)
         run: bash scripts/ci/test-model-registry.sh
 
+      - name: no retired models in live code (INFRA-9552)
+        run: bash scripts/ci/test-no-retired-models.sh
+
       - name: model-ship-rate generic attribution (CREDIBLE-045)
         run: bash scripts/ci/test-attribution-portable.sh
 
