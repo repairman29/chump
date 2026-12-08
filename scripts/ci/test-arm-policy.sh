@@ -2545,7 +2545,8 @@ printf '#!/bin/sh\n[ "$2" = is-enabled ] && { echo disabled; exit 1; }\nexit 0\n
 echo "[z] RESILIENT-2255 review organ --shard odd|even|all partitions the discovered PR list"
 # The filter is the organ's own function, lifted verbatim so a drift in the
 # script is a drift in this receipt. Mutants that must fail here: `% 2 == 1`
-# flipped, the `*)` arm returning 1, the validation regex accepting anything.
+# flipped, the `*)` arm returning 1, the validation regex accepting anything,
+# the froogle sweep dropping --shard, the tick-start log dropping shard=.
 SHARD_ORGAN="$REPO_ROOT/scripts/dispatch/review-organ-tick.sh"
 shard_keeps() { ( SHARD="$1"; eval "$(sed -n '/^organ_shard_keeps()/,/^}/p' "$SHARD_ORGAN")"; organ_shard_keeps "$2" ); }
 shard_list() { local s="$1" n out=""; for n in 6050 6051 6052 6053; do shard_keeps "$s" "$n" && out+="$n "; done; printf '%s' "${out% }"; }
@@ -2561,6 +2562,11 @@ grep -qF 'organ_shard_keeps "$n" && prs+=("$n")' "$SHARD_ORGAN" && ok "RESILIENT
     || bad "RESILIENT-2255: discovered list is not filtered"
 grep -qF 'prs=("${ONLY_PRS[@]}")' "$SHARD_ORGAN" && ok "RESILIENT-2255: explicit --pr args bypass the shard filter" \
     || bad "RESILIENT-2255: explicit --pr path changed"
+grep -qF -- '--checkout "$HOME/.chump/external/repairman29/froogle" --shard "$SHARD"' "$SHARD_ORGAN" \
+    && ok "RESILIENT-2255: the froogle sweep inherits --shard" \
+    || bad "RESILIENT-2255: froogle sweep does not pass --shard through"
+grep -qF 'shard=$SHARD,' "$SHARD_ORGAN" && ok "RESILIENT-2255: the tick-start log line names the shard" \
+    || bad "RESILIENT-2255: tick-start log line does not name the shard"
 SHARD_D="$TMP/shard"; mkdir -p "$SHARD_D"
 bash "$SHARD_ORGAN" --shard bogus --checkout "$SHARD_D" >/dev/null 2>"$SHARD_D/err"; shard_rc=$?
 [[ "$shard_rc" -eq 2 ]] && grep -q -- '--shard must be odd, even or all' "$SHARD_D/err" \
