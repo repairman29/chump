@@ -1,0 +1,12 @@
+# RESILIENT-2257 — weekly default cadence. Change the schedule by editing OnCalendar
+# (and pass --cadence daily|hourly in the .service to shrink the lookback window).
+[Unit]
+Description=Run the Chump adversarial audit organ weekly (RESILIENT-2257)
+
+[Timer]
+OnCalendar=Mon *-*-* 06:00:00
+Persistent=true
+RandomizedDelaySec=15min
+
+[Install]
+WantedBy=timers.target

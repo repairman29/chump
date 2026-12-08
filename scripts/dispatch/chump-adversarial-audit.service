@@ -1,0 +1,15 @@
+# RESILIENT-2257 — adversarial audit organ. Read-only: writes docs/audits/<date>.md,
+# files gaps via `chump gap reserve`, parks ONE jeffos ask for the RETIRE list.
+# The model pass runs under scripts/dispatch/review-ro-claude.sh (env -i, Read/Grep/Glob only).
+[Unit]
+Description=Chump adversarial audit organ (weekly red-team read of the OS's own organs, gates and loops) (RESILIENT-2257)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+Environment=HOME=__HOME__
+Environment=CHUMP_REPO_ROOT=__REPO_ROOT__
+WorkingDirectory=__REPO_ROOT__
+TimeoutStartSec=1800
+ExecStart=/bin/bash -lc 'exec __REPO_ROOT__/scripts/ops/adversarial-audit.sh --cadence weekly'
