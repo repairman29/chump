@@ -663,6 +663,52 @@ def get_lock_dir() -> Path:
     return Path(repo_root) / ".chump-locks"
 
 
+def _chump_bin_skew_reason(binary: str, repo: Path) -> str:
+    """CREDIBLE-1703: return a non-empty reason when `binary` is contract-skewed
+    against the checkout, else "". Skewed = `chump claim --help` lacks --role, or
+    the binary's embedded build commit is known and not an ancestor of HEAD."""
+    try:
+        r = subprocess.run(
+            [binary, "claim", "--help"],
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+            text=True, timeout=10,
+        )
+        txt = r.stdout or ""
+        if "--role" not in txt or "unknown flag" in txt.lower():
+            return "claim --help lacks --role"
+    except Exception as e:
+        return f"claim --help failed: {e}"
+    try:
+        v = subprocess.run(
+            [binary, "--version"], stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL, text=True, timeout=10,
+        )
+        import re
+        m = re.search(r"\b([0-9a-f]{7,40})\b", v.stdout or "")
+        if m:
+            sha = m.group(1)
+            known = subprocess.run(
+                ["git", "-C", str(repo), "cat-file", "-e", f"{sha}^{{commit}}"],
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=10,
+            ).returncode == 0
+            if known:
+                anc = subprocess.run(
+                    ["git", "-C", str(repo), "merge-base", "--is-ancestor", sha, "HEAD"],
+                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=10,
+                ).returncode
+                if anc != 0:
+                    return f"build commit {sha} is not an ancestor of HEAD"
+    except Exception:
+        pass
+    return ""
+
+
+def _emit_chump_bin_skew(binary: str, reason: str) -> None:
+    sys.stderr.write(f"[pick] chump_bin_skew: skipping {binary}: {reason}\n")
+    _emit_ambient({"kind": "chump_bin_skew", "event": "chump_bin_skew",
+                   "binary": binary, "reason": reason})
+
+
 def _resolve_chump_bin() -> str:
     """Resolve the `chump` CLI binary for `--lease-only` delegation.
 
@@ -682,6 +728,10 @@ def _resolve_chump_bin() -> str:
     ):
         try:
             if local_cand.is_file() and os.access(local_cand, os.X_OK):
+                reason = _chump_bin_skew_reason(str(local_cand), script_repo)
+                if reason:
+                    _emit_chump_bin_skew(str(local_cand), reason)
+                    continue
                 return str(local_cand)
         except OSError:
             continue
@@ -703,7 +753,12 @@ def _resolve_chump_bin() -> str:
             continue
     if existing:
         existing.sort(reverse=True)
-        return existing[0][1]
+        for _mtime, cand_path in existing:
+            reason = _chump_bin_skew_reason(cand_path, script_repo)
+            if reason:
+                _emit_chump_bin_skew(cand_path, reason)
+                continue
+            return cand_path
 
     found = shutil.which("chump")
     return found if found else "chump"
@@ -720,6 +775,8 @@ def try_claim_gap(gap_id: str, session_id: str, lock_dir: Path) -> bool:
     chump_bin = _resolve_chump_bin()
     env = os.environ.copy()
     env["CHUMP_LOCK_DIR"] = str(lock_dir)
+    global LAST_CLAIM_FAILURE
+    LAST_CLAIM_FAILURE = ("", "")
     try:
         res = subprocess.run(
             [
@@ -734,12 +791,27 @@ def try_claim_gap(gap_id: str, session_id: str, lock_dir: Path) -> bool:
             ],
             env=env,
             stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
+            stderr=subprocess.PIPE,
+            text=True,
             timeout=15,
         )
-        return res.returncode == 0
-    except Exception:
+    except Exception as e:
+        LAST_CLAIM_FAILURE = ("claim_cmd_failed", f"{type(e).__name__}: {e}")
         return False
+    if res.returncode == 0:
+        return True
+    lines = [ln for ln in (res.stderr or "").splitlines() if ln.strip()]
+    last = lines[-1].strip() if lines else f"exit {res.returncode}"
+    low = (res.stderr or "").lower()
+    cmd_failed = res.returncode in (2, 126, 127) or any(
+        t in low for t in ("unknown flag", "unrecognized", "usage:", "unexpected argument")
+    )
+    LAST_CLAIM_FAILURE = ("claim_cmd_failed" if cmd_failed else "claim_race_lost", last)
+    return False
+
+
+# CREDIBLE-1703: (reason, last stderr line) of the most recent failed try_claim_gap.
+LAST_CLAIM_FAILURE: tuple = ("", "")
 
 
 def cooled_down_gaps(cooldown_dir: str, worker_id: str = "") -> set[str]:
@@ -1739,6 +1811,7 @@ def main() -> int:
             return 0
 
         # Try candidates in rotated order.
+        claim_cmd_logged = False
         for i in range(len(candidates)):
             idx = (offset + i) % len(candidates)
             gap_id = candidates[idx][5]  # Index [5]: (prio_rank, mission_rank, wedge_rank, effort, age, gid)
@@ -1765,7 +1838,14 @@ def main() -> int:
                 # surfaces as "claim_race_lost" so a cycle that silently
                 # loses every race reads differently from one with zero
                 # candidates to begin with.
-                reasons["claim_race_lost"] += 1
+                fail_kind, fail_msg = LAST_CLAIM_FAILURE
+                if fail_kind == "claim_cmd_failed":
+                    reasons["claim_cmd_failed"] += 1
+                    if not claim_cmd_logged:
+                        claim_cmd_logged = True
+                        sys.stderr.write(f"[pick] claim_cmd_failed: {fail_msg}\n")
+                else:
+                    reasons["claim_race_lost"] += 1
                 continue
             _emit_pick_events(gap_id)
             # FLEET-046 + INFRA-720: log when rebalancing influenced the pick.
