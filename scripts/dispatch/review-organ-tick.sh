@@ -145,6 +145,7 @@ BUDGET_USD="2.00"
 MODEL="opus"
 
 # shellcheck source=scripts/coord/lib/review-hold.sh
+source "$REPO_ROOT/scripts/dispatch/lib/review-organ-reapprove.sh"  # ZERO-WASTE-166
 source "$REPO_ROOT/scripts/coord/lib/review-hold.sh"
 
 # CREDIBLE-1602: resolve the gap store through the ONE resolver
@@ -696,6 +697,11 @@ sys.exit(1)
 ' "$roll" 2>/dev/null || true)"
     [[ -n "$failed_check" ]] || return 0
 
+    # ZERO-WASTE-166 (AC2): an APPROVEd PR red ONLY on the census shrink-only step
+    # (unwired scripts/ci test) is mechanical — route to the fixer, never a model
+    # repair (which re-commits without wiring and re-triggers a full re-review).
+    if route_census_red_to_fixer "$pr" "$head"; then return 0; fi
+
     # Keep/apply review-held so the repaired head requires a fresh VERDICT: APPROVE.
     label_add "$pr" "$REVIEW_HOLD_LABEL"
 
@@ -1087,6 +1093,7 @@ print(any(((l or {}).get("name") or "") == "review-held" for l in d.get("labels"
             [[ "$rgate_rc" == 3 ]] && rgate_rc=0
             approve_clear_holds "$pr" "$rgate_rc"
             APPROVED=$((APPROVED+1))
+            reapprove_loop_check "$pr"
             maybe_arm "$pr" "$head"
             rm -rf "$run_dir"; return 0
         fi
@@ -1161,6 +1168,7 @@ print(any(((l or {}).get("name") or "") == "review-held" for l in d.get("labels"
         # review-needs-mutants, so a stale blanket-gate label never strands the PR.
         # gate_rc is this head's live classification (0 = gate → keep the label).
         approve_clear_holds "$pr" "$gate_rc"
+        reapprove_loop_check "$pr"
         maybe_arm "$pr" "$head"
     else
         CHANGES=$((CHANGES+1))

@@ -15119,3 +15119,20 @@ events:
     consumers: [scripts/ops/vital-signs.sh, scripts/coord/fleet-doctor-strict.sh]
     fields_required: [ts, kind, pr, merge_state_status, stalled_hours, action]
 
+  - kind: review_organ_reapprove_loop
+    status: active
+    effect_metric: zero_waste
+    emitter: scripts/dispatch/lib/review-organ-reapprove.sh (ZERO-WASTE-166)
+    emitter_paths: [scripts/dispatch/lib/review-organ-reapprove.sh]
+    trigger: the review organ posted >=3 APPROVEs on distinct heads of one still-open PR (re-approve loop).
+    consumers: [ambient, fleet-brief]
+    fields_required: [ts, kind, pr, count, failing_checks]
+
+  - kind: review_organ_census_fixer
+    status: active
+    effect_metric: zero_waste
+    emitter: scripts/dispatch/lib/review-organ-reapprove.sh (ZERO-WASTE-166)
+    emitter_paths: [scripts/dispatch/lib/review-organ-reapprove.sh]
+    trigger: an APPROVEd PR red only on the census shrink-only step was routed to wire-unwired-tests.sh instead of a model repair.
+    consumers: [ambient]
+    fields_required: [ts, kind, pr, head, failing, ok, exit]

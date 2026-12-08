@@ -3187,6 +3187,12 @@ pub fn run(argv: &[String]) -> i32 {
             &["bash", "scripts/ci/test-ops-organ-census-fixture.sh"],
             GateKind::Scripts,
         ));
+        // ZERO-WASTE-166: review organ census-red -> fixer routing + re-approve loop event.
+        steps.push(step(
+            "zero-waste-166-reapprove-loop",
+            &["bash", "scripts/ci/test-zero-waste-166-reapprove-loop.sh"],
+            GateKind::Scripts,
+        ));
         steps.push(step(
             "grep-c-echo0-guard-smoke",
             &["bash", "scripts/ci/test-grep-c-echo0-guard.sh"],
