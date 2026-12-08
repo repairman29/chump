@@ -1342,6 +1342,9 @@ jobs:
       - name: cargo-target-reaper Class D — idle open-PR worktree + stale active-dispatch marker reap (RESILIENT-1635)
         run: bash scripts/ci/test-cargo-target-reaper-class-d-open-idle.sh
 
+      - name: bot-merge express lane for non-Rust diffs + per-node cargo-heavy lock (RESILIENT-2253)
+        run: bash scripts/ci/test-cargo-express-lane.sh
+
       - name: shared-target-cache-reaper — incremental-only reap, floor/budget CLI, lane locks (RESILIENT-1680 / RESILIENT-1681)
         run: bash scripts/ci/test-shared-target-cache-reaper.sh
 
