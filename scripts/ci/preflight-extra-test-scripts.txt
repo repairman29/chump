@@ -37,3 +37,5 @@ scripts/ci/test-gh-headroom-throttle.sh
 scripts/ci/test-worktree-reaper-prunable.sh
 # ZERO-WASTE-164: wired mechanically (census shrink-only, CREDIBLE-1514)
 scripts/ci/test-resilient-1480-union-registries.sh
+# ZERO-WASTE-164: wired mechanically (census shrink-only, CREDIBLE-1514)
+scripts/ci/test-resilient-2284-link-watchdog.sh
