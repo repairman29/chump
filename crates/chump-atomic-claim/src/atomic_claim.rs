@@ -2447,6 +2447,16 @@ fn write_db_claim(
     }
     let conn = crate::atomic_claim::open_state_db_wal(&db_path)
         .with_context(|| format!("opening {} for lease write", db_path.display()))?;
+    // Ensure the leases table exists (defensive: may not exist in test setups or old DBs).
+    let _ = conn.execute(
+        "CREATE TABLE IF NOT EXISTS leases (
+            session_id TEXT PRIMARY KEY,
+            gap_id     TEXT NOT NULL,
+            worktree   TEXT NOT NULL,
+            expires_at INTEGER NOT NULL
+        )",
+        [],
+    );
     let now_secs = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_secs() as i64)
@@ -9554,7 +9564,7 @@ mod release_lease_tests {
             "CREATE TABLE IF NOT EXISTS leases (
                 session_id TEXT PRIMARY KEY,
                 gap_id     TEXT NOT NULL,
-                worktree   TEXT NOT NULL DEFAULT '',
+                worktree   TEXT NOT NULL,
                 expires_at INTEGER NOT NULL
             )",
             [],
@@ -9755,6 +9765,26 @@ mod gap_claim_marker_tests {
         }
     }
 
+    fn setup_db(repo_root: &Path) {
+        let chump_dir = repo_root.join(".chump");
+        std::fs::create_dir_all(&chump_dir).unwrap();
+        let conn = rusqlite::Connection::open(chump_dir.join("state.db")).unwrap();
+        let _ = conn.busy_timeout(std::time::Duration::from_millis(5000));
+        let _ = conn.execute_batch(
+            "PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA foreign_keys=ON;",
+        );
+        conn.execute(
+            "CREATE TABLE IF NOT EXISTS leases (
+                session_id TEXT PRIMARY KEY,
+                gap_id     TEXT NOT NULL,
+                worktree   TEXT NOT NULL,
+                expires_at INTEGER NOT NULL
+            )",
+            [],
+        )
+        .unwrap();
+    }
+
     #[test]
     fn guard_drop_releases_marker_on_abort() {
         let dir = tempdir().unwrap();
@@ -9826,6 +9856,7 @@ mod gap_claim_marker_tests {
         let dir = tempdir().unwrap();
         let lock_dir = dir.path().join(".chump-locks");
         std::fs::create_dir_all(&lock_dir).unwrap();
+        setup_db(dir.path());
 
         let argv_a = vec![
             "claim".to_string(),
@@ -9875,17 +9906,28 @@ mod gap_claim_marker_tests {
         std::fs::create_dir_all(&lock_dir).unwrap();
 
         let db_path = chump_dir.join("state.db");
-        let conn = rusqlite::Connection::open(&db_path).unwrap();
-        conn.execute_batch(
-            "CREATE TABLE leases (
-                session_id TEXT PRIMARY KEY,
-                gap_id TEXT NOT NULL,
-                worktree TEXT NOT NULL,
-                expires_at INTEGER NOT NULL
-            );",
-        )
-        .unwrap();
-        drop(conn);
+        {
+            let conn = rusqlite::Connection::open(&db_path).unwrap();
+            let _ = conn.busy_timeout(std::time::Duration::from_millis(5000));
+            let _ = conn.execute_batch(
+                "PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA foreign_keys=ON;",
+            );
+            conn.execute_batch(
+                "CREATE TABLE leases (
+                    session_id TEXT PRIMARY KEY,
+                    gap_id TEXT NOT NULL,
+                    worktree TEXT NOT NULL,
+                    expires_at INTEGER NOT NULL
+                );",
+            )
+            .unwrap();
+            // Explicitly drop to ensure WAL checkpoint
+            drop(conn);
+        }
+
+        // Set CHUMP_STATE_DB to ensure write_db_claim uses our test database
+        let prev_state_db = std::env::var("CHUMP_STATE_DB").ok();
+        std::env::set_var("CHUMP_STATE_DB", &db_path);
 
         let argv = vec![
             "claim".to_string(),
@@ -9901,7 +9943,18 @@ mod gap_claim_marker_tests {
         let report = run_claim_lease_only(args).unwrap();
         assert_eq!(report.gap_id, "RESILIENT-2250");
 
+        // Restore previous env var
+        match prev_state_db {
+            Some(val) => std::env::set_var("CHUMP_STATE_DB", val),
+            None => std::env::remove_var("CHUMP_STATE_DB"),
+        }
+
+        // Open with WAL pragmas to match write_db_claim's connection mode
         let conn = rusqlite::Connection::open(&db_path).unwrap();
+        let _ = conn.busy_timeout(std::time::Duration::from_millis(5000));
+        let _ = conn.execute_batch(
+            "PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA foreign_keys=ON;",
+        );
         let wt: String = conn
             .query_row(
                 "SELECT worktree FROM leases WHERE session_id=?1 AND gap_id=?2",
