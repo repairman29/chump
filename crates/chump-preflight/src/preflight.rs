@@ -2618,6 +2618,11 @@ pub fn run(argv: &[String]) -> i32 {
             GateKind::Scripts,
         ));
         steps.push(step(
+            "no-retired-models",
+            &["bash", "scripts/ci/test-no-retired-models.sh"],
+            GateKind::Scripts,
+        ));
+        steps.push(step(
             "submodule-guard",
             &["bash", "scripts/ci/test-submodule-guard.sh"],
             GateKind::Scripts,

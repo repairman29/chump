@@ -100,6 +100,14 @@ impl FileTestMapConfig {
                 "src/acp_server.rs",
                 &["scripts/ci/test-acp-real-clients.sh"],
             ),
+            (
+                "scripts/ci/retired-models*.txt",
+                &["scripts/ci/test-no-retired-models.sh"],
+            ),
+            (
+                "docs/dispatch/model_registry.yaml",
+                &["scripts/ci/test-no-retired-models.sh"],
+            ),
         ];
         Self {
             rules: defaults
