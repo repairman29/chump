@@ -366,6 +366,23 @@ fn run_inner(args: &[String]) -> Result<i32> {
         );
     }
 
+    // ZERO-WASTE-161 AC2: external look-back. If the target repo already landed this gap
+    // (ID named in a merged PR / recent commit), fold it with the receipt and spend NO
+    // agent run. FAIL-OPEN: gh error → no hit → proceed as before.
+    if let Some(gap_id) = opts.gap_id.as_deref() {
+        if let Some(hit) =
+            crate::external_lookback::lookback_with(&gh_bin, &opts.owner_repo, gap_id)
+        {
+            let receipt = hit.receipt(&opts.owner_repo, gap_id);
+            println!("[improve] LOOK-BACK (ZERO-WASTE-161): {receipt}; refusing dispatch.");
+            emit_already_satisfied_skipped(&opts.owner_repo, gap_id, &receipt);
+            if opts.apply {
+                crate::external_lookback::fold_gap(gap_id, &receipt);
+            }
+            return Ok(0);
+        }
+    }
+
     let clone_dir = resolve_clone_dir(&opts);
 
     // ── Stage 1: PICK ─────────────────────────────────────────────────────

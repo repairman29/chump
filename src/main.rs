@@ -148,6 +148,7 @@ mod completion;
 mod disk_cmd; // INFRA-2196: chump disk status|plan|budget (META-128/C5)
 mod done_auditor; // INFRA-3495: anti-over-claim watchdog — audit DONE gaps for uncovered AC
 mod evangelist; // INFRA-1783: chump evangelize <repo-path> — HIDDEN_GEMS.md generation (INFRA-1746 phase 3)
+mod external_lookback; // ZERO-WASTE-161: external look-back reconcile
 mod front_door; // EFFECTIVE-330 (COTG-0.0): plain-language front-door mode router
 mod gap_file; // INFRA-8061: universal gap-intake filer (POST CHUMP_GAP_URL + durable local spool)
 mod gap_route; // INFRA-3689: route gap mutations to the fleet-server when local checkout is non-canonical

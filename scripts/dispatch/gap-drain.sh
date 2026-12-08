@@ -65,6 +65,12 @@ log() { printf '[gap-drain %s] %s\n' "$STAMP" "$*"; }
 
 command -v "$CHUMP" >/dev/null 2>&1 || { log "FATAL: chump not on PATH"; exit 1; }
 
+# ── STEP 0 (ZERO-WASTE-161): external look-back reconcile ───────────────────
+# Fold open external_repo gaps already named in a MERGED PR/commit of their target
+# repo (already_satisfied + PR# receipt) BEFORE enrich/decompose spend on them.
+# Uses ambient gh auth; fail-soft.
+$CHUMP gap reconcile-external --apply 2>&1 | sed 's/^/[gap-drain reconcile] /' || true
+
 open_json="$($CHUMP gap list --status open --json 2>/dev/null)"
 open_before="$(printf '%s' "$open_json" | python3 -c 'import sys,json
 try:

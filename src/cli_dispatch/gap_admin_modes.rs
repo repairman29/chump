@@ -2043,6 +2043,7 @@ pub(crate) async fn dispatch_gap_admin(
             eprintln!("  import           [--yaml docs/gaps.yaml]");
             eprintln!("  restore          --from-sql  # rebuild state.db from a local .chump/state.sql dump (INFRA-538)");
             eprintln!("  audit-priorities [--json]   # PM health check (META-046)");
+            eprintln!("  reconcile-external [--apply]  # ZERO-WASTE-161: fold external gaps already landed by a merged PR");
             eprintln!("  triage           [--json] [--apply]  # INFRA-942: classify non-pickable open gaps by reason");
             eprintln!("  audit-ac         [GAP-ID] [--recent N] [--json]  # COG-052 AC coverage check for closed gaps");
             eprintln!("  audit-ac         --open [--json]                  # INFRA-936: warn on open gaps with empty/TODO AC");

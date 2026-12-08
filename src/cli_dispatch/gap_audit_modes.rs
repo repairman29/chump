@@ -292,6 +292,11 @@ pub(crate) async fn dispatch_gap_audit(
         // depends_on, missing-dep refs, open-with-closed-pr, race-*
         // test pollution. Exits non-zero if P0 >5, any P0 stuck >7d,
         // or any vague pickable gap exists.
+        // ZERO-WASTE-161: fold open external_repo gaps already landed by a merged PR.
+        "reconcile-external" => {
+            let apply = args.iter().any(|a| a == "--apply");
+            std::process::exit(crate::external_lookback::run_reconcile(apply));
+        }
         "audit-priorities" => {
             let now_secs = unix_ts() as i64;
             let all_gaps = match store.list(None) {
