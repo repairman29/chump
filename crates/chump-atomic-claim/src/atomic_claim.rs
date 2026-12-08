@@ -354,13 +354,7 @@ impl ClaimArgs {
             .ok()
             .filter(|s| !s.trim().is_empty())
             .map(PathBuf::from)
-            .unwrap_or_else(|| {
-                if cfg!(windows) {
-                    chump_pal::temp_dir()
-                } else {
-                    PathBuf::from("/tmp")
-                }
-            });
+            .unwrap_or_else(default_worktree_base);
         let remote = std::env::var("CHUMP_REMOTE").unwrap_or_else(|_| "origin".into());
         let base_branch = std::env::var("CHUMP_BASE_BRANCH").unwrap_or_else(|_| "main".into());
 
@@ -5763,6 +5757,27 @@ fn check_base_branch(repo_root: &Path, remote: &str, base_branch: &str) -> Resul
             "Failed to check base branch {}/{}: {}",
             remote, base_branch, e
         )),
+    }
+}
+
+/// RESILIENT-2256: persistent default root for claim worktrees. `/tmp` is
+/// cleared at boot on some hosts, stranding unpushed claimed commits, so the
+/// default is `$CHUMP_STATE_DIR/worktrees` or `$HOME/.chump/worktrees`.
+/// `/tmp` is only a last resort when neither is resolvable.
+pub fn default_worktree_base() -> PathBuf {
+    let nonempty = |k: &str| std::env::var(k).ok().filter(|s| !s.trim().is_empty());
+    let base = if let Some(d) = nonempty("CHUMP_STATE_DIR") {
+        Some(PathBuf::from(d).join("worktrees"))
+    } else {
+        nonempty("HOME").map(|h| PathBuf::from(h).join(".chump").join("worktrees"))
+    };
+    match base {
+        Some(b) => {
+            let _ = std::fs::create_dir_all(&b);
+            b
+        }
+        None if cfg!(windows) => chump_pal::temp_dir(),
+        None => PathBuf::from("/tmp"),
     }
 }
 

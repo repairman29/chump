@@ -414,6 +414,8 @@ _bm_cleanup() {
     local _bm_exit_code=$?
     [[ "$_BM_CLEANUP_DONE" == "1" ]] && return
     _BM_CLEANUP_DONE=1
+    # RESILIENT-2256 AC3: remove this run's bot-merge-active-*.path marker on exit.
+    [[ -n "${_bm_active_path_file:-}" ]] && rm -f "$_bm_active_path_file" 2>/dev/null || true
     # META-156 AC#7: emit bot_merge_completed roll-up on any exit path.
     _bm_completed_emit 2>/dev/null || true
     # META-156 AC#6: kill budget-warn watchdog subprocesses on exit.
@@ -2292,6 +2294,13 @@ if [[ "${DRY_RUN:-0}" != "1" && "${CHUMP_BOT_MERGE_NO_TEE:-0}" != "1" ]]; then
     # operators/curators can `tail -F` immediately without knowing the PID.
     # Written to LOCK_DIR (main repo .chump-locks/) so it's visible to siblings.
     _bm_active_path_file="${LOCK_DIR:-${REPO_ROOT}/.chump-locks}/bot-merge-active-${CHUMP_SESSION_ID:-$$}.path"
+    # RESILIENT-2256 AC3: ignore (delete) stale markers older than the last boot -
+    # they describe runs that died with the reboot.
+    _bm_up_s="$(cut -d. -f1 /proc/uptime 2>/dev/null || echo 0)"
+    if [[ "${_bm_up_s:-0}" -gt 0 ]]; then
+        find "$(dirname "$_bm_active_path_file")" -maxdepth 1 -name 'bot-merge-active-*.path' \
+            -mmin "+$(( _bm_up_s / 60 + 1 ))" -delete 2>/dev/null || true
+    fi
     printf '%s\n' "$_BM_LOG_FILE" > "$_bm_active_path_file" 2>/dev/null || true
     # Emit a discoverable marker so fleet-brief / operator-recall / chump-
     # ambient-glance can show "bot-merge currently running, log at X" without
