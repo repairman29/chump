@@ -3830,3 +3830,8 @@ CHUMP_GH_THROTTLE_ALWAYS
 # RESILIENT-2251: seconds the review organ waits for a headless repair dispatch
 # before detaching it as PENDING (default 20; must be >= 1, else 20).
 CHUMP_REPAIR_DISPATCH_WALL_SECS
+
+# AUTO (INFRA-1853): chump-commit.sh detected new CHUMP_* env refs.
+# Replace the AUTO marker with a real description on the next commit.
+# detected in: (standard input)
+CHUMP_GAP_API_URL

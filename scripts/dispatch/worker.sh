@@ -1895,6 +1895,18 @@ except Exception:
         continue
     fi
 
+    # RESILIENT-2285: batphone mode claims on the hub (no local lease), so
+    # bot-merge's INFRA-1901 check ($PWD/.chump-locks/*.json) would miss and
+    # fall through to a local `chump claim` that fails on a shard. Write the
+    # worktree-local lease sidecar so it skips the re-claim.
+    if [[ -n "${CHUMP_GAP_API_URL:-}" ]]; then
+        mkdir -p "$wt_path/.chump-locks" 2>/dev/null || true
+        printf '{"session_id":"%s","gap_id":"%s","worktree":"%s","source":"batphone-remote-claim","taken_at":"%s"}\n' \
+            "${CHUMP_SESSION_ID:-fleet-worker-$AGENT_ID}" "$GAP_ID" "$wt_path" \
+            "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            > "$wt_path/.chump-locks/${CHUMP_SESSION_ID:-fleet-worker-$AGENT_ID}.json" 2>/dev/null || true
+    fi
+
     # ── Claim (already done by atomic picker) ─────────────────────────────
     # INFRA-415: the atomic picker (_pick_and_claim_gap.py) already claimed
     # the gap atomically before returning the gap ID. The lease file is

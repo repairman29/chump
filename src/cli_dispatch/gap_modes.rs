@@ -300,6 +300,100 @@ pub(crate) async fn dispatch_gap_or_tail(args: Vec<String>) -> Result<()> {
             }
         }
 
+        // RESILIENT-2285: batphone shard nodes (CHUMP_STORE_API_URL /
+        // CHUMP_GAP_API_URL set) treat the hub fleet-server as authoritative
+        // for `show` / `preflight`: query it FIRST, fail closed, and never
+        // consult the stale local state.db replica.
+        if matches!(subcmd, "show" | "preflight") {
+            if let Some(base) = crate::gap_remote::remote_base() {
+                let rest = args.get(3..).unwrap_or(&[]);
+                let id = rest.iter().find(|a| !a.starts_with("--")).cloned();
+                let Some(id) = id else {
+                    eprintln!("Usage: chump gap {subcmd} <GAP-ID>");
+                    std::process::exit(2);
+                };
+                if rest.iter().any(|a| matches!(a.as_str(), "--help" | "-h")) {
+                    // fall through to the local arms for their --help text
+                } else if subcmd == "show" {
+                    let field = flag("--field");
+                    match crate::gap_remote::show(&base, &id).await {
+                        Ok(Some(row)) => {
+                            let brief = args.iter().any(|a| a == "--brief");
+                            match crate::gap_remote::render_show(
+                                &row,
+                                json_out,
+                                brief,
+                                field.as_deref(),
+                            ) {
+                                Ok(out) => println!("{out}"),
+                                Err(m) => {
+                                    eprintln!("{m}");
+                                    std::process::exit(1);
+                                }
+                            }
+                            return Ok(());
+                        }
+                        Ok(None) => {
+                            eprintln!("chump gap show: {id} not found on {base}");
+                            std::process::exit(1);
+                        }
+                        Err(e) => {
+                            eprintln!("chump gap show: hub {base} query failed ({e:#}); refusing to read stale local state (RESILIENT-2285)");
+                            std::process::exit(1);
+                        }
+                    }
+                } else {
+                    use crate::gap_remote::RemotePreflight as RP;
+                    match crate::gap_remote::preflight(&base, &id).await {
+                        Ok(RP::Available) => {
+                            // CREDIBLE-1613: still refuse a duplicate open PR.
+                            let (repair_pr, repair_of) =
+                                dispatch_repair::parse_repair_target(&args);
+                            if !dispatch_repair::allow_duplicate_pr_from_env() {
+                                if let Some((n, head)) =
+                                    dispatch_repair::find_open_pr_by_branch_prefix(&repo_root, &id)
+                                {
+                                    if !dispatch_repair::repair_target_admits(
+                                        (n, &head),
+                                        repair_pr,
+                                        repair_of.as_deref(),
+                                    ) {
+                                        eprintln!(
+                                            "[preflight] FAIL {id} — open PR #{n} (head_ref={head}) already exists for this gap (CREDIBLE-1613)."
+                                        );
+                                        std::process::exit(1);
+                                    }
+                                }
+                            }
+                            println!("[preflight] OK {id} — open and unclaimed (hub {base}).");
+                            return Ok(());
+                        }
+                        Ok(RP::Done) => {
+                            eprintln!("[preflight] FAIL {id} — already done.");
+                            std::process::exit(1);
+                        }
+                        Ok(RP::Claimed(s)) => {
+                            let me = std::env::var("CHUMP_SESSION_ID").ok();
+                            if preflight_claim_is_self(me.as_deref(), &s) {
+                                println!("[preflight] OK {id} — claimed by this session (self).");
+                                return Ok(());
+                            }
+                            eprintln!("[preflight] FAIL {id} — live-claimed by session {s}.");
+                            std::process::exit(1);
+                        }
+                        Ok(RP::NotFound) => {
+                            eprintln!("[preflight] FAIL {id} — not found on hub {base}.");
+                            std::process::exit(1);
+                        }
+                        Err(e) => {
+                            eprintln!("[preflight] FAIL {id} — hub {base} query failed ({e:#}); fail-closed, not consulting local state.db (RESILIENT-2285).");
+                            std::process::exit(1);
+                        }
+                    }
+                }
+            }
+        }
+
         let store = match gap_store::GapStore::open(&repo_root) {
             Ok(s) => s,
             Err(e) => {
