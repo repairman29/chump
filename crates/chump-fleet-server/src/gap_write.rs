@@ -1016,6 +1016,49 @@ pub fn claim_gap(
     }))
 }
 
+/// Read-only remote preflight against the canonical hub `state.db`
+/// (RESILIENT-2285). Mirrors `GapStore::preflight`: returns `not_found`,
+/// `done`, `claimed` (+ `session_id`), or `available`.
+pub fn preflight_gap(repo_root: &Path, gap_id: &str) -> anyhow::Result<serde_json::Value> {
+    let db_path = resolve_state_db_path(repo_root);
+    if !db_path.is_file() {
+        return Ok(serde_json::json!({"result": "not_found"}));
+    }
+    let conn = rusqlite::Connection::open_with_flags(
+        &db_path,
+        rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
+    )?;
+    conn.busy_timeout(std::time::Duration::from_secs(5))?;
+    let status: Option<String> = conn
+        .query_row(
+            "SELECT status FROM gaps WHERE id=?1",
+            rusqlite::params![gap_id],
+            |r| r.get(0),
+        )
+        .ok();
+    let Some(status) = status else {
+        return Ok(serde_json::json!({"result": "not_found"}));
+    };
+    if matches!(
+        status.trim().to_ascii_lowercase().as_str(),
+        "done" | "shipped" | "superseded"
+    ) {
+        return Ok(serde_json::json!({"result": "done"}));
+    }
+    let now = unix_now();
+    let holder: Option<String> = conn
+        .query_row(
+            "SELECT session_id FROM leases WHERE gap_id=?1 AND expires_at>?2 LIMIT 1",
+            rusqlite::params![gap_id, now],
+            |r| r.get(0),
+        )
+        .ok();
+    if let Some(session_id) = holder {
+        return Ok(serde_json::json!({"result": "claimed", "session_id": session_id}));
+    }
+    Ok(serde_json::json!({"result": "available"}))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

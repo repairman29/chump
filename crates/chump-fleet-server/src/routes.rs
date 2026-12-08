@@ -58,6 +58,7 @@ pub fn build_router(store: SharedStore, repo_root: PathBuf) -> Router {
         .route("/api/gaps", get(get_gaps))
         .route("/api/gaps/next", get(get_gaps_next))
         .route("/api/gap/claim/{id}", post(post_gap_claim))
+        .route("/api/gap/preflight/{id}", get(get_gap_preflight))
         .route("/api/store/gaps", get(get_store_gaps))
         .route("/api/store/gaps/{id}", get(get_store_gap_by_id))
         .route("/api/doc/{name}", get(get_doc))
@@ -500,6 +501,51 @@ async fn post_gap_claim(
         }
         Err(e) => {
             tracing::error!("POST /api/gap/claim join error: {e}");
+            (
+                axum::http::StatusCode::INTERNAL_SERVER_ERROR,
+                Json(serde_json::json!({"error": "internal error"})),
+            )
+                .into_response()
+        }
+    }
+}
+
+/// GET /api/gap/preflight/{id} (RESILIENT-2285) — remote lease-aware gap
+/// preflight against the hub `state.db` for batphone shard nodes.
+async fn get_gap_preflight(
+    State(s): State<AppState>,
+    headers: axum::http::HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
+    if let Some(rejection) = check_bearer_auth(&headers) {
+        return rejection;
+    }
+    let valid_id = !id.is_empty()
+        && id.len() <= 64
+        && id
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_');
+    if !valid_id {
+        return (
+            axum::http::StatusCode::BAD_REQUEST,
+            Json(serde_json::json!({"error": "invalid gap id"})),
+        )
+            .into_response();
+    }
+    let repo_root = s.repo_root.clone();
+    let r = tokio::task::spawn_blocking(move || gap_write::preflight_gap(&repo_root, &id)).await;
+    match r {
+        Ok(Ok(v)) => Json(v).into_response(),
+        Ok(Err(e)) => {
+            tracing::error!("GET /api/gap/preflight failed: {e}");
+            (
+                axum::http::StatusCode::INTERNAL_SERVER_ERROR,
+                Json(serde_json::json!({"error": e.to_string()})),
+            )
+                .into_response()
+        }
+        Err(e) => {
+            tracing::error!("GET /api/gap/preflight join error: {e}");
             (
                 axum::http::StatusCode::INTERNAL_SERVER_ERROR,
                 Json(serde_json::json!({"error": "internal error"})),

@@ -338,7 +338,15 @@ pub(crate) async fn dispatch_gap_or_tail(args: Vec<String>) -> Result<()> {
                     }
                 });
 
-                match store.get(&id) {
+                // RESILIENT-2285: when CHUMP_STORE_API_URL / CHUMP_GAP_API_URL is set
+                // (batphone shard node), query the canonical remote hub FIRST so stale
+                // local YAML-mirror state.db replicas are never treated as truth.
+                let show_res = if remote_store_api_config().is_some() {
+                    Ok(remote_store_get_gap(&id).await)
+                } else {
+                    store.get(&id)
+                };
+                match show_res {
                     Ok(Some(g)) => {
                         // CREDIBLE-033: parse AC items for rich rendering.
                         let ac_items = gap_store::parse_json_ac_list(&g.acceptance_criteria);
@@ -2365,7 +2373,21 @@ pub(crate) async fn dispatch_gap_or_tail(args: Vec<String>) -> Result<()> {
                 // repairing so the CREDIBLE-1613 gate below admits exactly
                 // that PR (and still refuses any other open PR for the gap).
                 let (repair_pr, repair_of) = dispatch_repair::parse_repair_target(&args);
-                match store.preflight(&gap_id) {
+                // RESILIENT-2285: on shard nodes with CHUMP_STORE_API_URL /
+                // CHUMP_GAP_API_URL set, remote hub preflight is authoritative
+                // and fail-closed (never consults stale local shard state.db).
+                let pf_res = if remote_store_api_config().is_some() {
+                    match remote_store_preflight_gap(&gap_id).await {
+                        Some(res) => Ok(res),
+                        None => Err(anyhow::anyhow!(
+                            "remote canonical store preflight failed for {} (fail-closed)",
+                            gap_id
+                        )),
+                    }
+                } else {
+                    store.preflight(&gap_id)
+                };
+                match pf_res {
                     Ok(gap_store::PreflightResult::Available) => {
                         // INFRA-2472: local state.db only reflects claims this
                         // machine has seen (synced via periodic coherence-sync
@@ -3795,4 +3817,284 @@ pub(crate) async fn dispatch_gap_or_tail(args: Vec<String>) -> Result<()> {
     }
 
     Box::pin(runtime_modes::dispatch_runtime_tail(args)).await
+}
+
+/// Resolve remote canonical store base URL + optional bearer token for
+/// batphone shard nodes (`CHUMP_STORE_API_URL` or `CHUMP_GAP_API_URL`,
+/// RESILIENT-2285). Returns `None` when neither URL env var is set.
+fn remote_store_api_config() -> Option<(String, Option<String>)> {
+    let base = std::env::var("CHUMP_STORE_API_URL")
+        .ok()
+        .filter(|s| !s.trim().is_empty())
+        .or_else(|| {
+            std::env::var("CHUMP_GAP_API_URL")
+                .ok()
+                .filter(|s| !s.trim().is_empty())
+        })?;
+    let token = std::env::var("CHUMP_GAP_API_TOKEN")
+        .ok()
+        .filter(|s| !s.trim().is_empty())
+        .or_else(|| {
+            std::env::var("CHUMP_BATPHONE_TOKEN")
+                .ok()
+                .filter(|s| !s.trim().is_empty())
+        });
+    Some((base.trim().trim_end_matches('/').to_string(), token))
+}
+
+fn json_str(v: &serde_json::Value, key: &str) -> String {
+    v.get(key)
+        .and_then(|x| x.as_str())
+        .unwrap_or_default()
+        .to_string()
+}
+
+fn json_opt_str(v: &serde_json::Value, key: &str) -> Option<String> {
+    v.get(key).and_then(|x| x.as_str()).map(|s| s.to_string())
+}
+
+fn gap_row_from_api_json(v: &serde_json::Value) -> Option<gap_store::GapRow> {
+    let id = json_str(v, "id");
+    if id.is_empty() {
+        return None;
+    }
+    Some(gap_store::GapRow {
+        id,
+        domain: json_str(v, "domain"),
+        title: json_str(v, "title"),
+        description: json_str(v, "description"),
+        priority: json_str(v, "priority"),
+        effort: json_str(v, "effort"),
+        status: json_str(v, "status"),
+        acceptance_criteria: json_str(v, "acceptance_criteria"),
+        depends_on: json_str(v, "depends_on"),
+        notes: json_str(v, "notes"),
+        source_doc: json_str(v, "source_doc"),
+        created_at: v.get("created_at").and_then(|x| x.as_i64()).unwrap_or(0),
+        closed_at: v.get("closed_at").and_then(|x| x.as_i64()),
+        opened_date: json_str(v, "opened_date"),
+        closed_date: json_str(v, "closed_date"),
+        closed_pr: v.get("closed_pr").and_then(|x| x.as_i64()),
+        skills_required: json_str(v, "skills_required"),
+        preferred_backend: json_str(v, "preferred_backend"),
+        preferred_machine: json_str(v, "preferred_machine"),
+        estimated_minutes: json_str(v, "estimated_minutes"),
+        required_model: json_str(v, "required_model"),
+        shipped_in: json_opt_str(v, "shipped_in"),
+        outcome_id: json_opt_str(v, "outcome_id"),
+        evidence: json_opt_str(v, "evidence"),
+    })
+}
+
+async fn remote_store_get_gap_from(
+    base_url: &str,
+    token: Option<&str>,
+    id: &str,
+) -> Option<gap_store::GapRow> {
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(5))
+        .build()
+        .ok()?;
+    let url = format!("{}/api/store/gaps/{}", base_url.trim_end_matches('/'), id);
+    let mut req = client.get(&url);
+    if let Some(tok) = token {
+        req = req.header("Authorization", format!("Bearer {tok}"));
+    }
+    let resp = req.send().await.ok()?;
+    if !resp.status().is_success() {
+        return None;
+    }
+    let val: serde_json::Value = resp.json().await.ok()?;
+    gap_row_from_api_json(&val)
+}
+
+async fn remote_store_get_gap(id: &str) -> Option<gap_store::GapRow> {
+    let (base, tok) = remote_store_api_config()?;
+    remote_store_get_gap_from(&base, tok.as_deref(), id).await
+}
+
+async fn remote_store_preflight_gap_from(
+    base_url: &str,
+    token: Option<&str>,
+    id: &str,
+) -> Option<gap_store::PreflightResult> {
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(5))
+        .build()
+        .ok()?;
+    let base = base_url.trim_end_matches('/');
+    let mut req = client.get(format!("{base}/api/gap/preflight/{id}"));
+    if let Some(tok) = token {
+        req = req.header("Authorization", format!("Bearer {tok}"));
+    }
+    if let Ok(resp) = req.send().await {
+        if resp.status().is_success() {
+            if let Ok(val) = resp.json::<serde_json::Value>().await {
+                match val.get("result").and_then(|x| x.as_str()) {
+                    Some("available") => return Some(gap_store::PreflightResult::Available),
+                    Some("done") => return Some(gap_store::PreflightResult::Done),
+                    Some("claimed") => {
+                        let sid = val
+                            .get("session_id")
+                            .and_then(|x| x.as_str())
+                            .unwrap_or("remote")
+                            .to_string();
+                        return Some(gap_store::PreflightResult::Claimed(sid));
+                    }
+                    Some("not_found") => return Some(gap_store::PreflightResult::NotFound),
+                    _ => {}
+                }
+            }
+        } else if resp.status() != reqwest::StatusCode::NOT_FOUND {
+            return None;
+        }
+    }
+    // Backwards-compat fallback when hub predates /api/gap/preflight/{id}:
+    // read canonical row status via /api/store/gaps/{id}.
+    let row = remote_store_get_gap_from(base, token, id).await?;
+    if matches!(
+        row.status.trim().to_ascii_lowercase().as_str(),
+        "done" | "shipped" | "superseded"
+    ) {
+        Some(gap_store::PreflightResult::Done)
+    } else {
+        Some(gap_store::PreflightResult::Available)
+    }
+}
+
+async fn remote_store_preflight_gap(id: &str) -> Option<gap_store::PreflightResult> {
+    let (base, tok) = remote_store_api_config()?;
+    remote_store_preflight_gap_from(&base, tok.as_deref(), id).await
+}
+
+#[cfg(test)]
+mod remote_store_tests {
+    use super::*;
+    use axum::{
+        extract::Path as AxPath,
+        http::{HeaderMap, StatusCode},
+        routing::get,
+        Json, Router,
+    };
+
+    #[tokio::test]
+    async fn remote_show_and_preflight_handle_all_hub_states_resilient_2285() {
+        let app = Router::new()
+            .route(
+                "/api/store/gaps/{id}",
+                get(|headers: HeaderMap, AxPath(id): AxPath<String>| async move {
+                    let ok_auth = headers
+                        .get("authorization")
+                        .and_then(|v| v.to_str().ok())
+                        == Some("Bearer test-tok");
+                    if !ok_auth {
+                        return (StatusCode::UNAUTHORIZED, Json(serde_json::json!({})));
+                    }
+                    match id.as_str() {
+                        "G-OPEN" => (
+                            StatusCode::OK,
+                            Json(serde_json::json!({
+                                "id": "G-OPEN",
+                                "domain": "RESILIENT",
+                                "title": "Remote gap title",
+                                "description": "Full spec",
+                                "priority": "P1",
+                                "effort": "s",
+                                "status": "open",
+                                "acceptance_criteria": "[\"ac1\"]",
+                                "notes": null,
+                                "closed_pr": null,
+                                "created_at": 1700000000
+                            })),
+                        ),
+                        "G-DONE-FALLBACK" => (
+                            StatusCode::OK,
+                            Json(serde_json::json!({
+                                "id": "G-DONE-FALLBACK",
+                                "domain": "RESILIENT",
+                                "title": "Done gap",
+                                "status": "done",
+                                "priority": "P1",
+                                "effort": "s"
+                            })),
+                        ),
+                        _ => (StatusCode::NOT_FOUND, Json(serde_json::json!({}))),
+                    }
+                }),
+            )
+            .route(
+                "/api/gap/preflight/{id}",
+                get(|headers: HeaderMap, AxPath(id): AxPath<String>| async move {
+                    let ok_auth = headers
+                        .get("authorization")
+                        .and_then(|v| v.to_str().ok())
+                        == Some("Bearer test-tok");
+                    if !ok_auth {
+                        return (StatusCode::UNAUTHORIZED, Json(serde_json::json!({})));
+                    }
+                    match id.as_str() {
+                        "G-OPEN" => (StatusCode::OK, Json(serde_json::json!({"result": "available"}))),
+                        "G-DONE" => (StatusCode::OK, Json(serde_json::json!({"result": "done"}))),
+                        "G-SELF" => (
+                            StatusCode::OK,
+                            Json(serde_json::json!({"result": "claimed", "session_id": "cuphead-s1"})),
+                        ),
+                        "G-MISSING" => (StatusCode::OK, Json(serde_json::json!({"result": "not_found"}))),
+                        _ => (StatusCode::NOT_FOUND, Json(serde_json::json!({}))),
+                    }
+                }),
+            );
+
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let srv = tokio::spawn(async move {
+            axum::serve(listener, app).await.unwrap();
+        });
+        let base = format!("http://{addr}");
+
+        assert!(remote_store_get_gap_from(&base, Some("bad"), "G-OPEN")
+            .await
+            .is_none());
+        let g = remote_store_get_gap_from(&base, Some("test-tok"), "G-OPEN")
+            .await
+            .expect("remote gap row");
+        assert_eq!(g.id, "G-OPEN");
+        assert_eq!(g.title, "Remote gap title");
+        assert_eq!(g.notes, "");
+        assert_eq!(g.closed_pr, None);
+        assert!(remote_store_get_gap_from(&base, Some("test-tok"), "G-NOPE")
+            .await
+            .is_none());
+
+        // Unauthorized preflight fails closed (None -> CLI exits 1).
+        assert!(
+            remote_store_preflight_gap_from(&base, Some("bad"), "G-OPEN")
+                .await
+                .is_none()
+        );
+        assert!(matches!(
+            remote_store_preflight_gap_from(&base, Some("test-tok"), "G-OPEN").await,
+            Some(gap_store::PreflightResult::Available)
+        ));
+        assert!(matches!(
+            remote_store_preflight_gap_from(&base, Some("test-tok"), "G-DONE").await,
+            Some(gap_store::PreflightResult::Done)
+        ));
+        assert!(matches!(
+            remote_store_preflight_gap_from(&base, Some("test-tok"), "G-SELF").await,
+            Some(gap_store::PreflightResult::Claimed(ref sid)) if sid == "cuphead-s1"
+        ));
+        assert!(matches!(
+            remote_store_preflight_gap_from(&base, Some("test-tok"), "G-MISSING").await,
+            Some(gap_store::PreflightResult::NotFound)
+        ));
+        assert!(matches!(
+            remote_store_preflight_gap_from(&base, Some("test-tok"), "G-DONE-FALLBACK").await,
+            Some(gap_store::PreflightResult::Done)
+        ));
+        assert!(preflight_claim_is_self(Some("cuphead-s1"), "cuphead-s1"));
+        assert!(!preflight_claim_is_self(Some("cuphead-s2"), "cuphead-s1"));
+
+        srv.abort();
+    }
 }

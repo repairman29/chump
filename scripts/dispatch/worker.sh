@@ -479,6 +479,34 @@ remote_pick_and_claim_gap() {
     return 0
 }
 
+# RESILIENT-2285: mirror a remote batphone claim as a local worktree lease
+# sidecar so bot-merge INFRA-1901 / INFRA-8204 recognizes our claimed worktree
+# instead of attempting a local `chump claim` against an empty shard state.db.
+_write_batphone_worktree_lease() {
+    local _wt="$1" _gid="$2" _br="$3" _sid="${4:-${CHUMP_SESSION_ID:-}}" _ttl="${5:-3600}"
+    [[ -n "$_wt" && -n "$_gid" && -n "$_sid" ]] || return 0
+    local _ldir="${_wt}/.chump-locks"
+    mkdir -p "$_ldir" 2>/dev/null || return 0
+    local _exp=$(( $(date +%s) + _ttl ))
+    python3 - "$_ldir/${_sid}.json" "$_sid" "$_gid" "$_wt" "$_br" "$_exp" <<'PYEOF' 2>/dev/null || true
+import json, sys
+out, sid, gid, wt, br, exp = sys.argv[1:7]
+with open(out, "w", encoding="utf-8") as fh:
+    json.dump(
+        {
+            "session_id": sid,
+            "gap_id": gid,
+            "worktree": wt,
+            "branch": br,
+            "expires_at": int(exp),
+            "source": "batphone",
+        },
+        fh,
+    )
+    fh.write("\n")
+PYEOF
+}
+
 # ── INFRA-3832: reap a hung cycle's WHOLE process tree ─────────────────────────
 # The first-output watchdog and stall detector used to `kill $_claude_pid`, but
 # $_claude_pid is the wrapper subshell `( cd …; timeout … claude … ) &`. Killing
@@ -1893,6 +1921,12 @@ except Exception:
         rm -f "${CHUMP_REPO:-$REPO_ROOT}/.chump-locks/.gap-${GAP_ID}.lock" 2>/dev/null || true
         _emit_worker_stuck "worktree_create_fail: gap=$GAP_ID git worktree add failed"
         continue
+    fi
+
+    # RESILIENT-2285: batphone mode claimed on the remote hub; mirror a local
+    # lease sidecar inside the worktree so bot-merge INFRA-1901 skips local re-claim.
+    if [[ -n "${CHUMP_GAP_API_URL:-}" && -n "${CHUMP_SESSION_ID:-}" ]]; then
+        _write_batphone_worktree_lease "$wt_path" "$GAP_ID" "$branch" "$CHUMP_SESSION_ID"
     fi
 
     # ── Claim (already done by atomic picker) ─────────────────────────────
