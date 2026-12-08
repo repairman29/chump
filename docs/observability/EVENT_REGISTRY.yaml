@@ -14909,7 +14909,6 @@ events:
     consumers: [ambient, fleet-brief, ops-audit]
     fields_required: [ts, kind, pr, gap, head, reason, failed_check]
 
-  # ── RESILIENT-2251: detached repair lifecycle (pending -> finished/failed) ──
   - kind: pr_disarmed_negative_verdict
     status: active
     effect_metric: credible
@@ -15347,3 +15346,13 @@ events:
     emitter_paths: [scripts/coord/gap-open-pr-guard.sh]
     trigger: >
       Audit found one or more gaps with more than one open gap_prs row (count field).
+  - kind: review_organ_reapprove_loop
+    status: active
+    effect_metric: zero_waste
+    emitter: scripts/dispatch/review-organ-tick.sh (ZERO-WASTE-166)
+    emitter_paths: [scripts/dispatch/review-organ-tick.sh]
+    trigger: an open PR collected >=3 review-organ APPROVEs on distinct heads without merging (the re-approve loop).
+    consumers: [ambient, fleet-brief]
+    fields_required: [ts, kind, pr, count, failing_checks]
+
+  # ── RESILIENT-2251: detached repair lifecycle (pending -> finished/failed) ──

@@ -360,7 +360,7 @@ if [[ -f "$AMBIENT_LOG" ]]; then
 import datetime, json, sys
 path, now_s = sys.argv[1], int(sys.argv[2])
 cutoff = now_s - 1800
-alert_kinds = {"alert", "ALERT", "pr_stuck", "silent_agent", "fleet_stalled", "silent_fleet_death", "slo_breach"}
+alert_kinds = {"alert", "ALERT", "review_organ_reapprove_loop", "pr_stuck", "silent_agent", "fleet_stalled", "silent_fleet_death", "slo_breach"}
 count = 0
 try:
     with open(path, "r", encoding="utf-8", errors="replace") as f:

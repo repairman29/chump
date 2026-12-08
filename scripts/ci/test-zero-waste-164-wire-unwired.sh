@@ -50,6 +50,6 @@ cp "$T/census.fixture.sh" "$fx/scripts/ci/census.sh"
 ORGAN="$ROOT/scripts/dispatch/review-organ-tick.sh"
 skips() { ( eval "$(sed -n '/^fixer_rc_skips_model_repair()/,/^}/p' "$ORGAN")"; fixer_rc_skips_model_repair "$1" ); }
 skips 0 && ok "organ: fixer exit 0 skips the model repair" || bad "organ: exit 0 does not skip"
-for c in 2 3 4 1; do skips "$c" && bad "organ: fixer exit $c wrongly skips the model repair" || ok "organ: fixer exit $c falls back to the model repair"; done
+for c in 2 3 1; do skips "$c" && bad "organ: fixer exit $c wrongly skips the model repair" || ok "organ: fixer exit $c falls back to the model repair"; done
 grep -q 'if fixer_rc_skips_model_repair "$wrc"; then' "$ORGAN" && ok "organ: dispatch_repair consults the pinned rule" || bad "organ: rule not wired into dispatch_repair"
 echo "wire-unwired: pass=$PASS fail=$FAIL"; [[ $FAIL == 0 ]]

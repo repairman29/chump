@@ -1080,10 +1080,14 @@ sys.exit(1)
         local wrc=0 wout
         wout="$(bash "$CHECKOUT/scripts/coord/wire-unwired-tests.sh" --pr "$pr" ${REPO:+--repo "$REPO"} --gap "$gap" 2>&1)" || wrc=$?
         if fixer_rc_skips_model_repair "$wrc"; then
-            log "PR #$pr: census-shrink fixer wired unwired scripts/ci tests for $gap (no model call) — skipping model repair"
+            log "PR #$pr: census-shrink fixer (not repair) wired unwired scripts/ci tests for $gap (no model call) — skipping model repair"
             printf '%s\n' "$failed_check" > "$stamp_file" 2>/dev/null || true
             emit "$(printf '{"ts":"%s","kind":"pr_repair_dispatched","pr":%s,"gap":"%s","head":"%s","reason":"ci_red_wire_fixer","failed_check":"%s","ok":true,"exit":0,"err":""}' \
                 "$(ts)" "$pr" "$(json_str "$gap")" "$(json_str "$head")" "$(json_str "$failed_check")")"
+            return 0
+        fi
+        if fixer_rc_census_unresolved "$wrc"; then
+            log "PR #$pr: census-shrink fixer left tests unwired (exit 4) — fixer, not model repair; retried next tick (ZERO-WASTE-166)"
             return 0
         fi
         log "PR #$pr: census-shrink fixer did not resolve (exit $wrc) — falling back to model repair"
@@ -1127,6 +1131,13 @@ sys.exit(1)
 # scripts/ci/test-zero-waste-164-wire-unwired.sh, which lifts this function.
 fixer_rc_skips_model_repair() {
     [[ "${1:-}" == "0" ]]
+}
+
+# ZERO-WASTE-166 AC2: exit 4 = the census gate IS the failure but the fixer could not
+# clear it (still unwired). A model repair does not wire the test either (the
+# #5979 loop) — so it is never dispatched; the next tick retries the fixer.
+fixer_rc_census_unresolved() {
+    [[ "${1:-}" == "4" ]]
 }
 
 current_head_verdict() {
@@ -1227,6 +1238,8 @@ pr_diff_patch_id() {
 # updated head (new sha from update-branch / the rebase) carries the SAME content as
 # an already-reviewed head: the approved patch-id survives the head move. Fail
 # closed: empty trusted login or unreadable comments payload → rc 1.
+# ZERO-WASTE-166: prints "<patch-id> <prior-head>" so the inherited-verdict comment
+# can name the head whose APPROVE it inherits.
 approved_patch_id() {
     local pr="$1" payload
     [[ -n "$ORGAN_LOGIN" ]] || return 1
@@ -1244,6 +1257,7 @@ if not trusted:
     sys.exit(1)
 verd = re.compile(r"^[ \t]*VERDICT:[ \t]*APPROVE[ \t]*$", re.I | re.M)
 pidmark = re.compile(r"^[ \t]*patch-id:[ \t]*([0-9a-fA-F]{12,40})", re.I | re.M)
+headmark = re.compile(r"^[ \t]*head:[ \t]*([0-9a-fA-F]{7,40})", re.I | re.M)
 cands = []
 for c in d.get("comments") or []:
     b = c.get("body","") if isinstance(c, dict) else str(c)
@@ -1259,11 +1273,12 @@ for c in d.get("comments") or []:
     pm = pidmark.search(b or "")
     if not pm:
         continue
-    cands.append((c.get("createdAt","") if isinstance(c, dict) else "", pm.group(1).lower()))
+    hm = headmark.search(b or "")
+    cands.append((c.get("createdAt","") if isinstance(c, dict) else "", pm.group(1).lower(), hm.group(1).lower() if hm else "unknown"))
 if not cands:
     sys.exit(1)
 cands.sort(key=lambda t: t[0])
-print(cands[-1][1]); sys.exit(0)
+print(cands[-1][1], cands[-1][2]); sys.exit(0)
 ' "$payload"
 }
 
@@ -1356,6 +1371,49 @@ sys.exit(1)
 }
 
 # process_pr <pr> — the whole per-PR decision. Testable with stub gh + claude.
+# maybe_emit_reapprove_loop <pr> — ZERO-WASTE-166 AC3: the same PR collecting >=3
+# organ APPROVEs on DISTINCT heads without merging is the re-approve loop (#5979 hit
+# 22). Emits kind=review_organ_reapprove_loop with pr, count, failing check names,
+# once per (pr,count) so a still-looping PR re-announces only when it grows.
+maybe_emit_reapprove_loop() {
+    local pr="$1" payload n failing sd count
+    [[ -n "$ORGAN_LOGIN" ]] || return 0
+    payload="$(CHUMP_GH_CALL_CRITICALITY=background GH pr view "$pr" ${REPO:+--repo "$REPO"} \
+        --json comments,statusCheckRollup 2>/dev/null || true)"
+    [[ -n "$payload" ]] || return 0
+    n="$(TRUSTED_AUTHOR="$ORGAN_LOGIN" python3 -c '
+import json, os, re, sys
+try:
+    d = json.loads(sys.argv[1])
+except Exception:
+    sys.exit(0)
+t = os.environ.get("TRUSTED_AUTHOR","").strip().lower()
+verd = re.compile(r"^[ \t]*VERDICT:[ \t]*APPROVE[ \t]*$", re.I | re.M)
+hm = re.compile(r"^[ \t]*head:[ \t]*([0-9a-fA-F]{7,40})", re.I | re.M)
+heads = set()
+for c in d.get("comments") or []:
+    a = (c.get("author") or {}).get("login", "") if isinstance(c, dict) else ""
+    b = c.get("body", "") if isinstance(c, dict) else ""
+    if a.strip().lower() == t and verd.search(b):
+        m = hm.search(b)
+        if m: heads.add(m.group(1).lower())
+failing = sorted({(x.get("name") or "") for x in d.get("statusCheckRollup") or []
+                  if (x.get("conclusion") or "").upper() == "FAILURE" and x.get("name")})
+print(len(heads), ",".join(failing))
+' "$payload" 2>/dev/null || true)"
+    [[ -n "$n" ]] || return 0
+    count="${n%% *}"; failing=""; [[ "$n" == *" "* ]] && failing="${n#* }"
+    [[ "$count" =~ ^[0-9]+$ ]] || return 0
+    (( count >= 3 )) || return 0
+    sd="${CHUMP_REAPPROVE_LOOP_DIR:-$CHECKOUT/.chump-locks/reapprove-loop}"
+    mkdir -p "$sd" 2>/dev/null || true
+    [[ -f "$sd/${pr}-${count}" ]] && return 0
+    : > "$sd/${pr}-${count}" 2>/dev/null || true
+    log "PR #$pr: RE-APPROVE LOOP — $count APPROVEs on distinct heads without merging (failing: ${failing:-none}) (ZERO-WASTE-166)"
+    emit "$(printf '{"ts":"%s","kind":"review_organ_reapprove_loop","pr":%s,"count":%s,"failing_checks":"%s"}' \
+        "$(ts)" "$pr" "$count" "$(json_str "$failing")")"
+}
+
 process_pr() {
     local pr="$1"
     local meta author head draft fork head_ref own_lane
@@ -1457,15 +1515,17 @@ print(any(((l or {}).get("name") or "") == "review-held" for l in d.get("labels"
     # shell-only rebase (new sha, same `git diff origin/main...HEAD | git patch-id
     # --stable`). Re-stamp APPROVE for the new head and arm WITHOUT spending a fresh
     # model review (AC2). A DIFFERING patch-id falls through to a full review below.
-    local patch_id approved_pid
+    local patch_id approved_pid approved_info prior_head
     patch_id="$(pr_diff_patch_id "$pr")"
     if [[ -n "$patch_id" ]]; then
-        approved_pid="$(approved_patch_id "$pr" 2>/dev/null || true)"
+        approved_info="$(approved_patch_id "$pr" 2>/dev/null || true)"
+        approved_pid="${approved_info%% *}"; prior_head="${approved_info#* }"
         if [[ -n "$approved_pid" && "$patch_id" == "$approved_pid"* ]]; then
             log "PR #$pr: head ${head:0:12} has no verdict but its PR-diff patch-id ${patch_id:0:12} equals an approved head → re-arming WITHOUT a new model review (branch was updated)"
             post_verdict "$pr" APPROVE "$head" \
-                "re-approved after a branch update — PR-diff content unchanged (patch-id ${patch_id:0:12}); no new model review" \
+                "inherited verdict: APPROVE from prior head ${prior_head:0:12} — PR-diff content unchanged (patch-id ${patch_id:0:12}); no new model review (ZERO-WASTE-166)" \
                 "" "" "$patch_id"
+            maybe_emit_reapprove_loop "$pr"
             local rgate_rc
             if gate_files_touched "$pr" >/dev/null 2>&1; then rgate_rc=0; else rgate_rc=$?; fi
             [[ "$rgate_rc" == 3 ]] && rgate_rc=0
@@ -1565,6 +1625,7 @@ print(any(((l or {}).get("name") or "") == "review-held" for l in d.get("labels"
 
     if [[ "$verdict" == APPROVE ]]; then
         APPROVED=$((APPROVED+1))
+        maybe_emit_reapprove_loop "$pr"
         # CREDIBLE-1597: on APPROVE clear review-held AND (for a non-gate head)
         # review-needs-mutants, so a stale blanket-gate label never strands the PR.
         # gate_rc is this head's live classification (0 = gate → keep the label).
