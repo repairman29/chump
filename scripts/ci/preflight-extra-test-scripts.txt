@@ -74,3 +74,5 @@ scripts/ci/test-resilient-2322-scope-pid.sh
 scripts/ci/test-resilient-2333-dependabot-action-pins.sh
 # RESILIENT-2332: mutants-organ diff-line mutant runner for non-Rust & 0-mutant gates
 scripts/ci/test-resilient-2332-diff-line-mutants.sh
+# RESILIENT-2253: bot-merge express lane for non-Rust diffs + per-node cargo-heavy lock
+scripts/ci/test-cargo-express-lane.sh
