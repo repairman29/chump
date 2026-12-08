@@ -1427,6 +1427,9 @@ jobs:
       - name: claim-time CHUMP_CLAIM_MODE blocking/advisory (INFRA-3765)
         run: bash scripts/ci/test-claim-mode.sh
 
+      - name: persistent worktree root + push on commit (RESILIENT-2256)
+        run: bash scripts/ci/test-claim-persistent-root-resilient-2256.sh
+
       - name: pre-push preflight guard (INFRA-1671)
         run: bash scripts/ci/test-pre-push-preflight-hook.sh
 
