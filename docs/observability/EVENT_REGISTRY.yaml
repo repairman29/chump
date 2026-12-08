@@ -15143,3 +15143,18 @@ events:
     fields_required: [ts, kind, pr, gap, head, reason, failed_check, exit, err]
 
   # ── CREDIBLE-1653: review organ disarms a PR armed over a negative verdict ──
+
+  # ── ZERO-WASTE-166: review organ re-approve loop ───────────────────────────
+  - kind: review_organ_reapprove_loop
+    effect_metric: zero-waste
+    emitter: scripts/dispatch/review-organ-tick.sh (ZERO-WASTE-166)
+    # scanner-anchor: "kind":"review_organ_reapprove_loop"
+    trigger: >
+      Emitted when the review organ has APPROVEd the same still-open PR on 3 or
+      more distinct heads without it merging (the judge re-judging what it already
+      judged; #5979 reached 22). Carries the PR, the APPROVE count, and the names of
+      the failing checks so the fleet routes the cause to the fixer, not the judge.
+    consumers: [ops-audit]
+    fields_required: [ts, kind, pr, count, failing_checks]
+    expected_volume: "near-zero; any occurrence means a PR is looping through review without landing"
+    # payload: {ts: string, kind: "review_organ_reapprove_loop", pr: number, count: number, failing_checks: string}
