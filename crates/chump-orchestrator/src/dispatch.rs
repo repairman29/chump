@@ -1210,6 +1210,20 @@ pub fn dispatch_gap_with<S: Spawner>(
     // Thompson sampler has the join key it needs to learn from outcomes.
     let (backend, model, provider_pfx, why) =
         resolve_route_for_gap(repo_root, &gap.id, &gap.priority, &gap.effort);
+    let (backend, model, provider_pfx, why) = {
+        let slug = repo_slug(repo_root);
+        let (b, refused) = sovereign_guard(&slug, backend, &sovereign_repos(repo_root));
+        if refused {
+            eprintln!(
+                "[dispatch] SOVEREIGN repo={slug} refuses backend={} → falling back to {}",
+                backend.label(),
+                b.label()
+            );
+            (b, None, None, format!("sovereign-guard:{slug}"))
+        } else {
+            (backend, model, provider_pfx, why)
+        }
+    };
     eprintln!(
         "[dispatch] route gap={} priority={} effort={} → backend={} model={} provider={} reason={}",
         gap.id,
@@ -1310,6 +1324,75 @@ fn resolve_route_for_gap(
     // seeds at least one). Keep the dispatcher running rather than panic.
     let (b, why) = select_backend_for_gap(priority, effort);
     (b, None, None, format!("fallback:{why}"))
+}
+
+/// CREDIBLE-1711 — sovereign-repo names from `docs/dispatch/routing.yaml`
+/// (`sovereign_repos`) plus the `CHUMP_SOVEREIGN_REPOS` env (comma-separated).
+pub fn sovereign_repos(repo_root: &Path) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    if let Ok(text) = std::fs::read_to_string(RoutingTable::yaml_path(repo_root)) {
+        if let Ok(v) = serde_yaml::from_str::<serde_yaml::Value>(&text) {
+            if let Some(seq) = v.get("sovereign_repos").and_then(|x| x.as_sequence()) {
+                out.extend(seq.iter().filter_map(|x| x.as_str()).map(str::to_string));
+            }
+        }
+    }
+    if let Ok(env) = std::env::var("CHUMP_SOVEREIGN_REPOS") {
+        out.extend(env.split(',').map(str::to_string));
+    }
+    out.into_iter()
+        .map(|s| s.trim().to_ascii_lowercase())
+        .filter(|s| !s.is_empty())
+        .collect()
+}
+
+/// True when `repo` (`name` or `owner/name`) is on the sovereign list.
+pub fn is_sovereign_repo(repo: &str, sovereign: &[String]) -> bool {
+    let repo = repo.trim().to_ascii_lowercase();
+    let name = repo.rsplit('/').next().unwrap_or(&repo);
+    sovereign.iter().any(|s| s == &repo || s == name)
+}
+
+/// CREDIBLE-1711 — guard: a sovereign repo may not dispatch to a Google-rail
+/// backend. Returns the backend to actually use (Agy → Claude) and whether
+/// it was refused.
+pub fn sovereign_guard(
+    repo: &str,
+    backend: DispatchBackend,
+    sovereign: &[String],
+) -> (DispatchBackend, bool) {
+    if backend == DispatchBackend::Agy && is_sovereign_repo(repo, sovereign) {
+        (DispatchBackend::Claude, true)
+    } else {
+        (backend, false)
+    }
+}
+
+/// Repo slug (`owner/name`) of `repo_root`'s origin remote; falls back to the
+/// directory name.
+fn repo_slug(repo_root: &Path) -> String {
+    let url = Command::new("git")
+        .arg("-C")
+        .arg(repo_root)
+        .args(["remote", "get-url", "origin"])
+        .output()
+        .ok()
+        .filter(|o| o.status.success())
+        .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
+        .unwrap_or_default();
+    let t = url.trim_end_matches('/').trim_end_matches(".git");
+    let t = t
+        .rsplit(|c| c == '/' || c == ':')
+        .take(2)
+        .collect::<Vec<_>>();
+    match t.as_slice() {
+        [name, owner] if !owner.is_empty() => format!("{owner}/{name}"),
+        [name, ..] if !name.is_empty() => name.to_string(),
+        _ => repo_root
+            .file_name()
+            .map(|n| n.to_string_lossy().to_string())
+            .unwrap_or_default(),
+    }
 }
 
 /// Production entry point: dispatch a gap using the real `RealSpawner`.
@@ -1476,6 +1559,33 @@ mod tests {
             "repo root case must be preserved; got {}",
             wt.display()
         );
+    }
+
+    #[test]
+    fn sovereign_repo_agy_is_refused_and_falls_back() {
+        let sov = vec!["holler".to_string(), "paycraft".to_string()];
+        let (b, refused) = sovereign_guard("repairman29/holler", DispatchBackend::Agy, &sov);
+        assert!(refused);
+        assert_eq!(b, DispatchBackend::Claude);
+        let (b, refused) = sovereign_guard("PayCraft", DispatchBackend::Agy, &sov);
+        assert!(refused && b == DispatchBackend::Claude);
+    }
+
+    #[test]
+    fn non_sovereign_repo_agy_proceeds() {
+        let sov = vec!["holler".to_string()];
+        let (b, refused) = sovereign_guard("repairman29/chump", DispatchBackend::Agy, &sov);
+        assert!(!refused);
+        assert_eq!(b, DispatchBackend::Agy);
+    }
+
+    #[test]
+    fn production_routing_yaml_lists_sovereign_repos() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let sov = sovereign_repos(&root);
+        for r in ["holler", "paycraft", "carrier"] {
+            assert!(is_sovereign_repo(r, &sov), "{r} missing from routing.yaml");
+        }
     }
 
     #[test]
