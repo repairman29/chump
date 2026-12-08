@@ -3173,6 +3173,12 @@ pub fn run(argv: &[String]) -> i32 {
             &["bash", "scripts/ci/test-review-organ-tick-passes.sh"],
             GateKind::Scripts,
         ));
+        // RESILIENT-2254: fleet-server serves batphone picker + claim routes.
+        steps.push(step(
+            "fleet-server-batphone-picker",
+            &["bash", "scripts/ci/test-fleet-server-batphone-picker.sh"],
+            GateKind::Scripts,
+        ));
         // INFRA-8193: docs/gaps/*.yaml is an export-only mirror of state.db;
         // fail when a new script or Rust path writes it outside the export.
         steps.push(step(
