@@ -3910,3 +3910,8 @@ CHUMP_RETRIAGE_RUN_DECOMPOSE
 CHUMP_FLEET_NODES_DIR
 # detected in: (standard input)
 CHUMP_NODE_EMBED_ONLY
+CHUMP_REPAIR_CAP_CHANGES
+# detected in: (standard input)
+CHUMP_REPAIR_CAP_CI_RED
+# detected in: (standard input)
+CHUMP_REPAIR_MAX_LIVE

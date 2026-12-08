@@ -249,10 +249,12 @@ REVIEWED=0; APPROVED=0; CHANGES=0; HELD_MUTANTS=0; ARMED=0; DISPATCHED=0; SKIPPE
 # RESILIENT-2232: separate per-tick caps for the two repair kinds so CI-red
 # repairs (walked first) no longer starve every CHANGES REQUIRED repair.
 DISPATCHED_CHANGES=0; DISPATCHED_CI_RED=0
-REPAIR_CAP_CHANGES="${CHUMP_REPAIR_CAP_CHANGES:-1}"
-REPAIR_CAP_CI_RED="${CHUMP_REPAIR_CAP_CI_RED:-1}"
-[[ "$REPAIR_CAP_CHANGES" =~ ^[0-9]+$ ]] || { log "WARN: CHUMP_REPAIR_CAP_CHANGES='$REPAIR_CAP_CHANGES' is not a non-negative integer; using 1"; REPAIR_CAP_CHANGES=1; }
-[[ "$REPAIR_CAP_CI_RED" =~ ^[0-9]+$ ]] || { log "WARN: CHUMP_REPAIR_CAP_CI_RED='$REPAIR_CAP_CI_RED' is not a non-negative integer; using 1"; REPAIR_CAP_CI_RED=1; }
+# RESILIENT-2261: the per-tick dispatch-count caps predate detached dispatch and
+# now default to unbounded; the real protection is REPAIR_MAX_LIVE below.
+REPAIR_CAP_CHANGES="${CHUMP_REPAIR_CAP_CHANGES:-1000000}"
+REPAIR_CAP_CI_RED="${CHUMP_REPAIR_CAP_CI_RED:-1000000}"
+[[ "$REPAIR_CAP_CHANGES" =~ ^[0-9]+$ ]] || { log "WARN: CHUMP_REPAIR_CAP_CHANGES='$REPAIR_CAP_CHANGES' is not a non-negative integer; using unbounded"; REPAIR_CAP_CHANGES=1000000; }
+[[ "$REPAIR_CAP_CI_RED" =~ ^[0-9]+$ ]] || { log "WARN: CHUMP_REPAIR_CAP_CI_RED='$REPAIR_CAP_CI_RED' is not a non-negative integer; using unbounded"; REPAIR_CAP_CI_RED=1000000; }
 # RESILIENT-2232 (review on #6021): the caps count repairs that STARTED. A failed
 # dispatch (worktree collision, live lease, refused reset) must not use up the
 # tick's cap, or one PR that always fails starves every held PR walked after it.
@@ -291,6 +293,31 @@ declare -a REPAIR_QUEUE=()
 REPAIR_ATTEMPT_CAP="${CHUMP_REPAIR_ATTEMPT_CAP:-5}"
 [[ "$REPAIR_ATTEMPT_CAP" =~ ^[0-9]+$ ]] || { log "WARN: CHUMP_REPAIR_ATTEMPT_CAP='$REPAIR_ATTEMPT_CAP' is not a non-negative integer; using 5"; REPAIR_ATTEMPT_CAP=5; }
 REPAIR_STAMP_DIR="${CHUMP_REPAIR_STAMP_DIR:-$CHECKOUT/.chump-locks/changes-repair-dispatched}"
+# RESILIENT-2261: live-concurrency bound. Repairs dispatch while the number of
+# ALIVE detached repairs (pid files naming a running pid; the pid lives inside
+# the chump-repair-*.scope unit, or is the setsid child on the fallback path)
+# is below CHUMP_REPAIR_MAX_LIVE (default max(2, cores/2)).
+_cores="$(nproc 2>/dev/null || echo 4)"; [[ "$_cores" =~ ^[0-9]+$ ]] || _cores=4
+REPAIR_MAX_LIVE="${CHUMP_REPAIR_MAX_LIVE:-$(( _cores / 2 < 2 ? 2 : _cores / 2 ))}"
+[[ "$REPAIR_MAX_LIVE" =~ ^[0-9]+$ ]] || { log "WARN: CHUMP_REPAIR_MAX_LIVE='$REPAIR_MAX_LIVE' is not a non-negative integer; using 2"; REPAIR_MAX_LIVE=2; }
+REPAIR_BOUND_HIT=0
+repair_live_count() {
+    local pf pid n=0
+    for pf in "${CHUMP_REPAIR_LOG_DIR:-$CHECKOUT/.chump-locks/repair-logs}"/detached-*.pid; do
+        [[ -f "$pf" ]] || continue
+        pid="$(cat "$pf" 2>/dev/null || true)"
+        [[ "$pid" =~ ^[0-9]+$ ]] && kill -0 "$pid" 2>/dev/null && n=$((n + 1))
+    done
+    echo "$n"
+}
+# repair_live_bound_hit <what> <pr> — rc 0 (and logs) when the bound is reached.
+repair_live_bound_hit() {
+    local live; live="$(repair_live_count)"
+    (( live < REPAIR_MAX_LIVE )) && return 1
+    REPAIR_BOUND_HIT=1
+    log "PR #$2: $1 skipped — live repair bound reached ($live live >= CHUMP_REPAIR_MAX_LIVE=$REPAIR_MAX_LIVE); retried next tick (RESILIENT-2261)"
+    return 0
+}
 
 # run_repair_dispatch <gap> <logprefix> — RESILIENT-2232: run `chump dispatch
 # --repair`, KEEP its stderr (the old `>/dev/null 2>&1` hid every failure cause;
@@ -924,6 +951,7 @@ dispatch_repair() {
         log "PR #$pr: CHANGES REQUIRED — repair cap ($REPAIR_CAP_CHANGES per tick) already reached; skipping repair dispatch"
         return 0
     fi
+    if repair_live_bound_hit "CHANGES REQUIRED repair" "$pr"; then return 0; fi
     if (( REPAIR_ATTEMPTS >= REPAIR_ATTEMPT_CAP )); then
         log "PR #$pr: CHANGES REQUIRED — repair attempt ceiling ($REPAIR_ATTEMPT_CAP per tick) reached; skipping repair dispatch"
         return 0
@@ -1038,6 +1066,7 @@ maybe_dispatch_ci_red_repair() {
         log "PR #$pr: CI-red repair skipped — per-tick repair cap ($REPAIR_CAP_CI_RED) already reached"
         return 0
     fi
+    if repair_live_bound_hit "CI-red repair" "$pr"; then return 0; fi
     if (( REPAIR_ATTEMPTS >= REPAIR_ATTEMPT_CAP )); then
         log "PR #$pr: CI-red repair skipped — repair attempt ceiling ($REPAIR_ATTEMPT_CAP per tick) reached"
         return 0
@@ -1949,6 +1978,19 @@ elif (( ${#REPAIR_QUEUE[@]} )); then
         read -r _kind _pr _head <<<"$_q"
         if [[ "$_kind" == changes ]]; then dispatch_repair "$_pr" "$_head"; else maybe_dispatch_ci_red_repair "$_pr" "$_head"; fi
     done
+fi
+# RESILIENT-2261: board is repair-starved when the live bound is hit >4 ticks running.
+# scanner-anchor: "kind":"repair_live_bound_starved"
+_sf="${CHUMP_REPAIR_LOG_DIR:-$CHECKOUT/.chump-locks/repair-logs}/.bound-streak"
+if (( REPAIR_BOUND_HIT )); then
+    _n="$(cat "$_sf" 2>/dev/null || echo 0)"; [[ "$_n" =~ ^[0-9]+$ ]] || _n=0; _n=$((_n + 1))
+    mkdir -p "$(dirname "$_sf")" 2>/dev/null; echo "$_n" >"$_sf" 2>/dev/null || true
+    if (( _n > 4 )); then
+        emit "$(printf '{"ts":"%s","kind":"repair_live_bound_starved","consecutive_ticks":%s,"max_live":%s}' "$(ts)" "$_n" "$REPAIR_MAX_LIVE")"
+        log "WARN: live repair bound hit $_n ticks running — repair-starved: raise CHUMP_REPAIR_MAX_LIVE or add a node"
+    fi
+else
+    rm -f "$_sf" 2>/dev/null || true
 fi
 
 emit "$(printf '{"ts":"%s","kind":"review_organ_tick","reviewed":%s,"approved":%s,"changes_required":%s,"held_mutants":%s,"armed":%s,"dispatched":%s,"skipped":%s}' \
