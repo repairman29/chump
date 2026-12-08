@@ -71,9 +71,20 @@ echo "review" >>"$TMP/events.log"
 printf 'VERDICT: CHANGES REQUIRED\nblockers: needs work\nmutants: none\n'
 CL
 chmod +x "$TMP/bin/"*; command -v jq >/dev/null || { echo "SKIP: jq missing"; exit 0; }
+# RESILIENT-2251 repair: systemd-run stub (bin2) records the scope and execs the
+# command; a failing stub (bin3) makes the probe fail so the setsid fallback runs.
+mkdir -p "$TMP/bin2" "$TMP/bin3"
+cat >"$TMP/bin2/systemd-run" <<'SR'
+#!/usr/bin/env bash
+unit=""; while (( $# )); do case "$1" in --unit) unit="$2"; shift 2;; --) shift; break;; *) shift;; esac; done
+[[ -n "$unit" ]] && echo "scope $unit" >>"$TMP/events.log"
+exec "$@"
+SR
+printf '#!/usr/bin/env bash\nexit 1\n' >"$TMP/bin3/systemd-run"
+chmod +x "$TMP/bin2/systemd-run" "$TMP/bin3/systemd-run"
 
 t0=$(date +%s)
-PATH="$TMP/bin:$PATH" bash "$REPO_ROOT/scripts/dispatch/review-organ-tick.sh" \
+PATH="$TMP/bin2:$TMP/bin:$PATH" bash "$REPO_ROOT/scripts/dispatch/review-organ-tick.sh" \
     --checkout "$TMP/co" --self-login organbot --claude-bin "$TMP/bin/claude" >"$TMP/tick.out" 2>&1
 dt=$(( $(date +%s) - t0 ))
 
@@ -88,5 +99,17 @@ elif (( first_disp > last_work )); then ok "no repair started before the last ar
 else bad "repair started (line $first_disp) before last arm/review (line $last_work)"; fi
 (( disp <= 5 )) && ok "repair dispatches bounded by attempt cap ($disp<=5)" || bad "dispatches=$disp > 5"
 (( dt < 90 )) && ok "tick finished in ${dt}s despite 15s-per-repair stubs" || bad "tick took ${dt}s"
+scopes=$(grep -c '^scope chump-repair-' "$TMP/events.log")
+(( disp > 0 && scopes == disp )) && ok "every repair launched in its own systemd scope ($scopes/$disp)" \
+    || bad "repairs not launched via systemd-run scope: scopes=$scopes dispatches=$disp"
+# Fallback: no usable systemd-run -> repairs still launch (setsid), never silently skipped.
+: >"$TMP/events.log"; rm -rf "$TMP/stamps" "$TMP/cistamps" "$TMP/fail"
+PATH="$TMP/bin3:$TMP/bin:$PATH" bash "$REPO_ROOT/scripts/dispatch/review-organ-tick.sh" \
+    --checkout "$TMP/co" --self-login organbot --claude-bin "$TMP/bin/claude" >"$TMP/tick2.out" 2>&1
+disp2=$(grep -c '^dispatch ' "$TMP/events.log"); scopes2=$(grep -c '^scope ' "$TMP/events.log")
+(( disp2 > 0 && scopes2 == 0 )) && ok "without a user manager repairs still launch via setsid ($disp2)" \
+    || bad "fallback: dispatches=$disp2 scopes=$scopes2"
+grep -q 'launched via setsid' "$TMP/tick2.out" && ok "tick log names the launcher (setsid)" || bad "tick log does not name the launcher"
+grep -q 'launched via scope' "$TMP/tick.out" && ok "tick log names the launcher (scope)" || bad "tick log does not name the scope launcher"
 echo "passed=$PASS failed=$FAIL"
 (( FAIL == 0 )) || { grep -m8 "no verdict\|reviewer\|PR #1021" "$TMP/tick.out" >&2; tail -15 "$TMP/tick.out" >&2; exit 1; }

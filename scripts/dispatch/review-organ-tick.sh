@@ -263,6 +263,18 @@ repair_record_result() {
         printf '%s\n' "$(ts)" > "$f" 2>/dev/null || true
     fi
 }
+# RESILIENT-2251: where does a detached repair live? "scope" when the user
+# manager can start a transient scope with the exact flags we use (probe runs
+# `true`); otherwise "setsid" (Termux, CI runners, no linger).
+repair_launcher() {
+    if command -v systemd-run >/dev/null 2>&1 \
+        && systemd-run --user --scope --quiet --collect -p RuntimeMaxSec=5400 -- true >/dev/null 2>&1; then
+        echo scope
+    else
+        echo setsid
+    fi
+}
+
 run_repair_dispatch() {
     local gap="$1" prefix="$2" kind="${3:-repair}" pr="${4:-0}" head="${5:-nohead}" derr rc=0
     # CREDIBLE-1717: capture the dispatch's COMBINED stdout+stderr. The claude CLI
@@ -286,11 +298,24 @@ run_repair_dispatch() {
     # (preflight/auth) reports its real rc; one still running past the wall has
     # started (rc 0) and keeps going in its own session — it can never consume
     # the tick budget. The outcome is read from its log by a later tick.
-    local outf rcf
+    local outf rcf launcher
     outf="$(mktemp)"; rcf="$outf.rc"
-    ( CHUMP_REPO="$CHECKOUT" CHUMP_STATE_DB="$ORGAN_GAP_STORE" \
-        setsid bash -c 'chump dispatch "$1" --backend headless --repair >"$2" 2>&1; echo $? >"$3"' _ "$gap" "$outf" "$rcf" \
-        </dev/null >/dev/null 2>&1 & )
+    # The organ unit is KillMode=control-group: a setsid child is still in the
+    # service's cgroup and dies when the tick exits or hits TimeoutStartSec. A
+    # transient systemd scope is its own cgroup under the user manager, so the
+    # repair outlives the tick and is bounded by its own RuntimeMaxSec.
+    launcher="$(repair_launcher)"
+    if [[ "$launcher" == scope ]]; then
+        ( CHUMP_REPO="$CHECKOUT" CHUMP_STATE_DB="$ORGAN_GAP_STORE" \
+            systemd-run --user --scope --quiet --collect --unit "chump-repair-${pr}-$(date +%s)" -p RuntimeMaxSec=5400 -- \
+            bash -c 'chump dispatch "$1" --backend headless --repair >"$2" 2>&1; echo $? >"$3"' _ "$gap" "$outf" "$rcf" \
+            </dev/null >/dev/null 2>&1 & )
+    else
+        ( CHUMP_REPO="$CHECKOUT" CHUMP_STATE_DB="$ORGAN_GAP_STORE" \
+            setsid bash -c 'chump dispatch "$1" --backend headless --repair >"$2" 2>&1; echo $? >"$3"' _ "$gap" "$outf" "$rcf" \
+            </dev/null >/dev/null 2>&1 & )
+    fi
+    log "PR #$pr: ${prefix}repair for $gap launched via $launcher (RESILIENT-2251)"
     local waited=0
     while [[ ! -s "$rcf" ]] && (( waited < REPAIR_DISPATCH_WALL_SECS )); do sleep 1; waited=$((waited+1)); done
     if [[ -s "$rcf" ]]; then
