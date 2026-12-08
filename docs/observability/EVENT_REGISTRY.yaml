@@ -15143,3 +15143,25 @@ events:
     fields_required: [ts, kind, pr, gap, head, reason, failed_check, exit, err]
 
   # ── CREDIBLE-1653: review organ disarms a PR armed over a negative verdict ──
+
+  # ── RESILIENT-2284: Wi-Fi hub link watchdog ──
+  - kind: link_watchdog_recovered
+    status: active
+    effect_metric: resilient
+    emitter: scripts/node/link-watchdog.sh (RESILIENT-2284)
+    emitter_paths: [scripts/node/link-watchdog.sh]
+    trigger: the link watchdog saw the node healthy again after >=1 consecutive failed checks
+      (wpa restart and/or iwlwifi reload worked, or the link self-healed); down_secs ~ fails*30.
+    consumers: [ambient, fleet-brief, cockpit]
+    fields_required: [ts, kind, node, fails, down_secs, iface]
+
+  - kind: link_watchdog_exhausted
+    status: active
+    effect_metric: resilient
+    emitter: scripts/node/link-watchdog.sh (RESILIENT-2284)
+    emitter_paths: [scripts/node/link-watchdog.sh]
+    trigger: the link is still down at the 4th-or-later check-ladder rung and the driver-reload
+      cap (3/hour) is spent, so the watchdog refused another reload. Emitted once per outage;
+      pages the operator through notify-operator (registry verdict `page`).
+    consumers: [ambient, fleet-brief, cockpit]
+    fields_required: [ts, kind, node, fails, reloads_last_hour, cap, iface]

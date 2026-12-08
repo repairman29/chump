@@ -1,0 +1,12 @@
+[Unit]
+Description=Wi-Fi link watchdog (iwlwifi stall, RESILIENT-2284) — one check
+After=network.target
+
+[Service]
+Type=oneshot
+# @REPO@ is rendered by scripts/setup/install-link-watchdog.sh
+Environment=CHUMP_REPO_ROOT=@REPO@
+ExecStart=@REPO@/scripts/node/link-watchdog.sh
+RuntimeDirectory=link-watchdog
+RuntimeDirectoryPreserve=yes
+TimeoutStartSec=90s

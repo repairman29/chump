@@ -2138,6 +2138,10 @@ else
   run_timeout "$(install_budget_remaining_s)" bash "$(dirname "$0")/install-node-housekeeping.sh" \
     || info ORGANS "housekeeping install skipped or timed out"
 fi
+# RESILIENT-2284: Wi-Fi-only hub link watchdog (self-skips unless the default route is wireless).
+if [ "$SELF_TEST_ONLY" != 1 ] && [ "$DRY" != 1 ]; then
+  bash "$(dirname "$0")/install-link-watchdog.sh" || info ORGANS "link-watchdog install skipped"
+fi
 echo
 self_test
 fi
