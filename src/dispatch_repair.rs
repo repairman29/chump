@@ -244,6 +244,65 @@ pub fn emit_gap_reclaimed_with_open_pr(
     }
 }
 
+fn append_ambient(repo_root: &Path, ev: &serde_json::Value) {
+    let amb_path = std::env::var("CHUMP_AMBIENT_LOG")
+        .ok()
+        .filter(|s| !s.trim().is_empty())
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| repo_root.join(".chump-locks/ambient.jsonl"));
+    if let Some(parent) = amb_path.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    if let Ok(mut f) = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(&amb_path)
+    {
+        use std::io::Write;
+        let _ = writeln!(f, "{ev}");
+    }
+}
+
+/// RESILIENT-2222: `chump gap preflight --repair-pr/--repair-of` admitted a
+/// repair of the gap's own open PR over a live lease held by the session that
+/// opened it. Observable so "did the organ's repair get in?" is a grep, not a
+/// guess (every CHANGES REQUIRED repair on closetjunky died here, 2026-12-08).
+pub fn emit_preflight_repair_admitted_over_lease(
+    repo_root: &Path,
+    gap_id: &str,
+    pr_number: u64,
+    head_ref: &str,
+    lease_session: &str,
+) {
+    let ts = chrono::Utc::now().format("%Y-%m-%dT%H:%M:%SZ").to_string();
+    // scanner-anchor: "kind":"preflight_repair_admitted_over_lease"
+    let ev = serde_json::json!({
+        "ts": ts,
+        "kind": "preflight_repair_admitted_over_lease",
+        "gap_id": gap_id,
+        "pr_number": pr_number,
+        "head_ref": head_ref,
+        "lease_session": lease_session,
+    });
+    append_ambient(repo_root, &ev);
+}
+
+/// RESILIENT-2222: the owning session released its own store lease via
+/// `chump gap release` (worker cycle end). Same registered kind bot-merge's
+/// marker cleanup emits; the note tells the two apart.
+pub fn emit_lease_released_by_owner(repo_root: &Path, gap_id: &str, session: &str) {
+    let ts = chrono::Utc::now().format("%Y-%m-%dT%H:%M:%SZ").to_string();
+    // scanner-anchor: "kind":"lease_released"
+    let ev = serde_json::json!({
+        "ts": ts,
+        "kind": "lease_released",
+        "gap_id": gap_id,
+        "session": session,
+        "note": "RESILIENT-2222: owner session released its store lease via chump gap release",
+    });
+    append_ambient(repo_root, &ev);
+}
+
 /// Same truthiness rule `chump claim` uses for the bypass: set, non-empty,
 /// not "0".
 pub fn allow_duplicate_pr_from_env() -> bool {

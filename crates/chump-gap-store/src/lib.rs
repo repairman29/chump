@@ -3157,6 +3157,20 @@ impl GapStore {
         Ok(PreflightResult::Available)
     }
 
+    /// RESILIENT-2222: release ONE session's lease on ONE gap. Returns whether a
+    /// row was deleted. The worker calls this at cycle end so a long-lived
+    /// worker process (whose pid stays alive across cycles, so the
+    /// RESILIENT-2233 dead-pid reaper never fires) does not hold the lease for
+    /// the full TTL after its PR is already open. Scoped to the caller's own
+    /// session: a lease held by another session is never touched.
+    pub fn release_lease(&self, gap_id: &str, session_id: &str) -> Result<bool> {
+        let changed = self.conn.execute(
+            "DELETE FROM leases WHERE session_id=?1 AND gap_id=?2",
+            params![session_id, gap_id],
+        )?;
+        Ok(changed > 0)
+    }
+
     /// RESILIENT-2233: delete store leases whose owning session is provably
     /// dead on this host, and return the reaped `(session_id, gap_id, worktree)`.
     ///

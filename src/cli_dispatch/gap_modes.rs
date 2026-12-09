@@ -2478,6 +2478,49 @@ pub(crate) async fn dispatch_gap_or_tail(args: Vec<String>) -> Result<()> {
                             );
                             return Ok(());
                         }
+                        // RESILIENT-2222: `chump dispatch --repair` names the open
+                        // PR it is repairing (--repair-pr/--repair-of). Once that
+                        // PR exists, CREDIBLE-1613 refuses every later claim, so a
+                        // live lease can only belong to the session that opened
+                        // it; the repair is that work's continuation, not a
+                        // conflict. Admit exactly the target PR. No target, a
+                        // different PR, or a second open PR for the gap still
+                        // refuses (the lease wins). Receipt: every review-organ
+                        // repair on closetjunky died here on 2026-12-08 while the
+                        // looping worker's pid kept its 4h lease alive.
+                        if repair_pr.is_some() || repair_of.is_some() {
+                            let open_rows: Vec<(u64, String)> = store
+                                .list_prs_for_gap(&gap_id)
+                                .ok()
+                                .map(|rows| {
+                                    rows.into_iter()
+                                        .filter(|r| {
+                                            r.state.eq_ignore_ascii_case("open") && r.pr_number > 0
+                                        })
+                                        .map(|r| (r.pr_number as u64, r.head_sha))
+                                        .collect()
+                                })
+                                .unwrap_or_default();
+                            let fallback =
+                                dispatch_repair::find_open_pr_by_branch_prefix(&repo_root, &gap_id);
+                            if let Some((pr_number, head_ref)) =
+                                super::helpers::preflight_lease_yields_to_repair(
+                                    &open_rows,
+                                    fallback,
+                                    repair_pr,
+                                    repair_of.as_deref(),
+                                )
+                            {
+                                dispatch_repair::emit_preflight_repair_admitted_over_lease(
+                                    &repo_root, &gap_id, pr_number, &head_ref, &s,
+                                );
+                                println!(
+                                    "[preflight] OK {} — live-claimed by session {}, but this is a repair of its own open PR #{} ({}); admitted (RESILIENT-2222).",
+                                    gap_id, s, pr_number, head_ref
+                                );
+                                return Ok(());
+                            }
+                        }
                         eprintln!(
                             "[preflight] FAIL {} — live-claimed by session {}.",
                             gap_id, s
@@ -2503,6 +2546,69 @@ pub(crate) async fn dispatch_gap_or_tail(args: Vec<String>) -> Result<()> {
                         std::process::exit(1);
                     }
                 }
+            }
+            "release" => {
+                // RESILIENT-2222: a session releases ITS OWN store lease on a
+                // gap. The worker calls this at cycle end: a looping worker's
+                // pid stays alive, so the RESILIENT-2233 dead-pid reaper never
+                // fires and the lease outlived the cycle by the full TTL,
+                // blocking every repair of the PR the cycle opened. Idempotent;
+                // another session's lease is never touched.
+                if args
+                    .iter()
+                    .skip(3)
+                    .any(|a| matches!(a.as_str(), "--help" | "-h"))
+                {
+                    println!(
+                        "Usage: chump gap release <GAP-ID> [--session ID]\n\n\
+                         Delete this session's lease on the gap (CHUMP_SESSION_ID, or\n\
+                         --session). Idempotent: exit 0 whether or not a row existed; a\n\
+                         lease held by another session is never touched (RESILIENT-2222).\n\
+                         Exits 2 on usage error."
+                    );
+                    return Ok(());
+                }
+                let gap_id = args
+                    .get(3)
+                    .filter(|a| !a.starts_with('-'))
+                    .cloned()
+                    .unwrap_or_else(|| {
+                        eprintln!("Usage: chump gap release <GAP-ID> [--session ID]");
+                        std::process::exit(2);
+                    });
+                let rel_flag = |name: &str| -> Option<String> {
+                    args.iter()
+                        .position(|a| a == name)
+                        .and_then(|i| args.get(i + 1))
+                        .map(|v| v.trim().to_string())
+                        .filter(|v| !v.is_empty() && !v.starts_with("--"))
+                };
+                let session_id = rel_flag("--session")
+                    .or_else(|| crate::ambient_stream::env_session_id())
+                    .unwrap_or_else(|| {
+                        eprintln!(
+                            "chump gap release: no session (set CHUMP_SESSION_ID or pass --session)"
+                        );
+                        std::process::exit(2);
+                    });
+                match store.release_lease(&gap_id, &session_id) {
+                    Ok(true) => {
+                        dispatch_repair::emit_lease_released_by_owner(
+                            &repo_root,
+                            &gap_id,
+                            &session_id,
+                        );
+                        println!("released {gap_id} lease for session {session_id}");
+                    }
+                    Ok(false) => {
+                        println!("no lease on {gap_id} held by session {session_id} (no-op)");
+                    }
+                    Err(e) => {
+                        eprintln!("chump gap release: {e:#}");
+                        std::process::exit(1);
+                    }
+                }
+                return Ok(());
             }
             "reap-dead-leases" => {
                 // RESILIENT-2233: release store leases of dead local sessions
