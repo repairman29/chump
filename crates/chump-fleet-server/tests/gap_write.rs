@@ -197,6 +197,19 @@ async fn gap_write_auth_op_validation_and_reserve_with_outcome() {
         log.contains("gap set INFRA-8471") && log.contains("--outcome MISSION-010"),
         "expected outcome forwarded via follow-up `gap set`, log:\n{log}"
     );
+    // RESILIENT-2319: the MISSION-045 outcome gate in `chump gap reserve`
+    // checks the FIRST `gap reserve` call's own `--outcome` flag before the
+    // gap exists — the follow-up `gap set` (asserted above) runs too late
+    // to satisfy it. Assert the initial `gap reserve` invocation line itself
+    // carries `--outcome MISSION-010`, not just some later line in the log.
+    let reserve_line = log
+        .lines()
+        .find(|l| l.starts_with("gap reserve"))
+        .unwrap_or_else(|| panic!("expected a `gap reserve ...` line, log:\n{log}"));
+    assert!(
+        reserve_line.contains("--outcome MISSION-010"),
+        "expected the initial `gap reserve` call to carry --outcome, line:\n{reserve_line}"
+    );
 
     // RESILIENT-1030: this is a P0 reserve with no `evidence` field in the
     // body. Before the fix, `chump gap reserve` would refuse P0/P1
