@@ -51,3 +51,4 @@ scripts/ci/test-credible-1702-review-auth-failed.sh
 scripts/ci/test-terminal-open-pr-guard.sh
 scripts/ci/test-resilient-2294-repair-needs-human.sh
 scripts/ci/test-ci-row-additive-hold.sh
+scripts/ci/test-store-backup.sh
