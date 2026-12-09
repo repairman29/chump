@@ -287,6 +287,20 @@ pub fn execute_gap_write(
                 effort,
             ];
             reserve_args.extend(evidence_gate_args(req.evidence.as_deref()));
+            // RESILIENT-2319: forward `--outcome` on the initial `gap reserve`
+            // call itself, not just the INFRA-3686 follow-up `gap set`. The
+            // MISSION-045 outcome gate (gap_modes.rs) checks the reserve-time
+            // `--outcome` flag before the gap even exists — a P0/P1 reserve
+            // with an outcome but no `--outcome` on this first call 500s on
+            // that gate, so the follow-up `set` (which would have applied it)
+            // never runs.
+            if let Some(ref outcome) = req.outcome {
+                let oid = outcome.trim();
+                if !oid.is_empty() {
+                    reserve_args.push("--outcome".into());
+                    reserve_args.push(oid.to_string());
+                }
+            }
             if req.force == Some(true) {
                 reserve_args.push("--force".into());
             }
