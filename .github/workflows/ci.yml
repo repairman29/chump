@@ -802,6 +802,15 @@ jobs:
       - name: Fleet-doctor canonical-checkout-dirty gate (RESILIENT-1686)
         run: bash scripts/ci/test-fleet-doctor-canonical-dirty.sh
 
+      # RESILIENT-1905: organ-binary-skew. check_organ_binary_skew must go
+      # RED on a requires=bin:* organ binary (other than chump) older than
+      # its crate source, and node-refresh-chump.sh's
+      # _refresh_other_organ_binaries must rebuild+install it. Guards the
+      # chump-fleet-server-sat-48-days-stale class. Hermetic, <5s; mirrored
+      # in chump preflight.
+      - name: Organ binary skew gate (RESILIENT-1905)
+        run: bash scripts/ci/test-resilient-1905-organ-binary-skew.sh
+
       # INFRA-1808: bootstrap-auto-install smoke — the hourly launchd job
       # (install-bootstrap-auto-launchd.sh) that self-runs
       # chump-fleet-bootstrap.sh --install must generate a valid plist and

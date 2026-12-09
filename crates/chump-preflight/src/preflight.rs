@@ -2455,6 +2455,20 @@ pub fn run(argv: &[String]) -> i32 {
             &["bash", "scripts/ci/test-fleet-doctor-canonical-dirty.sh"],
             GateKind::Scripts,
         ));
+        // RESILIENT-1905: organ-binary-skew. fleet-doctor-strict.sh's
+        // check_organ_binary_skew must go RED on a requires=bin:* organ
+        // binary (other than chump) that is older than its crate source, and
+        // node-refresh-chump.sh's _refresh_other_organ_binaries must rebuild
+        // + install it. Guards the chump-fleet-server-sat-48-days-stale class.
+        // Hermetic (throwaway fixture repo + stubbed cargo); fast (<5s).
+        steps.push(step(
+            "organ-binary-skew",
+            &[
+                "bash",
+                "scripts/ci/test-resilient-1905-organ-binary-skew.sh",
+            ],
+            GateKind::Scripts,
+        ));
 
         // INFRA-1808: bootstrap-auto-install smoke. install-bootstrap-auto-
         // launchd.sh (the hourly self-install job for chump-fleet-bootstrap.sh)

@@ -496,3 +496,40 @@ organ_worker_count() {
   [ "$n" -lt 1 ] && n=1
   echo "$n"
 }
+
+# organ_workspace_bin_crate_dir <bin-name> -> repo-relative crate src dir that
+# owns <bin-name>'s source (RESILIENT-1905). Empty output means <bin-name> is
+# NOT a binary this workspace builds (a system tool like git/gh/jq/sqlite3/
+# curl/cargo/df/python3/postgrest, or an externally-built organ like almanac,
+# which ships its own refresh script) — callers should skip staleness checks
+# for it rather than treat "no crate dir" as an error. Keep in sync with the
+# `[[bin]]` tables in Cargo.toml / crates/*/Cargo.toml when a new organ binary
+# is added to organ-manifest.txt's requires=bin:* set.
+organ_workspace_bin_crate_dir() {
+  case "${1:-}" in
+    chump)               echo "src" ;;
+    chumpd)              echo "crates/chumpd/src" ;;
+    chump-coord)         echo "crates/chump-coord/src" ;;
+    chump-gap-enricher)  echo "crates/chump-gap-store/src" ;;
+    chump-integrator)    echo "crates/chump-integrator/src" ;;
+    chump-plan)          echo "crates/chump-planner/src" ;;
+    chump-fleet-server)  echo "crates/chump-fleet-server/src" ;;
+    *)                   echo "" ;;
+  esac
+}
+
+# organ_manifest_required_bins <manifest-file> -> newline-separated, deduped
+# list of every `bin:X` token named in any `requires=` across the manifest
+# (RESILIENT-1905). Lets a caller generalize "is the organ's binary current"
+# beyond the single hardcoded `chump` binary without re-parsing the manifest
+# itself. Returns 1 (no output) if the manifest is missing.
+organ_manifest_required_bins() {
+  local manifest="${1:-}"
+  [[ -f "$manifest" ]] || return 1
+  grep -oE 'requires=[^ ]*' "$manifest" 2>/dev/null \
+    | sed 's/^requires=//' \
+    | tr ',' '\n' \
+    | grep '^bin:' \
+    | sed 's/^bin://' \
+    | sort -u
+}
