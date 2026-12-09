@@ -69,6 +69,13 @@ chump gap ship <GAP-ID> --closed-pr <PR-number> --update-yaml
 scripts/coord/bot-merge.sh --gap <YOUR-GAP-ID> --auto-merge
 ```
 
+Stuck anywhere in that path (no PR appeared, BLOCKED with zero failures,
+CONFLICTING but a local rebase is clean, `review-needs-mutants` never clears,
+preflight says "already done" against an open PR)? Load the repo skill
+`.claude/skills/chump-ship/SKILL.md` (DOC-201): it carries the live lander map
+per node, the one branch-protection required check (`verified`), and the
+failure -> remedy table with gap receipts. Do not re-derive those from scratch.
+
 ## Fleet quality rules (opencode coaching set — 2026-05-13)
 
 Ten rules distilled from the most common failure modes in the opencode-bigpickle harness:
