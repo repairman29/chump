@@ -1,9 +1,9 @@
 {
-  "_read_me_first": "GENERATED FILE \u2014 do not hand-edit. Regenerate with `bash scripts/dev/build-capabilities-registry.sh`. This snapshot is only trustworthy until 2027-01-08T15:15:18Z. If today is on or after that date, this catalog is STALE: re-run the generator before quoting anything in it as the current state of the repo. Verify freshness with `bash scripts/ci/check-capabilities-freshness.sh`.",
+  "_read_me_first": "GENERATED FILE \u2014 do not hand-edit. Regenerate with `bash scripts/dev/build-capabilities-registry.sh`. This snapshot is only trustworthy until 2027-01-08T16:44:23Z. If today is on or after that date, this catalog is STALE: re-run the generator before quoting anything in it as the current state of the repo. Verify freshness with `bash scripts/ci/check-capabilities-freshness.sh`.",
   "schema_version": 1,
   "repo": "repairman29/chump",
-  "generated_at": "2026-12-09T15:15:17Z",
-  "stale_after": "2027-01-08T15:15:18Z",
+  "generated_at": "2026-12-09T16:44:20Z",
+  "stale_after": "2027-01-08T16:44:23Z",
   "staleness_policy": {
     "max_age_days": 30,
     "regenerate_cmd": "bash scripts/dev/build-capabilities-registry.sh",
@@ -20667,6 +20667,23 @@
         "exit",
         "err"
       ]
+    },
+    {
+      "name": "pr_repair_needs_human",
+      "emitter": "scripts/dispatch/review-organ-tick.sh (RESILIENT-2294)",
+      "consumers": [
+        "ambient",
+        "fleet-brief",
+        "ops-audit"
+      ],
+      "fields_required": [
+        "ts",
+        "kind",
+        "pr",
+        "head",
+        "repair_kind",
+        "attempts"
+      ]
     }
   ],
   "crate_apis": [
@@ -40826,6 +40843,17 @@
       "version": "git-sha"
     },
     {
+      "primitive_id": "event-pr-repair-needs-human",
+      "kind": "event",
+      "file_paths": [
+        "docs/observability/EVENT_REGISTRY.yaml"
+      ],
+      "purpose_one_line": "ambient event emitted by scripts/dispatch/review-organ-tick.sh (RESILIENT-2294)",
+      "when_to_use": "",
+      "example_invocation": "scripts/dev/ambient-emit.sh pr_repair_needs_human key=value",
+      "version": "git-sha"
+    },
+    {
       "primitive_id": "crate-chump",
       "kind": "crate",
       "file_paths": [
@@ -41629,5 +41657,5 @@
       "version": "git-sha"
     }
   ],
-  "content_sha256": "325a7c2e683618867722124728cf9f9768864c2c4241418deccd047944e52fbb"
+  "content_sha256": "b000c08797e6acde96e93c971630338be4ebb93878c59badeafc0eae142cedaa"
 }
