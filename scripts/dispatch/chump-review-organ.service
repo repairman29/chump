@@ -29,6 +29,8 @@ Wants=network-online.target
 
 [Service]
 Type=oneshot
+# RESILIENT-2322: never SIGTERM detached setsid repair children when the tick exits
+KillMode=process
 TimeoutStartSec=1800
 # Source providers.env for ANTHROPIC/CLAUDE credentials (export format, so
 # source it in a shell rather than systemd EnvironmentFile). HOME is set so the
