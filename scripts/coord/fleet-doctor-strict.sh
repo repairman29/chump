@@ -104,6 +104,12 @@
 #                        *.disabled* records and records with no/"unknown"
 #                        tailnet_ip are skipped. Skips (not fail) when the
 #                        registry is absent or has no other probeable node.
+#   24. registry-snapshot — RESILIENT-1902: RED when the newest off-node
+#                        registry snapshot (scripts/ops/registry-snapshot.sh,
+#                        which pushes refs/stash/registry/<date> to origin and
+#                        writes a local <state-dir>/snapshots/last-push
+#                        receipt) is missing or older than
+#                        REGISTRY_SNAPSHOT_MAX_AGE_H (default 36h).
 #
 # Thresholds (override via env)
 #   LEASE_STALE_HOURS         default 2    — leases older than N hours are flagged
@@ -128,6 +134,8 @@
 #   PEER_REACHABILITY_TIMEOUT_S default 5  — seconds to wait for a TCP connect
 #                              to a peer's :7070/:4222 before declaring it
 #                              unreachable
+#   REGISTRY_SNAPSHOT_MAX_AGE_H default 36 — newest registry snapshot receipt
+#                              older than N hours (or missing) fails check 24
 #
 
 # Bypass: CHUMP_FLEET_DOCTOR=0 exits 0 (for scripted contexts that want raw signal).
@@ -142,6 +150,8 @@ AMBIENT_EMIT="$REPO_ROOT/scripts/dev/ambient-emit.sh"
 CHUMP_BIN="${CHUMP_BIN:-chump}"
 # shellcheck source=./lib/../ops/lib/organ-manifest-lib.sh
 source "$REPO_ROOT/scripts/ops/lib/organ-manifest-lib.sh" 2>/dev/null || true
+# shellcheck source=./lib/state-store.sh
+source "$REPO_ROOT/scripts/coord/lib/state-store.sh" 2>/dev/null || true
 
 # ── Thresholds ─────────────────────────────────────────────────────────────────
 LEASE_STALE_HOURS="${LEASE_STALE_HOURS:-2}"
@@ -2605,6 +2615,32 @@ check_peer_reachability() {
         "${#probed[@]} peer node:port probe(s) all reachable" ""
 }
 
+# ── Check 24 (RESILIENT-1902): registry snapshot freshness ─────────────────
+check_registry_snapshot_freshness() {
+    local db="${CHUMP_STATE_DB:-$(chump_state_db "$REPO_ROOT" 2>/dev/null)}"
+    local snap_dir="${CHUMP_REGISTRY_SNAPSHOT_DIR:-$(dirname "$db")/snapshots}"
+    local receipt="$snap_dir/last-push"
+    local max_age_h="${REGISTRY_SNAPSHOT_MAX_AGE_H:-36}"
+
+    if [[ ! -f "$receipt" ]]; then
+        register_check "registry-snapshot" "fail" \
+            "no registry-snapshot receipt at $receipt — chump-registry-snapshot.timer has never pushed" \
+            "bash scripts/ops/registry-snapshot.sh (RESILIENT-1902); verify chump-registry-snapshot.timer is enabled"
+        return
+    fi
+
+    local age_h=$(( ( $(date +%s) - $(stat -c %Y "$receipt" 2>/dev/null || stat -f %m "$receipt") ) / 3600 ))
+    if (( age_h > max_age_h )); then
+        register_check "registry-snapshot" "fail" \
+            "newest registry snapshot is ${age_h}h old (> ${max_age_h}h): $(cat "$receipt" 2>/dev/null)" \
+            "bash scripts/ops/registry-snapshot.sh (RESILIENT-1902); check chump-registry-snapshot.timer status"
+        return
+    fi
+
+    register_check "registry-snapshot" "pass" \
+        "newest registry snapshot ${age_h}h old: $(cat "$receipt" 2>/dev/null)" ""
+}
+
 # When sourced for testing (FLEET_DOCTOR_SOURCED=1), stop here — the test
 # harness calls individual check_* functions directly instead of paying for
 # the full (networked) sweep.
@@ -2649,6 +2685,7 @@ check_core_organs_not_neutered
 check_script_host_refresh_enabled
 check_cj_node_hardening
 check_peer_reachability
+check_registry_snapshot_freshness
 
 # ── Render output ──────────────────────────────────────────────────────────────
 if [[ "$OUTPUT" == "json" ]]; then

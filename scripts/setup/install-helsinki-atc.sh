@@ -264,6 +264,13 @@ SYSTEM_UNITS=(
   # RESILIENT-2282: daily gap-store backup + restore drill.
   chump-store-backup.service
   chump-store-backup.timer
+  # RESILIENT-1902: daily OFF-NODE registry snapshot — pushes a gzip of the
+  # canonical state.db to refs/stash/registry/<date> on origin (+ best-effort
+  # scp to another declared node) so a dead hub never costs registry rows.
+  # Sibling of chump-store-backup.timer above; distinct ref-based durability
+  # leg (see docs/process/STASHED_WORK.md).
+  chump-registry-snapshot.service
+  chump-registry-snapshot.timer
   # RESILIENT-1108 (umbrella RESILIENT-1103): the organ-success verifier — reads
   # each manifest-enabled organ's last-run systemctl Result/ExecMainStatus and
   # pages on any FAILED run. Rostered here (AND declared `enabled` in organ-
@@ -309,7 +316,7 @@ SYSTEM_UNITS=(
   chump-conductor.service
   chump-conductor.timer
 )
-SYSTEM_TIMERS=(chump-pr-lander.timer chump-board-cycle.timer chump-duty-officer.timer chump-sla-scorecard.timer chump-organ-watchdog.timer chump-apex-watchdog.timer chump-board-ceo-briefing.timer chump-organ-reconcile.timer chump-pr-approval.timer chump-farmer.timer chump-rot-reaper.timer chump-trunk-recovery-reviver.timer chump-integrator.timer chump-backlog-sync-writer.timer chump-race-control.timer chump-conflict-resolution-consumer.timer chump-gap-drain.timer chump-gap-closure-reconcile.timer chump-gap-close-decomposed.timer chump-nba-dispatch.timer chump-digest.timer chump-almanac-liveness.timer chump-rca-reflex.timer chump-cascade-unblock-detector.timer chump-gap-store-single-source-check.timer chump-store-backup.timer chump-organ-success-verifier.timer chump-effect-verifier.timer chump-node-converge.timer chump-self-doctor.timer chump-paramedic.timer chump-conductor.timer)
+SYSTEM_TIMERS=(chump-pr-lander.timer chump-board-cycle.timer chump-duty-officer.timer chump-sla-scorecard.timer chump-organ-watchdog.timer chump-apex-watchdog.timer chump-board-ceo-briefing.timer chump-organ-reconcile.timer chump-pr-approval.timer chump-farmer.timer chump-rot-reaper.timer chump-trunk-recovery-reviver.timer chump-integrator.timer chump-backlog-sync-writer.timer chump-race-control.timer chump-conflict-resolution-consumer.timer chump-gap-drain.timer chump-gap-closure-reconcile.timer chump-gap-close-decomposed.timer chump-nba-dispatch.timer chump-digest.timer chump-almanac-liveness.timer chump-rca-reflex.timer chump-cascade-unblock-detector.timer chump-gap-store-single-source-check.timer chump-store-backup.timer chump-registry-snapshot.timer chump-organ-success-verifier.timer chump-effect-verifier.timer chump-node-converge.timer chump-self-doctor.timer chump-paramedic.timer chump-conductor.timer)
 
 # ── --check mode ─────────────────────────────────────────────────────────────
 if [[ "${1:-}" == "--check" ]]; then
