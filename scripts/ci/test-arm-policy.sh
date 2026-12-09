@@ -1187,16 +1187,23 @@ CHUMP_REPAIR_CAP_CI_RED=0 organ_run_keep_stamps --pr 204
 n5="$(grep -c 'chump dispatch' "$ORGLOG.chump" 2>/dev/null || true)"; n5="${n5:-0}"
 [[ "$n5" == 1 ]] && ok "RESILIENT-2232 case 5: CHUMP_REPAIR_CAP_CI_RED=0 does not block a CHANGES REQUIRED repair (caps are separate)" \
     || bad "RESILIENT-2232 case 5: CI-red cap gated the CHANGES repair, got $n5"
-# case 6: a non-numeric cap falls back to 1 instead of breaking arithmetic.
+# case 6 (updated for RESILIENT-2261): non-numeric cap falls back to unbounded
+# without breaking arithmetic (logs WARN; live concurrency CHUMP_REPAIR_MAX_LIVE
+# is the real bound), while explicit numeric CHUMP_REPAIR_CAP_CHANGES=1 still caps at 1.
 rm -rf "$STAMP2232"
 echo '{"labels":[],"comments":[]}' >"$ORGCMT"
-# two CHANGES REQUIRED PRs in the tick: a fallback of 1 dispatches exactly one (a
-# fallback that let both through, or broke arithmetic, fails here).
 export ORG_HEAD_OID_206="beef0206beef0206beef0206beef0206beef0206"
 CHUMP_REPAIR_CAP_CHANGES=banana organ_run_keep_stamps --pr 204 --pr 206
 n6="$(grep -c 'chump dispatch' "$ORGLOG.chump" 2>/dev/null || true)"; n6="${n6:-0}"
-[[ "$n6" == 1 ]] && ok "RESILIENT-2232 case 6: non-numeric CHUMP_REPAIR_CAP_CHANGES falls back to exactly 1 (two held PRs → one dispatch)" \
-    || bad "RESILIENT-2232 case 6: non-numeric cap fallback wrong, got $n6 (want 1)"
+[[ "$n6" == 2 ]] && grep -q "CHUMP_REPAIR_CAP_CHANGES='banana' is not a non-negative integer" "$ORGLOG.out" \
+    && ok "RESILIENT-2232/2261 case 6: non-numeric CHUMP_REPAIR_CAP_CHANGES warns and falls back to unbounded without breaking arithmetic (got $n6)" \
+    || bad "RESILIENT-2232/2261 case 6: non-numeric cap fallback wrong, got $n6 (want 2 + WARN)"
+rm -rf "$STAMP2232"
+echo '{"labels":[],"comments":[]}' >"$ORGCMT"
+CHUMP_REPAIR_CAP_CHANGES=1 organ_run_keep_stamps --pr 204 --pr 206
+n6b="$(grep -c 'chump dispatch' "$ORGLOG.chump" 2>/dev/null || true)"; n6b="${n6b:-0}"
+[[ "$n6b" == 1 ]] && ok "RESILIENT-2232/2261 case 6b: explicit CHUMP_REPAIR_CAP_CHANGES=1 still caps to 1 dispatch" \
+    || bad "RESILIENT-2232/2261 case 6b: explicit cap=1 failed, got $n6b (want 1)"
 unset ORG_HEAD_OID_206
 # case 7 (review on #6021): the starvation fix itself. In ONE tick a CI-red repair
 # fires first (PR 203: APPROVE, FAILURE rollup) and a CHANGES REQUIRED repair must
