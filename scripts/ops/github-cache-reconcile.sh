@@ -42,7 +42,8 @@ fi
 
 PRS_TMP="$(mktemp "${TMPDIR:-/tmp}/chump-prs-reconcile.XXXXXX.json")"
 trap 'rm -f "$PRS_TMP"' EXIT
-gh api "repos/$REPO_NWO/pulls?state=open&per_page=100" >"$PRS_TMP" 2>/dev/null || true
+command -v chump_gh >/dev/null 2>&1 || chump_gh() { gh "$@"; }
+chump_gh api "repos/$REPO_NWO/pulls?state=open&per_page=100" >"$PRS_TMP" 2>/dev/null || true
 if [[ ! -s "$PRS_TMP" ]]; then
     # API call failed entirely — bail (different from "no open PRs").
     echo "cache-reconcile: gh api returned empty — exit"
