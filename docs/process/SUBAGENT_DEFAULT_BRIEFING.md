@@ -49,8 +49,10 @@ If the canonical ship path (`bot-merge.sh --auto-merge`) is blocked for more tha
 command. Recovery path:
 
 ```bash
-# 1. Push branch
-CHUMP_BYPASS_BOT_MERGE=1 git push -u origin <your-branch> --force-with-lease
+# 0. Try the warm-cache recovery lane first (see .claude/skills/chump-ship/SKILL.md):
+CHUMP_BOT_MERGE_RECOVERY_MODE=1 scripts/coord/bot-merge.sh --gap <YOUR-GAP-ID> --auto-merge
+# 1. Only if that is also dead: push via the operator-recovery set (INFRA-1028)
+CHUMP_OPERATOR_RECOVERY=1 git push -u origin <your-branch> --force-with-lease
 
 # 2. Open PR
 gh pr create --base main --title "<title>" --body "<body>"
