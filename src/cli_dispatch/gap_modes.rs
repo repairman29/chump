@@ -2376,17 +2376,11 @@ pub(crate) async fn dispatch_gap_or_tail(args: Vec<String>) -> Result<()> {
                 // RESILIENT-2285: on shard nodes with CHUMP_STORE_API_URL /
                 // CHUMP_GAP_API_URL set, remote hub preflight is authoritative
                 // and fail-closed (never consults stale local shard state.db).
-                let pf_res = if remote_store_api_config().is_some() {
-                    match remote_store_preflight_gap(&gap_id).await {
-                        Some(res) => Ok(res),
-                        None => Err(anyhow::anyhow!(
-                            "remote canonical store preflight failed for {} (fail-closed)",
-                            gap_id
-                        )),
-                    }
-                } else {
-                    store.preflight(&gap_id)
-                };
+                let pf_res =
+                    resolve_gap_preflight_with_remote(&gap_id, remote_store_api_config(), |id| {
+                        store.preflight(id)
+                    })
+                    .await;
                 match pf_res {
                     Ok(gap_store::PreflightResult::Available) => {
                         // INFRA-2472: local state.db only reflects claims this
@@ -3822,24 +3816,21 @@ pub(crate) async fn dispatch_gap_or_tail(args: Vec<String>) -> Result<()> {
 /// Resolve remote canonical store base URL + optional bearer token for
 /// batphone shard nodes (`CHUMP_STORE_API_URL` or `CHUMP_GAP_API_URL`,
 /// RESILIENT-2285). Returns `None` when neither URL env var is set.
-fn remote_store_api_config() -> Option<(String, Option<String>)> {
-    let base = std::env::var("CHUMP_STORE_API_URL")
-        .ok()
+fn remote_store_api_config_from<F>(getenv: F) -> Option<(String, Option<String>)>
+where
+    F: Fn(&str) -> Option<String>,
+{
+    let base = getenv("CHUMP_STORE_API_URL")
         .filter(|s| !s.trim().is_empty())
-        .or_else(|| {
-            std::env::var("CHUMP_GAP_API_URL")
-                .ok()
-                .filter(|s| !s.trim().is_empty())
-        })?;
-    let token = std::env::var("CHUMP_GAP_API_TOKEN")
-        .ok()
+        .or_else(|| getenv("CHUMP_GAP_API_URL").filter(|s| !s.trim().is_empty()))?;
+    let token = getenv("CHUMP_GAP_API_TOKEN")
         .filter(|s| !s.trim().is_empty())
-        .or_else(|| {
-            std::env::var("CHUMP_BATPHONE_TOKEN")
-                .ok()
-                .filter(|s| !s.trim().is_empty())
-        });
+        .or_else(|| getenv("CHUMP_BATPHONE_TOKEN").filter(|s| !s.trim().is_empty()));
     Some((base.trim().trim_end_matches('/').to_string(), token))
+}
+
+fn remote_store_api_config() -> Option<(String, Option<String>)> {
+    remote_store_api_config_from(|k| std::env::var(k).ok())
 }
 
 fn json_str(v: &serde_json::Value, key: &str) -> String {
@@ -3927,44 +3918,52 @@ async fn remote_store_preflight_gap_from(
     if let Some(tok) = token {
         req = req.header("Authorization", format!("Bearer {tok}"));
     }
-    if let Ok(resp) = req.send().await {
-        if resp.status().is_success() {
-            if let Ok(val) = resp.json::<serde_json::Value>().await {
-                match val.get("result").and_then(|x| x.as_str()) {
-                    Some("available") => return Some(gap_store::PreflightResult::Available),
-                    Some("done") => return Some(gap_store::PreflightResult::Done),
-                    Some("claimed") => {
-                        let sid = val
-                            .get("session_id")
-                            .and_then(|x| x.as_str())
-                            .unwrap_or("remote")
-                            .to_string();
-                        return Some(gap_store::PreflightResult::Claimed(sid));
-                    }
-                    Some("not_found") => return Some(gap_store::PreflightResult::NotFound),
-                    _ => {}
-                }
-            }
-        } else if resp.status() != reqwest::StatusCode::NOT_FOUND {
-            return None;
-        }
+    // Fail-closed: only accept an explicit lease-aware response from
+    // GET /api/gap/preflight/{id}. Older hubs without the route (404) or
+    // unknown `result` values return None rather than a lease-blind Available.
+    let resp = req.send().await.ok()?;
+    if !resp.status().is_success() {
+        return None;
     }
-    // Backwards-compat fallback when hub predates /api/gap/preflight/{id}:
-    // read canonical row status via /api/store/gaps/{id}.
-    let row = remote_store_get_gap_from(base, token, id).await?;
-    if matches!(
-        row.status.trim().to_ascii_lowercase().as_str(),
-        "done" | "shipped" | "superseded"
-    ) {
-        Some(gap_store::PreflightResult::Done)
-    } else {
-        Some(gap_store::PreflightResult::Available)
+    let val: serde_json::Value = resp.json().await.ok()?;
+    match val.get("result").and_then(|x| x.as_str()) {
+        Some("available") => Some(gap_store::PreflightResult::Available),
+        Some("done") => Some(gap_store::PreflightResult::Done),
+        Some("claimed") => {
+            let sid = val
+                .get("session_id")
+                .and_then(|x| x.as_str())
+                .unwrap_or("remote")
+                .to_string();
+            Some(gap_store::PreflightResult::Claimed(sid))
+        }
+        Some("not_found") => Some(gap_store::PreflightResult::NotFound),
+        _ => None,
     }
 }
 
-async fn remote_store_preflight_gap(id: &str) -> Option<gap_store::PreflightResult> {
-    let (base, tok) = remote_store_api_config()?;
-    remote_store_preflight_gap_from(&base, tok.as_deref(), id).await
+/// Authoritative remote-first preflight dispatch for `chump gap preflight`
+/// (RESILIENT-2285). When `remote` is `Some`, NEVER invokes `local_preflight`;
+/// any hub error or unrecognised response fails closed with `Err`.
+async fn resolve_gap_preflight_with_remote<F>(
+    gap_id: &str,
+    remote: Option<(String, Option<String>)>,
+    local_preflight: F,
+) -> anyhow::Result<gap_store::PreflightResult>
+where
+    F: FnOnce(&str) -> anyhow::Result<gap_store::PreflightResult>,
+{
+    if let Some((base, tok)) = remote {
+        match remote_store_preflight_gap_from(&base, tok.as_deref(), gap_id).await {
+            Some(res) => Ok(res),
+            None => Err(anyhow::anyhow!(
+                "remote canonical store preflight failed for {} (fail-closed)",
+                gap_id
+            )),
+        }
+    } else {
+        local_preflight(gap_id)
+    }
 }
 
 #[cfg(test)]
@@ -4040,6 +4039,7 @@ mod remote_store_tests {
                             Json(serde_json::json!({"result": "claimed", "session_id": "cuphead-s1"})),
                         ),
                         "G-MISSING" => (StatusCode::OK, Json(serde_json::json!({"result": "not_found"}))),
+                        "G-UNKNOWN" => (StatusCode::OK, Json(serde_json::json!({"result": "weird_future_state"}))),
                         _ => (StatusCode::NOT_FOUND, Json(serde_json::json!({}))),
                     }
                 }),
@@ -4088,12 +4088,112 @@ mod remote_store_tests {
             remote_store_preflight_gap_from(&base, Some("test-tok"), "G-MISSING").await,
             Some(gap_store::PreflightResult::NotFound)
         ));
-        assert!(matches!(
-            remote_store_preflight_gap_from(&base, Some("test-tok"), "G-DONE-FALLBACK").await,
-            Some(gap_store::PreflightResult::Done)
-        ));
+        // Blocker B (RESILIENT-2285): 404 (older hub without /api/gap/preflight)
+        // and unknown result payloads fail closed (None), never lease-blind Available.
+        assert!(
+            remote_store_preflight_gap_from(&base, Some("test-tok"), "G-DONE-FALLBACK")
+                .await
+                .is_none()
+        );
+        assert!(
+            remote_store_preflight_gap_from(&base, Some("test-tok"), "G-UNKNOWN")
+                .await
+                .is_none()
+        );
         assert!(preflight_claim_is_self(Some("cuphead-s1"), "cuphead-s1"));
         assert!(!preflight_claim_is_self(Some("cuphead-s2"), "cuphead-s1"));
+
+        // Blocker A (RESILIENT-2285): pin CLI dispatch + fail-closed refusal.
+        // 1. Remote configured & hub says Claimed -> returns Claimed, NEVER consults local.
+        let mut local_called = false;
+        let res = resolve_gap_preflight_with_remote(
+            "G-SELF",
+            Some((base.clone(), Some("test-tok".to_string()))),
+            |_| {
+                local_called = true;
+                Ok(gap_store::PreflightResult::Available)
+            },
+        )
+        .await;
+        assert!(
+            !local_called,
+            "remote preflight must not consult local store"
+        );
+        assert!(matches!(
+            res,
+            Ok(gap_store::PreflightResult::Claimed(ref sid)) if sid == "cuphead-s1"
+        ));
+
+        // 2. Remote configured & hub fails (401 or 404) -> returns Err (CLI exits 1),
+        //    NEVER falls back to local store.
+        let mut local_called_on_401 = false;
+        let err_401 = resolve_gap_preflight_with_remote(
+            "G-OPEN",
+            Some((base.clone(), Some("bad".to_string()))),
+            |_| {
+                local_called_on_401 = true;
+                Ok(gap_store::PreflightResult::Available)
+            },
+        )
+        .await;
+        assert!(
+            !local_called_on_401,
+            "failed remote preflight must fail closed, not fall back to local store"
+        );
+        assert!(err_401.is_err());
+
+        let mut local_called_on_404 = false;
+        let err_404 = resolve_gap_preflight_with_remote(
+            "G-DONE-FALLBACK",
+            Some((base.clone(), Some("test-tok".to_string()))),
+            |_| {
+                local_called_on_404 = true;
+                Ok(gap_store::PreflightResult::Available)
+            },
+        )
+        .await;
+        assert!(!local_called_on_404);
+        assert!(err_404.is_err());
+
+        // 3. Remote unset -> delegates to local store.preflight.
+        let mut local_called_when_unset = false;
+        let local_res = resolve_gap_preflight_with_remote("G-OPEN", None, |_| {
+            local_called_when_unset = true;
+            Ok(gap_store::PreflightResult::Available)
+        })
+        .await;
+        assert!(local_called_when_unset);
+        assert!(matches!(
+            local_res,
+            Ok(gap_store::PreflightResult::Available)
+        ));
+
+        // 4. Env var precedence for remote_store_api_config_from.
+        assert!(remote_store_api_config_from(|_| None).is_none());
+        let cfg_store = remote_store_api_config_from(|k| match k {
+            "CHUMP_STORE_API_URL" => Some("http://100.90.52.126:7070/".to_string()),
+            "CHUMP_BATPHONE_TOKEN" => Some("bat-tok".to_string()),
+            _ => None,
+        });
+        assert_eq!(
+            cfg_store,
+            Some((
+                "http://100.90.52.126:7070".to_string(),
+                Some("bat-tok".to_string())
+            ))
+        );
+        let cfg_gap = remote_store_api_config_from(|k| match k {
+            "CHUMP_GAP_API_URL" => Some("http://100.90.52.126:7070".to_string()),
+            "CHUMP_GAP_API_TOKEN" => Some("gap-tok".to_string()),
+            _ => None,
+        });
+        assert_eq!(
+            cfg_gap,
+            Some((
+                "http://100.90.52.126:7070".to_string(),
+                Some("gap-tok".to_string())
+            ))
+        );
 
         srv.abort();
     }

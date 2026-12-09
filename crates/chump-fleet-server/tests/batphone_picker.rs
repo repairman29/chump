@@ -147,4 +147,36 @@ async fn batphone_pick_and_claim_writes_lease_row_resilient_2254() {
 
     let (_, v) = call(&app, "GET", "/api/gaps/next", Some(auth), None).await;
     assert!(v["gap"].is_null());
+
+    // RESILIENT-2285: expired leases (expires_at <= now) must NOT block
+    // preflight, and non-open statuses match claim_gap refusal.
+    let conn = rusqlite::Connection::open(&db).unwrap();
+    conn.execute_batch(
+        "INSERT INTO gaps VALUES ('X-EXPIRED','e','','X','P1','open','s','','[]','[]',NULL,'',NULL,'',3),
+                                 ('X-BLOCKED','b','','X','P1','blocked','s','','[]','[]',NULL,'',NULL,'',4);
+         INSERT INTO leases VALUES ('expired-holder','X-EXPIRED','/tmp/stale',1);",
+    )
+    .unwrap();
+    drop(conn);
+    let (s, v) = call(
+        &app,
+        "GET",
+        "/api/gap/preflight/X-EXPIRED",
+        Some(auth),
+        None,
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK);
+    assert_eq!(v["result"], "available");
+    let (s, v) = call(
+        &app,
+        "GET",
+        "/api/gap/preflight/X-BLOCKED",
+        Some(auth),
+        None,
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK);
+    assert_eq!(v["result"], "claimed");
+    assert_eq!(v["session_id"], "status:blocked");
 }

@@ -1017,9 +1017,11 @@ pub fn claim_gap(
 }
 
 /// Read-only remote preflight against the canonical hub `state.db`
-/// (RESILIENT-2285). Mirrors `GapStore::preflight`: returns `not_found`,
-/// `done`, `claimed` (+ `session_id`), or `available`.
+/// (RESILIENT-2285). Mirrors `GapStore::preflight` and `claim_gap`: returns
+/// `not_found`, `done`, `claimed` (+ `session_id`), or `available`.
 pub fn preflight_gap(repo_root: &Path, gap_id: &str) -> anyhow::Result<serde_json::Value> {
+    use rusqlite::OptionalExtension;
+
     let db_path = resolve_state_db_path(repo_root);
     if !db_path.is_file() {
         return Ok(serde_json::json!({"result": "not_found"}));
@@ -1035,15 +1037,19 @@ pub fn preflight_gap(repo_root: &Path, gap_id: &str) -> anyhow::Result<serde_jso
             rusqlite::params![gap_id],
             |r| r.get(0),
         )
-        .ok();
+        .optional()?;
     let Some(status) = status else {
         return Ok(serde_json::json!({"result": "not_found"}));
     };
-    if matches!(
-        status.trim().to_ascii_lowercase().as_str(),
-        "done" | "shipped" | "superseded"
-    ) {
+    let norm = status.trim().to_ascii_lowercase();
+    if matches!(norm.as_str(), "done" | "shipped" | "superseded") {
         return Ok(serde_json::json!({"result": "done"}));
+    }
+    if norm != "open" {
+        return Ok(serde_json::json!({
+            "result": "claimed",
+            "session_id": format!("status:{norm}"),
+        }));
     }
     let now = unix_now();
     let holder: Option<String> = conn
@@ -1052,7 +1058,7 @@ pub fn preflight_gap(repo_root: &Path, gap_id: &str) -> anyhow::Result<serde_jso
             rusqlite::params![gap_id, now],
             |r| r.get(0),
         )
-        .ok();
+        .optional()?;
     if let Some(session_id) = holder {
         return Ok(serde_json::json!({"result": "claimed", "session_id": session_id}));
     }
