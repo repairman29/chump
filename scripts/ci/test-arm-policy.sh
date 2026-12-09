@@ -30,6 +30,7 @@ ALLOW="$REPO_ROOT/scripts/ci/arm-policy-allowlist.txt"
 ARMER="$REPO_ROOT/scripts/coord/auto-merge-armer.sh"
 
 . "$REPO_ROOT/scripts/ci/lib/sandbox-store.sh"   # RESILIENT-2283
+unset CHUMP_STATE_DB   # this test asserts resolver behaviour with the env pin unset; canonical-untouched assert still applies
 PASS=0; FAIL=0
 ok()   { echo "  PASS: $*"; PASS=$((PASS + 1)); }
 bad()  { echo "  FAIL: $*" >&2; FAIL=$((FAIL + 1)); }
