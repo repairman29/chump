@@ -11,6 +11,26 @@ Why `refs/stash/*` and not a branch:
   `on: push` workflows and does not appear in `git branch -r` / PR pickers.
 - **Recoverable** — checkout to a real branch when someone resumes the work.
 
+## Registry snapshots: `refs/stash/registry/<date>`
+
+A second, distinct naming pattern under `refs/stash/`: **`refs/stash/registry/<date>`**
+(e.g. `refs/stash/registry/2026-12-09`) is the daily off-node backup of the
+canonical gap registry (`.chump/state.db`), not a parked branch. It is written
+by `scripts/coord/registry-snapshot.sh` (RESILIENT-1902) — a gzip of a
+`sqlite3 .backup` of the live state.db, pushed as a ref-only commit (no
+working-tree checkout, no CI trigger). Restore a hub from one with:
+
+```bash
+git fetch origin refs/stash/registry/<date>
+scripts/coord/registry-restore.sh --from refs/stash/registry/<date>
+```
+
+`chump fleet doctor` (RESILIENT-1902, `check_registry_snapshot_freshness`)
+goes RED when the newest **local** snapshot under `~/.chump/snapshots/` is
+older than `CHUMP_REGISTRY_SNAPSHOT_STALE_HOURS` (default 36h) — a dead
+`chump-registry-snapshot.timer` is otherwise silent until the hub actually
+dies.
+
 ## Machine-appended stash manifest
 
 `scripts/coord/orphan-branch-sweeper.sh` (ZERO-WASTE-136) automatically stashes

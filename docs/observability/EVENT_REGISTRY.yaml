@@ -15312,3 +15312,21 @@ events:
     trigger: weekly rclone copy of the gap-store backup to Drive failed or its listing receipt lacks the file.
     consumers: [ambient, fleet-brief, ops-audit]
     fields_required: [ts, kind, remote]
+
+  - kind: registry_snapshot_created
+    status: active
+    effect_metric: resilient
+    emitter: scripts/coord/registry-snapshot.sh (RESILIENT-1902)
+    emitter_paths: [scripts/coord/registry-snapshot.sh]
+    trigger: chump-registry-snapshot.timer's daily sqlite3 .backup + gzip of the canonical state.db completed (pushed=1 when the refs/stash/registry/<date> push to origin also succeeded).
+    consumers: [ambient, fleet-brief, ops-audit]
+    fields_required: [ts, kind, date, rows, pushed]
+
+  - kind: registry_snapshot_restored
+    status: active
+    effect_metric: resilient
+    emitter: scripts/coord/registry-restore.sh (RESILIENT-1902)
+    emitter_paths: [scripts/coord/registry-restore.sh]
+    trigger: a hub's canonical state.db was rebuilt from a local snapshot or a refs/stash/registry/<date> ref on origin.
+    consumers: [ambient, fleet-brief, ops-audit]
+    fields_required: [ts, kind, source, rows, into]

@@ -41,6 +41,10 @@
 #                        organ_watchdog_tick or organ_reconcile_applied/noop
 #                        goes stale past its cadence, or has never ticked at
 #                        all while the other has.
+#   17. registry-snapshot-freshness — RESILIENT-1902: the newest local
+#                        state-*.db.gz snapshot (scripts/coord/registry-
+#                        snapshot.sh) must not be older than
+#                        CHUMP_REGISTRY_SNAPSHOT_STALE_HOURS (default 36h).
 #   16. tracked-config-drift — RESILIENT-1106 (Track A, RESILIENT-1102 /
 #                        docs/design/DESIGN_GAPS_SELF_RUNNING.md): #4593
 #                        pulled worker self-heal policy into tracked
@@ -2605,6 +2609,53 @@ check_peer_reachability() {
         "${#probed[@]} peer node:port probe(s) all reachable" ""
 }
 
+#  17. registry-snapshot-freshness — RESILIENT-1902: scripts/coord/registry-
+#      snapshot.sh is the off-node daily backup of the canonical state.db (a
+#      dead hub must not cost registry rows again). FAIL when the newest
+#      local snapshot is missing or older than CHUMP_REGISTRY_SNAPSHOT_STALE_HOURS
+#      (default 36h) — a dead chump-registry-snapshot.timer is otherwise
+#      silent until the hub actually dies.
+check_registry_snapshot_freshness() {
+    local max_h="${CHUMP_REGISTRY_SNAPSHOT_STALE_HOURS:-36}"
+    local snap_dir="${CHUMP_REGISTRY_SNAPSHOT_DIR:-$HOME/.chump/snapshots}"
+
+    if [[ ! -d "$snap_dir" ]]; then
+        register_check "registry-snapshot-freshness" "fail" \
+            "no snapshot dir at $snap_dir — chump-registry-snapshot.timer has never run" \
+            "run scripts/coord/registry-snapshot.sh by hand, then install the daily timer"
+        return
+    fi
+
+    local newest="" f mtime newest_mtime=0
+    shopt -s nullglob
+    for f in "$snap_dir"/state-*.db.gz; do
+        mtime="$(stat -c '%Y' "$f" 2>/dev/null || stat -f '%m' "$f" 2>/dev/null || echo 0)"
+        if (( mtime > newest_mtime )); then
+            newest_mtime="$mtime"
+            newest="$f"
+        fi
+    done
+    shopt -u nullglob
+
+    if [[ -z "$newest" ]]; then
+        register_check "registry-snapshot-freshness" "fail" \
+            "$snap_dir has no state-*.db.gz snapshot — chump-registry-snapshot.timer has never run" \
+            "run scripts/coord/registry-snapshot.sh by hand, then install the daily timer"
+        return
+    fi
+
+    local age_h=$(( ( $(date +%s) - newest_mtime ) / 3600 ))
+    if (( age_h >= max_h )); then
+        register_check "registry-snapshot-freshness" "fail" \
+            "newest registry snapshot ($newest) is ${age_h}h stale (threshold ${max_h}h)" \
+            "check: systemctl status chump-registry-snapshot.timer; re-run: scripts/coord/registry-snapshot.sh"
+        return
+    fi
+
+    register_check "registry-snapshot-freshness" "pass" \
+        "newest registry snapshot ${age_h}h fresh (threshold ${max_h}h): $(basename "$newest")" ""
+}
+
 # When sourced for testing (FLEET_DOCTOR_SOURCED=1), stop here — the test
 # harness calls individual check_* functions directly instead of paying for
 # the full (networked) sweep.
@@ -2625,6 +2676,7 @@ check_silent_fleet_death
 check_a2a_consensus
 check_almanac_freshness
 check_backlog_sync_freshness
+check_registry_snapshot_freshness
 check_organ_roll_call_live
 check_required_status_checks
 check_ops_defect_selfdiag

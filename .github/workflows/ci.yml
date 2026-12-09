@@ -724,6 +724,10 @@ jobs:
         run: bash scripts/ci/test-backlog-sync-reader-dirty-tree.sh
       - name: backlog-sync registry-remote contract (same script, fixture only)
         run: bash scripts/ci/test-backlog-sync-registry-remote.sh
+      # RESILIENT-1902: registry-snapshot.sh / registry-restore.sh roundtrip
+      # (row count fidelity) + fleet-doctor registry-snapshot-freshness check.
+      - name: registry snapshot/restore + fleet-doctor freshness gate (RESILIENT-1902)
+        run: bash scripts/ci/test-registry-snapshot.sh
       # CREDIBLE-1524: every --admin merge call site refuses without a PASSED
       # AdminMergeProposal consensus_result (grep gate + stubbed-gh fixtures).
       - name: admin-merge consensus gate (CREDIBLE-1524)

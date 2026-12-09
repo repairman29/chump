@@ -3534,6 +3534,17 @@ pub fn run(argv: &[String]) -> i32 {
             GateKind::Scripts,
         ));
 
+        // RESILIENT-1902: registry-snapshot.sh / registry-restore.sh roundtrip
+        // (row count fidelity) + fleet-doctor registry-snapshot-freshness
+        // check. Hermetic — fixture git repos + a fixture state.db under a
+        // mktemp dir, no network beyond a local file:// remote. Mirrors the
+        // ci.yml step of the same name.
+        steps.push(step(
+            "registry-snapshot",
+            &["bash", "scripts/ci/test-registry-snapshot.sh"],
+            GateKind::Scripts,
+        ));
+
         // EFFECTIVE-1666 (EFFECTIVE-414 slice): bin-bloat-guard mirror.
         // Pure `git diff` + `wc -c` over new top-level src/*.rs files —
         // hermetic, <1s, no cargo build. Mirrors the ci.yml step above.
