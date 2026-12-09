@@ -2958,6 +2958,16 @@ pub fn run(argv: &[String]) -> i32 {
             ],
             GateKind::Scripts,
         ));
+        // CREDIBLE-1701: a CHUMP_STORE_API_URL-configured node (RESILIENT-2285
+        // batphone shard) refuses reserve/set/ship/close/decompose --apply with
+        // `store_unreachable` and writes nothing locally when the canonical
+        // store can't be verified reachable. Drives the debug binary; builds
+        // it when absent. Mirrors the ci.yml step (INFRA-1867 parity).
+        steps.push(step(
+            "credible-1701-store-unreachable",
+            &["bash", "scripts/ci/test-store-unreachable.sh"],
+            GateKind::Scripts,
+        ));
         // RESILIENT-1613 / INFRA-8221: every shell armer, the rebaser, the direct
         // mergers and the repair loop honor the arm policy (no-auto-merge label /
         // `Auto-merge: hold`). Stubbed gh + throwaway git repos, no network.

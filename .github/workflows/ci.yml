@@ -1917,6 +1917,14 @@ jobs:
         # gaps-for-pr result so restoring a title regex flips it red. Hermetic.
         run: bash scripts/ci/test-credible-1551-converted-closers-behaviour.sh
 
+      - name: store_unreachable refuses local mutations (CREDIBLE-1701)
+        # A CHUMP_STORE_API_URL-configured node (RESILIENT-2285 batphone
+        # shard) must refuse reserve/set/ship/close/decompose --apply with
+        # `store_unreachable` and write nothing locally when the canonical
+        # store can't be verified reachable, instead of silently falling
+        # through to a local (non-canonical) state.db write. Hermetic.
+        run: CHUMP_BIN="${CARGO_TARGET_DIR:-$(pwd)/target}/debug/chump" bash scripts/ci/test-store-unreachable.sh
+
       - name: CSS token-discipline smoke (INFRA-1590)
         run: bash scripts/ci/test-css-token-discipline.sh
 
