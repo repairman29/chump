@@ -15202,3 +15202,48 @@ events:
     fields_required: [ts, kind, pr, gap, head, reason, failed_check, exit, err]
 
   # ── CREDIBLE-1653: review organ disarms a PR armed over a negative verdict ──
+
+  - kind: store_backup_ok
+    status: active
+    effect_metric: resilient
+    emitter: scripts/ops/store-restore-drill.sh (RESILIENT-2282)
+    emitter_paths: [scripts/ops/store-restore-drill.sh]
+    trigger: restore drill opened the newest backup with the current binary
+    consumers: [ambient, fleet-brief, ops-audit]
+    fields_required: [ts, kind, file, gaps, age_secs]
+
+  - kind: store_backup_stale
+    status: active
+    effect_metric: resilient
+    emitter: scripts/ops/store-restore-drill.sh (RESILIENT-2282)
+    emitter_paths: [scripts/ops/store-restore-drill.sh]
+    trigger: newest gap-store backup missing, >36h old, or failed to open; pages operator via notify_operator
+    consumers: [ambient, fleet-brief, ops-audit]
+    fields_required: [ts, kind]
+
+  - kind: store_collapsed
+    status: active
+    effect_metric: resilient
+    emitter: scripts/ops/store-collapse-guard.sh (RESILIENT-2282)
+    emitter_paths: [scripts/ops/store-collapse-guard.sh]
+    trigger: gap count <10% of last snapshot; every organ refuses writes
+    consumers: [ambient, fleet-brief, ops-audit]
+    fields_required: [ts, kind, db, count, last_count]
+
+  - kind: store_offsite_ok
+    status: active
+    effect_metric: resilient
+    emitter: scripts/ops/store-backup.sh (RESILIENT-2282)
+    emitter_paths: [scripts/ops/store-backup.sh]
+    trigger: weekly rclone offsite copy of the gap-store backup succeeded; receipt lists remote
+    consumers: [ambient, fleet-brief, ops-audit]
+    fields_required: [ts, kind, remote, file]
+
+  - kind: store_offsite_failed
+    status: active
+    effect_metric: resilient
+    emitter: scripts/ops/store-backup.sh (RESILIENT-2282)
+    emitter_paths: [scripts/ops/store-backup.sh]
+    trigger: weekly rclone offsite copy failed
+    consumers: [ambient, fleet-brief, ops-audit]
+    fields_required: [ts, kind, remote]

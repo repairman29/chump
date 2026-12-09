@@ -1,0 +1,11 @@
+# RESILIENT-2282 — daily sqlite .backup of the canonical gap store + restore drill.
+# Paired with chump-store-backup.timer; placed by chump-node-install (manifest organ).
+[Unit]
+Description=Chump gap-store backup + restore drill (RESILIENT-2282)
+After=network-online.target
+
+[Service]
+Type=oneshot
+Environment=HOME=__HOME__
+Environment=CHUMP_STORE_OFFSITE_SSH=slim
+ExecStart=/bin/bash -lc 'cd __REPO_ROOT__ && scripts/ops/store-backup.sh && scripts/ops/store-restore-drill.sh'

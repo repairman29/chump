@@ -1,0 +1,11 @@
+# RESILIENT-2282 — daily gap-store backup (weekly offsite is done inside the script on Sundays).
+[Unit]
+Description=Chump gap-store backup timer (RESILIENT-2282)
+
+[Timer]
+OnCalendar=*-*-* 03:30:00
+Persistent=true
+RandomizedDelaySec=300
+
+[Install]
+WantedBy=timers.target

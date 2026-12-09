@@ -742,3 +742,6 @@ retired     chump-auto-arm-sweeper.timer    role=brain home=cuphead  # retired: 
 retired     chump-auto-arm-sweeper.service  role=brain home=cuphead  # retired: done by the GitHub merge queue (PHASE-R R3)
 retired     chump-auto-merge-armer.timer    role=brain home=cuphead  # retired: done by the GitHub merge queue (PHASE-R R3)
 retired     chump-auto-merge-armer.service  role=brain home=cuphead  # retired: done by the GitHub merge queue (PHASE-R R3)
+
+# RESILIENT-2282: daily gap-store sqlite .backup + weekly gdrive offsite + restore drill.
+enabled     chump-store-backup.timer  role=data requires=bin:sqlite3 home=cuphead
