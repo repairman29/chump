@@ -119,7 +119,7 @@ printf 'export CHUMP_STATE_DIR=%s\nexport CHUMP_STATE_DB=%s\n' "$HOME/.chump" "$
 out="$(gate chump-good)"; rc=$?
 eq "node.env pinned to ~/.chump (cuphead split) -> exit 1" "$rc" "1"
 case "$out" in *"FAIL(C)"*"SPLIT-BRAIN"*) pass "gate names the split";; *) fail "gate output missing FAIL(C)/SPLIT-BRAIN: $out";; esac
-rm -f "$HOME/.chump/node.env"
+rm -f "$HOME/.chump/node.env"  # lint-ok: HOME sandboxed
 
 out="$(gate chump-good CHUMP_STATE_DB="$TMP/elsewhere.db")"; rc=$?
 eq "current-env pin disagreeing with pin-less -> exit 1" "$rc" "1"

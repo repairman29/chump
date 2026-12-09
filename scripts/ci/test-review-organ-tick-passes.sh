@@ -10,6 +10,7 @@
 # and the tick finishes within a small wall budget.
 set -uo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+. "$REPO_ROOT/scripts/ci/lib/sandbox-store.sh"   # RESILIENT-2283
 PASS=0; FAIL=0
 ok()  { echo "  PASS: $*"; PASS=$((PASS+1)); }
 bad() { echo "  FAIL: $*" >&2; FAIL=$((FAIL+1)); }
@@ -20,7 +21,7 @@ killtree() { local kids c; kids=$(pgrep -P "$1" 2>/dev/null); kill -9 "$1" 2>/de
 # phase or a stale one finishing later writes into the fixed-name rc file the
 # next phase's launch just claimed (that is what went red in CI on 95aa4377).
 reap_detached() { local pf; for pf in "$TMP"/rlogs/detached-*.pid; do [[ -f "$pf" ]] && killtree "$(cat "$pf" 2>/dev/null)"; done; sleep 0.2; }
-cleanup() { reap_detached; rm -rf "$TMP"; }
+cleanup() { local rc=$?; reap_detached; rm -rf "$TMP"; sandbox_store_assert || rc=1; exit $rc; }
 trap cleanup EXIT
 mkdir -p "$TMP/bin" "$TMP/data" "$TMP/home" "$TMP/co"
 export TMP HOME="$TMP/home" CHUMP_AMBIENT_LOG="$TMP/ambient.jsonl"

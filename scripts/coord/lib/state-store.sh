@@ -85,9 +85,31 @@ _chump_store_resolve() {
 
 # chump_state_db [<root>]  ->  the resolved state.db path
 chump_state_db() {
-    local line src
+    local line src root
+    root="${1:-${CHUMP_REPO:-${CHUMP_HOME:-$PWD}}}"
+    [[ "$root" == /* ]] || root="$PWD/$root"
     line="$(_chump_store_resolve "$@")"
     src="${line%%$'\t'*}"
+    # RESILIENT-2283: never hand the canonical hub store to a test or a /tmp
+    # checkout. A fixture written at the "resolved default" wiped the hub
+    # store 2026-12-08. Linked-worktree / home-fallback resolutions map OUT of
+    # the caller's tree to the hub; under CHUMP_TEST=1 or a /tmp root return a
+    # scratch store inside the caller's own tree instead (log once).
+    if [[ "$src" == "linked-worktree" || "$src" == "home-fallback" ]]; then
+        case "$root" in
+            /tmp/*|/var/tmp/*|/private/tmp/*) _chump_store_guard=1 ;;
+            *) [[ "${CHUMP_TEST:-}" == "1" ]] && _chump_store_guard=1 || _chump_store_guard= ;;
+        esac
+        if [[ -n "$_chump_store_guard" ]]; then
+            if [[ -z "${_CHUMP_STORE_GUARD_LOGGED:-}" ]]; then
+                printf 'chump: store guard: refusing canonical %s for test/tmp checkout; using %s/.chump/state.db [RESILIENT-2283]\n' \
+                    "${line#*$'\t'}" "${root%/}" >&2
+                _CHUMP_STORE_GUARD_LOGGED=1
+            fi
+            printf '%s/.chump/state.db\n' "${root%/}"
+            return 0
+        fi
+    fi
     if [[ "$src" == "home-fallback" ]]; then
         printf 'chump: warning: not inside a git checkout; gap store falls back to %s (set CHUMP_STATE_DB or run from the chump checkout) [INFRA-8190]\n' \
             "${line#*$'\t'}" >&2

@@ -29,6 +29,7 @@ LIB="$REPO_ROOT/scripts/coord/lib/arm-policy.sh"
 ALLOW="$REPO_ROOT/scripts/ci/arm-policy-allowlist.txt"
 ARMER="$REPO_ROOT/scripts/coord/auto-merge-armer.sh"
 
+. "$REPO_ROOT/scripts/ci/lib/sandbox-store.sh"   # RESILIENT-2283
 PASS=0; FAIL=0
 ok()   { echo "  PASS: $*"; PASS=$((PASS + 1)); }
 bad()  { echo "  FAIL: $*" >&2; FAIL=$((FAIL + 1)); }
@@ -112,7 +113,7 @@ done
 echo "[b] stubbed gh: held PRs are skipped, unlabeled PRs armed"
 
 TMP="$(mktemp -d)"
-trap 'rm -rf "$TMP"' EXIT
+trap 'rm -rf "$TMP"; sandbox_store_assert || exit 1' EXIT
 mkdir -p "$TMP/bin"
 export STUB_LOG="$TMP/gh.log"
 : >"$STUB_LOG"
