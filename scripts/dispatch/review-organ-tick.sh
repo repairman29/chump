@@ -216,6 +216,7 @@ emit() { printf '%s\n' "$1" >> "$AMBIENT" 2>/dev/null || true; }
 # scanner-anchor: "kind":"review_organ_store_empty"
 # scanner-anchor: "kind":"review_organ_gap_ship_delegated"
 # scanner-anchor: "kind":"review_organ_hub_lookback_shipped"
+# scanner-anchor: "kind":"review_auth_failed"
 
 # RESILIENT-2262: a node whose resolved store holds 0 gaps is NOT the canonical
 # hub (a reset or replica store); repairs and ships from it can only fail or land
@@ -573,6 +574,29 @@ else:
         sys.exit(1)
 sys.exit(0)
 ' "$roll"
+}
+
+# review_output_is_auth_failure <file...> — CREDIBLE-1702: exit 0 when any of
+# the given files (reviewer stdout/stderr) contains a recognisable Claude-Code
+# auth-failure signature (expired/invalid OAuth token or API key, HTTP 401).
+# `claude -p` does not always exit non-zero on an auth failure — it can print
+# the refusal to stdout and exit 0 with no VERDICT block, which previously fell
+# through to the "no VERDICT block" default and posted a real CHANGES REQUIRED
+# (and dispatched a repair) for what was actually an auth outage, not a real
+# review finding. Checked BEFORE that default fires, and before the generic
+# "reviewer run failed" hold, so an auth failure always emits review_auth_failed
+# and posts no verdict either way.
+review_output_is_auth_failure() {
+    local f
+    for f in "$@"; do
+        [[ -r "$f" ]] || continue
+        if grep -qiE \
+            'OAuth token has expired|invalid x-api-key|invalid bearer token|authentication_error|Please run */login|credit balance is too low|401 Unauthorized|HTTP 401' \
+            "$f" 2>/dev/null; then
+            return 0
+        fi
+    done
+    return 1
 }
 
 # build_prompt_file <run_dir> <pr> <head> <gate_hit> — writes the fixed review
@@ -1376,7 +1400,23 @@ print(any(((l or {}).get("name") or "") == "review-held" for l in d.get("labels"
             --run-dir "$run_dir" --checkout "$CHECKOUT" --prompt-file "$pf" \
             --claude-bin "$CLAUDE_BIN" --model "$MODEL" --budget-usd "$BUDGET_USD" \
             > "$body_file" 2>"$run_dir/review.err"; then
-        log "PR #$pr: reviewer run failed — holding (no verdict posted this tick)"
+        if review_output_is_auth_failure "$body_file" "$run_dir/review.err"; then
+            log "PR #$pr: reviewer run failed on an AUTH failure — holding, NOT posting a verdict (CREDIBLE-1702)"
+            emit "$(printf '{"ts":"%s","kind":"review_auth_failed","pr":%s,"head":"%s"}' "$(ts)" "$pr" "$(json_str "$head")")"
+        else
+            log "PR #$pr: reviewer run failed — holding (no verdict posted this tick)"
+        fi
+        label_add "$pr" "$REVIEW_HOLD_LABEL"
+        SKIPPED=$((SKIPPED+1)); rm -rf "$run_dir"; return 0
+    fi
+
+    # CREDIBLE-1702: `claude -p` can print an auth refusal to STDOUT and still
+    # exit 0 (no VERDICT block). Catch that BEFORE the no-VERDICT default below
+    # ever turns an auth outage into a real (and repair-dispatching) CHANGES
+    # REQUIRED verdict.
+    if review_output_is_auth_failure "$body_file" "$run_dir/review.err"; then
+        log "PR #$pr: reviewer output is an AUTH failure — holding, NOT posting a verdict (CREDIBLE-1702)"
+        emit "$(printf '{"ts":"%s","kind":"review_auth_failed","pr":%s,"head":"%s"}' "$(ts)" "$pr" "$(json_str "$head")")"
         label_add "$pr" "$REVIEW_HOLD_LABEL"
         SKIPPED=$((SKIPPED+1)); rm -rf "$run_dir"; return 0
     fi

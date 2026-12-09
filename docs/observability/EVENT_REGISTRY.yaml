@@ -14699,6 +14699,24 @@ events:
     expected_volume: "near-zero; any occurrence means a hold label op failed and a review hold may not have applied"
     # payload: {ts: string, kind: "review_organ_label_error", pr: number, op: "add"|"remove", label: string}
 
+  # ── CREDIBLE-1702: review organ auth-failure detection ──────────────────────
+  - kind: review_auth_failed
+    effect_metric: credible
+    emitter: scripts/dispatch/review-organ-tick.sh (CREDIBLE-1702)
+    # scanner-anchor: "kind":"review_auth_failed"
+    trigger: >
+      The independent reviewer's output (exit-nonzero or exit-0 with no VERDICT
+      block) carries a recognisable auth-failure signature (expired/invalid
+      OAuth token or API key, HTTP 401). Before CREDIBLE-1702 this fell through
+      to the "no VERDICT block -> treating as CHANGES REQUIRED" default, so an
+      auth outage posted a false CHANGES REQUIRED verdict and dispatched a
+      repair the author could not fix. The organ now holds and posts NO
+      verdict for the PR's current head instead.
+    consumers: [ops-audit]
+    fields_required: [ts, kind, pr, head]
+    expected_volume: "near-zero; any occurrence means the review organ's own credentials need attention (see auth-status.sh)"
+    # payload: {ts: string, kind: "review_auth_failed", pr: number, head: string}
+
   - kind: review_organ_gap_store_miss
     effect_metric: credible
     emitter: scripts/dispatch/review-organ-tick.sh (CREDIBLE-1602)
