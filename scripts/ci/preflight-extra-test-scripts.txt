@@ -63,3 +63,7 @@ scripts/ci/test-store-unreachable.sh
 # RESILIENT-2227: test cloud-status-audit decay detection
 scripts/ci/test-cloud-status-audit.sh
 scripts/ci/test-zero-waste-166-reapprove-loop.sh
+# RESILIENT-1905: organ binary skew detection
+scripts/ci/test-resilient-1905-organ-binary-skew.sh
+# PICKER: doc wiring deprioritization
+scripts/ci/test-picker-doc-wiring-deprioritize.sh
