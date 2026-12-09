@@ -77,6 +77,27 @@ ci_row_additive_only 1 && ok "additive multi-line run: | test row recognised" ||
 mkdiff "$(printf '+      - name: sneak\n+        run: |\n+          exit 0 # scripts/ci/test-foo.sh\n+          bash scripts/ci/test-foo.sh')"
 ci_row_additive_only 1 && bad "exit 0 inside new run: | slipped through" || ok "exit 0 inside new run: | rejected"
 
+
+# 3e. review-organ step-boundary blockers (Mutant A & B): trailing context indented deeper than added step
+mkdiff_trailing() { # $1 = added lines, $2 = trailing context lines (already prefixed with space)
+    printf 'diff --git a/%s b/%s\n--- a/%s\n+++ b/%s\n@@ -10,3 +10,6 @@\n      - name: prev\n%s\n%s\n' "$CI" "$CI" "$CI" "$CI" "$1" "$2" >"$DIFF_FILE"
+}
+# Mutant A: inserting a step between an existing gate step's run: and its env: steals env:
+mkdiff_trailing "$(printf '+      - name: x\n+        run: bash scripts/ci/test-x.sh')" "$(printf '         env:\n           CHUMP_STRICT: "1"')"
+ci_row_additive_only 1 && bad "Mutant A (step inserted before existing env:) slipped through" || ok "Mutant A (trailing env: at indent > step_ind) rejected"
+
+# Mutant B: inserting a step mid-way through an existing run: | block folds remaining lines into new plain scalar
+mkdiff_trailing "$(printf '+      - name: x\n+        run: bash scripts/ci/test-x.sh')" "$(printf '           bash scripts/ci/real-gate.sh')"
+ci_row_additive_only 1 && bad "Mutant B (step inserted inside existing run: | block) slipped through" || ok "Mutant B (trailing run-block continuation at indent > step_ind) rejected"
+
+# Positive step-boundary check: trailing context at indent <= step_ind (next sibling step) passes
+mkdiff_trailing "$(printf '+      - name: x\n+        run: bash scripts/ci/test-x.sh')" "$(printf '       - name: next gate')"
+ci_row_additive_only 1 && ok "step inserted cleanly on step boundary (trailing - name: at step_ind) passes" || bad "clean step boundary falsely rejected"
+
+# Verify run: deeper than step_ind + 2 is rejected
+mkdiff "$(printf '+      - name: x\n+          run: bash scripts/ci/test-x.sh')"
+ci_row_additive_only 1 && bad "over-indented run: slipped through" || ok "over-indented run: (ind != step_ind + 2) rejected"
+
 # 4. additive row but other gate file also touched → still a gate
 mkdiff "$(printf '+      - name: foo\n+        run: bash scripts/ci/test-foo.sh')"
 printf '%s\nscripts/coord/bot-merge.sh\n' "$CI" >"$FILES_FILE"

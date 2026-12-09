@@ -548,7 +548,17 @@ ci_row_additive_only() {
         /^(---|\+\+\+) / { next }
         !infile { next }
         /^@@ / { seen_name = 0; step_ind = -1; in_run = 0; run_ind = -1; next }
-        /^ / { seen_name = 0; step_ind = -1; in_run = 0; run_ind = -1; next }
+        /^ / {
+            cl = substr($0, 2)
+            # RESILIENT-2317: if an added step is followed by a non-blank, non-comment
+            # context line indented deeper than the added step (- name:), the insertion
+            # split an existing step (moving its env:/timeout/run-block lines onto the
+            # new step). Require a step boundary (indent <= step_ind).
+            if (seen_name && cl !~ /^[[:space:]]*$/ && cl !~ /^ *#/) {
+                if (cl ~ /^\t/ || lead_spaces(cl) > step_ind) { bad = 1 }
+            }
+            seen_name = 0; step_ind = -1; in_run = 0; run_ind = -1; next
+        }
         /^-/ { bad = 1; next }
         /^\+/ {
             l = substr($0, 2)
