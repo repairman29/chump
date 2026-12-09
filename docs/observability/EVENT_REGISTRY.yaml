@@ -15276,3 +15276,39 @@ events:
     fields_required: [ts, kind, pr, head, repair_kind, attempts]
 
   # ── CREDIBLE-1653: review organ disarms a PR armed over a negative verdict ──
+
+  - kind: store_backup_ok
+    status: active
+    effect_metric: resilient
+    emitter: scripts/ops/store-backup.sh (RESILIENT-2282)
+    emitter_paths: [scripts/ops/store-backup.sh, scripts/ops/store-restore-drill.sh]
+    trigger: a gap-store snapshot (store-backup.sh) or restore drill (store-restore-drill.sh) succeeded.
+    consumers: [ambient, fleet-brief, ops-audit]
+    fields_required: [ts, kind, file, gaps, source]
+
+  - kind: store_backup_stale
+    status: active
+    effect_metric: resilient
+    emitter: scripts/ops/store-restore-drill.sh (RESILIENT-2282)
+    emitter_paths: [scripts/ops/store-restore-drill.sh]
+    trigger: newest gap-store backup is missing or older than 36h, or fails to restore; pages via notify_operator.
+    consumers: [ambient, fleet-brief, ops-audit]
+    fields_required: [ts, kind, reason, max_age_h]
+
+  - kind: store_collapsed
+    status: active
+    effect_metric: resilient
+    emitter: scripts/coord/lib/store-guard.sh (RESILIENT-2282)
+    emitter_paths: [scripts/coord/lib/store-guard.sh]
+    trigger: live gaps count < 10% of backups/last-count; organs refuse writes and the operator is paged.
+    consumers: [ambient, fleet-brief, ops-audit]
+    fields_required: [ts, kind, db, live, baseline, ratio_pct]
+
+  - kind: store_backup_offsite_failed
+    status: active
+    effect_metric: resilient
+    emitter: scripts/ops/store-backup.sh (RESILIENT-2282)
+    emitter_paths: [scripts/ops/store-backup.sh]
+    trigger: weekly rclone copy of the gap-store backup to Drive failed or its listing receipt lacks the file.
+    consumers: [ambient, fleet-brief, ops-audit]
+    fields_required: [ts, kind, remote]

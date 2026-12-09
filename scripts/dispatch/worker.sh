@@ -1116,6 +1116,19 @@ cycle=0
 while { [[ "${CHUMP_WORKER_SINGLE_TICK:-0}" != "1" ]] || [[ "$cycle" -eq 0 ]]; }; do
     cycle=$((cycle + 1))
 
+    # RESILIENT-2282: tick-start store guard — refuse to run against a gap store
+    # whose count collapsed >90% vs the last snapshot (emits store_collapsed + pages).
+    if [[ -f "$REPO_ROOT/scripts/coord/lib/store-guard.sh" ]]; then
+        # shellcheck disable=SC1091
+        . "$REPO_ROOT/scripts/coord/lib/store-guard.sh"
+        _sg_db="${CHUMP_STATE_DB:-$REPO_ROOT/.chump/state.db}"
+        if ! store_guard_check "$_sg_db"; then
+            log "RESILIENT-2282: gap store collapsed — refusing this tick"
+            [[ "${CHUMP_WORKER_SINGLE_TICK:-0}" == "1" ]] && exit 3
+            sleep 300; continue
+        fi
+    fi
+
     # RESILIENT-2233: release store leases of finished workers (dead pid, local
     # worktree) so repair dispatch / re-pick don't wait out the lease TTL.
     CHUMP_REPO="$REPO_ROOT" chump gap reap-dead-leases >/dev/null 2>&1 || true
