@@ -40,7 +40,7 @@ case "${1:-}" in
 esac
 
 log(){ logger -t wifi-watchdog -- "$*" 2>/dev/null || true; printf 'wifi-watchdog: %s\n' "$*" >&2; }
-emit(){ # kind k=v...
+_emit(){ # kind k=v...
   local kind="$1"; shift; local extra="" kv
   for kv in "$@"; do extra+=",\"${kv%%=*}\":\"${kv#*=}\""; done
   [ "$MODE" = act ] || return 0
@@ -85,7 +85,7 @@ if [ $healthy = 1 ]; then
   if [ "$fails" -ge "$WPA_AT" ] || [ -e "$A" ]; then
     since=$(cat "$D" 2>/dev/null || echo "$NOW")
     log "recovered after ${fails} failed checks ($((NOW - since))s down): $why"
-    emit link_watchdog_recovered "fails=$fails" "down_secs=$((NOW - since))" "iface=${dev}"
+    _emit "link_watchdog_recovered" "fails=$fails" "down_secs=$((NOW - since))" "iface=${dev}"
   fi
   [ "$MODE" = dry ] || { echo 0 > "$F"; rm -f "$X" "$D" "$A"; }
   exit 0
@@ -112,7 +112,7 @@ if [ "$fails" -ge "$RELOAD_AT" ]; then
   if [ "$count" -ge "$MAX_RELOADS" ]; then
     log "driver reload REFUSED: $count reloads in the last hour (cap $MAX_RELOADS)"
     if [ ! -e "$X" ]; then
-      emit link_watchdog_exhausted "reloads_1h=$count" "cap=$MAX_RELOADS" "fails=$fails" "iface=${wifi_if}"
+      _emit "link_watchdog_exhausted" "reloads_1h=$count" "cap=$MAX_RELOADS" "fails=$fails" "iface=${wifi_if}"
       [ "$MODE" = dry ] || : > "$X"
     fi
     exit 0

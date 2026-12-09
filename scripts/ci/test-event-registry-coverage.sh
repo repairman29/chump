@@ -84,7 +84,7 @@ deprecated_kinds = set(_deprecated_blocks)
 PROD_PATHS = [
     'src/', 'crates/',
     'scripts/coord/', 'scripts/dispatch/', 'scripts/ops/',
-    'scripts/dev/', 'scripts/setup/',
+    'scripts/dev/', 'scripts/setup/', 'scripts/node/',
     # INFRA-1695 / META-066: Content Bots Suite dispatcher + orchestrator
     # emit content_bot_invoked / content_bot_output / content_bot_pipeline_step
     # from scripts/content-bots/. Same production-emit semantics as the
