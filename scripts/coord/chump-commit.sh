@@ -887,3 +887,17 @@ _commit_started=1  # RESILIENT-065: past here the EXIT trap stays silent; a real
 # mutex held after this script exited, blocking commits in sibling worktrees. This
 # shell keeps its own FD 200, so the lock is still held for the whole commit.
 git commit "${GIT_ARGS[@]}" 200>&-
+_commit_rc=$?
+
+# RESILIENT-2256: push the claim branch after every successful commit so a lost
+# worktree (reboot, reaper) never loses a commit. Best-effort and non-fatal;
+# only chump/* claim branches (INFRA-719 permits them). Opt out: CHUMP_COMMIT_PUSH=0.
+if [[ $_commit_rc -eq 0 && "${CHUMP_COMMIT_PUSH:-1}" != "0" ]]; then
+    _cb="$(git symbolic-ref --short -q HEAD 2>/dev/null || true)"
+    if [[ "$_cb" == chump/* ]] && git remote get-url "${CHUMP_REMOTE:-origin}" >/dev/null 2>&1; then
+        if ! timeout "${CHUMP_COMMIT_PUSH_TIMEOUT:-120}" git push -q -u "${CHUMP_REMOTE:-origin}" "$_cb" 200>&- >&2 2>&1; then
+            echo "[chump-commit] WARN: claim-branch push of $_cb failed (commit is local-only; RESILIENT-2256)" >&2
+        fi
+    fi
+fi
+exit $_commit_rc
