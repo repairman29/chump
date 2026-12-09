@@ -663,11 +663,100 @@ def get_lock_dir() -> Path:
     return Path(repo_root) / ".chump-locks"
 
 
+_BUILD_SHA_RE = re.compile(r"\(([0-9a-f]{7,40})\s+built")
+_LEASE_CONFLICT_MARKER = "already claimed by session"
+
+
+def _bin_build_sha(path: str) -> str | None:
+    """Extract the baked build-commit SHA from `<path> --version` output
+    (format: "chump X.Y.Z (<sha> built <date>)", src/version.rs). None on
+    any failure (missing binary, no git context baked in, unparsable)."""
+    try:
+        res = subprocess.run(
+            [path, "--version"], capture_output=True, text=True, timeout=10
+        )
+    except Exception:
+        return None
+    if res.returncode != 0:
+        return None
+    m = _BUILD_SHA_RE.search(res.stdout or "")
+    return m.group(1) if m else None
+
+
+def _bin_supports_role_flag(path: str) -> bool:
+    """CREDIBLE-1703: a candidate binary is stale skew (not just old) when
+    `chump claim --help` doesn't even mention `--role` — the mandatory flag
+    INFRA-5486 added. Checked before the commit-ancestor check since it's
+    cheap and catches binaries with no git-baked SHA at all."""
+    try:
+        res = subprocess.run(
+            [path, "claim", "--help"], capture_output=True, text=True, timeout=10
+        )
+    except Exception:
+        return False
+    out = (res.stdout or "") + (res.stderr or "")
+    return "--role" in out
+
+
+def _bin_commit_is_ancestor(repo_root: str, sha: str) -> bool:
+    """True iff `sha` (the candidate binary's baked build commit) is an
+    ancestor of the checkout's HEAD — i.e. the binary was built from a
+    commit this checkout has already seen, not a stale/divergent build."""
+    if not sha or sha == "unknown":
+        return False
+    try:
+        res = subprocess.run(
+            ["git", "-C", repo_root, "merge-base", "--is-ancestor", sha, "HEAD"],
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+    except Exception:
+        return False
+    return res.returncode == 0
+
+
+def _candidate_bin_is_fresh(path: str, repo_root: str) -> tuple[bool, str]:
+    """CREDIBLE-1703 AC2: validate a non-explicit candidate binary before
+    trusting it to write leases. Returns (is_fresh, skip_reason) where
+    skip_reason is one of "role_flag_missing" / "commit_not_ancestor" when
+    is_fresh is False."""
+    if not _bin_supports_role_flag(path):
+        return False, "role_flag_missing"
+    sha = _bin_build_sha(path)
+    if sha is None or not _bin_commit_is_ancestor(repo_root, sha):
+        return False, "commit_not_ancestor"
+    return True, ""
+
+
+def _emit_chump_bin_skew(candidate: str, reason: str) -> None:
+    """CREDIBLE-1703 AC2: fires once per skipped stale/skewed candidate so
+    the fleet can tell "dead binary" apart from genuine lease contention —
+    the root cause of the 16h 100%-claim_race_lost misdiagnosis on
+    closetjunky (a 13-days-old target/release/chump rejected --role)."""
+    _emit_ambient(
+        {"kind":"chump_bin_skew",  # literal kind at the emit site (EVENT_REGISTRY scanner)
+            "event": "chump_bin_skew",
+            "candidate": candidate,
+            "reason": reason,
+            "worker": os.environ.get("WORKER_ID", os.environ.get("AGENT_ID", "")),
+        }
+    )
+
+
 def _resolve_chump_bin() -> str:
     """Resolve the `chump` CLI binary for `--lease-only` delegation.
 
-    Checks CHUMP_BIN first, then worktree-local target dirs, then the freshest
-    compiled binary across shared/host target dirs, then PATH (`shutil.which`).
+    Checks CHUMP_BIN first (explicit operator override, trusted as-is), then
+    worktree-local target dirs, then the freshest compiled binary across
+    shared/host target dirs, then PATH (`shutil.which`).
+
+    CREDIBLE-1703: every non-explicit candidate is validated — it must
+    support `--role` and its baked build commit must be an ancestor of this
+    checkout's HEAD — before being returned. A candidate that fails either
+    check is skipped (emitting kind=chump_bin_skew) and the next candidate is
+    tried; the final PATH fallback is the last resort and is NOT validated
+    (there is nowhere further to fall through to).
     """
     import shutil
 
@@ -675,18 +764,13 @@ def _resolve_chump_bin() -> str:
     if explicit and os.path.isfile(explicit) and os.access(explicit, os.X_OK):
         return explicit
 
+    repo_root = os.environ.get("CHUMP_REPO") or os.environ.get("REPO_ROOT") or os.getcwd()
     script_repo = Path(__file__).resolve().parents[2]
-    for local_cand in (
+    home = Path.home()
+    candidates = [
         script_repo / "target" / "release" / "chump",
         script_repo / "target" / "debug" / "chump",
-    ):
-        try:
-            if local_cand.is_file() and os.access(local_cand, os.X_OK):
-                return str(local_cand)
-        except OSError:
-            continue
-
-    home = Path.home()
+    ]
     shared_candidates = [
         home / ".cargo" / "chump-shared-target" / "release" / "chump",
         home / ".cargo" / "chump-shared-target" / "debug" / "chump",
@@ -694,27 +778,45 @@ def _resolve_chump_bin() -> str:
         home / "chump" / "target" / "debug" / "chump",
         home / ".cargo" / "bin" / "chump",
     ]
-    existing = []
+    existing_shared = []
     for cand in shared_candidates:
         try:
             if cand.is_file() and os.access(cand, os.X_OK):
-                existing.append((cand.stat().st_mtime, str(cand)))
+                existing_shared.append((cand.stat().st_mtime, str(cand)))
         except OSError:
             continue
-    if existing:
-        existing.sort(reverse=True)
-        return existing[0][1]
+    existing_shared.sort(reverse=True)
+    candidates.extend(Path(p) for _mtime, p in existing_shared)
+
+    for cand in candidates:
+        try:
+            if not (cand.is_file() and os.access(cand, os.X_OK)):
+                continue
+        except OSError:
+            continue
+        is_fresh, skip_reason = _candidate_bin_is_fresh(str(cand), repo_root)
+        if is_fresh:
+            return str(cand)
+        _emit_chump_bin_skew(str(cand), skip_reason)
 
     found = shutil.which("chump")
     return found if found else "chump"
 
-def try_claim_gap(gap_id: str, session_id: str, lock_dir: Path) -> bool:
+
+def try_claim_gap(gap_id: str, session_id: str, lock_dir: Path) -> tuple[bool, str, str]:
     """Attempt to claim a lease for gap_id atomically via `chump claim --lease-only`.
 
     INFRA-8580 (PHASE-R R6, INFRA-8195 AC2): _pick_and_claim_gap.py no longer
     writes `.gap-<gap>.lock` or `<session>.json` directly; `crates/chump-atomic-claim`
     is the single lease writer across the fleet. Prior INFRA-676 same-session
     stale marker cleanup is performed inside `chump claim --lease-only`.
+
+    CREDIBLE-1703 AC1: returns (success, reason, stderr_tail) instead of a
+    bare bool. `reason` is "" on success, "lease_conflict" when the chump
+    claim stderr names an already-claimed-by-another-session gap (the
+    expected race-loss case), or "cmd_failed" for every other nonzero exit
+    (bad flags, a stale/skewed binary, a crash) — a class that used to be
+    indistinguishable from ordinary race loss.
     """
     lock_dir.mkdir(parents=True, exist_ok=True)
     chump_bin = _resolve_chump_bin()
@@ -734,12 +836,18 @@ def try_claim_gap(gap_id: str, session_id: str, lock_dir: Path) -> bool:
             ],
             env=env,
             stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
+            stderr=subprocess.PIPE,
+            text=True,
             timeout=15,
         )
-        return res.returncode == 0
-    except Exception:
-        return False
+        if res.returncode == 0:
+            return True, "", ""
+        stderr = (res.stderr or "").strip()
+        reason = "lease_conflict" if _LEASE_CONFLICT_MARKER in stderr else "cmd_failed"
+        tail = stderr.splitlines()[-1] if stderr else ""
+        return False, reason, tail
+    except Exception as exc:
+        return False, "cmd_failed", str(exc)
 
 
 def cooled_down_gaps(cooldown_dir: str, worker_id: str = "") -> set[str]:
@@ -1739,6 +1847,7 @@ def main() -> int:
             return 0
 
         # Try candidates in rotated order.
+        _cmd_failed_logged = False
         for i in range(len(candidates)):
             idx = (offset + i) % len(candidates)
             gap_id = candidates[idx][5]  # Index [5]: (prio_rank, mission_rank, wedge_rank, effort, age, gid)
@@ -1758,14 +1867,30 @@ def main() -> int:
                     continue
                 if has_pr is None:
                     reasons["open_pr_lookup_unknown"] += 1
-            if not try_claim_gap(gap_id, session_id, lock_dir):
-                # RESILIENT-1509: a candidate that passed every filter but
-                # lost the atomic claim race (another worker got there
-                # first). Distinct from the filter-reason counters above —
-                # surfaces as "claim_race_lost" so a cycle that silently
-                # loses every race reads differently from one with zero
-                # candidates to begin with.
-                reasons["claim_race_lost"] += 1
+            claimed, claim_fail_reason, claim_stderr_tail = try_claim_gap(
+                gap_id, session_id, lock_dir
+            )
+            if not claimed:
+                if claim_fail_reason == "cmd_failed":
+                    # CREDIBLE-1703: a nonzero `chump claim` exit that is NOT
+                    # a lease conflict (bad flags, a stale/skewed binary, a
+                    # crash) — must not be folded into claim_race_lost, or a
+                    # dead binary looks identical to ordinary race loss (the
+                    # closetjunky 16h/100%-race-loss misdiagnosis).
+                    reasons["claim_cmd_failed"] += 1
+                    if claim_stderr_tail and not _cmd_failed_logged:
+                        sys.stderr.write(
+                            f"claim_cmd_failed[{gap_id}]: {claim_stderr_tail}\n"
+                        )
+                        _cmd_failed_logged = True
+                else:
+                    # RESILIENT-1509: a candidate that passed every filter but
+                    # lost the atomic claim race (another worker got there
+                    # first). Distinct from the filter-reason counters above —
+                    # surfaces as "claim_race_lost" so a cycle that silently
+                    # loses every race reads differently from one with zero
+                    # candidates to begin with.
+                    reasons["claim_race_lost"] += 1
                 continue
             _emit_pick_events(gap_id)
             # FLEET-046 + INFRA-720: log when rebalancing influenced the pick.

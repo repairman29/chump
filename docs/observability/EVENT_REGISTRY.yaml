@@ -1040,6 +1040,16 @@ events:
     consumers: [fleet-brief, audit-log, watchdog]
     fields_required: [ts, kind, reason, worker_id]
 
+  - kind: chump_bin_skew
+    effect_metric: self
+    emitter: scripts/dispatch/_pick_and_claim_gap.py (CREDIBLE-1703)
+    trigger: "_resolve_chump_bin skipped a candidate `chump` binary (worktree-local
+      or shared target dir) because it rejected `--role` or its baked build
+      commit is not an ancestor of the checkout HEAD. Surfaces a stale binary
+      before it silently rejects every claim attempt as claim_race_lost."
+    consumers: [fleet-brief, audit-log, infra-watcher]
+    fields_required: [ts, kind, candidate, reason, worker]
+
   - kind: picker_mission_boost
     effect_metric: self
     emitter: scripts/dispatch/_pick_gap.py (MISSION-011)
