@@ -876,6 +876,8 @@ GIT_DIR=/Users/<you>/Projects/Chump/.git/worktrees/chump-infra-NNN GIT_WORK_TREE
 ```
 
 **Prevention:** `chump claim` auto-runs the gitdir repair since INFRA-779.
+
+**Followup — during-add window (RESILIENT-009):** `scripts/coord/gap-claim.sh --verify-gitdir <wt> [gap]` runs right after `git worktree add`; it compares `rev-parse --show-toplevel` (symlink-canonicalized) with the worktree path and checks that the `.git` pointer's gitdir back-ref names this worktree. On mismatch it re-points `.git` at `<repo>/.git/worktrees/<name>`, and emits `kind=worktree_gitdir_repaired_postadd` (path, expected_toplevel, observed_toplevel). Test: `scripts/ci/test-worktree-gitdir-repair.sh`.
 If claiming manually via `gap-claim.sh`, add the repair step immediately after
 `git worktree add`. Under **RESILIENT-009**, both `chump claim` (`atomic_claim.rs`)
 and `scripts/coord/gap-claim.sh --verify-gitdir <wt_dir> <gap_id>` verify the newly
