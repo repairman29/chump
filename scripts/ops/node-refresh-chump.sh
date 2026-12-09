@@ -123,6 +123,12 @@ fi
 # promise generalizes past the single `chump` binary.
 # shellcheck source=./lib/organ-manifest-lib.sh
 source "$REPO_ROOT/scripts/ops/lib/organ-manifest-lib.sh" 2>/dev/null || true
+# ZERO-WASTE-134: the ONE shared cargo target dir resolver — never default
+# CARGO_TARGET_DIR inside a worktree/repo root (scripts/ci/test-cargo-target-
+# no-worktree-default.sh guards this). _refresh_other_organ_binaries uses
+# chump_cargo_target_dir below instead of hardcoding "$REPO_ROOT/target".
+# shellcheck source=../ci/lib/resolve-cargo-target-dir.sh
+source "$REPO_ROOT/scripts/ci/lib/resolve-cargo-target-dir.sh" 2>/dev/null || true
 # --- resolve the install destination (RESILIENT-378) -------------------------
 # CRITICAL: install where the FLEET's PATH actually resolves `chump`, not a
 # fixed ~/.local/bin that the PATH may shadow. The original RESILIENT-200
@@ -350,6 +356,9 @@ _refresh_other_organ_binaries() {
     done
     [[ -z "$cargo_bin" ]] && { log "WARN: cargo not found; skipping other-organ-binary refresh"; return 0; }
 
+    local other_target_dir
+    other_target_dir="$(command -v chump_cargo_target_dir >/dev/null 2>&1 && chump_cargo_target_dir || printf '%s' "$REPO_ROOT/target")"
+
     local bins bin crate_dir installed_path stale_src built
     bins="$(organ_manifest_required_bins "$manifest" 2>/dev/null || true)"
     while IFS= read -r bin; do
@@ -368,12 +377,12 @@ _refresh_other_organ_binaries() {
         [[ -z "$stale_src" ]] && continue
 
         log "other-organ-binary: $bin is stale vs $crate_dir ($stale_src) — rebuilding"
-        if ! ( cd "$REPO_ROOT" && PATH="$(dirname "$cargo_bin"):$PATH" CARGO_TARGET_DIR="$REPO_ROOT/target" "$cargo_bin" build --release --bin "$bin" ) >>"$LOG" 2>&1; then
+        if ! ( cd "$REPO_ROOT" && PATH="$(dirname "$cargo_bin"):$PATH" CARGO_TARGET_DIR="$other_target_dir" "$cargo_bin" build --release --bin "$bin" ) >>"$LOG" 2>&1; then
             log "WARN: cargo build --bin $bin failed; leaving installed copy in place"
             emit other_organ_binary_refresh_failed "\"bin\":\"$bin\",\"reason\":\"cargo_build_failed\""
             continue
         fi
-        built="$REPO_ROOT/target/release/$bin"
+        built="$other_target_dir/release/$bin"
         if [[ ! -x "$built" ]]; then
             log "WARN: $built missing after build; skipping install of $bin"
             emit other_organ_binary_refresh_failed "\"bin\":\"$bin\",\"reason\":\"binary_missing_post_build\""
