@@ -10,4 +10,21 @@ cargo test -p chump-fleet-server --test batphone_picker \
   --config 'env.CHUMP_STATE_DB.value=""' --config 'env.CHUMP_STATE_DB.force=true' -- --nocapture
 cargo test -p chump-fleet-server --lib pick_and_claim_write_lease_row_resilient_2254 \
   --config 'env.CHUMP_STATE_DB.value=""' --config 'env.CHUMP_STATE_DB.force=true'
-echo "OK: fleet-server batphone picker+claim receipt"
+cargo test --bin chump cli_dispatch::gap_modes::remote_store_tests \
+  --config 'env.CHUMP_STATE_DB.value=""' --config 'env.CHUMP_STATE_DB.force=true' -- --nocapture
+bash -n scripts/dispatch/worker.sh
+# RESILIENT-2285: verify _write_batphone_worktree_lease produces a valid worktree lease JSON
+_tmp_wt="$(mktemp -d)"
+trap 'rm -rf "$_tmp_wt"' EXIT
+eval "$(awk '/^_write_batphone_worktree_lease\(\)/,/^}/' scripts/dispatch/worker.sh)"
+_write_batphone_worktree_lease "$_tmp_wt" "RESILIENT-2285" "chump/test-branch" "cuphead-sess-1" 600
+python3 - "$_tmp_wt/.chump-locks/cuphead-sess-1.json" "$_tmp_wt" <<'PYEOF'
+import json, sys, time
+d = json.load(open(sys.argv[1]))
+assert d["gap_id"] == "RESILIENT-2285", d
+assert d["session_id"] == "cuphead-sess-1", d
+assert d["worktree"] == sys.argv[2], d
+assert d["branch"] == "chump/test-branch", d
+assert d["expires_at"] > time.time() + 500, d
+PYEOF
+echo "OK: fleet-server batphone picker+claim+preflight+cli+sidecar receipt" 
