@@ -393,6 +393,42 @@ def resolve_state_db() -> Path:
     return REPO_ROOT / ".chump" / "state.db"
 
 
+def check_terminal_open_pr(db: dict, ambient_path: Path, dry_run: bool) -> int:
+    """RESILIENT-2316: reopen gaps whose terminal status (done/already_satisfied)
+    points at a closed_pr that is still OPEN (unmerged). Such a gap is in flight,
+    not shipped; leaving it closed makes the review organ's repair preflight
+    refuse "already done". Returns number of gaps reopened/flagged."""
+    from datetime import datetime, timezone
+    cands = [(g, r) for g, r in db.items()
+             if r.get("status") in ("done", "already_satisfied") and r.get("closed_pr")]
+    n = 0
+    for gid, row in cands:
+        pr = row["closed_pr"]
+        r = subprocess.run(
+            ["gh", "api", f"repos/{{owner}}/{{repo}}/pulls/{pr}", "--jq", ".state"],
+            capture_output=True, text=True)
+        if r.returncode != 0 or r.stdout.strip() != "open":
+            continue
+        n += 1
+        print(f"  REOPEN {gid}: status={row.get('status')} BUT PR #{pr} is OPEN (unmerged)")
+        if dry_run:
+            continue
+        try:
+            subprocess.run(["chump", "gap", "set", gid, "--status", "open"],
+                           check=True, capture_output=True, text=True)
+        except (subprocess.CalledProcessError, FileNotFoundError) as e:
+            print(f"  WARN could not reopen {gid}: {e}", file=sys.stderr)
+            continue
+        ev = {"ts": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+              "kind": "gap_reopened_open_pr", "gap_id": gid, "pr_number": pr,
+              "prior_status": row.get("status"), "source": "gap-doctor-reconcile"}
+        ambient_path.parent.mkdir(parents=True, exist_ok=True)
+        with ambient_path.open("a", encoding="utf-8") as f:
+            f.write(json.dumps(ev, separators=(",", ":")) + "\n")
+    print(f"terminal-open-pr: {n} gap(s) {'would be ' if dry_run else ''}reopened")
+    return n
+
+
 def open_gaps_without_closed_pr(state_db: Path) -> list:
     """Open gaps with NO covering PR linked — the class check_closure_drift is
     blind to. Read straight from SQLite (see resolve_state_db). Returns a list of
@@ -1058,6 +1094,10 @@ def main():
              "kind=gap_closure_drift when the PR is merged",
     )
     ap.add_argument(
+        "--check-terminal-open-pr", action="store_true",
+        help="RESILIENT-2316: reopen done/already_satisfied gaps whose closed_pr is still OPEN",
+    )
+    ap.add_argument(
         "--check-already-satisfied", action="store_true",
         help="INFRA-3826: scan open gaps with NO closed_pr whose cycle log shows "
              "the work already shipped. CREDIBLE-1551: auto-close RETIRED (the "
@@ -1119,6 +1159,11 @@ def main():
     print(f"Loading state.db…")
     db = load_db()
     print(f"  {len(db)} rows")
+
+    if args.check_terminal_open_pr:
+        ambient = REPO_ROOT / ".chump-locks" / "ambient.jsonl"
+        check_terminal_open_pr(db, ambient, args.dry_run)
+        sys.exit(0)
 
     if args.check_closure_drift:
         ambient = REPO_ROOT / ".chump-locks" / "ambient.jsonl"
