@@ -5292,6 +5292,22 @@ events:
     consumers: [fleet-brief, operator-recall, audit-priorities]
     fields_required: [ts, kind, gap_id, pr_number, merged_at, source]
 
+  # ── RESILIENT-2316: terminal-status-with-OPEN-PR guards ───────────────────
+  - kind: gap_auto_satisfied_refused_open_pr
+    effect_metric: self
+    emitter: scripts/dispatch/worker.sh (RESILIENT-2316)
+    trigger: INFRA-3808 auto-close found the covering PR is not MERGED (open) —
+      the gap is in flight, so it cools down instead of closing already_satisfied.
+    consumers: [fleet-brief]
+    fields_required: [ts, kind, gap_id, covered_by_pr, pr_state]
+
+  - kind: gap_reopened_open_pr
+    effect_metric: self
+    emitter: scripts/coord/gap-doctor-reconcile.py --check-terminal-open-pr (RESILIENT-2316)
+    trigger: gap status done/already_satisfied whose closed_pr is still OPEN was reopened.
+    consumers: [fleet-brief]
+    fields_required: [ts, kind, gap_id, pr_number, prior_status, source]
+
   # ── INFRA-3826: already-satisfied backstop (closed_pr NULL class) ──────────
   - kind: gap_already_satisfied_closed
     deprecated: true

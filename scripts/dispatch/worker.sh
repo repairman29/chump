@@ -3398,6 +3398,19 @@ for p in prs:
             if [ "${CHUMP_AUTOCLOSE_SATISFIED:-1}" != "0" ] && [ -f "$cycle_log" ]; then
                 _cov_pr="$(python3 "$REPO_ROOT/scripts/dispatch/detect_already_satisfied.py" "$cycle_log" "$GAP_ID" 2>/dev/null || true)"
                 if [ -n "$_cov_pr" ]; then
+                    # RESILIENT-2316: the covering PR must be MERGED. An OPEN PR (the
+                    # gap's own in-flight PR) is not "satisfied" — closing it makes the
+                    # review organ's repair preflight refuse "already done".
+                    _cov_state="$(bash "$REPO_ROOT/scripts/dispatch/covering-pr-state.sh" "$_cov_pr" "$GAP_ID" 2>/dev/null || echo unknown)"
+                    if [ "$_cov_state" != "merged" ]; then
+                        log "RESILIENT-2316: $GAP_ID claims covered by PR #$_cov_pr but that PR is '$_cov_state' (not merged) — NOT closing; cooling down"
+                        printf '{"event":"gap_auto_satisfied_refused_open_pr","kind":"gap_auto_satisfied_refused_open_pr","ts":"%s","agent":"%s","gap_id":"%s","covered_by_pr":"%s","pr_state":"%s"}\n' \
+                            "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$AGENT_ID" "$GAP_ID" "$_cov_pr" "$_cov_state" \
+                            >> "${CHUMP_AMBIENT_LOG:-$REPO_ROOT/.chump-locks/ambient.jsonl}" 2>/dev/null || true
+                        _cov_pr=""
+                    fi
+                fi
+                if [ -n "$_cov_pr" ]; then
                     # Only close when the worktree has NO uncommitted diff — never
                     # discard real work the agent may have staged but not shipped.
                     _wt_dirty="$(git -C "$wt_path" status --porcelain 2>/dev/null | head -1)"
