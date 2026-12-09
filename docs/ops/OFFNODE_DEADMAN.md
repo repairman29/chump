@@ -110,6 +110,43 @@ account credentials or contact details. Give me the check's ping URL and I'll
 add a `curl -fsS "$HC_PING_URL"` line to `cj-deadman-push.sh` (guarded by
 `CHUMP_DEADMAN_HC_URL` in providers.env) so both watchers run side by side.
 
+## Direct hub probe from slim (RESILIENT-1901)
+
+The gist-based watcher above requires BOTH ends to reach GitHub. RESILIENT-1901
+closes a narrower hole: on 2026-10-29 cuphead (then the hub) went dark ~14:30Z
+and nothing paged, because the only health loop on slim at the time was
+`fleet-health-sentinel.sh --local` — local-only, no off-node witness.
+
+`scripts/ops/peer-deadman.sh` runs on **slim** every 5 minutes and probes the
+hub three independent ways (tailscale ping, ssh, `:7070` healthz — reachable if
+**any** succeed). Constraint found 2026-10-30: slim and the hub cannot
+currently reach each other over the tailnet even when both are healthy, so the
+script first checks its **own** tailnet reachability (`tailscale status
+--self`) — if slim itself looks cut off, it skips grading the hub entirely
+(emits `peer_deadman_self_unreachable`) rather than paging a false
+`node_unreachable`.
+
+- 2 consecutive misses (10 min) → `node_unreachable` emitted once + one page
+  (quiet-gate discipline, RESILIENT-274) — nothing more until recovery.
+- Recovery → `node_reachable_again` emitted once.
+- Reuses the already-registered `node_unreachable` / `node_reachable_again`
+  kinds from apex-watchdog (RESILIENT-1098) — same semantics, different
+  emitter + probe set.
+
+Install on **slim**:
+```
+cp scripts/ops/systemd/chump-peer-deadman.{service,timer} ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now chump-peer-deadman.timer
+```
+Override the hub to probe with `CHUMP_PEER_DEADMAN_PEER_HOST` (default
+`closetjunky`) in `~/.chump/providers.env`.
+
+Revert: `systemctl --user disable --now chump-peer-deadman.timer`.
+
+Test: `scripts/ci/test-peer-deadman.sh` (unreachable / flapping / recovery /
+self-unreachable guard, all against fake tailscale/ssh/curl binaries).
+
 ## Worker-unit and ship-rate alerts (CREDIBLE-1705)
 
 The beat also carries `worker_unit_state`, `worker_unit_since_epoch`, `last_merge_epoch` and `open_gaps`. The off-node watcher pages **once** (marker file `offnode-deadman.alerted.<kind>`, re-armed on recovery) for:

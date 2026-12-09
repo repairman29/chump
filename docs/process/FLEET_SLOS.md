@@ -18,6 +18,7 @@ These SLOs guard the baseline ability to run and ship at all.
 | L1-SLO-1 | `silent_agent` events = 0 / week | `ambient.jsonl` 7d scan | Drop fleet to 2 workers; investigate picker/lease race |
 | L1-SLO-2 | `orphan_claude` events = 0 / day | `ambient.jsonl` today scan | Kill orphans with `pkill -f 'claude -p'`; check launchd restarter |
 | L1-SLO-3 | auto-restart success rate > 95 % | ratio of `auto_restart_ok` / (`auto_restart_ok` + `auto_restart_fail`) in `ambient.jsonl` 24h | File gap to repair launchd plist; check for syspolicyd block |
+| L1-SLO-4 | External liveness: hub-dark-to-page latency < 10 min | time from the hub actually going dark to a `node_unreachable` page, measured via `scripts/ops/peer-deadman.sh` on slim (tailscale ping + ssh + :7070 healthz, 5m cadence, pages at 2 consecutive misses) | Install/restart `chump-peer-deadman.timer` on slim; see `docs/ops/OFFNODE_DEADMAN.md` and RESILIENT-1901 |
 
 ---
 

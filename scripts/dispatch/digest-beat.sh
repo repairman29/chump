@@ -28,6 +28,12 @@
 #
 # Off-switch: CHUMP_DIGEST_ENABLED=0 (default on).
 #
+# RESILIENT-1901 fallback: if installed on a secondary node (CHUMP_DIGEST_PRIMARY_NODE
+# set + mismatched hostname), this organ only fires when scripts/ops/peer-deadman.sh's
+# unreachable-marker says the primary/hub is actually dark — otherwise both nodes
+# would double-post every cycle. The digest always names the node that produced it
+# so a fallback copy is never mistaken for the primary's normal pulse.
+#
 # Usage:
 #   bash scripts/dispatch/digest-beat.sh            # gather + post
 #   bash scripts/dispatch/digest-beat.sh --dry-run  # print, do not post
@@ -37,6 +43,18 @@ set -uo pipefail
 
 DRY_RUN=0
 [[ "${1:-}" == "--dry-run" ]] && DRY_RUN=1
+
+PRODUCER_NODE="${CHUMP_NODE_ID:-$(hostname -s 2>/dev/null || hostname 2>/dev/null || echo unknown)}"
+PRIMARY_NODE="${CHUMP_DIGEST_PRIMARY_NODE:-}"
+if [[ -n "$PRIMARY_NODE" && "$PRODUCER_NODE" != "$PRIMARY_NODE" ]]; then
+    PEER_HOST_FOR_MARKER="${CHUMP_PEER_DEADMAN_PEER_HOST:-$PRIMARY_NODE}"
+    HUB_DARK_MARKER="${CHUMP_PEER_DEADMAN_STATE_DIR:-$HOME/.chump/peer-deadman}/${PEER_HOST_FOR_MARKER}.unreachable.marker"
+    if [[ ! -f "$HUB_DARK_MARKER" ]]; then
+        echo "[digest] not primary ($PRODUCER_NODE != $PRIMARY_NODE) and $PRIMARY_NODE looks reachable (no peer-deadman marker) — skip, primary posts normally" >&2
+        exit 0
+    fi
+    echo "[digest] primary ($PRIMARY_NODE) is dark per peer-deadman marker $HUB_DARK_MARKER — falling back to $PRODUCER_NODE" >&2
+fi
 
 SELF_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SELF_DIR/../.." && pwd)"
@@ -220,7 +238,7 @@ PY
 debt_index="organs ${organs_up}/${organs_total} firing · ${signal_kinds} signal-kinds/24h"
 
 read -r -d '' DIGEST <<EOF || true
-📟 CHUMP DIGEST · $(date -u -d "@$now_epoch" +"%b %-d %H:%MZ" 2>/dev/null || date -u +"%b %-d %H:%MZ") · last ${window_h}h
+📟 CHUMP DIGEST · $(date -u -d "@$now_epoch" +"%b %-d %H:%MZ" 2>/dev/null || date -u +"%b %-d %H:%MZ") · last ${window_h}h · from ${PRODUCER_NODE}
 
 SHIPPED
   ${merge_count} merge(s), ${gaps_closed} gap(s) closed

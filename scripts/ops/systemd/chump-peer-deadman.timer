@@ -1,0 +1,11 @@
+[Unit]
+Description=chump peer dead-man hub probe timer (every 5m) — RESILIENT-1901
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=5min
+AccuracySec=30s
+Persistent=true
+
+[Install]
+WantedBy=timers.target

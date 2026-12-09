@@ -1,0 +1,12 @@
+  - kind: peer_deadman_self_unreachable
+    effect_metric: resilient
+    emitter: scripts/ops/peer-deadman.sh (RESILIENT-1901)
+    trigger: >-
+      Emitted when peer-deadman.sh's own tailscale status check fails before
+      it probes the hub — slim cannot tell "hub is dark" apart from "I am the
+      one cut off the tailnet" in that state, so it skips grading the peer
+      entirely for this cycle rather than risk a false node_unreachable page.
+    consumers: [fleet-brief, ops-audit]
+    fields_required: [ts, kind, self, peer]
+    expected_volume: "0 when slim's own tailnet link is healthy; >0 only during a slim-side network blip"
+    status: stable
