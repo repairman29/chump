@@ -496,3 +496,67 @@ organ_worker_count() {
   [ "$n" -lt 1 ] && n=1
   echo "$n"
 }
+
+# organ_manifest_required_bins <manifest-file>
+#
+# RESILIENT-1905: echoes, one per line, each distinct `bin:X` token value
+# named by any `enabled` organ's `requires=` field — the full set of
+# binaries the manifest says the node needs to actually run its organs.
+# node-refresh (which installs these) and fleet-doctor (which flags skew on
+# them) both want this exact set, so it is computed once, here, via the
+# shared organ_manifest_parse rather than each caller re-parsing the file.
+organ_manifest_required_bins() {
+  local manifest="$1"
+  local -a _ombins_paging_off=() _ombins_enabled=()
+  local -A _ombins_role=() _ombins_requires=()
+  organ_manifest_parse "$manifest" _ombins_paging_off _ombins_enabled _ombins_role _ombins_requires || return 1
+  local unit tok bin
+  local -A seen=()
+  for unit in "${_ombins_enabled[@]}"; do
+    local IFS=','
+    for tok in ${_ombins_requires[$unit]:-}; do
+      case "$tok" in
+        bin:*)
+          bin="${tok#bin:}"
+          if [[ -n "$bin" && -z "${seen[$bin]:-}" ]]; then
+            seen[$bin]=1
+            printf '%s\n' "$bin"
+          fi
+          ;;
+      esac
+    done
+  done
+  return 0
+}
+
+# organ_manifest_workspace_bin_crate_dir <repo-root> <bin-name>
+#
+# RESILIENT-1905: echoes the crate directory (relative to <repo-root>) whose
+# Cargo.toml declares `[[bin]] name = "<bin-name>"`, or nothing (exit 1) if
+# <bin-name> is not a workspace binary target at all — the common case for a
+# `requires=bin:*` token naming a system tool (git, gh, jq, curl, ...). Only
+# scans crates/*/Cargo.toml (not the repo-root Cargo.toml): the root package's
+# own binaries (chump, chumpd's stand-in, etc.) are covered by fleet-doctor's
+# pre-existing dedicated `binary` check, not the per-organ skew check this
+# feeds — a crate_dir equal to repo-root would make that check's git-log scope
+# the entire repo, which is not what "is THIS organ's binary stale" means.
+organ_manifest_workspace_bin_crate_dir() {
+  local repo="$1" bin="$2" f
+  while IFS= read -r f; do
+    if awk -v b="$bin" '
+        /^\[\[bin\]\]/ { inbin=1; next }
+        inbin && /^name[[:space:]]*=/ {
+          val=$0
+          sub(/^name[[:space:]]*=[[:space:]]*"/, "", val)
+          sub(/".*$/, "", val)
+          if (val == b) { found=1; exit }
+          inbin=0
+        }
+        END { exit !found }
+      ' "$f" 2>/dev/null; then
+      dirname "$f"
+      return 0
+    fi
+  done < <(find "$repo/crates" -maxdepth 2 -name Cargo.toml 2>/dev/null)
+  return 1
+}

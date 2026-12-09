@@ -323,6 +323,82 @@ _install_worker_template_unit() {
     log "INFRA-8639: installed chump-worker@.service (rendered __REPO_ROOT__=$REPO_ROOT __HOME__=$home_dir) -> $sysd_dir/chump-worker@.service"
 }
 
+# --- RESILIENT-1905: build + install every requires=bin:* organ binary -----
+# WHY: the chain above (git reset -> artifact-pull-or-build -> install) keeps
+# `chump`/`chumpd` current, but scripts/ops/organ-manifest.txt's `enabled`
+# organs also name OTHER workspace binaries via `requires=bin:X`
+# (chump-fleet-server, chump-integrator, chump-gap-enricher, almanac, ...) —
+# and nothing before this gap ever rebuilt THOSE when their crate changed.
+# VERIFIED: chump-fleet-server on the hub was built 2026-09-12 (48 days stale)
+# while this script kept `chump` itself current every cycle, and
+# /api/store/gaps answered 404 the whole time. By the time this function
+# runs, the source tree is already at origin/main HEAD (RESILIENT-1205), so
+# every bin here builds from the same tree the chump/chumpd build just used —
+# no separate green-pin plumbing needed for these secondary binaries.
+# Best-effort per binary: one organ's missing crate/failed build must never
+# block another's, nor the binary refresh that already succeeded above.
+_refresh_organ_required_bins() {
+    local manifest="$REPO_ROOT/scripts/ops/organ-manifest.txt"
+    local lib="$REPO_ROOT/scripts/ops/lib/organ-manifest-lib.sh"
+    [[ -f "$manifest" && -f "$lib" ]] || { log "SKIP: organ-manifest.txt or organ-manifest-lib.sh missing — skipping organ-bin refresh"; return 0; }
+    # shellcheck source=./lib/organ-manifest-lib.sh
+    source "$lib" 2>/dev/null || { log "WARN: could not source $lib — skipping organ-bin refresh"; return 0; }
+    command -v organ_manifest_required_bins >/dev/null 2>&1 || return 0
+
+    local cargo_bin="" candidate
+    for candidate in "$HOME/.cargo/bin/cargo" "$(command -v cargo 2>/dev/null)" "/usr/local/bin/cargo"; do
+        if [[ -n "$candidate" && -x "$candidate" ]]; then cargo_bin="$candidate"; break; fi
+    done
+    if [[ -z "$cargo_bin" ]]; then
+        log "WARN: cargo not found — skipping organ-bin refresh"
+        return 0
+    fi
+
+    local install_dir; install_dir="$(dirname "$TARGET_BIN")"
+    local bin crate_dir built install_path
+    while IFS= read -r bin; do
+        [[ -z "$bin" ]] && continue
+        case "$bin" in chump|chumpd) continue ;; esac  # already built/installed above
+        crate_dir="$(organ_manifest_workspace_bin_crate_dir "$REPO_ROOT" "$bin" 2>/dev/null)" || continue
+        [[ -z "$crate_dir" ]] && continue  # a system tool (git/gh/jq/...), not ours to build
+
+        log "organ-bin: building $bin (crate $crate_dir) …"
+        if ! ( cd "$REPO_ROOT" && PATH="$(dirname "$cargo_bin"):$PATH" CARGO_TARGET_DIR="$REPO_ROOT/target" "$cargo_bin" build --release --bin "$bin" ) >>"$LOG" 2>&1; then
+            log "WARN: organ-bin build failed for $bin (non-fatal, see $LOG)"
+            emit node_organ_bin_refresh_failed "\"bin\":\"$bin\",\"reason\":\"build_failed\""
+            continue
+        fi
+        built="$REPO_ROOT/target/release/$bin"
+        if [[ ! -x "$built" ]]; then
+            log "WARN: organ-bin build for $bin produced no binary at $built"
+            emit node_organ_bin_refresh_failed "\"bin\":\"$bin\",\"reason\":\"binary_missing_post_build\""
+            continue
+        fi
+        install_path="$install_dir/$bin"
+        mkdir -p "$install_dir" 2>/dev/null || true
+        if ! cp -f "$built" "$install_path.new" 2>>"$LOG" || ! chmod +x "$install_path.new" || ! mv -f "$install_path.new" "$install_path"; then
+            log "WARN: organ-bin install failed for $bin -> $install_path"
+            emit node_organ_bin_refresh_failed "\"bin\":\"$bin\",\"reason\":\"install_failed\""
+            rm -f "$install_path.new" 2>/dev/null || true
+            continue
+        fi
+        log "OK: organ-bin $bin installed -> $install_path"
+        emit node_organ_bin_refreshed "\"bin\":\"$bin\",\"path\":\"$install_path\""
+
+        # Best-effort restart of any unit(s) that require this bin, so the
+        # freshly built code actually starts running (not just sits on disk).
+        local unit
+        for unit in $(grep -E '^enabled[[:space:]]' "$manifest" 2>/dev/null | awk -v b="bin:$bin" '$0 ~ b {print $2}'); do
+            if command -v systemctl >/dev/null 2>&1; then
+                systemctl --user try-restart "$unit" >>"$LOG" 2>&1 \
+                    || systemctl try-restart "$unit" >>"$LOG" 2>&1 \
+                    || true
+            fi
+        done
+    done < <(organ_manifest_required_bins "$manifest")
+    return 0
+}
+
 _reconcile_role_organs() {
     _sanitize_node_env
     _converge_worker_launchers
@@ -835,6 +911,7 @@ if [[ "$INSTALLED_SHA" == "$MAIN_SHA"* || "$MAIN_SHA" == "$INSTALLED_SHA"* ]] \
     log "SKIP: binary already current ($INSTALLED_SHA); source tree already at origin/main HEAD"
     emit node_binary_refresh_skipped "\"reason\":\"already_current\",\"sha\":\"$INSTALLED_SHA\""
     _reconcile_role_organs
+    _refresh_organ_required_bins
     exit 0
 fi
 
@@ -879,6 +956,7 @@ ARTIFACT_SHA_SHORT="$(git rev-parse --short=12 "$ARTIFACT_SHA" 2>/dev/null || ec
 
 if _try_artifact_pull "$ARTIFACT_SHA" "$ARTIFACT_SHA_SHORT"; then
     _reconcile_role_organs
+    _refresh_organ_required_bins
     ls -t "$LOG_DIR"/refresh-*.log 2>/dev/null | tail -n +25 | xargs -r rm -f 2>/dev/null || true
     exit 0
 fi
@@ -891,11 +969,13 @@ fi
 # pointer (FULL_SHA / MAIN_SHA) first, then the nearest built ancestor.
 if _try_release_pull "$FULL_SHA" "$MAIN_SHA"; then
     _reconcile_role_organs
+    _refresh_organ_required_bins
     ls -t "$LOG_DIR"/refresh-*.log 2>/dev/null | tail -n +25 | xargs -r rm -f 2>/dev/null || true
     exit 0
 fi
 if [[ "$ARTIFACT_SHA" != "$FULL_SHA" ]] && _try_release_pull "$ARTIFACT_SHA" "$ARTIFACT_SHA_SHORT"; then
     _reconcile_role_organs
+    _refresh_organ_required_bins
     ls -t "$LOG_DIR"/refresh-*.log 2>/dev/null | tail -n +25 | xargs -r rm -f 2>/dev/null || true
     exit 0
 fi
@@ -992,6 +1072,7 @@ NEW_SHA="$("$TARGET_BIN" --version 2>/dev/null | grep -oE '\(([a-f0-9]+) built' 
 log "OK: $TARGET_BIN now at sha $NEW_SHA (green-main = $MAIN_SHA)"
 emit node_binary_refreshed "\"prev_sha\":\"$INSTALLED_SHA\",\"new_sha\":\"$NEW_SHA\",\"main_sha\":\"$MAIN_SHA\""
 _reconcile_role_organs
+_refresh_organ_required_bins
 
 # Prune old logs (keep last 24)
 ls -t "$LOG_DIR"/refresh-*.log 2>/dev/null | tail -n +25 | xargs -r rm -f 2>/dev/null || true

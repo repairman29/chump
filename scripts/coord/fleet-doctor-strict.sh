@@ -227,6 +227,62 @@ check_binary() {
     fi
 }
 
+# ── Check 1b: per-organ binary skew (RESILIENT-1905) ───────────────────────
+# check_binary (above) only watches `chump` itself. Every OTHER workspace
+# binary a `requires=bin:*` organ entry names (chump-fleet-server,
+# chump-integrator, chump-gap-enricher, almanac, ...) can rot independently —
+# node-refresh advancing `chump` says nothing about whether
+# chump-fleet-server on the same node was ever rebuilt. RESILIENT-1905 was
+# filed on exactly that: chump-fleet-server on the hub was 48 days stale and
+# /api/store/gaps answered 404 while the node's `chump` binary itself was
+# current. This flags any installed organ binary whose mtime predates the
+# last commit that touched its OWN crate directory.
+check_organ_binary_skew() {
+    local manifest="${CHUMP_ORGAN_MANIFEST:-$REPO_ROOT/scripts/ops/organ-manifest.txt}"
+    if [[ ! -f "$manifest" ]]; then
+        register_check "organ-binary-skew" "skip" "organ-manifest not found at $manifest" ""
+        return
+    fi
+    # shellcheck source=./lib/../../ops/lib/organ-manifest-lib.sh
+    if ! source "$REPO_ROOT/scripts/ops/lib/organ-manifest-lib.sh" 2>/dev/null \
+        || ! command -v organ_manifest_required_bins >/dev/null 2>&1; then
+        register_check "organ-binary-skew" "skip" "organ-manifest-lib.sh unavailable" ""
+        return
+    fi
+
+    local bin crate_dir bin_path newest_commit_ts bin_mtime repo_canon crate_canon
+    local -a skewed=()
+    repo_canon="$(readlink -f "$REPO_ROOT" 2>/dev/null || printf '%s' "$REPO_ROOT")"
+    while IFS= read -r bin; do
+        [[ -z "$bin" ]] && continue
+        case "$bin" in
+            chump|chumpd) continue ;;  # covered by check_binary above
+        esac
+        crate_dir="$(organ_manifest_workspace_bin_crate_dir "$REPO_ROOT" "$bin" 2>/dev/null)" || continue
+        [[ -z "$crate_dir" ]] && continue
+        crate_canon="$(readlink -f "$crate_dir" 2>/dev/null || printf '%s' "$crate_dir")"
+        [[ "$crate_canon" == "$repo_canon" ]] && continue
+        bin_path="$(command -v "$bin" 2>/dev/null || true)"
+        [[ -z "$bin_path" ]] && continue  # not installed on this node — nothing to compare
+        newest_commit_ts="$(git -C "$REPO_ROOT" log -1 --format=%ct -- "$crate_dir" 2>/dev/null || echo 0)"
+        [[ -z "$newest_commit_ts" ]] && newest_commit_ts=0
+        bin_mtime="$(stat -c %Y "$bin_path" 2>/dev/null || stat -f %m "$bin_path" 2>/dev/null || echo 0)"
+        if [[ "$newest_commit_ts" -gt "$bin_mtime" ]]; then
+            skewed+=("$bin ($bin_path)")
+        fi
+    done < <(organ_manifest_required_bins "$manifest")
+
+    if [[ "${#skewed[@]}" -gt 0 ]]; then
+        register_check "organ-binary-skew" "fail" \
+            "organ binary(ies) older than their crate's last commit: ${skewed[*]}" \
+            "bash $REPO_ROOT/scripts/ops/node-refresh-chump.sh  # rebuilds+installs every requires=bin:* workspace binary"
+    else
+        register_check "organ-binary-skew" "pass" \
+            "every requires=bin:* workspace binary on this node is current with its crate" \
+            ""
+    fi
+}
+
 # ── Check 2: Expired leases ────────────────────────────────────────────────────
 check_leases() {
     local stale=()
@@ -2471,6 +2527,7 @@ fi
 
 # ── Run all checks ─────────────────────────────────────────────────────────────
 check_binary
+check_organ_binary_skew
 check_leases
 check_disk
 check_dirty_prs
