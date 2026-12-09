@@ -312,14 +312,54 @@ repair_backoff_active() {
     now="$(date +%s)"
     (( now - mt < REPAIR_FAIL_BACKOFF_SECS ))
 }
-# repair_record_result <kind> <pr> <head> <rc> — writes/clears the failure stamp.
+# RESILIENT-2294: cumulative-across-ticks cap on repair failures for the same
+# (kind, pr, head). REPAIR_ATTEMPT_CAP (above) bounds attempts PER TICK only —
+# a PR whose repair deterministically fails cycles fail -> backoff -> retry
+# forever across ticks with nothing to ever stop it (#6075/#6077/#6085,
+# dispatched=0 skipped=30 every tick). Once the cumulative failure count for a
+# head reaches REPAIR_MAX_ATTEMPTS, the organ stops retrying that head and
+# labels the PR needs-human instead — it stays review-held (never armed blind)
+# but no longer burns a dispatch every backoff window.
+REPAIR_MAX_ATTEMPTS="${CHUMP_REPAIR_MAX_ATTEMPTS:-3}"
+[[ "$REPAIR_MAX_ATTEMPTS" =~ ^[0-9]+$ ]] || { log "WARN: CHUMP_REPAIR_MAX_ATTEMPTS='$REPAIR_MAX_ATTEMPTS' is not a non-negative integer; using 3"; REPAIR_MAX_ATTEMPTS=3; }
+REPAIR_NEEDS_HUMAN_DIR="${CHUMP_REPAIR_NEEDS_HUMAN_DIR:-$CHECKOUT/.chump-locks/repair-needs-human}"
+# repair_needs_human_active <kind> <pr> <head> — rc 0 once this exact head's
+# repair attempts have been exhausted (marker written by repair_mark_needs_human).
+repair_needs_human_active() { [[ -f "$REPAIR_NEEDS_HUMAN_DIR/${1}-${2}-${3}" ]]; }
+# repair_mark_needs_human <kind> <pr> <head> <count> — RESILIENT-2294 AC2: first
+# time a head crosses REPAIR_MAX_ATTEMPTS, label the PR needs-human and emit
+# once (idempotent per head — a later tick finding the marker already present
+# does not re-label or re-emit).
+# scanner-anchor: "kind":"pr_repair_needs_human"
+repair_mark_needs_human() {
+    local kind="$1" pr="$2" head="$3" count="$4" marker="$REPAIR_NEEDS_HUMAN_DIR/${1}-${2}-${3}"
+    [[ -f "$marker" ]] && return 0
+    mkdir -p "$REPAIR_NEEDS_HUMAN_DIR" 2>/dev/null || true
+    printf '%s\n' "$(ts)" > "$marker" 2>/dev/null || true
+    label_add "$pr" "$REVIEW_NEEDS_HUMAN_LABEL"
+    log "PR #$pr: ${kind} repair failed ${count}/${REPAIR_MAX_ATTEMPTS} times for head ${head:0:12} — labeling needs-human, no further repair attempts for this head (RESILIENT-2294)"
+    emit "$(printf '{"ts":"%s","kind":"pr_repair_needs_human","pr":%s,"head":"%s","repair_kind":"%s","attempts":%s}' \
+        "$(ts)" "$pr" "$(json_str "$head")" "$(json_str "$kind")" "$count")"
+}
+# repair_record_result <kind> <pr> <head> <rc> — writes/clears the failure
+# stamp. RESILIENT-2294: the stamp now holds a cumulative failure COUNT (not
+# just a timestamp) so repeated failures across ticks can trip the
+# needs-human escalation; the file's mtime (used by repair_backoff_active
+# above) still updates on every rewrite.
 repair_record_result() {
-    local f="$REPAIR_FAIL_DIR/${1}-${2}-${3}"
-    if (( $4 == 0 )); then
-        rm -f "$f" 2>/dev/null || true
+    local kind="$1" pr="$2" head="$3" rc="$4" f="$REPAIR_FAIL_DIR/${1}-${2}-${3}" count=0
+    if (( rc == 0 )); then
+        rm -f "$f" "$REPAIR_NEEDS_HUMAN_DIR/${kind}-${pr}-${head}" 2>/dev/null || true
     else
         mkdir -p "$REPAIR_FAIL_DIR" 2>/dev/null || true
-        printf '%s\n' "$(ts)" > "$f" 2>/dev/null || true
+        if [[ -f "$f" ]]; then
+            count="$(head -n1 "$f" 2>/dev/null)"; [[ "$count" =~ ^[0-9]+$ ]] || count=0
+        fi
+        count=$((count + 1))
+        printf '%s\n' "$count" > "$f" 2>/dev/null || true
+        if (( REPAIR_MAX_ATTEMPTS > 0 && count >= REPAIR_MAX_ATTEMPTS )); then
+            repair_mark_needs_human "$kind" "$pr" "$head" "$count"
+        fi
     fi
 }
 # RESILIENT-2251: where does a detached repair live? "scope" when the user
@@ -668,7 +708,7 @@ post_verdict() {
 # logged loudly, not swallowed.
 ensure_review_labels() {
     local lbl
-    for lbl in "$REVIEW_HOLD_LABEL" "$REVIEW_NEEDS_MUTANTS_LABEL"; do
+    for lbl in "$REVIEW_HOLD_LABEL" "$REVIEW_NEEDS_MUTANTS_LABEL" "$REVIEW_NEEDS_HUMAN_LABEL"; do
         GH label create "$lbl" ${REPO:+--repo "$REPO"} --force >/dev/null 2>&1 \
             || log "WARN: could not ensure label '$lbl' exists (gh label create refused)"
     done
@@ -790,6 +830,13 @@ dispatch_repair() {
     fi
     if [[ -f "$stamp.pending" ]]; then
         log "PR #$pr: CHANGES REQUIRED — a detached repair for head ${head:0:12} is still in flight (pending); not dispatching another"
+        return 0
+    fi
+    # RESILIENT-2294: a head that already exhausted REPAIR_MAX_ATTEMPTS is
+    # needs-human — never re-dispatch (would otherwise cycle fail -> backoff
+    # -> retry forever, the dispatched=0 skipped=N-every-tick symptom).
+    if repair_needs_human_active changes "$pr" "$head"; then
+        log "PR #$pr: CHANGES REQUIRED — repair attempts exhausted for head ${head:0:12} (needs-human); not retrying"
         return 0
     fi
     if repair_backoff_active changes "$pr" "$head"; then
@@ -937,6 +984,12 @@ sys.exit(1)
     fi
     if [[ -f "$stamp_file.pending" ]]; then
         log "PR #$pr: CI-red repair for head ${head:0:12} is still in flight (pending) — not dispatching another"
+        return 0
+    fi
+    # RESILIENT-2294: see dispatch_repair — a head that exhausted
+    # REPAIR_MAX_ATTEMPTS is needs-human; never re-dispatch.
+    if repair_needs_human_active ci-red "$pr" "$head"; then
+        log "PR #$pr: CI-red repair attempts exhausted for head ${head:0:12} (needs-human); not retrying"
         return 0
     fi
     if repair_backoff_active ci-red "$pr" "$head"; then
