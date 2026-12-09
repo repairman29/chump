@@ -27,8 +27,16 @@ cat > "$FAKE_BIN/systemctl" <<'FAKE'
 S="$FAKE_STATE"
 get(){ grep -m1 "^$1=" "$S" 2>/dev/null | cut -d= -f2; }
 set_(){ grep -v "^$1=" "$S" 2>/dev/null > "$S.tmp"; echo "$1=$2" >> "$S.tmp"; mv "$S.tmp" "$S"; }
+[ -n "${CHUMP_TEST_SYSCALL_LOG:-}" ] && echo "$*" >> "$CHUMP_TEST_SYSCALL_LOG"
 cmd="$1"; shift || true
 case "$cmd" in
+  show)
+    # show <unit> -p <Prop> --value — used by timer_dead (SYSTEM-scope only).
+    # "active with no next fire" (the decayed-timer trap) is the only state
+    # that must report NextElapse as dead ("n/a"); a stopped/inactive timer
+    # reports a real future value so timer_dead() is false for it.
+    unit="$1"; st="$(get "$unit")"
+    if [ "$st" = active ]; then echo "n/a"; else echo "1700000000000000"; fi ;;
   list-units)
     # args include a glob + --state=failed --all --no-legend
     want_failed=0; for a in "$@"; do [ "$a" = "--state=failed" ] && want_failed=1; done
@@ -163,6 +171,32 @@ chmod +x "$FAKE_BIN/gh"
 CHUMP_GH="$FAKE_BIN/gh" CHUMP_SENTINEL_PRODUCT_REPOS="repairman29/olive" \
   bash "$SENTINEL" --check-product-trunks >/dev/null 2>&1 || true
 has "product_trunk_red: repairman29/olive main branch CI is RED" "$CHUMP_SENTINEL_PAGE_SINK" && ok "PAGED red main on repairman29/olive" || bad "did not page red repairman29/olive main"
+
+echo "== case 8: INFRA-8583 AC3 — paused node.env + stopped chump-organ-reconcile.timer: EXPECTED, never healed =="
+cat > "$FAKE_STATE" <<EOF
+chump-organ-reconcile.timer=inactive
+EOF
+printf 'CHUMP_NODE_MODE=paused\n' > "$CHUMP_STATE_DIR/node.env"
+SYSCALL_LOG="$TMP/syscalls.log"; : > "$SYSCALL_LOG"
+: > "$CHUMP_AMBIENT_LOG"; : > "$CHUMP_SENTINEL_PAGE_SINK"
+out="$(CHUMP_TEST_SYSCALL_LOG="$SYSCALL_LOG" \
+  CHUMP_SENTINEL_SYSTEMCTL_SYS="$FAKE_BIN/systemctl" CHUMP_SENTINEL_SUDO="" \
+  CHUMP_SENTINEL_SYSTEM_ORGANS="chump-organ-reconcile.timer" \
+  CHUMP_SENTINEL_REQUIRED_HEALERS="" CHUMP_SENTINEL_WATCHED_HEALERS="" \
+  bash "$SENTINEL" --local 2>&1)"
+echo "$out" | grep -q "EXPECTED (state=paused_expected): SYSTEM organ chump-organ-reconcile.timer is inactive on paused node — never healed" \
+  && ok "sentinel reports EXPECTED for stopped organ-reconcile on paused node" \
+  || bad "did not report EXPECTED for stopped organ-reconcile on paused node"
+has '"kind":"fleet_health_sentinel_tick".*"state":"paused_expected"' "$CHUMP_AMBIENT_LOG" \
+  && ok "tick state=paused_expected" || bad "tick did not report state=paused_expected"
+grep -q "start chump-organ-reconcile.service" "$SYSCALL_LOG" \
+  && bad "sentinel issued a start on a paused node" || ok "no systemctl start issued on paused node"
+grep -q "enable" "$SYSCALL_LOG" \
+  && bad "sentinel issued an enable on a paused node" || ok "no systemctl enable issued on paused node"
+[ ! -s "$CHUMP_SENTINEL_PAGE_SINK" ] && ok "no page on paused node" || bad "paused node was paged"
+has '"kind":"fleet_health_self_healed"' "$CHUMP_AMBIENT_LOG" && bad "wrongly self-healed on paused node" || ok "no self-heal on paused node"
+grep -q "chump-organ-reconcile.timer=inactive" "$FAKE_STATE" && ok "organ-reconcile.timer left untouched (still inactive)" || bad "organ-reconcile.timer state mutated on paused node"
+rm -f "$CHUMP_STATE_DIR/node.env"
 
 echo ""
 if [ "$FAILS" -eq 0 ]; then echo "PASS: all fleet-health-sentinel assertions"; exit 0
