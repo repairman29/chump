@@ -2068,6 +2068,23 @@ check_cargo_mutants() {
     fi
 }
 
+# ── Check 22c (RESILIENT-2317): the clearer named in every mutants hold ──
+# review-organ-tick.sh's review-needs-mutants hold names chump-mutants-organ.timer
+# as the clearer for Rust gate files; RED when that timer is not active.
+check_mutants_organ_timer() {
+    if ! command -v systemctl >/dev/null 2>&1; then
+        register_check "mutants-organ" "skip" "systemctl unavailable — not a systemd host" ""
+        return
+    fi
+    if systemctl --user is-active --quiet chump-mutants-organ.timer 2>/dev/null; then
+        register_check "mutants-organ" "pass" "chump-mutants-organ.timer active" ""
+    else
+        register_check "mutants-organ" "fail" \
+            "chump-mutants-organ.timer inactive (RESILIENT-2317) — the clearer named in every review-needs-mutants hold is not running" \
+            "bash scripts/setup/chump-fleet-bootstrap.sh --install; systemctl --user enable --now chump-mutants-organ.timer"
+    fi
+}
+
 # ── Check 23 (INFRA-8589): installed systemd units carry no foreign host literals ──
 # Scans installed units in ${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user on a
 # Linux host for non-comment lines containing /home/<other-user>, /Users/<name>,
@@ -2498,6 +2515,7 @@ check_single_store
 check_cargo_storage_fixed_disk
 check_cargo_nextest
 check_cargo_mutants
+check_mutants_organ_timer
 check_installed_unit_host_literals
 check_organ_home_placement
 check_core_organs_not_neutered

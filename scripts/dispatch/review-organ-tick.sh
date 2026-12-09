@@ -526,6 +526,70 @@ ORGAN_TICK_FAIL=0
 # rc 1 if none, rc 3 if the PR's file list cannot be read (fail closed). Reads
 # the file list via gh (no local head ref needed) so an unfetched head never
 # forces a wrong classification.
+#
+# RESILIENT-2317: ci_row_additive_only <pr> — rc 0 ONLY when the PR's change to
+# the ci.yml workflow is purely ADDITIVE and every added line is part of a step
+# wiring a scripts/ci/test-*.sh (the ZERO-WASTE-164 wire-or-delete shape:
+# `- name:` / `run:` / `bash scripts/ci/test-x.sh` / comment / blank), with at
+# least one such script reference and ZERO removed lines. Anything else (edit of
+# an existing step, if:/env:/uses: change, unreadable diff) is rc 1 → fail
+# closed, stays a gate hold. A new row cannot weaken an existing gate, so the
+# model reviewer (not a cargo-mutants record) is the right clearer.
+ci_row_additive_only() {
+    local pr="$1" d
+    d="$(CHUMP_GH_CALL_CRITICALITY=background GH pr diff "$pr" ${REPO:+--repo "$REPO"} 2>/dev/null)" || return 1
+    [[ -n "$d" ]] || return 1
+    printf '%s\n' "$d" | awk '
+        function lead_spaces(str) {
+            match(str, /^ */)
+            return RLENGTH
+        }
+        /^diff --git / { infile = ($0 ~ / b\/\.github\/workflows\/ci\.yml$/); seen_name = 0; step_ind = -1; in_run = 0; run_ind = -1; next }
+        /^(---|\+\+\+) / { next }
+        !infile { next }
+        /^@@ / { seen_name = 0; step_ind = -1; in_run = 0; run_ind = -1; next }
+        /^ / {
+            cl = substr($0, 2)
+            # RESILIENT-2317: if an added step is followed by a non-blank, non-comment
+            # context line indented deeper than the added step (- name:), the insertion
+            # split an existing step (moving its env:/timeout/run-block lines onto the
+            # new step). Require a step boundary (indent <= step_ind).
+            if (seen_name && cl !~ /^[[:space:]]*$/ && cl !~ /^ *#/) {
+                if (cl ~ /^\t/ || lead_spaces(cl) > step_ind) { bad = 1 }
+            }
+            seen_name = 0; step_ind = -1; in_run = 0; run_ind = -1; next
+        }
+        /^-/ { bad = 1; next }
+        /^\+/ {
+            l = substr($0, 2)
+            if (l ~ /^[[:space:]]*$/) next
+            if (l ~ /^\t/) { bad = 1; next }
+            ind = lead_spaces(l)
+            if (l ~ /^ *#/) {
+                if (in_run && ind <= run_ind) { in_run = 0; run_ind = -1 }
+                next
+            }
+            if (in_run) {
+                if (ind > run_ind) {
+                    if (l ~ /^ +bash +scripts\/ci\/test-[A-Za-z0-9._-]+\.sh *$/) { seen = 1; next }
+                    bad = 1; next
+                }
+                in_run = 0; run_ind = -1
+            }
+            if (l ~ /^ *- name: +[^[:space:]]/) {
+                seen_name = 1; step_ind = ind; next
+            }
+            if (seen_name && ind == step_ind + 2 && l ~ /^ *run: +bash +scripts\/ci\/test-[A-Za-z0-9._-]+\.sh *$/) {
+                seen = 1; next
+            }
+            if (seen_name && ind == step_ind + 2 && l ~ /^ *run: *[|>]?-? *$/) {
+                in_run = 1; run_ind = ind; next
+            }
+            bad = 1
+        }
+        END { exit (bad || !seen) ? 1 : 0 }'
+}
+
 gate_files_touched() {
     local pr="$1" files f glob
     files="$(CHUMP_GH_CALL_CRITICALITY=background GH pr view "$pr" ${REPO:+--repo "$REPO"} \
@@ -533,6 +597,9 @@ gate_files_touched() {
     [[ -n "$files" ]] || return 3   # empty file list is suspect → fail closed
     while IFS= read -r f; do
         [[ -z "$f" ]] && continue
+        if [[ "$f" == ".github/workflows/ci.yml" ]] && ci_row_additive_only "$pr"; then
+            continue   # RESILIENT-2317: additive test-wiring row → model review, not a hold
+        fi
         for glob in "${REVIEW_GATE_FILE_GLOBS[@]}"; do
             # shellcheck disable=SC2254
             case "$f" in $glob) printf '%s\n' "$f"; return 0 ;; esac
@@ -1432,7 +1499,15 @@ print(any(((l or {}).get("name") or "") == "review-held" for l in d.get("labels"
         else
             # No valid record: hold for a mutant-capable reviewer (AC5, fail closed).
             verdict="CHANGES_REQUIRED"
-            mutants="NOT RUN — gate-file change ($gate_hit) needs a mutant-capable reviewer; labeled review-needs-mutants"
+            # RESILIENT-2317: a hold must name who can clear it. mutants-organ-tick.sh
+            # only mutates Rust under crates/, so a non-Rust gate file names the
+            # honest clearer: a mutant-capable reviewer posting a record.
+            local clearer
+            case "$gate_hit" in
+                crates/*.rs) clearer="chump-mutants-organ.timer (scripts/dispatch/mutants-organ-tick.sh)" ;;
+                *) clearer="a mutant-capable reviewer posting a trusted record (mutants-organ-tick.sh mutates only Rust under crates/)" ;;
+            esac
+            mutants="NOT RUN — gate-file change ($gate_hit) needs a mutant-capable reviewer; labeled review-needs-mutants; clearer: $clearer"
             # Stamp the gate-list version (CREDIBLE-1592): this hold is MECHANICAL
             # (no model review). If the list later changes so this head no longer
             # touches a gate, the next tick re-evaluates instead of reusing forever.
