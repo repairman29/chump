@@ -844,6 +844,36 @@ check_almanac_freshness() {
     register_check "almanac-freshness" "pass" "registry ok, refresh ${age}h fresh, smoke query ${hits} hits" ""
 }
 
+# registry-snapshot-freshness — RESILIENT-1902: the daily off-node snapshot
+# of the canonical state.db (scripts/ops/registry-snapshot.sh, pushed to
+# refs/stash/registry/<date> on origin) must not go stale >36h — a dead hub
+# must never cost registry rows again because nobody noticed the snapshot
+# cron had stopped. Reads the local dated copy's mtime under
+# <state-dir>/registry-snapshots/; the push itself proves the ref also
+# landed on origin (the script exits non-zero and never writes the local
+# file if the push fails).
+check_registry_snapshot_freshness() {
+    local max_h="${CHUMP_REGISTRY_SNAPSHOT_MAX_AGE_H:-36}"
+    local db sdir newest age_h
+    db="${CHUMP_STATE_DB:-$REPO_ROOT/.chump/state.db}"
+    sdir="${CHUMP_REGISTRY_SNAPSHOT_DIR:-$(dirname "$db")/registry-snapshots}"
+    newest="$(ls -1 "$sdir"/state-*.db.gz 2>/dev/null | sort | tail -1)"
+    if [[ -z "$newest" ]]; then
+        register_check "registry-snapshot-freshness" "fail" \
+            "no registry snapshot found under $sdir — chump-registry-snapshot.timer never ran or is dead" \
+            "install the timer (scripts/dispatch/chump-registry-snapshot.timer) or run scripts/ops/registry-snapshot.sh by hand"
+        return
+    fi
+    age_h=$(( ( $(date +%s) - $(stat -c %Y "$newest" 2>/dev/null || stat -f %m "$newest") ) / 3600 ))
+    if (( age_h >= max_h )); then
+        register_check "registry-snapshot-freshness" "fail" \
+            "newest registry snapshot $newest is ${age_h}h old (threshold ${max_h}h) — chump-registry-snapshot.timer is dead" \
+            "systemctl status chump-registry-snapshot.timer; re-run: bash $REPO_ROOT/scripts/ops/registry-snapshot.sh"
+        return
+    fi
+    register_check "registry-snapshot-freshness" "pass" "newest registry snapshot ${age_h}h fresh (threshold ${max_h}h): $newest" ""
+}
+
 #   9. backlog-sync    — CREDIBLE-292: the registry's .chump/state.sql (the
 #                         backlog-sync --writer's published truth) must not go
 #                         stale >24h. A dead writer is exactly how the
@@ -2625,6 +2655,7 @@ check_silent_fleet_death
 check_a2a_consensus
 check_almanac_freshness
 check_backlog_sync_freshness
+check_registry_snapshot_freshness
 check_organ_roll_call_live
 check_required_status_checks
 check_ops_defect_selfdiag

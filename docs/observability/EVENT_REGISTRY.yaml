@@ -15312,3 +15312,21 @@ events:
     trigger: weekly rclone copy of the gap-store backup to Drive failed or its listing receipt lacks the file.
     consumers: [ambient, fleet-brief, ops-audit]
     fields_required: [ts, kind, remote]
+
+  - kind: registry_snapshot_ok
+    status: active
+    effect_metric: resilient
+    emitter: scripts/ops/registry-snapshot.sh (RESILIENT-1902)
+    emitter_paths: [scripts/ops/registry-snapshot.sh]
+    trigger: the daily off-node gap-store snapshot pushed to refs/stash/registry/<date> on origin succeeded.
+    consumers: [ambient, fleet-brief, ops-audit]
+    fields_required: [ts, kind, ref, gaps, file]
+
+  - kind: registry_snapshot_failed
+    status: active
+    effect_metric: resilient
+    emitter: scripts/ops/registry-snapshot.sh (RESILIENT-1902)
+    emitter_paths: [scripts/ops/registry-snapshot.sh]
+    trigger: the daily off-node gap-store snapshot failed to hash/commit/push to refs/stash/registry/<date> on origin.
+    consumers: [ambient, fleet-brief, ops-audit]
+    fields_required: [ts, kind, step]

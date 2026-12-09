@@ -1176,6 +1176,13 @@ pub async fn run() -> Result<()> {
         std::process::exit(harvester_cli::run(&sub_args));
     }
 
+    // `chump registry restore --from <path|refs/stash/registry/<date>>` (RESILIENT-1902)
+    // — rebuild a hub's canonical gap store from a daily off-node snapshot.
+    if args.get(1).map(String::as_str) == Some("registry") {
+        let sub_args: Vec<String> = args.iter().skip(2).cloned().collect();
+        std::process::exit(registry_cli::run(&sub_args));
+    }
+
     // `chump admit <claude|cargo> [--wait-s N]` (INFRA-8219) — node-wide
     // admission ceiling. Exits 0 when a slot is free, 75 when deferred.
     if args.get(1).map(String::as_str) == Some("admit") {

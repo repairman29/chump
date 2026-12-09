@@ -242,6 +242,7 @@ mod recipe;
 mod reflect_delta;
 mod reflection;
 mod reflection_db;
+mod registry_cli; // RESILIENT-1902: `chump registry restore` — rebuild a hub's gap store from a daily off-node snapshot
 mod repo_allowlist;
 mod repo_allowlist_tool;
 mod repo_path;
