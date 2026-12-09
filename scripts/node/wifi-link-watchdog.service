@@ -1,0 +1,15 @@
+[Unit]
+Description=Wi-Fi link watchdog (iwlwifi stall, RESILIENT-2284) — one check
+After=network.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/link-watchdog.sh
+RuntimeDirectory=link-watchdog
+RuntimeDirectoryPreserve=yes
+ReadWritePaths=/run/link-watchdog
+ProtectHome=yes
+ProtectSystem=strict
+PrivateTmp=yes
+NoNewPrivileges=yes
+TimeoutStartSec=90s
