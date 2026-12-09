@@ -1,0 +1,11 @@
+  - kind: registry_snapshot_ok
+    status: active
+    effect_metric: resilient
+    emitter: scripts/ops/registry-snapshot.sh (RESILIENT-1902)
+    emitter_paths: [scripts/ops/registry-snapshot.sh]
+    trigger: >-
+      A daily off-node registry snapshot (sqlite .backup of the canonical
+      state.db) was taken, gzipped, and pushed to
+      refs/stash/registry/<date> on origin.
+    consumers: [ambient, fleet-brief, ops-audit]
+    fields_required: [ts, kind, ref, sha, gaps, file]

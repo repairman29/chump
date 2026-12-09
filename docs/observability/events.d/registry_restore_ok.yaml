@@ -1,0 +1,11 @@
+  - kind: registry_restore_ok
+    status: active
+    effect_metric: resilient
+    emitter: chump registry restore (RESILIENT-1902, src/commands/registry_restore.rs)
+    emitter_paths: [src/commands/registry_restore.rs]
+    trigger: >-
+      `chump registry restore --from <path|refs/stash/registry/DATE>`
+      rebuilt a state.db from a registry snapshot and passed
+      PRAGMA integrity_check.
+    consumers: [ambient, fleet-brief, ops-audit]
+    fields_required: [ts, kind, from, into, gaps]

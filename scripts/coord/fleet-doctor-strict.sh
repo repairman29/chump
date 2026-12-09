@@ -104,6 +104,17 @@
 #                        *.disabled* records and records with no/"unknown"
 #                        tailnet_ip are skipped. Skips (not fail) when the
 #                        registry is absent or has no other probeable node.
+#   24. registry-snapshot — RESILIENT-1902: RED when the newest off-node
+#                        registry snapshot (scripts/ops/registry-snapshot.sh,
+#                        $CHUMP_REGISTRY_SNAPSHOT_DIR, default
+#                        <state-dir>/snapshots/state-*.db.gz) is missing or
+#                        older than REGISTRY_SNAPSHOT_STALE_HOURS. This is the
+#                        git-ref-distributed sibling of check 1's
+#                        store_backup_stale drill (RESILIENT-2282, rclone/Drive
+#                        offsite) — a dead hub can still be reseeded from
+#                        `refs/stash/registry/<date>` on origin with no rclone
+#                        creds and no tailnet, so its own freshness needs its
+#                        own RED signal.
 #
 # Thresholds (override via env)
 #   LEASE_STALE_HOURS         default 2    — leases older than N hours are flagged
@@ -128,6 +139,8 @@
 #   PEER_REACHABILITY_TIMEOUT_S default 5  — seconds to wait for a TCP connect
 #                              to a peer's :7070/:4222 before declaring it
 #                              unreachable
+#   REGISTRY_SNAPSHOT_STALE_HOURS default 36 — newest registry snapshot older
+#                              than N hours (or missing) fails check 24
 #
 
 # Bypass: CHUMP_FLEET_DOCTOR=0 exits 0 (for scripted contexts that want raw signal).
@@ -2605,6 +2618,43 @@ check_peer_reachability() {
         "${#probed[@]} peer node:port probe(s) all reachable" ""
 }
 
+# ── Check 24 (RESILIENT-1902): off-node registry snapshot freshness ────────
+check_registry_snapshot() {
+    local db="${CHUMP_STATE_DB:-$REPO_ROOT/.chump/state.db}"
+    local sdir="${CHUMP_REGISTRY_SNAPSHOT_DIR:-$(dirname "$db")/snapshots}"
+    local stale_h="${REGISTRY_SNAPSHOT_STALE_HOURS:-36}"
+
+    if [[ ! -d "$sdir" ]]; then
+        register_check "registry-snapshot" "fail" \
+            "no registry snapshot dir at $sdir — RESILIENT-1902 timer never ran" \
+            "install the timer: scripts/dispatch/chump-registry-snapshot.{timer,service}, then scripts/ops/registry-snapshot.sh once by hand"
+        return
+    fi
+
+    local newest
+    newest="$(ls -1 "$sdir"/state-[0-9]*.db.gz 2>/dev/null | sort | tail -1)"
+    if [[ -z "$newest" ]]; then
+        register_check "registry-snapshot" "fail" \
+            "no state-*.db.gz snapshot in $sdir" \
+            "run scripts/ops/registry-snapshot.sh by hand, then check its timer"
+        return
+    fi
+
+    local age_h now mtime
+    now="$(date +%s)"
+    mtime="$(stat -c %Y "$newest" 2>/dev/null || stat -f %m "$newest" 2>/dev/null)"
+    age_h=$(( (now - mtime) / 3600 ))
+    if (( age_h > stale_h )); then
+        register_check "registry-snapshot" "fail" \
+            "newest registry snapshot $newest is ${age_h}h old (> ${stale_h}h)" \
+            "check scripts/dispatch/chump-registry-snapshot.timer is loaded; run scripts/ops/registry-snapshot.sh by hand to catch up"
+        return
+    fi
+
+    register_check "registry-snapshot" "pass" \
+        "newest registry snapshot $newest is ${age_h}h old (<= ${stale_h}h)" ""
+}
+
 # When sourced for testing (FLEET_DOCTOR_SOURCED=1), stop here — the test
 # harness calls individual check_* functions directly instead of paying for
 # the full (networked) sweep.
@@ -2649,6 +2699,7 @@ check_core_organs_not_neutered
 check_script_host_refresh_enabled
 check_cj_node_hardening
 check_peer_reachability
+check_registry_snapshot
 
 # ── Render output ──────────────────────────────────────────────────────────────
 if [[ "$OUTPUT" == "json" ]]; then

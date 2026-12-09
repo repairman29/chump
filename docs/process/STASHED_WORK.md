@@ -11,6 +11,24 @@ Why `refs/stash/*` and not a branch:
   `on: push` workflows and does not appear in `git branch -r` / PR pickers.
 - **Recoverable** — checkout to a real branch when someone resumes the work.
 
+## `refs/stash/registry/<date>` — daily state.db snapshot (RESILIENT-1902)
+
+Distinct from the WIP/salvage stashes below: `scripts/ops/registry-snapshot.sh`
+(daily timer, `chump-registry-snapshot.timer`) pushes a gzipped `.backup` of
+the canonical `state.db` as an **orphan commit** to `refs/stash/registry/<date>`
+on origin — no parent history, just the one blob. Same `refs/stash/*` durability
+and no-CI properties as above, plus: any node that can `git clone`/`git fetch`
+this repo can reseed a dead hub with nothing but git + sqlite3, no rclone/Drive
+credentials and no tailnet required (see RESILIENT-2282 for the sibling
+rclone/Drive-offsite backup channel). Restore with:
+
+```bash
+chump registry restore --from refs/stash/registry/<date>
+```
+
+`fleet-doctor-strict.sh` check 24 (`check_registry_snapshot`) goes RED when the
+newest local snapshot is missing or older than 36h.
+
 ## Machine-appended stash manifest
 
 `scripts/coord/orphan-branch-sweeper.sh` (ZERO-WASTE-136) automatically stashes

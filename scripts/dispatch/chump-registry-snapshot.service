@@ -1,0 +1,12 @@
+# RESILIENT-1902: daily off-node registry snapshot (see scripts/ops/registry-snapshot.sh).
+# TEMPLATE: __HOME__ / __REPO_ROOT__ resolved per host by the node installer.
+[Unit]
+Description=Chump canonical state.db daily off-node registry snapshot (RESILIENT-1902)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+Environment=HOME=__HOME__
+Environment=CHUMP_REPO_ROOT=__REPO_ROOT__
+ExecStart=/bin/bash -lc '__REPO_ROOT__/scripts/ops/registry-snapshot.sh'
