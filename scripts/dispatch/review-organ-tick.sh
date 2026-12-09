@@ -278,7 +278,7 @@ REPAIR_LAUNCHER=""
 # can never forge an outcome for the new one (the receipt's phases hit exactly
 # this on a fast runner: a 15s stub from phase 2 wrote rc=0 into phase 3's file).
 # shellcheck disable=SC2016
-REPAIR_CHILD_CMD='echo $$ >"$4"; chump dispatch "$1" --backend headless --repair >"$2" 2>&1; rc=$?; [[ "$(cat "$4" 2>/dev/null)" == "$$" ]] && echo "$rc" >"$3"'
+REPAIR_CHILD_CMD='echo $BASHPID >"$4"; chump dispatch "$1" --backend headless --repair >"$2" 2>&1; rc=$?; [[ "$(cat "$4" 2>/dev/null)" == "$BASHPID" ]] && echo "$rc" >"$3"'
 REPAIR_DEFER=1
 declare -a REPAIR_QUEUE=()
 REPAIR_ATTEMPT_CAP="${CHUMP_REPAIR_ATTEMPT_CAP:-5}"
