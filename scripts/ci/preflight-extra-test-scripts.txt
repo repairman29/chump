@@ -41,3 +41,7 @@ scripts/ci/test-resilient-1480-union-registries.sh
 scripts/ci/test-picker-chump-bin-skew.sh
 # ZERO-WASTE-164: wired mechanically (census shrink-only, CREDIBLE-1514)
 scripts/ci/test-mutant-record-satisfies.sh
+# CREDIBLE-1702: wired mechanically (census shrink-only, CREDIBLE-1514)
+scripts/ci/test-credible-1702-providers-env-sync.sh
+# CREDIBLE-1702: wired mechanically (census shrink-only, CREDIBLE-1514)
+scripts/ci/test-credible-1702-review-auth-failed.sh
