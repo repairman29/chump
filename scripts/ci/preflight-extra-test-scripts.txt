@@ -52,3 +52,5 @@ scripts/ci/test-terminal-open-pr-guard.sh
 scripts/ci/test-resilient-2294-repair-needs-human.sh
 scripts/ci/test-ci-row-additive-hold.sh
 scripts/ci/test-store-backup.sh
+# ZERO-WASTE-164: wired mechanically (census shrink-only, CREDIBLE-1514)
+scripts/ci/test-cache-reconcile-e2big.sh
