@@ -3,7 +3,7 @@
 # See docs/process/VOICE_OF_AGENT.md for protocol.
 
 id: VOA-011
-filed_at: "2026-10-18T15:02:18Z"
+filed_at: "2026-09-22T03:02:54Z"
 
 reporter:
   agent_role: unknown-role
@@ -14,14 +14,30 @@ reporter:
 
 wedge_observations:
 
-  - wedge_class: union-registry-dirty-pr
-    minutes_lost: 60
+  - wedge_class: false-positive-alert
+    minutes_lost: 10
     workaround_used:
-      summary: "merged origin/main locally with the union driver and pushed from cuphead (#5570, #5573 twice)"
+      summary: "Checked ground truth by hand (recent merges into origin/main) before acting on the NODE_UNREACHABLE_UNHEALED alerts, per CREDIBLE-090 verify-before-alarm."
     proposed_fix:
-      shape: tooling
-      fix: "registries stop needing a driver (RESILIENT-1618, landed #5583)"
-    impact_estimate_minutes_per_session: 60
+      shape: gate
+      fix: >-
+        fleet-doctor detected false-positive-alert: NODE_UNREACHABLE_UNHEALED
+        (peer=cuphead (100.113.181.18) unreachable for 3032 cycles) and
+        NODE_UNREACHABLE_UNHEALED (peer=cuphead (100.113.181.18) unreachable
+        for 3045 cycles) fired in the last 2h while 3 commit(s) merged into
+        origin/main in the last 1h (ground truth: fleet was shipping). Gate:
+        scripts/ops/apex-watchdog.sh pages operator-recall.sh with
+        --condition NODE_UNREACHABLE_UNHEALED purely on reachability-cycle
+        count, with no ground-truth ship-rate check; apex-watchdog.sh should
+        consult the same OPS_DEFECT_SHIP_WINDOW_HOURS-style ship-rate check
+        that check_ops_defect_selfdiag (scripts/coord/fleet-doctor-strict.sh)
+        already runs before escalating a per-peer reachability alert, so a
+        node that is merely slow to heal doesn't page while the fleet as a
+        whole is demonstrably still shipping.
+    impact_estimate_minutes_per_session: 10
     evidence:
-      - "RESILIENT-1618"
-      - "#5583"
+      - "fleet-doctor-strict.sh"
+      - "scripts/coord/fleet-doctor-strict.sh check_ops_defect_selfdiag (class B: false-positive-alert)"
+      - "scripts/ops/apex-watchdog.sh (emits operator_recall --condition NODE_UNREACHABLE_UNHEALED; source of the alert)"
+      - "scripts/dispatch/operator-recall.sh (receives the --condition call; source of the page)"
+      - "docs/process/VOICE_OF_AGENT.md (report protocol)"
