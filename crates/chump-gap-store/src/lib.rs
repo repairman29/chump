@@ -8030,6 +8030,18 @@ impl GapStore {
         )?;
         Ok(())
     }
+
+    /// CREDIBLE-1720: flip a still-`open` gap_prs row to `closed` once GitHub
+    /// reports the PR closed without merging. Only touches `open` rows (never
+    /// downgrades `merged`). Idempotent; a missing row is a no-op.
+    pub fn mark_pr_closed(&self, gap_id: &str, pr_number: i64) -> Result<()> {
+        self.conn.execute(
+            "UPDATE gap_prs SET state='closed' WHERE gap_id=?1 AND pr_number=?2 \
+             AND lower(state)='open'",
+            params![gap_id, pr_number],
+        )?;
+        Ok(())
+    }
 }
 
 // ────────── repos table (MISSION-033) ──────────
@@ -10206,6 +10218,41 @@ mod tests {
         );
         // Best-effort: a missing row is a no-op, never an error.
         store.mark_pr_merged("CREDIBLE-1551", 999999).unwrap();
+    }
+
+    #[test]
+    fn mark_pr_closed_flips_open_only_and_list_filter_sees_it() {
+        let (store, _dir) = test_store();
+        // Unique ids: tests may share a persistent scratch store.
+        let tag = unix_now() % 1_000_000;
+        let gap = format!("CREDIBLE-1720-T{tag}");
+        let (pr_a, pr_b) = (9_000_000 + tag, 9_100_000 + tag);
+        store.link_pr(&gap, pr_a, "aaa").unwrap();
+        store.link_pr(&gap, pr_b, "bbb").unwrap();
+        store.mark_pr_merged(&gap, pr_b).unwrap();
+        let open = |s: &GapStore| {
+            s.list_prs_for_gap(&gap)
+                .unwrap()
+                .into_iter()
+                .filter(|r| r.state.eq_ignore_ascii_case("open"))
+                .count()
+        };
+        assert_eq!(open(&store), 1);
+        store.mark_pr_closed(&gap, pr_a).unwrap();
+        assert_eq!(open(&store), 0);
+        assert_eq!(
+            store.get_pr_link(&gap, pr_a).unwrap().unwrap().state,
+            "closed"
+        );
+        // never downgrades merged; missing row is a no-op
+        store.mark_pr_closed(&gap, pr_b).unwrap();
+        assert_eq!(
+            store.get_pr_link(&gap, pr_b).unwrap().unwrap().state,
+            "merged"
+        );
+        store.mark_pr_closed(&gap, 1).unwrap();
+        store.unlink_pr(&gap, pr_a, "test cleanup").unwrap();
+        store.unlink_pr(&gap, pr_b, "test cleanup").unwrap();
     }
 
     // ── EFFECTIVE-679: idea-drop intake tests ──────────────────────────

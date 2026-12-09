@@ -2746,6 +2746,12 @@ grep -q '^<unset>' "$D/2262.stores" && bad "RESILIENT-2262 AC3: a chump call ran
 [[ "$(canon_sig_2262)" == "$CANON_BEFORE_2262" ]] && ok "RESILIENT-2262 AC3: the machine's canonical store (${CANON_2262:-<none>}) is untouched by the fixtures" \
     || bad "RESILIENT-2262 AC3: the canonical store ${CANON_2262} CHANGED during the fixture run"
 
+# CREDIBLE-1720: gap_prs rows must be able to leave state=open when GitHub closes the PR.
+grep -q 'pub fn mark_pr_closed' "$REPO_ROOT/crates/chump-gap-store/src/lib.rs" \
+    && grep -q 'reconcile_gap_pr_rows' "$REPO_ROOT/src/cli_dispatch/gap_modes.rs" \
+    && ok "CREDIBLE-1720: mark_pr_closed + preflight reconcile wired" \
+    || bad "CREDIBLE-1720: mark_pr_closed / preflight reconcile missing"
+
 echo
 echo "=== test-arm-policy: $PASS passed, $FAIL failed ==="
 [[ "$FAIL" -eq 0 ]]
