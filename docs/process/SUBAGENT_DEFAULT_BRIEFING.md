@@ -49,8 +49,10 @@ If the canonical ship path (`bot-merge.sh --auto-merge`) is blocked for more tha
 command. Recovery path:
 
 ```bash
-# 1. Push branch
-CHUMP_BYPASS_BOT_MERGE=1 git push -u origin <your-branch> --force-with-lease
+# 0. Try the warm-cache recovery lane first (see .claude/skills/chump-ship/SKILL.md):
+CHUMP_BOT_MERGE_RECOVERY_MODE=1 scripts/coord/bot-merge.sh --gap <YOUR-GAP-ID> --auto-merge
+# 1. Only if that is also dead: push via the operator-recovery set (INFRA-1028)
+CHUMP_OPERATOR_RECOVERY=1 git push -u origin <your-branch> --force-with-lease
 
 # 2. Open PR
 gh pr create --base main --title "<title>" --body "<body>"
@@ -68,6 +70,13 @@ chump gap ship <GAP-ID> --closed-pr <PR-number> --update-yaml
 # Canonical path:
 scripts/coord/bot-merge.sh --gap <YOUR-GAP-ID> --auto-merge
 ```
+
+Stuck anywhere in that path (no PR appeared, BLOCKED with zero failures,
+CONFLICTING but a local rebase is clean, `review-needs-mutants` never clears,
+preflight says "already done" against an open PR)? Load the repo skill
+`.claude/skills/chump-ship/SKILL.md` (DOC-201): it carries the live lander map
+per node, the one branch-protection required check (`verified`), and the
+failure -> remedy table with gap receipts. Do not re-derive those from scratch.
 
 ## Fleet quality rules (opencode coaching set — 2026-05-13)
 
