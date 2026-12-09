@@ -1,0 +1,26 @@
+# RESILIENT-2219 — the mutant-capable reviewer the review organ
+# (chump-review-organ.service, CREDIBLE-1542) has been waiting on since it
+# shipped. Fires ONE bounded tick: for each open PR labeled
+# review-needs-mutants, runs cargo-mutants scoped to the mutatable (*.rs under
+# crates/) gate files the head touches and posts a mutant-capable review
+# RECORD in the marker shape mutant_record_satisfies() accepts (CREDIBLE-1600).
+# Paired with chump-mutants-organ.timer.
+#
+# SCOPE: user-scope (`systemctl --user`). Rendered through crates/chump-provision
+# (__HOME__ / __REPO_ROOT__ placeholders, no host literal, no User=, no %h) —
+# sibling of chump-review-organ.service (RESILIENT-1634 pattern).
+#
+# SHIPPED DISABLED: no organ manifest line enables it. Rendering and enabling
+# it is the operator's step (see chump-mutants-organ.timer's header). Requires
+# cargo-mutants on PATH — chump-fleet-bootstrap.sh --install provisions it;
+# fleet-doctor's cargo-mutants check goes RED when it's absent.
+[Unit]
+Description=Chump mutant-capable reviewer — runs cargo-mutants scoped to gate-file PRs and posts the record the review organ accepts (RESILIENT-2219)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+TimeoutStartSec=1800
+Environment=HOME=__HOME__
+ExecStart=/bin/bash -lc 'source __REPO_ROOT__/scripts/dispatch/lib/load-provider-auth.env __HOME__/.chump/providers.env 2>/dev/null; exec __REPO_ROOT__/scripts/dispatch/mutants-organ-tick.sh --self-login repairman29'
