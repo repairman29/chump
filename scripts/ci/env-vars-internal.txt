@@ -3850,3 +3850,18 @@ CHUMP_CREDENTIALS_JSON_FILE
 CHUMP_REPAIR_MAX_ATTEMPTS
 # detected in: (standard input)
 CHUMP_REPAIR_NEEDS_HUMAN_DIR
+CHUMP_DRILL_BIN
+# detected in: (standard input)
+CHUMP_STORE_BACKUP_DATE
+# detected in: (standard input)
+CHUMP_STORE_BACKUP_DIR
+# detected in: (standard input)
+CHUMP_STORE_BACKUP_KEEP
+# detected in: (standard input)
+CHUMP_STORE_BACKUP_MAX_AGE_H
+# detected in: (standard input)
+CHUMP_STORE_GUARD_RATIO_PCT
+# detected in: (standard input)
+CHUMP_STORE_RCLONE_CMD
+# detected in: (standard input)
+CHUMP_STORE_RCLONE_REMOTE

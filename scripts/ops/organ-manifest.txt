@@ -590,6 +590,10 @@ enabled     chump-cascade-unblock-detector.timer  role=brain requires=bin:gh hom
 # this manifest relies on. role=data (it observes/reports, no writes).
 enabled     chump-gap-store-single-source-check.timer  role=data requires=bin:sqlite3,bin:chump home=cuphead
 
+# chump-store-backup.timer: RESILIENT-2282 — daily sqlite .backup of the canonical
+# gap store (keep 14) + weekly rclone offsite + restore drill; stale (>36h) pages.
+enabled     chump-store-backup.timer  role=data requires=bin:sqlite3 home=cuphead
+
 # chump-rca-reflex.timer: the INFRA-249 recurring-gap-pattern-detector, wired
 # as a live organ (RESILIENT-365). Was DARK — 0 organ units, only a human-
 # facing ALERT line — while 44 symptom PRs shipped in one night against 0
