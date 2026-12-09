@@ -1729,6 +1729,17 @@ jobs:
         # in crates/chump-preflight/src/preflight.rs.
         run: cargo build -p chumpd && bash scripts/ci/test-chumpd-worker-loop.sh
 
+      - name: worker.sh refuses a contract-skewed chumpd (RESILIENT-1907)
+        # Pure-bash fixture (fake chumpd shim) — no cargo build needed.
+        # Mirrored in crates/chump-preflight/src/preflight.rs.
+        run: bash scripts/ci/test-resilient-1907-chumpd-contract-skew.sh
+
+      - name: node-refresh installs chump/chumpd by rename, never cp-over-busy (RESILIENT-1907)
+        # Pure-bash fixture; extracts the real _install_binary functions from
+        # scripts/ops/node-refresh-chump.sh — no cargo build needed. Mirrored
+        # in crates/chump-preflight/src/preflight.rs.
+        run: bash scripts/ci/test-resilient-1907-node-refresh-atomic-install.sh
+
       - name: bot-merge auto-close handshake (INFRA-154)
         run: |
           CHUMP_BIN="${CARGO_TARGET_DIR:-$(pwd)/target}/debug/chump" \

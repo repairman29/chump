@@ -151,6 +151,31 @@ if [[ "$_WORKER_SINGLE_TICK" != "1" ]]; then
     mkdir -p "$(dirname "$_worker_ambient")" 2>/dev/null || true
     _worker_ts="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
     if [[ -n "$_chumpd_bin" && -x "$_chumpd_bin" ]]; then
+        # RESILIENT-1907 AC1: a chumpd binary older than the single-tick
+        # contract (INFRA-8575 — `chumpd worker` sets
+        # CHUMP_WORKER_SINGLE_TICK=1 on its tick child) never sets that env
+        # var on us, so if we exec'd it unconditionally, the resulting
+        # worker.sh instance would see _WORKER_SINGLE_TICK unset and exec
+        # chumpd worker AGAIN, recursing without bound (4,173 chumpd procs,
+        # load 414 on 4 cores, observed twice on 2026-10-30). Refuse closed
+        # instead: query the candidate's contract version and compare before
+        # ever exec'ing it. Bounded to 2s so a hung/ancient binary can't stall
+        # the worker loop either.
+        _worker_sh_min_chumpd_contract=1
+        if command -v timeout >/dev/null 2>&1; then
+            _chumpd_contract_raw="$(timeout 2 "$_chumpd_bin" --contract 2>/dev/null || true)"
+        else
+            _chumpd_contract_raw="$("$_chumpd_bin" --contract 2>/dev/null || true)"
+        fi
+        _chumpd_contract="${_chumpd_contract_raw//[^0-9]/}"
+        [[ -z "$_chumpd_contract" ]] && _chumpd_contract=0
+        if [[ "$_chumpd_contract" -lt "$_worker_sh_min_chumpd_contract" ]]; then
+            # scanner-anchor: "kind":"chumpd_contract_skew"
+            printf '{"ts":"%s","kind":"chumpd_contract_skew","agent":"%s","bin":"%s","chumpd_contract":%s,"worker_sh_min_contract":%s}\n' \
+                "$_worker_ts" "$AGENT_ID" "$_chumpd_bin" "$_chumpd_contract" "$_worker_sh_min_chumpd_contract" >> "$_worker_ambient" 2>/dev/null || true
+            echo "[worker.sh] REFUSING to exec $_chumpd_bin: contract=$_chumpd_contract < required=$_worker_sh_min_chumpd_contract (RESILIENT-1907 fork-bomb guard — this chumpd predates the single-tick contract)" >&2
+            exit 1
+        fi
         if [[ "$_chumpd_from_target" -eq 1 ]]; then
             # scanner-anchor: "kind":"worker_dev_binary"
             printf '{"ts":"%s","kind":"worker_dev_binary","agent":"%s","bin":"%s","reason":"target_fallback"}\n' \
