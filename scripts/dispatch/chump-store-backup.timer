@@ -1,0 +1,12 @@
+# RESILIENT-2282 — daily store backup beat (paired with chump-store-backup.service).
+[Unit]
+Description=Chump store backup daily beat (RESILIENT-2282)
+
+[Timer]
+OnCalendar=*-*-* 04:15:00
+OnBootSec=10min
+AccuracySec=1min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

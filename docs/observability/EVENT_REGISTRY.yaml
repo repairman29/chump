@@ -15202,3 +15202,45 @@ events:
     fields_required: [ts, kind, pr, gap, head, reason, failed_check, exit, err]
 
   # ── CREDIBLE-1653: review organ disarms a PR armed over a negative verdict ──
+
+  # ── RESILIENT-2282: gap-store backup organ + collapse guard ──
+  - kind: store_backup_ok
+    status: active
+    effect_metric: resilient
+    emitter: scripts/ops/store-backup.sh, scripts/ops/store-restore-drill.sh (RESILIENT-2282)
+    emitter_paths: [scripts/ops/store-backup.sh, scripts/ops/store-restore-drill.sh]
+    trigger: daily store-backup.sh snapshot succeeded, or store-restore-drill.sh restored the newest backup and it is fresh
+    consumers: [ambient]
+    fields_required: [ts, kind, path, gaps]
+  - kind: store_backup_stale
+    status: active
+    effect_metric: resilient
+    emitter: scripts/ops/store-restore-drill.sh (RESILIENT-2282)
+    emitter_paths: [scripts/ops/store-restore-drill.sh]
+    trigger: store-restore-drill.sh found no backup, an unreadable one, or a newest backup older than 36h; pages via curated Discord
+    consumers: [ambient]
+    fields_required: [ts, kind, reason]
+  - kind: store_collapsed
+    status: active
+    effect_metric: resilient
+    emitter: scripts/ops/lib/store-guard.sh (RESILIENT-2282)
+    emitter_paths: [scripts/ops/lib/store-guard.sh]
+    trigger: store guard saw gaps count <10% of backups/last-count; organs refuse writes; pages via curated Discord
+    consumers: [ambient]
+    fields_required: [ts, kind, store, gaps, last_count]
+  - kind: store_backup_offsite_ok
+    status: active
+    effect_metric: resilient
+    emitter: scripts/ops/store-backup.sh (RESILIENT-2282)
+    emitter_paths: [scripts/ops/store-backup.sh]
+    trigger: weekly rclone offsite copy of the store backup succeeded (receipt in backups/offsite-receipt.txt)
+    consumers: [ambient]
+    fields_required: [ts, kind, remote, file]
+  - kind: store_backup_offsite_failed
+    status: active
+    effect_metric: resilient
+    emitter: scripts/ops/store-backup.sh (RESILIENT-2282)
+    emitter_paths: [scripts/ops/store-backup.sh]
+    trigger: weekly rclone offsite copy of the store backup failed
+    consumers: [ambient]
+    fields_required: [ts, kind, remote]

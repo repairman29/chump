@@ -1,0 +1,10 @@
+# RESILIENT-2282 — daily sqlite .backup of the canonical gap store + weekly offsite
+# + restore drill. Paired with chump-store-backup.timer. Template (__HOME__ /
+# __REPO_ROOT__) rendered per host by node-install's place_role_unit_files.
+[Unit]
+Description=Chump store backup — daily sqlite .backup (keep 14) + weekly Drive offsite + restore drill (RESILIENT-2282)
+
+[Service]
+Type=oneshot
+Environment=HOME=__HOME__
+ExecStart=/bin/bash -lc '__REPO_ROOT__/scripts/ops/store-backup.sh; rc=$?; __REPO_ROOT__/scripts/ops/store-restore-drill.sh; exit $rc'
