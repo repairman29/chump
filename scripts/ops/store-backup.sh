@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Rust-Twin: crates/chump-gap-store/src/lib.rs
 # store-backup.sh — RESILIENT-2282: daily sqlite .backup of the canonical gap store
 # + weekly offsite copy to Drive (rclone) with a listing receipt.
 #
@@ -24,6 +25,8 @@ BDIR="${CHUMP_STORE_BACKUP_DIR:-$(dirname "$DB")/backups}"
 KEEP="${CHUMP_STORE_BACKUP_KEEP:-14}"
 AMBIENT="${CHUMP_AMBIENT_LOG:-$REPO_ROOT/.chump-locks/ambient.jsonl}"
 DATE="${CHUMP_STORE_BACKUP_DATE:-$(date -u +%Y%m%d)}"
+# scanner-anchor: "kind":"store_backup_ok"
+# scanner-anchor: "kind":"store_backup_offsite_failed"
 emit() { mkdir -p "$(dirname "$AMBIENT")"; printf '{"ts":"%s","kind":"%s"%s}\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$1" "${2:+,$2}" >>"$AMBIENT"; }
 
 [[ -f "$DB" ]] || { echo "store-backup: no store at $DB" >&2; exit 2; }

@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Rust-Twin: crates/chump-gap-store/src/lib.rs
 # store-restore-drill.sh — RESILIENT-2282: prove the newest backup is restorable.
 # Copies the newest <state-dir>/backups/state-*.db into a scratch dir, opens it
 # (sqlite integrity + gaps count; with CHUMP_DRILL_BIN set, also the current chump
@@ -13,6 +14,8 @@ DB="${CHUMP_STATE_DB:-$(chump_state_db "$REPO_ROOT")}"
 BDIR="${CHUMP_STORE_BACKUP_DIR:-$(dirname "$DB")/backups}"
 AMBIENT="${CHUMP_AMBIENT_LOG:-$REPO_ROOT/.chump-locks/ambient.jsonl}"
 MAX_AGE_H="${CHUMP_STORE_BACKUP_MAX_AGE_H:-36}"
+# scanner-anchor: "kind":"store_backup_ok"
+# scanner-anchor: "kind":"store_backup_stale"
 emit() { mkdir -p "$(dirname "$AMBIENT")"; printf '{"ts":"%s","kind":"%s"%s}\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$1" "${2:+,$2}" >>"$AMBIENT"; }
 stale() {
   echo "store-restore-drill: STALE: $1" >&2
