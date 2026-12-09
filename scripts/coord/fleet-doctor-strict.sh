@@ -91,6 +91,19 @@
 #                        (without it, mutants-organ-tick.sh can never produce
 #                        the record the review organ needs to clear
 #                        review-needs-mutants).
+#   23. peer-reachability — RESILIENT-1904: RED when this node cannot open a
+#                        TCP connection (within PEER_REACHABILITY_TIMEOUT_S) to
+#                        another declared node's store-API port (7070) or NATS
+#                        broker port (4222). Every other check only watches
+#                        THIS node's own health; nothing watched whether peers
+#                        could see each other — which is exactly how slim and
+#                        closetjunky went blind to a filtered tailnet ACL
+#                        (CJ->slim:4222 filtered, slim->CJ:7070 refused) while
+#                        the Mac reached both. Declared nodes come from
+#                        $CHUMP_NODE_REGISTRY_DIR (default ~/.chump/fleet/nodes);
+#                        *.disabled* records and records with no/"unknown"
+#                        tailnet_ip are skipped. Skips (not fail) when the
+#                        registry is absent or has no other probeable node.
 #
 # Thresholds (override via env)
 #   LEASE_STALE_HOURS         default 2    — leases older than N hours are flagged
@@ -112,6 +125,9 @@
 #                              files that may hand-set the same vars
 #   CHECKOUT_PARKED_STALE_S   default 3600 — REPO_ROOT checked out on a
 #                              non-main branch for longer than N seconds fails
+#   PEER_REACHABILITY_TIMEOUT_S default 5  — seconds to wait for a TCP connect
+#                              to a peer's :7070/:4222 before declaring it
+#                              unreachable
 #
 
 # Bypass: CHUMP_FLEET_DOCTOR=0 exits 0 (for scripted contexts that want raw signal).
@@ -2539,6 +2555,56 @@ check_cj_node_hardening() {
     fi
 }
 
+# ── Check 23 (RESILIENT-1904): peer reachability ────────────────────────────
+check_peer_reachability() {
+    local registry_dir="${CHUMP_NODE_REGISTRY_DIR:-$HOME/.chump/fleet/nodes}"
+    local timeout_s="${PEER_REACHABILITY_TIMEOUT_S:-5}"
+    local self_ip="${CHUMP_SELF_TAILNET_IP:-}"
+    if [[ -z "$self_ip" ]] && command -v tailscale >/dev/null 2>&1; then
+        self_ip="$(tailscale ip -4 2>/dev/null | head -1)"
+    fi
+
+    if [[ ! -d "$registry_dir" ]]; then
+        register_check "peer-reachability" "skip" \
+            "no node registry at $registry_dir — nothing to probe" ""
+        return
+    fi
+
+    local -a probed=()
+    local -a unreachable=()
+    local f node_id ip port
+    for f in "$registry_dir"/*.json; do
+        [[ -f "$f" ]] || continue
+        [[ "$f" == *.disabled* ]] && continue
+        node_id="$(python3 -c "import json;print(json.load(open('$f')).get('node_id','?'))" 2>/dev/null || echo "?")"
+        ip="$(python3 -c "import json;print(json.load(open('$f')).get('tailnet_ip',''))" 2>/dev/null || echo "")"
+        [[ -z "$ip" || "$ip" == "unknown" ]] && continue
+        [[ -n "$self_ip" && "$ip" == "$self_ip" ]] && continue
+        for port in 7070 4222; do
+            probed+=("$node_id:$port")
+            if ! timeout "$timeout_s" bash -c "exec 3<>/dev/tcp/$ip/$port" 2>/dev/null; then
+                unreachable+=("$node_id($ip):$port")
+            fi
+        done
+    done
+
+    if [[ ${#probed[@]} -eq 0 ]]; then
+        register_check "peer-reachability" "skip" \
+            "no other declared nodes with a tailnet_ip in $registry_dir — nothing to probe" ""
+        return
+    fi
+
+    if [[ ${#unreachable[@]} -gt 0 ]]; then
+        register_check "peer-reachability" "fail" \
+            "peer(s) unreachable: ${unreachable[*]} (probed ${#probed[@]} node:port pairs)" \
+            "tailscale ping <peer> + tailscale netcheck on both ends; if filtered, Jeff grants an ACL in the tailnet admin console (RESILIENT-1904)"
+        return
+    fi
+
+    register_check "peer-reachability" "pass" \
+        "${#probed[@]} peer node:port probe(s) all reachable" ""
+}
+
 # When sourced for testing (FLEET_DOCTOR_SOURCED=1), stop here — the test
 # harness calls individual check_* functions directly instead of paying for
 # the full (networked) sweep.
@@ -2582,6 +2648,7 @@ check_organ_home_placement
 check_core_organs_not_neutered
 check_script_host_refresh_enabled
 check_cj_node_hardening
+check_peer_reachability
 
 # ── Render output ──────────────────────────────────────────────────────────────
 if [[ "$OUTPUT" == "json" ]]; then

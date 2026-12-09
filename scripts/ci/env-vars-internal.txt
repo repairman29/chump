@@ -3865,3 +3865,9 @@ CHUMP_STORE_GUARD_RATIO_PCT
 CHUMP_STORE_RCLONE_CMD
 # detected in: (standard input)
 CHUMP_STORE_RCLONE_REMOTE
+
+# RESILIENT-1904: optional override for this node's own tailnet IP, used by
+# fleet-doctor-strict.sh's check_peer_reachability to exclude self from the
+# declared-peer probe list (falls back to `tailscale ip -4` when unset).
+# detected in: scripts/coord/fleet-doctor-strict.sh
+CHUMP_SELF_TAILNET_IP
