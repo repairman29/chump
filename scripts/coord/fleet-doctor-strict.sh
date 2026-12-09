@@ -124,6 +124,8 @@ set -uo pipefail
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd -P)"
 AMBIENT_EMIT="$REPO_ROOT/scripts/dev/ambient-emit.sh"
 CHUMP_BIN="${CHUMP_BIN:-chump}"
+# shellcheck source=./lib/../ops/lib/organ-manifest-lib.sh
+source "$REPO_ROOT/scripts/ops/lib/organ-manifest-lib.sh" 2>/dev/null || true
 
 # ── Thresholds ─────────────────────────────────────────────────────────────────
 LEASE_STALE_HOURS="${LEASE_STALE_HOURS:-2}"
@@ -225,6 +227,64 @@ check_binary() {
             "binary is up to date ($binary_path)" \
             ""
     fi
+}
+
+# ── Check 1b: Organ binary skew (RESILIENT-1905) ───────────────────────────────
+# Check 1 above only ever looked at the `chump` binary — the exact blind spot
+# that let chump-fleet-server on the hub sit 48 days stale (built 2026-09-12)
+# while `chump` itself stayed current via node-refresh-chump.sh's own timer.
+# This check generalizes to EVERY organ-manifest.txt `requires=bin:X` whose X
+# is a binary THIS workspace builds (organ_workspace_bin_crate_dir, from
+# organ-manifest-lib.sh) — FAILing per-binary when a source file under its
+# crate is newer than the installed binary's mtime.
+_organ_binary_resolve_path() {
+    local bin="$1" p
+    p="$(command -v "$bin" 2>/dev/null || true)"
+    [[ -n "$p" ]] && { printf '%s' "$p"; return 0; }
+    for p in "$HOME/.local/bin/$bin" "$HOME/.cargo/bin/$bin" "/usr/local/bin/$bin"; do
+        [[ -x "$p" ]] && { printf '%s' "$p"; return 0; }
+    done
+    return 1
+}
+
+check_organ_binary_skew() {
+    local manifest="${CHUMP_ORGAN_MANIFEST:-$REPO_ROOT/scripts/ops/organ-manifest.txt}"
+    if ! command -v organ_manifest_required_bins >/dev/null 2>&1; then
+        register_check "organ-binary-skew" "skip" "organ-manifest-lib.sh not sourced" ""
+        return
+    fi
+    if [[ ! -f "$manifest" ]]; then
+        register_check "organ-binary-skew" "skip" "organ-manifest.txt not found at $manifest" ""
+        return
+    fi
+
+    local bins bin crate_dir bin_path stale_newest stale=() checked=0
+    bins="$(organ_manifest_required_bins "$manifest" 2>/dev/null || true)"
+    while IFS= read -r bin; do
+        [[ -z "$bin" ]] && continue
+        [[ "$bin" == "chump" ]] && continue   # covered by Check 1 above
+        crate_dir="$(organ_workspace_bin_crate_dir "$bin")"
+        [[ -z "$crate_dir" ]] && continue      # not a workspace-built binary
+        bin_path="$(_organ_binary_resolve_path "$bin" 2>/dev/null || true)"
+        [[ -z "$bin_path" ]] && continue       # not installed on this node — not this check's job
+        [[ -d "$REPO_ROOT/$crate_dir" ]] || continue
+        checked=$(( checked + 1 ))
+        stale_newest="$(find "$REPO_ROOT/$crate_dir" -name '*.rs' -newer "$bin_path" 2>/dev/null | head -1)"
+        if [[ -n "$stale_newest" ]]; then
+            stale+=("$bin (installed: $bin_path, stale vs $crate_dir)")
+        fi
+    done <<< "$bins"
+
+    if [[ "${#stale[@]}" -gt 0 ]]; then
+        local amb="${CHUMP_AMBIENT_LOG:-$REPO_ROOT/.chump-locks/ambient.jsonl}"
+        printf '{"ts":"%s","kind":"organ_binary_skew","bins":"%s","source":"fleet-doctor-strict.sh"}\n' \
+            "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$(printf '%s,' "${stale[@]}")" >> "$amb" 2>/dev/null || true
+        register_check "organ-binary-skew" "fail" \
+            "${#stale[@]} organ binary(ies) stale vs their crate source: ${stale[*]}" \
+            "bash $REPO_ROOT/scripts/ops/node-refresh-chump.sh  # rebuilds+installs every requires=bin:* workspace binary"
+        return
+    fi
+    register_check "organ-binary-skew" "pass" "$checked organ-manifest workspace binary(ies) current vs crate source" ""
 }
 
 # ── Check 2: Expired leases ────────────────────────────────────────────────────
@@ -2471,6 +2531,7 @@ fi
 
 # ── Run all checks ─────────────────────────────────────────────────────────────
 check_binary
+check_organ_binary_skew
 check_leases
 check_disk
 check_dirty_prs
