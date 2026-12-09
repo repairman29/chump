@@ -12955,6 +12955,17 @@ events:
     consumers: [fleet-brief, audit-log, infra-watcher]
     fields_required: [ts, kind, repo, note]
 
+  - kind: chumpd_pool_owned
+    effect_metric: waste_prevented
+    emitter: crates/chumpd/src/main.rs (RESILIENT-1907)
+    trigger: a second chumpd supervisor started on a node while a live one
+      already holds the pool-ownership pidfile (<state_dir>/run/chumpd.pid)
+      — refuses to start rather than racing the live supervisor for worker
+      slots, failing a contract-skewed worker.sh<->chumpd pair closed instead
+      of letting it fork-bomb the node
+    consumers: [fleet-brief, audit-log, infra-watcher, operator-recall]
+    fields_required: [ts, kind, owner_pid, pid, lock_path]
+
   - kind: chumpd_stopped
     effect_metric: self
     emitter: crates/chumpd/src/main.rs (MISSION-051, MISSION-073)
@@ -14985,6 +14996,22 @@ events:
       execution until a stamped release binary is installed.
     consumers: [ambient, fleet-brief, ops-audit]
     fields_required: [ts, kind, binary, version]
+
+  - kind: chumpd_contract_skew
+    status: active
+    effect_metric: waste_prevented
+    emitter: scripts/dispatch/worker.sh (RESILIENT-1907)
+    emitter_paths: [scripts/dispatch/worker.sh]
+    trigger: >
+      worker.sh resolved a chumpd binary to exec but its `--contract` output is
+      older than worker.sh's required minimum (or missing entirely, treated as
+      0) — refuses to exec and exits non-zero instead of recursing into a
+      fork-bomb pair (a pre-single-tick-contract chumpd never sets
+      CHUMP_WORKER_SINGLE_TICK=1 on its tick child, so an unconditional exec
+      would spawn another worker.sh that tries the same exec again, unbounded;
+      4,173 chumpd procs / load 414 observed 2026-10-30).
+    consumers: [ambient, fleet-brief, infra-watcher, operator-recall]
+    fields_required: [ts, kind, agent, bin, chumpd_contract, worker_sh_min_contract]
 
   - kind: model_floor_violation
     status: active

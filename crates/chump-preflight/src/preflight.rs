@@ -3550,6 +3550,35 @@ pub fn run(argv: &[String]) -> i32 {
             GateKind::Scripts,
         ));
 
+        // RESILIENT-1907: worker.sh must refuse (kind=chumpd_contract_skew,
+        // non-zero exit, no spawn) rather than exec a chumpd whose
+        // `--contract` output is older than worker.sh's required minimum —
+        // the fork-bomb guard for a chumpd binary that predates the
+        // single-tick contract. Pure-bash fixture (fake chumpd shim), no
+        // cargo build. Mirrors the ci.yml step of the same gap.
+        steps.push(step(
+            "chumpd-contract-skew",
+            &[
+                "bash",
+                "scripts/ci/test-resilient-1907-chumpd-contract-skew.sh",
+            ],
+            GateKind::Scripts,
+        ));
+
+        // RESILIENT-1907: node-refresh must install chump/chumpd by
+        // tempfile+rename, never cp-over-busy — a cp-in-place write into a
+        // binary a live process still has open can hand it a truncated
+        // executable or fail with "text file busy". Pure-bash fixture, no
+        // cargo build. Mirrors the ci.yml step of the same gap.
+        steps.push(step(
+            "node-refresh-atomic-install",
+            &[
+                "bash",
+                "scripts/ci/test-resilient-1907-node-refresh-atomic-install.sh",
+            ],
+            GateKind::Scripts,
+        ));
+
         // CREDIBLE-1524 (PHASE-R R3): admin-merge consensus gate. Grep gate
         // (every `gh pr merge --admin` call site is guarded) + stubbed-gh
         // refusal fixtures per call-site shape. Hermetic (tmpdir ambient +
