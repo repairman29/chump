@@ -45,3 +45,5 @@ scripts/ci/test-mutant-record-satisfies.sh
 scripts/ci/test-credible-1702-providers-env-sync.sh
 # CREDIBLE-1702: wired mechanically (census shrink-only, CREDIBLE-1514)
 scripts/ci/test-credible-1702-review-auth-failed.sh
+# ZERO-WASTE-164: wired mechanically (census shrink-only, CREDIBLE-1514)
+scripts/ci/test-terminal-open-pr-guard.sh
