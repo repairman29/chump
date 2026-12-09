@@ -86,6 +86,11 @@
 #                        PATH and `${CARGO_HOME:-$HOME/.cargo}/bin/cargo-nextest`
 #                        on a Linux/macOS host (prevents silent fallback to
 #                        in-process threaded `cargo test`).
+#   22b. cargo-mutants  — RESILIENT-2219: RED when `cargo-mutants` is absent
+#                        from PATH and `${CARGO_HOME:-$HOME/.cargo}/bin/cargo-mutants`
+#                        (without it, mutants-organ-tick.sh can never produce
+#                        the record the review organ needs to clear
+#                        review-needs-mutants).
 #
 # Thresholds (override via env)
 #   LEASE_STALE_HOURS         default 2    — leases older than N hours are flagged
@@ -2034,6 +2039,35 @@ check_cargo_nextest() {
     fi
 }
 
+# ── Check 22b (RESILIENT-2219): cargo-mutants must be installed on the node ──
+# Without cargo-mutants, mutants-organ-tick.sh can never produce the record
+# review-organ-tick.sh's mutant_record_satisfies() requires, so every
+# gate-file PR sits on review-needs-mutants forever (12 of 24 open PRs at
+# filing time). Every linux-systemd / mac-launchd node must have cargo-mutants
+# on PATH or at ${CARGO_HOME:-$HOME/.cargo}/bin/cargo-mutants — same shape as
+# the cargo-nextest check above.
+check_cargo_mutants() {
+    if [[ -n "${PREFIX:-}" && "${PREFIX}" == *com.termux* ]]; then
+        register_check "cargo-mutants" "skip" "Termux host does not run the mutant-capable reviewer" ""
+        return
+    fi
+    local cargo_home="${CARGO_HOME:-${HOME:-/root}/.cargo}"
+    local candidate="$cargo_home/bin/cargo-mutants"
+    local resolved=""
+    if command -v cargo-mutants >/dev/null 2>&1; then
+        resolved="$(command -v cargo-mutants)"
+    elif [[ -x "$candidate" ]]; then
+        resolved="$candidate"
+    fi
+    if [[ -n "$resolved" ]]; then
+        register_check "cargo-mutants" "pass" "cargo-mutants installed ($resolved)" ""
+    else
+        register_check "cargo-mutants" "fail" \
+            "cargo-mutants absent from PATH and $candidate (RESILIENT-2219) — mutants-organ-tick.sh cannot produce the record review-organ-tick.sh needs" \
+            "run 'bash scripts/setup/chump-fleet-bootstrap.sh --only cargo-mutants' or 'cargo install cargo-mutants --locked'"
+    fi
+}
+
 # ── Check 23 (INFRA-8589): installed systemd units carry no foreign host literals ──
 # Scans installed units in ${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user on a
 # Linux host for non-comment lines containing /home/<other-user>, /Users/<name>,
@@ -2463,6 +2497,7 @@ check_load_aware_deadman
 check_single_store
 check_cargo_storage_fixed_disk
 check_cargo_nextest
+check_cargo_mutants
 check_installed_unit_host_literals
 check_organ_home_placement
 check_core_organs_not_neutered

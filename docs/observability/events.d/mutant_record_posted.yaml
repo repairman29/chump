@@ -1,0 +1,13 @@
+  - kind: mutant_record_posted
+    effect_metric: resilient
+    emitter: scripts/dispatch/mutants-organ-tick.sh post_record (RESILIENT-2219)
+    trigger: >-
+      The mutant-capable reviewer posted a mutant-capable review RECORD on a
+      PR — the marker-shape comment (head, patch-id, one KILLED/SURVIVED line
+      per real mutant) that mutant_record_satisfies() in review-organ-tick.sh
+      accepts for that exact patch-id, clearing review-needs-mutants on the
+      review organ's next tick.
+    consumers: [fleet-brief, ops-audit]
+    fields_required: [ts, kind, pr, head, patch_id]
+    expected_volume: "0-N per organ tick (one per PR that got a fresh record)"
+    status: stable

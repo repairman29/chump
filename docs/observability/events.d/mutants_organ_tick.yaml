@@ -1,0 +1,13 @@
+  - kind: mutants_organ_tick
+    effect_metric: resilient
+    emitter: scripts/dispatch/mutants-organ-tick.sh (RESILIENT-2219)
+    trigger: >-
+      The mutant-capable reviewer finished one bounded tick: for each open PR
+      labeled review-needs-mutants it computed the PR-diff patch-id, skipped
+      PRs that already carry a valid record or touch no mutatable (*.rs under
+      crates/) gate file, and ran cargo-mutants (bounded by a wall-clock
+      budget) on the rest, posting a record when it produced real mutants.
+    consumers: [fleet-brief, ops-audit]
+    fields_required: [ts, kind, reviewed, posted, skipped]
+    expected_volume: "1 per organ tick (every 20 min on the one enabled node)"
+    status: stable
