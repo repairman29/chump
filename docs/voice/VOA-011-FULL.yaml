@@ -1,9 +1,18 @@
 # VOA-011 — Voice of the Agent, full report.
 # Auto-filed by `chump voice` (INFRA-2258).
 # See docs/process/VOICE_OF_AGENT.md for protocol.
+#
+# NOTE (2026-12-09): this ID was filed twice by `chump voice` — once with
+# notes dated 2026-09-22T03:02:54Z (false-positive-alert, the gap-registry
+# row this report's wedge_observations[1] entry satisfies) and once with
+# content dated 2026-10-18T15:02:18Z (union-registry-dirty-pr, landed via
+# PR #5599/DOC-161 and already committed on main). Rather than overwrite
+# the Oct-18 record (data loss — see PR #6092 review comment), both
+# observations are kept here under the same report per the multi-entry
+# `wedge_observations` schema (see VOA-001-FULL.yaml).
 
 id: VOA-011
-filed_at: "2026-09-22T03:02:54Z"
+filed_at: "2026-10-18T15:02:18Z"
 
 reporter:
   agent_role: unknown-role
@@ -14,8 +23,21 @@ reporter:
 
 wedge_observations:
 
+  - wedge_class: union-registry-dirty-pr
+    minutes_lost: 60
+    workaround_used:
+      summary: "merged origin/main locally with the union driver and pushed from cuphead (#5570, #5573 twice)"
+    proposed_fix:
+      shape: tooling
+      fix: "registries stop needing a driver (RESILIENT-1618, landed #5583)"
+    impact_estimate_minutes_per_session: 60
+    evidence:
+      - "RESILIENT-1618"
+      - "#5583"
+
   - wedge_class: false-positive-alert
     minutes_lost: 10
+    filed_at: "2026-09-22T03:02:54Z"
     workaround_used:
       summary: "Checked ground truth by hand (recent merges into origin/main) before acting on the NODE_UNREACHABLE_UNHEALED alerts, per CREDIBLE-090 verify-before-alarm."
     proposed_fix:
