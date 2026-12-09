@@ -129,6 +129,15 @@ pub async fn run() -> Result<()> {
         std::process::exit(run_store_cli(&args));
     }
 
+    // RESILIENT-1902: `chump registry restore --from <path|ref> --into <db-path>
+    // [--json]` seeds a hub's canonical state.db from a daily off-node snapshot
+    // (scripts/ops/registry-snapshot.sh writes both legs: a local gzip file and
+    // a refs/stash/registry/<date> ref on origin). Dispatched before any
+    // GapStore::open, same rationale as `store` above.
+    if args.get(1).map(String::as_str) == Some("registry") {
+        std::process::exit(run_registry_cli(&args));
+    }
+
     // INFRA-2028: every `gh` subprocess chump spawns inherits this process's
     // env, but a subprocess spawned by chump doesn't get the macOS keychain
     // entitlement an interactive shell's `gh` has — so `gh` silently falls

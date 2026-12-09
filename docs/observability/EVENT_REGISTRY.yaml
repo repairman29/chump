@@ -15304,6 +15304,24 @@ events:
     consumers: [ambient, fleet-brief, ops-audit]
     fields_required: [ts, kind, db, live, baseline, ratio_pct]
 
+  - kind: registry_snapshot_ok
+    status: active
+    effect_metric: resilient
+    emitter: scripts/ops/registry-snapshot.sh (RESILIENT-1902)
+    emitter_paths: [scripts/ops/registry-snapshot.sh]
+    trigger: a daily off-node registry snapshot pushed successfully to refs/stash/registry/<date> on origin.
+    consumers: [ambient, fleet-brief, ops-audit]
+    fields_required: [ts, kind, ref, gaps, date]
+
+  - kind: registry_snapshot_failed
+    status: active
+    effect_metric: resilient
+    emitter: scripts/ops/registry-snapshot.sh (RESILIENT-1902)
+    emitter_paths: [scripts/ops/registry-snapshot.sh]
+    trigger: the git hash-object/mktree/commit-tree/push leg of a registry snapshot failed.
+    consumers: [ambient, fleet-brief, ops-audit]
+    fields_required: [ts, kind, reason]
+
   - kind: store_backup_offsite_failed
     status: active
     effect_metric: resilient

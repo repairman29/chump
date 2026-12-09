@@ -11,6 +11,31 @@ Why `refs/stash/*` and not a branch:
   `on: push` workflows and does not appear in `git branch -r` / PR pickers.
 - **Recoverable** — checkout to a real branch when someone resumes the work.
 
+## `refs/stash/registry/<date>` — daily canonical registry snapshot (RESILIENT-1902)
+
+Distinct from the code-stash patterns below: `scripts/ops/registry-snapshot.sh`
+pushes a **data** snapshot daily — a gzip of a `sqlite3 .backup` of the
+canonical `state.db` — to `refs/stash/registry/<date>` on origin (keep 14,
+pruning older refs on each run), plus a best-effort `scp` copy to another
+declared node. No CI triggers because, like every `refs/stash/*` ref, it is
+not `refs/heads/*`. This is the ref-based sibling of the local + rclone
+backups in `scripts/ops/store-backup.sh` (RESILIENT-2282) — the goal is that a
+dead hub (disk loss, corrupted checkout) never costs registry rows, because
+the newest day's data lives on GitHub and/or a second node, not only on the
+hub's local disk.
+
+Restore a hub from a snapshot:
+
+```bash
+chump registry restore --from refs/stash/registry/2026-12-09 --into .chump/state.db
+# or from the local gzip copy a node also kept:
+chump registry restore --from ~/.chump/snapshots/state-2026-12-09.db.gz --into .chump/state.db
+```
+
+`chump fleet doctor --strict` fails the `registry-snapshot` check when the
+newest snapshot receipt (`<state-dir>/snapshots/last-push`) is missing or
+older than 36h — see `scripts/coord/fleet-doctor-strict.sh` check 24.
+
 ## Machine-appended stash manifest
 
 `scripts/coord/orphan-branch-sweeper.sh` (ZERO-WASTE-136) automatically stashes
