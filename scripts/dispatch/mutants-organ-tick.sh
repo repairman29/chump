@@ -194,7 +194,7 @@ run_cargo_mutants() {
     local rc=0
     (
         cd "$worktree" || exit 1
-        timeout "${BUDGET_SECS}"s "$CARGO_MUTANTS_BIN" "${file_args[@]}" --no-shuffle -- --test-threads=4 \
+        timeout "${BUDGET_SECS}"s "$CARGO_MUTANTS_BIN" --workspace "${file_args[@]}" --no-shuffle -- --test-threads=4 \
             >"$worktree/.mutants-organ.stdout.log" 2>&1
     )
     rc=$?
