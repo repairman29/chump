@@ -15262,4 +15262,17 @@ events:
     consumers: [ambient, fleet-brief, ops-audit]
     fields_required: [ts, kind, pr, gap, head, reason, failed_check, exit, err]
 
+  - kind: pr_repair_needs_human
+    status: active
+    effect_metric: resilient
+    emitter: scripts/dispatch/review-organ-tick.sh (RESILIENT-2294)
+    emitter_paths: [scripts/dispatch/review-organ-tick.sh]
+    trigger: a repair for the same (kind, pr, head) failed CHUMP_REPAIR_MAX_ATTEMPTS
+      (default 3) times — the organ stops re-dispatching for this head (it would otherwise
+      cycle fail -> backoff -> retry forever) and labels the PR needs-human. The PR stays
+      review-held; a fresh head (new commit) clears the escalation and gets a fresh
+      attempt budget.
+    consumers: [ambient, fleet-brief, ops-audit]
+    fields_required: [ts, kind, pr, head, repair_kind, attempts]
+
   # ── CREDIBLE-1653: review organ disarms a PR armed over a negative verdict ──
