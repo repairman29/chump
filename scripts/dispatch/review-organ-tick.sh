@@ -540,15 +540,41 @@ ci_row_additive_only() {
     d="$(CHUMP_GH_CALL_CRITICALITY=background GH pr diff "$pr" ${REPO:+--repo "$REPO"} 2>/dev/null)" || return 1
     [[ -n "$d" ]] || return 1
     printf '%s\n' "$d" | awk '
-        /^diff --git / { infile = ($0 ~ / b\/\.github\/workflows\/ci\.yml$/); next }
+        function lead_spaces(str) {
+            match(str, /^ */)
+            return RLENGTH
+        }
+        /^diff --git / { infile = ($0 ~ / b\/\.github\/workflows\/ci\.yml$/); seen_name = 0; step_ind = -1; in_run = 0; run_ind = -1; next }
         /^(---|\+\+\+) / { next }
         !infile { next }
+        /^@@ / { seen_name = 0; step_ind = -1; in_run = 0; run_ind = -1; next }
+        /^ / { seen_name = 0; step_ind = -1; in_run = 0; run_ind = -1; next }
         /^-/ { bad = 1; next }
         /^\+/ {
             l = substr($0, 2)
-            if (l ~ /^[[:space:]]*$/ || l ~ /^[[:space:]]*#/) next
-            if (l ~ /scripts\/ci\/test-[A-Za-z0-9._-]+\.sh/) { seen = 1; next }
-            if (l ~ /^[[:space:]]*- name:/ || l ~ /^[[:space:]]*run:[[:space:]]*[|>]?-?[[:space:]]*$/) next
+            if (l ~ /^[[:space:]]*$/) next
+            if (l ~ /^\t/) { bad = 1; next }
+            ind = lead_spaces(l)
+            if (l ~ /^ *#/) {
+                if (in_run && ind <= run_ind) { in_run = 0; run_ind = -1 }
+                next
+            }
+            if (in_run) {
+                if (ind > run_ind) {
+                    if (l ~ /^ +bash +scripts\/ci\/test-[A-Za-z0-9._-]+\.sh *$/) { seen = 1; next }
+                    bad = 1; next
+                }
+                in_run = 0; run_ind = -1
+            }
+            if (l ~ /^ *- name: +[^[:space:]]/) {
+                seen_name = 1; step_ind = ind; next
+            }
+            if (seen_name && ind == step_ind + 2 && l ~ /^ *run: +bash +scripts\/ci\/test-[A-Za-z0-9._-]+\.sh *$/) {
+                seen = 1; next
+            }
+            if (seen_name && ind == step_ind + 2 && l ~ /^ *run: *[|>]?-? *$/) {
+                in_run = 1; run_ind = ind; next
+            }
             bad = 1
         }
         END { exit (bad || !seen) ? 1 : 0 }'

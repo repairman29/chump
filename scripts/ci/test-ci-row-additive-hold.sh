@@ -18,7 +18,8 @@ fn() { awk -v n="$1" '$0 ~ "^"n"\\(\\) \\{" {p=1} p {print} p && /^}/ {exit}' "$
 eval "$(fn ci_row_additive_only)"
 eval "$(fn gate_files_touched)"
 CI='.github/workflows/ci.yml'
-REVIEW_GATE_FILE_GLOBS=('.github/workflows/*' 'scripts/git-hooks/*' 'scripts/coord/bot-merge.sh' 'crates/chump-preflight/*')
+source "$REPO_ROOT/scripts/coord/lib/ship-gate-files.sh"
+REVIEW_GATE_FILE_GLOBS=("${CHUMP_SHIP_GATE_GLOBS[@]}")
 REPO=""
 DIFF_FILE="$(mktemp)"; FILES_FILE="$(mktemp)"
 trap 'rm -f "$DIFF_FILE" "$FILES_FILE"' EXIT
@@ -47,6 +48,34 @@ gate_files_touched 1 >/dev/null && ok "edit of existing ci.yml step still holds"
 # 3. added line that is not test wiring (e.g. continue-on-error) → still a gate
 mkdiff "$(printf '+      - name: x\n+        continue-on-error: true\n+        run: bash scripts/ci/test-foo.sh')"
 ci_row_additive_only 1 && bad "non-wiring added line slipped through" || ok "non-wiring added line still holds"
+
+
+# 3b. review-organ blocker bypasses: substring test-*.sh comments, || true, stray run/body lines, zero-script step
+mkdiff "$(printf '+        if: false  # scripts/ci/test-x.sh')"
+ci_row_additive_only 1 && bad "if: false with test-script comment slipped through" || ok "if: false # test-x.sh rejected"
+
+mkdiff "$(printf '+        continue-on-error: true # scripts/ci/test-x.sh')"
+ci_row_additive_only 1 && bad "continue-on-error with test-script comment slipped through" || ok "continue-on-error # test-x.sh rejected"
+
+mkdiff "$(printf '+          exit 0  # scripts/ci/test-x.sh')"
+ci_row_additive_only 1 && bad "exit 0 # test-x.sh slipped through" || ok "exit 0 # test-x.sh rejected"
+
+mkdiff "$(printf '+      - name: foo\n+        run: bash scripts/ci/test-x.sh || true')"
+ci_row_additive_only 1 && bad "run with || true slipped through" || ok "run: bash test-x.sh || true rejected"
+
+mkdiff "$(printf '+          bash scripts/ci/test-x.sh')"
+ci_row_additive_only 1 && bad "stray deeply-indented test call without new run: | slipped through" || ok "stray body line without new run: | rejected"
+
+mkdiff "$(printf '+      - name: empty step')"
+ci_row_additive_only 1 && bad "step with zero script references slipped through" || ok "lone - name: with zero scripts rejected"
+
+# 3c. positive case: newly added multi-line run: | wiring scripts/ci/test-*.sh
+mkdiff "$(printf '+      - name: multi-line test (ZERO-WASTE-164)\n+        run: |\n+          # comment inside run block\n+          bash scripts/ci/test-foo.sh')"
+ci_row_additive_only 1 && ok "additive multi-line run: | test row recognised" || bad "additive multi-line run: | row not recognised"
+
+# 3d. negative case: newly added multi-line run: | containing exit 0 # test-x.sh
+mkdiff "$(printf '+      - name: sneak\n+        run: |\n+          exit 0 # scripts/ci/test-foo.sh\n+          bash scripts/ci/test-foo.sh')"
+ci_row_additive_only 1 && bad "exit 0 inside new run: | slipped through" || ok "exit 0 inside new run: | rejected"
 
 # 4. additive row but other gate file also touched → still a gate
 mkdiff "$(printf '+      - name: foo\n+        run: bash scripts/ci/test-foo.sh')"
