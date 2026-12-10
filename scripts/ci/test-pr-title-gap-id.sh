@@ -62,7 +62,12 @@ allowlist_reason() {
         return 0
     fi
     if printf '%s
-' "$title" | grep -qE '^(Bump |(chore|build)\(deps(-dev)?\):|chore\(release\):)'; then
+' "$title" | grep -qE '^chore\(capabilities\): regenerate CAPABILITIES_REGISTRY\.json$'; then
+        printf 'automated CAPABILITIES_REGISTRY.json regeneration PR (RESILIENT-2331)'
+        return 0
+    fi
+    if printf '%s
+' "$title" | grep -qE '^([Bb]ump |([Cc]hore|[Bb]uild)\(deps(-dev)?\):|chore\(release\):)'; then
         printf 'automated dependency or release bump PR'
         return 0
     fi
@@ -139,7 +144,9 @@ for case_spec in \
     "claude/infra 8573||repairman29|branch-shaped title without head_ref" \
     "fix/infra-8594|fix/INFRA-8594|repairman29|raw fix/ branch name as title" \
     "misc cleanup without gap id|fix/INFRA-8594-clean|repairman29|missing gap ID" \
-    "fix(ci): unjam fast-checks without gap id|fix/INFRA-8594-ci|repairman29|conventional commit lacking gap ID"; do
+    "fix(ci): unjam fast-checks without gap id|fix/INFRA-8594-ci|repairman29|conventional commit lacking gap ID" \
+    "chore(capabilities): manual refactor without gap id|fix/cap|repairman29|non-regeneration chore(capabilities) refused" \
+    "Build(ci): update runner without gap id|fix/ci|repairman29|non-deps Build() refused"; do
     IFS='|' read -r t_title t_head t_author t_label <<<"$case_spec"
     if msg="$(validate_pr_title "$t_title" "$t_head" "$t_author" 2>&1)"; then
         fail "fixture ($t_label): expected refusal for '$t_title', got PASS ($msg)"
@@ -158,7 +165,9 @@ for case_spec in \
     "census: 2026-10-23 (unwired 1204, red 371)|census/2026-10-23|repairman29|allowlisted nightly census PR" \
     "ZERO-WASTE: orphan-branch-sweeper stash manifest (8 row(s), sweep-123)|sweeper/manifest|repairman29|allowlisted orphan-branch-sweeper manifest" \
     "Bump the cargo-patch-and-minor group with 9 updates|dependabot/cargo/all|dependabot[bot]|allowlisted dependabot PR" \
-    "Revert \"fix(ci): broken change\"|revert-123|repairman29|allowlisted Revert PR"; do
+    "Revert \"fix(ci): broken change\"|revert-123|repairman29|allowlisted Revert PR" \
+    "chore(capabilities): regenerate CAPABILITIES_REGISTRY.json|chore/capabilities-registry|repairman29|allowlisted capabilities registry regeneration PR" \
+    "Build(deps): Bump the cargo-patch-and-minor group across 1 directory with 6 updates|dependabot/cargo/all|repairman29|allowlisted capitalized Build(deps) PR"; do
     IFS='|' read -r t_title t_head t_author t_label <<<"$case_spec"
     if msg="$(validate_pr_title "$t_title" "$t_head" "$t_author" 2>&1)"; then
         ok "fixture ($t_label): accepted '$t_title' ($msg)"
