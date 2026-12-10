@@ -38,6 +38,7 @@ install-fleet-auto-restart-launchd.sh
 install-fleet-health-launchd.sh
 install-gap-curate-launchd.sh
 install-gap-doctor-cron-launchd.sh
+install-gap-noise-reaper-launchd.sh
 install-gh-shim.sh
 install-gh-token-rotate-launchd.sh
 install-ghost-pr-closer.sh

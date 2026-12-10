@@ -2822,5 +2822,8 @@ jobs:
         env:
           CHUMP_BIN: target/debug/chump
 
+      - name: Run gap-noise-reaper regression test (RESILIENT-111)
+        run: bash scripts/ci/test-gap-noise-reaper.sh
+
       - name: Run advisory-merge integration test (RESILIENT-1402)
         run: bash scripts/ci/test-advisory-merge.sh
