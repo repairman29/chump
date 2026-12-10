@@ -743,10 +743,10 @@ organ_run() { # <pr> [extra args...]
 # RESILIENT-2232: like organ_run but KEEPS the repair stamp dirs, so a sequence of
 # ticks can be asserted (failed dispatch retried; successful one not repeated).
 organ_run_keep_stamps() {
-    : >"$ORGLOG.merges"; : >"$ORGLOG.chump"; : >"$ORGLOG.edits"; : >"$ORGLOG.store"; : >"$ORGLOG.repo"; : >"$D/amb.jsonl"
+    : >"$ORGLOG.merges"; : >"$ORGLOG.chump"; : >"$ORGLOG.edits"; : >"$ORGLOG.store"; : >"$ORGLOG.repo"; : >"$ORGLOG.out"; : >"$D/amb.jsonl"
     [[ -s "$ORGCMT" ]] || echo '{"labels":[],"comments":[]}' >"$ORGCMT"
     ( export PATH="$D/bin:$PATH" CHUMP_AMBIENT_LOG="$D/amb.jsonl"
-      bash "$ORGAN" --claude-bin "$D/bin/claude" --checkout "$D/checkout" "$@" ) >/dev/null 2>&1 || true
+      bash "$ORGAN" --claude-bin "$D/bin/claude" --checkout "$D/checkout" "$@" ) >"$ORGLOG.out" 2>&1 || true
 }
 STAMP2232="$D/checkout/.chump-locks/changes-repair-dispatched"
 FAIL2235="$D/checkout/.chump-locks/repair-failed"
