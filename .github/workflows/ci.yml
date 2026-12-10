@@ -1087,6 +1087,9 @@ jobs:
       - name: verified ci.yml-shape wiring guard (CREDIBLE-1554)
         run: bash scripts/ci/test-ci-verified-shape.sh
 
+      - name: converge stale root-owned chump (RESILIENT-1602)
+        run: bash scripts/ci/test-resilient-1602-converge-stale-root-chump.sh
+
       - name: observability registry YAML-parse gate (CREDIBLE-1516)
         # Parses EVENT_REGISTRY.yaml + SELF_REPORTS.yaml with yaml.safe_load so
         # an illegal scalar (e.g. the backtick-led scalar that sat on main from
