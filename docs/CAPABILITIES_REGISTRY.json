@@ -1,9 +1,9 @@
 {
-  "_read_me_first": "GENERATED FILE \u2014 do not hand-edit. Regenerate with `bash scripts/dev/build-capabilities-registry.sh`. This snapshot is only trustworthy until 2027-01-09T20:59:38Z. If today is on or after that date, this catalog is STALE: re-run the generator before quoting anything in it as the current state of the repo. Verify freshness with `bash scripts/ci/check-capabilities-freshness.sh`.",
+  "_read_me_first": "GENERATED FILE \u2014 do not hand-edit. Regenerate with `bash scripts/dev/build-capabilities-registry.sh`. This snapshot is only trustworthy until 2027-01-09T21:36:25Z. If today is on or after that date, this catalog is STALE: re-run the generator before quoting anything in it as the current state of the repo. Verify freshness with `bash scripts/ci/check-capabilities-freshness.sh`.",
   "schema_version": 1,
   "repo": "repairman29/chump",
-  "generated_at": "2026-12-10T20:59:35Z",
-  "stale_after": "2027-01-09T20:59:38Z",
+  "generated_at": "2026-12-10T21:36:24Z",
+  "stale_after": "2027-01-09T21:36:25Z",
   "staleness_policy": {
     "max_age_days": 30,
     "regenerate_cmd": "bash scripts/dev/build-capabilities-registry.sh",
@@ -11442,6 +11442,21 @@
         "kind",
         "unit",
         "role"
+      ]
+    },
+    {
+      "name": "organ_reconcile_hub_tier_deferred",
+      "emitter": "scripts/ops/organ-reconcile.sh (RESILIENT-1906)",
+      "consumers": [
+        "fleet-brief",
+        "ops-audit"
+      ],
+      "fields_required": [
+        "ts",
+        "kind",
+        "unit",
+        "role",
+        "tier"
       ]
     },
     {
@@ -34302,6 +34317,17 @@
       "version": "git-sha"
     },
     {
+      "primitive_id": "event-organ-reconcile-hub-tier-deferred",
+      "kind": "event",
+      "file_paths": [
+        "docs/observability/EVENT_REGISTRY.yaml"
+      ],
+      "purpose_one_line": "ambient event emitted by scripts/ops/organ-reconcile.sh (RESILIENT-1906)",
+      "when_to_use": "",
+      "example_invocation": "scripts/dev/ambient-emit.sh organ_reconcile_hub_tier_deferred key=value",
+      "version": "git-sha"
+    },
+    {
       "primitive_id": "event-organ-reconcile-drift-removed",
       "kind": "event",
       "file_paths": [
@@ -42013,5 +42039,5 @@
       "version": "git-sha"
     }
   ],
-  "content_sha256": "d0ee5824e369f526a9377c830eb1ed87adca599896886dda1c2fcaaaec8034e4"
+  "content_sha256": "a1e7670f95f39a0df92615b511ff581281de2163d7af25366faf97d068caecd9"
 }
