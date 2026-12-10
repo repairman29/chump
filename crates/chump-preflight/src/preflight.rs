@@ -2925,6 +2925,12 @@ pub fn run(argv: &[String]) -> i32 {
             &["bash", "scripts/ci/test-infra-8057-embed-no-shipping.sh"],
             GateKind::Scripts,
         ));
+        // INFRA-8049: organ-reconcile identity drift detect+repair.
+        steps.push(step(
+            "organ-reconcile-identity-drift",
+            &["bash", "scripts/ci/test-infra-8049-identity-drift.sh"],
+            GateKind::Scripts,
+        ));
         // RESILIENT-1622: structural preflight subset on the bot-merge push path.
         // Proves --structural + STRUCTURAL_GATES membership, bot-merge + pre-push
         // wiring, and that a synthetic unwired scripts/ci test fails the structural

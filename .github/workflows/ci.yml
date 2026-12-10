@@ -1875,6 +1875,9 @@ jobs:
       - name: embed nodes never run shipping organs (INFRA-8057)
         run: bash scripts/ci/test-infra-8057-embed-no-shipping.sh
 
+      - name: organ-reconcile identity drift detect+repair (INFRA-8049)
+        run: bash scripts/ci/test-infra-8049-identity-drift.sh
+
       - name: structural preflight subset on the bot-merge push path (RESILIENT-1622)
         # Proves `chump preflight --structural` exists + lists the seven no-build
         # gates, bot-merge runs it before push, the pre-push hook runs it under
