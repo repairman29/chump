@@ -138,6 +138,18 @@ pub struct GapMutationBody {
     pub skip_obs_acs: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub session: Option<String>,
+    /// INFRA-9617: `link-pr` fields — the PR number + head SHA being linked
+    /// into the `gap_prs` FK table, plus the two `link_pr_opts` behavior
+    /// flags (`--multi` allows a second gap on one PR; `--move` re-scopes a
+    /// PR by unlinking its previous gap first).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pr_number: Option<i64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub head_sha: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub multi: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub move_link: Option<bool>,
 }
 
 /// Response from `POST /api/gap`, mirroring
