@@ -632,6 +632,8 @@ verified_green() {
     roll="$(CHUMP_GH_CALL_CRITICALITY=background GH pr view "$pr" ${REPO:+--repo "$REPO"} \
         --json statusCheckRollup,headRefOid 2>/dev/null || true)"
     [[ -n "$roll" ]] || return 1
+    # RESILIENT-2346: ignore checks from superseded (older) runs of the same workflow.
+    roll="$(printf '%s' "$roll" | python3 "$REPO_ROOT/scripts/dispatch/rollup-latest-run.py" 2>/dev/null || printf '%s' "$roll")"
     out="$(HEAD_SHA="$head" REPO_SLUG="$REPO" python3 -c '
 import json, os, sys
 def no(r):
@@ -1052,6 +1054,8 @@ for l in d.get("labels") or []:
     roll="$(CHUMP_GH_CALL_CRITICALITY=background GH pr view "$pr" ${REPO:+--repo "$REPO"} \
         --json statusCheckRollup,headRefOid 2>/dev/null || true)"
     [[ -n "$roll" ]] || return 0
+    # RESILIENT-2346: ignore checks from superseded (older) runs of the same workflow.
+    roll="$(printf '%s' "$roll" | python3 "$REPO_ROOT/scripts/dispatch/rollup-latest-run.py" 2>/dev/null || printf '%s' "$roll")"
     failed_check="$(HEAD_SHA="$head" \
         FLAKE_MD="${CHUMP_CI_FLAKE_CATALOGUE:-$REPO_ROOT/docs/ci-flake-catalogue.md}" \
         FLAKE_YAML="${CHUMP_KNOWN_FLAKES_FILE:-$REPO_ROOT/docs/process/KNOWN_FLAKES.yaml}" \
