@@ -69,3 +69,4 @@ scripts/ci/test-vercel-resolve.sh
 scripts/ci/test-chump-commit-fresh-worktree.sh
 # INFRA-8051: wired mechanically (census shrink-only, CREDIBLE-1514)
 scripts/ci/test-infra-8051-node-refresh-worker-path-verify.sh
+scripts/ci/test-resilient-2322-scope-pid.sh

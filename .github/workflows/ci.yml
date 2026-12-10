@@ -1960,6 +1960,8 @@ jobs:
 
       - name: Arm policy honored by every armer (RESILIENT-1613 / INFRA-8221)
         run: bash scripts/ci/test-arm-policy.sh
+      - name: Detached repair systemd-run scope PID guard (RESILIENT-2322)
+        run: bash scripts/ci/test-resilient-2322-scope-pid.sh
 
       - name: picker test INFRA-1254 inbox-first picker (CREDIBLE-1513)
         run: bash scripts/ci/test-inbox-first-picker.sh
