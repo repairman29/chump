@@ -26,7 +26,7 @@ mkdir -p "$TMP/bin" "$TMP/data" "$TMP/home" "$TMP/co"
 export TMP HOME="$TMP/home" CHUMP_AMBIENT_LOG="$TMP/ambient.jsonl"
 export CHUMP_REPAIR_STAMP_DIR="$TMP/stamps" CHUMP_CI_REPAIR_STAMP_DIR="$TMP/cistamps" \
        CHUMP_REPAIR_FAIL_DIR="$TMP/fail" CHUMP_REPAIR_LOG_DIR="$TMP/rlogs" \
-       CHUMP_REPAIR_DISPATCH_WALL_SECS=1 CHUMP_REPAIR_ATTEMPT_CAP=5 CHUMP_REPAIR_CAP_CHANGES=5
+       CHUMP_REPAIR_DISPATCH_WALL_SECS=1 CHUMP_REPAIR_ATTEMPT_CAP=5 CHUMP_REPAIR_CAP_CHANGES=5 CHUMP_REPAIR_MAX_LIVE=8
 : >"$TMP/events.log"
 
 python3 - <<'PY'
@@ -220,5 +220,37 @@ if [[ -n "${F:-}" && -f "$F" ]]; then
   ! kill -0 "$pidF" 2>/dev/null && ok "stale wrapper exited once its sleep was killed" || bad "wrapper $pidF still alive"
   [[ ! -s "$rcF" ]] && ok "no exit code written by a launch the pid file no longer names" || bad "stale launch forged rc '$(cat "$rcF")'"
 else bad "phase 6 needs F pending from phase 5"; fi
+echo "[phase 7] live-concurrency bound (RESILIENT-2261): 4 CHANGES PRs, MAX_LIVE=2"
+python3 - <<'PY'
+import json, os
+t = os.environ["TMP"]
+ids = []
+for n in (1201, 1202, 1203, 1204):
+    sha = f"{n:040x}"
+    d = {"isDraft": False, "isCrossRepository": False, "headRefOid": sha,
+         "author": {"login": "dev"}, "headRefName": f"chump/resilient-{n}-x", "labels": [],
+         "title": f"PR {n}", "body": "", "autoMergeRequest": None, "mergeStateStatus": "CLEAN",
+         "files": [{"path": "docs/x.md"}],
+         "comments": [{"body": "VERDICT: CHANGES REQUIRED\nhead: %s\nblockers: fix" % sha,
+                       "author": {"login": "organbot"}, "createdAt": "2026-01-01T00:00:00Z"}],
+         "statusCheckRollup": [{"name": "verified", "status": "COMPLETED", "conclusion": "SUCCESS"}]}
+    json.dump(d, open(f"{t}/data/{n}.json", "w")); ids.append(n)
+open(f"{t}/data/list", "w").write("\n".join(map(str, ids)) + "\n")
+PY
+reap_detached; : >"$TMP/events.log"; : >"$TMP/ambient.jsonl"; rm -rf "$TMP/stamps" "$TMP/cistamps" "$TMP/fail" "$TMP/rlogs"
+echo 300 >"$TMP/dispatch_sleep"
+CHUMP_REPAIR_MAX_LIVE=2 CHUMP_REPAIR_ATTEMPT_CAP=50 CHUMP_REPAIR_CAP_CHANGES=1000000 PATH="$TMP/bin2:$TMP/bin:$PATH" bash "$ORGAN" \
+    --checkout "$TMP/co" --self-login organbot --claude-bin "$TMP/bin/claude" >"$TMP/tick7.out" 2>&1
+disp7=$(grep -c '^dispatch ' "$TMP/events.log"); pend7=$(ls "$TMP/stamps"/*.pending 2>/dev/null | wc -l | tr -d ' ')
+(( disp7 == 2 && pend7 == 2 )) && ok "4 held PRs, 0 live, MAX_LIVE=2 -> dispatches=2 pending=2" || bad "dispatches=$disp7 pending=$pend7 (want 2/2)"
+grep -q 'live repair bound reached' "$TMP/tick7.out" && ! grep -q 'per-tick repair cap' "$TMP/tick7.out" \
+    && ok "skipped log names the live bound, not a per-tick cap" || bad "skip log wrong: $(grep -m2 'skipped' "$TMP/tick7.out")"
+# a dead pid must not count as live: kill both, next tick dispatches the other two
+for pf in "$TMP"/rlogs/detached-*.pid; do [[ -f "$pf" ]] && killtree "$(cat "$pf")"; done; sleep 0.5
+: >"$TMP/events.log"
+env -u CHUMP_REPAIR_CAP_CHANGES -u CHUMP_REPAIR_CAP_CI_RED CHUMP_REPAIR_MAX_LIVE=2 CHUMP_REPAIR_ATTEMPT_CAP=50 PATH="$TMP/bin2:$TMP/bin:$PATH" bash "$ORGAN" \
+    --checkout "$TMP/co" --self-login organbot --claude-bin "$TMP/bin/claude" >"$TMP/tick8.out" 2>&1
+disp8=$(grep -c '^dispatch ' "$TMP/events.log")
+(( disp8 == 2 )) && ok "dead pids are not live + unset CHUMP_REPAIR_CAP_CHANGES defaults unbounded: dispatches=2 ($disp8)" || bad "second tick dispatched $disp8 with 0 live (want 2 with unset cap)"
 echo "passed=$PASS failed=$FAIL"
 (( FAIL == 0 )) || { grep -m8 "no verdict\|reviewer\|PR #1021" "$TMP/tick.out" >&2; tail -15 "$TMP/tick.out" >&2; exit 1; }
