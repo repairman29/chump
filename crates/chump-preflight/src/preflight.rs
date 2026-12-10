@@ -1300,6 +1300,33 @@ fn run_docs_delta_check(repo_root: &std::path::Path) -> DocsDeltaOutcome {
     }
 }
 
+/// RESILIENT-2334: entries from the legacy overflow file PLUS every
+/// `scripts/ci/preflight-extra.d/*.txt` drop-in (one file per gap, so parallel
+/// PRs never conflict). Blank lines and `#` comments are skipped; the result is
+/// sorted and deduped.
+fn extra_test_entries(repo_root: &std::path::Path) -> Vec<String> {
+    let mut files = vec![repo_root.join("scripts/ci/preflight-extra-test-scripts.txt")];
+    if let Ok(rd) = std::fs::read_dir(repo_root.join("scripts/ci/preflight-extra.d")) {
+        files.extend(
+            rd.filter_map(|e| e.ok())
+                .map(|e| e.path())
+                .filter(|p| p.extension().is_some_and(|x| x == "txt")),
+        );
+    }
+    let mut set = std::collections::BTreeSet::new();
+    for f in files {
+        if let Ok(txt) = std::fs::read_to_string(&f) {
+            for line in txt.lines() {
+                let l = line.trim();
+                if !l.is_empty() && !l.starts_with('#') {
+                    set.insert(l.to_string());
+                }
+            }
+        }
+    }
+    set.into_iter().collect()
+}
+
 /// Discover scripts/ci/test-*.sh files. The MVP returns a tight whitelist of
 /// fast, broadly-useful tests; INFRA-1672 wires diff scoping above the gate
 /// itself rather than per-script.
@@ -1540,18 +1567,10 @@ fn discover_test_scripts(repo_root: &std::path::Path) -> Vec<std::path::PathBuf>
     // scripts/ci/preflight-extra-test-scripts.txt (marked `merge=union` in
     // .gitattributes), so parallel PRs never conflict on this file. A missing or
     // malformed file is a safe no-op; entries are deduped against `candidates`.
-    if let Ok(txt) =
-        std::fs::read_to_string(repo_root.join("scripts/ci/preflight-extra-test-scripts.txt"))
-    {
-        for line in txt.lines() {
-            let l = line.trim();
-            if l.is_empty() || l.starts_with('#') {
-                continue;
-            }
-            let p = repo_root.join(l);
-            if p.is_file() && !out.contains(&p) {
-                out.push(p);
-            }
+    for l in extra_test_entries(repo_root) {
+        let p = repo_root.join(l);
+        if p.is_file() && !out.contains(&p) {
+            out.push(p);
         }
     }
     out
@@ -4592,6 +4611,27 @@ struct BaselineDiff {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn extra_test_entries_merges_legacy_and_dropins_deduped() {
+        let d = tempfile::tempdir().unwrap();
+        let ci = d.path().join("scripts/ci");
+        std::fs::create_dir_all(ci.join("preflight-extra.d")).unwrap();
+        std::fs::write(
+            ci.join("preflight-extra-test-scripts.txt"),
+            "# c\nscripts/ci/test-a.sh\n",
+        )
+        .unwrap();
+        std::fs::write(
+            ci.join("preflight-extra.d/X.txt"),
+            "scripts/ci/test-a.sh\n\nscripts/ci/test-b.sh\n",
+        )
+        .unwrap();
+        assert_eq!(
+            extra_test_entries(d.path()),
+            vec!["scripts/ci/test-a.sh", "scripts/ci/test-b.sh"]
+        );
+    }
+
     use super::*;
 
     // INFRA-3352: test-pr-stuck-cluster-detection.sh existed since INFRA-1133

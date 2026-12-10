@@ -9,7 +9,7 @@
 # What it does, in a checkout of the PR head:
 #   1. finds scripts/ci/test-*.sh that are unwired AND not on the base census's
 #      unwired list (exactly the set the census-shrink gate names);
-#   2. appends each to scripts/ci/preflight-extra-test-scripts.txt (the
+#   2. appends each to scripts/ci/preflight-extra.d/<GAP>.txt (the
 #      union-merge preflight wiring list the census counts as wired — no edit to
 #      the hardcoded preflight.rs array, never conflicts with parallel PRs);
 #   3. commits "<GAP>: wire unwired scripts/ci tests ..." and (--push / --pr) pushes.
@@ -59,7 +59,10 @@ DIR="${DIR:-$SELF_ROOT}"
 [[ -d "$DIR/scripts/ci" ]] || { echo "wire-unwired-tests: $DIR is not a chump checkout" >&2; exit 2; }
 command -v python3 >/dev/null || { echo "wire-unwired-tests: python3 required" >&2; exit 2; }
 GAP="${GAP:-ZERO-WASTE-164}"
-EXTRA="scripts/ci/preflight-extra-test-scripts.txt"
+# RESILIENT-2334: one drop-in file per gap (conflict-free), not the shared legacy file.
+EXTRA="scripts/ci/preflight-extra.d/$GAP.txt"
+mkdir -p "$DIR/scripts/ci/preflight-extra.d"
+restore_extra() { git -C "$DIR" checkout -- "$EXTRA" 2>/dev/null || rm -f "$DIR/$EXTRA"; }
 
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/wire-base.XXXXXX")"
 base_json="$TMP/base.json"
@@ -101,13 +104,13 @@ done
 
 if ! newly_unwired "$TMP/after" > "$TMP/left.txt"; then
     echo "wire-unwired-tests: census classification failed after the edit — not committing" >&2
-    git -C "$DIR" checkout -- "$EXTRA" 2>/dev/null || true
+    restore_extra
     exit 2
 fi
 mapfile -t LEFT < "$TMP/left.txt"
 if [[ ${#LEFT[@]} -gt 0 ]]; then
     echo "wire-unwired-tests: still unwired after edit: ${LEFT[*]}" >&2
-    git -C "$DIR" checkout -- "$EXTRA" 2>/dev/null || true
+    restore_extra
     exit 4
 fi
 
