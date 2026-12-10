@@ -213,6 +213,7 @@ emit() { printf '%s\n' "$1" >> "$AMBIENT" 2>/dev/null || true; }
 # scanner-anchor: "kind":"review_organ_gap_ship_failed"
 # scanner-anchor: "kind":"pr_repair_dispatched"
 # scanner-anchor: "kind":"pr_disarmed_negative_verdict"
+# scanner-anchor: "kind":"pr_disarm_failed"
 # scanner-anchor: "kind":"review_organ_store_empty"
 # scanner-anchor: "kind":"review_organ_gap_ship_delegated"
 # scanner-anchor: "kind":"review_organ_hub_lookback_shipped"
@@ -825,15 +826,29 @@ _label_op_failed() {
 # autoMergeRequest is a cheap no-op (one read, no write).
 disarm_if_armed() {
     local pr="$1" armed
+    # RESILIENT-2341: FAIL CLOSED. An unreadable probe is treated as armed (we
+    # cannot prove it is not), and a failed --disable-auto is retried once, then
+    # loudly logged + labelled needs-human so a human sees a PR that may still
+    # merge past a negative verdict (receipt: #6136 merged over CHANGES REQUIRED).
     armed="$(CHUMP_GH_CALL_CRITICALITY=background GH pr view "$pr" ${REPO:+--repo "$REPO"} \
-        --json autoMergeRequest --jq '(.autoMergeRequest != null)' 2>/dev/null || echo false)"
-    [[ "$armed" == "true" ]] || return 0
-    if GH pr merge "$pr" ${REPO:+--repo "$REPO"} --disable-auto >/dev/null 2>&1; then
-        log "PR #$pr: disarmed auto-merge (negative organ verdict / review-held)"
-        emit "$(printf '{"ts":"%s","kind":"pr_disarmed_negative_verdict","pr":%s}' "$(ts)" "$pr")"
+        --json autoMergeRequest --jq '(.autoMergeRequest != null)' 2>/dev/null || echo unknown)"
+    [[ "$armed" == "false" ]] && return 0
+    local try
+    for try in 1 2; do
+        if GH pr merge "$pr" ${REPO:+--repo "$REPO"} --disable-auto >/dev/null 2>&1; then
+            log "PR #$pr: disarmed auto-merge (negative organ verdict / review-held)"
+            emit "$(printf '{"ts":"%s","kind":"pr_disarmed_negative_verdict","pr":%s}' "$(ts)" "$pr")"
+            return 0
+        fi
+    done
+    if [[ "$armed" == "unknown" ]]; then
+        log "WARN: PR #$pr: armed-state unreadable and --disable-auto failed (fail-closed)"
     else
-        log "WARN: PR #$pr: --disable-auto failed (may already be disarmed)"
+        log "ERROR: PR #$pr: --disable-auto FAILED while armed — may merge past review-held; labelling needs-human"
     fi
+    label_add "$pr" "$REVIEW_NEEDS_HUMAN_LABEL"
+    emit "$(printf '{"ts":"%s","kind":"pr_disarm_failed","pr":%s,"armed":"%s"}' "$(ts)" "$pr" "$armed")"
+    return 0
 }
 
 # approve_clear_holds <pr> <gate_rc> — CREDIBLE-1597: on an APPROVE, ALWAYS clear
