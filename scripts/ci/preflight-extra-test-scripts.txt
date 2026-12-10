@@ -72,3 +72,5 @@ scripts/ci/test-infra-8051-node-refresh-worker-path-verify.sh
 scripts/ci/test-resilient-2322-scope-pid.sh
 # RESILIENT-2333: review-organ routes dependabot uses:-only workflow pin bumps to model review
 scripts/ci/test-resilient-2333-dependabot-action-pins.sh
+# RESILIENT-2332: mutants-organ diff-line mutant runner for non-Rust & 0-mutant gates
+scripts/ci/test-resilient-2332-diff-line-mutants.sh

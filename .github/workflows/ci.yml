@@ -1553,6 +1553,9 @@ jobs:
       - name: review-organ routes dependabot uses-only workflow pin bumps to model review (RESILIENT-2333)
         run: bash scripts/ci/test-resilient-2333-dependabot-action-pins.sh
 
+      - name: mutants-organ diff-line mutant runner for non-Rust and 0-mutant gates (RESILIENT-2332)
+        run: bash scripts/ci/test-resilient-2332-diff-line-mutants.sh
+
       - name: fleet-server serves batphone picker + claim routes (RESILIENT-2254)
         run: bash scripts/ci/test-fleet-server-batphone-picker.sh
 
