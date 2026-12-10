@@ -175,6 +175,17 @@ _emit_reaper_skipped() {
     emit_reaper_event "worktree_reaper_skipped_active" "$wt_path" "$reason"
     log "SKIP_ACTIVE $wt_path reason=$reason"
 }
+# RESILIENT-1638 AC2: distinct, named event for the "refused because unpushed
+# commits" path — worktree_reaper_skipped_active's reason field is free text
+# meant for humans grepping a log; this is the typed surface a scanner/consumer
+# can key off without string-matching "reason".
+_emit_reap_refused_unpushed() {
+    local wt_path="$1" branch="$2" count="${3:-0}"
+    # scanner-anchor: "kind":"worktree_reap_refused_unpushed"
+    emit_reaper_event "worktree_reap_refused_unpushed" "$wt_path" "unpushed_commits" \
+        "\"branch\":\"$branch\",\"unpushed_count\":$count"
+    log "REFUSE_UNPUSHED $wt_path branch=$branch unpushed_count=$count"
+}
 _emit_worktree_reap_protected() {
     local wt_path="$1" lease="$2"
     emit_reaper_event "worktree_reap_protected" "$wt_path" \
@@ -719,6 +730,9 @@ process_worktree() {
         if declare -F wt_has_unsaved_work >/dev/null 2>&1 && wt_has_unsaved_work "$wt_path" "$REMOTE"; then
             info "  LISTED (not reaped): worktree has $WT_UNSAVED_REASON${WT_UNPUSHED_COUNT:+ ($WT_UNPUSHED_COUNT unpushed commit(s))} — keeping $wt_path"
             _emit_reaper_skipped "$wt_path" "$WT_UNSAVED_REASON"
+            if [[ "$WT_UNSAVED_REASON" == "unpushed_commits" ]]; then
+                _emit_reap_refused_unpushed "$wt_path" "${wt_branch:-}" "${WT_UNPUSHED_COUNT:-0}"
+            fi
             KEPT=$((KEPT+1)); return 0
         fi
     fi
@@ -863,6 +877,7 @@ process_worktree() {
         else
             info "  LISTED (not reaped): branch '$wt_branch' has ${WT_UNPUSHED_COUNT:-1} unpushed commit(s) not on $REMOTE (never pushed, no merged PR in cache) — keeping"
             _emit_reaper_skipped "$wt_path" "unpushed_commits"
+            _emit_reap_refused_unpushed "$wt_path" "${wt_branch:-}" "${WT_UNPUSHED_COUNT:-1}"
             KEPT=$((KEPT+1)); return 0
         fi
     fi
@@ -1098,8 +1113,28 @@ process_worktree() {
             return 1
         fi
 
-        # RESILIENT-1507: NEVER push wip/ snapshot branches to origin. A dirty-tree
-        # auto-stash can contain untracked files that must not leave the node, and
+        # RESILIENT-1638 (Chief, 2026-10-18 18:40Z): a stash that stays local is
+        # worthless — the local wip/ ref above lives only in THIS node's common
+        # git dir, so a lost/wiped node still takes the commit with it. Push the
+        # SAME commit to `refs/stash/<name>` on origin (docs/process/STASHED_WORK.md:
+        # not refs/heads/*, so no CI trigger and no PR-picker visibility, but
+        # durable + agent-fetchable). This is a DIFFERENT ref namespace from the
+        # refs/heads/wip/** push RESILIENT-1507 banned (that ban was about origin's
+        # repository rule rejecting refs/heads/wip/** specifically, not refs/stash/*).
+        # Fail CLOSED: if the push fails, refuse the reap rather than delete a
+        # worktree whose only recovery ref lives on the node about to lose it.
+        local stash_ref="refs/stash/${wip_branch#wip/}"
+        if git -C "$wt" push "$REMOTE" "refs/heads/$wip_branch:$stash_ref" 2>>"$LOG"; then
+            info "  RESILIENT-1638: pushed stash ref $REMOTE:$stash_ref (STASHED_WORK.md — durable, agent-fetchable, no CI)"
+            log "WIP_STASH_PUSHED $wt gap=$gap_id stash_ref=$stash_ref"
+        else
+            warn "  RESILIENT-1638: push of $stash_ref to $REMOTE FAILED — REFUSING to reap $wt (local-only ref is not durable)"
+            log "WIP_STASH_PUSH_FAIL $wt gap=$gap_id stash_ref=$stash_ref"
+            return 1
+        fi
+
+        # RESILIENT-1507: NEVER push wip/ snapshot branches to origin's refs/heads/*.
+        # A dirty-tree auto-stash can contain untracked files that must not leave the node, and
         # (as of 2026-10-02) origin rejects refs/heads/wip/** outright (repository
         # rule, no bypass) — pushing there always failed anyway, logging a
         # misleading "offline?" warning. The verified LOCAL ref above (RESILIENT-235)
@@ -1117,9 +1152,9 @@ process_worktree() {
             info "  WIP_PUSH_REMOTE unset — keeping $wip_branch on LOCAL ref only (not pushed to $REMOTE)"
         fi
         # scanner-anchor: "kind":"worktree_work_stashed_before_reap"
-        printf '{"ts":"%s","kind":"worktree_work_stashed_before_reap","gap_id":"%s","branch":"%s","uncommitted_lines":%d,"unpushed_commits":%d,"original_worktree":"%s"}\n' \
+        printf '{"ts":"%s","kind":"worktree_work_stashed_before_reap","gap_id":"%s","branch":"%s","uncommitted_lines":%d,"unpushed_commits":%d,"original_worktree":"%s","stash_ref":"%s"}\n' \
             "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$gap_id" "$wip_branch" \
-            "$uncommitted" "$unpushed" "$wt" \
+            "$uncommitted" "$unpushed" "$wt" "$stash_ref" \
             >> "$LOCKS_DIR/ambient.jsonl" 2>/dev/null || true
         log "WIP_STASH $wt gap=$gap_id branch=$wip_branch uncommitted=$uncommitted unpushed=$unpushed"
         return 0
