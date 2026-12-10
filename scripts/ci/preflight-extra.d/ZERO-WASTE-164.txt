@@ -1,2 +1,4 @@
 # ZERO-WASTE-164: wired mechanically (census shrink-only, CREDIBLE-1514)
 scripts/ci/test-bin-bloat-guard.sh
+# ZERO-WASTE-164: wired mechanically (census shrink-only, CREDIBLE-1514)
+scripts/ci/test-resilient-1625-guard0a-stub-chump.sh
