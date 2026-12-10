@@ -1,0 +1,1 @@
+scripts/ci/test-resilient-2341-disarm-fail-closed.sh

@@ -14943,6 +14943,15 @@ events:
     fields_required: [ts, kind, pr, gap, head, reason, failed_check]
 
   # ── RESILIENT-2251: detached repair lifecycle (pending -> finished/failed) ──
+  - kind: pr_disarm_failed
+    status: active
+    effect_metric: credible
+    emitter: scripts/dispatch/review-organ-tick.sh (RESILIENT-2341)
+    emitter_paths: [scripts/dispatch/review-organ-tick.sh]
+    trigger: the review organ could not disable auto-merge (two attempts) on a
+      PR it holds for a negative verdict / review-held; the PR is labelled
+      needs-human (fail-closed) because it may still merge unreviewed.
+
   - kind: pr_disarmed_negative_verdict
     status: active
     effect_metric: credible
