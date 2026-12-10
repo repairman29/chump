@@ -3244,6 +3244,12 @@ pub fn run(argv: &[String]) -> i32 {
             &["bash", "scripts/ci/test-fleet-server-batphone-picker.sh"],
             GateKind::Scripts,
         ));
+        // RESILIENT-2244: auto-blocks carry Block-Expires; hourly re-triage organ.
+        steps.push(step(
+            "blocked-retriage",
+            &["bash", "scripts/ci/test-blocked-retriage.sh"],
+            GateKind::Scripts,
+        ));
         // INFRA-8193: docs/gaps/*.yaml is an export-only mirror of state.db;
         // fail when a new script or Rust path writes it outside the export.
         steps.push(step(
