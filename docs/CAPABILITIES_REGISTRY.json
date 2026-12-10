@@ -1,9 +1,9 @@
 {
-  "_read_me_first": "GENERATED FILE \u2014 do not hand-edit. Regenerate with `bash scripts/dev/build-capabilities-registry.sh`. This snapshot is only trustworthy until 2027-01-09T15:25:45Z. If today is on or after that date, this catalog is STALE: re-run the generator before quoting anything in it as the current state of the repo. Verify freshness with `bash scripts/ci/check-capabilities-freshness.sh`.",
+  "_read_me_first": "GENERATED FILE \u2014 do not hand-edit. Regenerate with `bash scripts/dev/build-capabilities-registry.sh`. This snapshot is only trustworthy until 2027-01-09T20:59:38Z. If today is on or after that date, this catalog is STALE: re-run the generator before quoting anything in it as the current state of the repo. Verify freshness with `bash scripts/ci/check-capabilities-freshness.sh`.",
   "schema_version": 1,
   "repo": "repairman29/chump",
-  "generated_at": "2026-12-10T15:25:41Z",
-  "stale_after": "2027-01-09T15:25:45Z",
+  "generated_at": "2026-12-10T20:59:35Z",
+  "stale_after": "2027-01-09T20:59:38Z",
   "staleness_policy": {
     "max_age_days": 30,
     "regenerate_cmd": "bash scripts/dev/build-capabilities-registry.sh",
@@ -20861,6 +20861,15 @@
       "fields_required": [
         "gap_id"
       ]
+    },
+    {
+      "name": "organ_reconcile_embed_shipping_reaped",
+      "emitter": "scripts/ops/organ-reconcile.sh (INFRA-8057)",
+      "consumers": [
+        "fleet-brief",
+        "ops-audit"
+      ],
+      "fields_required": []
     }
   ],
   "crate_apis": [
@@ -41190,6 +41199,17 @@
       "version": "git-sha"
     },
     {
+      "primitive_id": "event-organ-reconcile-embed-shipping-reaped",
+      "kind": "event",
+      "file_paths": [
+        "docs/observability/EVENT_REGISTRY.yaml"
+      ],
+      "purpose_one_line": "ambient event emitted by scripts/ops/organ-reconcile.sh (INFRA-8057)",
+      "when_to_use": "",
+      "example_invocation": "scripts/dev/ambient-emit.sh organ_reconcile_embed_shipping_reaped key=value",
+      "version": "git-sha"
+    },
+    {
       "primitive_id": "crate-chump",
       "kind": "crate",
       "file_paths": [
@@ -41993,5 +42013,5 @@
       "version": "git-sha"
     }
   ],
-  "content_sha256": "857831018560a0efa23c1f174f9afc39021c815e59fe7077a1a44268c4fdcf68"
+  "content_sha256": "d0ee5824e369f526a9377c830eb1ed87adca599896886dda1c2fcaaaec8034e4"
 }
