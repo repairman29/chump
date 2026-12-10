@@ -510,6 +510,11 @@ mod tests {
         assert!(is_gap_id("INFRA-760-B"));
         assert!(!is_gap_id("INFRA-760-1"));
         assert!(!is_gap_id("INFRA-760-a"));
+        // Pin the empty-suffix and empty-number guards (mutation-survivors).
+        assert!(!is_gap_id("INFRA-760-"));
+        assert!(!is_gap_id("INFRA--A"));
+        // Multi-letter uppercase suffixes are accepted.
+        assert!(is_gap_id("INFRA-760-AB"));
     }
 
     #[test]
