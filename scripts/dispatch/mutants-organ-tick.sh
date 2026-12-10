@@ -168,6 +168,44 @@ mutatable_gate_files() {
     done <<< "$files"
 }
 
+# diffline_gate_files <pr> — RESILIENT-2332: touched ship-gate files that are NOT
+# *.rs (shell/YAML/workflow/hooks). cargo-mutants has nothing to say about them;
+# diff-line-mutants.sh mutates their added lines instead.
+diffline_gate_files() {
+    local pr="$1" files f glob
+    files="$(CHUMP_GH_CALL_CRITICALITY=background GH pr view "$pr" ${REPO:+--repo "$REPO"} \
+        --json files --jq '.files[].path' 2>/dev/null)" || return 1
+    while IFS= read -r f; do
+        [[ -z "$f" ]] && continue
+        case "$f" in *.rs) continue ;; esac
+        for glob in "${CHUMP_SHIP_GATE_GLOBS[@]}"; do
+            # shellcheck disable=SC2254
+            case "$f" in $glob) printf '%s\n' "$f"; break ;; esac
+        done
+    done <<< "$files"
+}
+
+# run_diff_line_mutants <head-ref> <file...> — prints "<desc> KILLED|SURVIVED"
+# lines (nothing when no covering test / baseline red / zero viable mutants).
+run_diff_line_mutants() {
+    local head_ref="$1"; shift
+    local runner="$SELF_DIR/diff-line-mutants.sh" worktree out
+    [[ -x "$runner" ]] || return 1
+    git fetch -q origin "$head_ref" 2>/dev/null || return 1
+    worktree="$(mktemp -d "${TMPDIR:-/tmp}/mutants-organ-dl.XXXXXX")" || return 1
+    if ! git worktree add -q --detach "$worktree" FETCH_HEAD 2>/dev/null; then
+        rm -rf "$worktree"; return 1
+    fi
+    local fa=() f
+    for f in "$@"; do fa+=(--file "$f"); done
+    git fetch -q origin main 2>/dev/null || true
+    out="$("$runner" --root "$worktree" --base "$(git merge-base FETCH_HEAD origin/main 2>/dev/null || echo origin/main)" \
+        --budget-secs "$BUDGET_SECS" "${fa[@]}" 2>/dev/null)"
+    git worktree remove --force "$worktree" >/dev/null 2>&1 || true
+    [[ -n "$out" ]] || return 1
+    printf '%s\n' "$out"
+}
+
 # run_cargo_mutants <head-ref> <file1> [file2 ...] — runs cargo-mutants scoped
 # to the given files against the given ref, bounded by BUDGET_SECS wall clock.
 # Prints the path to mutants.out on success, prints nothing and returns
@@ -272,8 +310,9 @@ for pr in "${CANDIDATES[@]}"; do
     fi
 
     mapfile -t gate_rs_files < <(mutatable_gate_files "$pr")
-    if (( ${#gate_rs_files[@]} == 0 )); then
-        log "PR #$pr: no mutatable (*.rs under crates/) gate file touched — nothing this organ can mutate; stays held"
+    mapfile -t gate_other_files < <(diffline_gate_files "$pr")
+    if (( ${#gate_rs_files[@]} == 0 && ${#gate_other_files[@]} == 0 )); then
+        log "PR #$pr: no mutatable gate file touched — nothing this organ can mutate; stays held"
         SKIPPED=$((SKIPPED + 1))
         continue
     fi
@@ -288,19 +327,24 @@ for pr in "${CANDIDATES[@]}"; do
         continue
     fi
 
-    log "PR #$pr: running cargo-mutants on ${gate_rs_files[*]} (budget ${BUDGET_SECS}s)"
-    mutants_out="$(run_cargo_mutants "$head_ref" "${gate_rs_files[@]}")"
-    if [[ -z "$mutants_out" ]]; then
-        SKIPPED=$((SKIPPED + 1))
-        continue
+    lines_file="$(mktemp)"
+    if (( ${#gate_rs_files[@]} > 0 )); then
+        log "PR #$pr: running cargo-mutants on ${gate_rs_files[*]} (budget ${BUDGET_SECS}s)"
+        mutants_out="$(run_cargo_mutants "$head_ref" "${gate_rs_files[@]}")"
+        if [[ -n "$mutants_out" ]]; then
+            build_record_lines "$mutants_out/mutants.out" >> "$lines_file"
+            git worktree remove --force "$mutants_out" >/dev/null 2>&1 || true
+        fi
+    fi
+    # RESILIENT-2332: non-Rust gate files (or a 0-mutant cargo run) fall back to
+    # diff-line mutants over the added lines.
+    if [[ ! -s "$lines_file" ]] && (( ${#gate_other_files[@]} > 0 )); then
+        log "PR #$pr: diff-line mutants on ${gate_other_files[*]}"
+        run_diff_line_mutants "$head_ref" "${gate_other_files[@]}" >> "$lines_file" || true
     fi
 
-    lines_file="$(mktemp)"
-    build_record_lines "$mutants_out/mutants.out" > "$lines_file"
-    git worktree remove --force "$mutants_out" >/dev/null 2>&1 || true
-
     if [[ ! -s "$lines_file" ]]; then
-        log "PR #$pr: cargo-mutants found zero real mutants in the touched files — no record posted"
+        log "PR #$pr: zero real mutants (cargo-mutants + diff-line) — no record posted"
         rm -f "$lines_file"
         SKIPPED=$((SKIPPED + 1))
         continue
