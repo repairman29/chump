@@ -97,3 +97,4 @@ cj_worker_unit_stopped	page	# CREDIBLE-1705: hub worker unit not active >30m —
 fleet_zero_merges	page	# CREDIBLE-1705: zero fleet merges >12h with open gaps — raised once by offnode-deadman-watch.sh, re-armed on first merge
 store_backup_stale	page	# RESILIENT-2282: gap-store backup missing, >36h stale, or fails restore drill
 store_collapsed	page	# RESILIENT-2282: live gap store collapsed >90% vs last backup snapshot
+test_transport_ladder	page	# RESILIENT-270: test fixture for transport fallback ladder (CI only)

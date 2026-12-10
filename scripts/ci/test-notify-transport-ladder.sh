@@ -19,14 +19,17 @@ printf '{"message":"down"}'; exit 0
 STUB
 chmod +x "$T/bin/curl"
 export PATH="$T/bin:$PATH" CHUMP_AMBIENT_LOG="$T/amb.jsonl" \
-  CHUMP_OPERATOR_AUTOPOST_DM=1 CHUMP_NOTIFY_KIND=discord_command_reply \
+  CHUMP_OPERATOR_AUTOPOST_DM=1 CHUMP_NOTIFY_KIND=test_transport_ladder \
+  CHUMP_NOTIFY_RATE_LOG="$T/rate.log" CHUMP_NOTIFY_CURATE=0 \
   DISCORD_TOKEN=x CHUMP_READY_DM_USER_ID=1 TELEGRAM_BOT_TOKEN=y TELEGRAM_CHAT_ID=2
 bash "$ROOT/scripts/coord/lib/notify-operator.sh" "hi" 2>"$T/err"; rc=$?
 [[ $rc -eq 0 ]] && ok "falls through to telegram, exit 0" || bad "rc=$rc"
 grep -q operator_transport_failed "$T/amb.jsonl" && ok "discord failure recorded" || bad "no failed event"
 grep -q operator_transport_fallback "$T/amb.jsonl" && ok "fallback recorded" || bad "no fallback event"
 : > "$T/amb.jsonl"
-CHUMP_NOTIFY_TRANSPORTS=discord bash "$ROOT/scripts/coord/lib/notify-operator.sh" "hi" 2>/dev/null; rc=$?
+CHUMP_NOTIFY_TRANSPORTS=discord CHUMP_NOTIFY_KIND=test_transport_ladder \
+  CHUMP_NOTIFY_RATE_LOG="$T/rate.log" CHUMP_NOTIFY_CURATE=0 \
+  bash "$ROOT/scripts/coord/lib/notify-operator.sh" "hi" 2>/dev/null; rc=$?
 [[ $rc -eq 1 ]] && ok "all rungs failed -> exit 1" || bad "exhausted rc=$rc"
 grep -q operator_transport_exhausted "$T/amb.jsonl" && ok "exhausted recorded" || bad "no exhausted event"
 echo "pass=$PASS fail=$FAIL"; [[ $FAIL -eq 0 ]]
