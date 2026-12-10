@@ -248,9 +248,9 @@ grep -q 'live repair bound reached' "$TMP/tick7.out" && ! grep -q 'per-tick repa
 # a dead pid must not count as live: kill both, next tick dispatches the other two
 for pf in "$TMP"/rlogs/detached-*.pid; do [[ -f "$pf" ]] && killtree "$(cat "$pf")"; done; sleep 0.5
 : >"$TMP/events.log"
-CHUMP_REPAIR_MAX_LIVE=2 CHUMP_REPAIR_ATTEMPT_CAP=50 PATH="$TMP/bin2:$TMP/bin:$PATH" bash "$ORGAN" \
+env -u CHUMP_REPAIR_CAP_CHANGES -u CHUMP_REPAIR_CAP_CI_RED CHUMP_REPAIR_MAX_LIVE=2 CHUMP_REPAIR_ATTEMPT_CAP=50 PATH="$TMP/bin2:$TMP/bin:$PATH" bash "$ORGAN" \
     --checkout "$TMP/co" --self-login organbot --claude-bin "$TMP/bin/claude" >"$TMP/tick8.out" 2>&1
 disp8=$(grep -c '^dispatch ' "$TMP/events.log")
-(( disp8 >= 1 )) && ok "dead pids are not live: next tick dispatches again ($disp8)" || bad "second tick dispatched $disp8 with 0 live"
+(( disp8 == 2 )) && ok "dead pids are not live + unset CHUMP_REPAIR_CAP_CHANGES defaults unbounded: dispatches=2 ($disp8)" || bad "second tick dispatched $disp8 with 0 live (want 2 with unset cap)"
 echo "passed=$PASS failed=$FAIL"
 (( FAIL == 0 )) || { grep -m8 "no verdict\|reviewer\|PR #1021" "$TMP/tick.out" >&2; tail -15 "$TMP/tick.out" >&2; exit 1; }
