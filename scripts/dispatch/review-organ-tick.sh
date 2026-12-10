@@ -217,6 +217,7 @@ emit() { printf '%s\n' "$1" >> "$AMBIENT" 2>/dev/null || true; }
 # scanner-anchor: "kind":"review_organ_gap_ship_delegated"
 # scanner-anchor: "kind":"review_organ_hub_lookback_shipped"
 # scanner-anchor: "kind":"review_auth_failed"
+# scanner-anchor: "kind":"review_organ_lookback_refusal_reported"
 
 # RESILIENT-2262: a node whose resolved store holds 0 gaps is NOT the canonical
 # hub (a reset or replica store); repairs and ships from it can only fail or land
@@ -1840,17 +1841,18 @@ ship_merged_gap() {
 # is the ONLY path that records a shard's landing, so a refusal emits
 # review_organ_gap_ship_failed and fails the tick; it is never a WARN.
 HUB_LOOKBACK_HOURS=36
+LOOKBACK_LEDGER="${CHUMP_REVIEW_ORGAN_LOOKBACK_LEDGER:-$REPO_ROOT/.chump-locks/review-organ-lookback-refusals.txt}"
 HUB_LOOKBACK_MAX=20
 hub_lookback_ship_merged() {
     (( NO_REPAIR )) && return 0
     [[ -n "$REPO" ]] && return 0
-    local since rows n branch oid gap status acted=0 shipped=0 err_file err
+    local since rows n branch oid moid gap status acted=0 shipped=0 err_file err rkey
     since="$(date -u -d "-${HUB_LOOKBACK_HOURS} hours" +%Y-%m-%d 2>/dev/null || date -u -v-"${HUB_LOOKBACK_HOURS}"H +%Y-%m-%d 2>/dev/null || true)"
     rows="$(CHUMP_GH_CALL_CRITICALITY=background GH pr list --state merged --limit 60 \
-        ${since:+--search "merged:>=$since"} --json number,headRefName,headRefOid \
-        --jq '.[] | "\(.number)\t\(.headRefName)\t\(.headRefOid // "")"' 2>/dev/null || true)"
+        ${since:+--search "merged:>=$since"} --json number,headRefName,headRefOid,mergeCommit \
+        --jq '.[] | "\(.number)\t\(.headRefName)\t\(.headRefOid // "")\t\(.mergeCommit.oid // "")"' 2>/dev/null || true)"
     [[ -z "$rows" ]] && return 0
-    while IFS=$'\t' read -r n branch oid; do
+    while IFS=$'\t' read -r n branch oid moid; do
         [[ "$n" =~ ^[0-9]+$ ]] || continue
         gap="$(derive_gap_from_branch "$branch")"
         [[ -z "$gap" ]] && continue
@@ -1859,7 +1861,8 @@ hub_lookback_ship_merged() {
         [[ "$status" == open ]] || continue
         (( acted >= HUB_LOOKBACK_MAX )) && { log "hub look-back: cap ($HUB_LOOKBACK_MAX open gaps per tick) reached; the rest wait for the next tick"; break; }
         acted=$((acted + 1))
-        CHUMP_REPO="$CHECKOUT" CHUMP_STATE_DB="$ORGAN_GAP_STORE" chump gap link-pr "$gap" "$n" --sha "$oid" >/dev/null 2>&1 \
+        CHUMP_REPO="$CHECKOUT" CHUMP_STATE_DB="$ORGAN_GAP_STORE" chump gap link-pr "$gap" "$n" --sha "${moid:-$oid}" >/dev/null 2>&1 \
+            || { [[ -n "$moid" && "$moid" != "$oid" ]] && CHUMP_REPO="$CHECKOUT" CHUMP_STATE_DB="$ORGAN_GAP_STORE" chump gap link-pr "$gap" "$n" --sha "$oid" >/dev/null 2>&1; } \
             || log "WARN: hub look-back: PR #$n link-pr $gap failed (reconciler FK backstop may miss it)"
         err_file="$(mktemp 2>/dev/null || echo /dev/null)"
         if CHUMP_REPO="$CHECKOUT" CHUMP_STATE_DB="$ORGAN_GAP_STORE" chump gap ship "$gap" --closed-pr "$n" >/dev/null 2>"$err_file"; then
@@ -1871,8 +1874,20 @@ hub_lookback_ship_merged() {
             err="$(tail -n 5 "$err_file" 2>/dev/null | tr '\n' ' ' | cut -c1-500)"
             emit "$(printf '{"ts":"%s","kind":"review_organ_gap_ship_failed","pr":%s,"gap":"%s","store":"%s","checkout":"%s","head":"%s","reason":"%s","via":"hub_lookback"}' \
                 "$(ts)" "$n" "$(json_str "$gap")" "$(json_str "$ORGAN_GAP_STORE")" "$(json_str "$CHECKOUT")" "$(json_str "$oid")" "$(json_str "$err")")"
-            log "FAIL: hub look-back: PR #$n merged but 'chump gap ship $gap --closed-pr $n' was REFUSED against $CHECKOUT (reason: ${err:-<none>}) — a shard's landing left its gap open (CREDIBLE-1604 / RESILIENT-2262). Tick fails loud."
-            ORGAN_TICK_FAIL=1
+            # RESILIENT-2344: persistent per-(PR,gap,reason) ledger. First sighting
+            # fails the tick loud + flags needs-human; an identical repeat WARNs only.
+            rkey="$n|$gap|$(printf '%s' "$err" | cksum | cut -d' ' -f1)"
+            if grep -qxF "$rkey" "$LOOKBACK_LEDGER" 2>/dev/null; then
+                log "WARN: hub look-back: PR #$n $gap ship still REFUSED (already reported, RESILIENT-2344; reason: ${err:-<none>}) — not failing the tick"
+            else
+                log "FAIL: hub look-back: PR #$n merged but 'chump gap ship $gap --closed-pr $n' was REFUSED against $CHECKOUT (reason: ${err:-<none>}) — a shard's landing left its gap open (CREDIBLE-1604 / RESILIENT-2262). Tick fails loud."
+                mkdir -p "$(dirname "$LOOKBACK_LEDGER")" 2>/dev/null || true
+                printf '%s\n' "$rkey" >> "$LOOKBACK_LEDGER" 2>/dev/null || true
+                emit "$(printf '{"ts":"%s","kind":"review_organ_lookback_refusal_reported","pr":%s,"gap":"%s","reason":"%s"}' \
+                    "$(ts)" "$n" "$(json_str "$gap")" "$(json_str "$err")")"
+                GH pr edit "$n" --add-label needs-human >/dev/null 2>&1 || true
+                ORGAN_TICK_FAIL=1
+            fi
         fi
         rm -f "$err_file"
     done <<<"$rows"
