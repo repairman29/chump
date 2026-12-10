@@ -1550,6 +1550,9 @@ jobs:
       - name: review-organ tick defers repairs to a final pass (RESILIENT-2251)
         run: bash scripts/ci/test-review-organ-tick-passes.sh
 
+      - name: review-organ routes dependabot uses-only workflow pin bumps to model review (RESILIENT-2333)
+        run: bash scripts/ci/test-resilient-2333-dependabot-action-pins.sh
+
       - name: fleet-server serves batphone picker + claim routes (RESILIENT-2254)
         run: bash scripts/ci/test-fleet-server-batphone-picker.sh
 
