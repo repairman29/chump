@@ -130,6 +130,90 @@ pub(crate) async fn dispatch_gap_audit(
             }
         }
         "import" => {
+            // CREDIBLE-1700: registry-delta replay — triggered by either
+            // --from-approvals or --from-pr-titles (independent of the
+            // --yaml import path below). Both inputs are flat JSON files so
+            // the replay is testable against fixtures without shelling out
+            // to `gh` (AC6); production callers export those files with
+            // `gh pr list --json number,title,state,updatedAt` etc. first.
+            let from_approvals = flag("--from-approvals");
+            let from_pr_titles = flag("--from-pr-titles");
+            if from_approvals.is_some() || from_pr_titles.is_some() {
+                let read_json = |path: &str, flag_name: &str| -> serde_json::Value {
+                    let text = std::fs::read_to_string(path).unwrap_or_else(|e| {
+                        eprintln!("chump gap import {flag_name}: cannot read {path}: {e}");
+                        std::process::exit(1);
+                    });
+                    serde_json::from_str(&text).unwrap_or_else(|e| {
+                        eprintln!("chump gap import {flag_name}: bad JSON in {path}: {e}");
+                        std::process::exit(1);
+                    })
+                };
+                let approvals: Vec<gap_store::ApprovalProposal> = match &from_approvals {
+                    Some(p) => {
+                        serde_json::from_value(read_json(p, "--from-approvals")).unwrap_or_else(
+                            |e| {
+                                eprintln!(
+                                    "chump gap import --from-approvals: malformed proposals in {p}: {e}"
+                                );
+                                std::process::exit(1);
+                            },
+                        )
+                    }
+                    None => Vec::new(),
+                };
+                let pr_titles: Vec<gap_store::PrTitleRecord> = match &from_pr_titles {
+                    Some(p) => serde_json::from_value(read_json(p, "--from-pr-titles"))
+                        .unwrap_or_else(|e| {
+                            eprintln!(
+                                "chump gap import --from-pr-titles: malformed PR list in {p}: {e}"
+                            );
+                            std::process::exit(1);
+                        }),
+                    None => Vec::new(),
+                };
+                let since = flag("--since").unwrap_or_else(|| "2026-10-19".to_string());
+                let source_label = from_approvals
+                    .as_deref()
+                    .or(from_pr_titles.as_deref())
+                    .unwrap_or("registry-delta")
+                    .to_string();
+                let quarantine: Vec<String> = gap_store::DEFAULT_QUARANTINE_IDS
+                    .iter()
+                    .map(|s| s.to_string())
+                    .collect();
+                match store.replay_registry_delta(
+                    &approvals,
+                    &pr_titles,
+                    &since,
+                    &source_label,
+                    &quarantine,
+                ) {
+                    Ok(summary) => {
+                        if json_out {
+                            println!("{}", serde_json::to_string(&summary).unwrap_or_default());
+                        } else {
+                            eprintln!(
+                                "registry-delta replay: {} outcomes created, {} approvals imported, \
+                                 {} PR-title gaps created, counters bumped: {:?}, \
+                                 quarantined (skipped, not imported): {:?}, replayed rows: {}",
+                                summary.outcomes_created.len(),
+                                summary.approvals_imported,
+                                summary.pr_title_gaps_created,
+                                summary.counters_bumped,
+                                summary.quarantined_skipped,
+                                summary.replayed_count(),
+                            );
+                        }
+                        return Ok(());
+                    }
+                    Err(e) => {
+                        eprintln!("chump gap import --from-approvals/--from-pr-titles: {e:#}");
+                        std::process::exit(1);
+                    }
+                }
+            }
+
             // RESILIENT-1651 AC2: when `--yaml <path>` is explicitly supplied,
             // resolve and import EXACTLY that file or directory — never ignore
             // `<path>` and silently import `repo_root/docs/gaps` instead, and

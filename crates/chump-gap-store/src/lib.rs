@@ -7626,7 +7626,239 @@ impl GapStore {
                 .collect()
         })
     }
+
+    /// CREDIBLE-1700: replay the 2026-10-19..29 registry delta lost with
+    /// cuphead onto this hub. Idempotent — safe to re-run against the same
+    /// artifact export + PR list; existing gap/outcome rows are left as-is
+    /// apart from the DOC-165/EFFECTIVE-1936 priority force (rough-shape d).
+    pub fn replay_registry_delta(
+        &self,
+        approvals: &[ApprovalProposal],
+        pr_titles: &[PrTitleRecord],
+        since_iso: &str,
+        source_label: &str,
+        quarantine_ids: &[String],
+    ) -> Result<ReplaySummary> {
+        let mut summary = ReplaySummary::default();
+        let now = unix_now();
+        let notes = format!("replayed-from:{source_label}");
+
+        // (c): recreate the 10 product outcomes lost with cuphead.
+        for id in REPLAY_PRODUCT_OUTCOMES {
+            let existed = self.get_outcome(id)?.is_some();
+            self.create_outcome(id, id, "P1", "replayed from 2026-10-19..29 delta")?;
+            if !existed {
+                summary.outcomes_created.push((*id).to_string());
+            }
+        }
+
+        // (a): file each approved proposal under its product outcome as an
+        // open P2 gap, carrying the original AC + external_repo tag.
+        for p in approvals {
+            let domain = p.domain.clone().unwrap_or_else(|| "INFRA".to_string());
+            let id = self.reserve(&domain, &p.title, "P2", "s")?;
+            let ac =
+                serde_json::to_string(&p.acceptance_criteria).unwrap_or_else(|_| "[]".to_string());
+            let skills_required = p
+                .external_repo
+                .as_deref()
+                .map(|r| format!("external_repo:{r}"))
+                .unwrap_or_default();
+            self.set_fields(
+                &id,
+                GapFieldUpdate {
+                    acceptance_criteria: Some(ac),
+                    outcome_id: Some(p.outcome.clone()),
+                    notes: Some(notes.clone()),
+                    skills_required: if skills_required.is_empty() {
+                        None
+                    } else {
+                        Some(skills_required)
+                    },
+                    ..Default::default()
+                },
+            )?;
+            summary.approvals_imported += 1;
+        }
+
+        // (b) + (f): PR-title replay. For every PR updated since `since_iso`
+        // whose title starts with `<ID>:`, create the gap if missing (status
+        // derived from PR state) and bump that domain's counter past the
+        // highest number seen, so new mints never collide with cuphead-minted
+        // ids. Quarantined Mac-local mints are skipped entirely (f).
+        for pr in pr_titles {
+            if pr.updated_at.as_str() < since_iso {
+                continue;
+            }
+            let Some((gap_id, domain, num, rest_title)) = parse_pr_title_gap_id(&pr.title) else {
+                continue;
+            };
+            if quarantine_ids.iter().any(|q| q == &gap_id) {
+                if !summary.quarantined_skipped.contains(&gap_id) {
+                    summary.quarantined_skipped.push(gap_id.clone());
+                }
+                continue;
+            }
+            let status = match pr.state.to_ascii_uppercase().as_str() {
+                "MERGED" => "done",
+                "OPEN" => "in_flight",
+                _ => "wontfix",
+            };
+            if self.get(&gap_id)?.is_none() {
+                self.conn.execute(
+                    "INSERT OR IGNORE INTO gaps(id,domain,title,description,priority,effort,
+                        status,acceptance_criteria,depends_on,notes,created_at)
+                     VALUES(?1,?2,?3,'','P2','s',?4,'[]','',?5,?6)",
+                    params![gap_id, domain, rest_title, status, notes, now],
+                )?;
+                summary.pr_title_gaps_created += 1;
+                summary.replayed_ids.push(gap_id.clone());
+            }
+            // Bump the domain counter past this number regardless of whether
+            // the row already existed — AC2 requires the counter itself to
+            // be ahead of every ID seen in a PR title, not just every ID
+            // that happens to also already be a row.
+            self.conn.execute(
+                "INSERT INTO gap_counters(domain, next_num) VALUES(?1, ?2)
+                 ON CONFLICT(domain) DO UPDATE SET next_num = MAX(next_num, excluded.next_num)",
+                params![domain, num + 1],
+            )?;
+            let next_num: i64 = self.conn.query_row(
+                "SELECT next_num FROM gap_counters WHERE domain=?1",
+                params![domain],
+                |r| r.get(0),
+            )?;
+            if let Some(existing) = summary
+                .counters_bumped
+                .iter_mut()
+                .find(|(d, _)| *d == domain)
+            {
+                existing.1 = next_num;
+            } else {
+                summary.counters_bumped.push((domain.clone(), next_num));
+            }
+        }
+
+        // (d): DOC-165 / EFFECTIVE-1936 at P1 under FROOGLE, per memory.
+        for id in ["DOC-165", "EFFECTIVE-1936"] {
+            let domain = id.split_once('-').map_or(id, |(d, _)| d).to_string();
+            if self.get(id)?.is_none() {
+                self.conn.execute(
+                    "INSERT OR IGNORE INTO gaps(id,domain,title,description,priority,effort,
+                        status,acceptance_criteria,depends_on,notes,created_at,outcome_id)
+                     VALUES(?1,?2,?3,'','P1','s','open','[]','',?4,?5,'FROOGLE')",
+                    params![id, domain, id, notes, now],
+                )?;
+                summary.pr_title_gaps_created += 1;
+                summary.replayed_ids.push(id.to_string());
+            } else {
+                self.set_fields(
+                    id,
+                    GapFieldUpdate {
+                        priority: Some("P1".to_string()),
+                        outcome_id: Some("FROOGLE".to_string()),
+                        ..Default::default()
+                    },
+                )?;
+            }
+        }
+
+        Ok(summary)
+    }
 }
+
+/// Parse a PR title like `"ZERO-WASTE-164: fix the thing"` into
+/// `(id, domain, number, rest-of-title)`. Domain may itself contain dashes
+/// (e.g. `ZERO-WASTE`) — the number is always the run of digits immediately
+/// before the first `:`. Returns `None` if the title doesn't start with a
+/// `<DOMAIN>-<NUM>:` prefix.
+fn parse_pr_title_gap_id(title: &str) -> Option<(String, String, i64, String)> {
+    let colon = title.find(':')?;
+    let prefix = title[..colon].trim();
+    let dash = prefix.rfind('-')?;
+    let domain = &prefix[..dash];
+    let num_str = &prefix[dash + 1..];
+    if domain.is_empty()
+        || !domain.chars().all(|c| c.is_ascii_uppercase() || c == '-')
+        || num_str.is_empty()
+        || !num_str.chars().all(|c| c.is_ascii_digit())
+    {
+        return None;
+    }
+    let num: i64 = num_str.parse().ok()?;
+    let rest = title[colon + 1..].trim().to_string();
+    Some((prefix.to_string(), domain.to_string(), num, rest))
+}
+
+/// One approved proposal from the `chump gap import --from-approvals`
+/// artifact export (CREDIBLE-1700). A flat JSON array, each proposal tied
+/// to one of the 10 product outcomes lost with cuphead.
+#[derive(Debug, Clone, Deserialize)]
+pub struct ApprovalProposal {
+    pub outcome: String,
+    pub title: String,
+    #[serde(default)]
+    pub domain: Option<String>,
+    #[serde(default)]
+    pub acceptance_criteria: Vec<String>,
+    #[serde(default)]
+    pub external_repo: Option<String>,
+}
+
+/// One row from the `chump gap import --from-pr-titles` fixture/export
+/// (CREDIBLE-1700): a PR whose title starts with a gap ID. `updated_at` is
+/// an ISO-8601 string so it sorts lexically against `--since`.
+#[derive(Debug, Clone, Deserialize)]
+pub struct PrTitleRecord {
+    pub number: i64,
+    pub title: String,
+    pub state: String,
+    pub updated_at: String,
+}
+
+/// Summary of one `replay_registry_delta` run (CREDIBLE-1700 AC5) — printed
+/// in the shipping PR body.
+#[derive(Debug, Default, Clone, Serialize)]
+pub struct ReplaySummary {
+    pub outcomes_created: Vec<String>,
+    pub approvals_imported: usize,
+    pub pr_title_gaps_created: usize,
+    pub counters_bumped: Vec<(String, i64)>,
+    pub quarantined_skipped: Vec<String>,
+    pub replayed_ids: Vec<String>,
+}
+
+impl ReplaySummary {
+    /// Total rows written with `notes=replayed-from:*` (AC5's "count").
+    pub fn replayed_count(&self) -> usize {
+        self.approvals_imported + self.pr_title_gaps_created
+    }
+}
+
+/// Mac-local mints that must NOT be replayed onto the hub (CREDIBLE-1700
+/// rough-shape f). Minted directly on a developer machine, never pushed
+/// through the hub registry — importing them here would collide with
+/// whatever the hub already assigned those numbers to.
+pub const DEFAULT_QUARANTINE_IDS: &[&str] = &[
+    "RESILIENT-1688",
+    "EFFECTIVE-1933",
+    "EFFECTIVE-1934",
+    "EFFECTIVE-1935",
+];
+
+/// The 10 product outcomes lost with cuphead (CREDIBLE-1700 rough-shape c).
+pub const REPLAY_PRODUCT_OUTCOMES: &[&str] = &[
+    "FROOGLE",
+    "UPSHIFT",
+    "UPSHIFT-CLI",
+    "OLIVE",
+    "HELIX",
+    "JEFFADKINS-DEV",
+    "WHEREWITHAL",
+    "POSSE",
+    "HOLLER",
+    "ALMANAC",
+];
 
 // ────────── decomposed umbrella gaps (RESILIENT-1364) ──────────
 
@@ -13141,6 +13373,175 @@ meta:
             id, "INFRA-002",
             "should skip INFRA-001 held by session-aaa, got {id}"
         );
+    }
+
+    // ── CREDIBLE-1700: registry-delta replay ───────────────────────────
+
+    /// Fixture approvals + PR titles exercising every acceptance criterion:
+    /// a merged PR mints a missing gap as done, an open PR mints one as
+    /// in_flight, the counter lands above the highest PR-title number seen,
+    /// the 10 product outcomes exist with the 100 (here: 2) approvals filed
+    /// as open P2 gaps under them, DOC-165/EFFECTIVE-1936 land at P1 under
+    /// FROOGLE, and the quarantined Mac-local mint is skipped entirely.
+    #[test]
+    fn replay_registry_delta_covers_all_acceptance_criteria() {
+        let (store, _dir) = test_store();
+
+        let approvals: Vec<ApprovalProposal> = serde_json::from_value(serde_json::json!([
+            {
+                "outcome": "FROOGLE",
+                "title": "scout gap one",
+                "domain": "INFRA",
+                "acceptance_criteria": ["do the thing"],
+                "external_repo": "acme/widgets"
+            },
+            {
+                "outcome": "ALMANAC",
+                "title": "scout gap two",
+                "domain": "INFRA",
+                "acceptance_criteria": ["do the other thing"]
+            }
+        ]))
+        .unwrap();
+
+        let pr_titles: Vec<PrTitleRecord> = serde_json::from_value(serde_json::json!([
+            { "number": 1, "title": "INFRA-9001: merged thing", "state": "MERGED", "updated_at": "2026-10-20T00:00:00Z" },
+            { "number": 2, "title": "INFRA-9050: still open thing", "state": "OPEN", "updated_at": "2026-10-25T00:00:00Z" },
+            { "number": 3, "title": "RESILIENT-1688: mac-local mint", "state": "OPEN", "updated_at": "2026-10-21T00:00:00Z" },
+            { "number": 4, "title": "INFRA-8999: too old to replay", "state": "MERGED", "updated_at": "2026-10-01T00:00:00Z" }
+        ]))
+        .unwrap();
+
+        let quarantine: Vec<String> = DEFAULT_QUARANTINE_IDS
+            .iter()
+            .map(|s| s.to_string())
+            .collect();
+        let summary = store
+            .replay_registry_delta(
+                &approvals,
+                &pr_titles,
+                "2026-10-19",
+                "fixture-export",
+                &quarantine,
+            )
+            .unwrap();
+
+        // AC3: 10 product outcomes exist, approvals filed as open P2 gaps under them.
+        assert_eq!(
+            summary.outcomes_created.len(),
+            REPLAY_PRODUCT_OUTCOMES.len()
+        );
+        for id in REPLAY_PRODUCT_OUTCOMES {
+            assert!(
+                store.get_outcome(id).unwrap().is_some(),
+                "missing outcome {id}"
+            );
+        }
+        assert_eq!(summary.approvals_imported, 2);
+        let all_open = store.list(Some("open")).unwrap();
+        let froogle_gap = all_open
+            .iter()
+            .find(|g| g.title == "scout gap one")
+            .expect("approval gap one not filed");
+        assert_eq!(froogle_gap.priority, "P2");
+        assert_eq!(froogle_gap.outcome_id.as_deref(), Some("FROOGLE"));
+        assert_eq!(froogle_gap.notes, "replayed-from:fixture-export");
+        assert!(froogle_gap
+            .skills_required
+            .contains("external_repo:acme/widgets"));
+
+        // AC1: every gap id referenced by a PR updated since the cutoff
+        // exists with a status consistent with the PR.
+        let merged = store
+            .get("INFRA-9001")
+            .unwrap()
+            .expect("INFRA-9001 missing");
+        assert_eq!(merged.status, "done");
+        assert_eq!(merged.notes, "replayed-from:fixture-export");
+        let open_pr_gap = store
+            .get("INFRA-9050")
+            .unwrap()
+            .expect("INFRA-9050 missing");
+        assert_eq!(open_pr_gap.status, "in_flight");
+        // Pre-cutoff PR is not replayed.
+        assert!(store.get("INFRA-8999").unwrap().is_none());
+
+        // AC2: gap_counters lands above the highest PR-title number seen (9050).
+        let next_num: i64 = store
+            .conn
+            .query_row(
+                "SELECT next_num FROM gap_counters WHERE domain='INFRA'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert!(next_num > 9050, "counter {next_num} must be past 9050");
+
+        // AC4: DOC-165 / EFFECTIVE-1936 at P1 under FROOGLE.
+        let doc165 = store.get("DOC-165").unwrap().expect("DOC-165 missing");
+        assert_eq!(doc165.priority, "P1");
+        assert_eq!(doc165.outcome_id.as_deref(), Some("FROOGLE"));
+        let eff1936 = store
+            .get("EFFECTIVE-1936")
+            .unwrap()
+            .expect("EFFECTIVE-1936 missing");
+        assert_eq!(eff1936.priority, "P1");
+        assert_eq!(eff1936.outcome_id.as_deref(), Some("FROOGLE"));
+
+        // AC5: replayed rows carry notes=replayed-from:* and a count is available.
+        assert_eq!(
+            summary.replayed_count(),
+            summary.approvals_imported + summary.pr_title_gaps_created
+        );
+        assert!(
+            summary.replayed_count() >= 4,
+            "expected at least the 2 approvals + 2 PR-title gaps + DOC-165/EFFECTIVE-1936"
+        );
+
+        // (f): quarantined Mac-local mint is listed, not imported.
+        assert_eq!(
+            summary.quarantined_skipped,
+            vec!["RESILIENT-1688".to_string()]
+        );
+        assert!(store.get("RESILIENT-1688").unwrap().is_none());
+    }
+
+    /// `replay_registry_delta` is idempotent: re-running against the same
+    /// fixtures neither duplicates gaps nor regresses the counter.
+    #[test]
+    fn replay_registry_delta_is_idempotent() {
+        let (store, _dir) = test_store();
+        let pr_titles: Vec<PrTitleRecord> = serde_json::from_value(serde_json::json!([
+            { "number": 1, "title": "CREDIBLE-5000: thing", "state": "MERGED", "updated_at": "2026-10-20T00:00:00Z" }
+        ]))
+        .unwrap();
+        let quarantine: Vec<String> = DEFAULT_QUARANTINE_IDS
+            .iter()
+            .map(|s| s.to_string())
+            .collect();
+
+        let first = store
+            .replay_registry_delta(&[], &pr_titles, "2026-10-19", "fixture-export", &quarantine)
+            .unwrap();
+        assert_eq!(first.pr_title_gaps_created, 3); // CREDIBLE-5000 + DOC-165 + EFFECTIVE-1936
+
+        let second = store
+            .replay_registry_delta(&[], &pr_titles, "2026-10-19", "fixture-export", &quarantine)
+            .unwrap();
+        assert_eq!(
+            second.pr_title_gaps_created, 0,
+            "second run must not re-create any gap"
+        );
+
+        let next_num: i64 = store
+            .conn
+            .query_row(
+                "SELECT next_num FROM gap_counters WHERE domain='CREDIBLE'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(next_num, 5001, "counter must not drift on re-run");
     }
 
     /// `colliding_sessions` correctly identifies a sibling session that
