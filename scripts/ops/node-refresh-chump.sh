@@ -423,6 +423,45 @@ _refresh_other_organ_binaries() {
     done <<< "$bins"
 }
 
+# --- INFRA-8051: worker-PATH post-deploy verify (ported from RESILIENT-408) ---
+# TARGET_BIN being current is NOT enough: workers exec whatever `chump` their
+# PATH resolves first, which may be a different (stale) binary. Verify that one.
+# Mirrors scripts/ops/auto-deploy.sh resolve_worker_bin (dead macOS-only path).
+_resolve_worker_bin() {
+    if [[ -n "${CHUMP_WORKER_BIN:-}" ]]; then printf '%s' "$CHUMP_WORKER_BIN"; return 0; fi
+    if [[ -x "$HOME/.cargo/bin/chump" ]]; then printf '%s' "$HOME/.cargo/bin/chump"; return 0; fi
+    local on_path; on_path="$(command -v chump 2>/dev/null || true)"
+    if [[ -n "$on_path" ]]; then printf '%s' "$on_path"; return 0; fi
+    printf '%s' "$TARGET_BIN"
+}
+_bin_build_sha() {
+    "$1" --version 2>/dev/null | grep -oE '\(([a-f0-9]+) built' | head -1 | sed 's/[( ]//g;s/built//'
+}
+# Compares the worker-PATH binary's embedded sha to the just-verified TARGET_BIN
+# sha. Mismatch => ambient binary_auto_deploy_failed reason=worker_binary_sha_mismatch
+# + halt-class signal. Non-fatal for exit code (the signal is the alarm).
+_verify_worker_path_binary() {
+    [[ -x "$TARGET_BIN" ]] || return 0
+    local worker_bin; worker_bin="$(_resolve_worker_bin)"
+    [[ -n "$worker_bin" ]] || return 0
+    local expected; expected="$(_bin_build_sha "$TARGET_BIN")"
+    [[ -n "$expected" ]] || return 0
+    if [[ "$(readlink -f "$worker_bin" 2>/dev/null)" == "$(readlink -f "$TARGET_BIN" 2>/dev/null)" ]]; then
+        return 0
+    fi
+    local got; got="$(_bin_build_sha "$worker_bin" 2>/dev/null || true)"
+    if [[ -n "$got" && ( "$got" == "$expected"* || "$expected" == "$got"* ) ]]; then
+        log "OK: worker-PATH binary $worker_bin matches deployed sha $expected"
+        return 0
+    fi
+    log "FAIL: worker-PATH binary $worker_bin sha=${got:-unknown} != deployed $TARGET_BIN sha=$expected"
+    emit binary_auto_deploy_failed "\"reason\":\"worker_binary_sha_mismatch\",\"worker_bin\":\"$worker_bin\",\"worker_sha\":\"${got:-unknown}\",\"expected_sha\":\"$expected\",\"target_bin\":\"$TARGET_BIN\""
+    _node_refresh_halt_class "node-refresh-worker-binary-mismatch" \
+        "worker-PATH chump ($worker_bin) is not the deployed build ($expected)" \
+        "{\"worker_bin\":\"$worker_bin\",\"worker_sha\":\"${got:-unknown}\",\"expected_sha\":\"$expected\"}"
+    return 0
+}
+
 _reconcile_role_organs() {
     _sanitize_node_env
     _converge_worker_launchers
@@ -443,6 +482,7 @@ _reconcile_role_organs() {
     fi
     _sanitize_node_env
     _converge_worker_launchers
+    _verify_worker_path_binary
 }
 
 # --- atomic install helper (INFRA-3677 / CREDIBLE-1609) ----------------------
