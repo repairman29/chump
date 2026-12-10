@@ -1778,6 +1778,9 @@ jobs:
       - name: organ-deploy dark-organ audit — root cause per organ (RESILIENT-1534)
         run: bash scripts/ci/test-resilient-1534-organ-dark-audit.sh
 
+      - name: hub bring-up order — home=hub migration + tiered memory gating on closetjunky (RESILIENT-1906)
+        run: bash scripts/ci/test-resilient-1906-hub-bringup.sh
+
       - name: Dual-surface coordination smoke (INFRA-032)
         # INFRA-499 (2026-05-06): post-INFRA-498 docs/gaps/*.yaml deleted,
         # so CI's state.db starts empty. Smoke test now reserves a fresh

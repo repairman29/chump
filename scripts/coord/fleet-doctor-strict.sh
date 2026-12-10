@@ -2230,7 +2230,7 @@ check_installed_unit_host_literals() {
 # ── Check 24 (RESILIENT-1694): organ-manifest home field & home-node placement ──
 # Verifies:
 #   1. Every organ entry in organ-manifest.txt (and organ-manifest.yaml when
-#      present) has a valid `home` field set (cuphead|slim|mac|closetjunky|any).
+#      present) has a valid `home` field set (hub|slim|mac|closetjunky|any).
 #   2. Every active organ is running on its declared `home` node (returns RED /
 #      fail when any organ runs on a node different from its `home`, GREEN /
 #      pass when all organs are on their home nodes).
@@ -2274,7 +2274,7 @@ check_organ_home_placement() {
         IFS=','
         for val in $home; do
             case "$val" in
-                cuphead|slim|mac|closetjunky|any) ;;
+                hub|slim|mac|closetjunky|any) ;;
                 *) valid_home=0 ;;
             esac
         done
@@ -2305,7 +2305,7 @@ homes = re.findall(r'^\s*home:\s*(\S+)', organs_block, flags=re.M)
 if not units or len(homes) < len(units):
     print(f"yaml_incomplete_home({len(homes)}/{len(units)})")
     sys.exit(0)
-valid = {"cuphead", "slim", "mac", "closetjunky", "any"}
+valid = {"hub", "slim", "mac", "closetjunky", "any"}
 for u, h in zip(units, homes):
     h_clean = h.strip('"\'')
     if not all(part in valid for part in h_clean.split(",")):
@@ -2328,7 +2328,7 @@ PY
     if [[ ${#missing_home[@]} -gt 0 ]]; then
         register_check "organ-home-placement" "fail" \
             "organ-manifest entry missing or invalid home field (RED): ${missing_home[*]}" \
-            "set home=cuphead|slim|mac|closetjunky|any on every organ in organ-manifest.txt and organ-manifest.yaml"
+            "set home=hub|slim|mac|closetjunky|any on every organ in organ-manifest.txt and organ-manifest.yaml"
         return
     fi
 
@@ -2338,7 +2338,7 @@ PY
         local hn
         hn="$(hostname -s 2>/dev/null || hostname 2>/dev/null || echo "")"
         case "$hn" in
-            cuphead|slim|mac|closetjunky) default_node="$hn" ;;
+            hub|slim|mac|closetjunky) default_node="$hn" ;;
         esac
     fi
 

@@ -7818,6 +7818,18 @@ events:
     consumers: [fleet-brief, ops-audit]
     fields_required: [ts, kind, unit, role]
 
+  - kind: organ_reconcile_hub_tier_deferred
+    effect_metric: self
+    emitter: scripts/ops/organ-reconcile.sh (RESILIENT-1906)
+    trigger: a role=hub node's (closetjunky, 7 GB) current MemAvailable can't
+      clear the floor for an organ's bring-up tier (store < fleet-server <
+      worker < review-organ < liaison < the rest) — the reconcile defers that
+      organ this cycle instead of raising it alongside the tiers below it and
+      OOM-contending for memory. Deferral self-heals once MemAvailable
+      recovers on a later cycle.
+    consumers: [fleet-brief, ops-audit]
+    fields_required: [ts, kind, unit, role, tier]
+
   - kind: organ_reconcile_drift_removed
     effect_metric: organ_unit_drift_auto_healed
     emitter: scripts/ops/organ-reconcile.sh (RESILIENT-1016)
