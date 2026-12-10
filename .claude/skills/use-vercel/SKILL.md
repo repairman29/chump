@@ -16,3 +16,5 @@ Distributed to every agent surface (INFRA-8172, salvaged into Studio Cloud Publi
 6. **Link before deploying.** Confirm `vercel link` points at the intended project/scope (`vercel whoami`, `.vercel/project.json`).
 7. **Non-interactive in agents.** Pass `--yes`, `CI=1`, `NO_UPDATE_NOTIFIER=1`, and closed stdin (`/dev/null`) so deploys never block on CLI upgrade or project-link prompts.
 8. **Verify after deploy:** fetch the deployment URL and check HTTP status before reporting success. Build logs: `vercel logs <url>` / `vercel inspect <url>`.
+
+9. **Resolve targets, never guess.** Before touching Vercel, run `scripts/dev/vercel-resolve.sh <repo|project|domain>` (INFRA-8174); non-zero exit means the name is unverified — follow its resolve procedure.
