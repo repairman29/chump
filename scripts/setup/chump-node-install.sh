@@ -1060,6 +1060,53 @@ ensure_chumpd_binary() {
   return 0
 }
 
+# RESILIENT-2243: PEER-COPY path for hosts that cannot cargo-build and have no
+# published asset for their triple (slim: Debian 12 / glibc 2.36 / x86_64 while
+# the fleet-binaries release carries only aarch64). Opt-in via
+# CHUMP_BINARY_PEER=<ssh-host> (e.g. closetjunky): copies the peer's current
+# chump binary; if it will not run natively (peer built against a newer glibc)
+# it is kept as $BIN.elf and $BIN becomes a wrapper that execs it through the
+# glibc loader shim at CHUMP_GLIBC_SHIM_DIR (default ~/.chump/glibc243).
+#   CHUMP_BINARY_PEER_PATH=<remote path>   default .cargo/bin/chump
+fetch_peer_binary() {
+  local peer="${CHUMP_BINARY_PEER:-}"
+  [ -n "$peer" ] || return 1
+  command -v ssh >/dev/null 2>&1 || { info BINARY "ssh missing — cannot copy from peer $peer"; return 1; }
+  local rpath="${CHUMP_BINARY_PEER_PATH:-.cargo/bin/chump}"
+  if [ "$DRY" = 1 ]; then
+    echo "  DRY: copy chump from peer $peer:$rpath -> $BIN (glibc shim wrapper if it will not run natively)"
+    return 0
+  fi
+  local tmp="$NODE_DIR/bin/.peer-chump"
+  run "mkdir -p '$NODE_DIR/bin'"
+  info BINARY "copying chump from peer $peer:$rpath (no cargo)"
+  if ! ssh -o BatchMode=yes -o ConnectTimeout=10 "$peer" "cat $rpath" > "$tmp" 2>/dev/null || [ ! -s "$tmp" ]; then
+    no "peer copy failed from $peer:$rpath"; rm -f "$tmp"; return 1
+  fi
+  chmod +x "$tmp"
+  local shim="${CHUMP_GLIBC_SHIM_DIR:-$HOME/.chump/glibc243}" ld="" warm=""
+  if "$tmp" --version >/dev/null 2>&1; then
+    install -m 755 "$tmp" "$BIN" 2>/dev/null || { cp -f "$tmp" "$BIN"; chmod +x "$BIN"; }
+  else
+    ld="$(find "$shim" -name 'ld-linux-x86-64.so.2' 2>/dev/null | head -1)"
+    if [ -z "$ld" ]; then
+      no "peer binary will not run natively and no glibc shim at $shim — cannot use it"; rm -f "$tmp"; return 1
+    fi
+    install -m 755 "$tmp" "$BIN.elf" 2>/dev/null || { cp -f "$tmp" "$BIN.elf"; chmod +x "$BIN.elf"; }
+    printf '#!/bin/sh\nexec "%s" --library-path "%s" "%s" "$@"\n' "$ld" "$(dirname "$ld")" "$BIN.elf" > "$BIN"
+    chmod +x "$BIN"
+    info BINARY "peer binary needs newer glibc — placed wrapper over shim ($ld)"
+  fi
+  rm -f "$tmp"
+  warm="$("$BIN" --version 2>&1)"
+  if [ -z "$warm" ]; then no "WARM smoke failed on peer-copied binary — discarding"; rm -f "$BIN" "$BIN.elf"; return 1; fi
+  printf 'source=release-peer\npeer=%s\nbinsha256=%s\ninstalled=%s\n' \
+    "$peer" "$(sha256_hex "$BIN")" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$BIN.provenance"
+  local head_sha; head_sha="$(git -C "$NODE_DIR/repo" rev-parse --short=9 HEAD 2>/dev/null)"
+  ok "peer binary installed: $BIN ($warm; repo HEAD ${head_sha:-?})"
+  return 0
+}
+
 ensure_binary() {
   # (A) An already-present $BIN is accepted ONLY with valid provenance
   # (release-verified OR built-from-repo-HEAD). A stray/foreign/stale/inherited
@@ -1082,6 +1129,10 @@ ensure_binary() {
     return 0
   fi
   if fetch_release_binary; then
+    ensure_chumpd_binary
+    return 0
+  fi
+  if fetch_peer_binary; then
     ensure_chumpd_binary
     return 0
   fi
@@ -1483,6 +1534,39 @@ EOF
   [ "${#skipped_nofile[@]}" -gt 0 ] && info ORGANS "role-matched but no tracked file (skipped, guarded by requires=file:): ${skipped_nofile[*]}"
   return 0
 }
+# RESILIENT-2243: on a brain node, cap the whole chump-* set in one cgroup slice
+# so it can never starve the co-resident NATS broker / voice host. chump.slice
+# carries the caps; the prefix drop-in chump-.service.d (systemd applies it to
+# every chump-*.service) moves each unit into it. nats-server is not chump-*;
+# the voice units are explicitly reset below so they stay outside.
+place_brain_slice() {
+  [ "$ROLE" = brain ] || return 0
+  [ "${HOST_KIND:-}" = "linux-systemd" ] || return 0
+  local dest_dir="${CHUMP_NODE_INSTALL_SYSTEMD_DIR:-$HOME/.config/systemd/user}"
+  if [ "$DRY" = 1 ]; then echo "  DRY: place chump.slice + chump-.service.d/zz-slice.conf into $dest_dir"; return 0; fi
+  mkdir -p "$dest_dir/chump-.service.d"
+  cat > "$dest_dir/chump.slice" <<'SLICEEOF'
+# RESILIENT-2243 — resource cap for the brain set on a shared host.
+[Unit]
+Description=Chump brain organs (capped so they cannot starve nats-server/voice)
+
+[Slice]
+MemoryMax=2G
+CPUQuota=250%
+SLICEEOF
+  cat > "$dest_dir/chump-.service.d/zz-slice.conf" <<'SLICEEOF'
+# RESILIENT-2243 — every chump-* service runs in chump.slice.
+[Service]
+Slice=chump.slice
+SLICEEOF
+  local v
+  for v in chump-voice chump-voice-host chump-voice-bridge; do
+    mkdir -p "$dest_dir/$v.service.d"
+    printf '# RESILIENT-2243 - voice stays outside chump.slice.\n[Service]\nSlice=\n' > "$dest_dir/$v.service.d/zz-slice.conf"
+  done
+  systemctl --user daemon-reload 2>/dev/null || true
+  ok "chump.slice placed (MemoryMax=2G CPUQuota=250%) + chump-.service.d drop-in"
+}
 # RESILIENT-1099: render the tracked, node-neutral
 # scripts/dispatch/worker-launcher.template.sh into a live per-node launcher
 # at $ORGAN_DIR/worker.sh. Node identity is the ONLY per-node input this
@@ -1700,6 +1784,7 @@ FHS"
   # never-copied unit and backs it off forever. Placement + reconcile together
   # are what make a fresh `--role` box come up with its COMPLETE role roster.
   place_role_unit_files
+  place_brain_slice
   reconcile_role_organs
 }
 

@@ -2874,6 +2874,11 @@ pub fn run(argv: &[String]) -> i32 {
             GateKind::Scripts,
         ));
         steps.push(step(
+            "brain-on-slim",
+            &["bash", "scripts/ci/test-brain-on-slim.sh"],
+            GateKind::Scripts,
+        ));
+        steps.push(step(
             "no-verify-audit",
             &["bash", "scripts/ci/test-no-verify-audit.sh"],
             GateKind::Scripts,

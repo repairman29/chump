@@ -1139,6 +1139,9 @@ jobs:
         # stub-systemctl test, <2s, mirrored in preflight.
         run: bash scripts/ci/test-organ-manifest-run-scope.sh
 
+      - name: brain on slim (RESILIENT-2243)
+        run: bash scripts/ci/test-brain-on-slim.sh
+
       - name: capabilities freshness report (CREDIBLE-240, advisory)
         # Says the catalog's age out loud in the CI log. Advisory for the same
         # reason as the release-staleness gate (INFRA-2475): a wall-clock check
