@@ -14839,6 +14839,19 @@ events:
     expected_volume: "≈ the number of PRs shard organs merge; 0 when every landing shipped inline"
     # payload: {ts: string, kind: "review_organ_hub_lookback_shipped", pr: number, gap: string, head: string, store: string}
 
+  - kind: review_organ_lookback_refusal_reported
+    effect_metric: resilient
+    emitter: scripts/dispatch/review-organ-tick.sh (RESILIENT-2344)
+    # scanner-anchor: "kind":"review_organ_lookback_refusal_reported"
+    trigger: >
+      The hub look-back's `chump gap ship` was refused for a (PR, gap, reason)
+      not seen before. The tick fails loud once and the refusal is recorded in a
+      ledger; identical repeats WARN without failing the tick.
+    consumers: [fleet-brief, ops-audit]
+    fields_required: [ts, kind, pr, gap, reason]
+    expected_volume: "1 per distinct permanent refusal"
+    # payload: {ts: string, kind: "review_organ_lookback_refusal_reported", pr: number, gap: string, reason: string}
+
   - kind: orphan_branch_manifest_pr
     effect_metric: zero_waste
     emitter: scripts/coord/orphan-branch-sweeper.sh (CREDIBLE-1604)
