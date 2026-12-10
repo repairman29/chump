@@ -33,6 +33,8 @@ scripts/ci/test-review-organ-fork-lookup.sh
 scripts/ci/test-product-437-default-cockpit.sh
 # ZERO-WASTE-164: mechanical census-shrink fixer
 scripts/ci/test-zero-waste-164-wire-unwired.sh
+# CREDIBLE-1718: dispatch flag validation and --dry-run (preflight only, no worktree/lease/spawn)
+scripts/ci/test-dispatch-open-pr-repair.sh
 # ZERO-WASTE-164: wired mechanically (census shrink-only, CREDIBLE-1514)
 scripts/ci/test-gh-headroom-throttle.sh
 # RESILIENT-128: wired mechanically (census shrink-only, CREDIBLE-1514)

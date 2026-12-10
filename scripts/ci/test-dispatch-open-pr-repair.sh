@@ -318,6 +318,16 @@ fi
 grep -q 'chump gap release "\$GAP_ID"' "$REPO_ROOT/scripts/dispatch/worker.sh" \
     && ok "worker.sh releases its own lease at cycle end (RESILIENT-2222)" \
     || fail "worker.sh does not call chump gap release at cycle end"
+# ── 5. CREDIBLE-1718: unknown flags are a usage error; --dry-run is side-effect free
+OUT="$(cd "$FIX" && PATH="$STUB:$PATH" STUB_PR_JSON="$PR_OPEN" "$BIN" dispatch CREDIBLE-1491 --backend headless --bogus-flag 2>&1)"; RC=$?
+[[ $RC -eq 2 ]] && grep -q 'unknown flag' <<<"$OUT" \
+    && ok "unknown flag rejected with exit 2" || fail "unknown flag not rejected (rc=$RC): $OUT"
+WT_BEFORE="$(cd "$FIX" && git worktree list | wc -l)"
+OUT="$(cd "$FIX" && PATH="$STUB:$PATH" STUB_PR_JSON="$PR_OPEN" "$BIN" dispatch CREDIBLE-1491 --backend headless --repair --dry-run 2>&1)"; RC=$?
+[[ $RC -eq 0 ]] && ok "--repair --dry-run exits 0" || fail "--repair --dry-run rc=$RC: $OUT"
+grep -q '\[dry-run\] would run' <<<"$OUT" && ok "dry-run prints the work command" || fail "no would-run line: $OUT"
+WT_AFTER="$(cd "$FIX" && git worktree list | wc -l)"
+[[ "$WT_BEFORE" == "$WT_AFTER" ]] && ok "dry-run created no worktree" || fail "worktree count changed"
 
 echo
 echo "=== $PASS passed, $FAIL failed ==="
