@@ -60,3 +60,5 @@ scripts/ci/test-registry-snapshot.sh
 scripts/ci/test-gap-open-pr-guard.sh
 # CREDIBLE-1701: wired mechanically (census shrink-only, CREDIBLE-1514)
 scripts/ci/test-store-unreachable.sh
+# ZERO-WASTE-164: wired mechanically (census shrink-only, CREDIBLE-1514)
+scripts/ci/test-diff-line-mutants.sh
