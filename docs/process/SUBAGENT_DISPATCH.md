@@ -215,6 +215,24 @@ whose briefing included explicit fall-back-to-manual-recovery instructions.
 That's the canary. **Every subagent prompt should include the shipping
 epilogue below.**
 
+## Closing a gap that was never a real bug (ZERO-WASTE-150)
+
+If investigation shows a gap has nothing to implement — a leaked test
+fixture, an auto-filed detector duplicate, AC enriched against code that
+doesn't exist, or already-shipped work — **do not** hand-write a
+`docs/<ID>-NOTES.md` explainer and leave the gap open or ship a no-op PR.
+Close it directly:
+
+```bash
+chump gap close <GAP-ID> --not-a-bug --reason '<one-paragraph explanation: what you checked and why there is no real work>'
+```
+
+This flips status to `closed_not_a_bug`, records the explanation on the
+gap's `notes` column (`chump gap show <ID>` to read it back), releases your
+lease, and emits `kind=gap_closed_not_a_bug` — no PR, no doc file. See
+`docs/process/FIXTURE_LEAK_2026-10.md` for the backlog this replaced (34
+`docs/*-NOTES.md` files folded into one doc and deleted).
+
 ## The shipping epilogue (paste into every subagent prompt)
 
 ```

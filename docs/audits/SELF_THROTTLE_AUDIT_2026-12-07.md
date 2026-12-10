@@ -94,7 +94,7 @@ incident-backed but the number is aggressive; **destroys** = discards work
 | A13 | `pillar_cap.rs:22-25,133-142`; `gap_modes.rs:1027-1072` | CREDIBLE-072 pillar share cap/floor | demote to P2 above 30% of 7-day merges; bump when E+C <50% | `PILLAR_CAP` set to 0 (prefix *), `--cap-override` | mutates priority | quota (CREDIBLE-1721) |
 | A14 | `gap_modes.rs:977-991` | CREDIBLE-1543 slice clamp to parent priority | — | `--p0-override` | demotes | reasoned |
 | A15 | `gap_modes.rs:928`; `crates/chump-gap-store/src/lib.rs:1669` | `gap triage-unanchored` | P1 without outcome → P2 | manual | demotes | reasoned (MISSION-045) |
-| A16 | `health_check_routing.rs:44-57`; `fleet_doctor_dispatcher.rs:80-81`; `health.rs:401` | P0-budget health check files a "demote P0s" gap | >5 open P0 | none | manufactures work | quota (CREDIBLE-1721); fired at 0 P0 once (`docs/INFRA-8714-NOTES.md`) |
+| A16 | `health_check_routing.rs:44-57`; `fleet_doctor_dispatcher.rs:80-81`; `health.rs:401` | P0-budget health check files a "demote P0s" gap | >5 open P0 | none | manufactures work | quota (CREDIBLE-1721); fired at 0 P0 once (`docs/process/FIXTURE_LEAK_2026-10.md`) |
 | A17 | `provider_cascade.rs:19,32,503-510,634,650,714,1700-1713`; `local_openai.rs:598-599`; `iteration_controller.rs:356` | provider self-throttle | 80% of provider RPM/RPD; 500/day default; 30 s after 429; 5 s free-tier delay | `CHUMP_CASCADE_RPM_HEADROOM` | paces | guard |
 | A18 | `improve.rs:4089` | improve sweep max | 3 own PRs per cycle | `CHUMP_IMPROVE_SWEEP_MAX` | paces | fine |
 | A19 | `admit.rs:76,600-611`; `spawn_worker_tool.rs:31` | spawn concurrency | nproc/2 Claude; waits ≤300 s then fails open; 3 parallel spawn-workers | `CHUMP_MAX_CONCURRENT_CLAUDE`, `CHUMP_SPAWN_MAX_PARALLEL` | paces | guard |

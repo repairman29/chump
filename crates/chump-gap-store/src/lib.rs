@@ -3934,14 +3934,54 @@ impl GapStore {
                 VALID_REASONS.join(", ")
             );
         }
+        self.close_with_status(gap_id, session_id, reason, "gap_triage_closed", None)
+    }
+
+    /// ZERO-WASTE-150: triage-close a gap that was never a real bug (fixture
+    /// leak, auto-filed duplicate detector noise, etc.) without shipping a
+    /// no-op "not-a-bug" PR or hand-writing a docs/<ID>-NOTES.md explainer.
+    /// Flips status to `closed_not_a_bug` and records `explanation` on the
+    /// `notes` column so the rationale survives without a doc file.
+    pub fn close_not_a_bug(&self, gap_id: &str, session_id: &str, explanation: &str) -> Result<()> {
+        if explanation.trim().is_empty() {
+            bail!("chump gap close --not-a-bug: --reason <explanation> is required and must be non-empty");
+        }
+        self.close_with_status(
+            gap_id,
+            session_id,
+            "closed_not_a_bug",
+            "gap_closed_not_a_bug",
+            Some(explanation),
+        )
+    }
+
+    fn close_with_status(
+        &self,
+        gap_id: &str,
+        session_id: &str,
+        status: &str,
+        ambient_kind: &str,
+        explanation: Option<&str>,
+    ) -> Result<()> {
         let now = unix_now();
         let iso = unix_to_iso_date(now);
-        let changed = self.conn.execute(
-            "UPDATE gaps SET status=?1, closed_at=?2, closed_date=?3
-             WHERE id=?4 AND status NOT IN
-               ('done','superseded','wontfix','wont_fix','closed','closed_not_a_bug','already_satisfied','obsolete','duplicate')",
-            params![reason, now, iso, gap_id],
-        )?;
+        let changed = if let Some(explanation) = explanation {
+            let note = format!("[{}] not-a-bug: {}", unix_to_iso_full(now), explanation);
+            self.conn.execute(
+                "UPDATE gaps SET status=?1, closed_at=?2, closed_date=?3,
+                   notes = CASE WHEN notes IS NULL OR notes = '' THEN ?5 ELSE notes || char(10) || ?5 END
+                 WHERE id=?4 AND status NOT IN
+                   ('done','superseded','wontfix','wont_fix','closed','closed_not_a_bug','already_satisfied','obsolete','duplicate')",
+                params![status, now, iso, gap_id, note],
+            )?
+        } else {
+            self.conn.execute(
+                "UPDATE gaps SET status=?1, closed_at=?2, closed_date=?3
+                 WHERE id=?4 AND status NOT IN
+                   ('done','superseded','wontfix','wont_fix','closed','closed_not_a_bug','already_satisfied','obsolete','duplicate')",
+                params![status, now, iso, gap_id],
+            )?
+        };
         if changed == 0 {
             bail!(
                 "gap {} not found or already in a terminal status (done/superseded/wontfix/closed/obsolete/duplicate)",
@@ -3957,8 +3997,9 @@ impl GapStore {
             use std::io::Write as _;
             let ts = unix_to_iso_full(now);
             // scanner-anchor: gap_triage_closed (RESILIENT-119)
+            // scanner-anchor: "kind":"gap_closed_not_a_bug" (ZERO-WASTE-150)
             let line = format!(
-                r#"{{"ts":"{ts}","kind":"gap_triage_closed","gap_id":"{gap_id}","reason":"{reason}","session_id":"{session_id}"}}"#,
+                r#"{{"ts":"{ts}","kind":"{ambient_kind}","gap_id":"{gap_id}","reason":"{status}","session_id":"{session_id}"}}"#,
             ) + "\n";
             let amb = self.repo_root.join(".chump-locks").join("ambient.jsonl");
             let _ = std::fs::create_dir_all(amb.parent().unwrap_or(&self.repo_root));
@@ -12629,6 +12670,39 @@ meta:
             "unexpected error: {err:#}"
         );
         drop(dir);
+    }
+
+    // ── ZERO-WASTE-150: close --not-a-bug (no PR, no docs/<ID>-NOTES.md) ──
+
+    #[test]
+    fn test_close_not_a_bug_flips_status_and_records_explanation() {
+        let (store, _dir) = test_store();
+        let id = store.reserve("INFRA", "fixture leak", "P1", "s").unwrap();
+        store.claim(&id, "s", "/wt", 3600).unwrap();
+        store
+            .close_not_a_bug(&id, "s", "duplicate detector noise, see INFRA-8116")
+            .unwrap();
+        let row = store.get(&id).unwrap().expect("row");
+        assert_eq!(row.status, "closed_not_a_bug");
+        assert!(
+            row.notes.contains("not-a-bug: duplicate detector noise"),
+            "explanation must land on notes, not a separate NOTES.md file: {:?}",
+            row.notes
+        );
+    }
+
+    #[test]
+    fn test_close_not_a_bug_rejects_empty_reason() {
+        let (store, _dir) = test_store();
+        let id = store.reserve("INFRA", "empty reason", "P1", "s").unwrap();
+        store.claim(&id, "s", "/wt", 3600).unwrap();
+        let err = store.close_not_a_bug(&id, "s", "   ").unwrap_err();
+        assert!(
+            format!("{err:#}").contains("--reason <explanation> is required"),
+            "unexpected error: {err:#}"
+        );
+        let row = store.get(&id).unwrap().expect("row");
+        assert_eq!(row.status, "open");
     }
 
     #[test]

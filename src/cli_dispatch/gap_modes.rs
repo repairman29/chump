@@ -3481,12 +3481,13 @@ pub(crate) async fn dispatch_gap_or_tail(args: Vec<String>) -> Result<()> {
                     .any(|a| matches!(a.as_str(), "--help" | "-h"))
                 {
                     println!(
-                        "Usage: chump gap close <GAP-ID> --reason <superseded|wontfix|obsolete|duplicate> [--session ID]\n\n\
+                        "Usage: chump gap close <GAP-ID> --reason <superseded|wontfix|obsolete|duplicate> [--session ID]\n       chump gap close <GAP-ID> --not-a-bug --reason <explanation> [--session ID]\n\n\
                          Triage-close a gap that will never ship a PR. Updates state.db (canonical).\n\
                          Does NOT require a clean/current worktree or a merge commit naming the gap —\n\
                          those guards are for `chump gap ship`, not triage-closes.\n\n\
                          Options:\n  \
-                           --reason R    Required. One of: superseded, wontfix, obsolete, duplicate\n  \
+                           --reason R     Required. One of: superseded, wontfix, obsolete, duplicate\n                          (with --not-a-bug: free-text explanation, recorded on `notes`)\n  \
+                           --not-a-bug    ZERO-WASTE-150: close as never-a-real-bug (fixture leak,\n                          auto-filed detector duplicate, etc). No PR, no docs/<ID>-NOTES.md —\n                          the explanation lives on the gap row. Emits gap_closed_not_a_bug.\n  \
                            --session ID  Session ID to record on the close event (default derived)\n  \
                            -h, --help    Show this help"
                     );
@@ -3496,18 +3497,32 @@ pub(crate) async fn dispatch_gap_or_tail(args: Vec<String>) -> Result<()> {
                     eprintln!("Usage: chump gap close <GAP-ID> --reason <superseded|wontfix|obsolete|duplicate>");
                     std::process::exit(2);
                 });
+                let not_a_bug = args.iter().skip(3).any(|a| a == "--not-a-bug");
                 let reason = flag("--reason").unwrap_or_else(|| {
-                    eprintln!(
-                        "chump gap close: --reason is required (superseded|wontfix|obsolete|duplicate)"
-                    );
+                    if not_a_bug {
+                        eprintln!("chump gap close --not-a-bug: --reason <explanation> is required");
+                    } else {
+                        eprintln!(
+                            "chump gap close: --reason is required (superseded|wontfix|obsolete|duplicate)"
+                        );
+                    }
                     std::process::exit(2);
                 });
                 let session_id = flag("--session")
                     .or_else(|| crate::ambient_stream::env_session_id())
                     .unwrap_or_else(|| format!("chump-anon-{}", unix_ts()));
-                match store.close(&gap_id, &session_id, &reason) {
+                let result = if not_a_bug {
+                    store.close_not_a_bug(&gap_id, &session_id, &reason)
+                } else {
+                    store.close(&gap_id, &session_id, &reason)
+                };
+                match result {
                     Ok(()) => {
-                        println!("closed {} (reason={})", gap_id, reason);
+                        if not_a_bug {
+                            println!("closed {} (not-a-bug: {})", gap_id, reason);
+                        } else {
+                            println!("closed {} (reason={})", gap_id, reason);
+                        }
                         return Ok(());
                     }
                     Err(e) => {
