@@ -2029,6 +2029,9 @@ jobs:
       - name: bot-merge recovery mode opens a missing PR smoke (INFRA-8209)
         run: bash scripts/ci/test-bot-merge-recovery-pr-create.sh
 
+      - name: operator-notify transport fallback ladder (RESILIENT-270)
+        run: bash scripts/ci/test-notify-transport-ladder.sh
+
       - name: every PR-open path writes the gap_prs link (CREDIBLE-1520)
         run: CHUMP_BIN="${CARGO_TARGET_DIR:-$(pwd)/target}/debug/chump" bash scripts/ci/test-credible-1520-link-pr-at-open.sh
 
