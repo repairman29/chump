@@ -543,6 +543,8 @@ if [[ "$MODE" == "--check" ]]; then
     fi
     if ! "$SYSTEMCTL_BIN" is-active --quiet "$unit" 2>/dev/null; then
       echo "DRIFT: $unit is not active"; fail=1
+    else
+      echo "ok: $unit"
     fi
   done
   # RESILIENT-1600: retired organs must be ABSENT — fail loud if any is live.

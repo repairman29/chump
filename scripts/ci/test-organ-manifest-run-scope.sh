@@ -83,6 +83,7 @@ out="$(CHUMP_ORGAN_MANIFEST="$M" \
   CHUMP_ORGAN_RECONCILE_BACKOFF_DIR="$TMP/backoff" \
   CHUMP_ORGAN_RECONCILE_VERIFY_DELAY_S=0 \
   CHUMP_ORGAN_MANIFEST_PLATFORM=systemd \
+  CHUMP_STATE_DIR="$TMP" \
   NODE_AMBIENT="$TMP/ambient.jsonl" \
   bash "$RECONCILE" --check 2>&1)"
 echo "$out" | grep -q "skip chump-user-only.timer: run-scope=user" \
@@ -137,6 +138,7 @@ out_ret="$(CHUMP_ORGAN_MANIFEST="$M_RET" \
   CHUMP_ORGAN_RECONCILE_BACKOFF_DIR="$TMP/backoff" \
   CHUMP_ORGAN_RECONCILE_VERIFY_DELAY_S=0 \
   CHUMP_ORGAN_MANIFEST_PLATFORM=systemd \
+  CHUMP_STATE_DIR="$TMP" \
   NODE_AMBIENT="$TMP/ambient.jsonl" \
   bash "$RECONCILE" --apply 2>&1)"
 # INFRA-9545: anchor on the real `enable` verb. RESILIENT-1600 made --apply reap
