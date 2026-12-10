@@ -70,3 +70,5 @@ scripts/ci/test-chump-commit-fresh-worktree.sh
 # INFRA-8051: wired mechanically (census shrink-only, CREDIBLE-1514)
 scripts/ci/test-infra-8051-node-refresh-worker-path-verify.sh
 scripts/ci/test-resilient-2322-scope-pid.sh
+# RESILIENT-2333: review-organ routes dependabot uses:-only workflow pin bumps to model review
+scripts/ci/test-resilient-2333-dependabot-action-pins.sh

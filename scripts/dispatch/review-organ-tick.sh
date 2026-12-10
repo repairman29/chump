@@ -624,6 +624,133 @@ ci_row_additive_only() {
         END { exit (bad || !seen) ? 1 : 0 }'
 }
 
+# RESILIENT-2333: dependabot_action_pin_only <pr> <workflow-path> — rc 0 ONLY
+# when:
+#   1. PR author login is strictly Dependabot (`app/dependabot` GraphQL or
+#      `dependabot[bot]` REST);
+#   2. <workflow-path> is under `.github/workflows/*.yml` or `*.yaml`; and
+#   3. every `-` and `+` line inside that file's diff hunks is strictly a
+#      1-for-1 paired `uses: <owner>/<repo>(/<subpath>)*@<ref>` pin swap with
+#      identical leading indentation/prefix and identical `<owner>/<repo>`
+#      (zero `run:`, `if:`, `env:`, `permissions:`, `with:`, file add/delete/
+#      rename, local `./` or `docker://` actions, or unpaired lines).
+# Fail closed on unreadable author/diff, empty diff, or any non-matching line.
+# Routes eligible Dependabot pin bumps to normal model review instead of a
+# permanent `review-needs-mutants` hold.
+dependabot_action_pin_only() {
+    local pr="$1" wf="$2" author d
+    case "$wf" in
+        .github/workflows/*.yml|.github/workflows/*.yaml) : ;;
+        *) return 1 ;;
+    esac
+    author="$(CHUMP_GH_CALL_CRITICALITY=background GH pr view "$pr" ${REPO:+--repo "$REPO"} \
+        --json author --jq '.author.login' 2>/dev/null || true)"
+    case "$author" in
+        "app/dependabot"|"dependabot[bot]") : ;;
+        *) return 1 ;;
+    esac
+    d="$(CHUMP_GH_CALL_CRITICALITY=background GH pr diff "$pr" ${REPO:+--repo "$REPO"} 2>/dev/null)" || return 1
+    [[ -n "$d" ]] || return 1
+    TARGET_WF="$wf" python3 -c '
+import os, re, sys
+
+target = os.environ.get("TARGET_WF", "").strip()
+if not target:
+    sys.exit(1)
+
+uses_re = re.compile(
+    r"^( *(?:- +)?)uses: +([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*)@([A-Za-z0-9_./-]+)(?: *#.*)?$"
+)
+bad_meta = (
+    "new file mode ",
+    "deleted file mode ",
+    "rename from ",
+    "rename to ",
+    "copy from ",
+    "copy to ",
+    "Binary files ",
+    "--- /dev/null",
+    "+++ /dev/null",
+)
+
+def parse_uses(line):
+    if "\t" in line:
+        return None
+    m = uses_re.match(line)
+    if not m:
+        return None
+    prefix, repo, ref = m.group(1), m.group(2), m.group(3)
+    if ".." in repo or ".." in ref or ref.startswith("/") or ref.endswith("/") or "//" in ref:
+        return None
+    return (prefix, repo)
+
+infile = False
+saw_file = False
+in_hunk = False
+minus_blk = []
+plus_blk = []
+paired = 0
+
+def flush():
+    global paired, minus_blk, plus_blk
+    if not minus_blk and not plus_blk:
+        return True
+    if not minus_blk or minus_blk != plus_blk:
+        return False
+    paired += len(minus_blk)
+    minus_blk = []
+    plus_blk = []
+    return True
+
+for raw in sys.stdin.read().splitlines():
+    if raw.startswith("diff --git "):
+        if infile and not flush():
+            sys.exit(1)
+        infile = (raw == f"diff --git a/{target} b/{target}")
+        if infile:
+            saw_file = True
+        in_hunk = False
+        continue
+    if not infile:
+        continue
+    if any(raw.startswith(p) for p in bad_meta):
+        sys.exit(1)
+    if raw.startswith("--- ") or raw.startswith("+++ ") or raw.startswith("index "):
+        continue
+    if raw.startswith("@@ "):
+        if not flush():
+            sys.exit(1)
+        in_hunk = True
+        continue
+    if not in_hunk:
+        continue
+    if raw.startswith(" "):
+        if not flush():
+            sys.exit(1)
+        continue
+    if raw.startswith("-"):
+        if plus_blk:
+            if not flush():
+                sys.exit(1)
+        parsed = parse_uses(raw[1:])
+        if parsed is None:
+            sys.exit(1)
+        minus_blk.append(parsed)
+        continue
+    if raw.startswith("+"):
+        parsed = parse_uses(raw[1:])
+        if parsed is None:
+            sys.exit(1)
+        plus_blk.append(parsed)
+        continue
+    sys.exit(1)
+
+if infile and not flush():
+    sys.exit(1)
+sys.exit(0 if (saw_file and paired >= 1) else 1)
+' <<< "$d"
+}
+
 gate_files_touched() {
     local pr="$1" files f glob
     files="$(CHUMP_GH_CALL_CRITICALITY=background GH pr view "$pr" ${REPO:+--repo "$REPO"} \
@@ -633,6 +760,11 @@ gate_files_touched() {
         [[ -z "$f" ]] && continue
         if [[ "$f" == ".github/workflows/ci.yml" ]] && ci_row_additive_only "$pr"; then
             continue   # RESILIENT-2317: additive test-wiring row → model review, not a hold
+        fi
+        if [[ "$f" == .github/workflows/*.yml || "$f" == .github/workflows/*.yaml ]] \
+            && declare -F dependabot_action_pin_only >/dev/null 2>&1 \
+            && dependabot_action_pin_only "$pr" "$f"; then
+            continue   # RESILIENT-2333: dependabot uses:-only workflow pin bump → model review, not a hold
         fi
         for glob in "${REVIEW_GATE_FILE_GLOBS[@]}"; do
             # shellcheck disable=SC2254
