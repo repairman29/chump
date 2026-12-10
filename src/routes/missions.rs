@@ -6227,6 +6227,15 @@ pub fn read_project_file_safe(
             "Requested file is outside the project directory".to_string(),
         ));
     }
+    if let Some(file_name) = canon_target.file_name().and_then(|n| n.to_str()) {
+        if is_secret_bearing_path(file_name) {
+            return Err((
+                StatusCode::FORBIDDEN,
+                "Secret-bearing files (dotenv, keys, credential stores) are never served"
+                    .to_string(),
+            ));
+        }
+    }
     let bytes = fs::read(&canon_target).map_err(|e| {
         (
             StatusCode::INTERNAL_SERVER_ERROR,
@@ -11042,5 +11051,31 @@ mod credible_1706_secret_file_deny_tests {
         }
         let ok = read_project_file_safe(&repo, "sub/ok.txt").expect("plain file still served");
         assert_eq!(ok["content"], "fine\n");
+    }
+
+    #[test]
+    fn read_project_file_safe_refuses_symlinks_to_secret_files() {
+        let tmp = tempfile::tempdir().expect("invariant: tempdir");
+        let repo = tmp.path().join("demo");
+        std::fs::create_dir_all(&repo).expect("invariant: create repo");
+        std::fs::write(repo.join(".env"), "SECRET=1\n").expect("invariant: write dotenv");
+        std::fs::write(repo.join("config.pem"), "-----BEGIN\n").expect("invariant: write pem");
+
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs as unix_fs;
+            unix_fs::symlink(".env", repo.join("notes.txt"))
+                .expect("invariant: create symlink to dotenv");
+            unix_fs::symlink("config.pem", repo.join("app.txt"))
+                .expect("invariant: create symlink to pem");
+
+            let err = read_project_file_safe(&repo, "notes.txt")
+                .expect_err("symlink to secret must be refused");
+            assert_eq!(err.0, axum::http::StatusCode::FORBIDDEN);
+
+            let err = read_project_file_safe(&repo, "app.txt")
+                .expect_err("symlink to secret must be refused");
+            assert_eq!(err.0, axum::http::StatusCode::FORBIDDEN);
+        }
     }
 }
