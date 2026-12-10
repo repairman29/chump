@@ -3925,3 +3925,16 @@ CHUMP_REPAIR_MAX_LIVE
 # Replace the AUTO marker with a real description on the next commit.
 # detected in: (standard input)
 CHUMP_ORGAN_RECONCILE_MEMINFO_FILE
+
+# AUTO (INFRA-1853): chump-commit.sh detected new CHUMP_* env refs.
+# Replace the AUTO marker with a real description on the next commit.
+# detected in: (standard input)
+CHUMP_LINK_WATCHDOG_FORCE_WIRELESS_IFACE
+# detected in: (standard input)
+CHUMP_LINK_WATCHDOG_RELOAD_CAP
+# detected in: (standard input)
+CHUMP_LINK_WATCHDOG_RELOAD_WINDOW_S
+# detected in: (standard input)
+CHUMP_LINK_WATCHDOG_STATE_DIR
+# detected in: (standard input)
+CHUMP_LINK_WATCHDOG_WIFI_MODULES
