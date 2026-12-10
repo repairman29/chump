@@ -9742,6 +9742,17 @@ events:
     consumers: [preflight-ci-agreement-report, ops-audit]
     fields_required: [ts, kind, sha, branch, gap_id, preflight_pass, preflight_secs]
 
+  - kind: prepush_structural_subset_ran
+    effect_metric: credible
+    emitter: scripts/git-hooks/pre-push Guard 0a (RESILIENT-1625)
+    trigger: >
+      Emitted when a bot-merge-initiated push runs the structural preflight
+      subset (chump preflight --structural) instead of skipping preflight.
+      Distinct from prepush_preflight_skipped_botmerge, which now means the
+      subset did NOT run (stale binary).
+    consumers: [ops-audit]
+    fields_required: [ts, kind, reason]
+
   - kind: preflight_ci_agreement_resolved
     effect_metric: credible
     emitter: scripts/ops/github-liaison.sh _resolve_preflight_agreements (INFRA-1927)

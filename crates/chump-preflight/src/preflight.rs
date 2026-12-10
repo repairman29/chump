@@ -4069,16 +4069,32 @@ fn run_structural(
     main_red_gates: &[String],
     trunk_fix_gap_id: &str,
 ) -> i32 {
+    run_structural_gates(
+        STRUCTURAL_GATES,
+        keep_going,
+        json,
+        main_red_gates,
+        trunk_fix_gap_id,
+    )
+}
+
+fn run_structural_gates(
+    gates: &[(&'static str, &'static str)],
+    keep_going: bool,
+    json: bool,
+    main_red_gates: &[String],
+    trunk_fix_gap_id: &str,
+) -> i32 {
     eprintln!(
         "[preflight] --structural: {} no-build gate(s) (census, ci-parity, env-var, \
          event-registry, path-filter, no-new-bypass, raw-gh)",
-        STRUCTURAL_GATES.len()
+        gates.len()
     );
     let started = Instant::now();
     let mut failed_gates: Vec<&'static str> = vec![];
     let mut json_results: Vec<String> = vec![];
 
-    for &(name, script) in STRUCTURAL_GATES {
+    for &(name, script) in gates {
         // INFRA-2422: auto-skip gates already failing on origin/main so a
         // trunk-RED structural gate never blocks the fleet's own ship path.
         if main_red_gates.iter().any(|g| g == name) {
@@ -4103,7 +4119,20 @@ fn run_structural(
 
         let s = step(name, &["bash", script], GateKind::Scripts);
         eprint!("[preflight] {} ... ", name);
-        let out = run_step(&s);
+        // RESILIENT-1625: a structural gate whose script is missing is a FAIL
+        // (the subset exists to enforce these gates), not run_step's generic
+        // graceful Skipped.
+        let out = if std::path::Path::new(script).exists() {
+            run_step(&s)
+        } else {
+            Outcome {
+                status: Status::Fail,
+                elapsed_ms: 0,
+                captured: Some(format!(
+                    "[preflight] structural gate script missing: {script}"
+                )),
+            }
+        };
         let symbol = match out.status {
             Status::Pass => "✓",
             Status::Fail => "✗",
@@ -5075,6 +5104,47 @@ mod tests {
         assert!(!s.rust, "docs-only must skip rust");
         assert!(!s.scripts, "docs-only must skip scripts");
         assert!(s.docs, "docs-only must record docs");
+    }
+
+    #[test]
+    fn parse_args_structural_flag() {
+        assert!(parse_args(&["--structural".to_string()]).structural);
+        assert!(!parse_args(&[]).structural);
+    }
+
+    #[test]
+    fn run_structural_gates_fails_on_failing_gate() {
+        let rc = run_structural_gates(
+            &[("always-red", "/bin/false-nonexistent")],
+            true,
+            false,
+            &[],
+            "",
+        );
+        assert_eq!(rc, 1, "missing structural gate script must fail, not skip");
+        let dir = std::env::temp_dir().join(format!("r1625-red-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let red = dir.join("red.sh");
+        std::fs::write(&red, "exit 3\n").unwrap();
+        let red: &'static str = Box::leak(red.to_string_lossy().into_owned().into_boxed_str());
+        assert_eq!(
+            run_structural_gates(&[("red", red)], true, false, &[], ""),
+            1
+        );
+        let green = dir.join("green.sh");
+        std::fs::write(&green, "exit 0\n").unwrap();
+        let green: &'static str = Box::leak(green.to_string_lossy().into_owned().into_boxed_str());
+        assert_eq!(
+            run_structural_gates(&[("green", green)], true, false, &[], ""),
+            0
+        );
+    }
+
+    #[test]
+    fn truncate_gate_output_multibyte_safe() {
+        let dir = std::env::temp_dir().join(format!("r1625-trunc-{}", std::process::id()));
+        let s = "é".repeat(GATE_OUTPUT_HEAD_BYTES); // 2 bytes/char, cut lands mid-char risk
+        let _ = truncate_gate_output_in(&dir, "mb", &format!("a{s}"));
     }
 
     #[test]
