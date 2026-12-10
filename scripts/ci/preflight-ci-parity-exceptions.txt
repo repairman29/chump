@@ -481,3 +481,4 @@ No launchd-only organs gate (INFRA-8188)       # reason: diffs against origin/ma
 test-resilient-2322-scope-pid.sh  # reason: RESILIENT-2322 — hermetic bash guard already registered in preflight-extra-test-scripts.txt
 test-resilient-2333-dependabot-action-pins.sh # reason: RESILIENT-2333 pure shell+python hermetic test for review-organ dependabot uses:-only pin route; wired in preflight-extra-test-scripts.txt
 test-resilient-2332-diff-line-mutants.sh # reason: RESILIENT-2332 pure shell+python hermetic test for mutants-organ diff-line runner; wired in preflight-extra-test-scripts.txt
+test-resilient-1602-converge-stale-root-chump.sh  # reason: RESILIENT-1602 hermetic bash guard; stubs sudo/chump, no network or state.db
