@@ -6353,16 +6353,36 @@ events:
   # ── RESILIENT-029: wip-stash before reap ────────────────────────────────
   - kind: worktree_work_stashed_before_reap
     effect_metric: self
-    emitter: scripts/ops/stale-worktree-reaper.sh (_wip_stash_work, RESILIENT-029)
+    emitter: scripts/ops/stale-worktree-reaper.sh (_wip_stash_work, RESILIENT-029; RESILIENT-1638)
     trigger: >
       A reapable worktree had uncommitted changes or unpushed commits at reap
       time. The reaper committed any loose changes (git add -A + commit
-      --no-verify) and pushed them to a wip/<gap_id>-<ts> branch on origin
-      before calling git worktree remove --force. Emitted only when the push
-      succeeds; push failure is logged to /tmp/stale-worktree-reaper.log with
-      a WARN banner but does not block the reap.
+      --no-verify) onto a LOCAL wip/<gap_id>-<ts> branch (RESILIENT-1507: never
+      pushed to origin's refs/heads/*), then pushed that same commit to
+      refs/stash/<gap_id>-<ts> on origin (RESILIENT-1638, docs/process/STASHED_WORK.md
+      — a non-refs/heads namespace, so no CI trigger) before calling
+      git worktree remove --force. Emitted only after the refs/stash/* push
+      succeeds; a failed push REFUSES the reap instead (RESILIENT-1638 — a
+      stash that stays local-only does not survive node loss).
     consumers: [fleet-brief, ops-audit]
-    fields_required: [ts, kind, gap_id, branch, uncommitted_lines, unpushed_commits, original_worktree]
+    fields_required: [ts, kind, gap_id, branch, uncommitted_lines, unpushed_commits, original_worktree, stash_ref]
+
+  # ── RESILIENT-1638: unpushed-commit worktree listed, never reaped ───────
+  - kind: worktree_reap_refused_unpushed
+    effect_metric: self
+    emitter: scripts/ops/stale-worktree-reaper.sh (_emit_reap_refused_unpushed, RESILIENT-1638)
+    trigger: >
+      A reaper candidate's branch has one or more commits not reachable from
+      any ref on origin (checked via wt_has_unsaved_work / wt_has_unpushed_commits
+      in scripts/lib/worktree-iter.sh — @{upstream}, origin/<branch>, or a full
+      history scan when the branch was never pushed). The worktree is LISTED
+      and never deleted; this event names the path, branch, and unpushed
+      commit count so the next run (or an operator) can see exactly which
+      worktree holds at-risk work and why. Distinct from the generic
+      worktree_reaper_skipped_active (whose reason field is free text) — this
+      is the typed surface for the unpushed-commits case specifically.
+    consumers: [fleet-brief, ops-audit]
+    fields_required: [ts, kind, worktree, branch, unpushed_count]
 
   # ── ZERO-WASTE-001: read-only stale-worktree audit ───────────────────────
   - kind: worktree_stale_detected
