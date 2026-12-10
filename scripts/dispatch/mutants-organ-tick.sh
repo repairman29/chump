@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
-# mutants-organ-tick.sh — RESILIENT-2219: the mutant-capable reviewer the
-# review organ (scripts/dispatch/review-organ-tick.sh, CREDIBLE-1542/1600) has
-# been waiting for since it shipped. mutant_record_satisfies() already knows how
-# to ACCEPT a record (CREDIBLE-1600/1603); nothing ever produced one, so every
-# gate-file PR sat on review-needs-mutants forever (12 of 24 open PRs at filing
-# time). This organ closes that loop end to end.
+# mutants-organ-tick.sh — RESILIENT-2219 / RESILIENT-2332: the mutant-capable
+# reviewer the review organ (scripts/dispatch/review-organ-tick.sh,
+# CREDIBLE-1542/1600) has been waiting for since it shipped.
+# mutant_record_satisfies() already knows how to ACCEPT a record
+# (CREDIBLE-1600/1603); this organ closes that loop end to end.
 #
 # ONE bounded tick. For each open PR labeled `review-needs-mutants` (or an
 # explicit --pr):
@@ -17,24 +16,30 @@
 #       unchanged diff);
 #   (c) intersect the PR's touched files with the ship-gate-file globs
 #       (scripts/coord/lib/ship-gate-files.sh, the SAME list the review organ
-#       holds on) AND filter to files cargo-mutants can actually mutate
-#       (*.rs under crates/). Most gate files are shell/YAML/workflow —
-#       cargo-mutants has nothing to say about those; if the intersection is
-#       empty, this organ cannot produce a record and leaves the PR held (no
-#       regression — it was already held);
-#   (d) `git fetch` the PR head into a throwaway local ref, run
-#       `cargo mutants` scoped to just those files, bounded by a wall-clock
-#       budget (`timeout`), never a background/open-ended run;
-#   (e) read cargo-mutants' own result lists (mutants.out/{caught,missed,
-#       timeout,unviable}.txt) — never guess from free-form stdout — and post
-#       ONE comment in the exact marker shape mutant_record_satisfies() parses:
-#       a line naming the record, `head: <sha>`, `patch-id: <id>`, and one line
-#       per real mutant ending `KILLED` (caught) or `SURVIVED` (missed/timeout).
-#       unviable mutants are never real mutants and are dropped;
-#   (f) if cargo-mutants is absent, errors, or produces zero real mutants, post
-#       NOTHING — fail closed, exactly like the review organ's own "NOT RUN"
-#       hold. A record is a positive claim; an absent claim leaves the status
-#       quo (held), never a false pass.
+#       holds on):
+#       - for Rust gate files (*.rs under crates/), `git fetch` the PR head
+#         into a throwaway local worktree and run `cargo mutants` scoped to
+#         those files, bounded by a wall-clock budget (`timeout`). Read
+#         cargo-mutants' own result lists (mutants.out/{caught,missed,
+#         timeout,unviable}.txt) — never guess from free-form stdout;
+#       - RESILIENT-2332: for non-Rust ship-gate files (shell/YAML/git-hooks,
+#         e.g. scripts/coord/bot-merge.sh, .github/workflows/*.yml) OR when
+#         `cargo mutants` ran cleanly on a Rust gate file and found zero
+#         mutatable functions (e.g. static table rows in preflight.rs), run
+#         the bounded deterministic diff-line mutant runner
+#         (scripts/dispatch/_diff_line_mutants.py) against the PR's candidate
+#         `scripts/ci/test-*.sh` scripts inside an isolated worktree. If
+#         `cargo mutants` itself errored or is absent on a Rust gate file,
+#         NEVER fall back — fail closed;
+#   (d) post ONE comment in the exact marker shape mutant_record_satisfies()
+#       parses: a line naming the record, `head: <sha>`, `patch-id: <id>`, and
+#       one line per real mutant ending `KILLED` (caught) or `SURVIVED`
+#       (missed/timeout). Unviable mutants are never real mutants and dropped;
+#   (e) if the runner is absent, errors, baseline fails, no candidate tests
+#       exist, or zero real mutants are produced, post NOTHING — fail closed,
+#       exactly like the review organ's own "NOT RUN" hold. A record is a
+#       positive claim; an absent claim leaves the status quo (held), never a
+#       false pass.
 #
 # This organ never posts a VERDICT line and never arms/merges anything — it
 # only supplies the record. The review organ still runs its own model review
@@ -56,17 +61,21 @@ cd "$REPO_ROOT" || { echo "[mutants-organ] cannot cd repo root" >&2; exit 1; }
 SELF_LOGIN=""
 REPO=""
 CARGO_MUTANTS_BIN="cargo-mutants"
+DIFF_LINE_MUTANTS_BIN="$SELF_DIR/_diff_line_mutants.py"
 BUDGET_SECS=900          # wall-clock cap per PR (15 min) — a CLI arg, never env.
+DIFF_BUDGET_SECS=300     # wall-clock cap per PR for diff-line runner (5 min) — CLI arg, never env.
 declare -a ONLY_PRS=()
 while (( $# )); do
     case "$1" in
-        --self-login)       SELF_LOGIN="${2:-}"; shift 2 ;;
-        --repo)             REPO="${2:-}"; shift 2 ;;
-        --pr)                ONLY_PRS+=("${2:-}"); shift 2 ;;
-        --cargo-mutants-bin) CARGO_MUTANTS_BIN="${2:-}"; shift 2 ;;
-        --budget-secs)       BUDGET_SECS="${2:-}"; shift 2 ;;
-        -h|--help)           sed -n '2,40p' "$0"; exit 0 ;;
-        *)                   echo "[mutants-organ] unknown argument '$1'" >&2; exit 2 ;;
+        --self-login)            SELF_LOGIN="${2:-}"; shift 2 ;;
+        --repo)                  REPO="${2:-}"; shift 2 ;;
+        --pr)                    ONLY_PRS+=("${2:-}"); shift 2 ;;
+        --cargo-mutants-bin)     CARGO_MUTANTS_BIN="${2:-}"; shift 2 ;;
+        --diff-line-mutants-bin) DIFF_LINE_MUTANTS_BIN="${2:-}"; shift 2 ;;
+        --budget-secs)           BUDGET_SECS="${2:-}"; shift 2 ;;
+        --diff-budget-secs)      DIFF_BUDGET_SECS="${2:-}"; shift 2 ;;
+        -h|--help)               sed -n '2,48p' "$0"; exit 0 ;;
+        *)                       echo "[mutants-organ] unknown argument '$1'" >&2; exit 2 ;;
     esac
 done
 
@@ -141,22 +150,15 @@ sys.exit(1)
 ' "$payload"
 }
 
-# mutatable_gate_files <pr> — prints (one per line) the touched files that are
-# BOTH a declared ship gate (CHUMP_SHIP_GATE_GLOBS) AND something cargo-mutants
-# can act on (a *.rs file under crates/). Most gate files are shell/YAML —
-# cargo-mutants has nothing to say about a workflow or a git hook, so those are
-# never candidates here; the review organ's own model review covers them.
-mutatable_gate_files() {
+# ship_gate_files <pr> — prints (one per line) ALL touched files matching
+# CHUMP_SHIP_GATE_GLOBS (Rust, shell, git hooks, workflows).
+ship_gate_files() {
     local pr="$1" files f glob matched
     files="$(CHUMP_GH_CALL_CRITICALITY=background GH pr view "$pr" ${REPO:+--repo "$REPO"} \
         --json files --jq '.files[].path' 2>/dev/null)" || return 1
     [[ -n "$files" ]] || return 1
     while IFS= read -r f; do
         [[ -z "$f" ]] && continue
-        case "$f" in
-            *.rs) : ;;
-            *) continue ;;
-        esac
         matched=0
         for glob in "${CHUMP_SHIP_GATE_GLOBS[@]}"; do
             # shellcheck disable=SC2254  # intentional glob match, not literal
@@ -168,24 +170,47 @@ mutatable_gate_files() {
     done <<< "$files"
 }
 
-# run_cargo_mutants <head-ref> <file1> [file2 ...] — runs cargo-mutants scoped
-# to the given files against the given ref, bounded by BUDGET_SECS wall clock.
-# Prints the path to mutants.out on success, prints nothing and returns
-# non-zero when the binary is absent, the run errors, or the budget expires.
-run_cargo_mutants() {
-    local head_ref="$1"; shift
-    local -a files=("$@")
-    command -v "$CARGO_MUTANTS_BIN" >/dev/null 2>&1 || { log "cargo-mutants binary absent — cannot produce a record"; return 1; }
+# mutatable_gate_files <pr> — prints (one per line) the touched files that are
+# BOTH a declared ship gate (CHUMP_SHIP_GATE_GLOBS) AND something cargo-mutants
+# can act on (a *.rs file).
+mutatable_gate_files() {
+    local pr="$1" f
+    while IFS= read -r f; do
+        [[ -z "$f" ]] && continue
+        case "$f" in
+            *.rs) printf '%s\n' "$f" ;;
+        esac
+    done < <(ship_gate_files "$pr")
+}
 
-    local worktree
+# checkout_pr_worktree <pr> <head-ref> — fetches the PR head into FETCH_HEAD
+# (without touching origin/* refs) and checks out an isolated detached worktree.
+checkout_pr_worktree() {
+    local pr="$1" head_ref="$2" worktree
     worktree="$(mktemp -d "${TMPDIR:-/tmp}/mutants-organ.XXXXXX")" || return 1
-    # scoped fetch of just the PR head; no refspec writes into origin's own ref namespace.
     if ! git fetch -q origin "$head_ref" 2>/dev/null; then
-        rm -rf "$worktree"; return 1
+        if ! git fetch -q origin "pull/${pr}/head" 2>/dev/null; then
+            rm -rf "$worktree"; return 1
+        fi
     fi
     if ! git worktree add -q --detach "$worktree" FETCH_HEAD 2>/dev/null; then
         rm -rf "$worktree"; return 1
     fi
+    printf '%s' "$worktree"
+}
+
+# run_cargo_mutants <pr> <head-ref> <file1> [file2 ...] — runs cargo-mutants
+# scoped to the given files against the given ref, bounded by BUDGET_SECS wall
+# clock. Prints the path to the worktree (containing mutants.out) on success;
+# prints nothing and returns non-zero when the binary is absent, the run errors,
+# or the budget expires.
+run_cargo_mutants() {
+    local pr="$1" head_ref="$2"; shift 2
+    local -a files=("$@")
+    command -v "$CARGO_MUTANTS_BIN" >/dev/null 2>&1 || { log "cargo-mutants binary absent — cannot produce a record" >&2; return 1; }
+
+    local worktree
+    worktree="$(checkout_pr_worktree "$pr" "$head_ref")" || return 1
 
     local -a file_args=()
     local f
@@ -202,11 +227,139 @@ run_cargo_mutants() {
     # output, not a run failure. Only treat as "cannot produce a record" when
     # its own result lists never materialized at all.
     if [[ ! -f "$worktree/mutants.out/caught.txt" && ! -f "$worktree/mutants.out/missed.txt" ]]; then
-        log "cargo-mutants produced no result lists in $worktree (rc=$rc) — cannot produce a record"
-        git worktree remove --force "$worktree" >/dev/null 2>&1 || true
+        log "cargo-mutants produced no result lists in $worktree (rc=$rc) — cannot produce a record" >&2
+        git worktree remove --force "$worktree" >/dev/null 2>&1 || rm -rf "$worktree"
         return 1
     fi
     printf '%s' "$worktree"
+}
+
+# diff_line_test_scripts <pr> <worktree> <gate-file1> [gate-file2 ...] —
+# discovers candidate `scripts/ci/test-*.sh` scripts for RESILIENT-2332:
+#   1. every `scripts/ci/test-*.sh` touched by the PR and present in worktree;
+#   2. targeted fast structural gate tests when a known core gate is touched:
+#      - crates/chump-preflight/src/preflight.rs -> test-preflight-ci-parity.sh
+#      - scripts/coord/bot-merge.sh (when PR touched no test-*.sh) -> test-arm-policy.sh
+#      - scripts/git-hooks/* (when PR touched no test-*.sh) -> test-pre-push-preflight-hook.sh
+diff_line_test_scripts() {
+    local pr="$1" worktree="$2"; shift 2
+    local -a gates=("$@")
+    local files f g
+    local -a candidates=()
+    local pr_test_count=0
+
+    files="$(CHUMP_GH_CALL_CRITICALITY=background GH pr view "$pr" ${REPO:+--repo "$REPO"} \
+        --json files --jq '.files[].path' 2>/dev/null || true)"
+    while IFS= read -r f; do
+        [[ -z "$f" ]] && continue
+        case "$f" in
+            scripts/ci/test-*.sh)
+                if [[ -f "$worktree/$f" ]]; then
+                    candidates+=("$f")
+                    pr_test_count=$((pr_test_count + 1))
+                fi
+                ;;
+        esac
+    done <<< "$files"
+
+    for g in "${gates[@]}"; do
+        case "$g" in
+            crates/chump-preflight/src/preflight.rs)
+                [[ -f "$worktree/scripts/ci/test-preflight-ci-parity.sh" ]] \
+                    && candidates+=("scripts/ci/test-preflight-ci-parity.sh")
+                ;;
+            scripts/coord/bot-merge.sh)
+                if (( pr_test_count == 0 )) && [[ -f "$worktree/scripts/ci/test-arm-policy.sh" ]]; then
+                    candidates+=("scripts/ci/test-arm-policy.sh")
+                fi
+                ;;
+            scripts/git-hooks/*)
+                if (( pr_test_count == 0 )) && [[ -f "$worktree/scripts/ci/test-pre-push-preflight-hook.sh" ]]; then
+                    candidates+=("scripts/ci/test-pre-push-preflight-hook.sh")
+                fi
+                ;;
+        esac
+    done
+
+    # Deduplicate preserving order.
+    local seen="" c
+    for c in "${candidates[@]}"; do
+        case "|$seen|" in
+            *"|$c|"*) continue ;;
+            *) seen="${seen}|$c"; printf '%s\n' "$c" ;;
+        esac
+    done
+}
+
+# run_diff_line_mutants <pr> <head-ref> <lines-file> <gate-file1> [...] —
+# RESILIENT-2332: runs deterministic diff-line mutations inside an isolated
+# worktree against the PR's candidate test scripts and writes KILLED/SURVIVED
+# lines to <lines-file>. Returns 0 only when the runner exits 0 and emits at
+# least one mutant line; fails closed otherwise.
+run_diff_line_mutants() {
+    local pr="$1" head_ref="$2" lines_file="$3"; shift 3
+    local -a gates=("$@")
+    (( ${#gates[@]} > 0 )) || return 1
+    if [[ ! -r "$DIFF_LINE_MUTANTS_BIN" ]]; then
+        log "PR #$pr: diff-line mutant runner missing ($DIFF_LINE_MUTANTS_BIN) — fail closed"
+        return 1
+    fi
+    if ! command -v python3 >/dev/null 2>&1; then
+        log "PR #$pr: python3 missing — cannot run diff-line mutants"
+        return 1
+    fi
+
+    local diff_file err_file worktree=""
+    diff_file="$(mktemp)"
+    err_file="$(mktemp)"
+    if ! GH pr diff "$pr" ${REPO:+--repo "$REPO"} > "$diff_file" 2>/dev/null || [[ ! -s "$diff_file" ]]; then
+        log "PR #$pr: empty or unreadable PR diff — fail closed"
+        rm -f "$diff_file" "$err_file"
+        return 1
+    fi
+
+    worktree="$(checkout_pr_worktree "$pr" "$head_ref")" || {
+        log "PR #$pr: could not checkout PR worktree for diff-line mutants — fail closed"
+        rm -f "$diff_file" "$err_file"
+        return 1
+    }
+
+    local -a tests=()
+    mapfile -t tests < <(diff_line_test_scripts "$pr" "$worktree" "${gates[@]}")
+    if (( ${#tests[@]} == 0 )); then
+        log "PR #$pr: no candidate scripts/ci/test-*.sh for diff-line mutation — stays held (fail closed)"
+        git worktree remove --force "$worktree" >/dev/null 2>&1 || rm -rf "$worktree"
+        rm -f "$diff_file" "$err_file"
+        return 1
+    fi
+
+    local eff_budget="$DIFF_BUDGET_SECS"
+    if (( BUDGET_SECS < eff_budget )); then
+        eff_budget="$BUDGET_SECS"
+    fi
+
+    local -a py_args=(
+        --worktree "$worktree"
+        --diff-file "$diff_file"
+        --budget-secs "$eff_budget"
+    )
+    local g t
+    for g in "${gates[@]}"; do py_args+=(--gate-file "$g"); done
+    for t in "${tests[@]}"; do py_args+=(--test-script "$t"); done
+
+    local rc=0
+    python3 "$DIFF_LINE_MUTANTS_BIN" "${py_args[@]}" > "$lines_file" 2>"$err_file" || rc=$?
+    if (( rc != 0 )) || [[ ! -s "$lines_file" ]]; then
+        local diag
+        diag="$(tr '\n' ' ' < "$err_file" | cut -c1-300)"
+        log "PR #$pr: diff-line mutant runner produced no record (rc=$rc): ${diag:-no output}"
+        : > "$lines_file"
+        rc=1
+    fi
+
+    git worktree remove --force "$worktree" >/dev/null 2>&1 || rm -rf "$worktree"
+    rm -f "$diff_file" "$err_file"
+    return "$rc"
 }
 
 # build_record_lines <mutants.out dir> — prints one "<desc> KILLED|SURVIVED"
@@ -271,9 +424,9 @@ for pr in "${CANDIDATES[@]}"; do
         continue
     fi
 
-    mapfile -t gate_rs_files < <(mutatable_gate_files "$pr")
-    if (( ${#gate_rs_files[@]} == 0 )); then
-        log "PR #$pr: no mutatable (*.rs under crates/) gate file touched — nothing this organ can mutate; stays held"
+    mapfile -t all_gate_files < <(ship_gate_files "$pr")
+    if (( ${#all_gate_files[@]} == 0 )); then
+        log "PR #$pr: no ship-gate file touched — nothing this organ needs to mutate; skip"
         SKIPPED=$((SKIPPED + 1))
         continue
     fi
@@ -288,19 +441,34 @@ for pr in "${CANDIDATES[@]}"; do
         continue
     fi
 
-    log "PR #$pr: running cargo-mutants on ${gate_rs_files[*]} (budget ${BUDGET_SECS}s)"
-    mutants_out="$(run_cargo_mutants "$head_ref" "${gate_rs_files[@]}")"
-    if [[ -z "$mutants_out" ]]; then
-        SKIPPED=$((SKIPPED + 1))
-        continue
+    mapfile -t gate_rs_files < <(mutatable_gate_files "$pr")
+    lines_file="$(mktemp)"
+
+    if (( ${#gate_rs_files[@]} > 0 )); then
+        log "PR #$pr: running cargo-mutants on ${gate_rs_files[*]} (budget ${BUDGET_SECS}s)"
+        cm_rc=0
+        mutants_out="$(run_cargo_mutants "$pr" "$head_ref" "${gate_rs_files[@]}")" || cm_rc=$?
+        if (( cm_rc != 0 )) || [[ -z "$mutants_out" ]] || [[ ! -d "$mutants_out/mutants.out" ]]; then
+            # cargo-mutants errored or is absent on a Rust gate file — fail closed,
+            # never bypass cargo-mutants via the diff-line fallback.
+            rm -f "$lines_file"
+            SKIPPED=$((SKIPPED + 1))
+            continue
+        fi
+        build_record_lines "$mutants_out/mutants.out" > "$lines_file"
+        git worktree remove --force "$mutants_out" >/dev/null 2>&1 || rm -rf "$mutants_out"
+
+        if [[ ! -s "$lines_file" ]]; then
+            log "PR #$pr: cargo-mutants ran cleanly with zero real mutants — falling back to diff-line runner (RESILIENT-2332)"
+            run_diff_line_mutants "$pr" "$head_ref" "$lines_file" "${all_gate_files[@]}" || true
+        fi
+    else
+        log "PR #$pr: non-Rust ship-gate file(s) (${all_gate_files[*]}) — running diff-line mutant runner (RESILIENT-2332)"
+        run_diff_line_mutants "$pr" "$head_ref" "$lines_file" "${all_gate_files[@]}" || true
     fi
 
-    lines_file="$(mktemp)"
-    build_record_lines "$mutants_out/mutants.out" > "$lines_file"
-    git worktree remove --force "$mutants_out" >/dev/null 2>&1 || true
-
     if [[ ! -s "$lines_file" ]]; then
-        log "PR #$pr: cargo-mutants found zero real mutants in the touched files — no record posted"
+        log "PR #$pr: zero real mutants produced — no record posted"
         rm -f "$lines_file"
         SKIPPED=$((SKIPPED + 1))
         continue
