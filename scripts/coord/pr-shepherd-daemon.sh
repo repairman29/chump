@@ -861,16 +861,68 @@ with open(path, 'w') as f:
 PYEOF
 }
 
-# RESILIENT-1560: gate-fail fix-or-close lane. PRs whose required `verified`
+# RESILIENT-1633: resolves the `chump` binary for the repair-dispatch spawn,
+# honoring CHUMP_BIN (test override, same convention as admission-gate.sh).
+_gate_fail_repair_bin() {
+  if [ -n "${CHUMP_BIN:-}" ] && [ -x "${CHUMP_BIN}" ]; then
+    printf '%s' "$CHUMP_BIN"
+    return 0
+  fi
+  command -v chump 2>/dev/null || printf 'chump'
+}
+
+# RESILIENT-1633 AC3: "at most one repair in flight per node" — a pidfile the
+# running dispatch holds for its lifetime. Returns 0 (inflight) if a live PID
+# is recorded; clears a stale/dead PID so the lane isn't wedged forever.
+_gate_fail_repair_inflight() {
+  local f="${CHUMP_REPAIR_INFLIGHT_FILE:-$REPO_ROOT/.chump-locks/pr-repair-inflight.pid}"
+  [ -f "$f" ] || return 1
+  local pid
+  pid=$(cat "$f" 2>/dev/null || true)
+  if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
+    return 0
+  fi
+  rm -f "$f" 2>/dev/null || true
+  return 1
+}
+
+# RESILIENT-1633 AC1: fire-and-forget `chump dispatch <GAP> --repair` on the
+# build node (CLI flag, not an env override) — one repair dispatch, not a
+# session the architect hand-starts. Records the background PID so
+# _gate_fail_repair_inflight can enforce "at most one at a time per node".
+# AC4: no --auto-merge is ever passed here — the repair only pushes a fix to
+# the PR's existing branch; the reviewer/arm-policy gate that governs
+# re-arming is untouched (arm_policy_allows already refused HELD PRs before
+# this is called).
+_gate_fail_repair_start() {
+  local pr="$1" gap="$2"
+  [ -n "$gap" ] || return 0
+  local f="${CHUMP_REPAIR_INFLIGHT_FILE:-$REPO_ROOT/.chump-locks/pr-repair-inflight.pid}"
+  local log="${CHUMP_REPAIR_DISPATCH_LOG:-$REPO_ROOT/.chump/pr-repair-dispatch.log}"
+  mkdir -p "$(dirname "$f")" "$(dirname "$log")" 2>/dev/null || true
+  local bin; bin="$(_gate_fail_repair_bin)"
+  {
+    "$bin" dispatch "$gap" --backend headless --repair >> "$log" 2>&1
+    rm -f "$f" 2>/dev/null || true
+  } &
+  echo "$!" > "$f"
+}
+
+# RESILIENT-1560/1633: gate-fail fix-or-close lane. PRs whose required `verified`
 # check has been FAILURE > N hours are classified deterministic vs flake;
-# flake => one rerun, deterministic => route fix to worker / block gap after M cycles.
+# flake => one rerun, deterministic+not-armed => route fix (note+broadcast),
+# deterministic+ARMED => dispatch a repair agent (RESILIENT-1633) in place of
+# the architect's hand-started Mac Opus repair lane; after M cycles => block gap.
 # scanner-anchor: kind=pr_gate_fail_action
 # scanner-anchor: kind=pr_gate_fail_alarm
+# scanner-anchor: kind=pr_repair_dispatched
 _gate_fail_lane() {
   local prs_json="$1"
   local state="${CHUMP_GATE_FAIL_STATE_FILE:-$REPO_ROOT/.chump-locks/pr-gate-fail-state.json}"
-  local actions ts dry
-  actions=$(printf '%s' "$prs_json" | python3 "$REPO_ROOT/scripts/coord/lib/pr-gate-fail-lane.py" "$state" 2>/dev/null) || return 0
+  local actions ts dry known_flakes
+  known_flakes=$(_load_check_flakes | paste -sd, - 2>/dev/null || true)
+  actions=$(printf '%s' "$prs_json" | CHUMP_GATE_FAIL_KNOWN_FLAKES="$known_flakes" \
+    python3 "$REPO_ROOT/scripts/coord/lib/pr-gate-fail-lane.py" "$state" 2>/dev/null) || return 0
   [ -n "$actions" ] || return 0
   ts="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
   if [ -n "$DRY_RUN" ]; then dry="true"; else dry="false"; fi
@@ -905,6 +957,21 @@ _gate_fail_lane() {
         chump gap set "$gap" --status open --add-note "RESILIENT-1560: PR #${pr} fails deterministic gate(s) [${checks}] for ${hrs}h — worker must fix the PR branch" >/dev/null 2>&1 || true
         bash "$REPO_ROOT/scripts/coord/broadcast.sh" WARN pr-gate-fail \
           "PR #${pr} (${gap}) fails deterministic gate(s): ${checks} for ${hrs}h — fix on the PR branch" >/dev/null 2>&1 || true
+        ;;
+      repair_dispatch)
+        # RESILIENT-1633 AC3: never for a pr-cut or HELD PR; at most one
+        # repair in flight per node.
+        if pr_cut_honored "$pr" "pr-shepherd-daemon.sh" "repair_dispatch"; then
+          :
+        elif ! arm_policy_allows "$pr" "pr-shepherd-daemon.sh"; then
+          :
+        elif _gate_fail_repair_inflight; then
+          echo "[pr-shepherd-daemon] repair_dispatch PR #${pr} (${gap}) skipped: another repair already in flight on this node" >&2
+        else
+          _gate_fail_repair_start "$pr" "$gap"
+          printf '{"ts":"%s","kind":"pr_repair_dispatched","pr":%d,"gap_id":"%s","failed_checks":"%s","age_hours":%d,"dry_run":%s}\n' \
+            "$ts" "$pr" "$gap" "$checks" "$hrs" "$dry" >> "$AMBIENT"
+        fi
         ;;
       block_gap)
         chump gap set "$gap" --status blocked --add-note "RESILIENT-1560: PR #${pr} failed deterministic gate(s) [${checks}] across repeated cycles; blocked for human/redesign" >/dev/null 2>&1 || true

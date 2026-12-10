@@ -2180,6 +2180,21 @@ events:
     trigger: gate-fail lane; debounced 1h
     consumers: [fleet-brief, operator-recall]
     fields_required: [ts, kind, count, dry_run]
+
+  - kind: pr_repair_dispatched
+    effect_metric: self
+    emitter: scripts/coord/pr-shepherd-daemon.sh (RESILIENT-1633)
+    purpose: >
+      An ARMED PR whose required `verified` check failed deterministically
+      (not a flake, not CANCELLED, not already quarantined in
+      KNOWN_FLAKES.yaml) got one `chump dispatch <GAP> --repair` on the
+      build node instead of the architect hand-starting a Mac Opus repair
+      lane. Never fires for a pr-cut PR, a HELD PR, or while another repair
+      is already in flight on the same node.
+    trigger: gate-fail lane's repair_dispatch action in pr-shepherd-daemon tick
+    consumers: [fleet-brief, operator-audit]
+    fields_required: [ts, kind, pr, gap_id, failed_checks, age_hours, dry_run]
+    volume_estimate: "~0-2/h; debounced once per PR head SHA, capped at one in flight per node"
     volume_estimate: "<=1/h"
 
   - kind: pr_wedged
