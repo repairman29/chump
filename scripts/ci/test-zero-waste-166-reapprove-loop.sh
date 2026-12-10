@@ -41,5 +41,6 @@ grep -q 'inherited verdict: APPROVE from prior head' "$ORGAN" && ok "inherit com
 grep -q '"$patch_id" == "$approved_pid"\*' "$ORGAN" && ok "patch-id compare gates the model review" || bad "patch-id compare missing (mutant: model called)"
 grep -q 'fixer_rc_census_unresolved "$wrc"' "$ORGAN" && ok "census-red routed to fixer, not repair" || bad "census route missing (mutant: repair)"
 grep -q 'fixer, not model repair' "$ORGAN" && ok "log says fixer not repair" || bad "log wording"
+awk '/if fixer_rc_census_unresolved "\$wrc"; then/{inb=1; next} inb && /^ *fi/{exit (ok?0:1)} inb && /^ *return 0$/{ok=1}' "$ORGAN" && ok "exit-4 branch returns 0 before model repair (kills fallthrough mutant)" || bad "exit-4 branch missing return 0"
 grep -q 'review_organ_reapprove_loop' "$ROOT/scripts/dispatch/fleet-brief.sh" && ok "fleet brief surfaces the loop alert" || bad "fleet-brief"
 echo "zw166: pass=$PASS fail=$FAIL"; [[ $FAIL == 0 ]]
