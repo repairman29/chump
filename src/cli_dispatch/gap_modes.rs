@@ -216,6 +216,7 @@ pub(crate) async fn dispatch_gap_or_tail(args: Vec<String>) -> Result<()> {
                         gap_id: Some(gap_id),
                         closed_pr,
                         session: Some(session),
+                        external_repo: flag("--external-repo"),
                         ..Default::default()
                     };
                     gap_route::route_gap_mutation(&server_base, &token, &body).await

@@ -399,6 +399,10 @@ pub fn execute_gap_write(
                 ship_args.push("--session".into());
                 ship_args.push(session.clone());
             }
+            if let Some(ref external_repo) = req.external_repo {
+                ship_args.push("--external-repo".into());
+                ship_args.push(external_repo.clone());
+            }
             let ship_args_ref: Vec<&str> = ship_args.iter().map(String::as_str).collect();
             run_chump(&chump, repo_root, &ship_args_ref)?;
             Ok(GapWriteOutcome {
