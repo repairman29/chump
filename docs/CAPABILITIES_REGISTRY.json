@@ -1,9 +1,9 @@
 {
-  "_read_me_first": "GENERATED FILE \u2014 do not hand-edit. Regenerate with `bash scripts/dev/build-capabilities-registry.sh`. This snapshot is only trustworthy until 2027-01-09T03:22:55Z. If today is on or after that date, this catalog is STALE: re-run the generator before quoting anything in it as the current state of the repo. Verify freshness with `bash scripts/ci/check-capabilities-freshness.sh`.",
+  "_read_me_first": "GENERATED FILE \u2014 do not hand-edit. Regenerate with `bash scripts/dev/build-capabilities-registry.sh`. This snapshot is only trustworthy until 2027-01-09T07:20:08Z. If today is on or after that date, this catalog is STALE: re-run the generator before quoting anything in it as the current state of the repo. Verify freshness with `bash scripts/ci/check-capabilities-freshness.sh`.",
   "schema_version": 1,
   "repo": "repairman29/chump",
-  "generated_at": "2026-12-10T03:22:52Z",
-  "stale_after": "2027-01-09T03:22:55Z",
+  "generated_at": "2026-12-10T07:20:07Z",
+  "stale_after": "2027-01-09T07:20:08Z",
   "staleness_policy": {
     "max_age_days": 30,
     "regenerate_cmd": "bash scripts/dev/build-capabilities-registry.sh",
@@ -20137,6 +20137,21 @@
         "gap",
         "head",
         "store"
+      ]
+    },
+    {
+      "name": "review_organ_lookback_refusal_reported",
+      "emitter": "scripts/dispatch/review-organ-tick.sh (RESILIENT-2344)",
+      "consumers": [
+        "fleet-brief",
+        "ops-audit"
+      ],
+      "fields_required": [
+        "ts",
+        "kind",
+        "pr",
+        "gap",
+        "reason"
       ]
     },
     {
@@ -40609,6 +40624,17 @@
       "version": "git-sha"
     },
     {
+      "primitive_id": "event-review-organ-lookback-refusal-reported",
+      "kind": "event",
+      "file_paths": [
+        "docs/observability/EVENT_REGISTRY.yaml"
+      ],
+      "purpose_one_line": "ambient event emitted by scripts/dispatch/review-organ-tick.sh (RESILIENT-2344)",
+      "when_to_use": "",
+      "example_invocation": "scripts/dev/ambient-emit.sh review_organ_lookback_refusal_reported key=value",
+      "version": "git-sha"
+    },
+    {
       "primitive_id": "event-orphan-branch-manifest-pr",
       "kind": "event",
       "file_paths": [
@@ -41907,5 +41933,5 @@
       "version": "git-sha"
     }
   ],
-  "content_sha256": "891cd06cf8dd37728523e2f52c9a99ff330e76f46b94229b84efa4a9bf64ad29"
+  "content_sha256": "ffb3c9aea9024193ba27c0f74711d4c6ef51ad264af812e7db5b22b3fe8d9fc6"
 }
