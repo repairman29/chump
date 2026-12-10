@@ -3996,7 +3996,7 @@ impl GapStore {
         {
             use std::io::Write as _;
             let ts = unix_to_iso_full(now);
-            // scanner-anchor: gap_triage_closed (RESILIENT-119)
+            // scanner-anchor: "kind":"gap_triage_closed" (RESILIENT-119)
             // scanner-anchor: "kind":"gap_closed_not_a_bug" (ZERO-WASTE-150)
             let line = format!(
                 r#"{{"ts":"{ts}","kind":"{ambient_kind}","gap_id":"{gap_id}","reason":"{status}","session_id":"{session_id}"}}"#,
