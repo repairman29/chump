@@ -15416,3 +15416,12 @@ events:
     trigger: an expired auto-block on an effort>=m gap is routed to the decompose curator
     consumers: [decompose]
     fields_required: [gap_id]
+  - kind: organ_reconcile_embed_shipping_reaped
+    effect_metric: organ_embed_shipping_reaped
+    emitter: scripts/ops/organ-reconcile.sh (INFRA-8057)
+    trigger: >-
+      organ-reconcile on an embed-only node (role_assigned=gpu-embed) found a
+      shipping/PR organ unit still live and disabled + reaped it, so the
+      shipping stack never runs on a gpu-embed node.
+    consumers: [fleet-brief, ops-audit]
+

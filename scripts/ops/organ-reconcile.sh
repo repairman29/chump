@@ -482,6 +482,19 @@ if [[ -n "$UNIT_ALLOW" && -n "$ROLE_FILTER" ]]; then
   ENABLED=("${FILTERED_ENABLED[@]}")
 fi
 
+# INFRA-8057: an embed-only node (role_assigned=gpu-embed, e.g. closetjunky) never
+# runs the shipping/PR organ stack. Drop those from the desired set so they are
+# never enabled; the reap pass below disables any that are already live.
+EMBED_ONLY=0
+if organ_node_is_embed_only; then
+  EMBED_ONLY=1
+  FILTERED_ENABLED=()
+  for unit in "${ENABLED[@]}"; do
+    organ_is_shipping_organ "$unit" || FILTERED_ENABLED+=("$unit")
+  done
+  ENABLED=("${FILTERED_ENABLED[@]}")
+fi
+
 MODE="${1:---apply}"
 
 # ── --check-process-organs mode: read-only pgrep audit of organ-registry.txt
@@ -814,6 +827,27 @@ if [[ -n "$ROLE_FILTER" ]]; then
     # that is present-but-out-of-role or no longer in the manifest at all —
     # the self-cleaning pass that replaces the 28-unit hand-reap on mugman)
     emit organ_reconcile_drift_removed "\"unit\":\"$unit\""
+  done < <(discover_live_chump_units)
+fi
+
+# INFRA-8057: on an embed-only node, reap every live shipping organ — including the
+# node-local worker (organ_is_node_local exempts it from the role drift pass) and
+# the armed-rebaser/merge-serializer pair. Re-applied every pass so a reinstall or
+# a hand-enable cannot bring the stack back.
+if [[ "$EMBED_ONLY" == 1 ]]; then
+  declare -A SHIP_REAPED
+  while IFS= read -r unit; do
+    [[ -z "$unit" ]] && continue
+    organ_is_shipping_organ "$unit" || continue
+    base="${unit%.service}"; base="${base%.timer}"
+    [[ -n "${SHIP_REAPED[$base]:-}" ]] && continue
+    organ_is_live "$unit" || continue
+    echo "DRIFT-REMOVE: $unit is a shipping organ live on an embed-only node — disabling + reaping (INFRA-8057)"
+    reap_unit_and_sibling "$unit"
+    SHIP_REAPED["$base"]=1
+    CHANGED+=("embed-shipping-reaped:$unit")
+    # scanner-anchor: "kind":"organ_reconcile_embed_shipping_reaped" (INFRA-8057)
+    emit organ_reconcile_embed_shipping_reaped "\"unit\":\"$unit\""
   done < <(discover_live_chump_units)
 fi
 

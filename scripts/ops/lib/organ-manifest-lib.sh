@@ -484,6 +484,41 @@ organ_role_units_for() {
   esac
 }
 
+# INFRA-8057: shipping/orchestration organs are NOT role-scoped by the manifest's
+# role= tags (the worker is muscle but the coordinator/merge organs are brain, and
+# a capacity role like embed keeps "brain,data,janitor,trust,muscle"). A
+# role_assigned=gpu-embed node (closetjunky) is purely an embeddings/almanac-index
+# node: it must never run the gap-shipping/PR stack — least of all BOTH the
+# merge-serializer and the armed-rebaser (the merge-race RESILIENT-1054/372 guard).
+# organ_is_shipping_organ names that stack; organ_node_is_embed_only says whether
+# THIS node is one that must not run it. Shared by organ-reconcile.sh (enable-skip
+# + reap) and chump-node-install.sh (placement) so a reinstall cannot bring them back.
+organ_is_shipping_organ() {
+  local base="${1%.service}"; base="${base%.timer}"
+  case "$base" in
+    chump-*worker|chump-*worker[0-9]*|chump-worker@*) return 0;;
+    chump-farmer|chump-cj-farmer|chump-merge-serializer|chump-armed-rebaser|\
+    chump-armed-pr-rebaser|chump-pr-auto-rebase|chump-integrator|chump-pr-lander|\
+    chump-pr-approval|chump-pr-book-settle|chump-ci-flake-rerun|\
+    chump-gap-closure-reconcile|chump-gap-drain|chump-nba-dispatch|\
+    chump-next-best-action|chump-duty-officer|chump-effect-verifier|\
+    chump-faculty-collector|chump-cascade-unblock-detector|\
+    chump-conflict-resolution-consumer|chump-outcome-verify-heal-consumer|\
+    chump-board-*|chump-digest) return 0;;
+  esac
+  return 1
+}
+
+# organ_node_is_embed_only -> 0 when this node must not run shipping organs:
+# CHUMP_NODE_ROLE=embed, CHUMP_NODE_EMBED_ONLY=1, or the fleet node descriptor
+# (<state-dir>/fleet/nodes/<node>.json) says role_assigned=gpu-embed.
+organ_node_is_embed_only() {
+  [[ "${CHUMP_NODE_ROLE:-}" == "embed" || "${CHUMP_NODE_EMBED_ONLY:-}" == "1" ]] && return 0
+  local dir="${CHUMP_FLEET_NODES_DIR:-${CHUMP_STATE_DIR:-$HOME/.chump}/fleet/nodes}"
+  local f; f="$dir/$(organ_current_node).json"
+  [[ -f "$f" ]] && grep -Eq '"role_assigned"[[:space:]]*:[[:space:]]*"gpu-embed"' "$f"
+}
+
 # organ_worker_count <cores> <runs_embeds 0|1> -> worker count for a factory
 # node: clamp(1, cores-1), minus 1 if the node also runs embeds (floor 1).
 # CJ (4 cores + embeds) -> 2.
