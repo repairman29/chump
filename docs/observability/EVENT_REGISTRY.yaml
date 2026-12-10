@@ -7747,6 +7747,23 @@ events:
     consumers: [fleet-brief, ops-audit, curator]
     fields_required: [ts, kind, changed]
 
+  - kind: organ_reconcile_identity_replaced
+    effect_metric: organ_unit_drift_auto_healed
+    emitter: scripts/ops/organ-reconcile.sh (INFRA-8049)
+    trigger: a placed unit still carrying the abandoned /root identity on a
+      non-root node was re-rendered from its repo template under the run-user
+      (and restarted if it was active).
+    consumers: [fleet-brief]
+    fields_required: [ts, kind, unit, run_user]
+
+  - kind: organ_reconcile_identity_drift
+    effect_metric: self
+    emitter: scripts/ops/organ-reconcile.sh (INFRA-8049)
+    trigger: a unit has /root identity drift on a non-root node but has no repo
+      template to re-place it from — surfaced so a human/placer repairs it.
+    consumers: [fleet-brief, ops-audit]
+    fields_required: [ts, kind, unit, reason]
+
   - kind: organ_reconcile_noop
     effect_metric: self
     emitter: scripts/ops/organ-reconcile.sh (RESILIENT-305)
