@@ -15347,3 +15347,18 @@ events:
     emitter_paths: [scripts/coord/gap-open-pr-guard.sh]
     trigger: >
       Audit found one or more gaps with more than one open gap_prs row (count field).
+  - kind: review_organ_ci_refired
+    effect_metric: resilient
+    emitter: scripts/dispatch/review-organ-tick.sh (RESILIENT-2252)
+    # scanner-anchor: "kind":"review_organ_ci_refired"
+    trigger: >
+      The review organ detected that an approved PR's CI rolled from green to
+      absent/queued (checks disappeared or moved back to in-progress after the
+      approval gate confirmed "verified" was green). Instead of immediately
+      triggering CI-red repair dispatch, the organ re-arms approval and re-fires
+      CI to give the system a chance to recover (RESILIENT-2252 PHASE-R R2).
+    consumers: [fleet-brief, ops-audit]
+    fields_required: [ts, kind, pr, head, reason]
+    expected_volume: "0-5 per tick on a healthy system; elevated during CI instability"
+    # payload: {ts: string, kind: "review_organ_ci_refired", pr: number, head: string, reason: string}
+

@@ -621,22 +621,26 @@ gate_files_touched() {
 # because its gate never actually ran. FAILURE / CANCELLED / TIMED_OUT /
 # ACTION_REQUIRED / NEUTRAL / "" are still NOT green, on any check.
 verified_green() {
-    local pr="$1" head="$2" roll
+    local pr="$1" head="$2" roll out rc=0
+    VG_REASON="unknown"
     roll="$(CHUMP_GH_CALL_CRITICALITY=background GH pr view "$pr" ${REPO:+--repo "$REPO"} \
         --json statusCheckRollup,headRefOid 2>/dev/null || true)"
     [[ -n "$roll" ]] || return 1
-    HEAD_SHA="$head" REPO_SLUG="$REPO" python3 -c '
+    out="$(HEAD_SHA="$head" REPO_SLUG="$REPO" python3 -c '
 import json, os, sys
+def no(r):
+    print(r)
+    sys.exit(1)
 try:
     d = json.loads(sys.argv[1])
 except Exception:
-    sys.exit(1)
+    no("unreadable")
 # The rollup must be for the head we approved (guard the head-move race).
 if (d.get("headRefOid") or "").lower() != os.environ.get("HEAD_SHA","").lower():
-    sys.exit(1)
+    no("head-moved")
 checks = d.get("statusCheckRollup") or []
 if not checks:
-    sys.exit(1)
+    no("absent")
 # Branch-protection required checks, pinned here as a literal constant from the
 # "Protect main" ruleset (repos/.../rulesets/15133729 → required_status_checks).
 # A safety input is NEVER read from an env var (standing rule); update this list
@@ -651,15 +655,23 @@ else:
 required_success = set()
 any_success = False
 seen_names = set()
+# RESILIENT-2252: classify first. red (FAILURE/CANCELLED/TIMED_OUT) beats pending
+# (queued/in-progress) beats everything else, so a queued rollup is never
+# mistaken for a code failure.
+RED = ("FAILURE", "CANCELLED", "TIMED_OUT")
+if any((c.get("conclusion") or "").upper() in RED for c in checks):
+    no("red")
+if any((c.get("status") or "").upper() not in ("", "COMPLETED") for c in checks):
+    no("queued")
 for c in checks:
     status = (c.get("status") or "").upper()
     concl  = (c.get("conclusion") or "").upper()
     name   = c.get("name") or ""
     seen_names.add(name)
     if status and status != "COMPLETED":
-        sys.exit(1)       # queued / in-progress → not COMPLETED → fail closed
+        no("queued")      # queued / in-progress → not COMPLETED → fail closed
     if concl not in ("SUCCESS", "SKIPPED"):
-        sys.exit(1)       # FAILURE/CANCELLED/TIMED_OUT/ACTION_REQUIRED/NEUTRAL/"" are NOT green
+        no("not-green")       # FAILURE/CANCELLED/TIMED_OUT/ACTION_REQUIRED/NEUTRAL/"" are NOT green
     if concl == "SUCCESS":
         any_success = True
     if name in REQUIRED and concl == "SUCCESS":
@@ -668,7 +680,9 @@ for c in checks:
 # check fails closed — a path filter can never satisfy a branch-protection gate.
 if REQUIRED:
     if required_success != REQUIRED:
-        sys.exit(1)
+        # required check absent or SKIPPED with nothing red/queued: CI never ran
+        # for this head (the #5979/#5984 outage shape) — a trigger problem.
+        no("absent")
 else:
     for cand in ("verified", "ci-required"):
         if cand in seen_names:
@@ -676,11 +690,14 @@ else:
                 (c.get("name") or "") == cand and (c.get("conclusion") or "").upper() == "SUCCESS"
                 for c in checks
             ):
-                sys.exit(1)
+                no("not-green")
     if not any_success:
-        sys.exit(1)
+        no("absent")
+print("green")
 sys.exit(0)
-' "$roll"
+' "$roll")" || rc=$?
+    VG_REASON="${out:-unknown}"
+    return "$rc"
 }
 
 # review_output_is_auth_failure <file...> — CREDIBLE-1702: exit 0 when any of
@@ -936,6 +953,41 @@ dispatch_repair() {
     fi
     emit "$(printf '{"ts":"%s","kind":"pr_repair_dispatched","pr":%s,"gap":"%s","head":"%s","reason":"changes_required","failed_check":"","ok":%s,"exit":%s,"err":"%s"}' \
         "$(ts)" "$pr" "$(json_str "$gap")" "$(json_str "$head")" "$([[ $rc == 0 ]] && echo true || echo false)" "$rc" "$(json_str "$REPAIR_DISPATCH_ERR")")"
+}
+
+# maybe_refire_ci <pr> <head> <reason> — RESILIENT-2252. Absent or queued CI on an
+# approved head is a trigger problem (GitHub Actions outage, update-branch push
+# that never started runs), not a code problem: never dispatch a repair. Wait
+# CI_REFIRE_AFTER_SECS from first sighting, then close/reopen the PR (which starts
+# the runs immediately) at most ONCE per head; afterwards just wait.
+CI_REFIRE_AFTER_SECS=600
+maybe_refire_ci() {
+    local pr="$1" head="$2" reason="$3" dir mark now first
+    dir="${CHUMP_CI_REPAIR_STAMP_DIR:-$CHECKOUT/.chump-locks/ci-repair-dispatched}/../ci-refire"
+    mkdir -p "$dir" 2>/dev/null || true
+    mark="$dir/${pr}-${head}"
+    now="$(date +%s)"
+    if [[ -f "$mark.done" ]]; then
+        log "PR #$pr: CI $reason for head ${head:0:12} — already re-fired once; waiting (no repair dispatched)"
+        return 0
+    fi
+    if [[ ! -f "$mark" ]]; then
+        printf '%s\n' "$now" > "$mark" 2>/dev/null || true
+        log "PR #$pr: CI $reason for head ${head:0:12} — first seen; will re-fire CI after ${CI_REFIRE_AFTER_SECS}s (no repair dispatched)"
+        return 0
+    fi
+    first="$(cat "$mark" 2>/dev/null || echo "$now")"
+    [[ "$first" =~ ^[0-9]+$ ]] || first="$now"
+    if (( now - first < CI_REFIRE_AFTER_SECS )); then
+        log "PR #$pr: CI $reason for head ${head:0:12} — waiting before re-fire (no repair dispatched)"
+        return 0
+    fi
+    : > "$mark.done"
+    log "PR #$pr: CI $reason for head ${head:0:12} for >=${CI_REFIRE_AFTER_SECS}s → re-firing CI via close/reopen (once per head; no repair dispatched)"
+    GH pr close "$pr" ${REPO:+--repo "$REPO"} >/dev/null 2>&1 || true
+    GH pr reopen "$pr" ${REPO:+--repo "$REPO"} >/dev/null 2>&1 \
+        && emit "$(printf '{"ts":"%s","kind":"review_organ_ci_refired","pr":%s,"head":"%s","reason":"%s"}' "$(ts)" "$pr" "$(json_str "$head")" "$(json_str "$reason")")" \
+        || log "WARN: PR #$pr reopen failed after close — needs operator attention"
 }
 
 # maybe_dispatch_ci_red_repair <pr> <head> — RESILIENT-1633 (PHASE-R R6):
@@ -1636,8 +1688,14 @@ maybe_arm() {
             return 0 ;;
     esac
     if ! verified_green "$pr" "$head"; then
-        log "PR #$pr: not verified-green for head ${head:0:12} — not arming (head may have moved)"
-        maybe_dispatch_ci_red_repair "$pr" "$head"
+        log "PR #$pr: not verified-green for head ${head:0:12} (reason=$VG_REASON) — not arming (head may have moved)"
+        case "$VG_REASON" in
+            absent|queued)
+                # RESILIENT-2252: absent/queued CI is a trigger problem, never a model repair slot.
+                maybe_refire_ci "$pr" "$head" "$VG_REASON"
+                return 0 ;;
+            red) maybe_dispatch_ci_red_repair "$pr" "$head" ;;
+        esac
         return 0
     fi
     log "PR #$pr: APPROVE for head ${head:0:12} + verified green → head-pinned squash merge (no auto-merge)"

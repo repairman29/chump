@@ -1045,6 +1045,39 @@ for spec in \
 done
 unset ORG_ROLLUP
 
+# RESILIENT-2252: absent / all-queued CI on an APPROVEd head is a TRIGGER problem —
+# the organ must re-fire CI (close/reopen) once per head after a wait, and must
+# NEVER dispatch a CI-red repair (a model slot) for it.
+echo "[d/verified_green] RESILIENT-2252: absent/queued CI → re-fire, no repair"
+RF_DIR="$D/checkout/.chump-locks/ci-refire"
+for spec in \
+    "zero checks:{\"statusCheckRollup\":[],\"headRefOid\":\"$VG_HEAD\"}" \
+    "all queued:{\"statusCheckRollup\":[{\"status\":\"QUEUED\",\"conclusion\":\"\",\"name\":\"verified\"},{\"status\":\"QUEUED\",\"conclusion\":\"\",\"name\":\"fast-checks\"}],\"headRefOid\":\"$VG_HEAD\"}" \
+    "one skipped check only:{\"statusCheckRollup\":[{\"status\":\"COMPLETED\",\"conclusion\":\"SKIPPED\",\"name\":\"arm\"}],\"headRefOid\":\"$VG_HEAD\"}" \
+  ; do
+    name="${spec%%:*}"; roll="${spec#*:}"
+    export ORG_ROLLUP="$roll"
+    rm -rf "$RF_DIR"
+    : >"$ORGLOG"
+    organ_run --pr 203          # tick 1: first sighting → wait, no re-fire
+    grep -q 'gh pr close 203' "$ORGLOG" && bad "RESILIENT-2252: $name re-fired CI on first sighting (no wait)" \
+        || ok "RESILIENT-2252: $name → first tick waits, no re-fire"
+    echo $(( $(date +%s) - 3600 )) > "$RF_DIR/203-$VG_HEAD"   # age the marker past the threshold
+    organ_run --pr 203          # tick 2: old enough → close/reopen
+    grep -q 'gh pr close 203' "$ORGLOG" && grep -q 'gh pr reopen 203' "$ORGLOG" \
+        && ok "RESILIENT-2252: $name → CI re-fired via close/reopen" \
+        || bad "RESILIENT-2252: $name was not re-fired ($(grep -c . "$ORGLOG") gh calls)"
+    : >"$ORGLOG"
+    organ_run --pr 203          # tick 3: at most once per head
+    grep -q 'gh pr close 203' "$ORGLOG" && bad "RESILIENT-2252: $name re-fired a second time for the same head" \
+        || ok "RESILIENT-2252: $name → re-fire happens at most once per head"
+    nrd="$(grep -c 'chump dispatch' "$ORGLOG.chump" 2>/dev/null || true)"; nrd="${nrd:-0}"
+    [[ "$nrd" == 0 ]] && ok "RESILIENT-2252: $name → no repair dispatched" \
+        || bad "RESILIENT-2252: $name dispatched a repair ($(cat "$ORGLOG.chump"))"
+    [[ ! -s "$ORGLOG.merges" ]] && ok "RESILIENT-2252: $name → not armed" || bad "RESILIENT-2252: $name armed 203"
+done
+unset ORG_ROLLUP
+
 # AC4 + CREDIBLE-1589 (AC3) + CREDIBLE-1596 (AC3): with --disable-repair, a
 # CHANGES REQUIRED verdict posts the verdict + holds the PR but dispatches NO
 # repair. By default (ENABLE_REPAIR=1, CREDIBLE-1596 AC3), or with explicit
