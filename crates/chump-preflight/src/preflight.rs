@@ -2435,6 +2435,15 @@ pub fn run(argv: &[String]) -> i32 {
             ],
             GateKind::Scripts,
         ));
+        // INFRA-8059: node attribution — ambient host field, Agent-Node trailer,
+        // node-output query. Exercises ambient-emit.sh, node-id.sh sanitization,
+        // and node-output.sh lookback. Hermetic (stubbed node.env, throwaway logs);
+        // fast (<5s).
+        steps.push(step(
+            "node-attribution",
+            &["bash", "scripts/ci/test-node-attribution.sh"],
+            GateKind::Scripts,
+        ));
         // RESILIENT-1604: node admission ceiling written to node.env when absent
         // (installer + node-converge) and the fleet-doctor RED check. Stubbed
         // nproc/pgrep, throwaway HOME; fast (<5s).
