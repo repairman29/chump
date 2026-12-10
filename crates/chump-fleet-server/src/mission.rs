@@ -146,17 +146,29 @@ pub(crate) fn resolve_chump_bin(repo_root: &Path) -> PathBuf {
     PathBuf::from("chump")
 }
 
-/// True when `s` looks like a gap id, e.g. `MISSION-42` / `INFRA-3860`.
+/// True when `s` looks like a gap id, e.g. `MISSION-42` / `INFRA-3860`, or a
+/// decompose letter-suffix sub-gap id, e.g. `INFRA-760-A` (INFRA-760-A: the
+/// original digits-only check rejected every sub-gap `chump gap decompose`
+/// produces, blocking `chump gap set`/`chump gap ship` on them via the
+/// fleet-server write path).
 ///
 /// `pub(crate)` (INFRA-3689): reused by `gap_write`.
 pub(crate) fn is_gap_id(s: &str) -> bool {
-    let Some((prefix, num)) = s.split_once('-') else {
+    let Some((prefix, rest)) = s.split_once('-') else {
         return false;
     };
-    !prefix.is_empty()
-        && prefix.chars().all(|c| c.is_ascii_uppercase())
-        && !num.is_empty()
-        && num.chars().all(|c| c.is_ascii_digit())
+    if prefix.is_empty() || !prefix.chars().all(|c| c.is_ascii_uppercase()) || rest.is_empty() {
+        return false;
+    }
+    let num = match rest.rsplit_once('-') {
+        Some((digits, suffix))
+            if !suffix.is_empty() && suffix.chars().all(|c| c.is_ascii_uppercase()) =>
+        {
+            digits
+        }
+        _ => rest,
+    };
+    !num.is_empty() && num.chars().all(|c| c.is_ascii_digit())
 }
 
 /// Extract the last gap-id line from `chump gap reserve` stdout.
@@ -493,6 +505,11 @@ mod tests {
         assert!(!is_gap_id("-42"));
         assert!(!is_gap_id("MISSION42"));
         assert!(!is_gap_id("MISSION-4a2"));
+        // INFRA-760-A: decompose letter-suffix sub-gap ids must be accepted.
+        assert!(is_gap_id("INFRA-760-A"));
+        assert!(is_gap_id("INFRA-760-B"));
+        assert!(!is_gap_id("INFRA-760-1"));
+        assert!(!is_gap_id("INFRA-760-a"));
     }
 
     #[test]
