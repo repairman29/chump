@@ -1,0 +1,13 @@
+# RESILIENT-2284 — 30s cadence matches the stopgap's tick (2 ticks = 60s wpa
+# restart, 4 ticks = 120s driver reload). Enable:
+#   systemctl enable --now wifi-link-watchdog.timer
+[Unit]
+Description=Run the Chump link watchdog every 30s (RESILIENT-2284)
+
+[Timer]
+OnBootSec=30s
+OnUnitActiveSec=30s
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target

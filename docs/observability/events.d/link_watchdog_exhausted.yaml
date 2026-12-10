@@ -1,0 +1,12 @@
+  - kind: link_watchdog_exhausted
+    effect_metric: resilient
+    emitter: scripts/node/link-watchdog.sh (RESILIENT-2284)
+    trigger: >-
+      the link watchdog hit the 120s-down driver-reload escalation step but
+      the rolling-hour reload cap (default 3/hr) was already used, so the
+      reload was refused and the link is still down — no further automated
+      remedy exists for this incident.
+    consumers: [web/cockpit PWA operator-page panel, fleet-brief, discord curated stream via scripts/coord/lib/notify-operator.sh]
+    fields_required: [ts, kind, iface, downtime_s, reload_cap]
+    expected_volume: "0 on a healthy card; a page-worthy incident when it fires"
+    status: stable

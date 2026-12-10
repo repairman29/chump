@@ -130,6 +130,13 @@ $ORGANS
 EOF
 [ "$SUP" = systemd ] && sudo systemctl daemon-reload
 
+# RESILIENT-2284: wifi-only link watchdog — no-ops on a wired node, installs
+# + retires the ASK-089 hand-written stopgap on a node whose default route is
+# wireless (e.g. closetjunky).
+if [ -f "$REPO/scripts/setup/install-link-watchdog.sh" ]; then
+  bash "$REPO/scripts/setup/install-link-watchdog.sh" || log "WARN: install-link-watchdog.sh failed"
+fi
+
 # self-test
 log "self-test:"
 fail=0

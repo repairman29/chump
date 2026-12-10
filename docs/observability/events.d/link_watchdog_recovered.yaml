@@ -1,0 +1,12 @@
+  - kind: link_watchdog_recovered
+    effect_metric: resilient
+    emitter: scripts/node/link-watchdog.sh (RESILIENT-2284)
+    trigger: >-
+      the wifi-only link watchdog organ observes a healthy tick (default
+      route up, gateway reachable for wifi / carrier up for wired) after one
+      or more prior unhealthy ticks — reports the outage duration and resets
+      the escalation ladder.
+    consumers: [web/cockpit PWA operator-page panel, fleet-brief]
+    fields_required: [ts, kind, iface, downtime_s]
+    expected_volume: "0-few per node per day; 0 on a stable link"
+    status: stable

@@ -1,0 +1,14 @@
+# RESILIENT-2284 — in-repo replacement for the hand-written /home/jeff/wifi-watchdog
+# stopgap (ASK-089). Rendered with __REPO_ROOT__/__HOME__ by
+# scripts/setup/install-link-watchdog.sh; installed ONLY when the node's
+# default route is on a wireless interface.
+[Unit]
+Description=Chump link watchdog (wifi-aware) — restart wpa at 60s down, reload driver at 120s down, capped (RESILIENT-2284)
+After=network-online.target
+
+[Service]
+Type=oneshot
+Environment=HOME=__HOME__
+Environment=CHUMP_REPO_ROOT=__REPO_ROOT__
+TimeoutStartSec=60
+ExecStart=/bin/bash __REPO_ROOT__/scripts/node/link-watchdog.sh

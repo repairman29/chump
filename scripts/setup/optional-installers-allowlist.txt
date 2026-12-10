@@ -214,3 +214,10 @@ install-holler-systemd.sh
 # requirement. Manually invoked per docs/process/POSSE_TIMER_SETUP.md when
 # enabling scheduled portfolio scans.
 install-posse-systemd.sh
+
+# RESILIENT-2284 — wifi-only link watchdog. Self-gating opt-in: no-ops
+# (exit 0) on a wired node, installs the systemd unit/timer only when the
+# node's default route is a wireless interface (e.g. closetjunky). Called
+# from install-node-housekeeping.sh's node-install flow, not independently
+# required for every node.
+install-link-watchdog.sh
