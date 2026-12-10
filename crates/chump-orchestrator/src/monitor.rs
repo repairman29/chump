@@ -973,14 +973,15 @@ mod tests {
     }
 
     #[test]
+    #[serial_test::serial]
     fn write_routing_outcome_is_best_effort_on_unwritable_path() {
         // Pointing at a path that cannot be created (a non-directory file
-        // sitting where `.chump/` would go) must surface an Err so the
+        // sitting where .chump/ would go) must surface an Err so the
         // caller can log + swallow. The contract is "non-fatal at the call
         // site"; this test verifies the helper itself returns Err rather
         // than panicking.
         let dir = tempfile::TempDir::new().unwrap();
-        // Create a regular file at <root>/.chump so create_dir_all fails.
+        // Create a file at the location where .chump directory would be created.
         let blocker = dir.path().join(".chump");
         std::fs::write(&blocker, b"not a dir").unwrap();
 
@@ -992,7 +993,16 @@ mod tests {
             priority: "P1".into(),
         };
         let out = DispatchOutcome::Shipped(7);
+
+        // Unset CHUMP_STATE_DB so state_db_path will use the temp dir's .chump/state.db
+        let saved_state_db = std::env::var("CHUMP_STATE_DB").ok();
+        std::env::remove_var("CHUMP_STATE_DB");
         let res = write_routing_outcome(dir.path(), &e, &out, unix_now(), 12);
+        // Restore the original env var
+        if let Some(val) = saved_state_db {
+            std::env::set_var("CHUMP_STATE_DB", val);
+        }
+
         assert!(
             res.is_err(),
             "expected Err when .chump path is a file, got {res:?}"
@@ -1001,12 +1011,18 @@ mod tests {
     }
 
     #[tokio::test]
+    #[serial_test::serial]
     async fn watch_writes_routing_outcome_row() {
         // End-to-end: a monitor running with a tempdir repo_root should
         // append one routing_outcomes row per terminal outcome. Verifies
         // (a) the schema is created on demand, (b) the column values
         // match what the entry+outcome carried in.
         let dir = tempfile::TempDir::new().unwrap();
+
+        // Unset CHUMP_STATE_DB so the monitor writes to the temp dir's database
+        let saved_state_db = std::env::var("CHUMP_STATE_DB").ok();
+        std::env::remove_var("CHUMP_STATE_DB");
+
         let mut scripts = Map::new();
         scripts.insert("claude/a".to_string(), vec![Some(pr(101, "MERGED"))]);
         scripts.insert("claude/b".to_string(), vec![Some(pr(202, "CLOSED"))]);
@@ -1045,7 +1061,13 @@ mod tests {
             effort: String,
             cost_usd: f64,
         }
-        let conn = Connection::open(dir.path().join(".chump").join("state.db")).unwrap();
+        let db_path = chump_store_path::state_db_path(dir.path());
+        let conn = Connection::open(&db_path).unwrap();
+
+        // Restore the original env var
+        if let Some(val) = saved_state_db {
+            std::env::set_var("CHUMP_STATE_DB", val);
+        }
         let mut stmt = conn
             .prepare(
                 "SELECT gap_id, backend, outcome, pr_number, task_class,

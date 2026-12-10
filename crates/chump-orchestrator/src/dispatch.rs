@@ -2329,9 +2329,17 @@ routes: []
     /// it returns an empty map and lets the caller fall through to the
     /// YAML-only ordering.
     #[test]
+    #[serial_test::serial]
     fn load_scoreboard_missing_db_returns_empty() {
         let dir = tempfile::tempdir().unwrap();
+        // Unset CHUMP_STATE_DB so the function uses the temp dir
+        let saved_state_db = std::env::var("CHUMP_STATE_DB").ok();
+        std::env::remove_var("CHUMP_STATE_DB");
         let stats = load_scoreboard_signatures(dir.path());
+        // Restore the original env var
+        if let Some(val) = saved_state_db {
+            std::env::set_var("CHUMP_STATE_DB", val);
+        }
         assert!(stats.is_empty(), "no DB → empty stats map");
     }
 
