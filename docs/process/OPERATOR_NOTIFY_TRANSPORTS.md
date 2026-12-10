@@ -1,7 +1,7 @@
 # Operator notify transports — default + fallback ladder (RESILIENT-270)
 
 Fleet-to-human messages go through `scripts/coord/lib/notify-operator.sh`
-(pure bash + curl; no cargo feature, no `chump` binary). Only *replies from a
+(pure bash + curl; no Cargo compile-time gates, no `chump` binary). Only *replies from a
 human* need the opt-in `--features discord` gateway.
 
 ## Selection is runtime config, not a compile-time choice
