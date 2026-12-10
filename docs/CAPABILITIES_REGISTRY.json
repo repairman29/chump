@@ -1,9 +1,9 @@
 {
-  "_read_me_first": "GENERATED FILE \u2014 do not hand-edit. Regenerate with `bash scripts/dev/build-capabilities-registry.sh`. This snapshot is only trustworthy until 2027-01-08T16:44:23Z. If today is on or after that date, this catalog is STALE: re-run the generator before quoting anything in it as the current state of the repo. Verify freshness with `bash scripts/ci/check-capabilities-freshness.sh`.",
+  "_read_me_first": "GENERATED FILE \u2014 do not hand-edit. Regenerate with `bash scripts/dev/build-capabilities-registry.sh`. This snapshot is only trustworthy until 2027-01-09T03:22:55Z. If today is on or after that date, this catalog is STALE: re-run the generator before quoting anything in it as the current state of the repo. Verify freshness with `bash scripts/ci/check-capabilities-freshness.sh`.",
   "schema_version": 1,
   "repo": "repairman29/chump",
-  "generated_at": "2026-12-09T16:44:20Z",
-  "stale_after": "2027-01-08T16:44:23Z",
+  "generated_at": "2026-12-10T03:22:52Z",
+  "stale_after": "2027-01-09T03:22:55Z",
   "staleness_policy": {
     "max_age_days": 30,
     "regenerate_cmd": "bash scripts/dev/build-capabilities-registry.sh",
@@ -9173,7 +9173,7 @@
     },
     {
       "name": "worktree_work_stashed_before_reap",
-      "emitter": "scripts/ops/stale-worktree-reaper.sh (_wip_stash_work, RESILIENT-029)",
+      "emitter": "scripts/ops/stale-worktree-reaper.sh (_wip_stash_work, RESILIENT-029; RESILIENT-1638)",
       "consumers": [
         "fleet-brief",
         "ops-audit"
@@ -9185,7 +9185,23 @@
         "branch",
         "uncommitted_lines",
         "unpushed_commits",
-        "original_worktree"
+        "original_worktree",
+        "stash_ref"
+      ]
+    },
+    {
+      "name": "worktree_reap_refused_unpushed",
+      "emitter": "scripts/ops/stale-worktree-reaper.sh (_emit_reap_refused_unpushed, RESILIENT-1638)",
+      "consumers": [
+        "fleet-brief",
+        "ops-audit"
+      ],
+      "fields_required": [
+        "ts",
+        "kind",
+        "worktree",
+        "branch",
+        "unpushed_count"
       ]
     },
     {
@@ -20684,6 +20700,125 @@
         "repair_kind",
         "attempts"
       ]
+    },
+    {
+      "name": "store_backup_ok",
+      "emitter": "scripts/ops/store-backup.sh (RESILIENT-2282)",
+      "consumers": [
+        "ambient",
+        "fleet-brief",
+        "ops-audit"
+      ],
+      "fields_required": [
+        "ts",
+        "kind",
+        "file",
+        "gaps",
+        "source"
+      ]
+    },
+    {
+      "name": "store_backup_stale",
+      "emitter": "scripts/ops/store-restore-drill.sh (RESILIENT-2282)",
+      "consumers": [
+        "ambient",
+        "fleet-brief",
+        "ops-audit"
+      ],
+      "fields_required": [
+        "ts",
+        "kind",
+        "reason",
+        "max_age_h"
+      ]
+    },
+    {
+      "name": "store_collapsed",
+      "emitter": "scripts/coord/lib/store-guard.sh (RESILIENT-2282)",
+      "consumers": [
+        "ambient",
+        "fleet-brief",
+        "ops-audit"
+      ],
+      "fields_required": [
+        "ts",
+        "kind",
+        "db",
+        "live",
+        "baseline",
+        "ratio_pct"
+      ]
+    },
+    {
+      "name": "registry_snapshot_ok",
+      "emitter": "scripts/ops/registry-snapshot.sh (RESILIENT-1902)",
+      "consumers": [
+        "ambient",
+        "fleet-brief",
+        "ops-audit"
+      ],
+      "fields_required": [
+        "ts",
+        "kind",
+        "ref",
+        "gaps",
+        "date"
+      ]
+    },
+    {
+      "name": "registry_snapshot_failed",
+      "emitter": "scripts/ops/registry-snapshot.sh (RESILIENT-1902)",
+      "consumers": [
+        "ambient",
+        "fleet-brief",
+        "ops-audit"
+      ],
+      "fields_required": [
+        "ts",
+        "kind",
+        "reason"
+      ]
+    },
+    {
+      "name": "store_backup_offsite_failed",
+      "emitter": "scripts/ops/store-backup.sh (RESILIENT-2282)",
+      "consumers": [
+        "ambient",
+        "fleet-brief",
+        "ops-audit"
+      ],
+      "fields_required": [
+        "ts",
+        "kind",
+        "remote"
+      ]
+    },
+    {
+      "name": "ship_refused_open_pr",
+      "emitter": "scripts/coord/gap-open-pr-guard.sh (RESILIENT-2260)",
+      "consumers": [],
+      "fields_required": []
+    },
+    {
+      "name": "gap_duplicate_open_prs",
+      "emitter": "scripts/coord/gap-open-pr-guard.sh audit (RESILIENT-2260)",
+      "consumers": [],
+      "fields_required": []
+    },
+    {
+      "name": "review_organ_ci_refired",
+      "emitter": "scripts/dispatch/review-organ-tick.sh (RESILIENT-2252)",
+      "consumers": [
+        "fleet-brief",
+        "ops-audit"
+      ],
+      "fields_required": [
+        "ts",
+        "kind",
+        "pr",
+        "head",
+        "reason"
+      ]
     }
   ],
   "crate_apis": [
@@ -22556,59 +22691,64 @@
           "line": 8026
         },
         {
+          "name": "mark_pr_closed",
+          "kind": "fn",
+          "line": 8037
+        },
+        {
           "name": "upsert_repos_from_skills",
           "kind": "fn",
-          "line": 8077
+          "line": 8089
         },
         {
           "name": "list_repos",
           "kind": "fn",
-          "line": 8128
+          "line": 8140
         },
         {
           "name": "get_repo",
           "kind": "fn",
-          "line": 8148
+          "line": 8160
         },
         {
           "name": "add_repo",
           "kind": "fn",
-          "line": 8160
+          "line": 8172
         },
         {
           "name": "remove_repo",
           "kind": "fn",
-          "line": 8178
+          "line": 8190
         },
         {
           "name": "set_repo_fields",
           "kind": "fn",
-          "line": 8188
+          "line": 8200
         },
         {
           "name": "repo_gap_count",
           "kind": "fn",
-          "line": 8217
+          "line": 8229
         },
         {
           "name": "RoutingOutcomeRow",
           "kind": "struct",
-          "line": 8238
+          "line": 8250
         },
         {
           "name": "ScoreboardEntry",
           "kind": "struct",
-          "line": 8264
+          "line": 8276
         },
         {
           "name": "record_routing_outcome",
           "kind": "fn",
-          "line": 8291
+          "line": 8303
         },
         {
           "name": "routing_scoreboard",
           "kind": "fn",
-          "line": 8321
+          "line": 8333
         }
       ],
       "ecosystem": "rust"
@@ -32477,9 +32617,20 @@
       "file_paths": [
         "docs/observability/EVENT_REGISTRY.yaml"
       ],
-      "purpose_one_line": "ambient event emitted by scripts/ops/stale-worktree-reaper.sh (_wip_stash_work, RESILIENT-029)",
+      "purpose_one_line": "ambient event emitted by scripts/ops/stale-worktree-reaper.sh (_wip_stash_work, RESILIENT-029; RESILIENT-1638)",
       "when_to_use": "",
       "example_invocation": "scripts/dev/ambient-emit.sh worktree_work_stashed_before_reap key=value",
+      "version": "git-sha"
+    },
+    {
+      "primitive_id": "event-worktree-reap-refused-unpushed",
+      "kind": "event",
+      "file_paths": [
+        "docs/observability/EVENT_REGISTRY.yaml"
+      ],
+      "purpose_one_line": "ambient event emitted by scripts/ops/stale-worktree-reaper.sh (_emit_reap_refused_unpushed, RESILIENT-1638)",
+      "when_to_use": "",
+      "example_invocation": "scripts/dev/ambient-emit.sh worktree_reap_refused_unpushed key=value",
       "version": "git-sha"
     },
     {
@@ -40854,6 +41005,105 @@
       "version": "git-sha"
     },
     {
+      "primitive_id": "event-store-backup-ok",
+      "kind": "event",
+      "file_paths": [
+        "docs/observability/EVENT_REGISTRY.yaml"
+      ],
+      "purpose_one_line": "ambient event emitted by scripts/ops/store-backup.sh (RESILIENT-2282)",
+      "when_to_use": "",
+      "example_invocation": "scripts/dev/ambient-emit.sh store_backup_ok key=value",
+      "version": "git-sha"
+    },
+    {
+      "primitive_id": "event-store-backup-stale",
+      "kind": "event",
+      "file_paths": [
+        "docs/observability/EVENT_REGISTRY.yaml"
+      ],
+      "purpose_one_line": "ambient event emitted by scripts/ops/store-restore-drill.sh (RESILIENT-2282)",
+      "when_to_use": "",
+      "example_invocation": "scripts/dev/ambient-emit.sh store_backup_stale key=value",
+      "version": "git-sha"
+    },
+    {
+      "primitive_id": "event-store-collapsed",
+      "kind": "event",
+      "file_paths": [
+        "docs/observability/EVENT_REGISTRY.yaml"
+      ],
+      "purpose_one_line": "ambient event emitted by scripts/coord/lib/store-guard.sh (RESILIENT-2282)",
+      "when_to_use": "",
+      "example_invocation": "scripts/dev/ambient-emit.sh store_collapsed key=value",
+      "version": "git-sha"
+    },
+    {
+      "primitive_id": "event-registry-snapshot-ok",
+      "kind": "event",
+      "file_paths": [
+        "docs/observability/EVENT_REGISTRY.yaml"
+      ],
+      "purpose_one_line": "ambient event emitted by scripts/ops/registry-snapshot.sh (RESILIENT-1902)",
+      "when_to_use": "",
+      "example_invocation": "scripts/dev/ambient-emit.sh registry_snapshot_ok key=value",
+      "version": "git-sha"
+    },
+    {
+      "primitive_id": "event-registry-snapshot-failed",
+      "kind": "event",
+      "file_paths": [
+        "docs/observability/EVENT_REGISTRY.yaml"
+      ],
+      "purpose_one_line": "ambient event emitted by scripts/ops/registry-snapshot.sh (RESILIENT-1902)",
+      "when_to_use": "",
+      "example_invocation": "scripts/dev/ambient-emit.sh registry_snapshot_failed key=value",
+      "version": "git-sha"
+    },
+    {
+      "primitive_id": "event-store-backup-offsite-failed",
+      "kind": "event",
+      "file_paths": [
+        "docs/observability/EVENT_REGISTRY.yaml"
+      ],
+      "purpose_one_line": "ambient event emitted by scripts/ops/store-backup.sh (RESILIENT-2282)",
+      "when_to_use": "",
+      "example_invocation": "scripts/dev/ambient-emit.sh store_backup_offsite_failed key=value",
+      "version": "git-sha"
+    },
+    {
+      "primitive_id": "event-ship-refused-open-pr",
+      "kind": "event",
+      "file_paths": [
+        "docs/observability/EVENT_REGISTRY.yaml"
+      ],
+      "purpose_one_line": "ambient event emitted by scripts/coord/gap-open-pr-guard.sh (RESILIENT-2260)",
+      "when_to_use": "",
+      "example_invocation": "scripts/dev/ambient-emit.sh ship_refused_open_pr key=value",
+      "version": "git-sha"
+    },
+    {
+      "primitive_id": "event-gap-duplicate-open-prs",
+      "kind": "event",
+      "file_paths": [
+        "docs/observability/EVENT_REGISTRY.yaml"
+      ],
+      "purpose_one_line": "ambient event emitted by scripts/coord/gap-open-pr-guard.sh audit (RESILIENT-2260)",
+      "when_to_use": "",
+      "example_invocation": "scripts/dev/ambient-emit.sh gap_duplicate_open_prs key=value",
+      "version": "git-sha"
+    },
+    {
+      "primitive_id": "event-review-organ-ci-refired",
+      "kind": "event",
+      "file_paths": [
+        "docs/observability/EVENT_REGISTRY.yaml"
+      ],
+      "purpose_one_line": "ambient event emitted by scripts/dispatch/review-organ-tick.sh (RESILIENT-2252)",
+      "when_to_use": "",
+      "example_invocation": "scripts/dev/ambient-emit.sh review_organ_ci_refired key=value",
+      "version": "git-sha"
+    },
+    {
       "primitive_id": "crate-chump",
       "kind": "crate",
       "file_paths": [
@@ -41079,7 +41329,7 @@
       "file_paths": [
         "crates/chump-gap-store/src/lib.rs"
       ],
-      "purpose_one_line": "lib rust package, 143 public items",
+      "purpose_one_line": "lib rust package, 144 public items",
       "when_to_use": "",
       "example_invocation": "use chump_gap_store;",
       "version": "0.1.0"
@@ -41657,5 +41907,5 @@
       "version": "git-sha"
     }
   ],
-  "content_sha256": "b000c08797e6acde96e93c971630338be4ebb93878c59badeafc0eae142cedaa"
+  "content_sha256": "891cd06cf8dd37728523e2f52c9a99ff330e76f46b94229b84efa4a9bf64ad29"
 }
