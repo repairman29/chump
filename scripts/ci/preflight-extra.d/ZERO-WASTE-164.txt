@@ -1,0 +1,2 @@
+# ZERO-WASTE-164: wired mechanically (census shrink-only, CREDIBLE-1514)
+scripts/ci/test-bin-bloat-guard.sh
