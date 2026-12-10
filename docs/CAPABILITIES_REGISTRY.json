@@ -1,9 +1,9 @@
 {
-  "_read_me_first": "GENERATED FILE \u2014 do not hand-edit. Regenerate with `bash scripts/dev/build-capabilities-registry.sh`. This snapshot is only trustworthy until 2027-01-09T07:20:08Z. If today is on or after that date, this catalog is STALE: re-run the generator before quoting anything in it as the current state of the repo. Verify freshness with `bash scripts/ci/check-capabilities-freshness.sh`.",
+  "_read_me_first": "GENERATED FILE \u2014 do not hand-edit. Regenerate with `bash scripts/dev/build-capabilities-registry.sh`. This snapshot is only trustworthy until 2027-01-09T15:25:45Z. If today is on or after that date, this catalog is STALE: re-run the generator before quoting anything in it as the current state of the repo. Verify freshness with `bash scripts/ci/check-capabilities-freshness.sh`.",
   "schema_version": 1,
   "repo": "repairman29/chump",
-  "generated_at": "2026-12-10T07:20:07Z",
-  "stale_after": "2027-01-09T07:20:08Z",
+  "generated_at": "2026-12-10T15:25:41Z",
+  "stale_after": "2027-01-09T15:25:45Z",
   "staleness_policy": {
     "max_age_days": 30,
     "regenerate_cmd": "bash scripts/dev/build-capabilities-registry.sh",
@@ -20255,6 +20255,12 @@
       ]
     },
     {
+      "name": "pr_disarm_failed",
+      "emitter": "scripts/dispatch/review-organ-tick.sh (RESILIENT-2341)",
+      "consumers": [],
+      "fields_required": []
+    },
+    {
       "name": "pr_disarmed_negative_verdict",
       "emitter": "scripts/dispatch/review-organ-tick.sh (CREDIBLE-1653)",
       "consumers": [
@@ -20833,6 +20839,27 @@
         "pr",
         "head",
         "reason"
+      ]
+    },
+    {
+      "name": "blocked_retriage",
+      "emitter": "scripts/dispatch/blocked-retriage.sh (RESILIENT-2244)",
+      "consumers": [
+        "fleet-brief"
+      ],
+      "fields_required": [
+        "gap_id",
+        "action"
+      ]
+    },
+    {
+      "name": "decompose_request",
+      "emitter": "scripts/dispatch/blocked-retriage.sh (RESILIENT-2244)",
+      "consumers": [
+        "decompose"
+      ],
+      "fields_required": [
+        "gap_id"
       ]
     }
   ],
@@ -40712,6 +40739,17 @@
       "version": "git-sha"
     },
     {
+      "primitive_id": "event-pr-disarm-failed",
+      "kind": "event",
+      "file_paths": [
+        "docs/observability/EVENT_REGISTRY.yaml"
+      ],
+      "purpose_one_line": "ambient event emitted by scripts/dispatch/review-organ-tick.sh (RESILIENT-2341)",
+      "when_to_use": "",
+      "example_invocation": "scripts/dev/ambient-emit.sh pr_disarm_failed key=value",
+      "version": "git-sha"
+    },
+    {
       "primitive_id": "event-pr-disarmed-negative-verdict",
       "kind": "event",
       "file_paths": [
@@ -41127,6 +41165,28 @@
       "purpose_one_line": "ambient event emitted by scripts/dispatch/review-organ-tick.sh (RESILIENT-2252)",
       "when_to_use": "",
       "example_invocation": "scripts/dev/ambient-emit.sh review_organ_ci_refired key=value",
+      "version": "git-sha"
+    },
+    {
+      "primitive_id": "event-blocked-retriage",
+      "kind": "event",
+      "file_paths": [
+        "docs/observability/EVENT_REGISTRY.yaml"
+      ],
+      "purpose_one_line": "ambient event emitted by scripts/dispatch/blocked-retriage.sh (RESILIENT-2244)",
+      "when_to_use": "",
+      "example_invocation": "scripts/dev/ambient-emit.sh blocked_retriage key=value",
+      "version": "git-sha"
+    },
+    {
+      "primitive_id": "event-decompose-request",
+      "kind": "event",
+      "file_paths": [
+        "docs/observability/EVENT_REGISTRY.yaml"
+      ],
+      "purpose_one_line": "ambient event emitted by scripts/dispatch/blocked-retriage.sh (RESILIENT-2244)",
+      "when_to_use": "",
+      "example_invocation": "scripts/dev/ambient-emit.sh decompose_request key=value",
       "version": "git-sha"
     },
     {
@@ -41933,5 +41993,5 @@
       "version": "git-sha"
     }
   ],
-  "content_sha256": "ffb3c9aea9024193ba27c0f74711d4c6ef51ad264af812e7db5b22b3fe8d9fc6"
+  "content_sha256": "857831018560a0efa23c1f174f9afc39021c815e59fe7077a1a44268c4fdcf68"
 }
