@@ -554,6 +554,17 @@ if [[ "$MODE" == "--check" ]]; then
       echo "SKIP: $unit is backed off (cooling down after a prior failure)"
       continue
     fi
+    # RESILIENT-1906: a role=hub node (closetjunky, 7 GB) raises its ~60-organ
+    # roster in tiers (store, fleet-server, worker, review-organ, liaison, then
+    # the rest — docs/ops/ORGAN_MANIFEST_BOM.md). A tier the current
+    # MemAvailable can't clear yet is an EXPECTED deferral, not drift.
+    if [[ "${CHUMP_NODE_ROLE:-}" == "hub" ]]; then
+      _hub_tier="$(organ_hub_bringup_tier "$unit")"
+      if ! organ_hub_tier_allowed "$_hub_tier"; then
+        echo "SKIP: $unit deferred (hub bring-up tier $_hub_tier, memory-gated)"
+        continue
+      fi
+    fi
     if ! "$SYSTEMCTL_BIN" is-active --quiet "$unit" 2>/dev/null; then
       echo "DRIFT: $unit is not active"; fail=1
     fi
@@ -686,6 +697,19 @@ done
 #       "enable" fine and still fail inside ExecStart). A verify failure
 #       disables the unit and starts a backoff cooldown instead of leaving it
 #       to churn identically forever.
+#
+# RESILIENT-1906: a role=hub node (closetjunky, 7 GB) raises its organs in
+# the tiered bring-up order (store, fleet-server, worker, review-organ,
+# liaison, then the rest — docs/ops/ORGAN_MANIFEST_BOM.md) instead of
+# whatever order they happen to appear in the manifest.
+if [[ "${CHUMP_NODE_ROLE:-}" == "hub" && "${#ENABLED[@]}" -gt 0 ]]; then
+  HUB_SORTED_ENABLED=()
+  while IFS= read -r unit; do
+    [[ -n "$unit" ]] && HUB_SORTED_ENABLED+=("$unit")
+  done < <(organ_hub_bringup_sort "${ENABLED[@]}")
+  ENABLED=("${HUB_SORTED_ENABLED[@]}")
+fi
+
 for unit in "${ENABLED[@]}"; do
   role="${ORGAN_ROLE[$unit]:-brain}"
   requires="${ORGAN_REQUIRES[$unit]:-}"
@@ -707,6 +731,19 @@ for unit in "${ENABLED[@]}"; do
     # cooldown — proof the reconcile is NOT re-churning it every cycle)
     emit organ_reconcile_backoff_skip "\"unit\":\"$unit\",\"role\":\"$role\""
     continue
+  fi
+
+  if [[ "${CHUMP_NODE_ROLE:-}" == "hub" ]]; then
+    hub_tier="$(organ_hub_bringup_tier "$unit")"
+    if ! organ_hub_tier_allowed "$hub_tier"; then
+      echo "SKIP (hub bring-up tier $hub_tier deferred, memory-gated): $unit"
+      # scanner-anchor: "kind":"organ_reconcile_hub_tier_deferred" (RESILIENT-1906;
+      # fires when a role=hub node's MemAvailable can't clear a bring-up
+      # tier's floor yet, so that tier's organs are deferred this cycle
+      # instead of raised and OOM-contending with the tiers below it)
+      emit organ_reconcile_hub_tier_deferred "\"unit\":\"$unit\",\"role\":\"$role\",\"tier\":$hub_tier"
+      continue
+    fi
   fi
 
   if "$SYSTEMCTL_BIN" is-active --quiet "$unit" 2>/dev/null; then

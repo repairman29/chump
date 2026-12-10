@@ -61,9 +61,11 @@
 # (`chump node host --field run-scope`, crates/chump-provision).
 #
 # RESILIENT-1694 (RESILIENT-1691 slice): every organ entry carries a
-# `home=cuphead|slim|mac|closetjunky|any` token naming its canonical home
-# node. The 10th (optional) nameref receives per-unit `home` across all
-# states (`enabled`, `paging_off`, `retired`).
+# `home=hub|slim|mac|closetjunky|any` token naming its canonical home node.
+# The 10th (optional) nameref receives per-unit `home` across all states
+# (`enabled`, `paging_off`, `retired`). RESILIENT-1906: `hub` replaced the
+# literal `cuphead` hostname (a box that no longer exists) — it names the
+# coordination ROLE, currently physically hosted on closetjunky.
 organ_manifest_parse() {
   local manifest="$1"
   local -n _omp_paging_off="$2"
@@ -318,7 +320,7 @@ organ_node_matches() {
 # organ_home_matches <home-csv> <current-node>
 #
 # RESILIENT-1694: Does <current-node> match an organ's declared `home=` field?
-# Unlike `node=`, `home=` is REQUIRED on every organ entry (`cuphead`, `slim`,
+# Unlike `node=`, `home=` is REQUIRED on every organ entry (`hub`, `slim`,
 # `mac`, `closetjunky`, or `any`). Empty `home` returns 1 (missing home); `any`
 # matches any node; otherwise <current-node> must match one of the comma-separated
 # home tokens.
@@ -460,6 +462,13 @@ organ_role_filter_for() {
     # RESILIENT-320: capacity roles. Tags are broad; organ_role_units_for
     # narrows to the exact unit roster.
     factory|data|embed) echo "brain,data,janitor,trust,muscle";;
+    # RESILIENT-1906: `hub` is the consolidated coordination role that absorbed
+    # the former `home=cuphead` roster (now `home=hub`) onto closetjunky. It
+    # raises the same tag breadth as factory/data/embed (every role tag) — the
+    # 7 GB memory ceiling is enforced separately, tier-by-tier, by
+    # organ_hub_bringup_tier()/organ_hub_tier_allowed() below, not by narrowing
+    # the role-tag filter itself.
+    hub)     echo "brain,data,janitor,trust,muscle";;
     all|"")  echo "";;
     *)       echo "";;
   esac
@@ -567,4 +576,78 @@ organ_manifest_required_bins() {
     | grep '^bin:' \
     | sed 's/^bin://' \
     | sort -u
+}
+
+# organ_hub_bringup_tier <unit> -> integer 0-5 naming where <unit> sits in a
+# role=hub node's bring-up order (RESILIENT-1906). closetjunky is a 7 GB box
+# hosting the former ~60-organ `home=cuphead` roster (now `home=hub`) — too
+# small to raise them all at once, so a role=hub reconcile brings them up in
+# this documented tier order (also documented in docs/ops/ORGAN_MANIFEST_BOM.md's
+# "Hub bring-up order" section):
+#   0 store         the canonical gap-store organs (postgrest facade /
+#                    backlog-sync-writer) — nothing else is useful without it
+#   1 fleet-server   the metric-gauge + bat-phone intake API
+#   2 worker         the gap-claiming/building muscle organ
+#   3 review-organ   the independent PR-review organ (+ its mutants-organ sibling)
+#   4 liaison        the github-cache liaison refresher
+#   5 rest           everything else — lowest priority, first deferred under
+#                    memory pressure
+organ_hub_bringup_tier() {
+  local base="${1%.service}"; base="${base%.timer}"
+  case "$base" in
+    chump-postgrest|chump-backlog-sync-writer)        echo 0 ;;
+    chump-fleet-server)                               echo 1 ;;
+    chump-*worker|chump-worker@*)                     echo 2 ;;
+    chump-review-organ|chump-mutants-organ)           echo 3 ;;
+    chump-github-liaison)                             echo 4 ;;
+    *)                                                 echo 5 ;;
+  esac
+}
+
+# organ_hub_mem_available_mb -> current MemAvailable in MB, read from
+# /proc/meminfo. Stubbable via CHUMP_ORGAN_RECONCILE_MEMINFO_FILE (tests, or a
+# non-Linux host) — pointing it at a fixture file with the same `MemAvailable:
+# <kB> kB` line format. Echoes nothing (not a number) when the source is
+# missing or unparseable, so callers must treat empty output as "unknown,
+# don't gate" rather than as zero memory.
+organ_hub_mem_available_mb() {
+  local f="${CHUMP_ORGAN_RECONCILE_MEMINFO_FILE:-/proc/meminfo}"
+  [[ -r "$f" ]] || return 0
+  awk '/^MemAvailable:/ { printf "%d", $2/1024; found=1 } END { if (!found) exit 1 }' "$f" 2>/dev/null
+}
+
+# organ_hub_tier_allowed <tier> -> true (exit 0) when a role=hub node's
+# current MemAvailable clears that tier's floor, RESILIENT-1906's
+# memory-aware gating for the 7 GB closetjunky box. Floors step UP as tier
+# rises: tier 0 (store) is willing to start on thin margin because nothing
+# else works without it, while tier 5 ("the rest") only starts once there is
+# generous headroom left over — the lowest-priority organs are the first
+# deferred under memory pressure. Default 256/512/768/1024/1280/1536 MB,
+# each overridable via CHUMP_ORGAN_RECONCILE_HUB_MEM_FLOOR_TIER<N>_MB. Unknown
+# MemAvailable (organ_hub_mem_available_mb prints nothing): fail OPEN (always
+# allowed) — a reconcile that can't read /proc/meminfo must not refuse to
+# enable organs it would otherwise enable.
+organ_hub_tier_allowed() {
+  local tier="${1:-5}"
+  local avail; avail="$(organ_hub_mem_available_mb)"
+  [[ -z "$avail" ]] && return 0
+  local -a floors=(256 512 768 1024 1280 1536)
+  local floor="${floors[$tier]:-1536}"
+  local var="CHUMP_ORGAN_RECONCILE_HUB_MEM_FLOOR_TIER${tier}_MB"
+  floor="${!var:-$floor}"
+  [[ "$avail" -ge "$floor" ]]
+}
+
+# organ_hub_bringup_sort <units...> -> the given unit names, one per line,
+# stably sorted by organ_hub_bringup_tier ascending (ties keep input order).
+# Used by organ-reconcile.sh's --apply loop to raise a role=hub node's organs
+# tier-by-tier instead of in whatever order they happen to appear in the
+# manifest.
+organ_hub_bringup_sort() {
+  local unit tier i=0
+  for unit in "$@"; do
+    tier="$(organ_hub_bringup_tier "$unit")"
+    printf '%s\t%06d\t%s\n' "$tier" "$i" "$unit"
+    i=$((i + 1))
+  done | sort -n -k1,1 -k2,2 | cut -f3
 }

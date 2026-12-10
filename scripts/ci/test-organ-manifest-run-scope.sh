@@ -207,7 +207,7 @@ for u in "${all_units[@]}"; do
   if [[ -z "$h" ]]; then
     fail "organ-manifest.txt unit '$u' missing home= field"
     missing_home=1
-  elif ! organ_home_matches "$h" "cuphead" && ! organ_home_matches "$h" "slim" && ! organ_home_matches "$h" "mac" && ! organ_home_matches "$h" "closetjunky"; then
+  elif ! organ_home_matches "$h" "hub" && ! organ_home_matches "$h" "slim" && ! organ_home_matches "$h" "mac" && ! organ_home_matches "$h" "closetjunky"; then
     fail "organ-manifest.txt unit '$u' has invalid home='$h'"
     missing_home=1
   fi
@@ -255,7 +255,7 @@ else
 fi
 
 MUTANT_MANIFEST="$TMP/organ-manifest-missing-home.txt"
-sed 's/ home=cuphead//' "$MANIFEST_TXT" > "$MUTANT_MANIFEST"
+sed 's/ home=hub//' "$MANIFEST_TXT" > "$MUTANT_MANIFEST"
 red_missing="$(run_doctor_home_check "$MUTANT_MANIFEST" "chump-duty-officer.timer:slim" "slim")"
 if [[ "${red_missing%%|*}" == "fail" ]] && grep -q "missing or invalid home field" <<<"$red_missing"; then
   pass "fleet-doctor returns RED when any organ in manifest is missing its home field"
