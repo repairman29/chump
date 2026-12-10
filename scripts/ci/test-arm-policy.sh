@@ -608,6 +608,9 @@ case "$1 $2" in
       exit 0
     fi
     if [[ "$a" == *isCrossRepository* ]]; then [[ "$pr" == 202 ]] && echo true || echo false; exit 0; fi
+    # RESILIENT-2343: ship_merged_gap's gapless-allowlist probes (title / author only).
+    if [[ "$a" == *"--json title --jq"* ]]; then echo "${ORG_PR_TITLE:-feat: clean}"; exit 0; fi
+    if [[ "$a" == *"--json author --jq"* ]]; then echo "${ORG_PR_AUTHOR:-botx}"; exit 0; fi
     if [[ "$a" == *headRefName* ]]; then echo "${ORG_HEAD_REF:-claude/credible-9${pr}-x}"; exit 0; fi
     if [[ "$a" == *"title,body"* ]]; then printf '%s\n%s\n' "${ORG_PR_TITLE:-feat: clean}" "${ORG_PR_BODY:-}"; exit 0; fi
     exit 0;;
@@ -790,6 +793,23 @@ grep -qE 'state\.db|sqlite3' "$ORGLOG.chump" && bad "organ CREDIBLE-1598 AC1: cl
     || bad "organ AC1: comment first line not VERDICT: APPROVE ($(sed -n '1p' "$ORGLOG.cmt.203" 2>/dev/null))"
 [[ "$(tail -1 "$ORGLOG.cmt.203")" == "VERDICT: APPROVE" ]] && ok "organ AC1: comment ends in VERDICT: APPROVE" \
     || bad "organ AC1: comment does not end in VERDICT: APPROVE"
+
+# ── RESILIENT-2343: allowlisted gapless PRs are "no-gap: skip", never a tick failure ──
+# #6119 (chore(capabilities) regenerate) merged with no gap id; the post-merge gap
+# step then failed loud on every tick. The body names a (nonexistent) gap id and
+# `gap show` is forced to miss, so without the skip this would exit non-zero.
+echo "[d/gapless] RESILIENT-2343: allowlisted gapless PRs skip the post-merge gap step"
+ORG_GAP_SHOW_RC=1 ORG_HEAD_REF="chump/regen-capabilities" ORG_PR_BODY="see CREDIBLE-9999" \
+  ORG_PR_TITLE="chore(capabilities): regenerate CAPABILITIES_REGISTRY.json" organ_run_rc "$D/checkout" --pr 203
+grep -q '^MERGE pr merge 203' "$ORGLOG.merges" && ok "organ RESILIENT-2343: gapless capabilities PR merged" || bad "organ RESILIENT-2343: gapless capabilities PR did not merge"
+[[ "$ORGAN_RC" == 0 ]] && ok "organ RESILIENT-2343: gapless chore(capabilities) PR exits 0" || bad "organ RESILIENT-2343: gapless chore(capabilities) PR exited $ORGAN_RC"
+grep -q 'gap ship' "$ORGLOG.chump" && bad "organ RESILIENT-2343: gapless PR attempted gap ship" || ok "organ RESILIENT-2343: gapless PR skipped gap ship"
+ORG_GAP_SHOW_RC=1 ORG_HEAD_REF="dependabot/cargo/serde-1.2" ORG_PR_BODY="fixes CREDIBLE-9999" \
+  ORG_PR_TITLE="Build(deps): bump serde from 1.0.1 to 1.0.2" ORG_PR_AUTHOR="dependabot[bot]" organ_run_rc "$D/checkout" --pr 203
+[[ "$ORGAN_RC" == 0 ]] && ok "organ RESILIENT-2343: gapless Build(deps) PR exits 0" || bad "organ RESILIENT-2343: gapless Build(deps) PR exited $ORGAN_RC"
+# Negative: a PR that DOES carry an unknown gap id must still fail loud.
+ORG_GAP_SHOW_RC=1 organ_run_rc "$D/checkout" --pr 203
+[[ "$ORGAN_RC" != 0 ]] && ok "organ RESILIENT-2343: unknown-gap PR still exits non-zero (CREDIBLE-1602 unchanged)" || bad "organ RESILIENT-2343: unknown-gap PR exited 0"
 
 # ── CREDIBLE-1602: the post-merge gap step resolves the ONE canonical store and
 # fails loud on a store miss ─────────────────────────────────────────────────

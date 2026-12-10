@@ -1704,6 +1704,19 @@ maybe_arm() {
         || log "WARN: PR #$pr head-pinned merge did not succeed (head moved or not mergeable)"
 }
 
+# gapless_allowlisted <title> [author] — RESILIENT-2343. 0 if the PR is a bot PR
+# that legitimately carries no gap id (mirrors allowlist_reason in
+# scripts/ci/test-pr-title-gap-id.sh / RESILIENT-2331).
+gapless_allowlisted() {
+    local title="$1" author="${2:-}"
+    case "$author" in
+        "dependabot[bot]"|"github-actions[bot]"|"release-plz[bot]"|"app/dependabot") return 0 ;;
+    esac
+    [[ "$title" =~ ^chore\(capabilities\):\ regenerate\ CAPABILITIES_REGISTRY\.json$ ]] && return 0
+    [[ "$title" =~ ^([Bb]ump\ |([Cc]hore|[Bb]uild)\(deps(-dev)?\):|chore\(release\):) ]] && return 0
+    return 1
+}
+
 # ship_merged_gap <pr> <head> — CREDIBLE-1598. A head-pinned merge that stops at
 # `gh pr merge` leaves the PR's gap `open` with closed_pr NULL, so every organ
 # landing undercounts the PHASE-R rollup (receipt: #5620 merged CREDIBLE-1592 at
@@ -1716,6 +1729,18 @@ maybe_arm() {
 ship_merged_gap() {
     local pr="$1" head="$2" branch gap
     branch="$(CHUMP_GH_CALL_CRITICALITY=background GH pr view "$pr" ${REPO:+--repo "$REPO"} --json headRefName --jq '.headRefName' 2>/dev/null || true)"
+    # RESILIENT-2343: allowlisted gapless bot PRs (same matcher as RESILIENT-2331:
+    # chore(capabilities) regenerate, dependabot / Build(deps) / release bumps)
+    # carry no gap by design. derive_gap_for_pr's title/body fallback could still
+    # grab a stray gap id from the body and then fail loud on a store miss —
+    # a false tick failure. Classify them "no-gap: skip" BEFORE any gap resolve.
+    local gl_title gl_author
+    gl_title="$(CHUMP_GH_CALL_CRITICALITY=background GH pr view "$pr" ${REPO:+--repo "$REPO"} --json title --jq '.title' 2>/dev/null || true)"
+    gl_author="$(CHUMP_GH_CALL_CRITICALITY=background GH pr view "$pr" ${REPO:+--repo "$REPO"} --json author --jq '.author.login' 2>/dev/null || true)"
+    if gapless_allowlisted "$gl_title" "$gl_author"; then
+        log "PR #$pr: no-gap: skip — allowlisted gapless PR ('$gl_title', author ${gl_author:-?}); no gap ship (RESILIENT-2343)"
+        return 0
+    fi
     gap="$(derive_gap_for_pr "$pr" "$branch")"
     if [[ -z "$gap" ]]; then
         log "PR #$pr: merged but no gap id in branch '$branch' — gap not auto-shipped (reconciler backstop covers a linked PR)"
