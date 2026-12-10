@@ -95,6 +95,28 @@ pub(crate) async fn dispatch_gap_or_tail(args: Vec<String>) -> Result<()> {
             }
         }
 
+        // CREDIBLE-1701: a node with CHUMP_STORE_API_URL / CHUMP_GAP_API_URL
+        // set (RESILIENT-2285 batphone shard config) has a local state.db
+        // that is NOT canonical — it exists only so reads stay fast. If the
+        // canonical store can't be verified reachable (network error OR a
+        // non-2xx response, including the 401-no-token case), every mutation
+        // must refuse rather than silently fall through to a local write.
+        // That exact fallthrough is how the Oct 26 RESILIENT-323/328/333
+        // rows on slim ended up existing nowhere canonical.
+        // `decompose` only mutates when `--apply` is passed (plain decompose
+        // is a dry-run suggestion/read path RESILIENT-2285 already lets fall
+        // back read-only); gate it the same way, and BEFORE `GapStore::open`
+        // below so a refused --apply never even creates an empty state.db.
+        let is_mutating_decompose = subcmd == "decompose" && args.iter().any(|a| a == "--apply");
+        if (matches!(
+            subcmd,
+            "reserve" | "set" | "update" | "modify" | "edit" | "change" | "ship" | "close"
+        ) || is_mutating_decompose)
+            && refuse_mutation_if_store_unreachable(subcmd).await
+        {
+            std::process::exit(1);
+        }
+
         // A client explicitly configured for canonical-server mode must not
         // touch its local state.db before routing. Otherwise a corrupt or
         // stale Mac replica can block the very recovery path intended to
@@ -3947,6 +3969,79 @@ where
 
 fn remote_store_api_config() -> Option<(String, Option<String>)> {
     remote_store_api_config_from(|k| std::env::var(k).ok())
+}
+
+/// CREDIBLE-1701: probe the configured canonical store (`GET
+/// /api/store/gaps?limit=1`) with a short timeout. Any transport error OR
+/// non-2xx response (including 401 — no/expired batphone token) counts as
+/// unreachable; mutation callers must fail closed on that, not fall through
+/// to a local write.
+async fn probe_store_reachable(base_url: &str, token: Option<&str>) -> bool {
+    let Ok(client) = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(5))
+        .build()
+    else {
+        return false;
+    };
+    let url = format!("{}/api/store/gaps?limit=1", base_url.trim_end_matches('/'));
+    let mut req = client.get(&url);
+    if let Some(tok) = token {
+        req = req.header("Authorization", format!("Bearer {tok}"));
+    }
+    match req.send().await {
+        Ok(resp) => resp.status().is_success(),
+        Err(_) => false,
+    }
+}
+
+/// Path of the per-repo marker used to debounce `kind=store_unreachable`
+/// (AC2: once per organ per outage, not per call). Presence of the file
+/// means "already emitted for the outage currently in progress"; it is
+/// removed the moment the store answers again so the next outage re-emits.
+fn store_unreachable_marker_path() -> std::path::PathBuf {
+    repo_path::repo_root()
+        .join(".chump-locks")
+        .join("store_unreachable.marker")
+}
+
+/// CREDIBLE-1701: returns `true` when `subcmd` must be refused because a
+/// configured canonical store (`CHUMP_STORE_API_URL` / `CHUMP_GAP_API_URL`)
+/// could not be verified reachable. Callers MUST `std::process::exit(1)`
+/// immediately on `true` and must not open/write the local store first.
+/// Returns `false` (proceed as before) when no remote store is configured,
+/// or when it answered successfully.
+pub(crate) async fn refuse_mutation_if_store_unreachable(subcmd: &str) -> bool {
+    let Some((base, token)) = remote_store_api_config() else {
+        return false;
+    };
+    let marker = store_unreachable_marker_path();
+    if probe_store_reachable(&base, token.as_deref()).await {
+        // Store is back — reset the debounce so the next outage emits again.
+        let _ = std::fs::remove_file(&marker);
+        return false;
+    }
+    if !marker.exists() {
+        if let Some(parent) = marker.parent() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+        let _ = std::fs::write(&marker, format!("{subcmd}\n"));
+        // scanner-anchor: "kind":"store_unreachable"
+        let _ = crate::ambient_emit::emit(&crate::ambient_emit::EmitArgs {
+            kind: "store_unreachable".to_string(),
+            source: Some(format!("chump_gap_{subcmd}")),
+            fields: vec![
+                ("op".to_string(), subcmd.to_string()),
+                ("store".to_string(), base.clone()),
+            ],
+            ..Default::default()
+        });
+    }
+    eprintln!(
+        "chump gap {subcmd}: store_unreachable — CHUMP_STORE_API_URL ({base}) did not respond \
+         (network error or non-2xx, including 401); refusing to write a local, non-canonical \
+         state.db. Wait for the store to recover and retry."
+    );
+    true
 }
 
 fn json_str(v: &serde_json::Value, key: &str) -> String {

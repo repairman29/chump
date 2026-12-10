@@ -1708,6 +1708,11 @@ pub(crate) async fn dispatch_gap_audit(
                     eprintln!("  or falls back to the shared provider cascade (INFRA-3464).");
                     std::process::exit(2);
                 });
+            // CREDIBLE-1701: the CHUMP_STORE_API_URL unreachable guard for
+            // `--apply` already ran in gap_modes::dispatch_gap_or_tail,
+            // before `GapStore::open` — so a refused --apply never creates
+            // an empty local state.db (see gap_modes.rs for reserve/set/
+            // ship/close's identical guard).
             let apply = args.iter().any(|a| a == "--apply");
             let verify = args.iter().any(|a| a == "--verify");
             let dry_run = args.iter().any(|a| a == "--dry-run");
