@@ -55,7 +55,7 @@ brew untap repairman29/chump
 
 ## Tap repository
 
-The formula lives at `Formula/chump.rb` inside the main repo:
+The canonical formula lives in the tap repo `repairman29/homebrew-chump` (`Formula/chump.rb`); the root-level copy was removed (PRODUCT-457). The release tarball bundles both `chump` and `chumpd`:
 `https://github.com/repairman29/chump`
 
 Homebrew locates it automatically when you run `brew tap repairman29/chump`.

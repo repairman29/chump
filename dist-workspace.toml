@@ -1,5 +1,7 @@
 [workspace]
-members = ["cargo:."]
+# PRODUCT-457: chumpd ships alongside chump so `chump service install` finds the
+# sibling chumpd binary after `brew install chump` (resolve_chumpd_exe).
+members = ["cargo:.", "cargo:crates/chumpd"]
 
 # Config for 'dist' — binary release automation. See https://axodotdev.github.io/cargo-dist/
 [dist]

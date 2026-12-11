@@ -79,21 +79,30 @@ path = "src/main.rs"
 [[bin]]
 name = "fleet-ws-echo"
 path = "src/bin/fleet_ws_echo.rs"
+required-features = ["research-bins"]
 
 [[bin]]
 name = "bandit-replay"
 path = "src/bin/bandit-replay.rs"
+required-features = ["research-bins"]
 
 [[bin]]
 name = "chump-consensus-aggregator-daemon"
 path = "src/bin/consensus_aggregator_daemon.rs"
+required-features = ["research-bins"]
 
 [[bin]]
 name = "quantum-tool-choice"
 path = "experiments/quantum_tool_choice.rs"
+required-features = ["research-bins"]
 
 [features]
 default = ["web-push"]
+# PRODUCT-457: internal research/spike binaries (fleet-ws-echo, bandit-replay,
+# chump-consensus-aggregator-daemon, quantum-tool-choice). Off by default so
+# cargo-dist release tarballs / brew installs do not ship them.
+# Build locally with: cargo build --features research-bins --bin <name>
+research-bins = []
 # Server-side Web Push (VAPID) for PWA subscribers. Default-on so Mac/web builds keep
 # push; Android cross-builds drop it (--no-default-features) because `web-push` → `ece`
 # → `openssl-sys` has no target OpenSSL on aarch64-linux-android (RESILIENT-336).
