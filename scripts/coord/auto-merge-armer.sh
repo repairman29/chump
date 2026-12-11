@@ -197,13 +197,16 @@ rest_direct_merge_if_green() {
 
     # Count incomplete/failed required checks. We treat all non-skipped/
     # neutral/cancelled checks as required at this layer — same heuristic
-    # as bot-merge.sh INFRA-1166. Pass the JSON via $1 not stdin to avoid
-    # the `python3 - <<HEREDOC` stdin-collision footgun (SC2259).
+    # as bot-merge.sh INFRA-1166. RESILIENT-2320: the JSON goes in on stdin,
+    # never argv — a PR with many check runs exceeds Linux's 128 KB
+    # MAX_ARG_STRLEN ("Argument list too long") and arming silently fails.
+    # The program is still `-c` argv, so stdin carries only the data (no
+    # SC2259 `python3 - <<HEREDOC` collision).
     local counts
     counts="$(python3 -c '
 import sys, json
 try:
-    data = json.loads(sys.argv[1])
+    data = json.loads(sys.stdin.read())
 except Exception:
     print("0 0 0"); sys.exit(0)
 checks = data.get("check_runs", [])
@@ -219,7 +222,7 @@ for c in checks:
     elif conclusion != "success":
         failed += 1
 print(f"{incomplete} {failed} {total}")
-' "${checks_json}")"
+' <<<"${checks_json}")"
     incomplete="$(printf '%s' "${counts}" | awk '{print $1}')"
     failed="$(printf '%s' "${counts}" | awk '{print $2}')"
     total="$(printf '%s' "${counts}" | awk '{print $3}')"
@@ -310,17 +313,18 @@ head_has_failing_required_check() {
         --json statusCheckRollup 2>/dev/null || true)"
     [[ -z "${rollup_json}" ]] && return 1
 
+    # RESILIENT-2320: rollup JSON via stdin, never argv (MAX_ARG_STRLEN).
     python3 -c '
 import json, sys
 try:
-    data = json.loads(sys.argv[1])
+    data = json.loads(sys.stdin.read())
 except Exception:
     sys.exit(1)
 for c in (data.get("statusCheckRollup") or []):
     if (c.get("conclusion") or "").upper() == "FAILURE":
         sys.exit(0)
 sys.exit(1)
-' "${rollup_json}"
+' <<<"${rollup_json}"
 }
 
 # INFRA-8180: emit auto_merge_arm_skipped(reason=required_check_failed) at
