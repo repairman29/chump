@@ -175,6 +175,7 @@ if [[ "$1" == "api" ]]; then
         *graphql*) echo false ;;
         *"pulls/105"*) echo '{"mergeable":false,"rebaseable":true,"mergeable_state":"clean"}' ;;
         *"pulls/106"*) echo '{"mergeable":true,"rebaseable":true,"mergeable_state":"dirty"}' ;;
+        *"pulls/107"*) echo '{"mergeable":true,"rebaseable":false,"mergeable_state":"clean"}' ;;
         *) : ;;
     esac
     exit 0
@@ -382,7 +383,7 @@ def pr(n, labels):
             "updated_at": now, "closed_at": now, "head": {"ref": "chump/infra-91%02d-x" % (n - 100)},
             "labels": [{"name": l} for l in labels]}
 json.dump([pr(101, ["pr-cut"]), pr(102, ["Hold"]), pr(103, ["no-auto-merge"]), pr(104, []),
-           pr(105, []), pr(106, [])], open(sys.argv[1], "w"))
+           pr(105, []), pr(106, []), pr(107, [])], open(sys.argv[1], "w"))
 PY
 : >"$STUB_LOG.reopens"
 HOME="$TMP/home" GITHUB_REPOSITORY=o/r CHUMP_WATCHDOG_REOPEN=1 bash "$WD/scripts/ops/closed-pr-watchdog.sh" >"$TMP/wd.out" 2>&1 || true
@@ -393,7 +394,7 @@ done
 grep -q '^REOPEN 104$' "$STUB_LOG.reopens" && ok "closed-pr-watchdog: still reopens an unlabeled bounced PR 104" \
     || bad "closed-pr-watchdog: did not reopen unlabeled PR 104 (out: $(tr '\n' ' ' <"$TMP/wd.out" | cut -c1-300))"
 WD_AMBIENT="$WD/.chump-locks/ambient.jsonl"
-for n in 105 106; do
+for n in 105 106 107; do
     grep -q "^REOPEN $n\$" "$STUB_LOG.reopens" && bad "closed-pr-watchdog: reopened unmergeable/dirty PR $n (INFRA-3604)" \
         || ok "closed-pr-watchdog: left unmergeable/dirty PR $n closed (INFRA-3604)"
     if grep -q "\"kind\":\"pr_reopen_refused\".*\"pr\":$n" "$WD_AMBIENT" "$CHUMP_AMBIENT_LOG" 2>/dev/null; then
