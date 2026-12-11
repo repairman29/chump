@@ -1553,6 +1553,7 @@ dependencies = [
  "chump-agent-lease",
  "chump-ambient-cli",
  "chump-gap-store",
+ "chump-github-cache",
  "chump-pal",
  "futures",
  "serde",
