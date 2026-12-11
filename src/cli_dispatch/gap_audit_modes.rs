@@ -130,6 +130,76 @@ pub(crate) async fn dispatch_gap_audit(
             }
         }
         "import" => {
+            // CREDIBLE-1700: replay a lost registry delta onto the hub.
+            // Two independent, idempotent-per-call inputs — handled first
+            // and return early, since they don't touch docs/gaps/*.yaml at
+            // all (pure state.db mutation from an external export).
+            if let Some(path) = flag("--from-approvals") {
+                let json = std::fs::read_to_string(&path).unwrap_or_else(|e| {
+                    eprintln!("chump gap import --from-approvals: cannot read {path}: {e}");
+                    std::process::exit(1);
+                });
+                let artifact: gap_store::registry_replay::ApprovalsArtifact =
+                    serde_json::from_str(&json).unwrap_or_else(|e| {
+                        eprintln!(
+                            "chump gap import --from-approvals: malformed artifact {path}: {e}"
+                        );
+                        std::process::exit(1);
+                    });
+                match store.import_approvals_artifact(&artifact) {
+                    Ok(summary) => {
+                        println!(
+                            "replayed-from:{}: {} outcome(s) created, {} proposal(s) imported as open gaps",
+                            artifact.source, summary.outcomes_created, summary.proposals_imported
+                        );
+                        if json_out {
+                            println!("{}", serde_json::to_string(&summary)?);
+                        }
+                        return Ok(());
+                    }
+                    Err(e) => {
+                        eprintln!("chump gap import --from-approvals: {e:#}");
+                        std::process::exit(1);
+                    }
+                }
+            }
+            if let Some(path) = flag("--replay-pr-titles") {
+                let json = std::fs::read_to_string(&path).unwrap_or_else(|e| {
+                    eprintln!("chump gap import --replay-pr-titles: cannot read {path}: {e}");
+                    std::process::exit(1);
+                });
+                let artifact: gap_store::registry_replay::PrListArtifact =
+                    serde_json::from_str(&json).unwrap_or_else(|e| {
+                        eprintln!(
+                            "chump gap import --replay-pr-titles: malformed artifact {path}: {e}"
+                        );
+                        std::process::exit(1);
+                    });
+                match store.replay_pr_titles(&artifact) {
+                    Ok(summary) => {
+                        println!(
+                            "replayed-from:{}: {} gap(s) created, {} already present, {} quarantined, {} unparseable title(s)",
+                            artifact.source,
+                            summary.created.len(),
+                            summary.already_present.len(),
+                            summary.quarantined.len(),
+                            summary.unparseable.len()
+                        );
+                        for (domain, next_num) in &summary.counters_bumped {
+                            println!("  gap_counters[{domain}] -> {next_num}");
+                        }
+                        if json_out {
+                            println!("{}", serde_json::to_string(&summary)?);
+                        }
+                        return Ok(());
+                    }
+                    Err(e) => {
+                        eprintln!("chump gap import --replay-pr-titles: {e:#}");
+                        std::process::exit(1);
+                    }
+                }
+            }
+
             // RESILIENT-1651 AC2: when `--yaml <path>` is explicitly supplied,
             // resolve and import EXACTLY that file or directory — never ignore
             // `<path>` and silently import `repo_root/docs/gaps` instead, and
