@@ -740,14 +740,18 @@ cache_refresh_open_prs() {
     [[ -z "$resp" ]] && return 1
     local amb; amb="$(_cache_ambient_path)"
     local ts; ts="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+    local resp_file
+    resp_file="$(mktemp)"
+    printf '%s' "$resp" > "$resp_file"
     local written
-    written="$(python3 - "$db" "$resp" <<'PY'
+    written="$(python3 - "$db" "$resp_file" <<'PY'
 import json, sqlite3, sys
 from datetime import datetime, timezone
 
-db_path, payload_raw = sys.argv[1], sys.argv[2]
+db_path, payload_path = sys.argv[1], sys.argv[2]
 try:
-    prs = json.loads(payload_raw)
+    with open(payload_path, encoding="utf-8") as fh:
+        prs = json.load(fh)
 except Exception:
     print(0); sys.exit(0)
 if not isinstance(prs, list):
@@ -774,7 +778,12 @@ for pr in prs:
     if not isinstance(n, int):
         continue
     conn.execute("""
-    INSERT INTO pr_state VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+    INSERT INTO pr_state (
+        number, head_ref, head_sha, base_ref, base_sha,
+        mergeable_state, auto_merge_enabled, draft, merged_at,
+        title, user_login, updated_at_api, fetched_at_local,
+        raw_payload_json
+    ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)
     ON CONFLICT(number) DO UPDATE SET
         head_ref=excluded.head_ref, head_sha=excluded.head_sha,
         base_ref=excluded.base_ref, base_sha=excluded.base_sha,
@@ -831,6 +840,7 @@ conn.commit()
 print(written)
 PY
 )"
+    rm -f "$resp_file"
     printf '{"ts":"%s","kind":"cache_refilled","helper":"cache_refresh_open_prs","rows":%s,"source":"rest"}\n' \
         "$ts" "${written:-0}" >> "$amb" 2>/dev/null || true
     printf '%s' "${written:-0}"
