@@ -385,12 +385,35 @@ organ_is_applicable() {
           printf -v "$reason_var" 'missing_file:%s' "$path"; return 1
         fi
         ;;
+      net:wireless-default-route)
+        # RESILIENT-2284: the link-watchdog organ only applies to a node
+        # whose default route rides a wireless interface — a wired node
+        # has nothing for it to watch.
+        if ! organ_default_route_is_wireless; then
+          printf -v "$reason_var" 'unmet_net:wireless-default-route'; return 1
+        fi
+        ;;
       *)
         printf -v "$reason_var" 'unknown_requires_spec:%s' "$tok"; return 1
         ;;
     esac
   done
   return 0
+}
+
+# organ_default_route_is_wireless
+#
+# RESILIENT-2284: does THIS node's default route ride a wireless interface?
+# Used by the `requires=net:wireless-default-route` spec above. Uses
+# ${IP_BIN:-ip} and ${NET_SYSFS_DIR:-/sys/class/net} so a caller (tests, the
+# link-watchdog receipt test) can stub both without root or real hardware.
+organ_default_route_is_wireless() {
+  local ip_bin="${IP_BIN:-ip}" sysfs_dir="${NET_SYSFS_DIR:-/sys/class/net}"
+  local iface
+  iface="$("$ip_bin" route show default 2>/dev/null \
+    | awk '{for(i=1;i<=NF;i++) if ($i=="dev") {print $(i+1); exit}}')"
+  [[ -n "$iface" ]] || return 1
+  [[ -e "$sysfs_dir/$iface/phy80211" || -e "$sysfs_dir/$iface/wireless" ]]
 }
 
 # organ_dark_cause <unit> <platforms-csv> <requires> <current-platform> <repo-root> [<systemd-dir>] [<node-csv>] [<current-node>]

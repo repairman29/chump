@@ -80,6 +80,12 @@
 #                                           `--role` bring-up must SKIP them
 #                                           (not `enable --now` a file-less unit
 #                                           into an eternal backoff).
+#                              net:wireless-default-route
+#                                           (RESILIENT-2284) this node's default
+#                                           route must ride a wireless interface
+#                                           — gates the link-watchdog organ to
+#                                           Wi-Fi-only nodes (e.g. closetjunky)
+#                                           and skips it everywhere else.
 #
 # INFRA-7764 (docs/strategy/ONE_COMMAND_INSTALL.md section 1, one-command-
 # install BOM unification, INFRA-7756): `enabled` lines may also carry
@@ -525,6 +531,13 @@ enabled     chump-self-calibrate.timer  role=trust requires=bin:chump,bin:jq hom
 # revives it and Roll-Call (scripts/ci/test-resilient-366-organ-roll-call.sh)
 # never lets it silently rot the way chump-backlog-sync-writer.timer did.
 enabled     chump-race-control.timer  role=data requires=bin:gh home=hub
+
+# wifi-link-watchdog.timer: RESILIENT-2284 — recovers a stalled Wi-Fi default
+# route (closetjunky's Intel 3160 "Not associated" stall, ASK-089). Gated by
+# requires=net:wireless-default-route so a wired node never gets it, and
+# run-scope=system since the escalation ladder reloads the iwlwifi kernel
+# module and restarts root-owned network services.
+enabled     wifi-link-watchdog.timer  role=janitor requires=net:wireless-default-route run-scope=system home=any
 
 # chump-organ-deploy.timer: RESILIENT-374 — the root-privileged self-deploy
 # organ. On owned nodes (CJ=jeff) chump-organ-reconcile and chump-organ-watchdog

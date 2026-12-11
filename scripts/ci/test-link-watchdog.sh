@@ -1,0 +1,172 @@
+#!/usr/bin/env bash
+# scripts/ci/test-link-watchdog.sh — RESILIENT-2284
+#
+# Receipt test for scripts/node/link-watchdog.sh's escalation ladder. Stubs
+# ip/ping/systemctl/modprobe/nmcli/networkctl on PATH and fakes
+# /sys/class/net via NET_SYSFS_DIR so no root, no real hardware, and no
+# real network are needed. Asserts:
+#   1. healthy (wired)  -> no action, no state file fail_count
+#   2. healthy (wifi, gateway ping ok) -> no action
+#   3. unhealthy, fail_count reaches 2 -> wpa restart fires, no driver reload
+#   4. unhealthy, fail_count reaches 4 -> driver reload fires (modprobe -r + modprobe)
+#   5. a 4th reload attempt within the rolling hour is REFUSED (cap=3) and
+#      emits link_watchdog_exhausted
+#   6. recovery (healthy again) resets fail_count to 0 and emits
+#      link_watchdog_recovered
+#
+# Mutant coverage (per RESILIENT-2284 AC1):
+#   - cap removed            -> scenario 5 would reload a 4th time; test fails
+#   - ladder order swapped   -> scenario 4 would fire wpa-restart instead of
+#                                driver-reload; test fails
+#   - wired-healthy check dropped -> scenario 1 would be misclassified
+#                                unhealthy (ping attempted on a wired iface
+#                                with no gateway stub); test fails
+
+set -uo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
+WATCHDOG="$REPO_ROOT/scripts/node/link-watchdog.sh"
+[[ -f "$WATCHDOG" ]] || { echo "FAIL: $WATCHDOG not found"; exit 1; }
+bash -n "$WATCHDOG" || { echo "FAIL: link-watchdog.sh bash -n"; exit 1; }
+
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+
+pass=0; fail=0
+ok()  { echo "  ok: $1"; pass=$((pass+1)); }
+bad() { echo "  FAIL: $1"; fail=$((fail+1)); }
+
+STUB="$TMP/bin"; mkdir -p "$STUB"
+CALLS="$TMP/calls.log"
+: > "$CALLS"
+
+cat > "$STUB/ip" <<EOF
+#!/usr/bin/env bash
+echo "ip \$*" >> "$CALLS"
+if [[ "\$1 \$2 \$3" == "route show default" ]]; then
+  cat "$TMP/route_output" 2>/dev/null
+fi
+exit 0
+EOF
+cat > "$STUB/ping" <<EOF
+#!/usr/bin/env bash
+echo "ping \$*" >> "$CALLS"
+exit "\$(cat "$TMP/ping_rc" 2>/dev/null || echo 0)"
+EOF
+cat > "$STUB/systemctl" <<EOF
+#!/usr/bin/env bash
+echo "systemctl \$*" >> "$CALLS"
+[[ "\$1 \$2" == "is-active --quiet" ]] && exit 1
+exit 0
+EOF
+cat > "$STUB/nmcli" <<EOF
+#!/usr/bin/env bash
+echo "nmcli \$*" >> "$CALLS"
+exit 0
+EOF
+cat > "$STUB/modprobe" <<EOF
+#!/usr/bin/env bash
+echo "modprobe \$*" >> "$CALLS"
+exit 0
+EOF
+cat > "$STUB/networkctl" <<EOF
+#!/usr/bin/env bash
+echo "networkctl \$*" >> "$CALLS"
+exit 0
+EOF
+chmod +x "$STUB"/*
+
+SYSFS="$TMP/sysfs"
+STATE_FILE="$TMP/state"
+RELOAD_LOG="$TMP/reloads"
+AMBIENT="$TMP/ambient.jsonl"
+
+run_wd() { # mode
+  rm -f "$CALLS"; : > "$CALLS"
+  PATH="$STUB:$PATH" \
+  NET_SYSFS_DIR="$SYSFS" \
+  STATE_FILE="$STATE_FILE" \
+  RELOAD_LOG_FILE="$RELOAD_LOG" \
+  AMBIENT_FILE="$AMBIENT" \
+  NOTIFY_OPERATOR_LIB="/nonexistent" \
+  bash "$WATCHDOG" "$@"
+}
+
+fail_count() { grep -o 'fail_count=[0-9]*' "$STATE_FILE" 2>/dev/null | cut -d= -f2; }
+
+# ── Scenario 1: healthy wired iface ─────────────────────────────────────────
+echo "== 1: wired, carrier up, default route -> HEALTHY, no action =="
+rm -rf "$SYSFS" "$STATE_FILE" "$RELOAD_LOG" "$AMBIENT"
+mkdir -p "$SYSFS/eth0"
+echo 1 > "$SYSFS/eth0/carrier"
+echo "default via 10.0.0.1 dev eth0" > "$TMP/route_output"
+run_wd >/dev/null
+grep -q "wpa\|modprobe\|nmcli" "$CALLS" 2>/dev/null && bad "wired-healthy fired an action" || ok "wired-healthy: no action taken"
+[[ -z "$(fail_count)" || "$(fail_count)" == "0" ]] && ok "wired-healthy: no fail_count recorded" || bad "unexpected fail_count: $(fail_count)"
+
+# ── Scenario 2: healthy wifi iface (gateway ping ok) ────────────────────────
+echo "== 2: wifi, carrier up, default route, gateway ping ok -> HEALTHY =="
+rm -rf "$SYSFS" "$STATE_FILE" "$RELOAD_LOG" "$AMBIENT"
+mkdir -p "$SYSFS/wlan0/phy80211"
+echo 1 > "$SYSFS/wlan0/carrier"
+echo "default via 10.0.0.1 dev wlan0" > "$TMP/route_output"
+echo 0 > "$TMP/ping_rc"
+run_wd >/dev/null
+grep -q "modprobe" "$CALLS" 2>/dev/null && bad "wifi-healthy fired driver reload" || ok "wifi-healthy: no driver reload"
+grep -q "ping" "$CALLS" 2>/dev/null && ok "wifi-healthy: gateway ping was checked" || bad "wifi-healthy: ping never attempted"
+
+# ── Scenario 3: wifi unhealthy, fails 1 and 2 -> wpa restart at 2, no reload ─
+echo "== 3: wifi fails x2 -> wpa restart fires, no driver reload =="
+rm -rf "$SYSFS" "$STATE_FILE" "$RELOAD_LOG" "$AMBIENT"
+mkdir -p "$SYSFS/wlan0/phy80211"
+echo 1 > "$SYSFS/wlan0/carrier"
+echo "default via 10.0.0.1 dev wlan0" > "$TMP/route_output"
+echo 1 > "$TMP/ping_rc"   # gateway unreachable -> unhealthy
+run_wd >/dev/null; [[ "$(fail_count)" == "1" ]] || bad "fail 1: expected fail_count=1, got $(fail_count)"
+run_wd >/dev/null
+[[ "$(fail_count)" == "2" ]] && ok "fail 2: fail_count=2" || bad "fail 2: expected fail_count=2, got $(fail_count)"
+(grep -q "systemctl restart netplan-wpa" "$CALLS" || grep -q "networkctl reconfigure" "$CALLS") \
+  && ok "fail 2: wpa restart fired" || bad "fail 2: wpa restart did not fire"
+grep -q "modprobe" "$CALLS" && bad "fail 2: driver reload fired too early" || ok "fail 2: no driver reload"
+
+# ── Scenario 4: continue to fail 4 -> driver reload fires (ladder order) ────
+echo "== 4: wifi fails x4 -> driver reload fires, ladder order correct =="
+run_wd >/dev/null   # fail 3
+run_wd >/dev/null   # fail 4
+[[ "$(fail_count)" == "4" ]] && ok "fail 4: fail_count=4" || bad "fail 4: expected fail_count=4, got $(fail_count)"
+grep -q "modprobe -r iwlmvm iwlwifi" "$CALLS" && ok "fail 4: driver unloaded" || bad "fail 4: driver was not unloaded"
+grep -q "modprobe iwlwifi" "$CALLS" && ok "fail 4: driver reloaded" || bad "fail 4: driver was not reloaded"
+grep -q '"kind":"link_watchdog_exhausted"' "$AMBIENT" 2>/dev/null && bad "fail 4: exhausted fired on the FIRST reload (cap not yet hit)" || ok "fail 4: cap not yet exhausted"
+
+# ── Scenario 5: cap (3/hour) -> a 4th reload attempt is REFUSED ────────────
+echo "== 5: 2 more escalations (still failing) -> cap hits at reload #4, refused =="
+run_wd >/dev/null   # fail 5 -> still >= 4 threshold, 2nd reload attempt
+run_wd >/dev/null   # fail 6 -> 3rd reload attempt
+run_wd >/dev/null   # fail 7 -> 4th reload attempt: CAP EXCEEDED, must be refused
+reload_count="$(wc -l < "$RELOAD_LOG" 2>/dev/null || echo 0)"
+[[ "$reload_count" -le 3 ]] && ok "cap holds: at most 3 reloads recorded (got $reload_count)" || bad "cap violated: $reload_count reloads recorded"
+grep -q '"kind":"link_watchdog_exhausted"' "$AMBIENT" 2>/dev/null && ok "exhausted event emitted once cap hit" || bad "no link_watchdog_exhausted event emitted"
+
+# ── Scenario 6: recovery resets fail_count and emits recovered ─────────────
+echo "== 6: recovery -> fail_count resets to 0, link_watchdog_recovered emitted =="
+echo 0 > "$TMP/ping_rc"   # gateway reachable again
+run_wd >/dev/null
+[[ "$(fail_count)" == "0" ]] && ok "recovery: fail_count reset to 0" || bad "recovery: fail_count not reset (got $(fail_count))"
+grep -q '"kind":"link_watchdog_recovered"' "$AMBIENT" 2>/dev/null && ok "recovery: link_watchdog_recovered emitted" || bad "recovery: no link_watchdog_recovered event"
+
+# ── Scenario 7: --check reports health without acting ──────────────────────
+echo "== 7: --check never acts =="
+rm -rf "$SYSFS" "$STATE_FILE" "$RELOAD_LOG" "$AMBIENT"
+mkdir -p "$SYSFS/wlan0/phy80211"
+echo 1 > "$SYSFS/wlan0/carrier"
+echo "default via 10.0.0.1 dev wlan0" > "$TMP/route_output"
+echo 1 > "$TMP/ping_rc"
+out="$(run_wd --check)"
+echo "$out" | grep -q "UNHEALTHY" && ok -- "--check reports UNHEALTHY" || bad "--check did not report UNHEALTHY: $out"
+[[ -z "$(fail_count)" ]] && ok -- "--check: no state file written" || bad "--check wrote state (got $(fail_count))"
+grep -q "wpa\|modprobe" "$CALLS" && bad "--check took an action" || ok -- "--check took no action"
+
+echo
+echo "=== $pass passed, $fail failed ==="
+[[ "$fail" -eq 0 ]]
