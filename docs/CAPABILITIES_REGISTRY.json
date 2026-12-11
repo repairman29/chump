@@ -1,9 +1,9 @@
 {
-  "_read_me_first": "GENERATED FILE \u2014 do not hand-edit. Regenerate with `bash scripts/dev/build-capabilities-registry.sh`. This snapshot is only trustworthy until 2027-01-09T21:36:25Z. If today is on or after that date, this catalog is STALE: re-run the generator before quoting anything in it as the current state of the repo. Verify freshness with `bash scripts/ci/check-capabilities-freshness.sh`.",
+  "_read_me_first": "GENERATED FILE \u2014 do not hand-edit. Regenerate with `bash scripts/dev/build-capabilities-registry.sh`. This snapshot is only trustworthy until 2027-01-10T14:26:59Z. If today is on or after that date, this catalog is STALE: re-run the generator before quoting anything in it as the current state of the repo. Verify freshness with `bash scripts/ci/check-capabilities-freshness.sh`.",
   "schema_version": 1,
   "repo": "repairman29/chump",
-  "generated_at": "2026-12-10T21:36:24Z",
-  "stale_after": "2027-01-09T21:36:25Z",
+  "generated_at": "2026-12-11T14:26:58Z",
+  "stale_after": "2027-01-10T14:26:59Z",
   "staleness_policy": {
     "max_age_days": 30,
     "regenerate_cmd": "bash scripts/dev/build-capabilities-registry.sh",
@@ -23107,6 +23107,11 @@
           "name": "refresh_open_prs",
           "kind": "fn",
           "line": 329
+        },
+        {
+          "name": "reconcile_closed_prs",
+          "kind": "fn",
+          "line": 336
         }
       ],
       "ecosystem": "rust"
@@ -41494,7 +41499,7 @@
       "file_paths": [
         "crates/chump-github-cache/src/lib.rs"
       ],
-      "purpose_one_line": "lib rust package, 15 public items",
+      "purpose_one_line": "lib rust package, 16 public items",
       "when_to_use": "",
       "example_invocation": "use chump_github_cache;",
       "version": "0.1.0"
@@ -42039,5 +42044,5 @@
       "version": "git-sha"
     }
   ],
-  "content_sha256": "a1e7670f95f39a0df92615b511ff581281de2163d7af25366faf97d068caecd9"
+  "content_sha256": "03f5e6ba946aa864848ff5c91e7f30e5299218155b704bd7b19bd509ac69a2d1"
 }
