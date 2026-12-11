@@ -1,0 +1,1 @@
+scripts/ci/test-bot-merge-docs-only-mode-b.sh
