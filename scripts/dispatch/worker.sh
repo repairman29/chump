@@ -1379,13 +1379,18 @@ print(sum(1 for g in gaps if "corrective" in (g.get("title") or "").lower()))
         sleep "${IDLE_SLEEP_S:-60}"
         continue
     fi
-    if command -v cache_query_open_prs >/dev/null 2>&1 || declare -f cache_query_open_prs >/dev/null 2>&1; then
-        _open_pr_count="$(cache_query_open_prs 2>/dev/null | grep -c . || true)"
-    else
+    if ! declare -f cache_query_open_prs >/dev/null 2>&1; then
         # shellcheck source=lib/github_cache.sh
         source "$REPO_ROOT/scripts/coord/lib/github_cache.sh" 2>/dev/null || true
-        _open_pr_count="$(cache_query_open_prs 2>/dev/null | grep -c . || true)"
     fi
+    # Keep pr_state reconciled before counting WIP so a paused worker observes
+    # closed/merged PRs on nodes without github-liaison (throttled by max_age).
+    if declare -f cache_ensure_pr_state_fresh >/dev/null 2>&1; then
+        REPO_ROOT="$REPO_ROOT" CHUMP_CACHE_DB="$REPO_ROOT/.chump/github_cache.db" \
+            cache_ensure_pr_state_fresh >/dev/null 2>&1 || true
+    fi
+    _open_pr_count="$(REPO_ROOT="$REPO_ROOT" CHUMP_CACHE_DB="$REPO_ROOT/.chump/github_cache.db" \
+        cache_query_open_prs 2>/dev/null | grep -c . || true)"
     _open_pr_count="${_open_pr_count:-0}"
     if [[ "$_open_pr_count" =~ ^[0-9]+$ ]] && [[ "$_open_pr_count" -ge "$_wip_cap" ]]; then
         log "intake_paused reason=wip_cap open_prs=$_open_pr_count"
@@ -1472,7 +1477,7 @@ PY
                         _has_pr=0
                         if command -v sqlite3 >/dev/null 2>&1 && [ -f "$_cache_db" ]; then
                             _row="$(sqlite3 "$_cache_db" \
-                                "SELECT 1 FROM pr_state WHERE head_ref='${_branch//\'/\'\'}' AND merged_at IS NULL LIMIT 1" \
+                                "SELECT 1 FROM pr_state WHERE head_ref='${_branch//\'/\'\'}' AND merged_at IS NULL AND CASE WHEN raw_payload_json IS NOT NULL AND json_valid(raw_payload_json) THEN LOWER(COALESCE(json_extract(raw_payload_json, '$.state'), json_extract(raw_payload_json, '$.pull_request.state'), 'open')) ELSE 'open' END != 'closed' LIMIT 1" \
                                 2>/dev/null || true)"
                             [ -n "$_row" ] && _has_pr=1
                         fi
