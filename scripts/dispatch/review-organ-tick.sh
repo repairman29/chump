@@ -1367,6 +1367,48 @@ fixer_rc_skips_model_repair() {
     [[ "${1:-}" == "0" ]]
 }
 
+# ci_only_rereview_allowed <pr> <head> — RESILIENT-2350. rc 0 ONLY when (1) no
+# re-review marker exists for this exact PR+head (one re-review per head, ever);
+# (2) the organ's latest verdict for this head lists blockers that are ALL CI-run
+# failures — any code-finding word (pin/mutant/test/gate/exit/...) fails closed;
+# (3) verified_green (RESILIENT-2346 newest-run-per-workflow) says the head is
+# green now, so a real newest-run FAILURE stays held. It writes the marker
+# before returning 0; if the marker can't be written, it returns 1 and the PR
+# stays held. JSON goes on stdin, never argv (RESILIENT-2320).
+ci_only_rereview_allowed() {
+    local pr="$1" head="$2" marker="$CHECKOUT/.chump-locks/ci-only-rereview/${1}-${2}"
+    [[ -f "$marker" ]] && return 1
+    CHUMP_GH_CALL_CRITICALITY=background GH pr view "$pr" ${REPO:+--repo "$REPO"} --json comments 2>/dev/null \
+      | HEAD_SHA="$head" TRUSTED_AUTHOR="$ORGAN_LOGIN" python3 -c '
+import json, os, re, sys
+try:
+    d = json.loads(sys.stdin.read())
+except Exception:
+    sys.exit(1)
+head = os.environ["HEAD_SHA"].lower(); who = os.environ["TRUSTED_AUTHOR"].strip().lower()
+mine = [c for c in d.get("comments") or [] if isinstance(c, dict)
+        and ((c.get("author") or {}).get("login") or "").strip().lower() == who and who
+        and any(head.startswith(m.lower()) for m in re.findall(r"(?im)^[ \t]*head:[ \t]*([0-9a-f]{7,40})", c.get("body") or ""))]
+if not mine:
+    sys.exit(1)
+body = sorted(mine, key=lambda c: c.get("createdAt") or "")[-1].get("body") or ""
+b = re.findall(r"(?im)^[ \t]*blockers?:[ \t]*(.*)$", body)
+if not b:
+    sys.exit(1)
+items = [x for x in (re.sub(r"^\s*(\(\d+\)|b\d+\b)", "", i).strip(" .`") for i in b[-1].lower().split(";")) if x]
+NAMES = re.compile(r"\b(verified|fast-checks|cargo-check|cargo-test-shard( \([^)]*\))?)(?![\w-])")
+CI = re.compile(r"\b(ci|checks?|check[- ]runs?|workflow runs?)\b")
+RED = re.compile(r"\b(red|fail(s|ed|ing|ure)?|cancell?ed|timed[ -]?out|not green)\b")
+CODE = re.compile(r"pin|mutant|test|gate|exit|refus|wire|regress|bug|surviv|vacuous|diff|rebase|restor|break|broke|wrong|missing|unmapped|malformed|flak|should|must|because|instead")
+sys.exit(0 if items and all((CI.search(i) or NAMES.search(i)) and RED.search(i) and not CODE.search(NAMES.sub("", i)) for i in items) else 1)
+' || return 1
+    if ! verified_green "$pr" "$head"; then
+        log "PR #$pr: CI-only CHANGES REQUIRED but newest runs not green ($VG_REASON) — stays held"
+        return 1
+    fi
+    mkdir -p "${marker%/*}" 2>/dev/null && : > "$marker" 2>/dev/null
+}
+
 current_head_verdict() {
     local pr="$1" head="$2" payload
     payload="$(CHUMP_GH_CALL_CRITICALITY=background GH pr view "$pr" ${REPO:+--repo "$REPO"} \
@@ -1680,10 +1722,18 @@ print(any(((l or {}).get("name") or "") == "review-held" for l in d.get("labels"
         else
             # RESILIENT-2232: no re-review, but a repair that never started
             # (no success stamp for this head) is retried, capped per tick.
-            log "PR #$pr: current-head verdict already CHANGES REQUIRED — held, no re-review; repair retried unless one already started for this head"
-            dispatch_repair "$pr" "$head"
+            # RESILIENT-2350: a verdict whose ONLY stated reason is CI failure,
+            # on a head whose newest runs are now green, gets ONE fresh review
+            # instead of a repair. Anything else keeps the held/repair path.
+            if ci_only_rereview_allowed "$pr" "$head"; then
+                log "PR #$pr: current-head CHANGES REQUIRED cited CI failure only and the newest runs are green — ONE re-review of head ${head:0:12} (RESILIENT-2350)"
+                prior=""
+            else
+                log "PR #$pr: current-head verdict already CHANGES REQUIRED — held, no re-review; repair retried unless one already started for this head"
+                dispatch_repair "$pr" "$head"
+            fi
         fi
-        SKIPPED=$((SKIPPED+1)); return 0
+        [[ -n "$prior" ]] && { SKIPPED=$((SKIPPED+1)); return 0; }
     fi
 
     local run_dir; run_dir="$(mktemp -d)"
