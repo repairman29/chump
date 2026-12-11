@@ -114,9 +114,9 @@ cache_ensure_pr_state_fresh() {
         [[ $((now - smt)) -lt "$max_age" ]] && return 0
     fi
     if [[ -n "$has_table" ]]; then
-        local newest
-        newest="$(sqlite3 "$db" "SELECT CAST(strftime('%s', MAX(fetched_at_local)) AS INTEGER) FROM pr_state" 2>/dev/null || true)"
-        if [[ "$newest" =~ ^[0-9]+$ ]] && [[ $((now - newest)) -lt "$max_age" ]]; then
+        local oldest_open
+        oldest_open="$(sqlite3 "$db" "SELECT CAST(strftime('%s', MIN(fetched_at_local)) AS INTEGER) FROM pr_state WHERE merged_at IS NULL AND CASE WHEN raw_payload_json IS NOT NULL AND json_valid(raw_payload_json) THEN LOWER(COALESCE(json_extract(raw_payload_json, '$.state'), json_extract(raw_payload_json, '$.pull_request.state'), 'open')) ELSE 'open' END != 'closed'" 2>/dev/null || true)"
+        if [[ "$oldest_open" =~ ^[0-9]+$ ]] && [[ $((now - oldest_open)) -lt "$max_age" ]]; then
             return 0
         fi
     fi
@@ -646,7 +646,7 @@ cache_query_open_prs() {
     local result
     result="$(sqlite3 -separator $'\t' "$db" \
         "SELECT number, COALESCE(title,''), COALESCE(head_ref,'') \
-         FROM pr_state WHERE merged_at IS NULL \
+         FROM pr_state WHERE merged_at IS NULL AND CASE WHEN raw_payload_json IS NOT NULL AND json_valid(raw_payload_json) THEN LOWER(COALESCE(json_extract(raw_payload_json, '$.state'), json_extract(raw_payload_json, '$.pull_request.state'), 'open')) ELSE 'open' END != 'closed' \
          ORDER BY number DESC" 2>/dev/null || true)"
     if [[ -z "$result" ]]; then
         printf '{"ts":"%s","kind":"cache_miss","helper":"cache_query_open_prs","target":"open_prs","reason":"no_rows"}\n' \
@@ -676,7 +676,7 @@ cache_query_pr_queue() {
     result="$(sqlite3 -separator $'\t' "$db" \
         "SELECT number, COALESCE(title,''), COALESCE(head_ref,''), \
                 COALESCE(mergeable_state,'?'), auto_merge_enabled, draft \
-         FROM pr_state WHERE merged_at IS NULL \
+         FROM pr_state WHERE merged_at IS NULL AND CASE WHEN raw_payload_json IS NOT NULL AND json_valid(raw_payload_json) THEN LOWER(COALESCE(json_extract(raw_payload_json, '$.state'), json_extract(raw_payload_json, '$.pull_request.state'), 'open')) ELSE 'open' END != 'closed' \
          ORDER BY number DESC" 2>/dev/null || true)"
     if [[ -z "$result" ]]; then
         printf '{"ts":"%s","kind":"cache_miss","helper":"cache_query_pr_queue","target":"open_prs","reason":"no_rows"}\n' \
@@ -706,7 +706,7 @@ cache_query_open_prs_by_title() {
     result="$(sqlite3 -separator $'\t' "$db" \
         "SELECT number, COALESCE(title,''), COALESCE(head_ref,'') \
          FROM pr_state \
-         WHERE merged_at IS NULL \
+         WHERE merged_at IS NULL AND CASE WHEN raw_payload_json IS NOT NULL AND json_valid(raw_payload_json) THEN LOWER(COALESCE(json_extract(raw_payload_json, '$.state'), json_extract(raw_payload_json, '$.pull_request.state'), 'open')) ELSE 'open' END != 'closed' \
            AND LOWER(title) LIKE LOWER('%${esc}%') \
          ORDER BY number DESC" 2>/dev/null || true)"
     if [[ -z "$result" ]]; then
