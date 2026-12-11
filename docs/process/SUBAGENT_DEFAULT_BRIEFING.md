@@ -78,6 +78,10 @@ preflight says "already done" against an open PR)? Load the repo skill
 per node, the one branch-protection required check (`verified`), and the
 failure -> remedy table with gap receipts. Do not re-derive those from scratch.
 
+Working a target other agents can also reach (a PR, a node, a timer) over the fleet NATS
+bus? Follow  (DOC-202): lane, claim, receipt,
+handoff, separate verifier, and the JEFF authority line.
+
 ## Fleet quality rules (opencode coaching set — 2026-05-13)
 
 Ten rules distilled from the most common failure modes in the opencode-bigpickle harness:
