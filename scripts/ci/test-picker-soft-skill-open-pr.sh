@@ -226,5 +226,43 @@ check "stale historical row without stamp triggers reconcile so only live open P
   "$(cd "$T/root" && REPO_ROOT="$T/root" bash -c 'source "$1" && cache_query_open_prs | grep -c . || true' _ "$LIB")" "1"
 
 echo
+# ── Test 8: cache_refresh_open_prs survives 15-col schema (merge_state_status) + >150KB JSON (Linux E2BIG) ──
+python3 - "$T/root/.chump/github_cache.db" "$GH_STUB_PULLS" <<'PY'
+import json, sqlite3, sys
+con = sqlite3.connect(sys.argv[1])
+try:
+    con.execute("ALTER TABLE pr_state ADD COLUMN merge_state_status TEXT")
+except Exception:
+    pass
+con.execute("DELETE FROM pr_state")
+con.execute(
+    "INSERT INTO pr_state (number,head_ref,head_sha,base_ref,base_sha,mergeable_state,auto_merge_enabled,draft,merged_at,title,user_login,updated_at_api,fetched_at_local,raw_payload_json,merge_state_status) "
+    "VALUES (4999,'chump/stale-oct','deadbeef','main','0000','clean',0,0,NULL,'OLD: stale','bot','2026-10-01T00:00:00Z','2026-10-01T00:00:00Z',?,'UNKNOWN')",
+    (json.dumps({"number": 4999, "state": "open"}),),
+)
+con.commit()
+# >150KB JSON exceeds Linux 128KB MAX_ARG_STRLEN if passed via argv
+with open(sys.argv[2], "w", encoding="utf-8") as fh:
+    json.dump([{
+        "number": 6200,
+        "state": "open",
+        "title": "open PR with large body",
+        "body": "x" * 160000,
+        "head": {"ref": "chump/open-6200", "sha": "abc123"},
+        "base": {"ref": "main", "sha": "def456"},
+        "mergeable_state": "clean",
+        "auto_merge": None,
+        "draft": False,
+        "merged_at": None,
+        "user": {"login": "bot"},
+        "updated_at": "2026-12-11T14:00:00Z",
+    }], fh)
+PY
+rm -f "$T/root/.chump/pr-state-refresh.stamp"
+t8_written="$(cd "$T/root" && PATH="$T/bin:$PATH" REPO_ROOT="$T/root" CHUMP_GH_CACHE_CLI=/nonexistent bash -c 'source "$1" && cache_refresh_open_prs' _ "$LIB")"
+check "cache_refresh_open_prs writes 1 row on 15-col schema + >150KB payload (no E2BIG)" "$t8_written" "1"
+check "cache_refresh_open_prs reconciles stale row on 15-col schema + >150KB payload" \
+  "$(cd "$T/root" && REPO_ROOT="$T/root" bash -c 'source "$1" && cache_query_open_prs | grep -c . || true' _ "$LIB")" "1"
+
 echo "passed=$PASS failed=$FAIL"
 [ "$FAIL" -eq 0 ] && echo "PASS: INFRA-8176 soft skill filter + open-PR anti-spin" || { echo "FAIL"; exit 1; }
