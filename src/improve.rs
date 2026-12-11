@@ -7451,7 +7451,10 @@ mod resilient_2356_verify_merge_bin_tests {
     #[test]
     fn explicit_env_override_wins() {
         assert_eq!(
-            resolve_verify_merge_bin(Some("/custom/chump"), Some(std::path::Path::new("/a/b (deleted)"))),
+            resolve_verify_merge_bin(
+                Some("/custom/chump"),
+                Some(std::path::Path::new("/a/b (deleted)"))
+            ),
             "/custom/chump"
         );
     }
