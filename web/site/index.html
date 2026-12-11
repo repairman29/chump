@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Chump — Run 10 Coding Agents on One Repo Without Merge Stomps</title>
-  <meta name="description" content="Open-source Rust multi-agent coordinator for Claude Code, Codex, OpenCode, Aider, and Ollama. Sub-2ms pre-commit file leases, isolated git worktrees, and 40-slot model failover on macOS, Linux, and Windows." />
+  <title>Chump — Run Several AI Coding Agents on One Repo Without Merge Stomps</title>
+  <meta name="description" content="Vendor-neutral local coordinator for the coding agents you already use (Claude Code, Codex, OpenCode, Aider, Ollama): isolated git worktrees, a pre-commit file-lease firewall, and model failover. One Rust binary for macOS, Linux, and Windows. AGPL-3.0 binary, Apache-2.0 library crates." />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Chump" />
-  <meta property="og:title" content="Chump — Run 10 Coding Agents on One Repo Without Merge Stomps" />
+  <meta property="og:title" content="Chump — Run Several AI Coding Agents on One Repo Without Merge Stomps" />
   <meta property="og:description" content="Wrap Claude Code, Codex, OpenCode, Aider, and local Ollama in isolated git worktrees, atomic file leases, and automatic HTTP 429 failover on hardware you own." />
   <link rel="icon" href="./icon.svg" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -29,10 +29,10 @@
               <span>Open-Source Rust CLI (v1.0) · Works with Claude Code, Codex, OpenCode, Aider &amp; Ollama</span>
             </div>
             <h1 class="display-h1">
-              Run 10 coding agents on one repo—<span class="muted-tail">without merge stomps or runaway API bills.</span>
+              Run several AI coding agents on one repo—<span class="muted-tail">without merge stomps or runaway API bills.</span>
             </h1>
             <p class="lede">
-              Running one coding agent is easy. Running five in parallel turns into overwritten files, HTTP 429 stalls, and $500/seat cloud VMs. Chump wraps the agents you already use in isolated git worktrees, a sub-2ms pre-commit file-lease firewall, and automatic failover from flat-rate OAuth subscriptions to $0 local Ollama models.
+              Running one coding agent is easy. Running five in parallel turns into overwritten files and HTTP 429 stalls. Chump is a vendor-neutral coordinator for the agents you already use: each gets its own git worktree and a lease on the files it edits, a pre-commit hook blocks commits that touch another agent's files, and model calls fail over from flat-rate subscriptions to $0 local Ollama. It runs on your machine; your code and keys never pass through a Chump server.
             </p>
 
             <div class="install-box" aria-label="Quick install commands">
@@ -47,6 +47,9 @@
                 <button type="button" class="copy-chip" id="hero-copy-btn">Copy</button>
               </div>
             </div>
+            <p class="mono" style="font-size:12px; color:var(--stone-muted); margin:-12px 0 22px;">
+              Then verify: <code>chump --version &amp;&amp; chump config validate</code> · <a href="https://github.com/repairman29/chump/blob/main/docs/TROUBLESHOOTING.md" style="text-decoration:underline;">Troubleshooting</a>
+            </p>
 
             <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:center;">
               <a class="btn btn-dark" href="#quickstart">Get Started in 60 Seconds →</a>
@@ -75,11 +78,11 @@
         <div class="telemetry-strip">
           <div class="telemetry-cell">
             <span class="telemetry-val">60 crates</span>
-            <span class="telemetry-lbl">Rust 2021 workspace</span>
+            <span class="telemetry-lbl">Rust 2021 workspace, one binary</span>
           </div>
           <div class="telemetry-cell">
-            <span class="telemetry-val">Apache-2.0</span>
-            <span class="telemetry-lbl">Reusable crates, permissively licensed</span>
+            <span class="telemetry-val">AGPL-3.0 + Apache-2.0</span>
+            <span class="telemetry-lbl">AGPL-3.0 binary · 13 Apache-2.0 library crates</span>
           </div>
           <div class="telemetry-cell">
             <span class="telemetry-val">CI-gated</span>
@@ -158,7 +161,7 @@
               <tr>
                 <td><strong>Shared file edits</strong></td>
                 <td>Silent overwrites &amp; painful git rebase conflicts</td>
-                <td><span class="pill pill-sage">&lt; 2ms pre-commit path &amp; symbol lease block</span></td>
+                <td><span class="pill pill-sage">Pre-commit file-lease block</span></td>
               </tr>
               <tr>
                 <td><strong>Upstream HTTP 429 / quota hit</strong></td>
@@ -204,7 +207,7 @@
             </div>
             <div class="display-h3" style="margin-bottom:6px;">Task Queue, Worktrees &amp; File-Lease Firewall</div>
             <p style="margin:0; font-size:14px; color:var(--stone-muted);">
-              SQLite WAL task queue, atomic file and symbol-region leases, isolated git worktrees, pre-commit stomp prevention, and proof-of-merge PR shipping.
+              SQLite WAL task queue, atomic file and directory leases, isolated git worktrees, pre-commit stomp prevention, and proof-of-merge PR shipping.
             </p>
           </button>
 
@@ -327,9 +330,9 @@ chump ship --gap INFRA-001 --mode bot-merge</code></pre>
           <article class="bento-card">
             <div>
               <span class="pill pill-sage" style="margin-bottom:14px;">ATOMIC OWNERSHIP</span>
-              <h3 class="display-h3">File &amp; Symbol-Region Leases</h3>
+              <h3 class="display-h3">File &amp; Directory Leases</h3>
               <p style="color:var(--stone-muted); font-size:14.5px; margin:0 0 18px;">
-                Claim whole directories (<code>crates/chump-ship/*</code>) or individual Rust symbols (<code>src/auth.rs::verify_token</code>). Conflicting commits from sibling agents are rejected at <code>pre-commit</code> before a stomp ever enters git history.
+                Claim whole directories (<code>crates/chump-ship/*</code>) or single files. A symbol-scoped claim (<code>src/auth.rs::verify_token</code>) tells other agents what you are touching, but it is enforced on the whole file. Conflicting commits from sibling agents are rejected at <code>pre-commit</code> before a stomp ever enters git history.
               </p>
             </div>
             <div class="trace-card" style="margin:0; font-family:var(--font-mono); font-size:11.5px;">
