@@ -20,6 +20,11 @@ pr-run-mode = "plan"
 # Result: `brew install chump` pulls a bottle in ~30s instead of compiling
 # from source for ~20 minutes.
 installers = ["shell", "powershell", "homebrew"]
+# PRODUCT-141: WHICH binaries ship in the `chump` app (only `chump`; internal
+# research/test bins excluded) and its Homebrew `depends_on` the chumpd formula
+# live in the root Cargo.toml [package.metadata.dist] — NOT here. A workspace-
+# level `binaries` would become the default for every dist app (chumpd,
+# chump-ship, ...) and break them.
 # Tap repo for the homebrew installer. Repo: https://github.com/repairman29/homebrew-chump
 # Created 2026-04-30 (gh CLI). cargo-dist seeds the formula on first release.
 tap = "repairman29/homebrew-chump"
