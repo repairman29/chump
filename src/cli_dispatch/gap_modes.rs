@@ -224,12 +224,8 @@ pub(crate) async fn dispatch_gap_or_tail(args: Vec<String>) -> Result<()> {
                     let session = flag("--session")
                         .or_else(crate::ambient_stream::env_session_id)
                         .unwrap_or_else(|| format!("chump-anon-{}", unix_ts()));
-                    let body = canonical_ship_body(
-                        gap_id,
-                        closed_pr,
-                        session,
-                        flag("--external-repo"),
-                    );
+                    let body =
+                        canonical_ship_body(gap_id, closed_pr, session, flag("--external-repo"));
                     gap_route::route_gap_mutation(&server_base, &token, &body).await
                 }
                 // INFRA-9617: route `link-pr` canonically so the gap_prs FK
