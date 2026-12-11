@@ -647,6 +647,80 @@ Reply with the PR number when the fix is pushed.",
     )
 }
 
+/// EFFECTIVE-1971: extract the verbatim call-site / mutant section from a
+/// `VERDICT: CHANGES REQUIRED` review comment. Returns `None` when the text is
+/// not a CHANGES REQUIRED verdict or names no blockers/mutants/call sites.
+pub fn extract_verdict_findings(comment: &str) -> Option<String> {
+    let first = comment.lines().find(|l| !l.trim().is_empty())?.trim();
+    if !first.starts_with("VERDICT: CHANGES REQUIRED") {
+        return None;
+    }
+    let mut out: Vec<&str> = Vec::new();
+    let mut in_body = false;
+    for line in comment.lines() {
+        let t = line.trim();
+        if t == "---" {
+            in_body = true;
+            continue;
+        }
+        let lower = t.to_ascii_lowercase();
+        let is_field = lower.starts_with("mutants:") || lower.starts_with("blockers:");
+        if is_field {
+            if !lower.ends_with(": none") {
+                out.push(line);
+            }
+        } else if in_body && !t.starts_with("VERDICT:") {
+            out.push(line);
+        }
+    }
+    let joined = out.join("\n");
+    let joined = joined.trim();
+    if joined.is_empty() {
+        None
+    } else {
+        Some(joined.to_string())
+    }
+}
+
+/// Append the pinned-call-site section to a repair brief.
+pub fn append_verdict_section(brief: &str, pr_number: u64, findings: &str) -> String {
+    format!(
+        "{brief}\n\n---\n\nREVIEW VERDICT for PR #{pr_number} (CHANGES REQUIRED) -- verbatim:\n\n\
+{findings}\n\n\
+Your diff MUST add or extend a test that exercises the EXACT gate call site and \
+mutants named above, not a nearby or analogous one. A test that does not fail \
+under the named mutant does not satisfy this review.\n"
+    )
+}
+
+/// Fetch the latest CHANGES REQUIRED verdict findings on the PR via `gh`.
+pub fn lookup_verdict_findings(repo_root: &Path, pr: &OpenPr) -> Option<String> {
+    let out = Command::new("gh")
+        .args(["pr", "view", &pr.number.to_string(), "--json", "comments"])
+        .current_dir(repo_root)
+        .output()
+        .ok()?;
+    let v: serde_json::Value = serde_json::from_slice(&out.stdout).ok()?;
+    v.get("comments")?
+        .as_array()?
+        .iter()
+        .rev()
+        .filter_map(|c| c.get("body")?.as_str())
+        .find(|b| b.contains("VERDICT:"))
+        .and_then(extract_verdict_findings)
+}
+
+fn with_verdict(
+    repo_root: &Path,
+    pr: &OpenPr,
+    out: (AutoPromptKind, String),
+) -> (AutoPromptKind, String) {
+    match lookup_verdict_findings(repo_root, pr) {
+        Some(f) => (out.0, append_verdict_section(&out.1, pr.number, &f)),
+        None => out,
+    }
+}
+
 /// True when the gap description asks for decomposition at claim time
 /// ("Decompose at claim time", "decompose at claim-time", ...).
 pub fn description_requests_decompose(description: &str) -> bool {
@@ -789,7 +863,7 @@ pub fn build_auto_prompt_checked(
                 &rules,
             );
             emit_dispatch_repair_brief_built(gap_id, pr, &failing, source);
-            Ok(out)
+            Ok(with_verdict(repo_root, pr, out))
         }
         None => {
             let row = load_canonical_gap(repo_root, gap_id)?;
@@ -845,7 +919,7 @@ pub fn build_auto_prompt(
                 &rules,
             );
             emit_dispatch_repair_brief_built(gap_id, pr, &failing, source);
-            out
+            with_verdict(repo_root, pr, out)
         }
         None => {
             if description_requests_decompose(&description) {
@@ -1041,6 +1115,27 @@ mod tests {
             !prompt.contains("BASE WORK PROMPT"),
             "repair brief must not fall back to the generic work prompt"
         );
+    }
+
+    #[test]
+    fn repair_brief_pins_verdict_call_site_and_mutants_effective_1971() {
+        let verdict = "VERDICT: CHANGES REQUIRED\n\n\
+head: abc123\n\
+mutants: flip `>=` to `>` in gate_hit() at scripts/coord/lib/arm-policy.sh:88\n\n\
+---\nBlocker: test does not call arm_policy_decide() with a gate file.\n\n\
+VERDICT: CHANGES REQUIRED\n";
+        let f = extract_verdict_findings(verdict).expect("findings");
+        assert!(f.contains("gate_hit() at scripts/coord/lib/arm-policy.sh:88"));
+        assert!(f.contains("arm_policy_decide()"));
+        let brief = append_verdict_section("BRIEF", 42, &f);
+        assert!(brief.contains("gate_hit() at scripts/coord/lib/arm-policy.sh:88"));
+        assert!(brief.contains("EXACT gate call site"));
+        // approve verdicts and blockerless verdicts pin nothing
+        assert!(extract_verdict_findings("VERDICT: APPROVE\nmutants: x").is_none());
+        assert!(extract_verdict_findings(
+            "VERDICT: CHANGES REQUIRED\nblockers: none\nmutants: none"
+        )
+        .is_none());
     }
 
     #[test]
