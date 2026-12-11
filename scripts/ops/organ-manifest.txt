@@ -752,8 +752,15 @@ enabled     chump-shared-target-cache-reaper.service  role=janitor requires=file
 enabled     chump-reviver.service  role=brain requires=file:~/.chump/organs/reviver.sh housekeeping=scripts/coord/post-push-integrity-watch.sh|60| run-scope=system home=any
 enabled     chump-pr-stuck-live-scan.service  role=brain requires=file:~/.chump/organs/pr-stuck-live-scan.sh housekeeping=scripts/ops/stuck-pr-filer.sh|3600| run-scope=system home=slim
 enabled     chump-pr-stuck-cluster-detector.service  role=brain requires=file:~/.chump/organs/pr-stuck-cluster-detector.sh housekeeping=scripts/coord/pr-stuck-cluster-detector.sh|1800|--apply run-scope=system home=slim
-# PHASE-R R3 (RESILIENT-1644): queue-duplicating organs retired at both system and
-# user scopes — retired: done by the GitHub merge queue (PHASE-R R3).
+# PHASE-R R3 (RESILIENT-1644): 5 of the 6 queue-duplicating organs named in
+# RESILIENT-1644's AC1 are retired below (the `retired` lines at the end of
+# this block) — retired: done by the GitHub merge queue (PHASE-R R3).
+# armed-pr-rebaser is the 6th and is the one deliberate carve-out: RESILIENT-1644
+# filed on 2026-10-18 expecting it retired too, but INFRA-8144 (landed later,
+# operator-authorized) re-enabled it on Linux+launchd with a per-cycle throttle
+# for a need the merge queue alone doesn't cover (BEHIND rebase before a PR can
+# even enter the queue). That supersedes the original AC1 item for this one
+# organ; it stays `enabled`, not `retired`.
 enabled     chump-armed-pr-rebaser.timer    role=brain requires=bin:chump,bin:gh platforms=systemd,launchd home=slim  # INFRA-8144: re-enabled on Linux+launchd with CHUMP_REBASER_MAX_PER_CYCLE=3 throttle (scripts/dispatch/chump-armed-pr-rebaser.{service,timer} -> scripts/coord/armed-pr-rebaser.sh every 20min), placed+host-rewritten by place_role_unit_files.
 enabled     chump-backlog-governor.timer    role=brain requires=bin:python3,bin:sqlite3 platforms=systemd,launchd home=slim  # INFRA-8175: 15-min backlog governor computing open gap counts by priority + 24h net burn and healing expired .chump-locks leases / stale in_progress claims (scripts/dispatch/chump-backlog-governor.{service,timer} -> scripts/coord/backlog-governor.sh --apply).
 enabled     chump-plan-priority.timer       role=data  requires=bin:chump-plan platforms=systemd,launchd home=hub  # INFRA-8143: 30-min gap-priority.json writer on Linux+launchd (scripts/dispatch/chump-plan-priority.{service,timer} -> scripts/setup/install-chump-planner-launchd.sh --once).
