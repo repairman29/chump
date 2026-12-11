@@ -1367,6 +1367,33 @@ print(sum(1 for g in gaps if "corrective" in (g.get("title") or "").lower()))
         fi
     fi
 
+    # ── RESILIENT-2356: WIP cap — pause NEW pickups when the queue is full ──
+    # Refuses new claims when (a) open PRs >= CHUMP_WIP_CAP (default 15), or
+    # (b) ~/.chump/INTAKE_PAUSED exists. Runs AFTER the repair step above and
+    # BEFORE the picker, so repair/review-organ/merge (separate processes)
+    # keep running untouched while intake is paused.
+    _intake_flag="${CHUMP_INTAKE_PAUSE_FILE:-$HOME/.chump/INTAKE_PAUSED}"
+    _wip_cap="${CHUMP_WIP_CAP:-15}"
+    if [[ -f "$_intake_flag" ]]; then
+        log "intake_paused reason=operator_flag open_prs=n/a"
+        sleep "${IDLE_SLEEP_S:-60}"
+        continue
+    fi
+    if command -v cache_query_open_prs >/dev/null 2>&1 || declare -f cache_query_open_prs >/dev/null 2>&1; then
+        _open_pr_count="$(cache_query_open_prs 2>/dev/null | grep -c . || true)"
+    else
+        # shellcheck source=lib/github_cache.sh
+        source "$REPO_ROOT/scripts/coord/lib/github_cache.sh" 2>/dev/null || true
+        _open_pr_count="$(cache_query_open_prs 2>/dev/null | grep -c . || true)"
+    fi
+    _open_pr_count="${_open_pr_count:-0}"
+    if [[ "$_open_pr_count" =~ ^[0-9]+$ ]] && [[ "$_open_pr_count" -ge "$_wip_cap" ]]; then
+        log "intake_paused reason=wip_cap open_prs=$_open_pr_count"
+        sleep "${IDLE_SLEEP_S:-60}"
+        continue
+    fi
+    # ── end RESILIENT-2356 ───────────────────────────────────────────────
+
     # ── Pick a gap ────────────────────────────────────────────────────────
     if [[ -n "${CHUMP_GAP_API_URL:-}" ]]; then
         # RESILIENT-1013: batphone mode — no local gap store required. Pull +
