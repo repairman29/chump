@@ -360,6 +360,41 @@ REPAIR_NEEDS_HUMAN_DIR="${CHUMP_REPAIR_NEEDS_HUMAN_DIR:-$CHECKOUT/.chump-locks/r
 # repair_needs_human_active <kind> <pr> <head> — rc 0 once this exact head's
 # repair attempts have been exhausted (marker written by repair_mark_needs_human).
 repair_needs_human_active() { [[ -f "$REPAIR_NEEDS_HUMAN_DIR/${1}-${2}-${3}" ]]; }
+# RESILIENT-2360: RESILIENT-2294's needs-human breaker is keyed by (kind, pr,
+# HEAD) — a repair that pushes a new commit every attempt (e.g. a bypass-lint
+# fix that still fails the lint) gets a fresh head each try, so the per-head
+# count never crosses REPAIR_MAX_ATTEMPTS and the PR holds a live-repair slot
+# forever (#6086 held a slot from ~09:00Z on 2026-12-10 while 17 other
+# CHANGES-REQUIRED PRs logged "slots full"). REPAIR_PR_FAIL_DIR/
+# REPAIR_PR_NEEDS_HUMAN_DIR track the SAME cumulative count but keyed by
+# (kind, pr) only, so consecutive failures across DIFFERENT heads still trip
+# the breaker.
+REPAIR_PR_FAIL_DIR="${CHUMP_REPAIR_PR_FAIL_DIR:-$CHECKOUT/.chump-locks/repair-pr-failed}"
+REPAIR_PR_NEEDS_HUMAN_DIR="${CHUMP_REPAIR_PR_NEEDS_HUMAN_DIR:-$CHECKOUT/.chump-locks/repair-pr-needs-human}"
+# repair_pr_needs_human_active <kind> <pr> — rc 0 once this PR's cumulative
+# (cross-head) repair failures have exhausted REPAIR_MAX_ATTEMPTS.
+repair_pr_needs_human_active() { [[ -f "$REPAIR_PR_NEEDS_HUMAN_DIR/${1}-${2}" ]]; }
+# repair_pr_attempt_count <kind> <pr> — prints the cumulative (cross-head)
+# failure count for this PR, 0 if none on record. Used for repair-queue
+# fairness ordering (fewer prior attempts dispatch first, RESILIENT-2360 AC2).
+repair_pr_attempt_count() {
+    local f="$REPAIR_PR_FAIL_DIR/${1}-${2}" n
+    [[ -f "$f" ]] || { echo 0; return 0; }
+    n="$(head -n1 "$f" 2>/dev/null)"; [[ "$n" =~ ^[0-9]+$ ]] || n=0
+    echo "$n"
+}
+# repair_mark_pr_needs_human <kind> <pr> <head> <count> — RESILIENT-2360:
+# cross-head sibling of repair_mark_needs_human; idempotent per (kind, pr).
+repair_mark_pr_needs_human() {
+    local kind="$1" pr="$2" head="$3" count="$4" marker="$REPAIR_PR_NEEDS_HUMAN_DIR/${1}-${2}"
+    [[ -f "$marker" ]] && return 0
+    mkdir -p "$REPAIR_PR_NEEDS_HUMAN_DIR" 2>/dev/null || true
+    printf '%s\n' "$(ts)" > "$marker" 2>/dev/null || true
+    label_add "$pr" "$REVIEW_NEEDS_HUMAN_LABEL"
+    log "PR #$pr: ${kind} repair failed ${count}/${REPAIR_MAX_ATTEMPTS} times across heads (last ${head:0:12}) — labeling needs-human, no further repair attempts for this PR (RESILIENT-2360)"
+    emit "$(printf '{"ts":"%s","kind":"pr_repair_needs_human","pr":%s,"head":"%s","repair_kind":"%s","attempts":%s,"cross_head":true}' \
+        "$(ts)" "$pr" "$(json_str "$head")" "$(json_str "$kind")" "$count")"
+}
 # repair_mark_needs_human <kind> <pr> <head> <count> — RESILIENT-2294 AC2: first
 # time a head crosses REPAIR_MAX_ATTEMPTS, label the PR needs-human and emit
 # once (idempotent per head — a later tick finding the marker already present
@@ -382,10 +417,12 @@ repair_mark_needs_human() {
 # above) still updates on every rewrite.
 repair_record_result() {
     local kind="$1" pr="$2" head="$3" rc="$4" f="$REPAIR_FAIL_DIR/${1}-${2}-${3}" count=0
+    local pf="$REPAIR_PR_FAIL_DIR/${1}-${2}" pcount=0
     if (( rc == 0 )); then
         rm -f "$f" "$REPAIR_NEEDS_HUMAN_DIR/${kind}-${pr}-${head}" 2>/dev/null || true
+        rm -f "$pf" "$REPAIR_PR_NEEDS_HUMAN_DIR/${kind}-${pr}" 2>/dev/null || true
     else
-        mkdir -p "$REPAIR_FAIL_DIR" 2>/dev/null || true
+        mkdir -p "$REPAIR_FAIL_DIR" "$REPAIR_PR_FAIL_DIR" 2>/dev/null || true
         if [[ -f "$f" ]]; then
             count="$(head -n1 "$f" 2>/dev/null)"; [[ "$count" =~ ^[0-9]+$ ]] || count=0
         fi
@@ -393,6 +430,17 @@ repair_record_result() {
         printf '%s\n' "$count" > "$f" 2>/dev/null || true
         if (( REPAIR_MAX_ATTEMPTS > 0 && count >= REPAIR_MAX_ATTEMPTS )); then
             repair_mark_needs_human "$kind" "$pr" "$head" "$count"
+        fi
+        # RESILIENT-2360: cross-head cumulative count — never reset by a head
+        # change, only by a SUCCESS (rc==0 above). This is what trips the
+        # breaker when each attempt pushes a new (still-failing) head.
+        if [[ -f "$pf" ]]; then
+            pcount="$(head -n1 "$pf" 2>/dev/null)"; [[ "$pcount" =~ ^[0-9]+$ ]] || pcount=0
+        fi
+        pcount=$((pcount + 1))
+        printf '%s\n' "$pcount" > "$pf" 2>/dev/null || true
+        if (( REPAIR_MAX_ATTEMPTS > 0 && pcount >= REPAIR_MAX_ATTEMPTS )); then
+            repair_mark_pr_needs_human "$kind" "$pr" "$head" "$pcount"
         fi
     fi
 }
@@ -1099,6 +1147,14 @@ dispatch_repair() {
         log "PR #$pr: CHANGES REQUIRED — a detached repair for head ${head:0:12} is still in flight (pending); not dispatching another"
         return 0
     fi
+    # RESILIENT-2360: a PR whose CUMULATIVE cross-head repair failures
+    # exhausted REPAIR_MAX_ATTEMPTS is needs-human — never re-dispatch, even
+    # for a brand-new head (a repair that keeps pushing new failing commits
+    # must not hold a live-repair slot forever).
+    if repair_pr_needs_human_active changes "$pr"; then
+        log "PR #$pr: CHANGES REQUIRED — cumulative repair attempts exhausted across heads (needs-human); not retrying"
+        return 0
+    fi
     # RESILIENT-2294: a head that already exhausted REPAIR_MAX_ATTEMPTS is
     # needs-human — never re-dispatch (would otherwise cycle fail -> backoff
     # -> retry forever, the dispatched=0 skipped=N-every-tick symptom).
@@ -1289,6 +1345,11 @@ sys.exit(1)
     fi
     if [[ -f "$stamp_file.pending" ]]; then
         log "PR #$pr: CI-red repair for head ${head:0:12} is still in flight (pending) — not dispatching another"
+        return 0
+    fi
+    # RESILIENT-2360: see dispatch_repair — cumulative cross-head failures.
+    if repair_pr_needs_human_active ci-red "$pr"; then
+        log "PR #$pr: CI-red cumulative repair attempts exhausted across heads (needs-human); not retrying"
         return 0
     fi
     # RESILIENT-2294: see dispatch_repair — a head that exhausted
@@ -2106,7 +2167,22 @@ if (( NO_REPAIR )); then
     REPAIR_QUEUE=()
 elif (( ${#REPAIR_QUEUE[@]} )); then
     log "repair pass: ${#REPAIR_QUEUE[@]} queued (arm + review passes complete)"
-    for _q in "${REPAIR_QUEUE[@]}"; do
+    # RESILIENT-2360 AC2: order by ascending cumulative attempt count so a
+    # fresh PR dispatches ahead of a PR that has already burned prior repair
+    # attempts — when REPAIR_MAX_LIVE slots are scarce, the PR nearest to
+    # resolving should not starve behind one that is already circling the
+    # breaker. `sort -s -n` is stable, so same-count PRs keep their original
+    # (arm/review-pass) relative order.
+    _sorted_queue=()
+    while IFS= read -r _line; do
+        [[ -n "$_line" ]] && _sorted_queue+=("${_line#* }")
+    done < <(
+        for _q in "${REPAIR_QUEUE[@]}"; do
+            read -r _kind _pr _head <<<"$_q"
+            printf '%s %s\n' "$(repair_pr_attempt_count "$_kind" "$_pr")" "$_q"
+        done | sort -s -n -k1,1
+    )
+    for _q in "${_sorted_queue[@]}"; do
         read -r _kind _pr _head <<<"$_q"
         if [[ "$_kind" == changes ]]; then dispatch_repair "$_pr" "$_head"; else maybe_dispatch_ci_red_repair "$_pr" "$_head"; fi
     done
