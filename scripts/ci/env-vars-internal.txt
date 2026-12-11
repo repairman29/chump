@@ -3898,6 +3898,10 @@ CHUMP_NODE_ID
 # Replace the AUTO marker with a real description on the next commit.
 # detected in: (standard input)
 CHUMP_REVIEW_ORGAN_LOOKBACK_LEDGER
+# CREDIBLE-1711: comma-separated list of sovereign repos to append to the
+# YAML-defined list. Repos on this list refuse agy/Google-rail dispatch and
+# fall back to Claude backend to prevent customer data leaving the boundary.
+CHUMP_SOVEREIGN_REPOS
 CHUMP_AUTO_BLOCK_TTL_DAYS
 # detected in: (standard input)
 CHUMP_BLOCKED_MAX_PCT
