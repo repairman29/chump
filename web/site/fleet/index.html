@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Chump Fleet — Multi-Agent Coordinator, File Leases &amp; Ship Firewall</title>
-  <meta name="description" content="Coordinate concurrent coding agents against one shared codebase using SQLite WAL task queues, atomic path/symbol leases, isolated git worktrees, and gate-guarded PR shipping." />
+  <meta name="description" content="Coordinate concurrent coding agents against one shared codebase using SQLite WAL task queues, atomic file and directory leases, isolated git worktrees, and gate-guarded PR shipping." />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Chump" />
   <meta property="og:title" content="Chump Fleet — Multi-Agent Coordinator &amp; Lease Firewall" />
@@ -354,7 +354,7 @@
         },
         {
           title: "02 · Atomic Claim & Linked Worktree (crates/chump-atomic-claim)",
-          summary: "Checks fail-closed AUTONOMY_LEVEL first, verifies no open PR already covers the task, creates an isolated git worktree, and writes the path/symbol lease.",
+          summary: "Checks fail-closed AUTONOMY_LEVEL first, verifies no open PR already covers the task, creates an isolated git worktree, and writes the file lease.",
           cli: 'chump claim INFRA-001 --role target --paths "crates/chump-db-pool/*"',
           invariants: "Race-free claim marker · Narrow directory scoping · Per-task Markdown briefing",
         },
