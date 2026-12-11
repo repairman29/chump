@@ -1520,6 +1520,13 @@ fn discover_test_scripts(repo_root: &std::path::Path) -> Vec<std::path::PathBuf>
         // RESILIENT-1534: organ-deploy post-deploy audit classifies every dark organ with a
         // root cause (stubbed systemctl, pure local).
         "scripts/ci/test-resilient-1534-organ-dark-audit.sh",
+        // RESILIENT-1906: organ-manifest.txt's home=cuphead lines (a box that no
+        // longer exists) are now home=hub; a role=hub reconcile raises the hub
+        // organ set on closetjunky (7 GB) in the documented tier order (store,
+        // fleet-server, worker, review organ, liaison, then the rest), gated
+        // tier-by-tier on MemAvailable. Pure local, stubbed systemctl + a
+        // synthetic /proc/meminfo fixture.
+        "scripts/ci/test-resilient-1906-hub-bringup.sh",
         // RESILIENT-1528: every `chump claim --role X` in scripts/ must be
         // registered in docs/process/AGENT_ROLES.yaml — static companion to the
         // runtime role validation (INFRA-5773). Pure local grep, ~0.2s.
@@ -2919,6 +2926,12 @@ pub fn run(argv: &[String]) -> i32 {
             &["bash", "scripts/ci/test-census-shrink-only.sh"],
             GateKind::Scripts,
         ));
+        // INFRA-8057: gpu-embed nodes must not run shipping organs.
+        steps.push(step(
+            "embed-no-shipping",
+            &["bash", "scripts/ci/test-infra-8057-embed-no-shipping.sh"],
+            GateKind::Scripts,
+        ));
         // RESILIENT-1622: structural preflight subset on the bot-merge push path.
         // Proves --structural + STRUCTURAL_GATES membership, bot-merge + pre-push
         // wiring, and that a synthetic unwired scripts/ci test fails the structural
@@ -3242,6 +3255,12 @@ pub fn run(argv: &[String]) -> i32 {
         steps.push(step(
             "fleet-server-batphone-picker",
             &["bash", "scripts/ci/test-fleet-server-batphone-picker.sh"],
+            GateKind::Scripts,
+        ));
+        // RESILIENT-2244: auto-blocks carry Block-Expires; hourly re-triage organ.
+        steps.push(step(
+            "blocked-retriage",
+            &["bash", "scripts/ci/test-blocked-retriage.sh"],
             GateKind::Scripts,
         ));
         // INFRA-8193: docs/gaps/*.yaml is an export-only mirror of state.db;

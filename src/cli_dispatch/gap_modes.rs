@@ -110,7 +110,15 @@ pub(crate) async fn dispatch_gap_or_tail(args: Vec<String>) -> Result<()> {
         let is_mutating_decompose = subcmd == "decompose" && args.iter().any(|a| a == "--apply");
         if (matches!(
             subcmd,
-            "reserve" | "set" | "update" | "modify" | "edit" | "change" | "ship" | "close"
+            "reserve"
+                | "set"
+                | "update"
+                | "modify"
+                | "edit"
+                | "change"
+                | "ship"
+                | "close"
+                | "link-pr"
         ) || is_mutating_decompose)
             && refuse_mutation_if_store_unreachable(subcmd).await
         {
@@ -123,10 +131,15 @@ pub(crate) async fn dispatch_gap_or_tail(args: Vec<String>) -> Result<()> {
         // replace it. The server performs the normal validation and mutation
         // against its own managed checkout; failures are deliberately
         // fail-closed below.
+        //
+        // INFRA-9617: `link-pr` is included so the gap_prs FK row a canonical
+        // `ship --closed-pr` later validates actually lands on the server
+        // that performs that validation, instead of only ever reaching a
+        // local state.db the server never reads.
         if gap_route::canonical_server_mode()
             && matches!(
                 subcmd,
-                "reserve" | "set" | "update" | "modify" | "edit" | "change" | "ship"
+                "reserve" | "set" | "update" | "modify" | "edit" | "change" | "ship" | "link-pr"
             )
         {
             let server_base = std::env::var(gap_route::GAP_SERVER_ENV)
@@ -220,6 +233,46 @@ pub(crate) async fn dispatch_gap_or_tail(args: Vec<String>) -> Result<()> {
                     };
                     gap_route::route_gap_mutation(&server_base, &token, &body).await
                 }
+                // INFRA-9617: route `link-pr` canonically so the gap_prs FK
+                // row a canonical `ship --closed-pr N` later validates
+                // actually exists on the server doing that validation.
+                "link-pr" => {
+                    let gap_id = args.get(3).cloned().unwrap_or_else(|| {
+                        eprintln!(
+                            "Usage: chump gap link-pr <GAP-ID> <PR-NUMBER> --sha <SHA> [--multi] [--move]"
+                        );
+                        std::process::exit(2);
+                    });
+                    let pr_number: i64 = args
+                        .get(4)
+                        .and_then(|s| s.parse::<i64>().ok())
+                        .filter(|n| *n > 0)
+                        .unwrap_or_else(|| {
+                            eprintln!(
+                                "chump gap link-pr: PR-NUMBER must be a positive integer (got {:?})",
+                                args.get(4)
+                            );
+                            std::process::exit(2);
+                        });
+                    let head_sha = flag("--sha").unwrap_or_else(|| {
+                        eprintln!(
+                            "Usage: chump gap link-pr <GAP-ID> <PR-NUMBER> --sha <SHA> [--multi] [--move]"
+                        );
+                        std::process::exit(2);
+                    });
+                    let multi = args.iter().skip(3).any(|a| a == "--multi");
+                    let move_link = args.iter().skip(3).any(|a| a == "--move");
+                    let body = gap_route::GapMutationBody {
+                        op: "link-pr".into(),
+                        gap_id: Some(gap_id),
+                        pr_number: Some(pr_number),
+                        head_sha: Some(head_sha),
+                        multi: Some(multi),
+                        move_link: Some(move_link),
+                        ..Default::default()
+                    };
+                    gap_route::route_gap_mutation(&server_base, &token, &body).await
+                }
                 "set" | "update" | "modify" | "edit" | "change" => {
                     let gap_id = args.get(3).cloned().unwrap_or_else(|| {
                         eprintln!("Usage: chump gap set <GAP-ID> [--title T] [--description D] [--priority P]");
@@ -309,6 +362,7 @@ pub(crate) async fn dispatch_gap_or_tail(args: Vec<String>) -> Result<()> {
                         }
                         "reserve" => println!("{}", result.gap_id),
                         "ship" => println!("shipped {}", result.gap_id),
+                        "link-pr" => println!("linked {} -> {}", result.gap_id, result.detail),
                         _ => println!("updated {}", result.gap_id),
                     }
                     return Ok(());

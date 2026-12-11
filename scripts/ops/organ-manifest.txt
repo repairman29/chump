@@ -15,7 +15,7 @@
 # automatically and survives the reset.
 #
 # Format: one directive per line, "<state>  <unit>  [role=ROLE] [requires=SPEC,SPEC,...] [home=NODE]".
-#   home=cuphead|slim|mac|closetjunky|any — mandatory canonical home node for each organ (RESILIENT-1694).
+#   home=hub|slim|mac|closetjunky|any — mandatory canonical home node for each organ (RESILIENT-1694).
 # Blank lines and lines beginning with '#' are ignored. Two states:
 #
 #   enabled     <unit>  → this organ must be enabled AND active. The reconcile
@@ -168,6 +168,19 @@
 # how the three consumers (this reconcile, render-organ-roster.sh,
 # install-node-housekeeping.sh) read this ONE file, and how to add a new
 # organ / new platform / new housekeeping organ to it.
+#
+# RESILIENT-1906 (2026-10-30 receipt): `home=cuphead` was a canonical node
+# name for a box that no longer exists. Every former `home=cuphead` line is
+# now `home=hub` — "hub" names the coordination ROLE the organ homes to, not
+# a specific hostname, so a future hardware swap is a CHUMP_NODE_ROLE=hub
+# node.env edit, not another full-manifest sed. closetjunky is the hub's
+# current physical home: a 7 GB box, too small to raise all ~60 hub organs
+# at once, so a `CHUMP_NODE_ROLE=hub` reconcile brings them up in the tiered
+# order documented in docs/ops/ORGAN_MANIFEST_BOM.md's "Hub bring-up order"
+# section (store, fleet-server, worker, review organ, liaison, then the
+# rest), gated tier-by-tier on MemAvailable via
+# organ_hub_bringup_tier()/organ_hub_tier_allowed() in
+# scripts/ops/lib/organ-manifest-lib.sh.
 
 # Applicability is the FIRST gate (blast-all -> per-node-applicable, was
 # RESILIENT-347's core ask). If an organ IS applicable but `enable --now`
@@ -184,9 +197,9 @@
 # heartbeat-monitor pages node_heartbeat_incomplete for the (known) closetjunky
 # -down condition; sla-scorecard + board-ceo-briefing page merge-SLA/CEO beats.
 # All three are neutered until re-enabled deliberately in this manifest.
-paging_off  chump-heartbeat-monitor.service home=cuphead
-paging_off  chump-sla-scorecard.service home=cuphead
-paging_off  chump-board-ceo-briefing.service home=cuphead
+paging_off  chump-heartbeat-monitor.service home=hub
+paging_off  chump-sla-scorecard.service home=hub
+paging_off  chump-board-ceo-briefing.service home=hub
 
 # --- Organs that must be running ---------------------------------------------
 # chump-discord-gateway: the two-way operator channel (must not go dark).
@@ -225,7 +238,7 @@ enabled     chump-pr-approval.timer  role=brain requires=bin:gh home=slim
 # so organ-reconcile re-arms it if it drifts or fails.
 enabled     chump-farmer.timer  role=brain requires=bin:chump home=slim
 # chump-rot-reaper.timer: retired: done by the GitHub merge queue (PHASE-R R3, RESILIENT-1644).
-retired     chump-rot-reaper.timer  role=brain requires=bin:gh home=cuphead  # retired: done by the GitHub merge queue (PHASE-R R3)
+retired     chump-rot-reaper.timer  role=brain requires=bin:gh home=hub  # retired: done by the GitHub merge queue (PHASE-R R3)
 # chump-trunk-recovery-reviver.timer: the RECOVERY counterpart to the rot-reaper's
 # RESILIENT-1188 systemic-red HOLD. On a trunk RED→GREEN recovery it reopens the
 # PRs that were reaped as victims of the just-ended trunk-red window (closed
@@ -256,7 +269,7 @@ enabled     chump-integrator.timer  role=brain requires=bin:chump-integrator hom
 # checked by fleet-doctor-strict.sh's backlog-sync-freshness check (RED if
 # origin/main .chump/state.sql goes >24h stale). Declared here so
 # organ-reconcile re-arms it if it drifts or fails.
-enabled     chump-backlog-sync-writer.timer  role=data requires=bin:git,bin:chump home=cuphead
+enabled     chump-backlog-sync-writer.timer  role=data requires=bin:git,bin:chump home=hub
 
 # chump-organ-watchdog.timer: the healer itself (INFRA-3595). RESILIENT-356:
 # the watchdog heals every OTHER organ (reset-failed + restart on failure) but
@@ -319,14 +332,14 @@ enabled     chump-outcome-verify-heal-consumer.timer  role=brain requires=bin:ch
 
 # chump-gap-closure-reconcile.timer: close open-but-merged gaps from GitHub truth (INFRA-303).
 # Backstop for the fragile bot-merge auto-close; without it the gap store drifts from GitHub.
-enabled     chump-gap-closure-reconcile.timer  role=janitor requires=bin:gh home=cuphead
+enabled     chump-gap-closure-reconcile.timer  role=janitor requires=bin:gh home=hub
 
 # chump-gap-close-decomposed.timer: auto-close decomposed umbrella gaps (RESILIENT-1366).
 # Periodically walks the gap store and closes parent umbrellas whose decomposed
 # child slices have all shipped.
 # chump-gap-close-decomposed.timer: auto-close decomposed umbrella gaps when all child slices are done (RESILIENT-1366).
 # Walks the gap store and closes parent umbrellas whose decomposed children have all shipped.
-enabled     chump-gap-close-decomposed.timer  role=janitor requires=bin:chump home=cuphead
+enabled     chump-gap-close-decomposed.timer  role=janitor requires=bin:chump home=hub
 enabled     chump-gap-decompose.timer  role=brain requires=bin:chump,bin:sqlite3,bin:python3 run-scope=user home=slim  # RESILIENT-1707: periodic decompose organ running chump gap decompose --apply on open P0/P1 effort=l or umbrella gaps once per gap and emitting kind=gap_decomposed.
 
 # RESILIENT-366: chump-armed-rebaser.timer and chump-board-cycle.timer are both
@@ -359,8 +372,8 @@ enabled     chump-gap-decompose.timer  role=brain requires=bin:chump,bin:sqlite3
 # disabled    chump-merge-serializer.timer  role=brain requires=bin:gh
 # RESILIENT-1600: decommissioned != removed. Declared `retired` so organ-reconcile
 # ASSERTS ABSENCE (--check fails loud if live; --apply disables + reaps it).
-retired     chump-merge-serializer.timer    role=brain home=cuphead  # RESILIENT-1564 decommissioned
-retired     chump-merge-serializer.service  role=brain home=cuphead  # RESILIENT-1564 decommissioned
+retired     chump-merge-serializer.timer    role=brain home=hub  # RESILIENT-1564 decommissioned
+retired     chump-merge-serializer.service  role=brain home=hub  # RESILIENT-1564 decommissioned
 enabled     chump-board-cycle.timer  role=brain home=slim
 # RESILIENT-274: the duty-officer — reads firing health signals, routes
 # T1 auto-heal / T2 runbook / T3 page (the no-human incident responder).
@@ -369,12 +382,12 @@ enabled     chump-duty-officer.timer  role=brain home=slim
 # factory pulse (SHIPPED/THE NUMBER/STUCK/NEEDS-YOUR-CALL) to the operator
 # Discord DM. role=data (publishes state, no muscle). Deterministic state
 # read, no LLM. Must be manifest-declared or it stays dark after a reset.
-enabled     chump-digest.timer  role=data home=cuphead
+enabled     chump-digest.timer  role=data home=hub
 # MISSION-111: the HOLLER service — timer-based alert emission with automated
 # HOLLER_SERVICE_KEY provisioning from secret manager or env file. role=data
 # (publishes alert state). Must be manifest-declared or it stays dark after
 # a reset and key provisioning never runs at boot.
-enabled     holler.timer  role=data requires=file:~/.chump/holler.env home=cuphead
+enabled     holler.timer  role=data requires=file:~/.chump/holler.env home=hub
 
 
 # --- Owned-node factory organs (TREK-16 / INFRA-3642, install-a-Trek-from-0) -
@@ -488,7 +501,7 @@ enabled     chump-node-converge.timer  role=muscle requires=bin:git home=any
 # data (github_cache.db, ambient.jsonl, claim leases). ~48 gauges stayed
 # dark until this served them. Unit + SYSTEM_UNITS roster entry land together
 # (RESILIENT-376: manifest-only never installs the file).
-enabled     chump-fleet-server.service  role=data requires=bin:git platforms=systemd,launchd home=cuphead  # INFRA-7765: widened -- fleet-server-launchd (bootstrap-manifest.yaml) is a confirmed exact match (same HTTP+WS query server on 127.0.0.1:7070), not a separate organ; see docs/ops/ORGAN_ROSTER_AUDIT.md
+enabled     chump-fleet-server.service  role=data requires=bin:git platforms=systemd,launchd home=hub  # INFRA-7765: widened -- fleet-server-launchd (bootstrap-manifest.yaml) is a confirmed exact match (same HTTP+WS query server on 127.0.0.1:7070), not a separate organ; see docs/ops/ORGAN_ROSTER_AUDIT.md
 
 # chump-almanac-liveness.timer: systemd complement to the macOS-only
 # almanac-summarize-watchdog (RESILIENT-354/launchd) — covers almanac binary
@@ -498,12 +511,12 @@ enabled     chump-fleet-server.service  role=data requires=bin:git platforms=sys
 # on; also closes the Roll-Call gap (scripts/ci/test-resilient-366-organ-roll-
 # call.sh) that would otherwise fire the moment this timer was added to
 # install-helsinki-atc.sh's SYSTEM_UNITS without a matching manifest line.
-enabled     chump-almanac-liveness.timer  role=data requires=bin:git home=cuphead
-enabled     chump-jeff-bus-ingest.timer  role=data requires=bin:python3 home=cuphead  # META-900: conversation-bus inbound ingester (Claude Code transcripts -> chump_web_messages)
-enabled     chump-faculty-collector.timer  role=data requires=bin:gh,bin:jq home=cuphead
-enabled     chump-pr-book.timer            role=trust requires=bin:gh,bin:jq platforms=systemd,launchd home=cuphead  # INFRA-8144: append-only per-PR prediction ledger (scripts/coord/pr-book.sh every 15min) feeding chump-pr-book-settle.timer.
-enabled     chump-pr-book-settle.timer     role=trust requires=bin:gh,bin:jq home=cuphead
-enabled     chump-self-calibrate.timer  role=trust requires=bin:chump,bin:jq home=cuphead  # CREDIBLE-1493 (Phase R R7): nightly `chump calibrate`, self-reports vs ground-truth probes; unit files scripts/dispatch/chump-self-calibrate.{service,timer}, host-rewritten by place_role_unit_files
+enabled     chump-almanac-liveness.timer  role=data requires=bin:git home=hub
+enabled     chump-jeff-bus-ingest.timer  role=data requires=bin:python3 home=hub  # META-900: conversation-bus inbound ingester (Claude Code transcripts -> chump_web_messages)
+enabled     chump-faculty-collector.timer  role=data requires=bin:gh,bin:jq home=hub
+enabled     chump-pr-book.timer            role=trust requires=bin:gh,bin:jq platforms=systemd,launchd home=hub  # INFRA-8144: append-only per-PR prediction ledger (scripts/coord/pr-book.sh every 15min) feeding chump-pr-book-settle.timer.
+enabled     chump-pr-book-settle.timer     role=trust requires=bin:gh,bin:jq home=hub
+enabled     chump-self-calibrate.timer  role=trust requires=bin:chump,bin:jq home=hub  # CREDIBLE-1493 (Phase R R7): nightly `chump calibrate`, self-reports vs ground-truth probes; unit files scripts/dispatch/chump-self-calibrate.{service,timer}, host-rewritten by place_role_unit_files
 # CREDIBLE-296: chump-race-control.timer — hourly merge-mix board (user-value%
 # / self-maintenance% / reconcile-waste%). Emits kind=race_control_mix every
 # tick and kind=race_control_waste_alarm (non-zero exit) when reconcile-waste%
@@ -511,7 +524,7 @@ enabled     chump-self-calibrate.timer  role=trust requires=bin:chump,bin:jq hom
 # instead of nobody watching the tape. Declared here so organ-reconcile
 # revives it and Roll-Call (scripts/ci/test-resilient-366-organ-roll-call.sh)
 # never lets it silently rot the way chump-backlog-sync-writer.timer did.
-enabled     chump-race-control.timer  role=data requires=bin:gh home=cuphead
+enabled     chump-race-control.timer  role=data requires=bin:gh home=hub
 
 # chump-organ-deploy.timer: RESILIENT-374 — the root-privileged self-deploy
 # organ. On owned nodes (CJ=jeff) chump-organ-reconcile and chump-organ-watchdog
@@ -526,7 +539,7 @@ enabled     chump-race-control.timer  role=data requires=bin:gh home=cuphead
 # INFRA-8194: run-scope=system. In a --user manager it can never write
 # /etc/systemd/system, so a user-scope bring-up skips it instead of placing a
 # root-only organ that fails every tick.
-enabled     chump-organ-deploy.timer  role=janitor requires=bin:git run-scope=system home=cuphead
+enabled     chump-organ-deploy.timer  role=janitor requires=bin:git run-scope=system home=hub
 
 # chump-gap-drain.timer: EFFECTIVE-464 — the DRAIN LOOP. GATE 2 toward the
 # ribbon. The cheap DeepSeek floor (EFFECTIVE-445) lands SURGICAL single-change
@@ -554,7 +567,7 @@ enabled     chump-gap-drain.timer  role=brain requires=bin:chump-gap-enricher,bi
 # ranking FRESH so the nervous system (duty-officer, board, operator) reads a
 # current picture, not a week-old file. Cheap (no LLM call). Declared here so
 # organ-reconcile re-arms it on drift and Roll-Call never lets it rot silently.
-enabled     chump-next-best-action.timer  role=data requires=bin:gh,bin:jq home=cuphead
+enabled     chump-next-best-action.timer  role=data requires=bin:gh,bin:jq home=hub
 
 # chump-nba-dispatch.timer: EFFECTIVE-509 (+ conservative first cut of
 # EFFECTIVE-510) - the AUTO-DISPATCH CONSUMER that closes the next-best-action
@@ -588,18 +601,18 @@ enabled     chump-cascade-unblock-detector.timer  role=brain requires=bin:gh hom
 # before this guard existed. Declared here so organ-reconcile re-arms it if
 # it drifts or fails, the same peer-heartbeat mechanism every other organ in
 # this manifest relies on. role=data (it observes/reports, no writes).
-enabled     chump-gap-store-single-source-check.timer  role=data requires=bin:sqlite3,bin:chump home=cuphead
+enabled     chump-gap-store-single-source-check.timer  role=data requires=bin:sqlite3,bin:chump home=hub
 
 # chump-store-backup.timer: RESILIENT-2282 — daily sqlite .backup of the canonical
 # gap store (keep 14) + weekly rclone offsite + restore drill; stale (>36h) pages.
-enabled     chump-store-backup.timer  role=data requires=bin:sqlite3 home=cuphead
+enabled     chump-store-backup.timer  role=data requires=bin:sqlite3 home=hub
 
 # chump-registry-snapshot.timer: RESILIENT-1902 — daily off-node snapshot of the
 # canonical gap store: gzip .backup pushed to refs/stash/registry/<date> on
 # origin (keep 14, no CI) + best-effort scp to another declared node. Distinct
 # durability leg from chump-store-backup.timer above (git-ref-based, not rclone);
 # `chump registry restore --from <path|ref>` reads either copy back.
-enabled     chump-registry-snapshot.timer  role=data requires=bin:sqlite3,bin:git home=cuphead
+enabled     chump-registry-snapshot.timer  role=data requires=bin:sqlite3,bin:git home=hub
 
 # chump-rca-reflex.timer: the INFRA-249 recurring-gap-pattern-detector, wired
 # as a live organ (RESILIENT-365). Was DARK — 0 organ units, only a human-
@@ -665,19 +678,19 @@ enabled     chump-opus-curator.timer  role=brain requires=bin:chump platforms=sy
 enabled     chump-self-doctor.timer  role=brain requires=bin:chump platforms=systemd,launchd home=slim  # self-doctor-launchd: `fleet doctor --heal` every 5min. Linux port: tracked scripts/dispatch/chump-self-doctor.{service,timer} (oneshot `chump fleet doctor --heal --json` every 5min; heal gated by CHUMP_FLEET_SELF_DOCTOR_HEAL, diagnose-only by default), placed+host-rewritten by place_role_unit_files.
 enabled     chump-paramedic.timer  role=brain requires=bin:chump platforms=systemd,launchd home=slim  # paramedic-launchd: stuck-PR rescue every 10min. Linux port: tracked scripts/dispatch/chump-paramedic.{service,timer} (oneshot `chump paramedic execute` — one triage+execute pass every 10min), placed+host-rewritten by place_role_unit_files.
 enabled     chump-conductor.timer  role=brain requires=bin:chump platforms=systemd,launchd home=slim  # conductor-launchd: self-rescue consensus proposal every 30min. Linux port: tracked scripts/dispatch/chump-conductor.{service,timer} (oneshot `chump self-rescue-loop` every 30min; dry-run unless CHUMP_CONDUCTOR_ACT=1), placed+host-rewritten by place_role_unit_files.
-enabled     chump-github-liaison.timer  role=data requires=bin:chump,bin:gh platforms=systemd,launchd home=cuphead  # github-liaison-launchd: refreshes .chump/github_cache.db every 60s. Linux port (INFRA-8146): tracked scripts/dispatch/chump-github-liaison.{service,timer} (oneshot bash scripts/ops/github-liaison.sh --once every 60s), placed+host-rewritten by place_role_unit_files.
+enabled     chump-github-liaison.timer  role=data requires=bin:chump,bin:gh platforms=systemd,launchd home=hub  # github-liaison-launchd: refreshes .chump/github_cache.db every 60s. Linux port (INFRA-8146): tracked scripts/dispatch/chump-github-liaison.{service,timer} (oneshot bash scripts/ops/github-liaison.sh --once every 60s), placed+host-rewritten by place_role_unit_files.
 enabled     chump-quartermaster-audit.timer  role=data requires=bin:chump,bin:git platforms=launchd home=mac  # quartermaster-audit-launchd: 5-min shelfware-audit scanning merged artifacts against curator docs. Not traced to a Linux unit. Linux port: TODO.
-enabled     chump-ghost-pr-closer.timer  role=janitor requires=bin:chump,bin:gh platforms=systemd,launchd home=cuphead  # ghost-pr-closer-launchd: closes DIRTY/CONFLICTING PRs whose gap is already done. Linux port (INFRA-8146): tracked scripts/dispatch/chump-ghost-pr-closer.{service,timer} (oneshot bash scripts/coord/ghost-pr-closer.sh every 15min), placed+host-rewritten by place_role_unit_files.
+enabled     chump-ghost-pr-closer.timer  role=janitor requires=bin:chump,bin:gh platforms=systemd,launchd home=hub  # ghost-pr-closer-launchd: closes DIRTY/CONFLICTING PRs whose gap is already done. Linux port (INFRA-8146): tracked scripts/dispatch/chump-ghost-pr-closer.{service,timer} (oneshot bash scripts/coord/ghost-pr-closer.sh every 15min), placed+host-rewritten by place_role_unit_files.
 enabled     chump-trunk-sentinel.timer  role=brain requires=bin:chump,bin:gh platforms=launchd home=mac  # trunk-sentinel-launchd: 60s trunk-red watcher escalating fix-class actions. Distinct from chump-trunk-recovery-reviver.timer (that one reopens rot-reaped PRs after a red->green recovery; this one watches + escalates DURING red). Not traced to a Linux unit. Linux port: TODO.
 enabled     chump-pr-shepherd.timer  role=brain requires=bin:chump,bin:gh platforms=systemd,launchd home=slim  # pr-shepherd-daemon-launchd: 60s PR classifier/auto-rebaser/auto-armer (distinct from chump-pr-lander.timer, which only arms already-green PRs). Linux port: tracked scripts/dispatch/chump-pr-shepherd.{service,timer} (oneshot bash scripts/coord/pr-shepherd-daemon.sh every 60s), placed+host-rewritten by place_role_unit_files.
-enabled     chump-daemon-activator.timer  role=janitor requires=bin:chump,bin:git platforms=systemd,launchd home=cuphead  # daemon-activator-launchd: 5-min auto-loader for new install-*.sh/*.plist since last checkpoint. Linux port (INFRA-8146): tracked scripts/dispatch/chump-daemon-activator.{service,timer} (oneshot bash scripts/coord/daemon-activator-loop.sh every 5min), placed+host-rewritten by place_role_unit_files.
+enabled     chump-daemon-activator.timer  role=janitor requires=bin:chump,bin:git platforms=systemd,launchd home=hub  # daemon-activator-launchd: 5-min auto-loader for new install-*.sh/*.plist since last checkpoint. Linux port (INFRA-8146): tracked scripts/dispatch/chump-daemon-activator.{service,timer} (oneshot bash scripts/coord/daemon-activator-loop.sh every 5min), placed+host-rewritten by place_role_unit_files.
 enabled     chump-main-worktree-drift-detector.timer  role=data requires=bin:chump,bin:git platforms=launchd home=mac  # main-worktree-drift-detector-launchd: 30-min untracked-yaml/behind-origin drift alarm. Not traced to a Linux unit. Linux port: TODO.
 enabled     chump-fleet-recorder.service  role=data requires=bin:chump platforms=launchd home=mac  # fleet-recorder-launchd: captures NATS+ambient events to .chump/fleet_events.db, feeds fleet-server's query API. Not traced to a Linux unit distinct from chump-fleet-server.service itself (which serves, but does not capture, the events). Linux port: TODO.
 enabled     chump-planner.timer  role=data requires=bin:chump-plan platforms=launchd home=mac  # chump-planner-launchd: hourly gap-priority.json writer (INFRA-1257), consumed by the fleet picker. Not traced to a Linux unit. Linux port: TODO.
 enabled     chump-queue-health-monitor.timer  role=data requires=bin:chump platforms=launchd home=mac  # queue-health-monitor-launchd: hourly .chump/health.jsonl + ambient ALERT writer. Not traced to a Linux unit. Linux port: TODO.
-enabled     chump-stale-branch-reaper.timer  role=janitor requires=bin:chump,bin:git platforms=systemd,launchd home=cuphead  # stale-branch-reaper-launchd: daily reaper for remote branches 14+ days stale with no open PR. Linux port (INFRA-8126): tracked scripts/dispatch/chump-stale-branch-reaper.{service,timer} (oneshot bash scripts/ops/stale-branch-reaper.sh --execute daily), placed+host-rewritten by place_role_unit_files.
-enabled     chump-branch-reaper.timer  role=janitor requires=bin:chump,bin:git platforms=systemd,launchd home=cuphead  # INFRA-8126: canonical branch-reaper Linux unit (scripts/dispatch/chump-branch-reaper.{service,timer} -> scripts/ops/stale-branch-reaper.sh --execute daily), placed+host-rewritten by place_role_unit_files.
-enabled     chump-dup-pr-detector.timer  role=janitor requires=bin:gh,bin:python3 platforms=systemd,launchd home=cuphead  # INFRA-8144: 15-min duplicate open-PR detector (scripts/dispatch/chump-dup-pr-detector.{service,timer} -> scripts/coord/duplicate-pr-detector.sh --apply), placed+host-rewritten by place_role_unit_files.
+enabled     chump-stale-branch-reaper.timer  role=janitor requires=bin:chump,bin:git platforms=systemd,launchd home=hub  # stale-branch-reaper-launchd: daily reaper for remote branches 14+ days stale with no open PR. Linux port (INFRA-8126): tracked scripts/dispatch/chump-stale-branch-reaper.{service,timer} (oneshot bash scripts/ops/stale-branch-reaper.sh --execute daily), placed+host-rewritten by place_role_unit_files.
+enabled     chump-branch-reaper.timer  role=janitor requires=bin:chump,bin:git platforms=systemd,launchd home=hub  # INFRA-8126: canonical branch-reaper Linux unit (scripts/dispatch/chump-branch-reaper.{service,timer} -> scripts/ops/stale-branch-reaper.sh --execute daily), placed+host-rewritten by place_role_unit_files.
+enabled     chump-dup-pr-detector.timer  role=janitor requires=bin:gh,bin:python3 platforms=systemd,launchd home=hub  # INFRA-8144: 15-min duplicate open-PR detector (scripts/dispatch/chump-dup-pr-detector.{service,timer} -> scripts/coord/duplicate-pr-detector.sh --apply), placed+host-rewritten by place_role_unit_files.
 enabled     chump-pr-watch-shepherd.timer  role=brain requires=bin:chump,bin:gh platforms=systemd,launchd home=slim  # pr-watch-shepherd-launchd: 10-min sweep auto-recovering DIRTY-after-arm PRs from a clean ephemeral worktree. Linux port: tracked scripts/dispatch/chump-pr-watch-shepherd.{service,timer} (oneshot bash scripts/ops/pr-watch-shepherd.sh every 10min), placed+host-rewritten by place_role_unit_files.
 enabled     chump-distill-pr-skills.timer  role=data requires=bin:chump platforms=launchd home=mac  # distill-pr-skills-launchd: hourly distiller of shipped PRs into chump_improvement_targets rows. Not traced to a Linux unit. Linux port: TODO.
 enabled     chump-ci-health-gate.timer  role=brain requires=bin:chump platforms=systemd,launchd home=slim  # ci-health-gate-launchd: 5-min auto-pause when CI is jammed (>=50% BLOCKED) or an SLO breaches. Linux port: tracked scripts/dispatch/chump-ci-health-gate.{service,timer} (oneshot bash scripts/coord/ci-health-gate.sh every 5min), placed+host-rewritten by place_role_unit_files.
@@ -743,13 +756,14 @@ enabled     chump-pr-stuck-cluster-detector.service  role=brain requires=file:~/
 # user scopes — retired: done by the GitHub merge queue (PHASE-R R3).
 enabled     chump-armed-pr-rebaser.timer    role=brain requires=bin:chump,bin:gh platforms=systemd,launchd home=slim  # INFRA-8144: re-enabled on Linux+launchd with CHUMP_REBASER_MAX_PER_CYCLE=3 throttle (scripts/dispatch/chump-armed-pr-rebaser.{service,timer} -> scripts/coord/armed-pr-rebaser.sh every 20min), placed+host-rewritten by place_role_unit_files.
 enabled     chump-backlog-governor.timer    role=brain requires=bin:python3,bin:sqlite3 platforms=systemd,launchd home=slim  # INFRA-8175: 15-min backlog governor computing open gap counts by priority + 24h net burn and healing expired .chump-locks leases / stale in_progress claims (scripts/dispatch/chump-backlog-governor.{service,timer} -> scripts/coord/backlog-governor.sh --apply).
-enabled     chump-plan-priority.timer       role=data  requires=bin:chump-plan platforms=systemd,launchd home=cuphead  # INFRA-8143: 30-min gap-priority.json writer on Linux+launchd (scripts/dispatch/chump-plan-priority.{service,timer} -> scripts/setup/install-chump-planner-launchd.sh --once).
-retired     chump-pr-auto-rebase.timer      role=brain home=cuphead  # retired: done by the GitHub merge queue (PHASE-R R3)
-retired     chump-pr-auto-rebase.service    role=brain home=cuphead  # retired: done by the GitHub merge queue (PHASE-R R3)
-retired     chump-rot-reaper.service        role=brain home=cuphead  # retired: done by the GitHub merge queue (PHASE-R R3)
-retired     chump-stale-pr-reaper.timer     role=brain home=cuphead  # retired: done by the GitHub merge queue (PHASE-R R3)
-retired     chump-stale-pr-reaper.service   role=brain home=cuphead  # retired: done by the GitHub merge queue (PHASE-R R3)
-retired     chump-auto-arm-sweeper.timer    role=brain home=cuphead  # retired: done by the GitHub merge queue (PHASE-R R3)
-retired     chump-auto-arm-sweeper.service  role=brain home=cuphead  # retired: done by the GitHub merge queue (PHASE-R R3)
-retired     chump-auto-merge-armer.timer    role=brain home=cuphead  # retired: done by the GitHub merge queue (PHASE-R R3)
-retired     chump-auto-merge-armer.service  role=brain home=cuphead  # retired: done by the GitHub merge queue (PHASE-R R3)
+enabled     chump-plan-priority.timer       role=data  requires=bin:chump-plan platforms=systemd,launchd home=hub  # INFRA-8143: 30-min gap-priority.json writer on Linux+launchd (scripts/dispatch/chump-plan-priority.{service,timer} -> scripts/setup/install-chump-planner-launchd.sh --once).
+retired     chump-pr-auto-rebase.timer      role=brain home=hub  # retired: done by the GitHub merge queue (PHASE-R R3)
+retired     chump-pr-auto-rebase.service    role=brain home=hub  # retired: done by the GitHub merge queue (PHASE-R R3)
+retired     chump-rot-reaper.service        role=brain home=hub  # retired: done by the GitHub merge queue (PHASE-R R3)
+retired     chump-stale-pr-reaper.timer     role=brain home=hub  # retired: done by the GitHub merge queue (PHASE-R R3)
+retired     chump-stale-pr-reaper.service   role=brain home=hub  # retired: done by the GitHub merge queue (PHASE-R R3)
+retired     chump-auto-arm-sweeper.timer    role=brain home=hub  # retired: done by the GitHub merge queue (PHASE-R R3)
+retired     chump-auto-arm-sweeper.service  role=brain home=hub  # retired: done by the GitHub merge queue (PHASE-R R3)
+retired     chump-auto-merge-armer.timer    role=brain home=hub  # retired: done by the GitHub merge queue (PHASE-R R3)
+retired     chump-auto-merge-armer.service  role=brain home=hub  # retired: done by the GitHub merge queue (PHASE-R R3)
+enabled     chump-blocked-retriage.timer  role=brain requires=bin:chump platforms=systemd home=closetjunky  # RESILIENT-2244: expire + re-triage INFRA-3832 auto-blocks; tracked scripts/dispatch/chump-blocked-retriage.{service,timer}

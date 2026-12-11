@@ -18,7 +18,7 @@ schema:
         enum: [brain, muscle, data, janitor, trust]
       home:
         type: string
-        enum: [cuphead, slim, mac, closetjunky, any]
+        enum: [hub, slim, mac, closetjunky, any]
       run_scope:
         type: string
         enum: [user, system, any]
@@ -28,31 +28,31 @@ organs:
   - unit: chump-heartbeat-monitor.service
     state: paging_off
     role: brain
-    home: cuphead
+    home: hub
     run_scope: any
     platforms: "systemd"
   - unit: chump-sla-scorecard.service
     state: paging_off
     role: brain
-    home: cuphead
+    home: hub
     run_scope: any
     platforms: "systemd"
   - unit: chump-board-ceo-briefing.service
     state: paging_off
     role: brain
-    home: cuphead
+    home: hub
     run_scope: any
     platforms: "systemd"
   - unit: chump-discord-gateway.service
     state: enabled
     role: brain
-    home: cuphead
+    home: hub
     run_scope: any
     platforms: "systemd"
   - unit: chump-pr-lander.timer
     state: enabled
     role: brain
-    home: cuphead
+    home: hub
     run_scope: any
     platforms: "systemd"
   - unit: chump-ci-flake-rerun.timer
@@ -64,91 +64,91 @@ organs:
   - unit: chump-pr-approval.timer
     state: enabled
     role: brain
-    home: cuphead
+    home: hub
     run_scope: any
     platforms: "systemd"
   - unit: chump-farmer.timer
     state: enabled
     role: brain
-    home: cuphead
+    home: hub
     run_scope: any
     platforms: "systemd"
   - unit: chump-rot-reaper.timer
     state: retired
     role: brain
-    home: cuphead
+    home: hub
     run_scope: any
     platforms: "systemd"
   - unit: chump-trunk-recovery-reviver.timer
     state: enabled
     role: brain
-    home: cuphead
+    home: hub
     run_scope: any
     platforms: "systemd"
   - unit: chump-integrator.timer
     state: enabled
     role: brain
-    home: cuphead
+    home: hub
     run_scope: any
     platforms: "systemd"
   - unit: chump-backlog-sync-writer.timer
     state: enabled
     role: data
-    home: cuphead
+    home: hub
     run_scope: any
     platforms: "systemd"
   - unit: chump-organ-watchdog.timer
     state: enabled
     role: brain
-    home: cuphead
+    home: hub
     run_scope: any
     platforms: "systemd"
   - unit: chump-apex-watchdog.timer
     state: enabled
     role: brain
-    home: cuphead
+    home: hub
     run_scope: any
     platforms: "systemd"
   - unit: chump-process-organ-heal.timer
     state: enabled
     role: brain
-    home: cuphead
+    home: hub
     run_scope: any
     platforms: "systemd"
   - unit: chump-conflict-resolution-consumer.timer
     state: enabled
     role: brain
-    home: cuphead
+    home: hub
     run_scope: any
     platforms: "systemd"
   - unit: chump-outcome-verify-heal-consumer.timer
     state: enabled
     role: brain
-    home: cuphead
+    home: hub
     run_scope: any
     platforms: "systemd"
   - unit: chump-gap-closure-reconcile.timer
     state: enabled
     role: janitor
-    home: cuphead
+    home: hub
     run_scope: any
     platforms: "systemd"
   - unit: chump-gap-close-decomposed.timer
     state: enabled
     role: janitor
-    home: cuphead
+    home: hub
     run_scope: any
     platforms: "systemd"
   - unit: chump-gap-decompose.timer
     state: enabled
     role: brain
-    home: cuphead
+    home: hub
     run_scope: user
     platforms: "systemd"
   - unit: chump-board-cycle.timer
     state: enabled
     role: brain
-    home: cuphead
+    home: hub
     run_scope: any
     platforms: "systemd"
   - unit: chump-duty-officer.timer
@@ -160,13 +160,13 @@ organs:
   - unit: chump-digest.timer
     state: enabled
     role: data
-    home: cuphead
+    home: hub
     run_scope: any
     platforms: "systemd"
   - unit: holler.timer
     state: enabled
     role: data
-    home: cuphead
+    home: hub
     run_scope: any
     platforms: "systemd"
   - unit: chump-cj-worker.service
@@ -214,133 +214,133 @@ organs:
   - unit: chump-fleet-server.service
     state: enabled
     role: data
-    home: cuphead
+    home: hub
     run_scope: any
     platforms: "systemd,launchd"
   - unit: chump-almanac-liveness.timer
     state: enabled
     role: data
-    home: cuphead
+    home: hub
     run_scope: any
     platforms: "systemd"
   - unit: chump-jeff-bus-ingest.timer
     state: enabled
     role: data
-    home: cuphead
+    home: hub
     run_scope: any
     platforms: "systemd"
   - unit: chump-faculty-collector.timer
     state: enabled
     role: data
-    home: cuphead
+    home: hub
     run_scope: any
     platforms: "systemd"
   - unit: chump-pr-book.timer
     state: enabled
     role: trust
-    home: cuphead
+    home: hub
     run_scope: any
     platforms: "systemd,launchd"
   - unit: chump-pr-book-settle.timer
     state: enabled
     role: trust
-    home: cuphead
+    home: hub
     run_scope: any
     platforms: "systemd"
   - unit: chump-self-calibrate.timer
     state: enabled
     role: trust
-    home: cuphead
+    home: hub
     run_scope: any
     platforms: "systemd"
   - unit: chump-race-control.timer
     state: enabled
     role: data
-    home: cuphead
+    home: hub
     run_scope: any
     platforms: "systemd"
   - unit: chump-organ-deploy.timer
     state: enabled
     role: janitor
-    home: cuphead
+    home: hub
     run_scope: system
     platforms: "systemd"
   - unit: chump-gap-drain.timer
     state: enabled
     role: brain
-    home: cuphead
+    home: hub
     run_scope: any
     platforms: "systemd"
   - unit: chump-next-best-action.timer
     state: enabled
     role: data
-    home: cuphead
+    home: hub
     run_scope: any
     platforms: "systemd"
   - unit: chump-nba-dispatch.timer
     state: enabled
     role: brain
-    home: cuphead
+    home: hub
     run_scope: any
     platforms: "systemd"
   - unit: chump-cascade-unblock-detector.timer
     state: enabled
     role: brain
-    home: cuphead
+    home: hub
     run_scope: any
     platforms: "systemd"
   - unit: chump-gap-store-single-source-check.timer
     state: enabled
     role: data
-    home: cuphead
+    home: hub
     run_scope: any
     platforms: "systemd"
   - unit: chump-rca-reflex.timer
     state: enabled
     role: brain
-    home: cuphead
+    home: hub
     run_scope: any
     platforms: "systemd"
   - unit: chump-organ-success-verifier.timer
     state: enabled
     role: brain
-    home: cuphead
+    home: hub
     run_scope: any
     platforms: "systemd"
   - unit: chump-effect-verifier.timer
     state: enabled
     role: brain
-    home: cuphead
+    home: hub
     run_scope: any
     platforms: "systemd"
   - unit: chump-opus-curator.timer
     state: enabled
     role: brain
-    home: cuphead
+    home: hub
     run_scope: any
     platforms: "systemd,launchd"
   - unit: chump-self-doctor.timer
     state: enabled
     role: brain
-    home: cuphead
+    home: hub
     run_scope: any
     platforms: "systemd,launchd"
   - unit: chump-paramedic.timer
     state: enabled
     role: brain
-    home: cuphead
+    home: hub
     run_scope: any
     platforms: "systemd,launchd"
   - unit: chump-conductor.timer
     state: enabled
     role: brain
-    home: cuphead
+    home: hub
     run_scope: any
     platforms: "systemd,launchd"
   - unit: chump-github-liaison.timer
     state: enabled
     role: data
-    home: cuphead
+    home: hub
     run_scope: any
     platforms: "systemd,launchd"
   - unit: chump-quartermaster-audit.timer
@@ -352,7 +352,7 @@ organs:
   - unit: chump-ghost-pr-closer.timer
     state: enabled
     role: janitor
-    home: cuphead
+    home: hub
     run_scope: any
     platforms: "systemd,launchd"
   - unit: chump-trunk-sentinel.timer
@@ -364,13 +364,13 @@ organs:
   - unit: chump-pr-shepherd.timer
     state: enabled
     role: brain
-    home: cuphead
+    home: hub
     run_scope: any
     platforms: "systemd,launchd"
   - unit: chump-daemon-activator.timer
     state: enabled
     role: janitor
-    home: cuphead
+    home: hub
     run_scope: any
     platforms: "systemd,launchd"
   - unit: chump-main-worktree-drift-detector.timer
@@ -400,25 +400,25 @@ organs:
   - unit: chump-stale-branch-reaper.timer
     state: enabled
     role: janitor
-    home: cuphead
+    home: hub
     run_scope: any
     platforms: "systemd,launchd"
   - unit: chump-branch-reaper.timer
     state: enabled
     role: janitor
-    home: cuphead
+    home: hub
     run_scope: any
     platforms: "systemd,launchd"
   - unit: chump-dup-pr-detector.timer
     state: enabled
     role: janitor
-    home: cuphead
+    home: hub
     run_scope: any
     platforms: "systemd,launchd"
   - unit: chump-pr-watch-shepherd.timer
     state: enabled
     role: brain
-    home: cuphead
+    home: hub
     run_scope: any
     platforms: "systemd,launchd"
   - unit: chump-distill-pr-skills.timer
@@ -448,7 +448,7 @@ organs:
   - unit: chump-coord-assign.service
     state: enabled
     role: brain
-    home: cuphead
+    home: hub
     run_scope: any
     platforms: "systemd,launchd"
   - unit: chump-a2a-dead-letter-reaper.timer
@@ -538,72 +538,78 @@ organs:
   - unit: chump-armed-pr-rebaser.timer
     state: enabled
     role: brain
-    home: cuphead
+    home: hub
     run_scope: any
     platforms: "systemd,launchd"
   - unit: chump-backlog-governor.timer
     state: enabled
     role: brain
-    home: cuphead
+    home: hub
     run_scope: any
     platforms: "systemd,launchd"
   - unit: chump-plan-priority.timer
     state: enabled
     role: data
-    home: cuphead
+    home: hub
     run_scope: any
     platforms: "systemd,launchd"
   - unit: chump-pr-auto-rebase.timer
     state: retired
     role: brain
-    home: cuphead
+    home: hub
     run_scope: any
     platforms: "systemd"
   - unit: chump-pr-auto-rebase.service
     state: retired
     role: brain
-    home: cuphead
+    home: hub
     run_scope: any
     platforms: "systemd"
   - unit: chump-rot-reaper.service
     state: retired
     role: brain
-    home: cuphead
+    home: hub
     run_scope: any
     platforms: "systemd"
   - unit: chump-stale-pr-reaper.timer
     state: retired
     role: brain
-    home: cuphead
+    home: hub
     run_scope: any
     platforms: "systemd"
   - unit: chump-stale-pr-reaper.service
     state: retired
     role: brain
-    home: cuphead
+    home: hub
     run_scope: any
     platforms: "systemd"
   - unit: chump-auto-arm-sweeper.timer
     state: retired
     role: brain
-    home: cuphead
+    home: hub
     run_scope: any
     platforms: "systemd"
   - unit: chump-auto-arm-sweeper.service
     state: retired
     role: brain
-    home: cuphead
+    home: hub
     run_scope: any
     platforms: "systemd"
   - unit: chump-auto-merge-armer.timer
     state: retired
     role: brain
-    home: cuphead
+    home: hub
     run_scope: any
     platforms: "systemd"
   - unit: chump-auto-merge-armer.service
     state: retired
     role: brain
-    home: cuphead
+    home: hub
+    run_scope: any
+    platforms: "systemd"
+  - unit: chump-blocked-retriage.timer
+    state: enabled
+    role: brain
+    home: closetjunky
     run_scope: any
     platforms: "systemd"

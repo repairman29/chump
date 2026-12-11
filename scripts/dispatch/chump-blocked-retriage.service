@@ -1,0 +1,10 @@
+# RESILIENT-2244 — re-triage expired INFRA-3832 auto-blocks (reopen once /
+# decompose / close with reason). Paired with chump-blocked-retriage.timer.
+[Unit]
+Description=Chump blocked-gap re-triage — expire INFRA-3832 auto-blocks (RESILIENT-2244)
+
+[Service]
+Type=oneshot
+Environment=HOME=__HOME__
+Environment=CHUMP_REPO=__REPO_ROOT__
+ExecStart=/bin/bash -lc 'exec __REPO_ROOT__/scripts/dispatch/blocked-retriage.sh --apply'

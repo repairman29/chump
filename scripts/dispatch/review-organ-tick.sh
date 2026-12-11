@@ -249,10 +249,12 @@ REVIEWED=0; APPROVED=0; CHANGES=0; HELD_MUTANTS=0; ARMED=0; DISPATCHED=0; SKIPPE
 # RESILIENT-2232: separate per-tick caps for the two repair kinds so CI-red
 # repairs (walked first) no longer starve every CHANGES REQUIRED repair.
 DISPATCHED_CHANGES=0; DISPATCHED_CI_RED=0
-REPAIR_CAP_CHANGES="${CHUMP_REPAIR_CAP_CHANGES:-1}"
-REPAIR_CAP_CI_RED="${CHUMP_REPAIR_CAP_CI_RED:-1}"
-[[ "$REPAIR_CAP_CHANGES" =~ ^[0-9]+$ ]] || { log "WARN: CHUMP_REPAIR_CAP_CHANGES='$REPAIR_CAP_CHANGES' is not a non-negative integer; using 1"; REPAIR_CAP_CHANGES=1; }
-[[ "$REPAIR_CAP_CI_RED" =~ ^[0-9]+$ ]] || { log "WARN: CHUMP_REPAIR_CAP_CI_RED='$REPAIR_CAP_CI_RED' is not a non-negative integer; using 1"; REPAIR_CAP_CI_RED=1; }
+# RESILIENT-2261: the per-tick dispatch-count caps predate detached dispatch and
+# now default to unbounded; the real protection is REPAIR_MAX_LIVE below.
+REPAIR_CAP_CHANGES="${CHUMP_REPAIR_CAP_CHANGES:-1000000}"
+REPAIR_CAP_CI_RED="${CHUMP_REPAIR_CAP_CI_RED:-1000000}"
+[[ "$REPAIR_CAP_CHANGES" =~ ^[0-9]+$ ]] || { log "WARN: CHUMP_REPAIR_CAP_CHANGES='$REPAIR_CAP_CHANGES' is not a non-negative integer; using unbounded"; REPAIR_CAP_CHANGES=1000000; }
+[[ "$REPAIR_CAP_CI_RED" =~ ^[0-9]+$ ]] || { log "WARN: CHUMP_REPAIR_CAP_CI_RED='$REPAIR_CAP_CI_RED' is not a non-negative integer; using unbounded"; REPAIR_CAP_CI_RED=1000000; }
 # RESILIENT-2232 (review on #6021): the caps count repairs that STARTED. A failed
 # dispatch (worktree collision, live lease, refused reset) must not use up the
 # tick's cap, or one PR that always fails starves every held PR walked after it.
@@ -291,6 +293,31 @@ declare -a REPAIR_QUEUE=()
 REPAIR_ATTEMPT_CAP="${CHUMP_REPAIR_ATTEMPT_CAP:-5}"
 [[ "$REPAIR_ATTEMPT_CAP" =~ ^[0-9]+$ ]] || { log "WARN: CHUMP_REPAIR_ATTEMPT_CAP='$REPAIR_ATTEMPT_CAP' is not a non-negative integer; using 5"; REPAIR_ATTEMPT_CAP=5; }
 REPAIR_STAMP_DIR="${CHUMP_REPAIR_STAMP_DIR:-$CHECKOUT/.chump-locks/changes-repair-dispatched}"
+# RESILIENT-2261: live-concurrency bound. Repairs dispatch while the number of
+# ALIVE detached repairs (pid files naming a running pid; the pid lives inside
+# the chump-repair-*.scope unit, or is the setsid child on the fallback path)
+# is below CHUMP_REPAIR_MAX_LIVE (default max(2, cores/2)).
+_cores="$(nproc 2>/dev/null || echo 4)"; [[ "$_cores" =~ ^[0-9]+$ ]] || _cores=4
+REPAIR_MAX_LIVE="${CHUMP_REPAIR_MAX_LIVE:-$(( _cores / 2 < 2 ? 2 : _cores / 2 ))}"
+[[ "$REPAIR_MAX_LIVE" =~ ^[0-9]+$ ]] || { log "WARN: CHUMP_REPAIR_MAX_LIVE='$REPAIR_MAX_LIVE' is not a non-negative integer; using 2"; REPAIR_MAX_LIVE=2; }
+REPAIR_BOUND_HIT=0
+repair_live_count() {
+    local pf pid n=0
+    for pf in "${CHUMP_REPAIR_LOG_DIR:-$CHECKOUT/.chump-locks/repair-logs}"/detached-*.pid; do
+        [[ -f "$pf" ]] || continue
+        pid="$(cat "$pf" 2>/dev/null || true)"
+        [[ "$pid" =~ ^[0-9]+$ ]] && kill -0 "$pid" 2>/dev/null && n=$((n + 1))
+    done
+    echo "$n"
+}
+# repair_live_bound_hit <what> <pr> — rc 0 (and logs) when the bound is reached.
+repair_live_bound_hit() {
+    local live; live="$(repair_live_count)"
+    (( live < REPAIR_MAX_LIVE )) && return 1
+    REPAIR_BOUND_HIT=1
+    log "PR #$2: $1 skipped — live repair bound reached ($live live >= CHUMP_REPAIR_MAX_LIVE=$REPAIR_MAX_LIVE); retried next tick (RESILIENT-2261)"
+    return 0
+}
 
 # run_repair_dispatch <gap> <logprefix> — RESILIENT-2232: run `chump dispatch
 # --repair`, KEEP its stderr (the old `>/dev/null 2>&1` hid every failure cause;
@@ -597,6 +624,133 @@ ci_row_additive_only() {
         END { exit (bad || !seen) ? 1 : 0 }'
 }
 
+# RESILIENT-2333: dependabot_action_pin_only <pr> <workflow-path> — rc 0 ONLY
+# when:
+#   1. PR author login is strictly Dependabot (`app/dependabot` GraphQL or
+#      `dependabot[bot]` REST);
+#   2. <workflow-path> is under `.github/workflows/*.yml` or `*.yaml`; and
+#   3. every `-` and `+` line inside that file's diff hunks is strictly a
+#      1-for-1 paired `uses: <owner>/<repo>(/<subpath>)*@<ref>` pin swap with
+#      identical leading indentation/prefix and identical `<owner>/<repo>`
+#      (zero `run:`, `if:`, `env:`, `permissions:`, `with:`, file add/delete/
+#      rename, local `./` or `docker://` actions, or unpaired lines).
+# Fail closed on unreadable author/diff, empty diff, or any non-matching line.
+# Routes eligible Dependabot pin bumps to normal model review instead of a
+# permanent `review-needs-mutants` hold.
+dependabot_action_pin_only() {
+    local pr="$1" wf="$2" author d
+    case "$wf" in
+        .github/workflows/*.yml|.github/workflows/*.yaml) : ;;
+        *) return 1 ;;
+    esac
+    author="$(CHUMP_GH_CALL_CRITICALITY=background GH pr view "$pr" ${REPO:+--repo "$REPO"} \
+        --json author --jq '.author.login' 2>/dev/null || true)"
+    case "$author" in
+        "app/dependabot"|"dependabot[bot]") : ;;
+        *) return 1 ;;
+    esac
+    d="$(CHUMP_GH_CALL_CRITICALITY=background GH pr diff "$pr" ${REPO:+--repo "$REPO"} 2>/dev/null)" || return 1
+    [[ -n "$d" ]] || return 1
+    TARGET_WF="$wf" python3 -c '
+import os, re, sys
+
+target = os.environ.get("TARGET_WF", "").strip()
+if not target:
+    sys.exit(1)
+
+uses_re = re.compile(
+    r"^( *(?:- +)?)uses: +([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*)@([A-Za-z0-9_./-]+)(?: *#.*)?$"
+)
+bad_meta = (
+    "new file mode ",
+    "deleted file mode ",
+    "rename from ",
+    "rename to ",
+    "copy from ",
+    "copy to ",
+    "Binary files ",
+    "--- /dev/null",
+    "+++ /dev/null",
+)
+
+def parse_uses(line):
+    if "\t" in line:
+        return None
+    m = uses_re.match(line)
+    if not m:
+        return None
+    prefix, repo, ref = m.group(1), m.group(2), m.group(3)
+    if ".." in repo or ".." in ref or ref.startswith("/") or ref.endswith("/") or "//" in ref:
+        return None
+    return (prefix, repo)
+
+infile = False
+saw_file = False
+in_hunk = False
+minus_blk = []
+plus_blk = []
+paired = 0
+
+def flush():
+    global paired, minus_blk, plus_blk
+    if not minus_blk and not plus_blk:
+        return True
+    if not minus_blk or minus_blk != plus_blk:
+        return False
+    paired += len(minus_blk)
+    minus_blk = []
+    plus_blk = []
+    return True
+
+for raw in sys.stdin.read().splitlines():
+    if raw.startswith("diff --git "):
+        if infile and not flush():
+            sys.exit(1)
+        infile = (raw == f"diff --git a/{target} b/{target}")
+        if infile:
+            saw_file = True
+        in_hunk = False
+        continue
+    if not infile:
+        continue
+    if any(raw.startswith(p) for p in bad_meta):
+        sys.exit(1)
+    if raw.startswith("--- ") or raw.startswith("+++ ") or raw.startswith("index "):
+        continue
+    if raw.startswith("@@ "):
+        if not flush():
+            sys.exit(1)
+        in_hunk = True
+        continue
+    if not in_hunk:
+        continue
+    if raw.startswith(" "):
+        if not flush():
+            sys.exit(1)
+        continue
+    if raw.startswith("-"):
+        if plus_blk:
+            if not flush():
+                sys.exit(1)
+        parsed = parse_uses(raw[1:])
+        if parsed is None:
+            sys.exit(1)
+        minus_blk.append(parsed)
+        continue
+    if raw.startswith("+"):
+        parsed = parse_uses(raw[1:])
+        if parsed is None:
+            sys.exit(1)
+        plus_blk.append(parsed)
+        continue
+    sys.exit(1)
+
+if infile and not flush():
+    sys.exit(1)
+sys.exit(0 if (saw_file and paired >= 1) else 1)
+' <<< "$d"
+}
+
 gate_files_touched() {
     local pr="$1" files f glob
     files="$(CHUMP_GH_CALL_CRITICALITY=background GH pr view "$pr" ${REPO:+--repo "$REPO"} \
@@ -606,6 +760,11 @@ gate_files_touched() {
         [[ -z "$f" ]] && continue
         if [[ "$f" == ".github/workflows/ci.yml" ]] && ci_row_additive_only "$pr"; then
             continue   # RESILIENT-2317: additive test-wiring row → model review, not a hold
+        fi
+        if [[ "$f" == .github/workflows/*.yml || "$f" == .github/workflows/*.yaml ]] \
+            && declare -F dependabot_action_pin_only >/dev/null 2>&1 \
+            && dependabot_action_pin_only "$pr" "$f"; then
+            continue   # RESILIENT-2333: dependabot uses:-only workflow pin bump → model review, not a hold
         fi
         for glob in "${REVIEW_GATE_FILE_GLOBS[@]}"; do
             # shellcheck disable=SC2254
@@ -924,6 +1083,7 @@ dispatch_repair() {
         log "PR #$pr: CHANGES REQUIRED — repair cap ($REPAIR_CAP_CHANGES per tick) already reached; skipping repair dispatch"
         return 0
     fi
+    if repair_live_bound_hit "CHANGES REQUIRED repair" "$pr"; then return 0; fi
     if (( REPAIR_ATTEMPTS >= REPAIR_ATTEMPT_CAP )); then
         log "PR #$pr: CHANGES REQUIRED — repair attempt ceiling ($REPAIR_ATTEMPT_CAP per tick) reached; skipping repair dispatch"
         return 0
@@ -1038,6 +1198,7 @@ maybe_dispatch_ci_red_repair() {
         log "PR #$pr: CI-red repair skipped — per-tick repair cap ($REPAIR_CAP_CI_RED) already reached"
         return 0
     fi
+    if repair_live_bound_hit "CI-red repair" "$pr"; then return 0; fi
     if (( REPAIR_ATTEMPTS >= REPAIR_ATTEMPT_CAP )); then
         log "PR #$pr: CI-red repair skipped — repair attempt ceiling ($REPAIR_ATTEMPT_CAP per tick) reached"
         return 0
@@ -1949,6 +2110,19 @@ elif (( ${#REPAIR_QUEUE[@]} )); then
         read -r _kind _pr _head <<<"$_q"
         if [[ "$_kind" == changes ]]; then dispatch_repair "$_pr" "$_head"; else maybe_dispatch_ci_red_repair "$_pr" "$_head"; fi
     done
+fi
+# RESILIENT-2261: board is repair-starved when the live bound is hit >4 ticks running.
+# scanner-anchor: "kind":"repair_live_bound_starved"
+_sf="${CHUMP_REPAIR_LOG_DIR:-$CHECKOUT/.chump-locks/repair-logs}/.bound-streak"
+if (( REPAIR_BOUND_HIT )); then
+    _n="$(cat "$_sf" 2>/dev/null || echo 0)"; [[ "$_n" =~ ^[0-9]+$ ]] || _n=0; _n=$((_n + 1))
+    mkdir -p "$(dirname "$_sf")" 2>/dev/null; echo "$_n" >"$_sf" 2>/dev/null || true
+    if (( _n > 4 )); then
+        emit "$(printf '{"ts":"%s","kind":"repair_live_bound_starved","consecutive_ticks":%s,"max_live":%s}' "$(ts)" "$_n" "$REPAIR_MAX_LIVE")"
+        log "WARN: live repair bound hit $_n ticks running — repair-starved: raise CHUMP_REPAIR_MAX_LIVE or add a node"
+    fi
+else
+    rm -f "$_sf" 2>/dev/null || true
 fi
 
 emit "$(printf '{"ts":"%s","kind":"review_organ_tick","reviewed":%s,"approved":%s,"changes_required":%s,"held_mutants":%s,"armed":%s,"dispatched":%s,"skipped":%s}' \

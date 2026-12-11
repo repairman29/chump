@@ -6148,6 +6148,48 @@ fn language_hint_for_file(rel: &str) -> &'static str {
     }
 }
 
+/// CREDIBLE-1706: secret-bearing files are never served by the Code Inspector,
+/// whatever directory they live in. Matches on the final path component only,
+/// case-insensitively: dotenv files, private keys, credential stores, and
+/// `*secret*` / `*credential*` config files.
+pub fn is_secret_bearing_path(clean: &str) -> bool {
+    let name = clean
+        .rsplit('/')
+        .next()
+        .unwrap_or(clean)
+        .to_ascii_lowercase();
+    if name.is_empty() {
+        return false;
+    }
+    let dotenv = String::from(".") + "env";
+    let config_ext = [".json", ".yaml", ".yml", ".toml", ".ini", dotenv.as_str()]
+        .iter()
+        .any(|ext| name.ends_with(ext));
+    name == dotenv
+        || name.starts_with(&(dotenv.clone() + "."))
+        || name.ends_with(&dotenv)
+        || name.ends_with(".pem")
+        || name.ends_with(".key")
+        || name.ends_with(".p12")
+        || name.ends_with(".pfx")
+        || name.ends_with(".jks")
+        || name.ends_with(".keystore")
+        || name.starts_with("id_rsa")
+        || name.starts_with("id_dsa")
+        || name.starts_with("id_ecdsa")
+        || name.starts_with("id_ed25519")
+        || name == ".netrc"
+        || name == ".npmrc"
+        || name == ".pypirc"
+        || name == ".git-credentials"
+        || name == ".htpasswd"
+        || name == "credentials"
+        || name == "credentials.json"
+        || name == "service-account.json"
+        || name == "oauth-token.json"
+        || config_ext && (name.contains("secret") || name.contains("credential"))
+}
+
 /// Safe canonicalized project file reader for the CEO Studio Code Inspector.
 pub fn read_project_file_safe(
     repo_dir: &Path,
@@ -6162,6 +6204,12 @@ pub fn read_project_file_safe(
         || clean.starts_with(".git/")
     {
         return Err((StatusCode::BAD_REQUEST, "Invalid file path".to_string()));
+    }
+    if is_secret_bearing_path(clean) {
+        return Err((
+            StatusCode::FORBIDDEN,
+            "Secret-bearing files (dotenv, keys, credential stores) are never served".to_string(),
+        ));
     }
     let canon_repo = repo_dir.canonicalize().map_err(|_| {
         (
@@ -6178,6 +6226,15 @@ pub fn read_project_file_safe(
             StatusCode::FORBIDDEN,
             "Requested file is outside the project directory".to_string(),
         ));
+    }
+    if let Some(file_name) = canon_target.file_name().and_then(|n| n.to_str()) {
+        if is_secret_bearing_path(file_name) {
+            return Err((
+                StatusCode::FORBIDDEN,
+                "Secret-bearing files (dotenv, keys, credential stores) are never served"
+                    .to_string(),
+            ));
+        }
     }
     let bytes = fs::read(&canon_target).map_err(|e| {
         (
@@ -10925,5 +10982,100 @@ mod tests {
         assert!(ctx.contains("zebra-app/"));
         assert!(ctx.contains("Fast vector studio"));
         assert!(ctx.contains("AlphaGiant/"));
+    }
+}
+
+#[cfg(test)]
+mod credible_1706_secret_file_deny_tests {
+    use super::{is_secret_bearing_path, read_project_file_safe};
+
+    #[test]
+    fn secret_bearing_names_are_recognised_in_any_directory() {
+        for p in [
+            ".env",
+            ".env.local",
+            ".ENV.production",
+            "sub/dir/.env",
+            "prod.env",
+            "certs/server.pem",
+            "certs/server.key",
+            "store.p12",
+            ".ssh/id_rsa",
+            ".ssh/id_ed25519.pub",
+            ".netrc",
+            ".npmrc",
+            ".git-credentials",
+            "config/credentials.json",
+            "gcp/service-account.json",
+            ".chump/oauth-token.json",
+            "k8s/app-secrets.yaml",
+            "deploy/secret.toml",
+        ] {
+            assert!(is_secret_bearing_path(p), "{p} must be denied");
+        }
+        for p in [
+            "src/index.js",
+            "README.md",
+            "env.example.md",
+            "src/environment.ts",
+            "docs/secrets-policy.md",
+            "package.json",
+            "Cargo.toml",
+            "keyboard.rs",
+        ] {
+            assert!(!is_secret_bearing_path(p), "{p} must be served");
+        }
+    }
+
+    #[test]
+    fn read_project_file_safe_refuses_dotenv_and_key_files_with_403() {
+        let tmp = tempfile::tempdir().expect("invariant: tempdir");
+        let repo = tmp.path().join("demo");
+        std::fs::create_dir_all(repo.join("sub")).expect("invariant: sub dir");
+        std::fs::write(repo.join(".env"), "SECRET=1\n").expect("invariant: write dotenv");
+        std::fs::write(repo.join(".env.local"), "SECRET=2\n")
+            .expect("invariant: write dotenv.local");
+        std::fs::write(repo.join("sub/.env"), "SECRET=3\n").expect("invariant: write sub dotenv");
+        std::fs::write(repo.join("sub/server.pem"), "-----BEGIN\n").expect("invariant: write pem");
+        std::fs::write(repo.join("sub/ok.txt"), "fine\n").expect("invariant: write ok");
+
+        for f in [
+            ".env",
+            ".env.local",
+            "sub/.env",
+            "./sub/.env",
+            "sub/server.pem",
+        ] {
+            let err = read_project_file_safe(&repo, f).expect_err("secret file must be refused");
+            assert_eq!(err.0, axum::http::StatusCode::FORBIDDEN, "{f}");
+        }
+        let ok = read_project_file_safe(&repo, "sub/ok.txt").expect("plain file still served");
+        assert_eq!(ok["content"], "fine\n");
+    }
+
+    #[test]
+    fn read_project_file_safe_refuses_symlinks_to_secret_files() {
+        let tmp = tempfile::tempdir().expect("invariant: tempdir");
+        let repo = tmp.path().join("demo");
+        std::fs::create_dir_all(&repo).expect("invariant: create repo");
+        std::fs::write(repo.join(".env"), "SECRET=1\n").expect("invariant: write dotenv");
+        std::fs::write(repo.join("config.pem"), "-----BEGIN\n").expect("invariant: write pem");
+
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs as unix_fs;
+            unix_fs::symlink(".env", repo.join("notes.txt"))
+                .expect("invariant: create symlink to dotenv");
+            unix_fs::symlink("config.pem", repo.join("app.txt"))
+                .expect("invariant: create symlink to pem");
+
+            let err = read_project_file_safe(&repo, "notes.txt")
+                .expect_err("symlink to secret must be refused");
+            assert_eq!(err.0, axum::http::StatusCode::FORBIDDEN);
+
+            let err = read_project_file_safe(&repo, "app.txt")
+                .expect_err("symlink to secret must be refused");
+            assert_eq!(err.0, axum::http::StatusCode::FORBIDDEN);
+        }
     }
 }

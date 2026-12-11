@@ -479,3 +479,5 @@ gap list --json seed consistency — fixture produces ≥5 gaps (CREDIBLE-061)  
 test-r1-inflight-no-repick.py   # reason: CREDIBLE-1513 python test; the parity matcher only parses scripts/ci/*.sh paths, but it IS mirrored in preflight.rs
 No launchd-only organs gate (INFRA-8188)       # reason: diffs against origin/main PR base; only meaningful in PR context
 test-resilient-2322-scope-pid.sh  # reason: RESILIENT-2322 — hermetic bash guard already registered in preflight-extra-test-scripts.txt
+test-resilient-2333-dependabot-action-pins.sh # reason: RESILIENT-2333 pure shell+python hermetic test for review-organ dependabot uses:-only pin route; wired in preflight-extra-test-scripts.txt
+test-resilient-2332-diff-line-mutants.sh # reason: RESILIENT-2332 pure shell+python hermetic test for mutants-organ diff-line runner; wired in preflight-extra-test-scripts.txt

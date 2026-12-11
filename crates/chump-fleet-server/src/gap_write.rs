@@ -29,6 +29,11 @@
 //!   [--outcome ...] [--acceptance-criteria ...] [--status ...]`. Requires
 //!   `gap_id`.
 //! - `ship` — `chump gap ship <gap_id>`. Requires `gap_id`.
+//! - `link-pr` (INFRA-9617) — `chump gap link-pr <gap_id> <pr_number> --sha
+//!   <head_sha> [--multi] [--move]`. Requires `gap_id`, `pr_number`,
+//!   `head_sha`. Writes the typed `gap_prs` FK row a canonical `ship
+//!   --closed-pr N` later validates — without this op, that row could only
+//!   ever be written to a local state.db the server never reads.
 
 use std::path::Path;
 use std::process::Command;
@@ -39,9 +44,14 @@ use crate::mission::{
     is_gap_id, parse_gap_id, resolve_chump_bin, sanitize_effort, sanitize_priority,
 };
 
-/// The three ops `POST /api/gap` accepts. Anything else is a 400 at the
+/// The ops `POST /api/gap` accepts. Anything else is a 400 at the
 /// route handler, before this module ever runs.
-pub const ALLOWED_OPS: &[&str] = &["reserve", "set", "ship"];
+///
+/// INFRA-9617: `link-pr` writes a typed `gap_prs` FK row — without it, a
+/// canonical-routed `ship --closed-pr N` can never satisfy CREDIBLE-1550's
+/// gap_prs FK gate, because the only way to create that row never reaches
+/// the server that validates it.
+pub const ALLOWED_OPS: &[&str] = &["reserve", "set", "ship", "link-pr"];
 
 pub fn is_valid_op(op: &str) -> bool {
     ALLOWED_OPS.contains(&op)
@@ -109,6 +119,15 @@ pub struct GapWriteRequest {
     pub skip_obs_acs: Option<bool>,
     #[serde(default)]
     pub session: Option<String>,
+    /// INFRA-9617: `link-pr` fields — see `GapMutationBody` in `src/gap_route.rs`.
+    #[serde(default)]
+    pub pr_number: Option<i64>,
+    #[serde(default)]
+    pub head_sha: Option<String>,
+    #[serde(default)]
+    pub multi: Option<bool>,
+    #[serde(default)]
+    pub move_link: Option<bool>,
     /// PRODUCT-323: every wire field not modelled above, kept only so an empty
     /// `op=set` can report which fields the caller actually sent.
     #[serde(flatten)]
@@ -406,6 +425,49 @@ pub fn execute_gap_write(
                 op: "ship".into(),
                 status: "done".into(),
                 detail: "gap shipped".into(),
+            })
+        }
+        "link-pr" => {
+            let gap_id = req
+                .gap_id
+                .as_deref()
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .ok_or_else(|| anyhow::anyhow!("op=link-pr requires non-empty `gap_id`"))?;
+            if !is_gap_id(gap_id) {
+                anyhow::bail!("op=link-pr: {gap_id:?} does not look like a gap id");
+            }
+            let pr_number = req
+                .pr_number
+                .filter(|n| *n > 0)
+                .ok_or_else(|| anyhow::anyhow!("op=link-pr requires a positive `pr_number`"))?;
+            let head_sha = req
+                .head_sha
+                .as_deref()
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .ok_or_else(|| anyhow::anyhow!("op=link-pr requires non-empty `head_sha`"))?;
+            let mut link_args: Vec<String> = vec![
+                "gap".into(),
+                "link-pr".into(),
+                gap_id.to_string(),
+                pr_number.to_string(),
+                "--sha".into(),
+                head_sha.to_string(),
+            ];
+            if req.multi == Some(true) {
+                link_args.push("--multi".into());
+            }
+            if req.move_link == Some(true) {
+                link_args.push("--move".into());
+            }
+            let link_args_ref: Vec<&str> = link_args.iter().map(String::as_str).collect();
+            run_chump(&chump, repo_root, &link_args_ref)?;
+            Ok(GapWriteOutcome {
+                gap_id: gap_id.to_string(),
+                op: "link-pr".into(),
+                status: "linked".into(),
+                detail: format!("PR #{pr_number} ({head_sha})"),
             })
         }
         other => anyhow::bail!("unsupported op {other:?}"),
@@ -1099,13 +1161,47 @@ mod tests {
     }
 
     #[test]
-    fn is_valid_op_allows_only_the_three_ops() {
+    fn is_valid_op_allows_only_the_allowlisted_ops() {
         assert!(is_valid_op("reserve"));
         assert!(is_valid_op("set"));
         assert!(is_valid_op("ship"));
+        assert!(is_valid_op("link-pr"));
         assert!(!is_valid_op("delete"));
         assert!(!is_valid_op(""));
         assert!(!is_valid_op("RESERVE")); // case-sensitive at this layer; execute_gap_write lowercases first
+    }
+
+    // INFRA-9617: op=link-pr requires gap_id, pr_number, and head_sha before
+    // ever shelling out — same caller-error-before-shell-out discipline as
+    // reserve/set/ship above.
+    #[test]
+    fn execute_gap_write_link_pr_requires_gap_id_pr_number_and_sha() {
+        let missing_gap_id = GapWriteRequest {
+            op: "link-pr".into(),
+            pr_number: Some(42),
+            head_sha: Some("abc123".into()),
+            ..Default::default()
+        };
+        let err = execute_gap_write(Path::new("/nonexistent"), missing_gap_id).unwrap_err();
+        assert!(err.to_string().contains("gap_id"), "{err}");
+
+        let missing_pr_number = GapWriteRequest {
+            op: "link-pr".into(),
+            gap_id: Some("INFRA-1".into()),
+            head_sha: Some("abc123".into()),
+            ..Default::default()
+        };
+        let err = execute_gap_write(Path::new("/nonexistent"), missing_pr_number).unwrap_err();
+        assert!(err.to_string().contains("pr_number"), "{err}");
+
+        let missing_sha = GapWriteRequest {
+            op: "link-pr".into(),
+            gap_id: Some("INFRA-1".into()),
+            pr_number: Some(42),
+            ..Default::default()
+        };
+        let err = execute_gap_write(Path::new("/nonexistent"), missing_sha).unwrap_err();
+        assert!(err.to_string().contains("head_sha"), "{err}");
     }
 
     #[test]
