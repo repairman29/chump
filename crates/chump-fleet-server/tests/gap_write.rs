@@ -409,6 +409,72 @@ exit 0
         get_gaps_uri(build_app(&store_dir), "/api/store/gaps/NO-SUCH-GAP", None).await;
     assert_eq!(status, StatusCode::NOT_FOUND);
 
+    // ── INFRA-9617: op=link-pr then op=ship --closed-pr route canonically,
+    // end to end, through the same POST /api/gap surface — proving a
+    // canonical-routed client never needs the `gap set --closed-pr`
+    // landing-receipt workaround to get a PR linked + a gap shipped.
+    std::env::set_var(BATPHONE_TOKEN_ENV, "s3cret-token");
+    std::env::set_var("CHUMP_BIN", &fake_bin);
+
+    let (status, body) = post_gap(
+        build_app(&dir),
+        Some("Bearer s3cret-token"),
+        json!({
+            "op": "link-pr",
+            "gap_id": "INFRA-8471",
+            "pr_number": 77,
+            "head_sha": "deadbeef"
+        }),
+    )
+    .await;
+    assert_eq!(
+        status,
+        StatusCode::ACCEPTED,
+        "link-pr must not 500: {body:?}"
+    );
+    assert_eq!(body.get("op").and_then(|v| v.as_str()), Some("link-pr"));
+    assert_eq!(
+        body.get("gap_id").and_then(|v| v.as_str()),
+        Some("INFRA-8471")
+    );
+
+    let (status, body) = post_gap(
+        build_app(&dir),
+        Some("Bearer s3cret-token"),
+        json!({"op": "ship", "gap_id": "INFRA-8471", "closed_pr": 77}),
+    )
+    .await;
+    assert_eq!(
+        status,
+        StatusCode::ACCEPTED,
+        "ship --closed-pr after link-pr must not 500: {body:?}"
+    );
+    assert_eq!(body.get("op").and_then(|v| v.as_str()), Some("ship"));
+
+    let log = std::fs::read_to_string(dir.join("fake-chump.log")).unwrap_or_default();
+    assert!(
+        log.lines()
+            .any(|l| l.starts_with("gap link-pr INFRA-8471 77") && l.contains("--sha deadbeef")),
+        "expected a `gap link-pr INFRA-8471 77 --sha deadbeef` call, log:\n{log}"
+    );
+    assert!(
+        log.lines()
+            .any(|l| l.starts_with("gap ship INFRA-8471") && l.contains("--closed-pr 77")),
+        "expected a `gap ship INFRA-8471 --closed-pr 77` call, log:\n{log}"
+    );
+
+    // op=link-pr without a positive pr_number is a 500 (caller error, same
+    // not-InvalidRequest shape as reserve's missing-domain case above) before
+    // any shell-out.
+    let (status, body) = post_gap(
+        build_app(&dir),
+        Some("Bearer s3cret-token"),
+        json!({"op": "link-pr", "gap_id": "INFRA-8471", "head_sha": "deadbeef"}),
+    )
+    .await;
+    assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR, "{body:?}");
+
+    std::env::remove_var(BATPHONE_TOKEN_ENV);
     std::env::remove_var("CHUMP_BIN");
     let _ = std::fs::remove_dir_all(&dir);
 }

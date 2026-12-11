@@ -114,9 +114,9 @@ cache_ensure_pr_state_fresh() {
         [[ $((now - smt)) -lt "$max_age" ]] && return 0
     fi
     if [[ -n "$has_table" ]]; then
-        local newest
-        newest="$(sqlite3 "$db" "SELECT CAST(strftime('%s', MAX(fetched_at_local)) AS INTEGER) FROM pr_state" 2>/dev/null || true)"
-        if [[ "$newest" =~ ^[0-9]+$ ]] && [[ $((now - newest)) -lt "$max_age" ]]; then
+        local oldest_open
+        oldest_open="$(sqlite3 "$db" "SELECT CAST(strftime('%s', MIN(fetched_at_local)) AS INTEGER) FROM pr_state WHERE merged_at IS NULL AND CASE WHEN raw_payload_json IS NOT NULL AND json_valid(raw_payload_json) THEN LOWER(COALESCE(json_extract(raw_payload_json, '$.state'), json_extract(raw_payload_json, '$.pull_request.state'), 'open')) ELSE 'open' END != 'closed'" 2>/dev/null || true)"
+        if [[ "$oldest_open" =~ ^[0-9]+$ ]] && [[ $((now - oldest_open)) -lt "$max_age" ]]; then
             return 0
         fi
     fi
@@ -646,7 +646,7 @@ cache_query_open_prs() {
     local result
     result="$(sqlite3 -separator $'\t' "$db" \
         "SELECT number, COALESCE(title,''), COALESCE(head_ref,'') \
-         FROM pr_state WHERE merged_at IS NULL \
+         FROM pr_state WHERE merged_at IS NULL AND CASE WHEN raw_payload_json IS NOT NULL AND json_valid(raw_payload_json) THEN LOWER(COALESCE(json_extract(raw_payload_json, '$.state'), json_extract(raw_payload_json, '$.pull_request.state'), 'open')) ELSE 'open' END != 'closed' \
          ORDER BY number DESC" 2>/dev/null || true)"
     if [[ -z "$result" ]]; then
         printf '{"ts":"%s","kind":"cache_miss","helper":"cache_query_open_prs","target":"open_prs","reason":"no_rows"}\n' \
@@ -676,7 +676,7 @@ cache_query_pr_queue() {
     result="$(sqlite3 -separator $'\t' "$db" \
         "SELECT number, COALESCE(title,''), COALESCE(head_ref,''), \
                 COALESCE(mergeable_state,'?'), auto_merge_enabled, draft \
-         FROM pr_state WHERE merged_at IS NULL \
+         FROM pr_state WHERE merged_at IS NULL AND CASE WHEN raw_payload_json IS NOT NULL AND json_valid(raw_payload_json) THEN LOWER(COALESCE(json_extract(raw_payload_json, '$.state'), json_extract(raw_payload_json, '$.pull_request.state'), 'open')) ELSE 'open' END != 'closed' \
          ORDER BY number DESC" 2>/dev/null || true)"
     if [[ -z "$result" ]]; then
         printf '{"ts":"%s","kind":"cache_miss","helper":"cache_query_pr_queue","target":"open_prs","reason":"no_rows"}\n' \
@@ -706,7 +706,7 @@ cache_query_open_prs_by_title() {
     result="$(sqlite3 -separator $'\t' "$db" \
         "SELECT number, COALESCE(title,''), COALESCE(head_ref,'') \
          FROM pr_state \
-         WHERE merged_at IS NULL \
+         WHERE merged_at IS NULL AND CASE WHEN raw_payload_json IS NOT NULL AND json_valid(raw_payload_json) THEN LOWER(COALESCE(json_extract(raw_payload_json, '$.state'), json_extract(raw_payload_json, '$.pull_request.state'), 'open')) ELSE 'open' END != 'closed' \
            AND LOWER(title) LIKE LOWER('%${esc}%') \
          ORDER BY number DESC" 2>/dev/null || true)"
     if [[ -z "$result" ]]; then
@@ -740,14 +740,18 @@ cache_refresh_open_prs() {
     [[ -z "$resp" ]] && return 1
     local amb; amb="$(_cache_ambient_path)"
     local ts; ts="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+    local resp_file
+    resp_file="$(mktemp)"
+    printf '%s' "$resp" > "$resp_file"
     local written
-    written="$(python3 - "$db" "$resp" <<'PY'
+    written="$(python3 - "$db" "$resp_file" <<'PY'
 import json, sqlite3, sys
 from datetime import datetime, timezone
 
-db_path, payload_raw = sys.argv[1], sys.argv[2]
+db_path, payload_path = sys.argv[1], sys.argv[2]
 try:
-    prs = json.loads(payload_raw)
+    with open(payload_path, encoding="utf-8") as fh:
+        prs = json.load(fh)
 except Exception:
     print(0); sys.exit(0)
 if not isinstance(prs, list):
@@ -774,7 +778,12 @@ for pr in prs:
     if not isinstance(n, int):
         continue
     conn.execute("""
-    INSERT INTO pr_state VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+    INSERT INTO pr_state (
+        number, head_ref, head_sha, base_ref, base_sha,
+        mergeable_state, auto_merge_enabled, draft, merged_at,
+        title, user_login, updated_at_api, fetched_at_local,
+        raw_payload_json
+    ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)
     ON CONFLICT(number) DO UPDATE SET
         head_ref=excluded.head_ref, head_sha=excluded.head_sha,
         base_ref=excluded.base_ref, base_sha=excluded.base_sha,
@@ -831,6 +840,7 @@ conn.commit()
 print(written)
 PY
 )"
+    rm -f "$resp_file"
     printf '{"ts":"%s","kind":"cache_refilled","helper":"cache_refresh_open_prs","rows":%s,"source":"rest"}\n' \
         "$ts" "${written:-0}" >> "$amb" 2>/dev/null || true
     printf '%s' "${written:-0}"

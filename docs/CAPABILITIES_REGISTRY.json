@@ -1,9 +1,9 @@
 {
-  "_read_me_first": "GENERATED FILE \u2014 do not hand-edit. Regenerate with `bash scripts/dev/build-capabilities-registry.sh`. This snapshot is only trustworthy until 2027-01-09T15:25:45Z. If today is on or after that date, this catalog is STALE: re-run the generator before quoting anything in it as the current state of the repo. Verify freshness with `bash scripts/ci/check-capabilities-freshness.sh`.",
+  "_read_me_first": "GENERATED FILE \u2014 do not hand-edit. Regenerate with `bash scripts/dev/build-capabilities-registry.sh`. This snapshot is only trustworthy until 2027-01-10T14:26:59Z. If today is on or after that date, this catalog is STALE: re-run the generator before quoting anything in it as the current state of the repo. Verify freshness with `bash scripts/ci/check-capabilities-freshness.sh`.",
   "schema_version": 1,
   "repo": "repairman29/chump",
-  "generated_at": "2026-12-10T15:25:41Z",
-  "stale_after": "2027-01-09T15:25:45Z",
+  "generated_at": "2026-12-11T14:26:58Z",
+  "stale_after": "2027-01-10T14:26:59Z",
   "staleness_policy": {
     "max_age_days": 30,
     "regenerate_cmd": "bash scripts/dev/build-capabilities-registry.sh",
@@ -11445,6 +11445,21 @@
       ]
     },
     {
+      "name": "organ_reconcile_hub_tier_deferred",
+      "emitter": "scripts/ops/organ-reconcile.sh (RESILIENT-1906)",
+      "consumers": [
+        "fleet-brief",
+        "ops-audit"
+      ],
+      "fields_required": [
+        "ts",
+        "kind",
+        "unit",
+        "role",
+        "tier"
+      ]
+    },
+    {
       "name": "organ_reconcile_drift_removed",
       "emitter": "scripts/ops/organ-reconcile.sh (RESILIENT-1016)",
       "consumers": [
@@ -20861,6 +20876,15 @@
       "fields_required": [
         "gap_id"
       ]
+    },
+    {
+      "name": "organ_reconcile_embed_shipping_reaped",
+      "emitter": "scripts/ops/organ-reconcile.sh (INFRA-8057)",
+      "consumers": [
+        "fleet-brief",
+        "ops-audit"
+      ],
+      "fields_required": []
     }
   ],
   "crate_apis": [
@@ -23083,6 +23107,11 @@
           "name": "refresh_open_prs",
           "kind": "fn",
           "line": 329
+        },
+        {
+          "name": "reconcile_closed_prs",
+          "kind": "fn",
+          "line": 336
         }
       ],
       "ecosystem": "rust"
@@ -34293,6 +34322,17 @@
       "version": "git-sha"
     },
     {
+      "primitive_id": "event-organ-reconcile-hub-tier-deferred",
+      "kind": "event",
+      "file_paths": [
+        "docs/observability/EVENT_REGISTRY.yaml"
+      ],
+      "purpose_one_line": "ambient event emitted by scripts/ops/organ-reconcile.sh (RESILIENT-1906)",
+      "when_to_use": "",
+      "example_invocation": "scripts/dev/ambient-emit.sh organ_reconcile_hub_tier_deferred key=value",
+      "version": "git-sha"
+    },
+    {
       "primitive_id": "event-organ-reconcile-drift-removed",
       "kind": "event",
       "file_paths": [
@@ -41190,6 +41230,17 @@
       "version": "git-sha"
     },
     {
+      "primitive_id": "event-organ-reconcile-embed-shipping-reaped",
+      "kind": "event",
+      "file_paths": [
+        "docs/observability/EVENT_REGISTRY.yaml"
+      ],
+      "purpose_one_line": "ambient event emitted by scripts/ops/organ-reconcile.sh (INFRA-8057)",
+      "when_to_use": "",
+      "example_invocation": "scripts/dev/ambient-emit.sh organ_reconcile_embed_shipping_reaped key=value",
+      "version": "git-sha"
+    },
+    {
       "primitive_id": "crate-chump",
       "kind": "crate",
       "file_paths": [
@@ -41448,7 +41499,7 @@
       "file_paths": [
         "crates/chump-github-cache/src/lib.rs"
       ],
-      "purpose_one_line": "lib rust package, 15 public items",
+      "purpose_one_line": "lib rust package, 16 public items",
       "when_to_use": "",
       "example_invocation": "use chump_github_cache;",
       "version": "0.1.0"
@@ -41993,5 +42044,5 @@
       "version": "git-sha"
     }
   ],
-  "content_sha256": "857831018560a0efa23c1f174f9afc39021c815e59fe7077a1a44268c4fdcf68"
+  "content_sha256": "03f5e6ba946aa864848ff5c91e7f30e5299218155b704bd7b19bd509ac69a2d1"
 }

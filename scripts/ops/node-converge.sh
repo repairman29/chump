@@ -438,6 +438,21 @@ _ensure_pr_book_timer() {
         [[ -f "$tmpl" ]] || continue
         organ_unit_host_rewrite "$tmpl" "$unit_dir/chump-pr-book.$ext" "$run_user" "$run_home" 0 "$REPO_ROOT" "$scope" >>"$LOG" 2>&1 || true
     done
+    # INFRA-8106: placing the rewritten unit files is not enough — a prior pass
+    # of this function left chump-pr-book.timer AND chump-pr-book-settle.timer
+    # on disk but disabled (systemctl load != systemctl enable), so pricing
+    # predictions never flowed and settle never had anything new to score.
+    # Enable+start both here, every converge tick, so a disabled timer (manual
+    # disable, a systemctl reset-failed drop, a fresh unit copy) self-heals
+    # instead of silently going dark again.
+    local systemctl_cmd=(systemctl)
+    [[ "$scope" == "user" ]] && systemctl_cmd=(systemctl --user)
+    "${systemctl_cmd[@]}" daemon-reload >>"$LOG" 2>&1 || true
+    local u
+    for u in chump-pr-book.timer chump-pr-book-settle.timer; do
+        [[ -f "$unit_dir/$u" ]] || continue
+        "${systemctl_cmd[@]}" enable --now --no-block "$u" >>"$LOG" 2>&1 || true
+    done
     return 0
 }
 

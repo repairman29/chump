@@ -482,6 +482,19 @@ if [[ -n "$UNIT_ALLOW" && -n "$ROLE_FILTER" ]]; then
   ENABLED=("${FILTERED_ENABLED[@]}")
 fi
 
+# INFRA-8057: an embed-only node (role_assigned=gpu-embed, e.g. closetjunky) never
+# runs the shipping/PR organ stack. Drop those from the desired set so they are
+# never enabled; the reap pass below disables any that are already live.
+EMBED_ONLY=0
+if organ_node_is_embed_only; then
+  EMBED_ONLY=1
+  FILTERED_ENABLED=()
+  for unit in "${ENABLED[@]}"; do
+    organ_is_shipping_organ "$unit" || FILTERED_ENABLED+=("$unit")
+  done
+  ENABLED=("${FILTERED_ENABLED[@]}")
+fi
+
 MODE="${1:---apply}"
 
 # ── --check-process-organs mode: read-only pgrep audit of organ-registry.txt
@@ -540,6 +553,17 @@ if [[ "$MODE" == "--check" ]]; then
     if organ_in_backoff "$unit"; then
       echo "SKIP: $unit is backed off (cooling down after a prior failure)"
       continue
+    fi
+    # RESILIENT-1906: a role=hub node (closetjunky, 7 GB) raises its ~60-organ
+    # roster in tiers (store, fleet-server, worker, review-organ, liaison, then
+    # the rest — docs/ops/ORGAN_MANIFEST_BOM.md). A tier the current
+    # MemAvailable can't clear yet is an EXPECTED deferral, not drift.
+    if [[ "${CHUMP_NODE_ROLE:-}" == "hub" ]]; then
+      _hub_tier="$(organ_hub_bringup_tier "$unit")"
+      if ! organ_hub_tier_allowed "$_hub_tier"; then
+        echo "SKIP: $unit deferred (hub bring-up tier $_hub_tier, memory-gated)"
+        continue
+      fi
     fi
     if ! "$SYSTEMCTL_BIN" is-active --quiet "$unit" 2>/dev/null; then
       echo "DRIFT: $unit is not active"; fail=1
@@ -673,6 +697,19 @@ done
 #       "enable" fine and still fail inside ExecStart). A verify failure
 #       disables the unit and starts a backoff cooldown instead of leaving it
 #       to churn identically forever.
+#
+# RESILIENT-1906: a role=hub node (closetjunky, 7 GB) raises its organs in
+# the tiered bring-up order (store, fleet-server, worker, review-organ,
+# liaison, then the rest — docs/ops/ORGAN_MANIFEST_BOM.md) instead of
+# whatever order they happen to appear in the manifest.
+if [[ "${CHUMP_NODE_ROLE:-}" == "hub" && "${#ENABLED[@]}" -gt 0 ]]; then
+  HUB_SORTED_ENABLED=()
+  while IFS= read -r unit; do
+    [[ -n "$unit" ]] && HUB_SORTED_ENABLED+=("$unit")
+  done < <(organ_hub_bringup_sort "${ENABLED[@]}")
+  ENABLED=("${HUB_SORTED_ENABLED[@]}")
+fi
+
 for unit in "${ENABLED[@]}"; do
   role="${ORGAN_ROLE[$unit]:-brain}"
   requires="${ORGAN_REQUIRES[$unit]:-}"
@@ -694,6 +731,19 @@ for unit in "${ENABLED[@]}"; do
     # cooldown — proof the reconcile is NOT re-churning it every cycle)
     emit organ_reconcile_backoff_skip "\"unit\":\"$unit\",\"role\":\"$role\""
     continue
+  fi
+
+  if [[ "${CHUMP_NODE_ROLE:-}" == "hub" ]]; then
+    hub_tier="$(organ_hub_bringup_tier "$unit")"
+    if ! organ_hub_tier_allowed "$hub_tier"; then
+      echo "SKIP (hub bring-up tier $hub_tier deferred, memory-gated): $unit"
+      # scanner-anchor: "kind":"organ_reconcile_hub_tier_deferred" (RESILIENT-1906;
+      # fires when a role=hub node's MemAvailable can't clear a bring-up
+      # tier's floor yet, so that tier's organs are deferred this cycle
+      # instead of raised and OOM-contending with the tiers below it)
+      emit organ_reconcile_hub_tier_deferred "\"unit\":\"$unit\",\"role\":\"$role\",\"tier\":$hub_tier"
+      continue
+    fi
   fi
 
   if "$SYSTEMCTL_BIN" is-active --quiet "$unit" 2>/dev/null; then
@@ -814,6 +864,27 @@ if [[ -n "$ROLE_FILTER" ]]; then
     # that is present-but-out-of-role or no longer in the manifest at all —
     # the self-cleaning pass that replaces the 28-unit hand-reap on mugman)
     emit organ_reconcile_drift_removed "\"unit\":\"$unit\""
+  done < <(discover_live_chump_units)
+fi
+
+# INFRA-8057: on an embed-only node, reap every live shipping organ — including the
+# node-local worker (organ_is_node_local exempts it from the role drift pass) and
+# the armed-rebaser/merge-serializer pair. Re-applied every pass so a reinstall or
+# a hand-enable cannot bring the stack back.
+if [[ "$EMBED_ONLY" == 1 ]]; then
+  declare -A SHIP_REAPED
+  while IFS= read -r unit; do
+    [[ -z "$unit" ]] && continue
+    organ_is_shipping_organ "$unit" || continue
+    base="${unit%.service}"; base="${base%.timer}"
+    [[ -n "${SHIP_REAPED[$base]:-}" ]] && continue
+    organ_is_live "$unit" || continue
+    echo "DRIFT-REMOVE: $unit is a shipping organ live on an embed-only node — disabling + reaping (INFRA-8057)"
+    reap_unit_and_sibling "$unit"
+    SHIP_REAPED["$base"]=1
+    CHANGED+=("embed-shipping-reaped:$unit")
+    # scanner-anchor: "kind":"organ_reconcile_embed_shipping_reaped" (INFRA-8057)
+    emit organ_reconcile_embed_shipping_reaped "\"unit\":\"$unit\""
   done < <(discover_live_chump_units)
 fi
 

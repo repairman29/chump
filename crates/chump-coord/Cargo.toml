@@ -47,6 +47,9 @@ tokio       = { version = "1", features = ["full"] }
 uuid        = { version = "1", features = ["v4"] }
 chump-gap-store = { path = "../chump-gap-store", version = "0.2.0" }
 chump-pal   = { path = "../chump-pal", version = "0.1.0" }
+# RESILIENT-2356: WIP-cap gate reads open-PR count from the local github
+# cache (`.chump/github_cache.db`) rather than shelling out to `gh`.
+chump-github-cache = { path = "../chump-github-cache", version = "0.1.0" }
 tracing     = "0.1"
 # INFRA-2002: worker loop emits existing registered ambient kinds
 # (worker_exit, worker_stuck) via chump-ambient-cli's library API —

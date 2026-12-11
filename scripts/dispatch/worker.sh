@@ -184,6 +184,9 @@ if [[ "$_WORKER_SINGLE_TICK" != "1" ]]; then
         # scanner-anchor: "kind":"worker_loop_backend"
         printf '{"ts":"%s","kind":"worker_loop_backend","agent":"%s","backend":"rust","bin":"%s"}\n' \
             "$_worker_ts" "$AGENT_ID" "$_chumpd_bin" >> "$_worker_ambient" 2>/dev/null || true
+        if [[ -z "${CHUMP_WORKER_TICK_CMD:-}" && "${CHUMP_WORKER_AUTO_DISPATCH:-0}" != "1" ]]; then
+            exec "$_chumpd_bin" worker --legacy-worker-sh
+        fi
         exec "$_chumpd_bin" worker
     fi
     printf '{"ts":"%s","kind":"worker_loop_backend","agent":"%s","backend":"legacy","bin":"none"}\n' \
@@ -1367,6 +1370,38 @@ print(sum(1 for g in gaps if "corrective" in (g.get("title") or "").lower()))
         fi
     fi
 
+    # ── RESILIENT-2356: WIP cap — pause NEW pickups when the queue is full ──
+    # Refuses new claims when (a) open PRs >= CHUMP_WIP_CAP (default 15), or
+    # (b) ~/.chump/INTAKE_PAUSED exists. Runs AFTER the repair step above and
+    # BEFORE the picker, so repair/review-organ/merge (separate processes)
+    # keep running untouched while intake is paused.
+    _intake_flag="${CHUMP_INTAKE_PAUSE_FILE:-$HOME/.chump/INTAKE_PAUSED}"
+    _wip_cap="${CHUMP_WIP_CAP:-15}"
+    if [[ -f "$_intake_flag" ]]; then
+        log "intake_paused reason=operator_flag open_prs=n/a"
+        sleep "${IDLE_SLEEP_S:-60}"
+        continue
+    fi
+    if ! declare -f cache_query_open_prs >/dev/null 2>&1; then
+        # shellcheck source=lib/github_cache.sh
+        source "$REPO_ROOT/scripts/coord/lib/github_cache.sh" 2>/dev/null || true
+    fi
+    # Keep pr_state reconciled before counting WIP so a paused worker observes
+    # closed/merged PRs on nodes without github-liaison (throttled by max_age).
+    if declare -f cache_ensure_pr_state_fresh >/dev/null 2>&1; then
+        REPO_ROOT="$REPO_ROOT" CHUMP_CACHE_DB="$REPO_ROOT/.chump/github_cache.db" \
+            cache_ensure_pr_state_fresh >/dev/null 2>&1 || true
+    fi
+    _open_pr_count="$(REPO_ROOT="$REPO_ROOT" CHUMP_CACHE_DB="$REPO_ROOT/.chump/github_cache.db" \
+        cache_query_open_prs 2>/dev/null | grep -c . || true)"
+    _open_pr_count="${_open_pr_count:-0}"
+    if [[ "$_open_pr_count" =~ ^[0-9]+$ ]] && [[ "$_open_pr_count" -ge "$_wip_cap" ]]; then
+        log "intake_paused reason=wip_cap open_prs=$_open_pr_count"
+        sleep "${IDLE_SLEEP_S:-60}"
+        continue
+    fi
+    # ── end RESILIENT-2356 ───────────────────────────────────────────────
+
     # ── Pick a gap ────────────────────────────────────────────────────────
     if [[ -n "${CHUMP_GAP_API_URL:-}" ]]; then
         # RESILIENT-1013: batphone mode — no local gap store required. Pull +
@@ -1445,7 +1480,7 @@ PY
                         _has_pr=0
                         if command -v sqlite3 >/dev/null 2>&1 && [ -f "$_cache_db" ]; then
                             _row="$(sqlite3 "$_cache_db" \
-                                "SELECT 1 FROM pr_state WHERE head_ref='${_branch//\'/\'\'}' AND merged_at IS NULL LIMIT 1" \
+                                "SELECT 1 FROM pr_state WHERE head_ref='${_branch//\'/\'\'}' AND merged_at IS NULL AND CASE WHEN raw_payload_json IS NOT NULL AND json_valid(raw_payload_json) THEN LOWER(COALESCE(json_extract(raw_payload_json, '$.state'), json_extract(raw_payload_json, '$.pull_request.state'), 'open')) ELSE 'open' END != 'closed' LIMIT 1" \
                                 2>/dev/null || true)"
                             [ -n "$_row" ] && _has_pr=1
                         fi

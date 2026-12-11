@@ -68,11 +68,19 @@ pub fn snapshot(repo_root: &Path) -> FleetStatus {
             // {decision,gap_id,ts}) and *-state.json control files do NOT — and
             // must not inflate active_leases/fleet_workers_alive (they poisoned
             // the count ~180x: 189 reported vs ~1 real).
-            if extract_field(&contents, "expires_at")
-                .filter(|s| !s.is_empty())
-                .is_none()
-            {
+            let Some(expires_at) = extract_field(&contents, "expires_at").filter(|s| !s.is_empty())
+            else {
                 continue;
+            };
+            // RESILIENT-2363: presence of `expires_at` alone isn't enough —
+            // a lease whose TTL has already elapsed is not a live worker.
+            // Without this check, leases that outlive their TTL (orphaned by
+            // a crashed session that never released) pile up and inflate
+            // active_leases/fleet_workers_alive indefinitely.
+            if let Some(expires_unix) = parse_iso8601_to_unix(&expires_at) {
+                if expires_unix <= current_unix() {
+                    continue;
+                }
             }
             let gap_id = extract_field(&contents, "gap_id").unwrap_or_default();
             let age_minutes = if let Ok(meta) = std::fs::metadata(&path) {
@@ -360,10 +368,13 @@ mod tests {
         let lock_dir = tmp.join(".chump-locks");
         std::fs::create_dir_all(&lock_dir).unwrap();
         let lease = lock_dir.join("test-session.json");
-        // Real lease shape carries expires_at (CREDIBLE-149).
+        // Real lease shape carries expires_at (CREDIBLE-149). Must stay in
+        // the future (RESILIENT-2363 filters on actual expiry, not just
+        // presence of the field) — only the file mtime is backdated below
+        // to exercise the age-warning display.
         std::fs::write(
             &lease,
-            r#"{"gap_id":"INFRA-99","expires_at":"2026-05-05T19:00:00Z"}"#,
+            r#"{"gap_id":"INFRA-99","expires_at":"2099-01-01T00:00:00Z"}"#,
         )
         .unwrap();
         // Backdate the file mtime by ~7h.
@@ -379,6 +390,39 @@ mod tests {
     }
 
     #[test]
+    fn resilient2363_expired_lease_excluded_from_active_leases() {
+        // A lease carrying `expires_at` in the past must not count as active
+        // just because the field is present (CREDIBLE-149 only checked
+        // presence, not whether the TTL had actually elapsed).
+        let tmp = tempdir();
+        let lock_dir = tmp.join(".chump-locks");
+        std::fs::create_dir_all(&lock_dir).unwrap();
+        std::fs::write(
+            lock_dir.join("expired-session.json"),
+            r#"{"session_id":"expired-session","gap_id":"INFRA-1","expires_at":"2020-01-01T00:00:00Z"}"#,
+        )
+        .unwrap();
+        std::fs::write(
+            lock_dir.join("live-session.json"),
+            format!(
+                r#"{{"session_id":"live-session","gap_id":"INFRA-2","expires_at":"{}"}}"#,
+                // Far-future expiry — always "not yet expired" for this test.
+                "2099-01-01T00:00:00Z"
+            ),
+        )
+        .unwrap();
+        let status = snapshot(&tmp);
+        assert_eq!(
+            status.active_leases.len(),
+            1,
+            "only the unexpired lease should count; got {:?}",
+            status.active_leases
+        );
+        assert_eq!(status.active_leases[0].gap_id, "INFRA-2");
+        let _ = std::fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
     fn credible149_only_real_leases_counted() {
         // A lease has `expires_at`; curator decision-log ledgers and *-state
         // control files do not, and must not inflate the lease count.
@@ -388,7 +432,7 @@ mod tests {
         // 1 real lease.
         std::fs::write(
             lock_dir.join("fleet-agent7.json"),
-            r#"{"session_id":"fleet-agent7","gap_id":"INFRA-1","taken_at":"2026-07-04T10:00:00Z","expires_at":"2026-07-04T14:00:00Z","purpose":"fleet:pick_and_claim"}"#,
+            r#"{"session_id":"fleet-agent7","gap_id":"INFRA-1","taken_at":"2026-07-04T10:00:00Z","expires_at":"2099-01-01T00:00:00Z","purpose":"fleet:pick_and_claim"}"#,
         )
         .unwrap();
         // 2 curator decision-log ledgers (no expires_at).

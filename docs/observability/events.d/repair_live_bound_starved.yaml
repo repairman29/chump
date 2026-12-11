@@ -1,0 +1,11 @@
+  - kind: repair_live_bound_starved
+    status: active
+    effect_metric: resilient
+    emitter: scripts/dispatch/review-organ-tick.sh (RESILIENT-2261)
+    emitter_paths: [scripts/dispatch/review-organ-tick.sh]
+    trigger: >-
+      The review organ hit its live-repair bound (CHUMP_REPAIR_MAX_LIVE, default
+      max(2, cores/2) alive detached chump-repair-* repairs) on more than 4
+      consecutive ticks — the board is repair-starved: raise MAX_LIVE or add a node.
+    consumers: [ambient, fleet-brief]
+    fields_required: [ts, kind, consecutive_ticks, max_live]

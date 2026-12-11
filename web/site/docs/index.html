@@ -62,7 +62,10 @@ curl --proto '=https' --tlsv1.2 -LsSf \
 powershell -ExecutionPolicy ByPass -c "irm https://github.com/repairman29/chump/releases/latest/download/chump-installer.ps1 | iex"
 
 # Any OS from source via Rust Cargo
-cargo install --git https://github.com/repairman29/chump chump --locked</pre>
+cargo install --git https://github.com/repairman29/chump chump --locked
+
+# Then verify (providers=0 is expected until step 03)
+chump --version &amp;&amp; chump config validate</pre>
           </article>
 
           <article class="bento-card">
@@ -118,7 +121,7 @@ chump --web --port 18440</pre>
               </tr>
               <tr>
                 <td class="mono">chump claim INFRA-001 --role target --paths "src/auth.rs"</td>
-                <td>Atomically acquires a TTL file or symbol lease and creates an isolated git worktree + branch.</td>
+                <td>Atomically acquires a TTL file or directory lease and creates an isolated git worktree + branch.</td>
               </tr>
               <tr>
                 <td class="mono">chump preflight</td>

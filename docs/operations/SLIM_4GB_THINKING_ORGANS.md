@@ -66,4 +66,4 @@ To prevent runaway context growth or unbounded multi-turn tool loops in `duty-of
 2. **Operational Tuning Recommendations**:
    - Keep `CHUMP_ADMISSION_MAX_CONCURRENT=1` on `slim` so `duty-officer` and `architect-tick` serialize heavy subprocesses rather than overlapping.
    - Keep `CHUMP_DUTY_OFFICER_WINDOW_N=200` and `CHUMP_DUTY_OFFICER_MAX_TOKENS=4096` to bound in-memory JSON/YAML buffers and CLI heap size under 350 MiB.
-   - Never enable `cargo` build or Rust worker organs (`role=muscle`) on `slim`; `organ-manifest.txt` pins `chump-duty-officer.timer` to `home=slim` and build/hub organs to `home=cuphead`.
+   - Never enable `cargo` build or Rust worker organs (`role=muscle`) on `slim`; `organ-manifest.txt` pins `chump-duty-officer.timer` to `home=slim` and build/hub organs to `home=hub` (RESILIENT-1906; the former `cuphead` hostname no longer exists — `hub` is now the coordination role, hosted on closetjunky).

@@ -1,12 +1,14 @@
 ---
 doc_tag: canonical
 owner_gap: PRODUCT-375
-last_audited: 2026-11-27
+last_audited: 2026-12-11
 ---
 
 # Chump v1.0 Reference Documentation
 
-**Chump** is a local-first Rust multi-agent coordinator, pre-commit file-lease firewall, and 40-slot LLM failover router for **macOS, Linux, and Windows**. Bring the coding agents you already use (`Claude Code`, `Codex CLI`, `OpenCode`, `Aider`, `goose`, or local `Ollama` / `vLLM`) and run parallel sessions on one repository without overwritten files or runaway API spend.
+**Chump** runs several AI coding agents on one repository without merge stomps or runaway API bills. It is a vendor-neutral local coordinator for the agents you already use (`Claude Code`, `Codex CLI`, `OpenCode`, `Aider`, `goose`, or plain git commits) and for local `Ollama` / `vLLM` models. Each agent gets its own git worktree and a **file-level** lease, a pre-commit hook blocks commits that touch a file another agent holds, and model calls fail over across the providers you configure. Single Rust binary for **macOS, Linux, and Windows**.
+
+**License:** the `chump` binary and applications are **AGPL-3.0**; **13 reusable library crates are Apache-2.0** (60 crates in the workspace: 47 AGPL-3.0, 13 Apache-2.0). See [NOTICE](../NOTICE).
 
 - **Product Site & Interactive Simulators:** [repairman29.github.io/chump](https://repairman29.github.io/chump/)
 - **60-Second Quickstart Card:** [repairman29.github.io/chump/docs](https://repairman29.github.io/chump/docs/)
@@ -16,6 +18,8 @@ last_audited: 2026-11-27
 
 ## 60-Second Quickstart
 
+Same order as the [README](../README.md#60-second-install--quickstart) and the [site](https://repairman29.github.io/chump/): **install → verify → guard a repo → configure models → run the supervisor.**
+
 ```bash
 # 1. Install Chump (macOS Homebrew, Linux shell, Windows PowerShell, or Cargo)
 brew tap repairman29/chump && brew install chump
@@ -23,18 +27,23 @@ brew tap repairman29/chump && brew install chump
 # Windows: powershell -ExecutionPolicy ByPass -c "irm https://github.com/repairman29/chump/releases/latest/download/chump-installer.ps1 | iex"
 # Source:  cargo install --git https://github.com/repairman29/chump chump --locked
 
-# 2. Scaffold & validate ~/.chump/config.toml (%USERPROFILE%\.chump\config.toml on Windows)
-chump config init
-chump config validate
+# 2. Verify the install (providers=0 is expected until step 4)
+chump --version && chump config validate
 
-# 3. Install sub-2ms Rust pre-commit lease & secret guards in your git repository
+# 3. Install the Rust pre-commit file-lease & secret guards in your git repository
 chump hook install
 chump hook status
 
-# 4. Start the background supervisor or open the local web cockpit
+# 4. Scaffold & validate ~/.chump/config.toml (%USERPROFILE%\.chump\config.toml on Windows)
+chump config init
+chump config validate
+
+# 5. Start the background supervisor or open the local web cockpit
 chump service install && chump up
 chump --web --port 3847
 ```
+
+Something failed? See [Troubleshooting](TROUBLESHOOTING.md) (daemon not running, no provider configured, hook blocked my commit).
 
 ---
 
@@ -42,6 +51,7 @@ chump --web --port 3847
 
 | Guide | What You Will Learn |
 |-------|---------------------|
+| [Troubleshooting](TROUBLESHOOTING.md) | The three day-1 errors: daemon not running, no provider configured, hook blocked my commit |
 | [User Guide](USER_GUIDE.md) | Everyday workflows across macOS, Linux, and Windows, task queues, parallel worktrees, and troubleshooting |
 | [5-Minute Clean Setup](process/EXTERNAL_GOLDEN_PATH.md) | Step-by-step clean-machine onboarding and `Preflight` verification |
 | [Offline Local Models](QUICKSTART_OFFLINE.md) | Running Chump 100% offline against local Ollama, LM Studio, llama.cpp, or vLLM |
@@ -54,7 +64,7 @@ chump --web --port 3847
 
 | Reference | Purpose |
 |-----------|---------|
-| [File Leases & Worktrees](process/AGENT_COORDINATION.md) | SQLite WAL task registry (`.chump/state.db`), path/symbol leases (`.chump-locks/`), `chump hook`, and `chump ship` |
+| [File Leases & Worktrees](process/AGENT_COORDINATION.md) | SQLite WAL task registry (`.chump/state.db`), file-level leases (`.chump-locks/`), `chump hook`, and `chump ship` |
 | [IDE & Terminal Workflows](process/CHUMP_CURSOR_FLEET.md) | Running Cursor, Claude Code, Codex, and terminal agents side-by-side without file collisions |
 | [Shared Services](process/CANONICAL_SERVICES.md) | Unified LLM completion routing (`ProviderCascade` and `chump llm-complete`) |
 
