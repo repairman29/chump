@@ -122,6 +122,17 @@ Ten rules distilled from the most common failure modes in the opencode-bigpickle
     `tail -30 .chump-locks/ambient.jsonl` for `lease_overlap`, `pr_stuck`,
     `edit_burst`. If any signal is hot, address it before picking new work.
 
+11. **Pin every gate change (EFFECTIVE-1970).** Any diff that changes an exit
+    code, refusal, or gate condition ships with a `scripts/ci/test-*.sh`
+    pinning test that names at least one mutant it catches. This is checked
+    mechanically — `scripts/ci/test-gate-change-pinned.sh`, wired into
+    `chump preflight --structural` and the pre-push hook — so catch it
+    yourself before push: it was the blockers line on 30 of 37 open PRs
+    (measured 2026-12-11), and the independent review organ
+    (`scripts/dispatch/review-organ-tick.sh`) now holds on it with a
+    mechanical CHANGES REQUIRED (no model call, no repair dispatch) before it
+    ever reaches a model review slot.
+
 **Final report format** — reply with this structure under 250 words:
 ```
 PR number: #NNNN  (or "BLOCKED" + one-line reason)
