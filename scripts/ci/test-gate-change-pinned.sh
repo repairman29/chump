@@ -214,6 +214,29 @@ EOF
         bad "scripts/ci/* exit-code change should NOT have been gated"
     fi
 
+    # Fixture 5: touching a non-test file under scripts/ci/ alongside a gate change
+    # does NOT satisfy the pinning-test requirement (kills widening scripts/ci/test-*.sh -> scripts/ci/*).
+    cat > "$T/f5.patch" <<'EOF'
+diff --git a/scripts/coord/some-helper.sh b/scripts/coord/some-helper.sh
+index 1111111..2222222 100755
+--- a/scripts/coord/some-helper.sh
++++ b/scripts/coord/some-helper.sh
+@@ -5,0 +6,1 @@
++  exit 7
+diff --git a/scripts/ci/README.txt b/scripts/ci/README.txt
+index 1111111..2222222 100644
+--- a/scripts/ci/README.txt
++++ b/scripts/ci/README.txt
+@@ -1,0 +2,1 @@
++unrelated ci note
+EOF
+    out5="$(lint_diff "$REAL_GLOBS" "$T/f5.patch")" && rc5=0 || rc5=$?
+    if [[ "$rc5" == 1 && "$out5" == "scripts/coord/some-helper.sh" ]]; then
+        ok "gate change paired only with non-test scripts/ci/README.txt still FAILs"
+    else
+        bad "non-test scripts/ci/ file should NOT satisfy pinning test (rc=$rc5 out=$out5)"
+    fi
+
     rm -rf "$T"
     trap - EXIT
 fi
