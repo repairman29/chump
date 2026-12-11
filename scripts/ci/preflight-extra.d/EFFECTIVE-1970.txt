@@ -1,0 +1,1 @@
+scripts/ci/test-effective-1970-organ-pin-check.sh
