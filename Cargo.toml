@@ -92,6 +92,24 @@ path = "src/bin/consensus_aggregator_daemon.rs"
 name = "quantum-tool-choice"
 path = "experiments/quantum_tool_choice.rs"
 
+# PRODUCT-141 (onboarding P0): user release artifacts (tarballs, shell /
+# powershell installers, Homebrew formula) ship ONLY the `chump` binary. The
+# other [[bin]]s above are internal research/test tools — they stay buildable
+# with `cargo build --bin <name>` but must not land on a user's PATH.
+# cargo-dist 0.31's `binaries` override lists this package's binaries per
+# target ("*" = every target).
+[package.metadata.dist]
+binaries = { "*" = ["chump"] }
+
+# `chumpd` (crates/chumpd) is its own dist app, published to the tap as
+# repairman29/chump/chumpd. `chump service install` runs `chumpd`, so the chump
+# formula must depend on it: with stage = ["run"] cargo-dist emits
+# `depends_on "repairman29/chump/chumpd"` in Formula/chump.rb, so a clean
+# `brew install chump` also installs chumpd. Run-only, so CI never tries to
+# brew-install it while building.
+[package.metadata.dist.dependencies.homebrew]
+"repairman29/chump/chumpd" = { stage = ["run"] }
+
 [features]
 default = ["web-push"]
 # Server-side Web Push (VAPID) for PWA subscribers. Default-on so Mac/web builds keep
