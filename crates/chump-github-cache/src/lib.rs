@@ -329,6 +329,58 @@ impl SqliteCache {
     pub async fn refresh_open_prs(&self, repo_override: Option<&str>) -> Result<u64, CacheError> {
         refill::refresh_open_prs(self, repo_override).await
     }
+
+    /// INFRA-8176: Mark any cached unmerged PR absent from a complete (<100)
+    /// open-PR snapshot as `state="closed"` in `raw_payload_json` so
+    /// `query_open_prs` and the RESILIENT-2356 WIP cap stop counting stale rows.
+    pub fn reconcile_closed_prs(
+        &self,
+        open_numbers: &std::collections::HashSet<u64>,
+    ) -> Result<u64, CacheError> {
+        let conn = self.conn.lock().expect("cache mutex poisoned");
+        let stale: Vec<(i64, Option<String>)> = {
+            let mut stmt = conn
+                .prepare("SELECT number, raw_payload_json FROM pr_state WHERE merged_at IS NULL")?;
+            let rows = stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?;
+            rows.collect::<rusqlite::Result<Vec<_>>>()?
+        };
+        let mut reconciled = 0u64;
+        for (num, raw) in stale {
+            if num >= 0 && open_numbers.contains(&(num as u64)) {
+                continue;
+            }
+            let mut val: serde_json::Value = raw
+                .as_deref()
+                .and_then(|s| serde_json::from_str(s).ok())
+                .filter(|v: &serde_json::Value| v.is_object())
+                .unwrap_or_else(|| serde_json::json!({}));
+            if let Some(obj) = val.as_object_mut() {
+                if let Some(pr_obj) = obj.get_mut("pull_request").and_then(|v| v.as_object_mut()) {
+                    pr_obj.insert(
+                        "state".to_string(),
+                        serde_json::Value::String("closed".to_string()),
+                    );
+                } else {
+                    obj.insert(
+                        "state".to_string(),
+                        serde_json::Value::String("closed".to_string()),
+                    );
+                }
+                obj.insert(
+                    "_chump_reconciled".to_string(),
+                    serde_json::Value::String("INFRA-8176".to_string()),
+                );
+            }
+            let updated =
+                serde_json::to_string(&val).unwrap_or_else(|_| r#"{"state":"closed"}"#.to_string());
+            conn.execute(
+                "UPDATE pr_state SET raw_payload_json = ?1 WHERE number = ?2",
+                params![updated, num],
+            )?;
+            reconciled += 1;
+        }
+        Ok(reconciled)
+    }
 }
 
 fn row_to_pr_state(row: &rusqlite::Row<'_>) -> rusqlite::Result<PrState> {
@@ -407,7 +459,7 @@ impl GithubCache for SqliteCache {
         let conn = self.conn.lock().expect("cache mutex poisoned");
         let mut stmt = conn.prepare_cached(
             "SELECT number, title, head_ref \
-             FROM pr_state WHERE merged_at IS NULL ORDER BY number DESC",
+             FROM pr_state WHERE merged_at IS NULL AND CASE WHEN raw_payload_json IS NOT NULL AND json_valid(raw_payload_json) THEN LOWER(COALESCE(json_extract(raw_payload_json, '$.state'), json_extract(raw_payload_json, '$.pull_request.state'), 'open')) ELSE 'open' END != 'closed' ORDER BY number DESC",
         )?;
         let rows = stmt
             .query_map([], row_to_pr_summary)?
@@ -424,7 +476,7 @@ impl GithubCache for SqliteCache {
         let mut stmt = conn.prepare_cached(
             "SELECT number, title, head_ref \
              FROM pr_state \
-             WHERE merged_at IS NULL \
+             WHERE merged_at IS NULL AND CASE WHEN raw_payload_json IS NOT NULL AND json_valid(raw_payload_json) THEN LOWER(COALESCE(json_extract(raw_payload_json, '$.state'), json_extract(raw_payload_json, '$.pull_request.state'), 'open')) ELSE 'open' END != 'closed' \
              AND LOWER(title) LIKE LOWER(?1) \
              ORDER BY number DESC",
         )?;
@@ -440,7 +492,7 @@ impl GithubCache for SqliteCache {
             "SELECT number FROM pr_state \
              WHERE mergeable_state = 'BEHIND' \
              AND auto_merge_enabled = 1 \
-             AND merged_at IS NULL \
+             AND merged_at IS NULL AND CASE WHEN raw_payload_json IS NOT NULL AND json_valid(raw_payload_json) THEN LOWER(COALESCE(json_extract(raw_payload_json, '$.state'), json_extract(raw_payload_json, '$.pull_request.state'), 'open')) ELSE 'open' END != 'closed' \
              ORDER BY number ASC",
         )?;
         let rows = stmt
@@ -696,5 +748,60 @@ mod tests {
             )
             .unwrap();
         assert_eq!(python_state, "clean");
+    }
+
+    #[tokio::test]
+    async fn query_open_prs_excludes_closed_unmerged_and_reconciled_rows() {
+        let cache = SqliteCache::open_in_memory().unwrap();
+        let mut open_pr = make_pr(101, "OPEN: active", "clean", false);
+        open_pr.raw_payload_json = Some(r#"{"state":"open"}"#.to_string());
+        let mut closed_top = make_pr(102, "CLOSED: top-level state", "clean", false);
+        closed_top.raw_payload_json = Some(r#"{"state":"closed"}"#.to_string());
+        let mut closed_nested = make_pr(103, "CLOSED: nested webhook payload", "behind", true);
+        closed_nested.mergeable_state = Some("BEHIND".to_string());
+        closed_nested.raw_payload_json = Some(r#"{"pull_request":{"state":"closed"}}"#.to_string());
+        let mut malformed = make_pr(104, "MALFORMED: fail-open non-json", "clean", false);
+        malformed.raw_payload_json = Some("not-json".to_string());
+
+        for pr in [&open_pr, &closed_top, &closed_nested, &malformed] {
+            cache.upsert_pr(pr).unwrap();
+        }
+
+        let open_nums: Vec<u64> = cache
+            .query_open_prs()
+            .await
+            .unwrap()
+            .into_iter()
+            .map(|p| p.number)
+            .collect();
+        assert_eq!(
+            open_nums,
+            vec![104, 101],
+            "closed-unmerged rows must not inflate open_prs"
+        );
+
+        let by_title = cache.query_open_prs_by_title("CLOSED").await.unwrap();
+        assert!(
+            by_title.is_empty(),
+            "closed-unmerged rows must not match query_open_prs_by_title"
+        );
+
+        let behind = cache.query_behind_prs().await.unwrap();
+        assert!(
+            behind.is_empty(),
+            "closed-unmerged BEHIND rows must not match query_behind_prs"
+        );
+
+        let live: std::collections::HashSet<u64> = [101u64].into_iter().collect();
+        let reconciled = cache.reconcile_closed_prs(&live).unwrap();
+        assert!(reconciled >= 1);
+        let after_nums: Vec<u64> = cache
+            .query_open_prs()
+            .await
+            .unwrap()
+            .into_iter()
+            .map(|p| p.number)
+            .collect();
+        assert_eq!(after_nums, vec![101]);
     }
 }

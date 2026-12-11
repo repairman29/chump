@@ -721,7 +721,19 @@ fn collect_wedged_prs_from_cache(repo_root: &Path, pr_nums: &mut std::collection
     } else {
         "'0'"
     };
-    let state_filter = if cols.contains("state") {
+    // RESILIENT-2363: `pr_state` has no literal `state` column (see
+    // `001_initial_schema.sql`) — the real GitHub PR state lives inside
+    // `raw_payload_json` (top-level `.state` from the webhook, or nested
+    // `.pull_request.state` from the raw event). Mirroring #6163
+    // (chump-github-cache's `query_open_prs`), closed-but-unmerged rows must
+    // be excluded here too, or they inflate `stuck_prs`/`landing_wedged_prs`
+    // with PRs that GitHub no longer even considers open.
+    let open_filter = if cols.contains("raw_payload_json") {
+        "AND (CASE WHEN raw_payload_json IS NOT NULL AND json_valid(raw_payload_json) \
+         THEN LOWER(COALESCE(json_extract(raw_payload_json, '$.state'), \
+         json_extract(raw_payload_json, '$.pull_request.state'), 'open')) \
+         ELSE 'open' END) != 'closed'"
+    } else if cols.contains("state") {
         "AND UPPER(COALESCE(state, 'OPEN')) = 'OPEN'"
     } else {
         ""
@@ -730,7 +742,7 @@ fn collect_wedged_prs_from_cache(repo_root: &Path, pr_nums: &mut std::collection
     let sql = format!(
         "SELECT number, {select_mergeable}, {select_merge_status}, {select_auto_merge}, {select_wedged} \
          FROM pr_state \
-         WHERE (merged_at IS NULL OR merged_at = '') {state_filter}"
+         WHERE (merged_at IS NULL OR merged_at = '') {open_filter}"
     );
     let Ok(mut stmt) = conn.prepare(&sql) else {
         return;
@@ -1509,6 +1521,55 @@ mod tests {
             "ci_qa_score.status must not be Green when PRs are wedged"
         );
         assert_eq!(qa.stuck_prs, 4);
+    }
+
+    /// RESILIENT-2363: `pr_state` has no literal `state` column, so a
+    /// closed-but-unmerged PR (merged_at IS NULL, but GitHub's own payload
+    /// says `state: closed`) must NOT count toward `stuck_prs` just because
+    /// it also carries a wedged `mergeable_state` left over from before it
+    /// closed. Mirrors #6163's fix for `query_open_prs` in
+    /// `chump-github-cache`, applied to the dashboard's own cache reader.
+    #[test]
+    fn count_stuck_or_wedged_prs_excludes_closed_unmerged_rows() {
+        use std::time::{Duration, SystemTime, UNIX_EPOCH};
+        let tmp = std::env::temp_dir().join(format!(
+            "resilient-2363-stuck-prs-{}",
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap_or(Duration::ZERO)
+                .as_nanos()
+        ));
+        let chump_dir = tmp.join(".chump");
+        std::fs::create_dir_all(&chump_dir).unwrap();
+        let db_path = chump_dir.join("github_cache.db");
+        let conn = Connection::open(&db_path).unwrap();
+        conn.execute_batch(
+            "CREATE TABLE pr_state (
+                number INTEGER PRIMARY KEY,
+                merged_at TEXT,
+                mergeable_state TEXT,
+                raw_payload_json TEXT,
+                updated_at_api TEXT NOT NULL DEFAULT '',
+                fetched_at_local TEXT NOT NULL DEFAULT ''
+            );
+            INSERT INTO pr_state (number, merged_at, mergeable_state, raw_payload_json) VALUES
+                (201, NULL, 'DIRTY', '{\"state\":\"open\"}'),
+                (202, NULL, 'BLOCKED', '{\"state\":\"closed\"}'),
+                (203, NULL, 'BEHIND', '{\"pull_request\":{\"state\":\"closed\"}}'),
+                (204, NULL, 'UNSTABLE', NULL);",
+        )
+        .unwrap();
+        drop(conn);
+
+        let n = count_stuck_or_wedged_prs(&tmp, 24);
+        std::fs::remove_dir_all(&tmp).ok();
+
+        assert_eq!(
+            n, 2,
+            "only the still-open wedged PRs (201 with explicit open state, \
+             204 with no payload to prove otherwise) should count; closed-\
+             unmerged rows 202/203 must be excluded"
+        );
     }
 
     #[test]

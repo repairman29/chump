@@ -8,9 +8,22 @@ offense_bump() {
     local gap="$1" dir="$REPO_ROOT/.chump-locks/offense" n=0
     mkdir -p "$dir" 2>/dev/null || true
     [ -f "$dir/${gap}.count" ] && n=$(tr -cd '0-9' < "$dir/${gap}.count" 2>/dev/null || echo 0)
+    # RESILIENT-2244 AC1: any edit to the gap since the last strike resets the
+    # strike count — someone touched the spec, so prior failures are stale.
+    local gy="$REPO_ROOT/docs/gaps/${gap}.yaml"
+    if [ -f "$dir/${gap}.count" ] && [ -f "$gy" ] && [ "$gy" -nt "$dir/${gap}.count" ]; then n=0; fi
     n=$(( ${n:-0} + 1 ))
     printf '%d\n' "$n" > "$dir/${gap}.count" 2>/dev/null || true
     echo "$n"
+}
+
+# block_expiry_ts -> ISO-8601 UTC time an auto-block lapses (RESILIENT-2244 AC1).
+# CHUMP_AUTO_BLOCK_TTL_DAYS (default 7). A block with no expiry is never written.
+block_expiry_ts() {
+    local d="${CHUMP_AUTO_BLOCK_TTL_DAYS:-7}"
+    case "$d" in ''|*[!0-9]*) d=7 ;; esac
+    date -u -d "+${d} days" +%Y-%m-%dT%H:%M:%SZ 2>/dev/null \
+        || date -u -v+"${d}"d +%Y-%m-%dT%H:%M:%SZ
 }
 
 # offense_clear GAP — a verified ship wipes the ledger.
@@ -126,11 +139,12 @@ offense_maybe_block() {
         offense_clear "$gap"
     else
         # Transient case: auto-block as before.
-        local note="INFRA-3832 auto-block: ${n} consecutive non-ship cycles (last kind=${kind}, rc=${rc}, cycle_log=${logb}B, classification=${classification}). Failing step: ${step}. Cycle log kept at: ${logref}. Worker kept re-picking + looping; blocked to leave the pick pool. Un-block after fixing the spec / decomposing."
+        local expires; expires="$(block_expiry_ts)"
+        local note="INFRA-3832 auto-block: ${n} consecutive non-ship cycles (last kind=${kind}, rc=${rc}, cycle_log=${logb}B, classification=${classification}). Failing step: ${step}. Cycle log kept at: ${logref}. Worker kept re-picking + looping; blocked to leave the pick pool. Block-Expires: ${expires} (RESILIENT-2244; scripts/dispatch/blocked-retriage.sh re-triages on expiry)."
         if CHUMP_REPO="$REPO_ROOT" chump gap set "$gap" --status blocked --add-note "$note" >/dev/null 2>&1; then
             type log >/dev/null 2>&1 && log "INFRA-3832: auto-blocked $gap after ${n} non-ship cycles (kind=${kind}, classification=${classification}, step=${step}, cycle_log=${logref})"
-            printf '{"event":"ALERT","kind":"gap_auto_blocked","ts":"%s","session":"%s","agent":"%s","gap_id":"%s","offenses":%d,"last_kind":"%s","classification":"%s","rc":%d,"failing_step":"%s","cycle_log":"%s"}\n' \
-                "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "${CHUMP_SESSION_ID:-fleet}" "${AGENT_ID:-}" "$gap" "$n" "$kind" "$classification" "$rc" "$step" "$logref" \
+            printf '{"event":"ALERT","kind":"gap_auto_blocked","ts":"%s","session":"%s","agent":"%s","gap_id":"%s","offenses":%d,"last_kind":"%s","classification":"%s","rc":%d,"failing_step":"%s","cycle_log":"%s","block_expires":"%s"}\n' \
+                "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "${CHUMP_SESSION_ID:-fleet}" "${AGENT_ID:-}" "$gap" "$n" "$kind" "$classification" "$rc" "$step" "$logref" "$expires" \
                 >> "$amb" 2>/dev/null || true
             offense_clear "$gap"
         else

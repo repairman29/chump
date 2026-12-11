@@ -1299,6 +1299,65 @@ pub(crate) async fn dispatch_ops(args: Vec<String>) -> Result<()> {
     // structured umbrella gap with real acceptance criteria via the existing
     // roadmap-from-vision pipeline (EFFECTIVE-357). Above the threshold,
     // intake stops at the clarifying questions instead of guessing AC.
+    // RESILIENT-2356: `chump intake pause|resume|status` — WIP-cap operator
+    // control. Intercepted before the free-text vision-intake fallback below
+    // so these three words never get mistaken for a plain-language problem
+    // statement.
+    if args.get(1).map(String::as_str) == Some("intake")
+        && matches!(
+            args.get(2).map(String::as_str),
+            Some("pause") | Some("resume") | Some("status")
+        )
+    {
+        let json_out = args.iter().any(|a| a == "--json");
+        let sub = args.get(2).map(String::as_str).unwrap_or("status");
+        let cap = chump_coord::worker::intake::wip_cap();
+        let flag_set = chump_coord::worker::intake::operator_flag_set();
+        match sub {
+            "pause" => {
+                if let Err(e) = chump_coord::worker::intake::pause() {
+                    eprintln!("chump intake pause: {e:#}");
+                    std::process::exit(1);
+                }
+                if json_out {
+                    println!(r#"{{"paused":true,"wip_cap":{cap}}}"#);
+                } else {
+                    println!(
+                        "intake paused — flag written to {}",
+                        chump_coord::worker::intake::intake_flag_path().display()
+                    );
+                }
+            }
+            "resume" => {
+                if let Err(e) = chump_coord::worker::intake::resume() {
+                    eprintln!("chump intake resume: {e:#}");
+                    std::process::exit(1);
+                }
+                if json_out {
+                    println!(r#"{{"paused":false,"wip_cap":{cap}}}"#);
+                } else {
+                    println!("intake resumed — flag removed");
+                }
+            }
+            _ => {
+                if json_out {
+                    println!(r#"{{"paused":{flag_set},"wip_cap":{cap}}}"#);
+                } else {
+                    println!(
+                        "intake: {} (wip_cap={})",
+                        if flag_set {
+                            "PAUSED (operator_flag)"
+                        } else {
+                            "open"
+                        },
+                        cap
+                    );
+                }
+            }
+        }
+        return Ok(());
+    }
+
     if args.get(1).map(String::as_str) == Some("intake") {
         let json_out = args.iter().any(|a| a == "--json");
         let create = args.iter().any(|a| a == "--create");

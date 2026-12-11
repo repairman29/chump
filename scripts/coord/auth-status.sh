@@ -46,7 +46,7 @@ if [[ "$FORCE" -eq 0 && -f "$CACHE" ]]; then
     _c_msg="$(sed -n '3,$p' "$CACHE" 2>/dev/null)"
     # (b) any credential file newer than the cache invalidates the cached verdict.
     _cred_fresh=0
-    for _cred in "$HOME/.chump/oauth-token.json" "$REPO_ROOT/.env"; do
+    for _cred in "$HOME/.chump/oauth-token.json" "$REPO_ROOT/.env" "${CHUMP_PROVIDERS_ENV:-$HOME/.chump/providers.env}"; do
         [ -f "$_cred" ] && [ "$_cred" -nt "$CACHE" ] && _cred_fresh=1
     done
     if [[ "$_c_ts" =~ ^[0-9]+$ ]] \
@@ -70,6 +70,23 @@ if [[ -z "$_api_key" && -f "$REPO_ROOT/.env" ]]; then
                 | cut -d= -f2- | sed 's/^"//;s/"$//;s/^'"'"'//;s/'"'"'$//')"
 fi
 _oauth_tok="$(_lc CLAUDE_CODE_OAUTH_TOKEN)"; _oauth_tok="${_oauth_tok:-${CLAUDE_CODE_OAUTH_TOKEN:-}}"
+# CREDIBLE-1702: providers.env is the file the organs actually `source` at
+# runtime (systemd EnvironmentFile= / `set -a; source providers.env`) — it is
+# NOT the same copy as ~/.chump/oauth-token.json. A prior version of this probe
+# fell through straight to oauth-token.json whenever launchctl/the shell env had
+# no token, so a providers.env whose CLAUDE_CODE_OAUTH_TOKEN had gone stale
+# (401) was never probed — oauth-token.json's separately-valid token made the
+# verdict read fresh while organs sourcing providers.env were actually dead.
+# Resolve providers.env BEFORE the oauth-token.json fallback so an expired
+# providers.env token reds even when oauth-token.json still holds a good one.
+if [[ -z "$_oauth_tok" ]]; then
+    for _pe in "${CHUMP_PROVIDERS_ENV:-$HOME/.chump/providers.env}"; do
+        [[ -f "$_pe" ]] || continue
+        _oauth_tok="$(grep -E '^CLAUDE_CODE_OAUTH_TOKEN=' "$_pe" 2>/dev/null | head -1 \
+                    | cut -d= -f2- | sed 's/^"//;s/"$//;s/^'"'"'//;s/'"'"'$//')"
+        [[ -n "$_oauth_tok" ]] && break
+    done
+fi
 if [[ -z "$_oauth_tok" && -f "$HOME/.chump/oauth-token.json" ]]; then
     _oauth_tok="$(python3 -c "import json,os;print(json.load(open(os.path.expanduser('~/.chump/oauth-token.json'))).get('token',''))" 2>/dev/null || true)"
 fi

@@ -291,6 +291,15 @@ if [[ "${1:-}" == "--self-test" ]]; then
     '+    if [[ -n "${CHUMP_BRAND_NEW_BYPASS:-}" ]]; then' \
     1
 
+  # CREDIBLE-1713: removed-line exemption is same-file + identical-line only.
+  _l1='    if [[ -n "${CHUMP_MOVED_BYPASS:-}" ]]; then'
+  run_case "cross-file move of bypass var → exit 1" \
+    "$(printf 'diff --git a/scripts/a.sh b/scripts/a.sh\n-%s\ndiff --git a/scripts/b.sh b/scripts/b.sh\n+%s' "$_l1" "$_l1")" \
+    1
+  run_case "same-file identical-line move of bypass var → exit 0" \
+    "$(printf 'diff --git a/scripts/a.sh b/scripts/a.sh\n-%s\n+%s' "$_l1" "$_l1")" \
+    0
+
   # ── RESILIENT-298: read-site counter cases. Prove the debt-ceiling counter counts
   # a var ONLY when it has a functional read-site, so phantom mentions never inflate it.
   _rs_root="$(mktemp -d)"
@@ -461,20 +470,25 @@ extract_bypass_varnames() {
   ' "$tmpfile" > "$filtered_file"
   rm -f "$tmpfile"
 
-  # Only look at added lines (+ prefix, not ++ which is the diff header),
-  # while also collecting vars removed on non-comment `-` lines in the same diff
-  # so pure file splits / code moves do not self-flag as net-new introductions.
+  # Only look at added lines (+ prefix, not ++ which is the diff header).
+  # CREDIBLE-1713: an added line is exempt ONLY when the identical
+  # (whitespace-trimmed) line was removed in the SAME file in this diff — a
+  # same-file move. Removing a var in file A and adding it in file B is a
+  # rename-and-reintroduce and must still be flagged.
   # Use grep -E; avoid pipe-to-grep-q (INFRA-1658).
-  local added_lines removed_vars
-  added_lines="$(grep -E '^\+[^+]' "$filtered_file" 2>/dev/null)" || added_lines=""
-  removed_vars="$(awk '
-    /^-[^-]/ {
-      line = substr($0, 2)
-      sub(/^[ \t]+/, "", line)
-      if (line ~ /^(#|\/\/|\*|>)/) next
-      print line
+  local added_lines
+  added_lines="$(awk '
+    function trim(x) { sub(/^[ \t]+/, "", x); sub(/[ \t]+$/, "", x); return x }
+    FNR == NR {
+      if ($0 ~ /^diff --git /) { f = $0; next }
+      if ($0 ~ /^-[^-]/) removed[f SUBSEP trim(substr($0, 2))] = 1
+      next
     }
-  ' "$filtered_file" | grep -oE 'CHUMP_[A-Z0-9_]+' 2>/dev/null | sort -u || true)"
+    /^diff --git / { f = $0; next }
+    /^\+[^+]/ {
+      if (!((f SUBSEP trim(substr($0, 2))) in removed)) print
+    }
+  ' "$filtered_file" "$filtered_file" 2>/dev/null)" || added_lines=""
   rm -f "$filtered_file"
 
   local added_file
@@ -536,9 +550,6 @@ extract_bypass_varnames() {
   local name
   while IFS= read -r name; do
     [[ -z "$name" ]] && continue
-    if [[ -n "$removed_vars" ]] && printf '%s\n' "$removed_vars" | grep -Fx "$name" >/dev/null 2>&1; then
-      continue
-    fi
     printf '%s\n' "$name"
   done <<< "$combined_hits" | sort -u
 }

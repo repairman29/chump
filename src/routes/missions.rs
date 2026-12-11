@@ -4059,6 +4059,78 @@ fn load_claude_oauth_token_if_needed() -> Option<String> {
         .map(ToString::to_string)
 }
 
+/// Env opt-in for bypass flags (CREDIBLE-1709). Default OFF: Studio-spawned agents keep
+/// permission prompts and Chump hooks. Set `CHUMP_STUDIO_UNSAFE_AUTONOMY=1` to restore
+/// the old bypass-everything behaviour (and OAuth token injection).
+fn studio_unsafe_autonomy_enabled() -> bool {
+    matches!(
+        std::env::var("CHUMP_STUDIO_UNSAFE_AUTONOMY").as_deref(),
+        Ok("1") | Ok("true")
+    )
+}
+
+fn emit_studio_unsafe_autonomy(mission_id: &str, harness: &str) {
+    use std::io::Write;
+    let root = std::env::var_os("CHUMP_REPO")
+        .map(PathBuf::from)
+        .or_else(|| std::env::current_dir().ok())
+        .unwrap_or_else(|| PathBuf::from("."));
+    let dir = root.join(".chump-locks");
+    let _ = fs::create_dir_all(&dir);
+    let line = serde_json::json!({
+        "ts": chrono::Utc::now().format("%Y-%m-%dT%H:%M:%SZ").to_string(),
+        "kind": "studio_unsafe_autonomy",
+        "mission_id": mission_id,
+        "harness": harness,
+    });
+    if let Ok(mut f) = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(dir.join("ambient.jsonl"))
+    {
+        let _ = writeln!(f, "{line}");
+    }
+}
+
+/// Argv for a harness spawn. Bypass flags only when `unsafe_mode` (CREDIBLE-1709).
+fn harness_argv(kind: HarnessKind, prompt: &str, unsafe_mode: bool) -> Vec<String> {
+    let mut v: Vec<String> = Vec::new();
+    match kind {
+        HarnessKind::Claude => {
+            v.push("-p".into());
+            if unsafe_mode {
+                v.push("--dangerously-skip-permissions".into());
+            }
+            v.extend(
+                ["--setting-sources", "project,local", "--strict-mcp-config"].map(String::from),
+            );
+            if unsafe_mode {
+                v.push("--settings".into());
+                v.push(r#"{"disableAllHooks":true}"#.into());
+            }
+            v.extend(["--output-format", "stream-json", "--verbose"].map(String::from));
+            v.push(prompt.into());
+        }
+        HarnessKind::Agy => {
+            v.extend(["--mode", "agent"].map(String::from));
+            if unsafe_mode {
+                v.push("--yolo".into());
+            }
+            v.push("-p".into());
+            v.push(prompt.into());
+        }
+        HarnessKind::Codex => {
+            v.push("exec".into());
+            if unsafe_mode {
+                v.push("--dangerously-bypass-approvals-and-sandbox".into());
+            }
+            v.push(prompt.into());
+        }
+        _ => v.push(prompt.into()),
+    }
+    v
+}
+
 async fn run_single_harness_attempt(
     mission_id: &str,
     meta: &MissionMeta,
@@ -4073,39 +4145,33 @@ async fn run_single_harness_attempt(
 
     let exe_bin = std::env::current_exe().unwrap_or_else(|_| PathBuf::from("chump"));
     let harness_label = kind.label();
+    let unsafe_mode = studio_unsafe_autonomy_enabled();
+    if unsafe_mode {
+        emit_studio_unsafe_autonomy(mission_id, harness_label);
+    }
 
     let mut cmd = match kind {
         HarnessKind::Claude => {
             let claude = find_executable(&["claude"]).unwrap_or_else(|| PathBuf::from("claude"));
             let mut c = TokioCommand::new(claude);
-            c.args([
-                "-p",
-                "--dangerously-skip-permissions",
-                "--setting-sources",
-                "project,local",
-                "--strict-mcp-config",
-                "--settings",
-                r#"{"disableAllHooks":true}"#,
-                "--output-format",
-                "stream-json",
-                "--verbose",
-                prompt,
-            ]);
-            if let Some(tok) = load_claude_oauth_token_if_needed() {
-                c.env("CLAUDE_CODE_OAUTH_TOKEN", tok);
+            c.args(harness_argv(kind, prompt, unsafe_mode));
+            if unsafe_mode {
+                if let Some(tok) = load_claude_oauth_token_if_needed() {
+                    c.env("CLAUDE_CODE_OAUTH_TOKEN", tok);
+                }
             }
             c
         }
         HarnessKind::Agy => {
             let agy = find_executable(&["agy"]).unwrap_or_else(|| PathBuf::from("agy"));
             let mut c = TokioCommand::new(agy);
-            c.args(["--mode", "agent", "--yolo", "-p", prompt]);
+            c.args(harness_argv(kind, prompt, unsafe_mode));
             c
         }
         HarnessKind::Codex => {
             let codex = find_executable(&["codex"]).unwrap_or_else(|| PathBuf::from("codex"));
             let mut c = TokioCommand::new(codex);
-            c.args(["exec", "--dangerously-bypass-approvals-and-sandbox", prompt]);
+            c.args(harness_argv(kind, prompt, unsafe_mode));
             c
         }
         HarnessKind::OpenCode => {
@@ -6082,6 +6148,48 @@ fn language_hint_for_file(rel: &str) -> &'static str {
     }
 }
 
+/// CREDIBLE-1706: secret-bearing files are never served by the Code Inspector,
+/// whatever directory they live in. Matches on the final path component only,
+/// case-insensitively: dotenv files, private keys, credential stores, and
+/// `*secret*` / `*credential*` config files.
+pub fn is_secret_bearing_path(clean: &str) -> bool {
+    let name = clean
+        .rsplit('/')
+        .next()
+        .unwrap_or(clean)
+        .to_ascii_lowercase();
+    if name.is_empty() {
+        return false;
+    }
+    let dotenv = String::from(".") + "env";
+    let config_ext = [".json", ".yaml", ".yml", ".toml", ".ini", dotenv.as_str()]
+        .iter()
+        .any(|ext| name.ends_with(ext));
+    name == dotenv
+        || name.starts_with(&(dotenv.clone() + "."))
+        || name.ends_with(&dotenv)
+        || name.ends_with(".pem")
+        || name.ends_with(".key")
+        || name.ends_with(".p12")
+        || name.ends_with(".pfx")
+        || name.ends_with(".jks")
+        || name.ends_with(".keystore")
+        || name.starts_with("id_rsa")
+        || name.starts_with("id_dsa")
+        || name.starts_with("id_ecdsa")
+        || name.starts_with("id_ed25519")
+        || name == ".netrc"
+        || name == ".npmrc"
+        || name == ".pypirc"
+        || name == ".git-credentials"
+        || name == ".htpasswd"
+        || name == "credentials"
+        || name == "credentials.json"
+        || name == "service-account.json"
+        || name == "oauth-token.json"
+        || config_ext && (name.contains("secret") || name.contains("credential"))
+}
+
 /// Safe canonicalized project file reader for the CEO Studio Code Inspector.
 pub fn read_project_file_safe(
     repo_dir: &Path,
@@ -6096,6 +6204,12 @@ pub fn read_project_file_safe(
         || clean.starts_with(".git/")
     {
         return Err((StatusCode::BAD_REQUEST, "Invalid file path".to_string()));
+    }
+    if is_secret_bearing_path(clean) {
+        return Err((
+            StatusCode::FORBIDDEN,
+            "Secret-bearing files (dotenv, keys, credential stores) are never served".to_string(),
+        ));
     }
     let canon_repo = repo_dir.canonicalize().map_err(|_| {
         (
@@ -6112,6 +6226,15 @@ pub fn read_project_file_safe(
             StatusCode::FORBIDDEN,
             "Requested file is outside the project directory".to_string(),
         ));
+    }
+    if let Some(file_name) = canon_target.file_name().and_then(|n| n.to_str()) {
+        if is_secret_bearing_path(file_name) {
+            return Err((
+                StatusCode::FORBIDDEN,
+                "Secret-bearing files (dotenv, keys, credential stores) are never served"
+                    .to_string(),
+            ));
+        }
     }
     let bytes = fs::read(&canon_target).map_err(|e| {
         (
@@ -8589,10 +8712,13 @@ pub fn rewrite_unpushed_commits_to_noreply(
         .output()
         .is_ok_and(|o| o.status.success());
 
+    // CREDIBLE-1707: never `--all`. A first push has no remote branch to diff
+    // against, so rewrite only the current branch's history (HEAD), never every
+    // ref in a user's repository.
     let rev_arg = if has_remote_branch {
         format!("{remote_name}/{branch}..HEAD")
     } else {
-        "--all".to_string()
+        "HEAD".to_string()
     };
 
     let safe_email: String = noreply_email
@@ -9648,6 +9774,47 @@ pub async fn handle_preview_static(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn default_harness_argv_has_no_bypass_flags() {
+        for k in [HarnessKind::Claude, HarnessKind::Agy, HarnessKind::Codex] {
+            let a = harness_argv(k, "hi", false).join(" ");
+            for bad in [
+                "--dangerously-skip-permissions",
+                "--yolo",
+                "--dangerously-bypass-approvals-and-sandbox",
+                "disableAllHooks",
+            ] {
+                assert!(!a.contains(bad), "{a} contains {bad}");
+            }
+        }
+    }
+
+    #[test]
+    fn unsafe_harness_argv_has_bypass_flags() {
+        let c = harness_argv(HarnessKind::Claude, "hi", true).join(" ");
+        assert!(c.contains("--dangerously-skip-permissions") && c.contains("disableAllHooks"));
+        assert!(harness_argv(HarnessKind::Agy, "hi", true).contains(&"--yolo".to_string()));
+        assert!(harness_argv(HarnessKind::Codex, "hi", true)
+            .join(" ")
+            .contains("--dangerously-bypass-approvals-and-sandbox"));
+    }
+
+    #[test]
+    fn unsafe_env_enables_and_emits_ambient_event() {
+        let tmp = std::env::temp_dir().join(format!("chump-1709-{}", std::process::id()));
+        let _ = fs::create_dir_all(&tmp);
+        std::env::set_var("CHUMP_REPO", &tmp);
+        std::env::set_var("CHUMP_STUDIO_UNSAFE_AUTONOMY", "1");
+        assert!(studio_unsafe_autonomy_enabled());
+        emit_studio_unsafe_autonomy("m1", "claude");
+        std::env::remove_var("CHUMP_STUDIO_UNSAFE_AUTONOMY");
+        std::env::remove_var("CHUMP_REPO");
+        assert!(!studio_unsafe_autonomy_enabled());
+        let body = fs::read_to_string(tmp.join(".chump-locks/ambient.jsonl")).unwrap();
+        assert!(body.contains("\"kind\":\"studio_unsafe_autonomy\""));
+        let _ = fs::remove_dir_all(&tmp);
+    }
 
     #[test]
     fn extract_json_object_handles_markdown_fences_and_prose() {
@@ -10815,5 +10982,100 @@ mod tests {
         assert!(ctx.contains("zebra-app/"));
         assert!(ctx.contains("Fast vector studio"));
         assert!(ctx.contains("AlphaGiant/"));
+    }
+}
+
+#[cfg(test)]
+mod credible_1706_secret_file_deny_tests {
+    use super::{is_secret_bearing_path, read_project_file_safe};
+
+    #[test]
+    fn secret_bearing_names_are_recognised_in_any_directory() {
+        for p in [
+            ".env",
+            ".env.local",
+            ".ENV.production",
+            "sub/dir/.env",
+            "prod.env",
+            "certs/server.pem",
+            "certs/server.key",
+            "store.p12",
+            ".ssh/id_rsa",
+            ".ssh/id_ed25519.pub",
+            ".netrc",
+            ".npmrc",
+            ".git-credentials",
+            "config/credentials.json",
+            "gcp/service-account.json",
+            ".chump/oauth-token.json",
+            "k8s/app-secrets.yaml",
+            "deploy/secret.toml",
+        ] {
+            assert!(is_secret_bearing_path(p), "{p} must be denied");
+        }
+        for p in [
+            "src/index.js",
+            "README.md",
+            "env.example.md",
+            "src/environment.ts",
+            "docs/secrets-policy.md",
+            "package.json",
+            "Cargo.toml",
+            "keyboard.rs",
+        ] {
+            assert!(!is_secret_bearing_path(p), "{p} must be served");
+        }
+    }
+
+    #[test]
+    fn read_project_file_safe_refuses_dotenv_and_key_files_with_403() {
+        let tmp = tempfile::tempdir().expect("invariant: tempdir");
+        let repo = tmp.path().join("demo");
+        std::fs::create_dir_all(repo.join("sub")).expect("invariant: sub dir");
+        std::fs::write(repo.join(".env"), "SECRET=1\n").expect("invariant: write dotenv");
+        std::fs::write(repo.join(".env.local"), "SECRET=2\n")
+            .expect("invariant: write dotenv.local");
+        std::fs::write(repo.join("sub/.env"), "SECRET=3\n").expect("invariant: write sub dotenv");
+        std::fs::write(repo.join("sub/server.pem"), "-----BEGIN\n").expect("invariant: write pem");
+        std::fs::write(repo.join("sub/ok.txt"), "fine\n").expect("invariant: write ok");
+
+        for f in [
+            ".env",
+            ".env.local",
+            "sub/.env",
+            "./sub/.env",
+            "sub/server.pem",
+        ] {
+            let err = read_project_file_safe(&repo, f).expect_err("secret file must be refused");
+            assert_eq!(err.0, axum::http::StatusCode::FORBIDDEN, "{f}");
+        }
+        let ok = read_project_file_safe(&repo, "sub/ok.txt").expect("plain file still served");
+        assert_eq!(ok["content"], "fine\n");
+    }
+
+    #[test]
+    fn read_project_file_safe_refuses_symlinks_to_secret_files() {
+        let tmp = tempfile::tempdir().expect("invariant: tempdir");
+        let repo = tmp.path().join("demo");
+        std::fs::create_dir_all(&repo).expect("invariant: create repo");
+        std::fs::write(repo.join(".env"), "SECRET=1\n").expect("invariant: write dotenv");
+        std::fs::write(repo.join("config.pem"), "-----BEGIN\n").expect("invariant: write pem");
+
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs as unix_fs;
+            unix_fs::symlink(".env", repo.join("notes.txt"))
+                .expect("invariant: create symlink to dotenv");
+            unix_fs::symlink("config.pem", repo.join("app.txt"))
+                .expect("invariant: create symlink to pem");
+
+            let err = read_project_file_safe(&repo, "notes.txt")
+                .expect_err("symlink to secret must be refused");
+            assert_eq!(err.0, axum::http::StatusCode::FORBIDDEN);
+
+            let err = read_project_file_safe(&repo, "app.txt")
+                .expect_err("symlink to secret must be refused");
+            assert_eq!(err.0, axum::http::StatusCode::FORBIDDEN);
+        }
     }
 }

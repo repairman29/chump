@@ -16,6 +16,12 @@
 # is the operator's step (see chump-review-organ.timer's header). One review
 # organ per fleet (the cross-host single-organ lease is a filed follow-up; until
 # it lands, enable the timer on exactly ONE node).
+#
+# RESILIENT-2262: a SECOND organ on a node that does not hold the canonical gap
+# store (cuphead, ASK-090 / RESILIENT-2255 --shard odd) adds `--no-repair` to its
+# ExecStart via a drop-in: it reviews, arms and merges its shard but dispatches no
+# repair and records no ship locally; the canonical hub's organ ships the gap
+# from its merged-PR look-back. CLI flag only — never a CHUMP_* env knob.
 [Unit]
 Description=Chump independent review organ — one bounded read-only claude -p review tick, post VERDICT, head-pinned arm (CREDIBLE-1542)
 After=network-online.target
@@ -23,6 +29,8 @@ Wants=network-online.target
 
 [Service]
 Type=oneshot
+# RESILIENT-2322: never SIGTERM detached setsid repair children when the tick exits
+KillMode=process
 TimeoutStartSec=1800
 # Source providers.env for ANTHROPIC/CLAUDE credentials (export format, so
 # source it in a shell rather than systemd EnvironmentFile). HOME is set so the

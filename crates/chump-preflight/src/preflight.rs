@@ -1300,6 +1300,33 @@ fn run_docs_delta_check(repo_root: &std::path::Path) -> DocsDeltaOutcome {
     }
 }
 
+/// RESILIENT-2334: entries from the legacy overflow file PLUS every
+/// `scripts/ci/preflight-extra.d/*.txt` drop-in (one file per gap, so parallel
+/// PRs never conflict). Blank lines and `#` comments are skipped; the result is
+/// sorted and deduped.
+fn extra_test_entries(repo_root: &std::path::Path) -> Vec<String> {
+    let mut files = vec![repo_root.join("scripts/ci/preflight-extra-test-scripts.txt")];
+    if let Ok(rd) = std::fs::read_dir(repo_root.join("scripts/ci/preflight-extra.d")) {
+        files.extend(
+            rd.filter_map(|e| e.ok())
+                .map(|e| e.path())
+                .filter(|p| p.extension().is_some_and(|x| x == "txt")),
+        );
+    }
+    let mut set = std::collections::BTreeSet::new();
+    for f in files {
+        if let Ok(txt) = std::fs::read_to_string(&f) {
+            for line in txt.lines() {
+                let l = line.trim();
+                if !l.is_empty() && !l.starts_with('#') {
+                    set.insert(l.to_string());
+                }
+            }
+        }
+    }
+    set.into_iter().collect()
+}
+
 /// Discover scripts/ci/test-*.sh files. The MVP returns a tight whitelist of
 /// fast, broadly-useful tests; INFRA-1672 wires diff scoping above the gate
 /// itself rather than per-script.
@@ -1493,6 +1520,13 @@ fn discover_test_scripts(repo_root: &std::path::Path) -> Vec<std::path::PathBuf>
         // RESILIENT-1534: organ-deploy post-deploy audit classifies every dark organ with a
         // root cause (stubbed systemctl, pure local).
         "scripts/ci/test-resilient-1534-organ-dark-audit.sh",
+        // RESILIENT-1906: organ-manifest.txt's home=cuphead lines (a box that no
+        // longer exists) are now home=hub; a role=hub reconcile raises the hub
+        // organ set on closetjunky (7 GB) in the documented tier order (store,
+        // fleet-server, worker, review organ, liaison, then the rest), gated
+        // tier-by-tier on MemAvailable. Pure local, stubbed systemctl + a
+        // synthetic /proc/meminfo fixture.
+        "scripts/ci/test-resilient-1906-hub-bringup.sh",
         // RESILIENT-1528: every `chump claim --role X` in scripts/ must be
         // registered in docs/process/AGENT_ROLES.yaml — static companion to the
         // runtime role validation (INFRA-5773). Pure local grep, ~0.2s.
@@ -1540,18 +1574,10 @@ fn discover_test_scripts(repo_root: &std::path::Path) -> Vec<std::path::PathBuf>
     // scripts/ci/preflight-extra-test-scripts.txt (marked `merge=union` in
     // .gitattributes), so parallel PRs never conflict on this file. A missing or
     // malformed file is a safe no-op; entries are deduped against `candidates`.
-    if let Ok(txt) =
-        std::fs::read_to_string(repo_root.join("scripts/ci/preflight-extra-test-scripts.txt"))
-    {
-        for line in txt.lines() {
-            let l = line.trim();
-            if l.is_empty() || l.starts_with('#') {
-                continue;
-            }
-            let p = repo_root.join(l);
-            if p.is_file() && !out.contains(&p) {
-                out.push(p);
-            }
+    for l in extra_test_entries(repo_root) {
+        let p = repo_root.join(l);
+        if p.is_file() && !out.contains(&p) {
+            out.push(p);
         }
     }
     out
@@ -2435,6 +2461,15 @@ pub fn run(argv: &[String]) -> i32 {
             ],
             GateKind::Scripts,
         ));
+        // INFRA-8059: node attribution — ambient host field, Agent-Node trailer,
+        // node-output query. Exercises ambient-emit.sh, node-id.sh sanitization,
+        // and node-output.sh lookback. Hermetic (stubbed node.env, throwaway logs);
+        // fast (<5s).
+        steps.push(step(
+            "node-attribution",
+            &["bash", "scripts/ci/test-node-attribution.sh"],
+            GateKind::Scripts,
+        ));
         // RESILIENT-1604: node admission ceiling written to node.env when absent
         // (installer + node-converge) and the fleet-doctor RED check. Stubbed
         // nproc/pgrep, throwaway HOME; fast (<5s).
@@ -2453,6 +2488,20 @@ pub fn run(argv: &[String]) -> i32 {
         steps.push(step(
             "fleet-doctor-canonical-dirty",
             &["bash", "scripts/ci/test-fleet-doctor-canonical-dirty.sh"],
+            GateKind::Scripts,
+        ));
+        // RESILIENT-1905: organ-binary-skew. fleet-doctor-strict.sh's
+        // check_organ_binary_skew must go RED on a requires=bin:* organ
+        // binary (other than chump) that is older than its crate source, and
+        // node-refresh-chump.sh's _refresh_other_organ_binaries must rebuild
+        // + install it. Guards the chump-fleet-server-sat-48-days-stale class.
+        // Hermetic (throwaway fixture repo + stubbed cargo); fast (<5s).
+        steps.push(step(
+            "organ-binary-skew",
+            &[
+                "bash",
+                "scripts/ci/test-resilient-1905-organ-binary-skew.sh",
+            ],
             GateKind::Scripts,
         ));
 
@@ -2587,6 +2636,14 @@ pub fn run(argv: &[String]) -> i32 {
         steps.push(step(
             "claim-mode",
             &["bash", "scripts/ci/test-claim-mode.sh"],
+            GateKind::Scripts,
+        ));
+        steps.push(step(
+            "claim-persistent-root",
+            &[
+                "bash",
+                "scripts/ci/test-claim-persistent-root-resilient-2256.sh",
+            ],
             GateKind::Scripts,
         ));
         steps.push(step(
@@ -2852,6 +2909,11 @@ pub fn run(argv: &[String]) -> i32 {
             GateKind::Scripts,
         ));
         steps.push(step(
+            "brain-on-slim",
+            &["bash", "scripts/ci/test-brain-on-slim.sh"],
+            GateKind::Scripts,
+        ));
+        steps.push(step(
             "no-verify-audit",
             &["bash", "scripts/ci/test-no-verify-audit.sh"],
             GateKind::Scripts,
@@ -2862,6 +2924,12 @@ pub fn run(argv: &[String]) -> i32 {
         steps.push(step(
             "census-shrink-only",
             &["bash", "scripts/ci/test-census-shrink-only.sh"],
+            GateKind::Scripts,
+        ));
+        // INFRA-8057: gpu-embed nodes must not run shipping organs.
+        steps.push(step(
+            "embed-no-shipping",
+            &["bash", "scripts/ci/test-infra-8057-embed-no-shipping.sh"],
             GateKind::Scripts,
         ));
         // RESILIENT-1622: structural preflight subset on the bot-merge push path.
@@ -2934,6 +3002,16 @@ pub fn run(argv: &[String]) -> i32 {
                 "bash",
                 "scripts/ci/test-credible-1551-converted-closers-behaviour.sh",
             ],
+            GateKind::Scripts,
+        ));
+        // CREDIBLE-1701: a CHUMP_STORE_API_URL-configured node (RESILIENT-2285
+        // batphone shard) refuses reserve/set/ship/close/decompose --apply with
+        // `store_unreachable` and writes nothing locally when the canonical
+        // store can't be verified reachable. Drives the debug binary; builds
+        // it when absent. Mirrors the ci.yml step (INFRA-1867 parity).
+        steps.push(step(
+            "credible-1701-store-unreachable",
+            &["bash", "scripts/ci/test-store-unreachable.sh"],
             GateKind::Scripts,
         ));
         // RESILIENT-1613 / INFRA-8221: every shell armer, the rebaser, the direct
@@ -3124,6 +3202,13 @@ pub fn run(argv: &[String]) -> i32 {
             ],
             GateKind::Scripts,
         ));
+        // RESILIENT-322: node-orchestrator place_tmpdir() routing test.
+        // Routes TMPDIR to data volume when /tmp is full; purely local.
+        steps.push(step(
+            "node-orchestrator-tmpdir-place",
+            &["bash", "scripts/ci/test-node-orchestrator-tmpdir-place.sh"],
+            GateKind::Scripts,
+        ));
         // CREDIBLE-1518: subagent pre-exit check reads autoMergeRequest, not
         // the REST-only merge_method field; stubbed gh, armed + unarmed fixtures.
         steps.push(step(
@@ -3158,6 +3243,24 @@ pub fn run(argv: &[String]) -> i32 {
         steps.push(step(
             "gap-verb-unknown-flag",
             &["bash", "scripts/ci/test-gap-verb-unknown-flag.sh"],
+            GateKind::Scripts,
+        ));
+        // RESILIENT-2251: review-organ tick defers repairs to a final pass.
+        steps.push(step(
+            "review-organ-tick-passes",
+            &["bash", "scripts/ci/test-review-organ-tick-passes.sh"],
+            GateKind::Scripts,
+        ));
+        // RESILIENT-2254: fleet-server serves batphone picker + claim routes.
+        steps.push(step(
+            "fleet-server-batphone-picker",
+            &["bash", "scripts/ci/test-fleet-server-batphone-picker.sh"],
+            GateKind::Scripts,
+        ));
+        // RESILIENT-2244: auto-blocks carry Block-Expires; hourly re-triage organ.
+        steps.push(step(
+            "blocked-retriage",
+            &["bash", "scripts/ci/test-blocked-retriage.sh"],
             GateKind::Scripts,
         ));
         // INFRA-8193: docs/gaps/*.yaml is an export-only mirror of state.db;
@@ -3450,6 +3553,11 @@ pub fn run(argv: &[String]) -> i32 {
             GateKind::Scripts,
         ));
         steps.push(step(
+            "picker-doc-wiring-deprioritize",
+            &["bash", "scripts/ci/test-picker-doc-wiring-deprioritize.sh"],
+            GateKind::Scripts,
+        ));
+        steps.push(step(
             "r1-inflight-no-repick",
             &["python3", "-I", "scripts/ci/test-r1-inflight-no-repick.py"],
             GateKind::Scripts,
@@ -3520,6 +3628,35 @@ pub fn run(argv: &[String]) -> i32 {
         steps.push(step(
             "chumpd-worker-loop",
             &["bash", "scripts/ci/test-chumpd-worker-loop.sh"],
+            GateKind::Scripts,
+        ));
+
+        // RESILIENT-1907: worker.sh must refuse (kind=chumpd_contract_skew,
+        // non-zero exit, no spawn) rather than exec a chumpd whose
+        // `--contract` output is older than worker.sh's required minimum —
+        // the fork-bomb guard for a chumpd binary that predates the
+        // single-tick contract. Pure-bash fixture (fake chumpd shim), no
+        // cargo build. Mirrors the ci.yml step of the same gap.
+        steps.push(step(
+            "chumpd-contract-skew",
+            &[
+                "bash",
+                "scripts/ci/test-resilient-1907-chumpd-contract-skew.sh",
+            ],
+            GateKind::Scripts,
+        ));
+
+        // RESILIENT-1907: node-refresh must install chump/chumpd by
+        // tempfile+rename, never cp-over-busy — a cp-in-place write into a
+        // binary a live process still has open can hand it a truncated
+        // executable or fail with "text file busy". Pure-bash fixture, no
+        // cargo build. Mirrors the ci.yml step of the same gap.
+        steps.push(step(
+            "node-refresh-atomic-install",
+            &[
+                "bash",
+                "scripts/ci/test-resilient-1907-node-refresh-atomic-install.sh",
+            ],
             GateKind::Scripts,
         ));
 
@@ -4493,6 +4630,27 @@ struct BaselineDiff {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn extra_test_entries_merges_legacy_and_dropins_deduped() {
+        let d = tempfile::tempdir().unwrap();
+        let ci = d.path().join("scripts/ci");
+        std::fs::create_dir_all(ci.join("preflight-extra.d")).unwrap();
+        std::fs::write(
+            ci.join("preflight-extra-test-scripts.txt"),
+            "# c\nscripts/ci/test-a.sh\n",
+        )
+        .unwrap();
+        std::fs::write(
+            ci.join("preflight-extra.d/X.txt"),
+            "scripts/ci/test-a.sh\n\nscripts/ci/test-b.sh\n",
+        )
+        .unwrap();
+        assert_eq!(
+            extra_test_entries(d.path()),
+            vec!["scripts/ci/test-a.sh", "scripts/ci/test-b.sh"]
+        );
+    }
+
     use super::*;
 
     // INFRA-3352: test-pr-stuck-cluster-detection.sh existed since INFRA-1133

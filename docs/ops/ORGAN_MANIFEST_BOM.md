@@ -84,6 +84,41 @@ independent installer description (INFRA-7765). See
 [`docs/ops/ORGAN_ROSTER_AUDIT.md`](ORGAN_ROSTER_AUDIT.md) for the full
 match/rename/confirmed-absent audit behind those pointers.
 
+## Hub bring-up order (RESILIENT-1906, 2026-10-30 receipt)
+
+`home=cuphead` named a canonical node that no longer exists. Every line that
+carried it now carries `home=hub` instead — `hub` names the coordination
+**role** those ~60 organs play, not a literal hostname, so a future hardware
+swap is a `node.env` edit (`CHUMP_NODE_ROLE=hub`), not another full-manifest
+rename. The hub's current physical home is **closetjunky**, a 7 GB box —
+too small to raise all ~60 `home=hub` organs at once. A `CHUMP_NODE_ROLE=hub`
+reconcile (`organ-reconcile.sh`, via `organ_role_filter_for hub` in
+`scripts/ops/lib/organ-manifest-lib.sh`) therefore brings them up in a fixed
+tier order instead of manifest order, gating each tier on `MemAvailable`
+(`/proc/meminfo`) before raising it:
+
+| Tier | Named organ | Representative unit(s) | Why this order |
+|---|---|---|---|
+| 0 | **store** | `chump-postgrest.service`, `chump-backlog-sync-writer.timer` | nothing else is useful without the gap store up |
+| 1 | **fleet-server** | `chump-fleet-server.service` | the metric-gauge + bat-phone intake API other organs and the operator read |
+| 2 | **worker** | `chump-cj-worker.service` (any `chump-*worker*`) | the muscle that actually claims and ships gaps |
+| 3 | **review organ** | `chump-review-organ.service`/`.timer` (+ `chump-mutants-organ` sibling) | reviews what the worker ships |
+| 4 | **liaison** | `chump-github-liaison.timer` | refreshes `.chump/github_cache.db` so the organs above don't poll `gh` directly |
+| 5 | **the rest** | every other `home=hub` organ | lowest priority — first deferred under memory pressure |
+
+`organ_hub_bringup_tier()` maps a unit name to its tier; `organ_hub_tier_allowed()`
+checks that tier's memory floor (default 256/512/768/1024/1280/1536 MB,
+stepping up tier-by-tier — "the rest" needs the most headroom and is the
+first deferred under pressure, each overridable via
+`CHUMP_ORGAN_RECONCILE_HUB_MEM_FLOOR_TIER<N>_MB`); `organ_hub_bringup_sort()`
+stably sorts a unit list by tier. `organ-reconcile.sh --apply` sorts its
+`enabled` loop by tier and skips (defers, `kind=organ_reconcile_hub_tier_deferred`)
+any unit whose tier floor isn't cleared yet; `--check` treats a
+memory-deferred tier's units as an expected `SKIP`, not `DRIFT`. Unknown
+`MemAvailable` (unreadable `/proc/meminfo`, e.g. non-Linux) fails OPEN — every
+tier is allowed rather than the reconcile refusing to raise organs it
+otherwise would.
+
 ## Migrating an existing manifest line / adding a new organ
 
 - **Adding a plain organ** (systemd-only, no housekeeping supervision): add

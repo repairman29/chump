@@ -2022,7 +2022,8 @@ pub(crate) async fn dispatch_gap_admin(
             eprintln!("  reserve          --domain D --title T [--priority P1] [--effort s] [--external-repo owner/repo]");
             eprintln!("                     (positional) D title…  — same as --domain / --title");
             eprintln!("  claim            <GAP-ID> [--session ID] [--worktree PATH] [--ttl 3600]");
-            eprintln!("  preflight        <GAP-ID>");
+            eprintln!("  preflight        <GAP-ID> [--repair-pr N] [--repair-of BRANCH]");
+            eprintln!("  release          <GAP-ID> [--session ID]  # RESILIENT-2222: drop this session's lease");
             eprintln!("  ship             <GAP-ID> [--session ID] [--update-yaml] [--closed-pr N]");
             eprintln!(
                     "  link-pr          <GAP-ID> <PR-NUMBER> --sha <SHA>  # INFRA-8192: typed gap-to-PR link"

@@ -461,10 +461,18 @@ class ChumpNav extends HTMLElement {
     const modeParam = url.get('mode');
     const cadenceFromUrl = url.get('cadence');
     const viewFromUrl = url.get('view');
-    this.#uiMode = (modeParam === 'advanced' || Boolean(cadenceFromUrl)) ? 'advanced' : 'simple';
-    if (this.#uiMode === 'simple') {
-      window.chumpPrefs?.set('ui_mode', 'simple');
+    // PRODUCT-437: the fleet cockpit (advanced) is the default first screen.
+    // Studio / Builder Home (simple) is opt-in via ?mode=simple|studio or a
+    // stored preference, never the silent default for a coordinator product.
+    const storedMode = window.chumpPrefs?.get('ui_mode', null);
+    if (modeParam === 'advanced' || Boolean(cadenceFromUrl)) {
+      this.#uiMode = 'advanced';
+    } else if (modeParam === 'simple' || modeParam === 'studio') {
+      this.#uiMode = 'simple';
+    } else {
+      this.#uiMode = storedMode === 'simple' ? 'simple' : 'advanced';
     }
+    window.chumpPrefs?.set('ui_mode', this.#uiMode);
     document.documentElement.setAttribute('data-ui-mode', this.#uiMode);
 
     const storedCadence = window.chumpPrefs?.get('last_cadence', null);
@@ -6067,8 +6075,16 @@ function reconcileInitialRoute() {
 window.addEventListener('popstate', () => {
   try {
     const params = new URLSearchParams(location.search);
-    const urlMode = params.get('mode') === 'advanced' ? 'advanced' : 'simple';
     const curMode = document.documentElement.getAttribute('data-ui-mode') === 'advanced' ? 'advanced' : 'simple';
+    // PRODUCT-437: only an explicit ?mode= switches modes on history navigation.
+    // A URL with no ?mode= keeps the current mode, so Back from a deep link never
+    // flips the fleet cockpit into Studio (review finding on #6002).
+    const modeParam = params.get('mode');
+    const urlMode = modeParam === 'advanced'
+      ? 'advanced'
+      : (modeParam === 'simple' || modeParam === 'studio')
+        ? 'simple'
+        : curMode;
     if (urlMode !== curMode) {
       document.dispatchEvent(
         new CustomEvent('chump:set-ui-mode', { detail: { mode: urlMode, pushHistory: false } })

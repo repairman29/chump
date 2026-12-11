@@ -1,14 +1,11 @@
 #!/usr/bin/env bash
-# test-curator-p0-demotion.sh — INFRA-978
+# test-curator-p0-demotion.sh — INFRA-978, inverted by CREDIBLE-1721
 #
-# Smoke-test that the curator's Decision 1 actually mutates state when
-# P0_COUNT > 5, rather than emitting identified_only as it did before
-# this gap shipped.
-#
-# Strategy: extract Decision-1 block from opus-curator.sh and exercise
-# it directly with a stubbed `chump` on PATH that returns canned data,
-# then assert the emitted curator_decision event has a real action_taken
-# string ("demoted INFRA-XXX") not the identified_only placeholder.
+# CREDIBLE-1721 retired the curator's oldest-P0 demotion: Decision 1 now
+# REPORTS the P0 count and never mutates priority. This smoke test runs the
+# curator with a stubbed `chump` that reports P0=6 (over the reference
+# budget of 5) and asserts that `chump gap set` is NEVER called and no
+# p0_demotion mutation is recorded.
 
 set -euo pipefail
 
@@ -82,25 +79,13 @@ RUN_OUTPUT=$(env \
   REPO_ROOT="$REPO_ROOT" \
   bash "$CURATOR" --once --dry-run 2>&1 || true)
 
-# Even in --dry-run we expect the curator to log the would-be demotion
-# with action_taken NOT == "identified_only".
 echo "$RUN_OUTPUT" | grep -q "Decision 1:" || fail "curator did not run Decision 1 (output: $RUN_OUTPUT)"
-ok "Decision 1 reached"
+ok "Decision 1 reached (dry-run)"
+echo "$RUN_OUTPUT" | grep -q "Decision 1: P0 count 6 .*report only" \
+  || fail "Decision 1 should report P0 count only; got: $(echo "$RUN_OUTPUT" | grep 'Decision 1:')"
+ok "Decision 1 reports P0 count (report only)"
 
-# Look for curator_decision event with decision_type=p0_demotion AND
-# action_taken referencing the oldest gap.
-grep -q '"kind":"curator_decision"' "$AMB" \
-  || fail "no curator_decision event emitted"
-grep -q '"decision_type":"p0_demotion"' "$AMB" \
-  || fail "no p0_demotion decision emitted"
-ok "p0_demotion decision event present"
-
-# In dry-run mode we expect action_taken to say "dry_run: would demote INFRA-OLDEST"
-grep -q '"action_taken":"dry_run: would demote INFRA-OLDEST' "$AMB" \
-  || fail "dry-run action_taken should reference INFRA-OLDEST; got: $(grep p0_demotion "$AMB")"
-ok "dry-run picks INFRA-OLDEST (oldest by created_at)"
-
-# Now re-run WITHOUT dry-run; curator should actually call `chump gap set`.
+# Real (non-dry) run: the curator must NOT call `chump gap set`.
 : > "$AMB"; > "$DEMOTION_LOG"
 RUN_OUTPUT=$(env \
   PATH="$SHIM_DIR:$PATH" \
@@ -110,23 +95,14 @@ RUN_OUTPUT=$(env \
   REPO_ROOT="$REPO_ROOT" \
   bash "$CURATOR" --once 2>&1 || true)
 
-grep -q "DEMOTED: INFRA-OLDEST" "$DEMOTION_LOG" \
-  || fail "chump gap set was NOT called for INFRA-OLDEST; log: $(cat $DEMOTION_LOG)"
-ok "real run: chump gap set INFRA-OLDEST --priority P1 was invoked"
+echo "$RUN_OUTPUT" | grep -q "Decision 1:" || fail "curator did not run Decision 1 on real run"
+[[ ! -s "$DEMOTION_LOG" ]] \
+  || fail "chump gap set was called (priority mutation); log: $(cat "$DEMOTION_LOG")"
+ok "real run: no chump gap set priority mutation"
 
-grep -q '"action_taken":"demoted INFRA-OLDEST' "$AMB" \
-  || fail "real-run action_taken should say 'demoted INFRA-OLDEST'"
-ok "real run: ambient event records demoted INFRA-OLDEST (not identified_only)"
-
-# Confirm we did NOT demote the P1 gap or any of the mid/new P0s in
-# a single curator run.
-count=$(grep -c "DEMOTED: " "$DEMOTION_LOG")
-[[ "$count" -eq 1 ]] || fail "expected exactly 1 demotion per run, got $count"
-ok "max 1 demotion per curator run respected"
-
-! grep -q "DEMOTED: INFRA-P1" "$DEMOTION_LOG" \
-  || fail "P1 was incorrectly demoted (should only touch P0s)"
-ok "non-P0 priorities untouched"
+! grep -q '"decision_type":"p0_demotion"' "$AMB" 2>/dev/null \
+  || fail "p0_demotion decision emitted; demotion is retired (CREDIBLE-1721)"
+ok "real run: no p0_demotion decision event"
 
 echo
 echo "=== test-curator-p0-demotion.sh PASSED ==="

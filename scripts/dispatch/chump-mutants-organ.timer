@@ -1,0 +1,28 @@
+# Pairs with chump-mutants-organ.service. Fires the mutant-capable reviewer
+# every 20 minutes so a review-needs-mutants PR gets a record without a human
+# running cargo-mutants by hand (RESILIENT-2219). SHIPPED DISABLED: no organ
+# manifest line enables it. Enabling it is the operator's step, on ONE node
+# (same node as chump-review-organ.timer), from its checkout:
+#   cd ~/.chumpnode/repo
+#   chump node render-unit scripts/dispatch/chump-mutants-organ.service \
+#     --host linux-systemd-user --repo-root "$PWD" \
+#     --out ~/.config/systemd/user/chump-mutants-organ.service
+#   chump node render-unit scripts/dispatch/chump-mutants-organ.timer \
+#     --host linux-systemd-user --repo-root "$PWD" \
+#     --out ~/.config/systemd/user/chump-mutants-organ.timer
+#   systemctl --user daemon-reload
+#   systemctl --user enable --now chump-mutants-organ.timer
+#   systemctl --user list-timers chump-mutants-organ.timer   # listing receipt
+[Unit]
+Description=Run the Chump mutant-capable reviewer every 20 minutes headless (RESILIENT-2219)
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=20min
+# RESILIENT-1455: OnUnitInactiveSec pairs with OnUnitActiveSec so this
+# Type=oneshot timer self-perpetuates. Mirrors chump-review-organ.timer.
+OnUnitInactiveSec=20min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

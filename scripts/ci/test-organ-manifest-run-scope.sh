@@ -207,7 +207,7 @@ for u in "${all_units[@]}"; do
   if [[ -z "$h" ]]; then
     fail "organ-manifest.txt unit '$u' missing home= field"
     missing_home=1
-  elif ! organ_home_matches "$h" "cuphead" && ! organ_home_matches "$h" "slim" && ! organ_home_matches "$h" "mac" && ! organ_home_matches "$h" "closetjunky"; then
+  elif ! organ_home_matches "$h" "hub" && ! organ_home_matches "$h" "slim" && ! organ_home_matches "$h" "mac" && ! organ_home_matches "$h" "closetjunky"; then
     fail "organ-manifest.txt unit '$u' has invalid home='$h'"
     missing_home=1
   fi
@@ -240,7 +240,7 @@ run_doctor_home_check() {
   )
 }
 
-green_out="$(run_doctor_home_check "$MANIFEST_TXT" "chump-pr-lander.timer:cuphead,chump-duty-officer.timer:slim,chump-gap-decompose.timer:cuphead" "cuphead")"
+green_out="$(run_doctor_home_check "$MANIFEST_TXT" "chump-pr-lander.timer:slim,chump-duty-officer.timer:slim,chump-gap-decompose.timer:slim" "slim")"
 if [[ "${green_out%%|*}" == "pass" ]] && grep -q "GREEN" <<<"$green_out"; then
   pass "fleet-doctor returns GREEN when all organs have home set and run on their home nodes"
 else
@@ -255,7 +255,7 @@ else
 fi
 
 MUTANT_MANIFEST="$TMP/organ-manifest-missing-home.txt"
-sed 's/ home=cuphead//' "$MANIFEST_TXT" > "$MUTANT_MANIFEST"
+sed 's/ home=hub//' "$MANIFEST_TXT" > "$MUTANT_MANIFEST"
 red_missing="$(run_doctor_home_check "$MUTANT_MANIFEST" "chump-duty-officer.timer:slim" "slim")"
 if [[ "${red_missing%%|*}" == "fail" ]] && grep -q "missing or invalid home field" <<<"$red_missing"; then
   pass "fleet-doctor returns RED when any organ in manifest is missing its home field"
@@ -264,8 +264,8 @@ else
 fi
 
 # ── 8. RESILIENT-1707: decompose organ & picker gap_skipped_needs_decompose ─
-if [[ "${R1694_HOME_MAP[chump-gap-decompose.timer]:-}" == "cuphead" && "${R1694_SCOPE[chump-gap-decompose.timer]:-}" == "user" ]]; then
-  pass "chump-gap-decompose.timer registered in organ-manifest with run-scope=user and home=cuphead"
+if [[ "${R1694_HOME_MAP[chump-gap-decompose.timer]:-}" == "slim" && "${R1694_SCOPE[chump-gap-decompose.timer]:-}" == "user" ]]; then
+  pass "chump-gap-decompose.timer registered in organ-manifest with run-scope=user and home=slim"
 else
   fail "chump-gap-decompose.timer missing or misconfigured in organ-manifest"
 fi

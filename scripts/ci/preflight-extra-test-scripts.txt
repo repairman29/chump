@@ -27,4 +27,50 @@ scripts/ci/test-publish-guard-report-only.sh
 scripts/ci/test-release-note-voice-lint.sh
 scripts/ci/test-tauri-filter-scope.sh
 scripts/ci/test-triage-cargo-test-failure.sh
+# RESILIENT-2225: review organ fork lookup distinction
+scripts/ci/test-review-organ-fork-lookup.sh
 
+scripts/ci/test-product-437-default-cockpit.sh
+# ZERO-WASTE-164: mechanical census-shrink fixer
+scripts/ci/test-zero-waste-164-wire-unwired.sh
+# CREDIBLE-1718: dispatch flag validation and --dry-run (preflight only, no worktree/lease/spawn)
+scripts/ci/test-dispatch-open-pr-repair.sh
+# ZERO-WASTE-164: wired mechanically (census shrink-only, CREDIBLE-1514)
+scripts/ci/test-gh-headroom-throttle.sh
+# RESILIENT-128: wired mechanically (census shrink-only, CREDIBLE-1514)
+scripts/ci/test-worktree-reaper-prunable.sh
+# ZERO-WASTE-164: wired mechanically (census shrink-only, CREDIBLE-1514)
+scripts/ci/test-resilient-1480-union-registries.sh
+# ZERO-WASTE-164: wired mechanically (census shrink-only, CREDIBLE-1514)
+scripts/ci/test-picker-chump-bin-skew.sh
+# ZERO-WASTE-164: wired mechanically (census shrink-only, CREDIBLE-1514)
+scripts/ci/test-mutant-record-satisfies.sh
+# CREDIBLE-1702: wired mechanically (census shrink-only, CREDIBLE-1514)
+scripts/ci/test-credible-1702-providers-env-sync.sh
+# CREDIBLE-1702: wired mechanically (census shrink-only, CREDIBLE-1514)
+scripts/ci/test-credible-1702-review-auth-failed.sh
+# ZERO-WASTE-164: wired mechanically (census shrink-only, CREDIBLE-1514)
+scripts/ci/test-terminal-open-pr-guard.sh
+scripts/ci/test-resilient-2294-repair-needs-human.sh
+scripts/ci/test-ci-row-additive-hold.sh
+scripts/ci/test-store-backup.sh
+# ZERO-WASTE-164: wired mechanically (census shrink-only, CREDIBLE-1514)
+scripts/ci/test-cache-reconcile-e2big.sh
+scripts/ci/test-fleet-doctor-peer-reachability.sh
+# RESILIENT-1902: wired mechanically (census shrink-only, CREDIBLE-1514)
+scripts/ci/test-registry-snapshot.sh
+scripts/ci/test-gap-open-pr-guard.sh
+# CREDIBLE-1701: wired mechanically (census shrink-only, CREDIBLE-1514)
+scripts/ci/test-store-unreachable.sh
+# RESILIENT-2227: test cloud-status-audit decay detection
+scripts/ci/test-cloud-status-audit.sh
+scripts/ci/test-vercel-resolve.sh
+# INFRA-3389: wired mechanically (census shrink-only, CREDIBLE-1514)
+scripts/ci/test-chump-commit-fresh-worktree.sh
+# INFRA-8051: wired mechanically (census shrink-only, CREDIBLE-1514)
+scripts/ci/test-infra-8051-node-refresh-worker-path-verify.sh
+scripts/ci/test-resilient-2322-scope-pid.sh
+# RESILIENT-2333: review-organ routes dependabot uses:-only workflow pin bumps to model review
+scripts/ci/test-resilient-2333-dependabot-action-pins.sh
+# RESILIENT-2332: mutants-organ diff-line mutant runner for non-Rust & 0-mutant gates
+scripts/ci/test-resilient-2332-diff-line-mutants.sh

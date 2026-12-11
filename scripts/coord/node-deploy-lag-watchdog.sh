@@ -92,9 +92,19 @@ fi
 INSTALLED_SHA_SHORT="$("$TARGET_BIN" --version 2>/dev/null | grep -oE '\(([a-f0-9]+)' | head -1 | tr -d '(')"
 MAIN_SHA_SHORT="${MAIN_SHA:0:${#INSTALLED_SHA_SHORT}}"
 [[ -z "$INSTALLED_SHA_SHORT" ]] && INSTALLED_SHA_SHORT="unknown"
+# RESILIENT-1907 AC4: never exec a live node's chumpd binary to ask its
+# version — a chumpd whose contract predates --contract/--version dispatch
+# falls through to full supervisor startup instead of printing a version and
+# exiting, which is exactly the fork-bomb shape this gap exists to close
+# (4,173 chumpd procs, 2026-10-30). The live supervisor self-reports its own
+# pid/version/contract into a status file every tick (chumpd main.rs
+# write_status, RESILIENT-1907); read that file instead.
+CHUMPD_STATUS_FILE="${CHUMP_NODE_CHUMPD_STATUS_FILE:-${TMPDIR:-/tmp}/chumpd-status.json}"
 INSTALLED_CHUMPD_SHA_SHORT=""
 if [[ -x "$TARGET_CHUMPD_BIN" ]]; then
-    INSTALLED_CHUMPD_SHA_SHORT="$("$TARGET_CHUMPD_BIN" --version 2>/dev/null | grep -oE '\(([a-f0-9]+)' | head -1 | tr -d '(' || true)"
+    if [[ -r "$CHUMPD_STATUS_FILE" ]] && command -v jq >/dev/null 2>&1; then
+        INSTALLED_CHUMPD_SHA_SHORT="$(jq -r '.version // empty' "$CHUMPD_STATUS_FILE" 2>/dev/null || true)"
+    fi
     [[ -z "$INSTALLED_CHUMPD_SHA_SHORT" ]] && INSTALLED_CHUMPD_SHA_SHORT="$INSTALLED_SHA_SHORT"
 elif [[ -n "${CHUMP_NODE_CHUMPD_BIN:-}" ]]; then
     INSTALLED_CHUMPD_SHA_SHORT="missing"

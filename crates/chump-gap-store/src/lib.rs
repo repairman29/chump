@@ -260,7 +260,17 @@ impl GapStore {
     /// checkout's `.chump/state.db` (linked worktrees resolve to their main
     /// checkout) > `<repo_root>/.chump/state.db`.
     pub fn db_path(repo_root: &Path) -> PathBuf {
-        store_path::state_db_path(repo_root)
+        // CREDIBLE-1715: under `cargo test` of this crate, never honour
+        // CHUMP_STATE_DB — a worker daemon exporting it made fixture
+        // `GapStore::open(tempdir)` write leases into the LIVE store.
+        #[cfg(test)]
+        {
+            store_path::resolve_with(repo_root, None, None).path
+        }
+        #[cfg(not(test))]
+        {
+            store_path::state_db_path(repo_root)
+        }
     }
 
     /// Test-only accessor for the underlying connection. Production callers
@@ -3145,6 +3155,68 @@ impl GapStore {
             return Ok(PreflightResult::Claimed(s));
         }
         Ok(PreflightResult::Available)
+    }
+
+    /// RESILIENT-2222: release ONE session's lease on ONE gap. Returns whether a
+    /// row was deleted. The worker calls this at cycle end so a long-lived
+    /// worker process (whose pid stays alive across cycles, so the
+    /// RESILIENT-2233 dead-pid reaper never fires) does not hold the lease for
+    /// the full TTL after its PR is already open. Scoped to the caller's own
+    /// session: a lease held by another session is never touched.
+    pub fn release_lease(&self, gap_id: &str, session_id: &str) -> Result<bool> {
+        let changed = self.conn.execute(
+            "DELETE FROM leases WHERE session_id=?1 AND gap_id=?2",
+            params![session_id, gap_id],
+        )?;
+        Ok(changed > 0)
+    }
+
+    /// RESILIENT-2233: delete store leases whose owning session is provably
+    /// dead on this host, and return the reaped `(session_id, gap_id, worktree)`.
+    ///
+    /// A lease is reaped only when ALL hold: the session id ends in
+    /// `-<pid>-<ts>` (the shape of `fleet-*-<pid>-<ts>` / `dispatch-<gap>-<pid>-<ts>`),
+    /// `is_alive(pid)` is false, and `worktree` is an absolute local path
+    /// (a lease with an empty/remote worktree could belong to another host, so
+    /// it is never reaped here). `gap_filter = Some(id)` limits to one gap.
+    pub fn reap_dead_session_leases(
+        &self,
+        gap_filter: Option<&str>,
+        is_alive: &dyn Fn(u32) -> bool,
+    ) -> Result<Vec<(String, String, String)>> {
+        let mut stmt = self
+            .conn
+            .prepare("SELECT session_id, gap_id, worktree FROM leases WHERE expires_at > ?1")?;
+        let rows: Vec<(String, String, String)> = stmt
+            .query_map(params![unix_now()], |r| {
+                Ok((r.get(0)?, r.get(1)?, r.get(2)?))
+            })?
+            .filter_map(|r| r.ok())
+            .collect();
+        drop(stmt);
+        let mut reaped = Vec::new();
+        for (session, gap, wt) in rows {
+            if let Some(f) = gap_filter {
+                if !gap.eq_ignore_ascii_case(f) {
+                    continue;
+                }
+            }
+            if !wt.starts_with('/') || wt.contains(':') {
+                continue;
+            }
+            let Some(pid) = session_pid(&session) else {
+                continue;
+            };
+            if is_alive(pid) {
+                continue;
+            }
+            self.conn.execute(
+                "DELETE FROM leases WHERE session_id=?1 AND gap_id=?2",
+                params![session, gap],
+            )?;
+            reaped.push((session, gap, wt));
+        }
+        Ok(reaped)
     }
 
     /// Batch-fetch all currently-active leases as a `gap_id → session_id` map.
@@ -6065,6 +6137,33 @@ pub enum PreflightResult {
     Claimed(String),
 }
 
+/// RESILIENT-2233: the pid embedded in a session id of shape `...-<pid>-<ts>`.
+/// `None` for ids without two trailing numeric segments (test fixtures like
+/// `session-seq-1`) and for pid < 2.
+pub fn session_pid(session_id: &str) -> Option<u32> {
+    let mut it = session_id.rsplit('-');
+    let ts = it.next()?;
+    let pid = it.next()?;
+    if ts.is_empty() || !ts.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    let pid: u32 = pid.parse().ok()?;
+    (pid >= 2).then_some(pid)
+}
+
+/// RESILIENT-2233: is `pid` a live process on this host?
+pub fn pid_is_alive(pid: u32) -> bool {
+    if std::path::Path::new("/proc/self").exists() {
+        return std::path::Path::new(&format!("/proc/{pid}")).exists();
+    }
+    std::process::Command::new("kill")
+        .args(["-0", &pid.to_string()])
+        .stderr(std::process::Stdio::null())
+        .status()
+        .map(|s| s.success())
+        .unwrap_or(true)
+}
+
 fn unix_now() -> i64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -7931,6 +8030,18 @@ impl GapStore {
         )?;
         Ok(())
     }
+
+    /// CREDIBLE-1720: flip a still-`open` gap_prs row to `closed` once GitHub
+    /// reports the PR closed without merging. Only touches `open` rows (never
+    /// downgrades `merged`). Idempotent; a missing row is a no-op.
+    pub fn mark_pr_closed(&self, gap_id: &str, pr_number: i64) -> Result<()> {
+        self.conn.execute(
+            "UPDATE gap_prs SET state='closed' WHERE gap_id=?1 AND pr_number=?2 \
+             AND lower(state)='open'",
+            params![gap_id, pr_number],
+        )?;
+        Ok(())
+    }
 }
 
 // ────────── repos table (MISSION-033) ──────────
@@ -9673,6 +9784,115 @@ mod tests {
         (store, dir)
     }
 
+    // ── RESILIENT-2233: dead-session lease reaping ──────────────────────
+    // NOTE: CHUMP_STATE_DB may point these tests at a live store, so every
+    // fixture uses unique ids, always filters by gap, and cleans up after.
+
+    fn seed_lease(store: &GapStore, session: &str, gap: &str, wt: &str) {
+        store
+            .conn
+            .execute(
+                "INSERT OR REPLACE INTO leases(session_id,gap_id,worktree,expires_at) VALUES(?1,?2,?3,?4)",
+                params![session, gap, wt, unix_now() + 3600],
+            )
+            .unwrap();
+    }
+
+    fn lease_count(store: &GapStore, gap: &str) -> i64 {
+        store
+            .conn
+            .query_row(
+                "SELECT COUNT(*) FROM leases WHERE gap_id=?1",
+                params![gap],
+                |r| r.get(0),
+            )
+            .unwrap()
+    }
+
+    fn drop_leases(store: &GapStore, gap: &str) {
+        store
+            .conn
+            .execute("DELETE FROM leases WHERE gap_id=?1", params![gap])
+            .unwrap();
+    }
+
+    #[test]
+    fn resilient_2233_dead_pid_local_lease_is_reaped() {
+        let (store, _d) = test_store();
+        let g = "ZZTEST2233-A";
+        seed_lease(&store, "fleet-zz-agent1-4000001-1796589182", g, "/tmp/wt");
+        let reaped = store.reap_dead_session_leases(Some(g), &|_| false).unwrap();
+        assert_eq!(reaped.len(), 1);
+        assert_eq!(lease_count(&store, g), 0);
+        drop_leases(&store, g);
+    }
+
+    #[test]
+    fn resilient_2233_live_pid_lease_is_kept() {
+        let (store, _d) = test_store();
+        let g = "ZZTEST2233-B";
+        seed_lease(&store, "fleet-zz-agent1-4000002-1796589182", g, "/tmp/wt");
+        let reaped = store.reap_dead_session_leases(Some(g), &|_| true).unwrap();
+        assert!(reaped.is_empty());
+        assert_eq!(lease_count(&store, g), 1);
+        drop_leases(&store, g);
+    }
+
+    #[test]
+    fn resilient_2233_non_local_or_pidless_lease_is_kept() {
+        let (store, _d) = test_store();
+        for (sess, g, wt) in [
+            (
+                "fleet-zz-agent1-4000003-222",
+                "ZZTEST2233-C1",
+                "mac:/Users/j/wt",
+            ),
+            ("fleet-zz-agent1-4000004-222", "ZZTEST2233-C2", ""),
+            ("zzsession-seq-c3", "ZZTEST2233-C3", "/tmp/wt"),
+        ] {
+            seed_lease(&store, sess, g, wt);
+            let reaped = store.reap_dead_session_leases(Some(g), &|_| false).unwrap();
+            assert!(reaped.is_empty(), "{g}: {reaped:?}");
+            assert_eq!(lease_count(&store, g), 1, "{g}");
+            drop_leases(&store, g);
+        }
+    }
+
+    #[test]
+    fn resilient_2233_gap_filter_limits_reaping() {
+        let (store, _d) = test_store();
+        seed_lease(
+            &store,
+            "dispatch-ZZTEST2233-D1-4000005-9",
+            "ZZTEST2233-D1",
+            "/tmp/a",
+        );
+        seed_lease(
+            &store,
+            "dispatch-ZZTEST2233-D2-4000006-9",
+            "ZZTEST2233-D2",
+            "/tmp/b",
+        );
+        let reaped = store
+            .reap_dead_session_leases(Some("ZZTEST2233-D1"), &|_| false)
+            .unwrap();
+        assert_eq!(reaped.len(), 1);
+        assert_eq!(lease_count(&store, "ZZTEST2233-D2"), 1);
+        drop_leases(&store, "ZZTEST2233-D1");
+        drop_leases(&store, "ZZTEST2233-D2");
+    }
+
+    #[test]
+    fn resilient_2233_session_pid_parses_trailing_pid_ts() {
+        assert_eq!(
+            session_pid("fleet-cj-agent1-3619796-1796589182"),
+            Some(3619796)
+        );
+        assert_eq!(session_pid("dispatch-INFRA-5-77-9"), Some(77));
+        assert_eq!(session_pid("session-seq-1"), None);
+        assert_eq!(session_pid("session-1"), None);
+    }
+
     // ── INFRA-8192: gap_prs table + link_pr tests ──────────────────────
 
     #[test]
@@ -9998,6 +10218,41 @@ mod tests {
         );
         // Best-effort: a missing row is a no-op, never an error.
         store.mark_pr_merged("CREDIBLE-1551", 999999).unwrap();
+    }
+
+    #[test]
+    fn mark_pr_closed_flips_open_only_and_list_filter_sees_it() {
+        let (store, _dir) = test_store();
+        // Unique ids: tests may share a persistent scratch store.
+        let tag = unix_now() % 1_000_000;
+        let gap = format!("CREDIBLE-1720-T{tag}");
+        let (pr_a, pr_b) = (9_000_000 + tag, 9_100_000 + tag);
+        store.link_pr(&gap, pr_a, "aaa").unwrap();
+        store.link_pr(&gap, pr_b, "bbb").unwrap();
+        store.mark_pr_merged(&gap, pr_b).unwrap();
+        let open = |s: &GapStore| {
+            s.list_prs_for_gap(&gap)
+                .unwrap()
+                .into_iter()
+                .filter(|r| r.state.eq_ignore_ascii_case("open"))
+                .count()
+        };
+        assert_eq!(open(&store), 1);
+        store.mark_pr_closed(&gap, pr_a).unwrap();
+        assert_eq!(open(&store), 0);
+        assert_eq!(
+            store.get_pr_link(&gap, pr_a).unwrap().unwrap().state,
+            "closed"
+        );
+        // never downgrades merged; missing row is a no-op
+        store.mark_pr_closed(&gap, pr_b).unwrap();
+        assert_eq!(
+            store.get_pr_link(&gap, pr_b).unwrap().unwrap().state,
+            "merged"
+        );
+        store.mark_pr_closed(&gap, 1).unwrap();
+        store.unlink_pr(&gap, pr_a, "test cleanup").unwrap();
+        store.unlink_pr(&gap, pr_b, "test cleanup").unwrap();
     }
 
     // ── EFFECTIVE-679: idea-drop intake tests ──────────────────────────
@@ -15615,5 +15870,30 @@ esac
         assert_eq!(parsed[2], "item with # hash comment syntax inside");
         assert_eq!(parsed[3], "- leading dash bullet item");
         assert_eq!(parsed[4], "unquoted_yaml_key: value after colon-space");
+    }
+}
+
+#[cfg(test)]
+mod credible_1715_env_isolation {
+    use super::*;
+
+    /// CREDIBLE-1715: a fixture store must resolve inside its tempdir even
+    /// when CHUMP_STATE_DB points at a production store.
+    #[test]
+    fn fixture_store_ignores_chump_state_db() {
+        let live = tempfile::tempdir().unwrap();
+        let fixture = tempfile::tempdir().unwrap();
+        let live_db = live.path().join("live.db");
+        // SAFETY: only this test touches CHUMP_STATE_DB in this crate.
+        unsafe { std::env::set_var("CHUMP_STATE_DB", &live_db) };
+        let p = GapStore::db_path(fixture.path());
+        let _ = GapStore::open(fixture.path());
+        unsafe { std::env::remove_var("CHUMP_STATE_DB") };
+        assert!(
+            p.starts_with(fixture.path()),
+            "resolved outside tempdir: {}",
+            p.display()
+        );
+        assert!(!live_db.exists(), "fixture wrote to CHUMP_STATE_DB path");
     }
 }

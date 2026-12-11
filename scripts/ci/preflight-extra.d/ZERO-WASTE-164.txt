@@ -1,0 +1,7 @@
+# ZERO-WASTE-164: wired mechanically (census shrink-only, CREDIBLE-1514)
+scripts/ci/test-bin-bloat-guard.sh
+scripts/ci/test-gap-audit-priorities.sh
+# ZERO-WASTE-164: wired mechanically (census shrink-only, CREDIBLE-1514)
+scripts/ci/test-fleet-status-counters-truth.sh
+# ZERO-WASTE-164: wired mechanically (census shrink-only, CREDIBLE-1514)
+scripts/ci/test-infra-8106-pr-book-pricing-enabled.sh

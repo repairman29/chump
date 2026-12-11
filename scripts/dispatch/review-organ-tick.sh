@@ -40,8 +40,10 @@
 # HARD RULES (Chief 2026-10-20): no CHUMP_* env var changes a safety input. The
 # claude binary, the review brief, the gate-file list, the scoped read roots and
 # the budget are CONSTANTS or explicit CLI args a test passes and the unit never
-# passes (--claude-bin, --pr, --self-login, --checkout). The only env knob is the
-# ENABLED kill switch, which can only STOP the organ.
+# passes (--claude-bin, --pr, --self-login, --checkout, --shard, --no-repair). The only env
+# knob is the ENABLED kill switch, which can only STOP the organ. --no-repair
+# (RESILIENT-2262) = shard node without the canonical store: no repair dispatch,
+# no local gap ship; the hub's merged-PR look-back records its landings.
 #
 # SHIPPED DISABLED: paired with chump-review-organ.{service,timer}; no organ
 # manifest line enables it. Rendering + enabling is the operator's step.
@@ -75,6 +77,19 @@ REPO=""                # owner/repo; empty = current checkout's repo
 # --disable-repair (and --enable-repair) are test seams that the systemd unit
 # never passes.
 ENABLE_REPAIR=1
+# RESILIENT-2262: --no-repair makes this node a review/arm/merge SHARD that does
+# not hold the canonical gap store (cuphead, ASK-090): no repair dispatch (every
+# one died at preflight "not found in state.db" and burned the attempt ceiling)
+# and no post-merge `gap ship` into the local replica — the landing is delegated
+# to the canonical hub, whose organ ships it from its merged-PR look-back. A CLI
+# arg, never an env knob (HARD RULES; the 2026-12-08 stopgap drop-in used
+# CHUMP_REPAIR_CAP_*=0 and is retired by this flag). A resolved store that reads
+# 0 gaps auto-selects the same mode, loudly (see organ_store_is_empty below).
+NO_REPAIR=0
+# RESILIENT-2255: --shard odd|even|all partitions the DISCOVERED PR list by PR
+# number so two organs (closetjunky + cuphead) never review the same PR in one
+# tick. Explicit --pr args are never filtered. A CLI arg, not an env var (HARD RULES).
+SHARD=all
 declare -a ONLY_PRS=()
 ORIG_ARGC=$#
 while (( $# )); do
@@ -85,12 +100,25 @@ while (( $# )); do
         --skip-same-login-non-fleet) SKIP_SAME_LOGIN_NON_FLEET=1; shift ;;
         --repo)           REPO="${2:-}"; shift 2 ;;
         --pr)             ONLY_PRS+=("${2:-}"); shift 2 ;;
+        --shard)          SHARD="${2:-}"; shift 2 ;;
         --enable-repair)  ENABLE_REPAIR=1; shift ;;
         --disable-repair) ENABLE_REPAIR=0; shift ;;
+        --no-repair)      ENABLE_REPAIR=0; NO_REPAIR=1; shift ;;
         -h|--help)        sed -n '2,45p' "$0"; exit 0 ;;
         *)                echo "[review-organ] unknown argument '$1'" >&2; exit 2 ;;
     esac
 done
+
+[[ "$SHARD" =~ ^(odd|even|all)$ ]] || { echo "[review-organ] --shard must be odd, even or all (got '$SHARD')" >&2; exit 2; }
+# RESILIENT-2255: keep a discovered PR number for this organ's shard.
+organ_shard_keeps() {
+    local n="$1"
+    case "$SHARD" in
+        odd)  (( n % 2 == 1 )) ;;
+        even) (( n % 2 == 0 )) ;;
+        *)    return 0 ;;
+    esac
+}
 
 cd "$REPO_ROOT" || { echo "[review-organ] cannot cd repo root" >&2; exit 1; }
 
@@ -185,8 +213,344 @@ emit() { printf '%s\n' "$1" >> "$AMBIENT" 2>/dev/null || true; }
 # scanner-anchor: "kind":"review_organ_gap_ship_failed"
 # scanner-anchor: "kind":"pr_repair_dispatched"
 # scanner-anchor: "kind":"pr_disarmed_negative_verdict"
+# scanner-anchor: "kind":"pr_disarm_failed"
+# scanner-anchor: "kind":"review_organ_store_empty"
+# scanner-anchor: "kind":"review_organ_gap_ship_delegated"
+# scanner-anchor: "kind":"review_organ_hub_lookback_shipped"
+# scanner-anchor: "kind":"review_auth_failed"
+# scanner-anchor: "kind":"review_organ_lookback_refusal_reported"
+
+# RESILIENT-2262: a node whose resolved store holds 0 gaps is NOT the canonical
+# hub (a reset or replica store); repairs and ships from it can only fail or land
+# in the wrong store. Auto-select --no-repair, loudly. The probe is ONE read-only
+# `chump gap list` pinned to the resolved store, read only far enough to tell a
+# literal empty list from anything else; a missing binary, a refusal or a
+# non-empty list leaves the mode exactly as the CLI said. This detect is a FLOOR
+# under the explicit flag, never a substitute: cuphead's replica (a YAML-mirror
+# import of ~12.6k gaps) reads non-empty and still must not ship locally, so its
+# unit passes --no-repair.
+organ_store_is_empty() {
+    local out
+    # No store file → no probe: `chump gap list` would CREATE an empty store at
+    # the pinned path and a fresh hub would wrongly read as a shard (review on
+    # #6082). A missing store is left for the post-merge step to fail loud on.
+    [[ -f "$ORGAN_GAP_STORE" ]] || return 1
+    out="$(CHUMP_REPO="$CHECKOUT" CHUMP_STATE_DB="$ORGAN_GAP_STORE" chump gap list --json 2>/dev/null | head -c 64 | tr -d '[:space:]')"
+    [[ "$out" == "[]" ]]
+}
+if (( NO_REPAIR == 0 )) && organ_store_is_empty; then
+    NO_REPAIR=1; ENABLE_REPAIR=0; REPAIR_DISPATCH_ENABLED=0
+    emit "$(printf '{"ts":"%s","kind":"review_organ_store_empty","store":"%s","checkout":"%s","shard":"%s"}' \
+        "$(ts)" "$(json_str "$ORGAN_GAP_STORE")" "$(json_str "$CHECKOUT")" "$SHARD")"
+    log "WARN: the gap store this node resolved ($ORGAN_GAP_STORE) holds 0 gaps — this node is NOT the canonical hub; selecting --no-repair (repairs + post-merge gap ship are delegated to the hub, RESILIENT-2262)"
+fi
 
 REVIEWED=0; APPROVED=0; CHANGES=0; HELD_MUTANTS=0; ARMED=0; DISPATCHED=0; SKIPPED=0
+# RESILIENT-2232: separate per-tick caps for the two repair kinds so CI-red
+# repairs (walked first) no longer starve every CHANGES REQUIRED repair.
+DISPATCHED_CHANGES=0; DISPATCHED_CI_RED=0
+# RESILIENT-2261: the per-tick dispatch-count caps predate detached dispatch and
+# now default to unbounded; the real protection is REPAIR_MAX_LIVE below.
+REPAIR_CAP_CHANGES="${CHUMP_REPAIR_CAP_CHANGES:-1000000}"
+REPAIR_CAP_CI_RED="${CHUMP_REPAIR_CAP_CI_RED:-1000000}"
+[[ "$REPAIR_CAP_CHANGES" =~ ^[0-9]+$ ]] || { log "WARN: CHUMP_REPAIR_CAP_CHANGES='$REPAIR_CAP_CHANGES' is not a non-negative integer; using unbounded"; REPAIR_CAP_CHANGES=1000000; }
+[[ "$REPAIR_CAP_CI_RED" =~ ^[0-9]+$ ]] || { log "WARN: CHUMP_REPAIR_CAP_CI_RED='$REPAIR_CAP_CI_RED' is not a non-negative integer; using unbounded"; REPAIR_CAP_CI_RED=1000000; }
+# RESILIENT-2232 (review on #6021): the caps count repairs that STARTED. A failed
+# dispatch (worktree collision, live lease, refused reset) must not use up the
+# tick's cap, or one PR that always fails starves every held PR walked after it.
+# REPAIR_ATTEMPT_CAP bounds the total dispatch attempts per tick (success or
+# failure) so a wall of failing PRs cannot turn a tick into N dispatch processes.
+REPAIR_ATTEMPTS=0
+# RESILIENT-2251: repairs are DEFERRED to a final pass so arm + fresh-review work
+# over every open PR completes first; each dispatch is wall-capped (seconds).
+REPAIR_DISPATCH_WALL_SECS="${CHUMP_REPAIR_DISPATCH_WALL_SECS:-20}"
+[[ "$REPAIR_DISPATCH_WALL_SECS" =~ ^[1-9][0-9]*$ ]] || REPAIR_DISPATCH_WALL_SECS=20
+# A repair still running at the wall is PENDING (rc 75), never a success: the
+# caller writes <pr>-<head>.pending and reconcile_detached_repairs() settles it
+# on a later tick from the fixed-name rc/pid files. 5400s = the scope's
+# RuntimeMaxSec; past it with no rc the repair is treated as died.
+REPAIR_RC_PENDING=75
+# set by run_repair_dispatch when the wall expired with no exit code; callers
+# test THIS, not the return value, so a real `chump dispatch` exiting 75 inside
+# the wall is a plain failure, never mistaken for "pending".
+REPAIR_PENDING=0
+REPAIR_DETACHED_MAX_SECS=5400
+REPAIR_LAUNCHER=""
+# The detached child: $1 gap, $2 out, $3 rc file, $4 pid file. It writes its
+# exit code ONLY while the pid file still names it: a launch that reconcile
+# already reaped or that a later launch for the same (kind, pr, head) replaced
+# can never forge an outcome for the new one (the receipt's phases hit exactly
+# this on a fast runner: a 15s stub from phase 2 wrote rc=0 into phase 3's file).
+# shellcheck disable=SC2016
+# RESILIENT-2322: use $BASHPID (never $$). systemd-run --user --scope applies
+# systemd unit-style $$ unescaping to its command argv, turning `echo $$` into
+# `echo $` and writing literal `$` into the .pid file (making reconcile see
+# alive=0 and falsely mark live repairs dead on the next tick). $BASHPID has no
+# double-dollar and resolves identically under both `systemd-run --scope` and `setsid`.
+REPAIR_CHILD_CMD='echo "$BASHPID" >"$4"; chump dispatch "$1" --backend headless --repair >"$2" 2>&1; rc=$?; [[ "$(cat "$4" 2>/dev/null)" == "$BASHPID" ]] && echo "$rc" >"$3"'
+REPAIR_DEFER=1
+declare -a REPAIR_QUEUE=()
+REPAIR_ATTEMPT_CAP="${CHUMP_REPAIR_ATTEMPT_CAP:-5}"
+[[ "$REPAIR_ATTEMPT_CAP" =~ ^[0-9]+$ ]] || { log "WARN: CHUMP_REPAIR_ATTEMPT_CAP='$REPAIR_ATTEMPT_CAP' is not a non-negative integer; using 5"; REPAIR_ATTEMPT_CAP=5; }
+REPAIR_STAMP_DIR="${CHUMP_REPAIR_STAMP_DIR:-$CHECKOUT/.chump-locks/changes-repair-dispatched}"
+# RESILIENT-2261: live-concurrency bound. Repairs dispatch while the number of
+# ALIVE detached repairs (pid files naming a running pid; the pid lives inside
+# the chump-repair-*.scope unit, or is the setsid child on the fallback path)
+# is below CHUMP_REPAIR_MAX_LIVE (default max(2, cores/2)).
+_cores="$(nproc 2>/dev/null || echo 4)"; [[ "$_cores" =~ ^[0-9]+$ ]] || _cores=4
+REPAIR_MAX_LIVE="${CHUMP_REPAIR_MAX_LIVE:-$(( _cores / 2 < 2 ? 2 : _cores / 2 ))}"
+[[ "$REPAIR_MAX_LIVE" =~ ^[0-9]+$ ]] || { log "WARN: CHUMP_REPAIR_MAX_LIVE='$REPAIR_MAX_LIVE' is not a non-negative integer; using 2"; REPAIR_MAX_LIVE=2; }
+REPAIR_BOUND_HIT=0
+repair_live_count() {
+    local pf pid n=0
+    for pf in "${CHUMP_REPAIR_LOG_DIR:-$CHECKOUT/.chump-locks/repair-logs}"/detached-*.pid; do
+        [[ -f "$pf" ]] || continue
+        pid="$(cat "$pf" 2>/dev/null || true)"
+        [[ "$pid" =~ ^[0-9]+$ ]] && kill -0 "$pid" 2>/dev/null && n=$((n + 1))
+    done
+    echo "$n"
+}
+# repair_live_bound_hit <what> <pr> — rc 0 (and logs) when the bound is reached.
+repair_live_bound_hit() {
+    local live; live="$(repair_live_count)"
+    (( live < REPAIR_MAX_LIVE )) && return 1
+    REPAIR_BOUND_HIT=1
+    log "PR #$2: $1 skipped — live repair bound reached ($live live >= CHUMP_REPAIR_MAX_LIVE=$REPAIR_MAX_LIVE); retried next tick (RESILIENT-2261)"
+    return 0
+}
+
+# run_repair_dispatch <gap> <logprefix> — RESILIENT-2232: run `chump dispatch
+# --repair`, KEEP its stderr (the old `>/dev/null 2>&1` hid every failure cause;
+# on 2026-12-06 all 16 dispatches died on a worktree collision and the journal
+# only ever said "failed"). Returns the dispatch exit code; logs the last lines.
+REPAIR_DISPATCH_ERR=""
+# RESILIENT-2235: a failed repair dispatch is backed off per (pr, head) for
+# CHUMP_REPAIR_FAIL_BACKOFF_SECS (default 3600) so a wall of PRs whose repair
+# fails deterministically (gap not in the store, bad branch name) does not eat
+# the per-tick attempt ceiling every tick and starve the repairable ones. A
+# backed-off PR does not count as an attempt. 0 disables the backoff.
+REPAIR_FAIL_BACKOFF_SECS="${CHUMP_REPAIR_FAIL_BACKOFF_SECS:-3600}"
+if [[ ! "$REPAIR_FAIL_BACKOFF_SECS" =~ ^[0-9]+$ ]]; then
+    log "WARN: CHUMP_REPAIR_FAIL_BACKOFF_SECS='$REPAIR_FAIL_BACKOFF_SECS' is not a number; using 3600"
+    REPAIR_FAIL_BACKOFF_SECS=3600
+fi
+REPAIR_FAIL_DIR="${CHUMP_REPAIR_FAIL_DIR:-$CHECKOUT/.chump-locks/repair-failed}"
+# repair_backoff_active <kind> <pr> <head> — rc 0 when a failure stamp for this
+# (kind, pr, head) is younger than the backoff window. Failure stamps live in
+# their own dir so the success-stamp dirs stay "one file == one started repair".
+repair_backoff_active() {
+    local f="$REPAIR_FAIL_DIR/${1}-${2}-${3}" mt now
+    [[ -f "$f" ]] || return 1
+    (( REPAIR_FAIL_BACKOFF_SECS > 0 )) || return 1
+    mt="$(stat -c %Y "$f" 2>/dev/null || stat -f %m "$f" 2>/dev/null || echo 0)"
+    now="$(date +%s)"
+    (( now - mt < REPAIR_FAIL_BACKOFF_SECS ))
+}
+# RESILIENT-2294: cumulative-across-ticks cap on repair failures for the same
+# (kind, pr, head). REPAIR_ATTEMPT_CAP (above) bounds attempts PER TICK only —
+# a PR whose repair deterministically fails cycles fail -> backoff -> retry
+# forever across ticks with nothing to ever stop it (#6075/#6077/#6085,
+# dispatched=0 skipped=30 every tick). Once the cumulative failure count for a
+# head reaches REPAIR_MAX_ATTEMPTS, the organ stops retrying that head and
+# labels the PR needs-human instead — it stays review-held (never armed blind)
+# but no longer burns a dispatch every backoff window.
+REPAIR_MAX_ATTEMPTS="${CHUMP_REPAIR_MAX_ATTEMPTS:-3}"
+[[ "$REPAIR_MAX_ATTEMPTS" =~ ^[0-9]+$ ]] || { log "WARN: CHUMP_REPAIR_MAX_ATTEMPTS='$REPAIR_MAX_ATTEMPTS' is not a non-negative integer; using 3"; REPAIR_MAX_ATTEMPTS=3; }
+REPAIR_NEEDS_HUMAN_DIR="${CHUMP_REPAIR_NEEDS_HUMAN_DIR:-$CHECKOUT/.chump-locks/repair-needs-human}"
+# repair_needs_human_active <kind> <pr> <head> — rc 0 once this exact head's
+# repair attempts have been exhausted (marker written by repair_mark_needs_human).
+repair_needs_human_active() { [[ -f "$REPAIR_NEEDS_HUMAN_DIR/${1}-${2}-${3}" ]]; }
+# repair_mark_needs_human <kind> <pr> <head> <count> — RESILIENT-2294 AC2: first
+# time a head crosses REPAIR_MAX_ATTEMPTS, label the PR needs-human and emit
+# once (idempotent per head — a later tick finding the marker already present
+# does not re-label or re-emit).
+# scanner-anchor: "kind":"pr_repair_needs_human"
+repair_mark_needs_human() {
+    local kind="$1" pr="$2" head="$3" count="$4" marker="$REPAIR_NEEDS_HUMAN_DIR/${1}-${2}-${3}"
+    [[ -f "$marker" ]] && return 0
+    mkdir -p "$REPAIR_NEEDS_HUMAN_DIR" 2>/dev/null || true
+    printf '%s\n' "$(ts)" > "$marker" 2>/dev/null || true
+    label_add "$pr" "$REVIEW_NEEDS_HUMAN_LABEL"
+    log "PR #$pr: ${kind} repair failed ${count}/${REPAIR_MAX_ATTEMPTS} times for head ${head:0:12} — labeling needs-human, no further repair attempts for this head (RESILIENT-2294)"
+    emit "$(printf '{"ts":"%s","kind":"pr_repair_needs_human","pr":%s,"head":"%s","repair_kind":"%s","attempts":%s}' \
+        "$(ts)" "$pr" "$(json_str "$head")" "$(json_str "$kind")" "$count")"
+}
+# repair_record_result <kind> <pr> <head> <rc> — writes/clears the failure
+# stamp. RESILIENT-2294: the stamp now holds a cumulative failure COUNT (not
+# just a timestamp) so repeated failures across ticks can trip the
+# needs-human escalation; the file's mtime (used by repair_backoff_active
+# above) still updates on every rewrite.
+repair_record_result() {
+    local kind="$1" pr="$2" head="$3" rc="$4" f="$REPAIR_FAIL_DIR/${1}-${2}-${3}" count=0
+    if (( rc == 0 )); then
+        rm -f "$f" "$REPAIR_NEEDS_HUMAN_DIR/${kind}-${pr}-${head}" 2>/dev/null || true
+    else
+        mkdir -p "$REPAIR_FAIL_DIR" 2>/dev/null || true
+        if [[ -f "$f" ]]; then
+            count="$(head -n1 "$f" 2>/dev/null)"; [[ "$count" =~ ^[0-9]+$ ]] || count=0
+        fi
+        count=$((count + 1))
+        printf '%s\n' "$count" > "$f" 2>/dev/null || true
+        if (( REPAIR_MAX_ATTEMPTS > 0 && count >= REPAIR_MAX_ATTEMPTS )); then
+            repair_mark_needs_human "$kind" "$pr" "$head" "$count"
+        fi
+    fi
+}
+# RESILIENT-2251: where does a detached repair live? "scope" when the user
+# manager can start a transient scope with the exact flags we use (probe runs
+# `true`); otherwise "setsid" (Termux, CI runners, no linger).
+repair_launcher() {
+    if [[ -z "$REPAIR_LAUNCHER" ]]; then
+        if command -v systemd-run >/dev/null 2>&1 \
+            && systemd-run --user --scope --quiet --collect -p "RuntimeMaxSec=$REPAIR_DETACHED_MAX_SECS" -- true >/dev/null 2>&1; then
+            REPAIR_LAUNCHER=scope
+        else
+            REPAIR_LAUNCHER=setsid
+        fi
+    fi
+    echo "$REPAIR_LAUNCHER"
+}
+
+# RESILIENT-2251: fixed-name files for a detached repair (kind, pr, head), under
+# the repair log dir so a later tick can find them. Prints "out rc pid".
+repair_detached_files() {
+    local kind="$1" pr="$2" head="$3" base
+    base="${CHUMP_REPAIR_LOG_DIR:-$CHECKOUT/.chump-locks/repair-logs}/detached-${kind}-${pr}-${head}"
+    printf '%s %s %s' "$base.out" "$base.rc" "$base.pid"
+}
+
+# repair_mark_pending <stamp-path> <kind> <pr> <head> <gap> <failed_check>
+repair_mark_pending() {
+    local stamp="$1" kind="$2" pr="$3" head="$4" gap="$5" fc="${6:-}" outf rcf pidf
+    read -r outf rcf pidf <<<"$(repair_detached_files "$kind" "$pr" "$head")"
+    printf '{"kind":"%s","pr":%s,"head":"%s","gap":"%s","failed_check":"%s","started_at":%s,"out":"%s","rc_file":"%s","pid_file":"%s"}\n' \
+        "$kind" "$pr" "$(json_str "$head")" "$(json_str "$gap")" "$(json_str "$fc")" "$(date +%s)" \
+        "$(json_str "$outf")" "$(json_str "$rcf")" "$(json_str "$pidf")" > "$stamp.pending" 2>/dev/null || true
+}
+
+# reconcile_detached_repairs — tick start. Every <pr>-<head>.pending: rc file
+# present -> finished (0: success stamp; else: failure stamp + backoff); no rc
+# and the pid is gone or the repair is older than REPAIR_DETACHED_MAX_SECS ->
+# died (as a failure); otherwise still running, leave it.
+# scanner-anchor: "kind":"pr_repair_detached"
+# scanner-anchor: "kind":"pr_repair_failed"
+reconcile_detached_repairs() {
+    local f kind pr head gap fc started outf rcf pidf rc pid alive now age tail logf
+    local ci_dir="${CHUMP_CI_REPAIR_STAMP_DIR:-$CHECKOUT/.chump-locks/ci-repair-dispatched}"
+    now="$(date +%s)"
+    for f in "$REPAIR_STAMP_DIR"/*.pending "$ci_dir"/*.pending; do
+        [[ -f "$f" ]] || continue
+        # Fields are TAB-separated: failed_check can carry spaces ("cargo-test-shard (1/4)"),
+        # which under a space split shifted started/rc_file/pid_file and recorded a
+        # still-running CI-red repair as failed (review 2026-12-08T05:48Z).
+        IFS=$'\t' read -r kind pr head gap fc started outf rcf pidf <<<"$(python3 -c '
+import json, sys
+try:
+    d = json.load(open(sys.argv[1]))
+    print("\t".join(str(x) for x in (d["kind"], d["pr"], d["head"], d.get("gap") or "-", d.get("failed_check") or "-", d["started_at"], d["out"], d["rc_file"], d["pid_file"])))
+except Exception:
+    sys.exit(1)
+' "$f" 2>/dev/null)" || { log "WARN: unreadable pending stamp $f — removing"; rm -f "$f"; continue; }
+        [[ "$started" =~ ^[0-9]+$ ]] || { log "WARN: malformed pending stamp $f (started_at='$started') — removing"; rm -f "$f"; continue; }
+        [[ "$fc" == "-" ]] && fc=""
+        [[ "$gap" == "-" ]] && gap=""
+        rc=""
+        if [[ -s "$rcf" ]]; then
+            rc="$(cat "$rcf" 2>/dev/null)"; [[ "$rc" =~ ^[0-9]+$ ]] || rc=1
+        else
+            pid="$(cat "$pidf" 2>/dev/null || true)"; alive=0
+            [[ "$pid" =~ ^[0-9]+$ ]] && kill -0 "$pid" 2>/dev/null && alive=1
+            age=$(( now - started ))
+            if (( alive == 1 && age < REPAIR_DETACHED_MAX_SECS )); then
+                continue
+            fi
+            rc=1
+            log "PR #$pr: detached ${kind} repair for $gap (head ${head:0:12}) died without an exit code (pid ${pid:-none} alive=$alive age=${age}s) — recording failure (RESILIENT-2251)"
+        fi
+        logf="${CHUMP_REPAIR_LOG_DIR:-$CHECKOUT/.chump-locks/repair-logs}/${kind}-${pr}-${head}.log"
+        tail="$(tail -c 200000 "$outf" 2>/dev/null | grep -v '^\s*$' | tail -n 20 | tr '\n' ' ' | cut -c1-2000)"
+        { tail -c 200000 "$outf" 2>/dev/null || printf '(no output captured)\n'; } > "$logf" 2>/dev/null || true
+        repair_record_result "$kind" "$pr" "$head" "$rc"
+        if (( rc == 0 )); then
+            printf '%s\n' "${fc:-$(ts)}" > "${f%.pending}" 2>/dev/null || true
+            log "PR #$pr: detached ${kind} repair for $gap (head ${head:0:12}) finished ok — success stamp written"
+        else
+            log "WARN: detached ${kind} repair for $gap (PR #$pr head ${head:0:12}) failed (exit $rc): ${tail:0:300} [log: $logf]"
+            emit "$(printf '{"ts":"%s","kind":"pr_repair_failed","pr":%s,"gap":"%s","head":"%s","reason":"%s","failed_check":"%s","exit":%s,"err":"%s"}' \
+                "$(ts)" "$pr" "$(json_str "$gap")" "$(json_str "$head")" "$([[ $kind == ci-red ]] && echo ci_red || echo changes_required)" "$(json_str "$fc")" "$rc" "$(json_str "$tail [log: $logf]")")"
+        fi
+        emit "$(printf '{"ts":"%s","kind":"pr_repair_dispatched","pr":%s,"gap":"%s","head":"%s","reason":"%s","failed_check":"%s","ok":%s,"exit":%s,"err":"%s"}' \
+            "$(ts)" "$pr" "$(json_str "$gap")" "$(json_str "$head")" "$([[ $kind == ci-red ]] && echo ci_red || echo changes_required)" "$(json_str "$fc")" "$([[ $rc == 0 ]] && echo true || echo false)" "$rc" "$(json_str "$tail")")"
+        rm -f "$f" "$outf" "$rcf" "$pidf" 2>/dev/null || true
+    done
+}
+
+run_repair_dispatch() {
+    local gap="$1" prefix="$2" kind="${3:-repair}" pr="${4:-0}" head="${5:-nohead}" derr rc=0
+    REPAIR_PENDING=0
+    # CREDIBLE-1717: capture the dispatch's COMBINED stdout+stderr. The claude CLI
+    # prints model/auth refusals on STDOUT, so the old `2>&1 >/dev/null` kept only
+    # stderr and #6018/#6020 were recorded as a bare "claude -p exited 1". The full
+    # stream goes to a bounded per-attempt log; the WARN + event carry its tail.
+    local logdir="${CHUMP_REPAIR_LOG_DIR:-$CHECKOUT/.chump-locks/repair-logs}" logf=""
+    if mkdir -p "$logdir" 2>/dev/null; then
+        logf="$logdir/${kind}-${pr}-${head}.log"
+        # prune: keep the newest 50 logs
+        # shellcheck disable=SC2012
+        ls -1t "$logdir"/*.log 2>/dev/null | tail -n +51 | xargs -r rm -f 2>/dev/null || true
+    fi
+    # RESILIENT-2235: pin the dispatch to the canonical checkout + store, the
+    # same pin as `gap show`/`gap ship` (CREDIBLE-1604). Unpinned, `chump
+    # dispatch` resolved the store from its cwd (the node clone's stale mirror)
+    # and every repair preflight died with "<gap> not found in state.db"
+    # (#6007, #6010, #6018 on 2026-12-06) — 0 repairs started after #6021.
+    # RESILIENT-2251: a repair is a full bot-merge (15-20 min). Run it DETACHED
+    # and wait at most REPAIR_DISPATCH_WALL_SECS: a dispatch that fails fast
+    # (preflight/auth) reports its real rc; one still running past the wall has
+    # started (rc 0) and keeps going in its own session — it can never consume
+    # the tick budget. The outcome is read from its log by a later tick.
+    local outf rcf pidf launcher
+    read -r outf rcf pidf <<<"$(repair_detached_files "$kind" "$pr" "$head")"
+    mkdir -p "$(dirname "$outf")" 2>/dev/null || { outf="$(mktemp)"; rcf="$outf.rc"; pidf="$outf.pid"; }
+    rm -f "$outf" "$rcf" "$pidf" 2>/dev/null || true
+    # The organ unit is KillMode=control-group: a setsid child is still in the
+    # service's cgroup and dies when the tick exits or hits TimeoutStartSec. A
+    # transient systemd scope is its own cgroup under the user manager, so the
+    # repair outlives the tick and is bounded by its own RuntimeMaxSec.
+    launcher="$(repair_launcher)"
+    if [[ "$launcher" == scope ]]; then
+        ( CHUMP_REPO="$CHECKOUT" CHUMP_STATE_DB="$ORGAN_GAP_STORE" \
+            systemd-run --user --scope --quiet --collect --unit "chump-repair-${pr}-$(date +%s)" -p "RuntimeMaxSec=$REPAIR_DETACHED_MAX_SECS" -- \
+            bash -c "$REPAIR_CHILD_CMD" _ "$gap" "$outf" "$rcf" "$pidf" \
+            </dev/null >/dev/null 2>&1 & )
+    else
+        ( CHUMP_REPO="$CHECKOUT" CHUMP_STATE_DB="$ORGAN_GAP_STORE" \
+            setsid bash -c "$REPAIR_CHILD_CMD" _ "$gap" "$outf" "$rcf" "$pidf" \
+            </dev/null >/dev/null 2>&1 & )
+    fi
+    log "PR #$pr: ${prefix}repair for $gap launched via $launcher (RESILIENT-2251)"
+    local waited=0
+    while [[ ! -s "$rcf" ]] && (( waited < REPAIR_DISPATCH_WALL_SECS )); do sleep 1; waited=$((waited+1)); done
+    if [[ -s "$rcf" ]]; then
+        rc="$(cat "$rcf" 2>/dev/null || echo 1)"; [[ "$rc" =~ ^[0-9]+$ ]] || rc=1
+        derr="$(cat "$outf" 2>/dev/null)"; rm -f "$outf" "$rcf" "$pidf"
+    else
+        derr="(repair for $gap still running after ${REPAIR_DISPATCH_WALL_SECS}s — detached, outcome pending; output: $outf)"
+        log "PR #$pr: ${prefix}repair for $gap detached after ${REPAIR_DISPATCH_WALL_SECS}s wall cap — outcome PENDING, reconciled on a later tick (RESILIENT-2251)"
+        rc=$REPAIR_RC_PENDING
+        REPAIR_PENDING=1
+    fi
+    if [[ -n "$logf" ]]; then
+        printf '%s\n' "$derr" | tail -c 200000 > "$logf" 2>/dev/null || logf=""
+    fi
+    REPAIR_DISPATCH_ERR=""
+    if (( rc != 0 && REPAIR_PENDING == 0 )); then
+        REPAIR_DISPATCH_ERR="$(printf '%s\n' "$derr" | grep -v '^\s*$' | tail -n 20 | tr '\n' ' ' | cut -c1-2000)"
+        [[ -n "$logf" ]] && REPAIR_DISPATCH_ERR="$REPAIR_DISPATCH_ERR [log: $logf]"
+        log "WARN: ${prefix}repair dispatch for $gap failed (exit $rc): $REPAIR_DISPATCH_ERR"
+    fi
+    return "$rc"
+}
 # CREDIBLE-1602: set to 1 when the post-merge gap step hits a loud failure (a
 # merged PR whose gap is NOT in the canonical store the organ resolved) so the
 # oneshot exits NON-ZERO instead of log-and-continuing a silent split-brain.
@@ -196,6 +560,197 @@ ORGAN_TICK_FAIL=0
 # rc 1 if none, rc 3 if the PR's file list cannot be read (fail closed). Reads
 # the file list via gh (no local head ref needed) so an unfetched head never
 # forces a wrong classification.
+#
+# RESILIENT-2317: ci_row_additive_only <pr> — rc 0 ONLY when the PR's change to
+# the ci.yml workflow is purely ADDITIVE and every added line is part of a step
+# wiring a scripts/ci/test-*.sh (the ZERO-WASTE-164 wire-or-delete shape:
+# `- name:` / `run:` / `bash scripts/ci/test-x.sh` / comment / blank), with at
+# least one such script reference and ZERO removed lines. Anything else (edit of
+# an existing step, if:/env:/uses: change, unreadable diff) is rc 1 → fail
+# closed, stays a gate hold. A new row cannot weaken an existing gate, so the
+# model reviewer (not a cargo-mutants record) is the right clearer.
+ci_row_additive_only() {
+    local pr="$1" d
+    d="$(CHUMP_GH_CALL_CRITICALITY=background GH pr diff "$pr" ${REPO:+--repo "$REPO"} 2>/dev/null)" || return 1
+    [[ -n "$d" ]] || return 1
+    printf '%s\n' "$d" | awk '
+        function lead_spaces(str) {
+            match(str, /^ */)
+            return RLENGTH
+        }
+        /^diff --git / { infile = ($0 ~ / b\/\.github\/workflows\/ci\.yml$/); seen_name = 0; step_ind = -1; in_run = 0; run_ind = -1; next }
+        /^(---|\+\+\+) / { next }
+        !infile { next }
+        /^@@ / { seen_name = 0; step_ind = -1; in_run = 0; run_ind = -1; next }
+        /^ / {
+            cl = substr($0, 2)
+            # RESILIENT-2317: if an added step is followed by a non-blank, non-comment
+            # context line indented deeper than the added step (- name:), the insertion
+            # split an existing step (moving its env:/timeout/run-block lines onto the
+            # new step). Require a step boundary (indent <= step_ind).
+            if (seen_name && cl !~ /^[[:space:]]*$/ && cl !~ /^ *#/) {
+                if (cl ~ /^\t/ || lead_spaces(cl) > step_ind) { bad = 1 }
+            }
+            seen_name = 0; step_ind = -1; in_run = 0; run_ind = -1; next
+        }
+        /^-/ { bad = 1; next }
+        /^\+/ {
+            l = substr($0, 2)
+            if (l ~ /^[[:space:]]*$/) next
+            if (l ~ /^\t/) { bad = 1; next }
+            ind = lead_spaces(l)
+            if (l ~ /^ *#/) {
+                if (in_run && ind <= run_ind) { in_run = 0; run_ind = -1 }
+                next
+            }
+            if (in_run) {
+                if (ind > run_ind) {
+                    if (l ~ /^ +bash +scripts\/ci\/test-[A-Za-z0-9._-]+\.sh *$/) { seen = 1; next }
+                    bad = 1; next
+                }
+                in_run = 0; run_ind = -1
+            }
+            if (l ~ /^ *- name: +[^[:space:]]/) {
+                seen_name = 1; step_ind = ind; next
+            }
+            if (seen_name && ind == step_ind + 2 && l ~ /^ *run: +bash +scripts\/ci\/test-[A-Za-z0-9._-]+\.sh *$/) {
+                seen = 1; next
+            }
+            if (seen_name && ind == step_ind + 2 && l ~ /^ *run: *[|>]?-? *$/) {
+                in_run = 1; run_ind = ind; next
+            }
+            bad = 1
+        }
+        END { exit (bad || !seen) ? 1 : 0 }'
+}
+
+# RESILIENT-2333: dependabot_action_pin_only <pr> <workflow-path> — rc 0 ONLY
+# when:
+#   1. PR author login is strictly Dependabot (`app/dependabot` GraphQL or
+#      `dependabot[bot]` REST);
+#   2. <workflow-path> is under `.github/workflows/*.yml` or `*.yaml`; and
+#   3. every `-` and `+` line inside that file's diff hunks is strictly a
+#      1-for-1 paired `uses: <owner>/<repo>(/<subpath>)*@<ref>` pin swap with
+#      identical leading indentation/prefix and identical `<owner>/<repo>`
+#      (zero `run:`, `if:`, `env:`, `permissions:`, `with:`, file add/delete/
+#      rename, local `./` or `docker://` actions, or unpaired lines).
+# Fail closed on unreadable author/diff, empty diff, or any non-matching line.
+# Routes eligible Dependabot pin bumps to normal model review instead of a
+# permanent `review-needs-mutants` hold.
+dependabot_action_pin_only() {
+    local pr="$1" wf="$2" author d
+    case "$wf" in
+        .github/workflows/*.yml|.github/workflows/*.yaml) : ;;
+        *) return 1 ;;
+    esac
+    author="$(CHUMP_GH_CALL_CRITICALITY=background GH pr view "$pr" ${REPO:+--repo "$REPO"} \
+        --json author --jq '.author.login' 2>/dev/null || true)"
+    case "$author" in
+        "app/dependabot"|"dependabot[bot]") : ;;
+        *) return 1 ;;
+    esac
+    d="$(CHUMP_GH_CALL_CRITICALITY=background GH pr diff "$pr" ${REPO:+--repo "$REPO"} 2>/dev/null)" || return 1
+    [[ -n "$d" ]] || return 1
+    TARGET_WF="$wf" python3 -c '
+import os, re, sys
+
+target = os.environ.get("TARGET_WF", "").strip()
+if not target:
+    sys.exit(1)
+
+uses_re = re.compile(
+    r"^( *(?:- +)?)uses: +([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*)@([A-Za-z0-9_./-]+)(?: *#.*)?$"
+)
+bad_meta = (
+    "new file mode ",
+    "deleted file mode ",
+    "rename from ",
+    "rename to ",
+    "copy from ",
+    "copy to ",
+    "Binary files ",
+    "--- /dev/null",
+    "+++ /dev/null",
+)
+
+def parse_uses(line):
+    if "\t" in line:
+        return None
+    m = uses_re.match(line)
+    if not m:
+        return None
+    prefix, repo, ref = m.group(1), m.group(2), m.group(3)
+    if ".." in repo or ".." in ref or ref.startswith("/") or ref.endswith("/") or "//" in ref:
+        return None
+    return (prefix, repo)
+
+infile = False
+saw_file = False
+in_hunk = False
+minus_blk = []
+plus_blk = []
+paired = 0
+
+def flush():
+    global paired, minus_blk, plus_blk
+    if not minus_blk and not plus_blk:
+        return True
+    if not minus_blk or minus_blk != plus_blk:
+        return False
+    paired += len(minus_blk)
+    minus_blk = []
+    plus_blk = []
+    return True
+
+for raw in sys.stdin.read().splitlines():
+    if raw.startswith("diff --git "):
+        if infile and not flush():
+            sys.exit(1)
+        infile = (raw == f"diff --git a/{target} b/{target}")
+        if infile:
+            saw_file = True
+        in_hunk = False
+        continue
+    if not infile:
+        continue
+    if any(raw.startswith(p) for p in bad_meta):
+        sys.exit(1)
+    if raw.startswith("--- ") or raw.startswith("+++ ") or raw.startswith("index "):
+        continue
+    if raw.startswith("@@ "):
+        if not flush():
+            sys.exit(1)
+        in_hunk = True
+        continue
+    if not in_hunk:
+        continue
+    if raw.startswith(" "):
+        if not flush():
+            sys.exit(1)
+        continue
+    if raw.startswith("-"):
+        if plus_blk:
+            if not flush():
+                sys.exit(1)
+        parsed = parse_uses(raw[1:])
+        if parsed is None:
+            sys.exit(1)
+        minus_blk.append(parsed)
+        continue
+    if raw.startswith("+"):
+        parsed = parse_uses(raw[1:])
+        if parsed is None:
+            sys.exit(1)
+        plus_blk.append(parsed)
+        continue
+    sys.exit(1)
+
+if infile and not flush():
+    sys.exit(1)
+sys.exit(0 if (saw_file and paired >= 1) else 1)
+' <<< "$d"
+}
+
 gate_files_touched() {
     local pr="$1" files f glob
     files="$(CHUMP_GH_CALL_CRITICALITY=background GH pr view "$pr" ${REPO:+--repo "$REPO"} \
@@ -203,6 +758,14 @@ gate_files_touched() {
     [[ -n "$files" ]] || return 3   # empty file list is suspect → fail closed
     while IFS= read -r f; do
         [[ -z "$f" ]] && continue
+        if [[ "$f" == ".github/workflows/ci.yml" ]] && ci_row_additive_only "$pr"; then
+            continue   # RESILIENT-2317: additive test-wiring row → model review, not a hold
+        fi
+        if [[ "$f" == .github/workflows/*.yml || "$f" == .github/workflows/*.yaml ]] \
+            && declare -F dependabot_action_pin_only >/dev/null 2>&1 \
+            && dependabot_action_pin_only "$pr" "$f"; then
+            continue   # RESILIENT-2333: dependabot uses:-only workflow pin bump → model review, not a hold
+        fi
         for glob in "${REVIEW_GATE_FILE_GLOBS[@]}"; do
             # shellcheck disable=SC2254
             case "$f" in $glob) printf '%s\n' "$f"; return 0 ;; esac
@@ -224,22 +787,28 @@ gate_files_touched() {
 # because its gate never actually ran. FAILURE / CANCELLED / TIMED_OUT /
 # ACTION_REQUIRED / NEUTRAL / "" are still NOT green, on any check.
 verified_green() {
-    local pr="$1" head="$2" roll
+    local pr="$1" head="$2" roll out rc=0
+    VG_REASON="unknown"
     roll="$(CHUMP_GH_CALL_CRITICALITY=background GH pr view "$pr" ${REPO:+--repo "$REPO"} \
         --json statusCheckRollup,headRefOid 2>/dev/null || true)"
     [[ -n "$roll" ]] || return 1
-    HEAD_SHA="$head" REPO_SLUG="$REPO" python3 -c '
+    # RESILIENT-2346: ignore checks from superseded (older) runs of the same workflow.
+    roll="$(printf '%s' "$roll" | python3 "$REPO_ROOT/scripts/dispatch/rollup-latest-run.py" 2>/dev/null || printf '%s' "$roll")"
+    out="$(HEAD_SHA="$head" REPO_SLUG="$REPO" python3 -c '
 import json, os, sys
+def no(r):
+    print(r)
+    sys.exit(1)
 try:
     d = json.loads(sys.argv[1])
 except Exception:
-    sys.exit(1)
+    no("unreadable")
 # The rollup must be for the head we approved (guard the head-move race).
 if (d.get("headRefOid") or "").lower() != os.environ.get("HEAD_SHA","").lower():
-    sys.exit(1)
+    no("head-moved")
 checks = d.get("statusCheckRollup") or []
 if not checks:
-    sys.exit(1)
+    no("absent")
 # Branch-protection required checks, pinned here as a literal constant from the
 # "Protect main" ruleset (repos/.../rulesets/15133729 → required_status_checks).
 # A safety input is NEVER read from an env var (standing rule); update this list
@@ -254,15 +823,23 @@ else:
 required_success = set()
 any_success = False
 seen_names = set()
+# RESILIENT-2252: classify first. red (FAILURE/CANCELLED/TIMED_OUT) beats pending
+# (queued/in-progress) beats everything else, so a queued rollup is never
+# mistaken for a code failure.
+RED = ("FAILURE", "CANCELLED", "TIMED_OUT")
+if any((c.get("conclusion") or "").upper() in RED for c in checks):
+    no("red")
+if any((c.get("status") or "").upper() not in ("", "COMPLETED") for c in checks):
+    no("queued")
 for c in checks:
     status = (c.get("status") or "").upper()
     concl  = (c.get("conclusion") or "").upper()
     name   = c.get("name") or ""
     seen_names.add(name)
     if status and status != "COMPLETED":
-        sys.exit(1)       # queued / in-progress → not COMPLETED → fail closed
+        no("queued")      # queued / in-progress → not COMPLETED → fail closed
     if concl not in ("SUCCESS", "SKIPPED"):
-        sys.exit(1)       # FAILURE/CANCELLED/TIMED_OUT/ACTION_REQUIRED/NEUTRAL/"" are NOT green
+        no("not-green")       # FAILURE/CANCELLED/TIMED_OUT/ACTION_REQUIRED/NEUTRAL/"" are NOT green
     if concl == "SUCCESS":
         any_success = True
     if name in REQUIRED and concl == "SUCCESS":
@@ -271,7 +848,9 @@ for c in checks:
 # check fails closed — a path filter can never satisfy a branch-protection gate.
 if REQUIRED:
     if required_success != REQUIRED:
-        sys.exit(1)
+        # required check absent or SKIPPED with nothing red/queued: CI never ran
+        # for this head (the #5979/#5984 outage shape) — a trigger problem.
+        no("absent")
 else:
     for cand in ("verified", "ci-required"):
         if cand in seen_names:
@@ -279,11 +858,37 @@ else:
                 (c.get("name") or "") == cand and (c.get("conclusion") or "").upper() == "SUCCESS"
                 for c in checks
             ):
-                sys.exit(1)
+                no("not-green")
     if not any_success:
-        sys.exit(1)
+        no("absent")
+print("green")
 sys.exit(0)
-' "$roll"
+' "$roll")" || rc=$?
+    VG_REASON="${out:-unknown}"
+    return "$rc"
+}
+
+# review_output_is_auth_failure <file...> — CREDIBLE-1702: exit 0 when any of
+# the given files (reviewer stdout/stderr) contains a recognisable Claude-Code
+# auth-failure signature (expired/invalid OAuth token or API key, HTTP 401).
+# `claude -p` does not always exit non-zero on an auth failure — it can print
+# the refusal to stdout and exit 0 with no VERDICT block, which previously fell
+# through to the "no VERDICT block" default and posted a real CHANGES REQUIRED
+# (and dispatched a repair) for what was actually an auth outage, not a real
+# review finding. Checked BEFORE that default fires, and before the generic
+# "reviewer run failed" hold, so an auth failure always emits review_auth_failed
+# and posts no verdict either way.
+review_output_is_auth_failure() {
+    local f
+    for f in "$@"; do
+        [[ -r "$f" ]] || continue
+        if grep -qiE \
+            'OAuth token has expired|invalid x-api-key|invalid bearer token|authentication_error|Please run */login|credit balance is too low|401 Unauthorized|HTTP 401' \
+            "$f" 2>/dev/null; then
+            return 0
+        fi
+    done
+    return 1
 }
 
 # build_prompt_file <run_dir> <pr> <head> <gate_hit> — writes the fixed review
@@ -355,7 +960,7 @@ post_verdict() {
 # logged loudly, not swallowed.
 ensure_review_labels() {
     local lbl
-    for lbl in "$REVIEW_HOLD_LABEL" "$REVIEW_NEEDS_MUTANTS_LABEL"; do
+    for lbl in "$REVIEW_HOLD_LABEL" "$REVIEW_NEEDS_MUTANTS_LABEL" "$REVIEW_NEEDS_HUMAN_LABEL"; do
         GH label create "$lbl" ${REPO:+--repo "$REPO"} --force >/dev/null 2>&1 \
             || log "WARN: could not ensure label '$lbl' exists (gh label create refused)"
     done
@@ -388,15 +993,29 @@ _label_op_failed() {
 # autoMergeRequest is a cheap no-op (one read, no write).
 disarm_if_armed() {
     local pr="$1" armed
+    # RESILIENT-2341: FAIL CLOSED. An unreadable probe is treated as armed (we
+    # cannot prove it is not), and a failed --disable-auto is retried once, then
+    # loudly logged + labelled needs-human so a human sees a PR that may still
+    # merge past a negative verdict (receipt: #6136 merged over CHANGES REQUIRED).
     armed="$(CHUMP_GH_CALL_CRITICALITY=background GH pr view "$pr" ${REPO:+--repo "$REPO"} \
-        --json autoMergeRequest --jq '(.autoMergeRequest != null)' 2>/dev/null || echo false)"
-    [[ "$armed" == "true" ]] || return 0
-    if GH pr merge "$pr" ${REPO:+--repo "$REPO"} --disable-auto >/dev/null 2>&1; then
-        log "PR #$pr: disarmed auto-merge (negative organ verdict / review-held)"
-        emit "$(printf '{"ts":"%s","kind":"pr_disarmed_negative_verdict","pr":%s}' "$(ts)" "$pr")"
+        --json autoMergeRequest --jq '(.autoMergeRequest != null)' 2>/dev/null || echo unknown)"
+    [[ "$armed" == "false" ]] && return 0
+    local try
+    for try in 1 2; do
+        if GH pr merge "$pr" ${REPO:+--repo "$REPO"} --disable-auto >/dev/null 2>&1; then
+            log "PR #$pr: disarmed auto-merge (negative organ verdict / review-held)"
+            emit "$(printf '{"ts":"%s","kind":"pr_disarmed_negative_verdict","pr":%s}' "$(ts)" "$pr")"
+            return 0
+        fi
+    done
+    if [[ "$armed" == "unknown" ]]; then
+        log "WARN: PR #$pr: armed-state unreadable and --disable-auto failed (fail-closed)"
     else
-        log "WARN: PR #$pr: --disable-auto failed (may already be disarmed)"
+        log "ERROR: PR #$pr: --disable-auto FAILED while armed — may merge past review-held; labelling needs-human"
     fi
+    label_add "$pr" "$REVIEW_NEEDS_HUMAN_LABEL"
+    emit "$(printf '{"ts":"%s","kind":"pr_disarm_failed","pr":%s,"armed":"%s"}' "$(ts)" "$pr" "$armed")"
+    return 0
 }
 
 # approve_clear_holds <pr> <gate_rc> — CREDIBLE-1597: on an APPROVE, ALWAYS clear
@@ -422,8 +1041,13 @@ approve_clear_holds() {
 # upper-cased (CREDIBLE-1542 review: the old `[A-Z]+` regex matched no real
 # branch). Shared by dispatch_repair (CHANGES path) and ship_merged_gap
 # (CREDIBLE-1598 merge path) so the two never drift.
+# RESILIENT-2235: two-word domains (ZERO-WASTE-159 → branch
+# chump/zero-waste-159-book-resync) used to fall through to the title/body
+# fallback, which on #6020 picked a DOC id quoted in the body. The two-word form
+# is limited to the real domain so a plain `fix-typo-12` branch still derives
+# nothing (and the ship path's loud store miss stays reserved for real gap ids).
 derive_gap_from_branch() {
-    printf '%s' "$1" | sed -nE 's#^(chump/|claude/)?([A-Za-z]+-[0-9]+).*#\2#p' | tr '[:lower:]' '[:upper:]'
+    printf '%s' "$1" | sed -nE 's#^(chump/|claude/)?((ZERO-WASTE|zero-waste|[A-Za-z]+)-[0-9]+).*#\2#p' | tr '[:lower:]' '[:upper:]'
 }
 
 derive_gap_for_pr() {
@@ -434,7 +1058,7 @@ derive_gap_for_pr() {
         return 0
     fi
     meta="$(CHUMP_GH_CALL_CRITICALITY=background GH pr view "$pr" ${REPO:+--repo "$REPO"} --json title,body --jq '(.title // "") + "\n" + (.body // "")' 2>/dev/null || true)"
-    gap="$(printf '%s\n' "$meta" | grep -oE '\b(EFFECTIVE|RESILIENT|CREDIBLE|INFRA|MISSION|META|COG|DOC|EVAL|SEC|PERF|UX|OPS|TEST)-[0-9]+\b' | head -n1 || true)"
+    gap="$(printf '%s\n' "$meta" | grep -oE '\b(EFFECTIVE|RESILIENT|CREDIBLE|INFRA|MISSION|PRODUCT|ZERO-WASTE|META|COG|DOC|EVAL|SEC|PERF|UX|OPS|TEST)-[0-9]+\b' | head -n1 || true)"
     printf '%s' "$gap"
 }
 
@@ -450,12 +1074,40 @@ derive_gap_for_pr() {
 # would only hit a guaranteed-refused cycle, so the organ does not run it.
 dispatch_repair() {
     local pr="$1" head="$2" branch gap
+    if [[ "$REPAIR_DEFER" == 1 ]]; then REPAIR_QUEUE+=("changes $pr $head"); return 0; fi
     if [[ "$REPAIR_DISPATCH_ENABLED" != 1 ]]; then
         log "PR #$pr: CHANGES REQUIRED — repair dispatch path OFF (--disable-repair); no repair dispatched"
         return 0
     fi
-    if (( DISPATCHED >= 1 )); then
-        log "PR #$pr: CHANGES REQUIRED — repair cap (1 per tick) already reached; skipping repair dispatch"
+    if (( DISPATCHED_CHANGES >= REPAIR_CAP_CHANGES )); then
+        log "PR #$pr: CHANGES REQUIRED — repair cap ($REPAIR_CAP_CHANGES per tick) already reached; skipping repair dispatch"
+        return 0
+    fi
+    if repair_live_bound_hit "CHANGES REQUIRED repair" "$pr"; then return 0; fi
+    if (( REPAIR_ATTEMPTS >= REPAIR_ATTEMPT_CAP )); then
+        log "PR #$pr: CHANGES REQUIRED — repair attempt ceiling ($REPAIR_ATTEMPT_CAP per tick) reached; skipping repair dispatch"
+        return 0
+    fi
+    # RESILIENT-2232: idempotent per (pr, head) on SUCCESSFUL dispatch only, so
+    # a failed dispatch is retried on a later tick instead of being held forever.
+    mkdir -p "$REPAIR_STAMP_DIR" 2>/dev/null || true
+    local stamp="$REPAIR_STAMP_DIR/${pr}-${head}"
+    if [[ -f "$stamp" ]]; then
+        return 0
+    fi
+    if [[ -f "$stamp.pending" ]]; then
+        log "PR #$pr: CHANGES REQUIRED — a detached repair for head ${head:0:12} is still in flight (pending); not dispatching another"
+        return 0
+    fi
+    # RESILIENT-2294: a head that already exhausted REPAIR_MAX_ATTEMPTS is
+    # needs-human — never re-dispatch (would otherwise cycle fail -> backoff
+    # -> retry forever, the dispatched=0 skipped=N-every-tick symptom).
+    if repair_needs_human_active changes "$pr" "$head"; then
+        log "PR #$pr: CHANGES REQUIRED — repair attempts exhausted for head ${head:0:12} (needs-human); not retrying"
+        return 0
+    fi
+    if repair_backoff_active changes "$pr" "$head"; then
+        log "PR #$pr: CHANGES REQUIRED — last repair dispatch for head ${head:0:12} failed within ${REPAIR_FAIL_BACKOFF_SECS}s; backing off (RESILIENT-2235)"
         return 0
     fi
     branch="$(CHUMP_GH_CALL_CRITICALITY=background GH pr view "$pr" ${REPO:+--repo "$REPO"} --json headRefName --jq '.headRefName' 2>/dev/null || true)"
@@ -465,10 +1117,60 @@ dispatch_repair() {
         return 0
     fi
     log "PR #$pr: CHANGES REQUIRED → dispatching one repair for $gap onto the PR head branch (--repair, no auto-merge)"
-    chump dispatch "$gap" --backend headless --repair >/dev/null 2>&1 || log "WARN: repair dispatch for $gap failed"
-    emit "$(printf '{"ts":"%s","kind":"pr_repair_dispatched","pr":%s,"gap":"%s","head":"%s","reason":"changes_required","failed_check":""}' \
-        "$(ts)" "$pr" "$(json_str "$gap")" "$(json_str "$head")")"
-    DISPATCHED=$((DISPATCHED + 1))
+    local rc=0
+    REPAIR_ATTEMPTS=$((REPAIR_ATTEMPTS + 1))
+    run_repair_dispatch "$gap" "" changes "$pr" "$head" || rc=$?
+    if (( REPAIR_PENDING == 1 )); then
+        # Started, outcome unknown: pending stamp (blocks a second dispatch for
+        # this head), counts against the per-tick cap, is NOT a success.
+        repair_mark_pending "$stamp" changes "$pr" "$head" "$gap" ""
+        DISPATCHED_CHANGES=$((DISPATCHED_CHANGES + 1))
+        emit "$(printf '{"ts":"%s","kind":"pr_repair_detached","pr":%s,"gap":"%s","head":"%s","reason":"changes_required","failed_check":"","wall_secs":%s}' \
+            "$(ts)" "$pr" "$(json_str "$gap")" "$(json_str "$head")" "$REPAIR_DISPATCH_WALL_SECS")"
+        return 0
+    fi
+    repair_record_result changes "$pr" "$head" "$rc"
+    if (( rc == 0 )); then
+        printf '%s\n' "$(ts)" > "$stamp" 2>/dev/null || true
+        DISPATCHED=$((DISPATCHED + 1)); DISPATCHED_CHANGES=$((DISPATCHED_CHANGES + 1))
+    fi
+    emit "$(printf '{"ts":"%s","kind":"pr_repair_dispatched","pr":%s,"gap":"%s","head":"%s","reason":"changes_required","failed_check":"","ok":%s,"exit":%s,"err":"%s"}' \
+        "$(ts)" "$pr" "$(json_str "$gap")" "$(json_str "$head")" "$([[ $rc == 0 ]] && echo true || echo false)" "$rc" "$(json_str "$REPAIR_DISPATCH_ERR")")"
+}
+
+# maybe_refire_ci <pr> <head> <reason> — RESILIENT-2252. Absent or queued CI on an
+# approved head is a trigger problem (GitHub Actions outage, update-branch push
+# that never started runs), not a code problem: never dispatch a repair. Wait
+# CI_REFIRE_AFTER_SECS from first sighting, then close/reopen the PR (which starts
+# the runs immediately) at most ONCE per head; afterwards just wait.
+CI_REFIRE_AFTER_SECS=600
+maybe_refire_ci() {
+    local pr="$1" head="$2" reason="$3" dir mark now first
+    dir="${CHUMP_CI_REPAIR_STAMP_DIR:-$CHECKOUT/.chump-locks/ci-repair-dispatched}/../ci-refire"
+    mkdir -p "$dir" 2>/dev/null || true
+    mark="$dir/${pr}-${head}"
+    now="$(date +%s)"
+    if [[ -f "$mark.done" ]]; then
+        log "PR #$pr: CI $reason for head ${head:0:12} — already re-fired once; waiting (no repair dispatched)"
+        return 0
+    fi
+    if [[ ! -f "$mark" ]]; then
+        printf '%s\n' "$now" > "$mark" 2>/dev/null || true
+        log "PR #$pr: CI $reason for head ${head:0:12} — first seen; will re-fire CI after ${CI_REFIRE_AFTER_SECS}s (no repair dispatched)"
+        return 0
+    fi
+    first="$(cat "$mark" 2>/dev/null || echo "$now")"
+    [[ "$first" =~ ^[0-9]+$ ]] || first="$now"
+    if (( now - first < CI_REFIRE_AFTER_SECS )); then
+        log "PR #$pr: CI $reason for head ${head:0:12} — waiting before re-fire (no repair dispatched)"
+        return 0
+    fi
+    : > "$mark.done"
+    log "PR #$pr: CI $reason for head ${head:0:12} for >=${CI_REFIRE_AFTER_SECS}s → re-firing CI via close/reopen (once per head; no repair dispatched)"
+    GH pr close "$pr" ${REPO:+--repo "$REPO"} >/dev/null 2>&1 || true
+    GH pr reopen "$pr" ${REPO:+--repo "$REPO"} >/dev/null 2>&1 \
+        && emit "$(printf '{"ts":"%s","kind":"review_organ_ci_refired","pr":%s,"head":"%s","reason":"%s"}' "$(ts)" "$pr" "$(json_str "$head")" "$(json_str "$reason")")" \
+        || log "WARN: PR #$pr reopen failed after close — needs operator attention"
 }
 
 # maybe_dispatch_ci_red_repair <pr> <head> — RESILIENT-1633 (PHASE-R R6):
@@ -488,11 +1190,17 @@ dispatch_repair() {
 #     --auto-merge) and emit kind=pr_repair_dispatched.
 maybe_dispatch_ci_red_repair() {
     local pr="$1" head="$2"
+    if [[ "$REPAIR_DEFER" == 1 ]]; then REPAIR_QUEUE+=("ci-red $pr $head"); return 0; fi
     if [[ "$REPAIR_DISPATCH_ENABLED" != 1 ]]; then
         return 0
     fi
-    if (( DISPATCHED >= 1 )); then
-        log "PR #$pr: CI-red repair skipped — per-tick repair cap (1) already reached"
+    if (( DISPATCHED_CI_RED >= REPAIR_CAP_CI_RED )); then
+        log "PR #$pr: CI-red repair skipped — per-tick repair cap ($REPAIR_CAP_CI_RED) already reached"
+        return 0
+    fi
+    if repair_live_bound_hit "CI-red repair" "$pr"; then return 0; fi
+    if (( REPAIR_ATTEMPTS >= REPAIR_ATTEMPT_CAP )); then
+        log "PR #$pr: CI-red repair skipped — repair attempt ceiling ($REPAIR_ATTEMPT_CAP per tick) reached"
         return 0
     fi
     local labels_payload blocked_lbl
@@ -522,6 +1230,8 @@ for l in d.get("labels") or []:
     roll="$(CHUMP_GH_CALL_CRITICALITY=background GH pr view "$pr" ${REPO:+--repo "$REPO"} \
         --json statusCheckRollup,headRefOid 2>/dev/null || true)"
     [[ -n "$roll" ]] || return 0
+    # RESILIENT-2346: ignore checks from superseded (older) runs of the same workflow.
+    roll="$(printf '%s' "$roll" | python3 "$REPO_ROOT/scripts/dispatch/rollup-latest-run.py" 2>/dev/null || printf '%s' "$roll")"
     failed_check="$(HEAD_SHA="$head" \
         FLAKE_MD="${CHUMP_CI_FLAKE_CATALOGUE:-$REPO_ROOT/docs/ci-flake-catalogue.md}" \
         FLAKE_YAML="${CHUMP_KNOWN_FLAKES_FILE:-$REPO_ROOT/docs/process/KNOWN_FLAKES.yaml}" \
@@ -577,6 +1287,20 @@ sys.exit(1)
         log "PR #$pr: CI-red repair already dispatched for head ${head:0:12} ($failed_check) — skipping (idempotent)"
         return 0
     fi
+    if [[ -f "$stamp_file.pending" ]]; then
+        log "PR #$pr: CI-red repair for head ${head:0:12} is still in flight (pending) — not dispatching another"
+        return 0
+    fi
+    # RESILIENT-2294: see dispatch_repair — a head that exhausted
+    # REPAIR_MAX_ATTEMPTS is needs-human; never re-dispatch.
+    if repair_needs_human_active ci-red "$pr" "$head"; then
+        log "PR #$pr: CI-red repair attempts exhausted for head ${head:0:12} (needs-human); not retrying"
+        return 0
+    fi
+    if repair_backoff_active ci-red "$pr" "$head"; then
+        log "PR #$pr: CI-red repair for head ${head:0:12} failed within ${REPAIR_FAIL_BACKOFF_SECS}s; backing off (RESILIENT-2235)"
+        return 0
+    fi
 
     local branch gap
     branch="$(CHUMP_GH_CALL_CRITICALITY=background GH pr view "$pr" ${REPO:+--repo "$REPO"} --json headRefName --jq '.headRefName' 2>/dev/null || true)"
@@ -586,12 +1310,44 @@ sys.exit(1)
         return 0
     fi
 
-    printf '%s\n' "$failed_check" > "$stamp_file" 2>/dev/null || true
+    # ZERO-WASTE-164: the dominant fast-checks red is the census shrink-only gate (a
+    # new scripts/ci test added unwired). That fix is mechanical — run the no-model
+    # fixer FIRST; fall back to the model repair only when it cannot resolve it
+    # (exit 3 = no unwired test to wire, anything else = fixer failed).
+    if [[ "$failed_check" == "fast-checks" && -x "$CHECKOUT/scripts/coord/wire-unwired-tests.sh" ]]; then
+        local wrc=0 wout
+        wout="$(bash "$CHECKOUT/scripts/coord/wire-unwired-tests.sh" --pr "$pr" ${REPO:+--repo "$REPO"} --gap "$gap" 2>&1)" || wrc=$?
+        if fixer_rc_skips_model_repair "$wrc"; then
+            log "PR #$pr: census-shrink fixer wired unwired scripts/ci tests for $gap (no model call) — skipping model repair"
+            printf '%s\n' "$failed_check" > "$stamp_file" 2>/dev/null || true
+            emit "$(printf '{"ts":"%s","kind":"pr_repair_dispatched","pr":%s,"gap":"%s","head":"%s","reason":"ci_red_wire_fixer","failed_check":"%s","ok":true,"exit":0,"err":""}' \
+                "$(ts)" "$pr" "$(json_str "$gap")" "$(json_str "$head")" "$(json_str "$failed_check")")"
+            return 0
+        fi
+        log "PR #$pr: census-shrink fixer did not resolve (exit $wrc) — falling back to model repair"
+    fi
+
     log "PR #$pr: deterministic CI-red on required check '$failed_check' for head ${head:0:12} → dispatching repair for $gap (--repair, no auto-merge)"
-    chump dispatch "$gap" --backend headless --repair >/dev/null 2>&1 || log "WARN: CI-red repair dispatch for $gap failed"
-    emit "$(printf '{"ts":"%s","kind":"pr_repair_dispatched","pr":%s,"gap":"%s","head":"%s","reason":"ci_red","failed_check":"%s"}' \
-        "$(ts)" "$pr" "$(json_str "$gap")" "$(json_str "$head")" "$(json_str "$failed_check")")"
-    DISPATCHED=$((DISPATCHED + 1))
+    local rc=0
+    REPAIR_ATTEMPTS=$((REPAIR_ATTEMPTS + 1))
+    run_repair_dispatch "$gap" "CI-red " ci-red "$pr" "$head" || rc=$?
+    if (( REPAIR_PENDING == 1 )); then
+        repair_mark_pending "$stamp_file" ci-red "$pr" "$head" "$gap" "$failed_check"
+        DISPATCHED_CI_RED=$((DISPATCHED_CI_RED + 1))
+        emit "$(printf '{"ts":"%s","kind":"pr_repair_detached","pr":%s,"gap":"%s","head":"%s","reason":"ci_red","failed_check":"%s","wall_secs":%s}' \
+            "$(ts)" "$pr" "$(json_str "$gap")" "$(json_str "$head")" "$(json_str "$failed_check")" "$REPAIR_DISPATCH_WALL_SECS")"
+        return 0
+    fi
+    repair_record_result ci-red "$pr" "$head" "$rc"
+    # RESILIENT-2232: stamp (and count against the cap) only a dispatch that
+    # started; a failed one retries next tick (after the RESILIENT-2235 backoff)
+    # and does not use up the cap.
+    if (( rc == 0 )); then
+        printf '%s\n' "$failed_check" > "$stamp_file" 2>/dev/null || true
+        DISPATCHED=$((DISPATCHED + 1)); DISPATCHED_CI_RED=$((DISPATCHED_CI_RED + 1))
+    fi
+    emit "$(printf '{"ts":"%s","kind":"pr_repair_dispatched","pr":%s,"gap":"%s","head":"%s","reason":"ci_red","failed_check":"%s","ok":%s,"exit":%s,"err":"%s"}' \
+        "$(ts)" "$pr" "$(json_str "$gap")" "$(json_str "$head")" "$(json_str "$failed_check")" "$([[ $rc == 0 ]] && echo true || echo false)" "$rc" "$(json_str "$REPAIR_DISPATCH_ERR")")"
 }
 
 # current_head_verdict <pr> <head> — prints APPROVE or CHANGES_REQUIRED when a
@@ -603,6 +1359,14 @@ sys.exit(1)
 # A forged VERDICT comment from any other account is ignored (CREDIBLE-1542 review
 # REQUIRED): it must not short-circuit the independent review. Reads comments via
 # gh (no local ref needed); the comments payload carries `author.login`.
+# ZERO-WASTE-164: the ONLY fixer exit that skips the model repair is 0 (wired +
+# committed + pushed). 3 (nothing to wire), 4 (still unwired), 2 (census or env
+# failure) and anything else fall through to the model repair. Pinned by
+# scripts/ci/test-zero-waste-164-wire-unwired.sh, which lifts this function.
+fixer_rc_skips_model_repair() {
+    [[ "${1:-}" == "0" ]]
+}
+
 current_head_verdict() {
     local pr="$1" head="$2" payload
     payload="$(CHUMP_GH_CALL_CRITICALITY=background GH pr view "$pr" ${REPO:+--repo "$REPO"} \
@@ -914,7 +1678,10 @@ print(any(((l or {}).get("name") or "") == "review-held" for l in d.get("labels"
             approve_clear_holds "$pr" "$igate_rc"
             maybe_arm "$pr" "$head"
         else
-            log "PR #$pr: current-head verdict already CHANGES REQUIRED — held, no re-review/re-dispatch"
+            # RESILIENT-2232: no re-review, but a repair that never started
+            # (no success stamp for this head) is retried, capped per tick.
+            log "PR #$pr: current-head verdict already CHANGES REQUIRED — held, no re-review; repair retried unless one already started for this head"
+            dispatch_repair "$pr" "$head"
         fi
         SKIPPED=$((SKIPPED+1)); return 0
     fi
@@ -970,7 +1737,15 @@ print(any(((l or {}).get("name") or "") == "review-held" for l in d.get("labels"
         else
             # No valid record: hold for a mutant-capable reviewer (AC5, fail closed).
             verdict="CHANGES_REQUIRED"
-            mutants="NOT RUN — gate-file change ($gate_hit) needs a mutant-capable reviewer; labeled review-needs-mutants"
+            # RESILIENT-2317: a hold must name who can clear it. mutants-organ-tick.sh
+            # only mutates Rust under crates/, so a non-Rust gate file names the
+            # honest clearer: a mutant-capable reviewer posting a record.
+            local clearer
+            case "$gate_hit" in
+                crates/*.rs) clearer="chump-mutants-organ.timer (scripts/dispatch/mutants-organ-tick.sh)" ;;
+                *) clearer="a mutant-capable reviewer posting a trusted record (mutants-organ-tick.sh mutates only Rust under crates/)" ;;
+            esac
+            mutants="NOT RUN — gate-file change ($gate_hit) needs a mutant-capable reviewer; labeled review-needs-mutants; clearer: $clearer"
             # Stamp the gate-list version (CREDIBLE-1592): this hold is MECHANICAL
             # (no model review). If the list later changes so this head no longer
             # touches a gate, the next tick re-evaluates instead of reusing forever.
@@ -991,7 +1766,23 @@ print(any(((l or {}).get("name") or "") == "review-held" for l in d.get("labels"
             --run-dir "$run_dir" --checkout "$CHECKOUT" --prompt-file "$pf" \
             --claude-bin "$CLAUDE_BIN" --model "$MODEL" --budget-usd "$BUDGET_USD" \
             > "$body_file" 2>"$run_dir/review.err"; then
-        log "PR #$pr: reviewer run failed — holding (no verdict posted this tick)"
+        if review_output_is_auth_failure "$body_file" "$run_dir/review.err"; then
+            log "PR #$pr: reviewer run failed on an AUTH failure — holding, NOT posting a verdict (CREDIBLE-1702)"
+            emit "$(printf '{"ts":"%s","kind":"review_auth_failed","pr":%s,"head":"%s"}' "$(ts)" "$pr" "$(json_str "$head")")"
+        else
+            log "PR #$pr: reviewer run failed — holding (no verdict posted this tick)"
+        fi
+        label_add "$pr" "$REVIEW_HOLD_LABEL"
+        SKIPPED=$((SKIPPED+1)); rm -rf "$run_dir"; return 0
+    fi
+
+    # CREDIBLE-1702: `claude -p` can print an auth refusal to STDOUT and still
+    # exit 0 (no VERDICT block). Catch that BEFORE the no-VERDICT default below
+    # ever turns an auth outage into a real (and repair-dispatching) CHANGES
+    # REQUIRED verdict.
+    if review_output_is_auth_failure "$body_file" "$run_dir/review.err"; then
+        log "PR #$pr: reviewer output is an AUTH failure — holding, NOT posting a verdict (CREDIBLE-1702)"
+        emit "$(printf '{"ts":"%s","kind":"review_auth_failed","pr":%s,"head":"%s"}' "$(ts)" "$pr" "$(json_str "$head")")"
         label_add "$pr" "$REVIEW_HOLD_LABEL"
         SKIPPED=$((SKIPPED+1)); rm -rf "$run_dir"; return 0
     fi
@@ -1032,9 +1823,11 @@ print(any(((l or {}).get("name") or "") == "review-held" for l in d.get("labels"
 maybe_arm() {
     local pr="$1" head="$2"
     local fork
-    fork="$(CHUMP_GH_CALL_CRITICALITY=background GH pr view "$pr" ${REPO:+--repo "$REPO"} --json isCrossRepository --jq '.isCrossRepository' 2>/dev/null || echo true)"
+    fork="$(CHUMP_GH_CALL_CRITICALITY=background GH pr view "$pr" ${REPO:+--repo "$REPO"} --json isCrossRepository --jq '.isCrossRepository' 2>/dev/null)" || fork=""
     if [[ "$fork" == "true" || "$fork" == "True" ]]; then
         log "PR #$pr: cross-repository (fork) — NEVER arm"; return 0
+    elif [[ "$fork" != "false" && "$fork" != "False" ]]; then
+        log "PR #$pr: fork lookup failed (got '${fork}'), not arming; retry next tick"; return 0
     fi
     # AC3: the arm decision reads the APPROVE STRING from the comment for THIS
     # head (fail closed), not any exit code — and ONLY from the organ's own
@@ -1081,14 +1874,33 @@ maybe_arm() {
             return 0 ;;
     esac
     if ! verified_green "$pr" "$head"; then
-        log "PR #$pr: not verified-green for head ${head:0:12} — not arming (head may have moved)"
-        maybe_dispatch_ci_red_repair "$pr" "$head"
+        log "PR #$pr: not verified-green for head ${head:0:12} (reason=$VG_REASON) — not arming (head may have moved)"
+        case "$VG_REASON" in
+            absent|queued)
+                # RESILIENT-2252: absent/queued CI is a trigger problem, never a model repair slot.
+                maybe_refire_ci "$pr" "$head" "$VG_REASON"
+                return 0 ;;
+            red) maybe_dispatch_ci_red_repair "$pr" "$head" ;;
+        esac
         return 0
     fi
     log "PR #$pr: APPROVE for head ${head:0:12} + verified green → head-pinned squash merge (no auto-merge)"
     GH pr merge "$pr" ${REPO:+--repo "$REPO"} --squash --match-head-commit "$head" >/dev/null 2>&1 \
         && { ARMED=$((ARMED+1)); log "PR #$pr: merged head-pinned"; ship_merged_gap "$pr" "$head"; } \
         || log "WARN: PR #$pr head-pinned merge did not succeed (head moved or not mergeable)"
+}
+
+# gapless_allowlisted <title> [author] — RESILIENT-2343. 0 if the PR is a bot PR
+# that legitimately carries no gap id (mirrors allowlist_reason in
+# scripts/ci/test-pr-title-gap-id.sh / RESILIENT-2331).
+gapless_allowlisted() {
+    local title="$1" author="${2:-}"
+    case "$author" in
+        "dependabot[bot]"|"github-actions[bot]"|"release-plz[bot]"|"app/dependabot") return 0 ;;
+    esac
+    [[ "$title" =~ ^chore\(capabilities\):\ regenerate\ CAPABILITIES_REGISTRY\.json$ ]] && return 0
+    [[ "$title" =~ ^([Bb]ump\ |([Cc]hore|[Bb]uild)\(deps(-dev)?\):|chore\(release\):) ]] && return 0
+    return 1
 }
 
 # ship_merged_gap <pr> <head> — CREDIBLE-1598. A head-pinned merge that stops at
@@ -1103,9 +1915,33 @@ maybe_arm() {
 ship_merged_gap() {
     local pr="$1" head="$2" branch gap
     branch="$(CHUMP_GH_CALL_CRITICALITY=background GH pr view "$pr" ${REPO:+--repo "$REPO"} --json headRefName --jq '.headRefName' 2>/dev/null || true)"
+    # RESILIENT-2343: allowlisted gapless bot PRs (same matcher as RESILIENT-2331:
+    # chore(capabilities) regenerate, dependabot / Build(deps) / release bumps)
+    # carry no gap by design. derive_gap_for_pr's title/body fallback could still
+    # grab a stray gap id from the body and then fail loud on a store miss —
+    # a false tick failure. Classify them "no-gap: skip" BEFORE any gap resolve.
+    local gl_title gl_author
+    gl_title="$(CHUMP_GH_CALL_CRITICALITY=background GH pr view "$pr" ${REPO:+--repo "$REPO"} --json title --jq '.title' 2>/dev/null || true)"
+    gl_author="$(CHUMP_GH_CALL_CRITICALITY=background GH pr view "$pr" ${REPO:+--repo "$REPO"} --json author --jq '.author.login' 2>/dev/null || true)"
+    if gapless_allowlisted "$gl_title" "$gl_author"; then
+        log "PR #$pr: no-gap: skip — allowlisted gapless PR ('$gl_title', author ${gl_author:-?}); no gap ship (RESILIENT-2343)"
+        return 0
+    fi
     gap="$(derive_gap_for_pr "$pr" "$branch")"
     if [[ -z "$gap" ]]; then
         log "PR #$pr: merged but no gap id in branch '$branch' — gap not auto-shipped (reconciler backstop covers a linked PR)"
+        return 0
+    fi
+    # RESILIENT-2262: on a --no-repair shard the local store is NOT canonical
+    # (reset, or a stale replica that would swallow the ship silently), so the
+    # organ records NOTHING here — not a link-pr, not a ship — and does not treat
+    # the absence of the gap as a store miss. The merged PR on GitHub IS the
+    # published landing; the canonical hub's organ ships it from its look-back
+    # (hub_lookback_ship_merged) within one hub tick.
+    if (( NO_REPAIR )); then
+        emit "$(printf '{"ts":"%s","kind":"review_organ_gap_ship_delegated","pr":%s,"gap":"%s","head":"%s","store":"%s"}' \
+            "$(ts)" "$pr" "$(json_str "$gap")" "$(json_str "$head")" "$(json_str "$ORGAN_GAP_STORE")")"
+        log "PR #$pr: merged head-pinned on a --no-repair shard — gap $gap NOT shipped into the local store; the canonical hub's merged-PR look-back records closed_pr (RESILIENT-2262)"
         return 0
     fi
     # CREDIBLE-1602 (AC4): the post-merge gap step runs against the ONE
@@ -1149,15 +1985,94 @@ ship_merged_gap() {
     # WARN that let every organ landing silently leave its gap open and undercount
     # the PHASE-R rollup. It is NEVER a WARN anymore.
     git -C "$CHECKOUT" fetch origin main -q 2>/dev/null || true
-    if CHUMP_REPO="$CHECKOUT" CHUMP_STATE_DB="$ORGAN_GAP_STORE" chump gap ship "$gap" --closed-pr "$pr" >/dev/null 2>&1; then
+    # RESILIENT-2236 (AC1): keep the ship's stderr — a refusal's reason (e.g. "branch
+    # is 145 commits behind origin/main") must reach the journal + the event.
+    local ship_err_file ship_err
+    ship_err_file="$(mktemp 2>/dev/null || echo /dev/null)"
+    if CHUMP_REPO="$CHECKOUT" CHUMP_STATE_DB="$ORGAN_GAP_STORE" chump gap ship "$gap" --closed-pr "$pr" >/dev/null 2>"$ship_err_file"; then
+        rm -f "$ship_err_file"
         log "PR #$pr: shipped $gap --closed-pr $pr (organ landing recorded in $ORGAN_GAP_STORE)"
     else
-        emit "$(printf '{"ts":"%s","kind":"review_organ_gap_ship_failed","pr":%s,"gap":"%s","store":"%s","checkout":"%s","head":"%s"}' \
-            "$(ts)" "$pr" "$(json_str "$gap")" "$(json_str "$ORGAN_GAP_STORE")" "$(json_str "$CHECKOUT")" "$(json_str "$head")")"
-        log "FAIL: PR #$pr merged but 'chump gap ship $gap --closed-pr $pr' was REFUSED against $CHECKOUT — the organ landing left its gap open (CREDIBLE-1604). Tick fails loud."
+        ship_err="$(tail -n 5 "$ship_err_file" 2>/dev/null | tr '\n' ' ' | cut -c1-500)"
+        rm -f "$ship_err_file"
+        emit "$(printf '{"ts":"%s","kind":"review_organ_gap_ship_failed","pr":%s,"gap":"%s","store":"%s","checkout":"%s","head":"%s","reason":"%s"}' \
+            "$(ts)" "$pr" "$(json_str "$gap")" "$(json_str "$ORGAN_GAP_STORE")" "$(json_str "$CHECKOUT")" "$(json_str "$head")" "$(json_str "$ship_err")")"
+        log "FAIL: PR #$pr merged but 'chump gap ship $gap --closed-pr $pr' was REFUSED against $CHECKOUT (reason: ${ship_err:-<none>}) — the organ landing left its gap open (CREDIBLE-1604). Tick fails loud."
         ORGAN_TICK_FAIL=1
         return 1
     fi
+}
+
+# hub_lookback_ship_merged — RESILIENT-2262 (AC2). The canonical hub records
+# the landings a --no-repair shard merged but could not ship: list the PRs
+# MERGED in the last 36h, derive each gap from its head branch (the same
+# derive_gap_from_branch the merge path uses), and for every gap still `open`
+# in THIS store write the typed gap_prs link and ship it with the merged PR as
+# closed_pr — THROUGH `chump gap`, pinned to the resolved store and canonical
+# checkout exactly like ship_merged_gap, never a direct state.db write. Runs
+# only where the store is canonical (never under --no-repair) and only for the
+# organ's OWN repo (never inside the --repo froogle sweep, whose store falls
+# back to the chump store: a froogle branch that happens to spell a chump gap
+# id must not close that chump gap with a froogle PR number). Idempotent: a gap
+# already done is skipped and does NOT count against the cap, so the hub's own
+# inline-shipped merges cost one `gap show` each; the cap bounds OPEN gaps acted
+# on per tick (HUB_LOOKBACK_MAX). A REFUSED ship here is the same failure
+# CREDIBLE-1604 made loud on the inline path — after this change the look-back
+# is the ONLY path that records a shard's landing, so a refusal emits
+# review_organ_gap_ship_failed and fails the tick; it is never a WARN.
+HUB_LOOKBACK_HOURS=36
+LOOKBACK_LEDGER="${CHUMP_REVIEW_ORGAN_LOOKBACK_LEDGER:-$REPO_ROOT/.chump-locks/review-organ-lookback-refusals.txt}"
+HUB_LOOKBACK_MAX=20
+hub_lookback_ship_merged() {
+    (( NO_REPAIR )) && return 0
+    [[ -n "$REPO" ]] && return 0
+    local since rows n branch oid moid gap status acted=0 shipped=0 err_file err rkey
+    since="$(date -u -d "-${HUB_LOOKBACK_HOURS} hours" +%Y-%m-%d 2>/dev/null || date -u -v-"${HUB_LOOKBACK_HOURS}"H +%Y-%m-%d 2>/dev/null || true)"
+    rows="$(CHUMP_GH_CALL_CRITICALITY=background GH pr list --state merged --limit 60 \
+        ${since:+--search "merged:>=$since"} --json number,headRefName,headRefOid,mergeCommit \
+        --jq '.[] | "\(.number)\t\(.headRefName)\t\(.headRefOid // "")\t\(.mergeCommit.oid // "")"' 2>/dev/null || true)"
+    [[ -z "$rows" ]] && return 0
+    while IFS=$'\t' read -r n branch oid moid; do
+        [[ "$n" =~ ^[0-9]+$ ]] || continue
+        gap="$(derive_gap_from_branch "$branch")"
+        [[ -z "$gap" ]] && continue
+        status="$(CHUMP_REPO="$CHECKOUT" CHUMP_STATE_DB="$ORGAN_GAP_STORE" chump gap show "$gap" 2>/dev/null \
+            | sed -nE 's/^[[:space:]]*status:[[:space:]]*([A-Za-z_]+).*/\1/p' | head -n1)"
+        [[ "$status" == open ]] || continue
+        (( acted >= HUB_LOOKBACK_MAX )) && { log "hub look-back: cap ($HUB_LOOKBACK_MAX open gaps per tick) reached; the rest wait for the next tick"; break; }
+        acted=$((acted + 1))
+        CHUMP_REPO="$CHECKOUT" CHUMP_STATE_DB="$ORGAN_GAP_STORE" chump gap link-pr "$gap" "$n" --sha "${moid:-$oid}" >/dev/null 2>&1 \
+            || { [[ -n "$moid" && "$moid" != "$oid" ]] && CHUMP_REPO="$CHECKOUT" CHUMP_STATE_DB="$ORGAN_GAP_STORE" chump gap link-pr "$gap" "$n" --sha "$oid" >/dev/null 2>&1; } \
+            || log "WARN: hub look-back: PR #$n link-pr $gap failed (reconciler FK backstop may miss it)"
+        err_file="$(mktemp 2>/dev/null || echo /dev/null)"
+        if CHUMP_REPO="$CHECKOUT" CHUMP_STATE_DB="$ORGAN_GAP_STORE" chump gap ship "$gap" --closed-pr "$n" >/dev/null 2>"$err_file"; then
+            shipped=$((shipped + 1))
+            emit "$(printf '{"ts":"%s","kind":"review_organ_hub_lookback_shipped","pr":%s,"gap":"%s","head":"%s","store":"%s"}' \
+                "$(ts)" "$n" "$(json_str "$gap")" "$(json_str "$oid")" "$(json_str "$ORGAN_GAP_STORE")")"
+            log "hub look-back: PR #$n merged (branch $branch) but $gap was still open here — shipped $gap --closed-pr $n (RESILIENT-2262)"
+        else
+            err="$(tail -n 5 "$err_file" 2>/dev/null | tr '\n' ' ' | cut -c1-500)"
+            emit "$(printf '{"ts":"%s","kind":"review_organ_gap_ship_failed","pr":%s,"gap":"%s","store":"%s","checkout":"%s","head":"%s","reason":"%s","via":"hub_lookback"}' \
+                "$(ts)" "$n" "$(json_str "$gap")" "$(json_str "$ORGAN_GAP_STORE")" "$(json_str "$CHECKOUT")" "$(json_str "$oid")" "$(json_str "$err")")"
+            # RESILIENT-2344: persistent per-(PR,gap,reason) ledger. First sighting
+            # fails the tick loud + flags needs-human; an identical repeat WARNs only.
+            rkey="$n|$gap|$(printf '%s' "$err" | cksum | cut -d' ' -f1)"
+            if grep -qxF "$rkey" "$LOOKBACK_LEDGER" 2>/dev/null; then
+                log "WARN: hub look-back: PR #$n $gap ship still REFUSED (already reported, RESILIENT-2344; reason: ${err:-<none>}) — not failing the tick"
+            else
+                log "FAIL: hub look-back: PR #$n merged but 'chump gap ship $gap --closed-pr $n' was REFUSED against $CHECKOUT (reason: ${err:-<none>}) — a shard's landing left its gap open (CREDIBLE-1604 / RESILIENT-2262). Tick fails loud."
+                mkdir -p "$(dirname "$LOOKBACK_LEDGER")" 2>/dev/null || true
+                printf '%s\n' "$rkey" >> "$LOOKBACK_LEDGER" 2>/dev/null || true
+                emit "$(printf '{"ts":"%s","kind":"review_organ_lookback_refusal_reported","pr":%s,"gap":"%s","reason":"%s"}' \
+                    "$(ts)" "$n" "$(json_str "$gap")" "$(json_str "$err")")"
+                GH pr edit "$n" --add-label needs-human >/dev/null 2>&1 || true
+                ORGAN_TICK_FAIL=1
+            fi
+        fi
+        rm -f "$err_file"
+    done <<<"$rows"
+    (( acted )) && log "hub look-back: $acted open gap(s) behind PRs merged since ${since:-<unknown>}; shipped $shipped (RESILIENT-2262)"
+    return 0
 }
 
 # ── list of PRs to process ──
@@ -1165,24 +2080,59 @@ declare -a prs=()
 if (( ${#ONLY_PRS[@]} )); then
     prs=("${ONLY_PRS[@]}")
 else
-    while IFS= read -r n; do [[ "$n" =~ ^[0-9]+$ ]] && prs+=("$n"); done < <(
+    while IFS= read -r n; do [[ "$n" =~ ^[0-9]+$ ]] && organ_shard_keeps "$n" && prs+=("$n"); done < <(
         CHUMP_GH_CALL_CRITICALITY=background GH pr list ${REPO:+--repo "$REPO"} \
             --state open --limit 200 --json number --jq '.[].number' 2>/dev/null || true)
 fi
 
-log "tick start (${#prs[@]} PRs, checkout=$CHECKOUT)"
+log "tick start (${#prs[@]} PRs, shard=$SHARD, checkout=$CHECKOUT)"
+# RESILIENT-2262 (AC1): one line per tick names the mode so the journal shows
+# WHY no repair ran and where the landings go.
+(( NO_REPAIR )) && log "repair dispatch OFF (--no-repair): this node is a review/arm/merge shard without the canonical gap store — repairs and post-merge gap ship are delegated to the canonical hub (RESILIENT-2262)"
 # AC1: every tick (re)creates the hold labels if absent, idempotently — so the
 # label_add holds below can never no-op against a repo that lacks them.
 ensure_review_labels
+# RESILIENT-2251: settle last tick's detached repairs before anything else.
+reconcile_detached_repairs
+# RESILIENT-2262: the canonical hub records the landings its shard(s) merged.
+hub_lookback_ship_merged
 git -C "$CHECKOUT" fetch origin main -q 2>/dev/null || true
 for pr in "${prs[@]}"; do process_pr "$pr"; done
+# RESILIENT-2251: repair pass — only after every PR's arm + review work is done.
+REPAIR_DEFER=0
+if (( NO_REPAIR )); then
+    # RESILIENT-2262 (AC1): a shard node runs no repair pass at all — the mode
+    # line above is the one log line; the queue is dropped unlogged per PR.
+    REPAIR_QUEUE=()
+elif (( ${#REPAIR_QUEUE[@]} )); then
+    log "repair pass: ${#REPAIR_QUEUE[@]} queued (arm + review passes complete)"
+    for _q in "${REPAIR_QUEUE[@]}"; do
+        read -r _kind _pr _head <<<"$_q"
+        if [[ "$_kind" == changes ]]; then dispatch_repair "$_pr" "$_head"; else maybe_dispatch_ci_red_repair "$_pr" "$_head"; fi
+    done
+fi
+# RESILIENT-2261: board is repair-starved when the live bound is hit >4 ticks running.
+# scanner-anchor: "kind":"repair_live_bound_starved"
+_sf="${CHUMP_REPAIR_LOG_DIR:-$CHECKOUT/.chump-locks/repair-logs}/.bound-streak"
+if (( REPAIR_BOUND_HIT )); then
+    _n="$(cat "$_sf" 2>/dev/null || echo 0)"; [[ "$_n" =~ ^[0-9]+$ ]] || _n=0; _n=$((_n + 1))
+    mkdir -p "$(dirname "$_sf")" 2>/dev/null; echo "$_n" >"$_sf" 2>/dev/null || true
+    if (( _n > 4 )); then
+        emit "$(printf '{"ts":"%s","kind":"repair_live_bound_starved","consecutive_ticks":%s,"max_live":%s}' "$(ts)" "$_n" "$REPAIR_MAX_LIVE")"
+        log "WARN: live repair bound hit $_n ticks running — repair-starved: raise CHUMP_REPAIR_MAX_LIVE or add a node"
+    fi
+else
+    rm -f "$_sf" 2>/dev/null || true
+fi
 
 emit "$(printf '{"ts":"%s","kind":"review_organ_tick","reviewed":%s,"approved":%s,"changes_required":%s,"held_mutants":%s,"armed":%s,"dispatched":%s,"skipped":%s}' \
     "$(ts)" "$REVIEWED" "$APPROVED" "$CHANGES" "$HELD_MUTANTS" "$ARMED" "$DISPATCHED" "$SKIPPED")"
 log "tick done (reviewed=$REVIEWED approved=$APPROVED changes=$CHANGES held_mutants=$HELD_MUTANTS armed=$ARMED dispatched=$DISPATCHED skipped=$SKIPPED)"
 if [[ ( "$ORIG_ARGC" -eq 0 || ( "${#ONLY_PRS[@]}" -eq 0 && "$CHECKOUT" == "$HOME/chump" ) ) && -z "$REPO" && -d "$HOME/.chump/external/repairman29/froogle/.git" ]]; then
     log "sweeping external repo repairman29/froogle ($HOME/.chump/external/repairman29/froogle)"
-    bash "$0" --repo repairman29/froogle --checkout "$HOME/.chump/external/repairman29/froogle" ${SELF_LOGIN:+--self-login "$SELF_LOGIN"} || ORGAN_TICK_FAIL=1
+    # RESILIENT-2262: a shard node sweeps froogle as a shard too (no repair, no local ship).
+    NO_REPAIR_ARG=""; (( NO_REPAIR )) && NO_REPAIR_ARG="--no-repair"
+    bash "$0" --repo repairman29/froogle --checkout "$HOME/.chump/external/repairman29/froogle" --shard "$SHARD" ${SELF_LOGIN:+--self-login "$SELF_LOGIN"} $NO_REPAIR_ARG || ORGAN_TICK_FAIL=1
 fi
 # CREDIBLE-1602/1604 (AC4): a post-merge gap step that could not find its gap in
 # the canonical store (review_organ_gap_store_miss) or had its ship REFUSED

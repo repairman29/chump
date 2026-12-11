@@ -198,6 +198,8 @@ pub async fn refresh_open_prs(
     };
 
     let now = crate::webhook::chrono_like_now();
+    let total_returned = elements.len();
+    let mut open_nums = std::collections::HashSet::with_capacity(total_returned);
     let mut written = 0u64;
     for elem in elements {
         let raw = serde_json::to_string(&elem).ok();
@@ -223,9 +225,13 @@ pub async fn refresh_open_prs(
             raw_payload_json: raw,
             merge_state_status: pr.mergeable_state,
         };
+        open_nums.insert(row.number);
         if cache.upsert_pr(&row).is_ok() {
             written += 1;
         }
+    }
+    if total_returned < 100 {
+        let _ = cache.reconcile_closed_prs(&open_nums);
     }
     Ok(written)
 }

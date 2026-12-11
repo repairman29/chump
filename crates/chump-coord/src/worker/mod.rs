@@ -19,6 +19,9 @@
 //! - New ambient event kinds.
 
 pub mod capability;
+/// RESILIENT-2356: WIP cap — pause new gap pickups when the open-PR queue
+/// is full or the operator has set the intake flag.
+pub mod intake;
 pub mod loop_body;
 /// RESILIENT-334: subscribe+act reactor — closes the Layer 1a loop by
 /// reacting to WORK_POSTED bus events with a real atomic claim attempt.

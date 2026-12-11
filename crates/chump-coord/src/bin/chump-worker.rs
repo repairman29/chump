@@ -206,6 +206,12 @@ async fn main() -> ExitCode {
                     session_id, gap_id, reason
                 );
             }
+            CycleOutcome::IntakePaused { reason, open_prs } => {
+                eprintln!(
+                    "[chump-worker] {} intake_paused reason={} open_prs={}",
+                    session_id, reason, open_prs
+                );
+            }
         }
         if cli.once {
             return match outcome {

@@ -23,10 +23,12 @@
 //!   (on every exit-without-ship path).
 
 use crate::worker::capability::{has_external_repo_tag, WorkerCapability};
+use crate::worker::intake;
 use crate::worker::worktree::{create_worktree, remove_worktree, worktree_dir_for};
 use anyhow::{Context, Result};
 use chump_ambient_cli::ambient_emit::{emit, EmitArgs};
 use chump_gap_store::{GapRow, GapStore};
+use chump_github_cache::GithubCache;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 use tokio::process::Command;
@@ -55,6 +57,10 @@ pub enum CycleOutcome {
     LostClaimRace { gap_id: String },
     /// `git worktree add` failed.
     WorktreeError { gap_id: String, reason: String },
+    /// RESILIENT-2356: intake paused — WIP cap reached or operator flag set.
+    /// New pickups are refused; repair/review-organ/merge paths (separate
+    /// processes that never call this function) are unaffected.
+    IntakePaused { reason: String, open_prs: usize },
 }
 
 impl CycleOutcome {
@@ -83,6 +89,7 @@ impl CycleOutcome {
             CycleOutcome::ChildFailed { .. } => "child_failed",
             CycleOutcome::ChildTimeout { .. } => "child_timeout",
             CycleOutcome::Shipped { .. } => "shipped",
+            CycleOutcome::IntakePaused { .. } => "intake_paused",
         }
     }
 
@@ -90,7 +97,9 @@ impl CycleOutcome {
     pub fn should_idle_sleep(&self) -> bool {
         matches!(
             self,
-            CycleOutcome::NoPickableGap | CycleOutcome::StateError { .. }
+            CycleOutcome::NoPickableGap
+                | CycleOutcome::StateError { .. }
+                | CycleOutcome::IntakePaused { .. }
         )
     }
 }
@@ -149,6 +158,21 @@ pub async fn run_one_cycle(env: &CycleEnv) -> CycleOutcome {
             return outcome;
         }
     };
+
+    // 1b. RESILIENT-2356: WIP cap — refuse NEW pickups when the open-PR
+    // queue is full or the operator has set ~/.chump/INTAKE_PAUSED. Repair,
+    // review-organ, and merge paths live in separate processes that never
+    // call this function, so they keep running while intake is paused.
+    let flag_set = intake::operator_flag_set();
+    let cap = intake::wip_cap();
+    let open_prs = open_pr_count(&env.repo_root).await.unwrap_or(0);
+    if let Some(reason) = intake::check_pause(open_prs, cap, flag_set) {
+        intake::log_paused(reason, open_prs);
+        return CycleOutcome::IntakePaused {
+            reason: reason.as_str().to_string(),
+            open_prs,
+        };
+    }
 
     // 2. Pick the first eligible open gap that matches our capability.
     //    PULL-mode happy path: scan `status=open` rows, filter by
@@ -239,6 +263,21 @@ pub async fn run_one_cycle(env: &CycleEnv) -> CycleOutcome {
             rc,
         }
     }
+}
+
+/// Count open PRs via the local github cache (`.chump/github_cache.db`).
+/// Best-effort: returns `Err` when the cache is missing/unreadable, which
+/// the caller treats as `0` (fail-open on the WIP-cap leg — the operator
+/// flag still gates independently of this count).
+async fn open_pr_count(repo_root: &Path) -> Result<usize> {
+    let db_path = repo_root.join(".chump").join("github_cache.db");
+    let cache = chump_github_cache::SqliteCache::open(&db_path)
+        .map_err(|e| anyhow::anyhow!("open github_cache.db: {e}"))?;
+    let prs = cache
+        .query_open_prs()
+        .await
+        .map_err(|e| anyhow::anyhow!("query_open_prs: {e}"))?;
+    Ok(prs.len())
 }
 
 /// Pick the first eligible gap for the given capability.
