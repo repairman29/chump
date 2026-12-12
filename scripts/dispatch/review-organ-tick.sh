@@ -800,7 +800,7 @@ def no(r):
     print(r)
     sys.exit(1)
 try:
-    d = json.loads(sys.argv[1])
+    d = json.loads(sys.stdin.read())
 except Exception:
     no("unreadable")
 # The rollup must be for the head we approved (guard the head-move race).
@@ -863,7 +863,7 @@ else:
         no("absent")
 print("green")
 sys.exit(0)
-' "$roll")" || rc=$?
+' <<<"$roll")" || rc=$?
     VG_REASON="${out:-unknown}"
     return "$rc"
 }
@@ -1213,7 +1213,7 @@ maybe_dispatch_ci_red_repair() {
         blocked_lbl="$(python3 -c '
 import json, sys
 try:
-    d = json.loads(sys.argv[1])
+    d = json.loads(sys.stdin.read())
 except Exception:
     sys.exit(0)
 blocked = {"pr-cut", "no-auto-merge", "hold", "do-not-merge", "chump_hold"}
@@ -1222,7 +1222,7 @@ for l in d.get("labels") or []:
     if name.lower() in blocked:
         print(name)
         sys.exit(0)
-' "$labels_payload" 2>/dev/null || true)"
+' <<<"$labels_payload" 2>/dev/null || true)"
         if [[ -n "$blocked_lbl" ]]; then
             log "PR #$pr: carries '$blocked_lbl' label — skipping CI-red repair dispatch"
             return 0
@@ -1241,7 +1241,7 @@ for l in d.get("labels") or []:
         python3 -c '
 import json, os, pathlib, re, sys
 try:
-    d = json.loads(sys.argv[1])
+    d = json.loads(sys.stdin.read())
 except Exception:
     sys.exit(1)
 if (d.get("headRefOid") or "").lower() != (os.environ.get("HEAD_SHA") or "").lower():
@@ -1276,7 +1276,7 @@ for c in d.get("statusCheckRollup") or []:
         print(name)
         sys.exit(0)
 sys.exit(1)
-' "$roll" 2>/dev/null || true)"
+' <<<"$roll" 2>/dev/null || true)"
     [[ -n "$failed_check" ]] || return 0
 
     # Keep/apply review-held so the repaired head requires a fresh VERDICT: APPROVE.
@@ -1420,7 +1420,7 @@ current_head_verdict() {
     HEAD_SHA="$head" TRUSTED_AUTHOR="$ORGAN_LOGIN" GATE_LIST_VERSION="$GATE_LIST_VERSION" python3 -c '
 import json, os, re, sys
 try:
-    d = json.loads(sys.argv[1])
+    d = json.loads(sys.stdin.read())
 except Exception:
     sys.exit(1)
 head = (os.environ.get("HEAD_SHA","") or "").lower()
@@ -1487,7 +1487,7 @@ blines = list(blocker.finditer(body))
 if blines and all(_blockers_none(m.group(1)) for m in blines):
     sys.exit(1)  # parse-downgrade → re-review this head
 print("CHANGES_REQUIRED"); sys.exit(0)
-' "$payload"
+' <<<"$payload"
 }
 
 # pr_diff_patch_id <pr> — the STABLE patch-id of the PR's current diff, exactly as
@@ -1521,7 +1521,7 @@ approved_patch_id() {
     TRUSTED_AUTHOR="$ORGAN_LOGIN" python3 -c '
 import json, os, re, sys
 try:
-    d = json.loads(sys.argv[1])
+    d = json.loads(sys.stdin.read())
 except Exception:
     sys.exit(1)
 trusted = (os.environ.get("TRUSTED_AUTHOR","") or "").strip().lower()
@@ -1549,7 +1549,7 @@ if not cands:
     sys.exit(1)
 cands.sort(key=lambda t: t[0])
 print(cands[-1][1]); sys.exit(0)
-' "$payload"
+' <<<"$payload"
 }
 
 # pr_touches_rust <pr> — exit 0 when the PR changes any Rust build input
@@ -1598,7 +1598,7 @@ mutant_record_satisfies() {
     EXPECT_PID="$pid" TRUSTED_AUTHOR="$ORGAN_LOGIN" python3 -c '
 import json, os, re, sys
 try:
-    d = json.loads(sys.argv[1])
+    d = json.loads(sys.stdin.read())
 except Exception:
     sys.exit(1)
 expect  = (os.environ.get("EXPECT_PID","") or "").strip().lower()
@@ -1637,7 +1637,7 @@ for c in d.get("comments") or []:
         continue
     sys.exit(0)
 sys.exit(1)
-' "$payload"
+' <<<"$payload"
 }
 
 # process_pr <pr> — the whole per-PR decision. Testable with stub gh + claude.
