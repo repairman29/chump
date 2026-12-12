@@ -1850,6 +1850,7 @@ version = "0.1.0"
 dependencies = [
  "chrono",
  "chump-gap-store",
+ "chump-store-path",
  "chump-waste-tally",
  "rusqlite",
  "serde_json",

@@ -1194,7 +1194,7 @@ fn extract_pr_from_line(line: &str) -> Option<u64> {
 }
 
 fn collect_db_ship_facts(repo_root: &Path) -> DbShipFacts {
-    let db_path = repo_root.join(".chump/state.db");
+    let db_path = chump_store_path::state_db_path(repo_root);
     if !db_path.is_file() {
         return DbShipFacts::default();
     }
@@ -3939,6 +3939,11 @@ mod tests {
     /// `entries`: (title, closed_unix_ts). IDs are auto-generated (INFRA-NNN).
     /// Uses raw SQL because set_fields doesn't update the `closed_at` column
     /// (only `closed_date`), but the gap store's `list()` method reads `closed_at`.
+    ///
+    /// INFRA-8109: Tests share a nextest database when CHUMP_STATE_DB is set.
+    /// This helper clears the entire store before seeding to prevent interference
+    /// from prior tests. This is safe with sequential test execution; for concurrent
+    /// tests, use gap ID prefixes or test-specific database paths.
     fn seed_gap_store(dir: &Path, entries: &[(&str, i64)]) {
         let chump_dir = dir.join(".chump");
         std::fs::create_dir_all(&chump_dir).unwrap();
@@ -3948,9 +3953,8 @@ mod tests {
             .current_dir(dir)
             .output();
 
-        // Clear any existing data in the gap store (gap store resolver
-        // shared-database issue: all tests redirect to /home/jeff/.chump/nextest-scratch/state.db)
         let store = chump_gap_store::GapStore::open(dir).unwrap();
+        // Clear shared database to prevent interference from prior tests
         let _ = store.conn_for_test().execute("DELETE FROM gap_prs", []);
         let _ = store.conn_for_test().execute("DELETE FROM gaps", []);
 
@@ -3971,9 +3975,8 @@ mod tests {
             .current_dir(dir)
             .output();
 
-        // Clear any existing data in the gap store (gap store resolver
-        // shared-database issue: all tests redirect to /home/jeff/.chump/nextest-scratch/state.db)
         let store = chump_gap_store::GapStore::open(dir).unwrap();
+        // Clear shared database to prevent interference from prior tests
         let _ = store.conn_for_test().execute("DELETE FROM gap_prs", []);
         let _ = store.conn_for_test().execute("DELETE FROM gaps", []);
 
@@ -4470,18 +4473,71 @@ mod tests {
 
     #[test]
     fn infra617_leverage_counts_depends_on() {
-        // Test with 3 raw depends_on values: X is depended on by both Y and Z (count=2)
-        // Y and Z each have 1 dependency (count=1)
+        // Test real dependency relationships with sorting and tie-breaking:
+        // - X (count=3) should rank first
+        // - Y (count=2) should rank second
+        // - W and Z (count=1 each) should rank third and fourth by gap_id ascending
         let raw = [
-            "INFRA-9999", // id_x (depended on by Y and Z)
-            "INFRA-9999", // id_y depends on id_x
-            "INFRA-9999", // id_z depends on id_x
+            "INFRA-X", // X depended on 3 times
+            "INFRA-Y", // Y depended on 2 times
+            "INFRA-X", // X (count becomes 2)
+            "INFRA-Z", // Z depended on 1 time
+            "INFRA-W", // W depended on 1 time
+            "INFRA-X", // X (count becomes 3)
+            "INFRA-Y", // Y (count becomes 2)
         ];
         let section = leverage_from_depends_on(raw.iter().copied());
         assert!(!section.entries.is_empty(), "should have leverage entries");
-        let top = &section.entries[0];
-        assert_eq!(top.gap_id, "INFRA-9999");
-        assert_eq!(top.depended_by_count, 3);
+
+        // Verify count: 4 unique gaps
+        assert_eq!(section.entries.len(), 4);
+
+        // Verify ranking: by count descending, then by gap_id ascending for ties
+        assert_eq!(section.entries[0].gap_id, "INFRA-X");
+        assert_eq!(section.entries[0].depended_by_count, 3);
+
+        assert_eq!(section.entries[1].gap_id, "INFRA-Y");
+        assert_eq!(section.entries[1].depended_by_count, 2);
+
+        // W and Z both have count=1; W sorts before Z alphabetically
+        assert_eq!(section.entries[2].gap_id, "INFRA-W");
+        assert_eq!(section.entries[2].depended_by_count, 1);
+
+        assert_eq!(section.entries[3].gap_id, "INFRA-Z");
+        assert_eq!(section.entries[3].depended_by_count, 1);
+    }
+
+    #[test]
+    fn infra617_leverage_truncates_to_10() {
+        // Mutant check: ensure truncate(10) is not removed.
+        // Create 15 unique gaps with decreasing counts, verify only top 10 are kept.
+        let mut raw = Vec::new();
+        // Create gaps with counts 15, 14, 13, ..., 1 (by repeating each ID n times)
+        for count in (1..=15).rev() {
+            for _ in 0..count {
+                raw.push(format!("INFRA-DEP-{:02}", count));
+            }
+        }
+        let raw_strs: Vec<&str> = raw.iter().map(|s| s.as_str()).collect();
+        let section = leverage_from_depends_on(raw_strs.iter().copied());
+
+        // Should have exactly 10 entries (truncated)
+        assert_eq!(
+            section.entries.len(),
+            10,
+            "leverage section should contain exactly 10 entries after truncate(10)"
+        );
+
+        // Top 10 should be the gaps with counts 15 down to 6
+        for (i, expected_count) in (6..=15).rev().enumerate() {
+            assert_eq!(
+                section.entries[i].depended_by_count,
+                expected_count,
+                "entry {} should have count {}",
+                i,
+                expected_count
+            );
+        }
     }
 
     #[test]
@@ -5483,7 +5539,8 @@ mod tests {
 
         let now = current_unix() as i64;
         let store = chump_gap_store::GapStore::open(&tmp).unwrap();
-        // Clear any existing data (gap store resolver shared-database issue)
+        // Clear scoped test data (helpers already clear all data to prevent interference
+        // from prior tests when tests share a nextest database)
         let _ = store
             .conn_for_test()
             .execute("DELETE FROM gaps WHERE id LIKE 'INFRA-8108%'", []);
