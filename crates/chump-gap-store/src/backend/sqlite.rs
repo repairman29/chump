@@ -25,7 +25,8 @@ impl SqliteBackend {
         // safety/performance, foreign_keys enforces referential integrity (INFRA-8653).
         conn.execute_batch(
             "PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA foreign_keys=ON;",
-        ).context("initializing SQLite pragmas (WAL, synchronous, foreign_keys)")?;
+        )
+        .context("initializing SQLite pragmas (WAL, synchronous, foreign_keys)")?;
         let backend = Self {
             conn: Mutex::new(conn),
         };

@@ -1004,8 +1004,8 @@ mod tests {
         use std::sync::{Arc, Barrier};
         use std::thread;
 
-        let dir = std::env::temp_dir()
-            .join(format!("chump_concurrent_test_{}", std::process::id()));
+        let dir =
+            std::env::temp_dir().join(format!("chump_concurrent_test_{}", std::process::id()));
         let _ = std::fs::create_dir_all(&dir);
         let db_file = Arc::new(dir.join("test_concurrent.db"));
 
@@ -1048,11 +1048,7 @@ mod tests {
             let conn = open_sqlite_wal(db_file_clone.as_ref()).unwrap();
             barrier_clone.wait(); // Sync with writer
             for _ in 0..20 {
-                let _ = conn.query_row(
-                    "SELECT COUNT(*) FROM test",
-                    [],
-                    |r| r.get::<_, i64>(0),
-                );
+                let _ = conn.query_row("SELECT COUNT(*) FROM test", [], |r| r.get::<_, i64>(0));
                 std::thread::sleep(std::time::Duration::from_millis(5));
             }
         });
@@ -1064,11 +1060,7 @@ mod tests {
             let conn = open_sqlite_wal(db_file.as_ref()).unwrap();
             barrier_clone.wait(); // Sync with writer
             for _ in 0..20 {
-                let _ = conn.query_row(
-                    "SELECT COUNT(*) FROM test",
-                    [],
-                    |r| r.get::<_, i64>(0),
-                );
+                let _ = conn.query_row("SELECT COUNT(*) FROM test", [], |r| r.get::<_, i64>(0));
                 std::thread::sleep(std::time::Duration::from_millis(5));
             }
         });
