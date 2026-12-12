@@ -56,4 +56,21 @@ grep -q 'private_lane_resolve.*2>".*\.privlane' "$WORKER_SCRIPT" && ok "resolve-
 # Test 10: the conditional refusal block is specifically scoped (if ! _private_wt_repo="...")
 grep -q 'if ! _private_wt_repo="$(private_lane_resolve' "$WORKER_SCRIPT" && ok "resolve-call-negated" || bad "resolve-call-negated"
 
+# Test 11: the resolver call has NO fallback (no || echo "$REPO_ROOT" or similar)
+# This pins against the fail-open mutant where resolver failure silently uses public repo.
+# Extract the line with the resolver call and verify it doesn't have a fallback.
+resolver_line="$(grep 'if ! _private_wt_repo="$(private_lane_resolve' "$WORKER_SCRIPT" | head -1)"
+if [ -z "$resolver_line" ]; then
+    bad "resolver-line-not-found"
+else
+    # Verify the resolver call has no || fallback that would catch failures.
+    # The correct pattern is: private_lane_resolve ... 2>...");
+    # The incorrect pattern is: private_lane_resolve ... 2>...) || echo "$REPO_ROOT"
+    if echo "$resolver_line" | grep -qE '\)"; *then' && ! echo "$resolver_line" | grep -q ' || '; then
+        ok "resolver-no-fallback"
+    else
+        bad "resolver-no-fallback"
+    fi
+fi
+
 exit $fail

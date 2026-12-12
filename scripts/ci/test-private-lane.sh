@@ -29,6 +29,9 @@ CHUMP_PRIVATE_ACCESS_PROBE=false private_lane_resolve repairman29/chump-propriet
 git -C "$d" remote set-url origin git@github.com:repairman29/chump.git
 CHUMP_PRIVATE_ACCESS_PROBE=true private_lane_resolve repairman29/chump-proprietary 2>/dev/null; [ $? -eq 3 ] && ok refuse-mismatch || bad refuse-mismatch
 
-# public slug -> refuse
-CHUMP_PRIVATE_ACCESS_PROBE=true private_lane_resolve repairman29/chump 2>/dev/null; [ $? -eq 3 ] && ok refuse-public || bad refuse-public
+# public slug -> refuse (must have clone with matching origin to test the public-repo check, not the no-clone check)
+d_public="$HOME/.chump/private/chump"; git init -q "$d_public"
+git -C "$d_public" remote add origin git@github.com:repairman29/chump.git
+CHUMP_PRIVATE_ACCESS_PROBE=true private_lane_resolve repairman29/chump 2>"$T/e"; rc=$?
+[ $rc -eq 3 ] && grep -q "is the public repo" "$T/e" && ok refuse-public || bad refuse-public
 exit $fail

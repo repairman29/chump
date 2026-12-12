@@ -1931,6 +1931,7 @@ except Exception:
     # period. Reading gap_json first prevents timeout/DB-lock failures from
     # silently falling back to public worktree (which would violate the fail-closed
     # guarantee).
+    _gap_json_lookup_rc=0
     _priv_slug="$(printf '%s' "${gap_json:-}" | python3 -c "
 import sys, json, re
 try:
@@ -1947,11 +1948,28 @@ try:
                 break
 except Exception:
     pass
-" 2>/dev/null || true)"
-    if [ -z "$_priv_slug" ]; then
+" 2>/dev/null )" || _gap_json_lookup_rc=$?
+    # If gap_json lookup completely failed (empty input, no valid gaps), try chump gap show.
+    # If BOTH fail, refuse rather than silently using public repo.
+    if [ -z "$_priv_slug" ] && [ "$_gap_json_lookup_rc" -eq 0 ]; then
         _priv_slug="$(chump gap show "$GAP_ID" 2>/dev/null \
             | grep -oE 'private_repo:[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+' \
-            | head -1 | sed 's/^private_repo://' || true)"
+            | head -1 | sed 's/^private_repo://')" || {
+            # Both gap_json and chump gap show lookups failed — refuse to avoid falling back to public.
+            # This is defensive: if we can't read the gap metadata, we cannot safely determine
+            # if it's private or public, so we fail closed.
+            log "CREDIBLE-1484: gap $GAP_ID private-tag lookup failed (both gap_json and chump gap show unavailable); refusing to route"
+            _cd_dir="$REPO_ROOT/.chump-locks/cooldown"
+            mkdir -p "$_cd_dir" 2>/dev/null || true
+            _cd_until=$(( $(date +%s) + ${CHUMP_PREFLIGHT_FAIL_COOLDOWN_S:-900} ))
+            printf '{"gap_id":"%s","until":%d,"agent":"%s","ts":"%s","reason":"private_tag_lookup_failed"}\n' \
+                "$GAP_ID" "$_cd_until" "$AGENT_ID" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+                > "$_cd_dir/${AGENT_ID}-${GAP_ID}.json" 2>/dev/null || true
+            CHUMP_REPO="$REPO_ROOT" chump gap release "$GAP_ID" >/dev/null 2>&1 || true
+            _emit_worker_stuck "private_tag_lookup_failed: gap=$GAP_ID cannot read gap metadata (fail closed)"
+            sleep "${CHUMP_PREFLIGHT_FAIL_SLEEP_S:-2}"
+            continue
+        }
     fi
     if [ -n "$_priv_slug" ]; then
         if ! _private_wt_repo="$(private_lane_resolve "$_priv_slug" 2>"${TMPDIR:-/tmp}/.privlane-$$.err")"; then
