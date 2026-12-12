@@ -382,7 +382,23 @@ _converge_git_noreply_identity() {
         done
     fi
 
+    # External-repo clones (improve loop): strict — fleet-hostname emails are
+    # also rejected there (no GitHub login -> Vercel blocks, hostname leak).
+    local ext ext_root="${CHUMP_EXTERNAL_DIR:-$HOME/.chump/external}"
+    local -a ext_checkouts=()
+    for ext in "$ext_root"/*/clone "$ext_root"/*/*/clone; do
+        [[ -e "$ext/.git" ]] && ext_checkouts+=("$ext")
+    done
+
     local dir local_email
+    for dir in "${ext_checkouts[@]}"; do
+        local_email="$(git -C "$dir" config --local user.email 2>/dev/null || true)"
+        if [[ -n "$local_email" && "$local_email" != *@users.noreply.github.com ]]; then
+            git -C "$dir" config --local user.email "$noreply" 2>/dev/null || true
+            log "INFRA-8089: reset non-noreply external-clone user.email '$local_email' -> '$noreply' in $dir"
+            emit identity_residue_swept "\"repo\":\"$dir\",\"removed_email\":\"$local_email\",\"new_email\":\"$noreply\""
+        fi
+    done
     for dir in "${checkouts[@]}"; do
         [[ -d "$dir" && -e "$dir/.git" ]] || continue
         local_email="$(git -C "$dir" config --local user.email 2>/dev/null || true)"

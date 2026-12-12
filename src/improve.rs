@@ -1496,6 +1496,16 @@ pub(crate) fn agent_identity() -> AgentIdentity {
     )
 }
 
+/// Operator GitHub noreply address used as the commit author email (INFRA-8089).
+/// Override with `CHUMP_GIT_NOREPLY_EMAIL` (must be a noreply address).
+pub(crate) fn git_noreply_email() -> String {
+    std::env::var("CHUMP_GIT_NOREPLY_EMAIL")
+        .ok()
+        .map(|s| s.trim().to_string())
+        .filter(|s| s.ends_with("@users.noreply.github.com"))
+        .unwrap_or_else(|| "204632470+repairman29@users.noreply.github.com".to_string())
+}
+
 impl AgentIdentity {
     /// `Chump-Agent: <codename>@<node>` — grep-able commit trailer / signature.
     pub(crate) fn trailer(&self) -> String {
@@ -1505,11 +1515,17 @@ impl AgentIdentity {
     /// Set GIT_AUTHOR_*/GIT_COMMITTER_* on a spawned command so the agent's
     /// commits (and thus the squash-merge commit) are authored by this agent,
     /// not the operator's token.
+    ///
+    /// INFRA-8089: the author/committer EMAIL is the operator's GitHub noreply
+    /// address, never the `<code>@<node>.chump.fleet` form — that has no GitHub
+    /// login (Vercel blocks the preview, verify-merge HOLDs) and leaks a fleet
+    /// hostname into commit metadata. Attribution stays in the name + trailer.
     fn apply_git_env(&self, cmd: &mut Command) {
+        let email = git_noreply_email();
         cmd.env("GIT_AUTHOR_NAME", &self.name)
-            .env("GIT_AUTHOR_EMAIL", &self.email)
+            .env("GIT_AUTHOR_EMAIL", &email)
             .env("GIT_COMMITTER_NAME", &self.name)
-            .env("GIT_COMMITTER_EMAIL", &self.email);
+            .env("GIT_COMMITTER_EMAIL", &email);
     }
 
     /// Instruction appended to a spawned agent's prompt so it stamps the
