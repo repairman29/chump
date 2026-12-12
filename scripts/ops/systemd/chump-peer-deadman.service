@@ -1,0 +1,15 @@
+# RESILIENT-1901 — slim's off-node deadman probe OF the hub (tailscale ping +
+# ssh + :7070/healthz). Install on slim ONLY. Reversible:
+# `systemctl --user disable --now chump-peer-deadman.timer`.
+[Unit]
+Description=chump peer deadman: probe hub liveness from slim (RESILIENT-1901)
+After=network-online.target
+
+[Service]
+Type=oneshot
+TimeoutStartSec=60
+WorkingDirectory=%h/Projects/chump
+# CHUMP_PEER_DEADMAN_TARGET defaults to "closetjunky"; override in
+# ~/.chump/providers.env if the hub's hostname changes.
+ExecStart=/usr/bin/env bash %h/Projects/chump/scripts/ops/chump-peer-deadman.sh
+Nice=15

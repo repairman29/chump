@@ -3898,6 +3898,10 @@ CHUMP_NODE_ID
 # Replace the AUTO marker with a real description on the next commit.
 # detected in: (standard input)
 CHUMP_REVIEW_ORGAN_LOOKBACK_LEDGER
+# CREDIBLE-1711: comma-separated list of sovereign repos to append to the
+# YAML-defined list. Repos on this list refuse agy/Google-rail dispatch and
+# fall back to Claude backend to prevent customer data leaving the boundary.
+CHUMP_SOVEREIGN_REPOS
 CHUMP_AUTO_BLOCK_TTL_DAYS
 # detected in: (standard input)
 CHUMP_BLOCKED_MAX_PCT
@@ -3932,3 +3936,29 @@ CHUMP_ORGAN_RECONCILE_MEMINFO_FILE
 CHUMP_INTAKE_PAUSE_FILE
 # detected in: (standard input)
 CHUMP_WIP_CAP
+
+# AUTO (INFRA-1853): chump-commit.sh detected new CHUMP_* env refs.
+# Replace the AUTO marker with a real description on the next commit.
+# detected in: (standard input)
+CHUMP_REPAIR_EXHAUSTED_DIR
+
+# AUTO (INFRA-1853): chump-commit.sh detected new CHUMP_* env refs.
+# Replace the AUTO marker with a real description on the next commit.
+# detected in: (standard input)
+CHUMP_PEER_DEADMAN_CURL_BIN
+# detected in: (standard input)
+CHUMP_PEER_DEADMAN_HEALTHZ_PORT
+# detected in: (standard input)
+CHUMP_PEER_DEADMAN_MISS_THRESHOLD
+# detected in: (standard input)
+CHUMP_PEER_DEADMAN_PAGE_SINK
+# detected in: (standard input)
+CHUMP_PEER_DEADMAN_SSH_BIN
+# detected in: (standard input)
+CHUMP_PEER_DEADMAN_STATE_DIR
+# detected in: (standard input)
+CHUMP_PEER_DEADMAN_TAILSCALE_BIN
+# detected in: (standard input)
+CHUMP_PEER_DEADMAN_TARGET
+# detected in: (standard input)
+CHUMP_PEER_DEADMAN_TIMEOUT_S

@@ -1004,7 +1004,10 @@ fn infra8589_rerender_installed_units_replaces_foreign_host_literals_and_is_idem
 
 #[test]
 fn exec_target_check_names_missing_script() {
-    let dir = std::env::temp_dir().join("chump-r1903");
+    // Per-process dir, cleared before and after: the test creates nope.sh, so a
+    // shared fixed path made every second run on the same machine fail.
+    let dir = std::env::temp_dir().join(format!("chump-r1903-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let r = dir.to_string_lossy().to_string();
     let unit = format!("[Service]\nExecStart=/bin/bash {r}/nope.sh %i\n");
@@ -1012,4 +1015,5 @@ fn exec_target_check_names_missing_script() {
     assert!(e.contains("ExecStart target missing") && e.contains("nope.sh"));
     std::fs::write(dir.join("nope.sh"), "").unwrap();
     assert!(crate::cli::check_exec_targets(&unit, &dir).is_ok());
+    let _ = std::fs::remove_dir_all(&dir);
 }

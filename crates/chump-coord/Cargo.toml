@@ -34,7 +34,7 @@ path = "src/lib.rs"
 
 [dependencies]
 anyhow      = "1.0"
-async-nats  = "0.50"
+async-nats  = { version = "0.50", default-features = false, features = ["server_2_10", "server_2_11", "server_2_12", "server_2_14", "service", "ring", "jetstream", "crypto", "object-store", "kv", "websockets", "nuid"] }  # all defaults except nkeys (RUSTSEC-2026-0620 via ed25519/curve25519-dalek; nkey auth unused)
 async-trait = "0.1"
 bytes       = "1"
 chump-agent-lease = { path = "../chump-agent-lease", version = "0.3.0" }

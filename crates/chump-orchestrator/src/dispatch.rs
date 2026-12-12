@@ -1210,6 +1210,20 @@ pub fn dispatch_gap_with<S: Spawner>(
     // Thompson sampler has the join key it needs to learn from outcomes.
     let (backend, model, provider_pfx, why) =
         resolve_route_for_gap(repo_root, &gap.id, &gap.priority, &gap.effort);
+    let (backend, model, provider_pfx, why) = {
+        let slug = repo_slug(repo_root);
+        let (b, refused) = sovereign_guard(&slug, backend, &sovereign_repos(repo_root));
+        if refused {
+            eprintln!(
+                "[dispatch] SOVEREIGN repo={slug} refuses backend={} → falling back to {}",
+                backend.label(),
+                b.label()
+            );
+            (b, None, None, format!("sovereign-guard:{slug}"))
+        } else {
+            (backend, model, provider_pfx, why)
+        }
+    };
     eprintln!(
         "[dispatch] route gap={} priority={} effort={} → backend={} model={} provider={} reason={}",
         gap.id,
@@ -1249,8 +1263,10 @@ pub fn dispatch_gap_with<S: Spawner>(
 /// COG-038 — resolve the full `(backend, model, provider_pfx, why)` tuple
 /// for a gap. Precedence:
 ///
-/// 1. **Env override** (`CHUMP_DISPATCH_BACKEND`) wins — operator always
-///    has the last word. When set, model/provider come from the matching
+/// 1. **Env override** (`CHUMP_DISPATCH_BACKEND`) wins (subject to the
+///    CREDIBLE-1711 sovereign-repo guard in [`dispatch_gap_with`], which still
+///    reroutes `agy` → `claude` for sovereign repos). When set, model/provider
+///    come from the matching
 ///    `CHUMP_DISPATCH_MODEL` / `CHUMP_DISPATCH_PROVIDER_PFX` env vars
 ///    (None when unset). Rationale = `"env:<value>"`.
 /// 2. **YAML cascade head** otherwise — first candidate from
@@ -1310,6 +1326,85 @@ fn resolve_route_for_gap(
     // seeds at least one). Keep the dispatcher running rather than panic.
     let (b, why) = select_backend_for_gap(priority, effort);
     (b, None, None, format!("fallback:{why}"))
+}
+
+/// CREDIBLE-1711 — sovereign-repo names from `docs/dispatch/routing.yaml`
+/// (`sovereign_repos`) plus the `CHUMP_SOVEREIGN_REPOS` env (comma-separated).
+/// CREDIBLE-1711: compiled-in floor of the sovereign deny-list. `sovereign_repos`
+/// reads the YAML from the dispatch *target's* `repo_root`, and a sovereign
+/// checkout does not ship Chump's `docs/dispatch/routing.yaml`. Without this
+/// floor the list came back empty there and the Agy refusal failed OPEN. The
+/// YAML and `CHUMP_SOVEREIGN_REPOS` can only extend it, never shrink it.
+pub const SOVEREIGN_REPOS_BUILTIN: &[&str] = &["holler", "paycraft", "carrier"];
+
+pub fn sovereign_repos(repo_root: &Path) -> Vec<String> {
+    let mut out: Vec<String> = SOVEREIGN_REPOS_BUILTIN
+        .iter()
+        .map(|s| s.to_string())
+        .collect();
+    if let Ok(text) = std::fs::read_to_string(RoutingTable::yaml_path(repo_root)) {
+        if let Ok(v) = serde_yaml::from_str::<serde_yaml::Value>(&text) {
+            if let Some(seq) = v.get("sovereign_repos").and_then(|x| x.as_sequence()) {
+                out.extend(seq.iter().filter_map(|x| x.as_str()).map(str::to_string));
+            }
+        }
+    }
+    if let Ok(env) = std::env::var("CHUMP_SOVEREIGN_REPOS") {
+        out.extend(env.split(',').map(str::to_string));
+    }
+    out.into_iter()
+        .map(|s| s.trim().to_ascii_lowercase())
+        .filter(|s| !s.is_empty())
+        .collect()
+}
+
+/// True when `repo` (`name` or `owner/name`) is on the sovereign list.
+pub fn is_sovereign_repo(repo: &str, sovereign: &[String]) -> bool {
+    let repo = repo.trim().to_ascii_lowercase();
+    let name = repo.rsplit('/').next().unwrap_or(&repo);
+    sovereign.iter().any(|s| s == &repo || s == name)
+}
+
+/// CREDIBLE-1711 — guard: a sovereign repo may not dispatch to a Google-rail
+/// backend. Returns the backend to actually use (Agy → Claude) and whether
+/// it was refused.
+pub fn sovereign_guard(
+    repo: &str,
+    backend: DispatchBackend,
+    sovereign: &[String],
+) -> (DispatchBackend, bool) {
+    if backend == DispatchBackend::Agy && is_sovereign_repo(repo, sovereign) {
+        (DispatchBackend::Claude, true)
+    } else {
+        (backend, false)
+    }
+}
+
+/// Repo slug (`owner/name`) of `repo_root`'s origin remote; falls back to the
+/// directory name.
+fn repo_slug(repo_root: &Path) -> String {
+    let url = Command::new("git")
+        .arg("-C")
+        .arg(repo_root)
+        .args(["remote", "get-url", "origin"])
+        .output()
+        .ok()
+        .filter(|o| o.status.success())
+        .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
+        .unwrap_or_default();
+    let t = url.trim_end_matches('/').trim_end_matches(".git");
+    let t = t
+        .rsplit(|c| c == '/' || c == ':')
+        .take(2)
+        .collect::<Vec<_>>();
+    match t.as_slice() {
+        [name, owner] if !owner.is_empty() => format!("{owner}/{name}"),
+        [name, ..] if !name.is_empty() => name.to_string(),
+        _ => repo_root
+            .file_name()
+            .map(|n| n.to_string_lossy().to_string())
+            .unwrap_or_default(),
+    }
 }
 
 /// Production entry point: dispatch a gap using the real `RealSpawner`.
@@ -1476,6 +1571,234 @@ mod tests {
             "repo root case must be preserved; got {}",
             wt.display()
         );
+    }
+
+    #[test]
+    fn sovereign_repo_agy_is_refused_and_falls_back() {
+        let sov = vec!["holler".to_string(), "paycraft".to_string()];
+        let (b, refused) = sovereign_guard("repairman29/holler", DispatchBackend::Agy, &sov);
+        assert!(refused);
+        assert_eq!(b, DispatchBackend::Claude);
+        let (b, refused) = sovereign_guard("PayCraft", DispatchBackend::Agy, &sov);
+        assert!(refused && b == DispatchBackend::Claude);
+    }
+
+    #[test]
+    fn non_sovereign_repo_agy_proceeds() {
+        let sov = vec!["holler".to_string()];
+        let (b, refused) = sovereign_guard("repairman29/chump", DispatchBackend::Agy, &sov);
+        assert!(!refused);
+        assert_eq!(b, DispatchBackend::Agy);
+    }
+
+    #[test]
+    fn production_routing_yaml_lists_sovereign_repos() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let sov = sovereign_repos(&root);
+        for r in ["holler", "paycraft", "carrier"] {
+            assert!(is_sovereign_repo(r, &sov), "{r} missing from routing.yaml");
+        }
+    }
+
+    struct EnvRestoreGuard {
+        key: &'static str,
+        prev: Option<String>,
+    }
+
+    impl EnvRestoreGuard {
+        fn set(key: &'static str, val: &str) -> Self {
+            let prev = std::env::var(key).ok();
+            std::env::set_var(key, val);
+            Self { key, prev }
+        }
+
+        fn unset(key: &'static str) -> Self {
+            let prev = std::env::var(key).ok();
+            std::env::remove_var(key);
+            Self { key, prev }
+        }
+    }
+
+    #[test]
+    #[serial_test::serial]
+    fn sovereign_repos_fail_closed_without_yaml_or_env() {
+        let _e_sov = EnvRestoreGuard::unset("CHUMP_SOVEREIGN_REPOS");
+        let empty = tempfile::tempdir().unwrap(); // no docs/dispatch/routing.yaml
+        let sov = sovereign_repos(empty.path());
+        for r in ["holler", "paycraft", "carrier"] {
+            assert!(
+                is_sovereign_repo(r, &sov),
+                "{r} must stay sovereign without routing.yaml or CHUMP_SOVEREIGN_REPOS"
+            );
+        }
+    }
+
+    #[test]
+    #[serial_test::serial]
+    fn dispatch_gap_with_refuses_agy_for_sovereign_checkout_without_yaml_or_env() {
+        let _e_almanac = EnvRestoreGuard::set("CHUMP_ALMANAC_DISPATCH_GROUNDING", "0");
+        let _e_backend = EnvRestoreGuard::set("CHUMP_DISPATCH_BACKEND", "agy");
+        let _e_model = EnvRestoreGuard::set("CHUMP_DISPATCH_MODEL", "gemini-4-carbon");
+        let _e_pfx = EnvRestoreGuard::set("CHUMP_DISPATCH_PROVIDER_PFX", "GOOGLE");
+        let _e_sov = EnvRestoreGuard::unset("CHUMP_SOVEREIGN_REPOS");
+
+        // A real sovereign checkout: holler remote, and no Chump routing.yaml.
+        let sov_dir = tempfile::tempdir().unwrap();
+        for args in [
+            &["init", "-q"][..],
+            &[
+                "remote",
+                "add",
+                "origin",
+                "git@github.com:repairman29/holler.git",
+            ][..],
+        ] {
+            assert!(Command::new("git")
+                .arg("-C")
+                .arg(sov_dir.path())
+                .args(args)
+                .status()
+                .unwrap()
+                .success());
+        }
+        assert!(!sov_dir.path().join("docs/dispatch/routing.yaml").exists());
+
+        let spawner = RecordingSpawner::default();
+        let handle =
+            dispatch_gap_with(&spawner, &fake_gap("CREDIBLE-1711"), sov_dir.path(), "main")
+                .unwrap();
+        assert_eq!(handle.backend, DispatchBackend::Claude);
+        assert!(handle.model.is_none());
+        assert!(handle.provider_pfx.is_none());
+        assert!(spawner.calls.borrow().last().unwrap().ends_with(":claude"));
+    }
+
+    impl Drop for EnvRestoreGuard {
+        fn drop(&mut self) {
+            match &self.prev {
+                Some(v) => std::env::set_var(self.key, v),
+                None => std::env::remove_var(self.key),
+            }
+        }
+    }
+
+    #[test]
+    fn repo_slug_parses_ssh_https_and_falls_back_to_dir_name() {
+        let td = tempfile::tempdir().unwrap();
+        let run_git = |args: &[&str]| {
+            let out = Command::new("git")
+                .arg("-C")
+                .arg(td.path())
+                .args(args)
+                .output()
+                .expect("git must run");
+            assert!(out.status.success(), "git {args:?} failed");
+        };
+        run_git(&["init", "-q"]);
+        run_git(&[
+            "remote",
+            "add",
+            "origin",
+            "git@github.com:repairman29/holler.git",
+        ]);
+        assert_eq!(repo_slug(td.path()), "repairman29/holler");
+
+        run_git(&[
+            "remote",
+            "set-url",
+            "origin",
+            "https://github.com/repairman29/paycraft.git",
+        ]);
+        assert_eq!(repo_slug(td.path()), "repairman29/paycraft");
+
+        let plain = tempfile::tempdir().unwrap();
+        let expected_name = plain
+            .path()
+            .file_name()
+            .unwrap()
+            .to_string_lossy()
+            .to_string();
+        assert_eq!(repo_slug(plain.path()), expected_name);
+        assert!(!expected_name.is_empty());
+    }
+
+    #[test]
+    #[serial_test::serial]
+    fn dispatch_gap_with_reroutes_agy_to_claude_for_sovereign_repo() {
+        let _e_almanac = EnvRestoreGuard::set("CHUMP_ALMANAC_DISPATCH_GROUNDING", "0");
+        let _e_backend = EnvRestoreGuard::set("CHUMP_DISPATCH_BACKEND", "agy");
+        let _e_model = EnvRestoreGuard::set("CHUMP_DISPATCH_MODEL", "gemini-4-carbon");
+        let _e_pfx = EnvRestoreGuard::set("CHUMP_DISPATCH_PROVIDER_PFX", "GOOGLE");
+        let _e_sov = EnvRestoreGuard::set("CHUMP_SOVEREIGN_REPOS", "holler");
+
+        // Sovereign repo via origin remote: dispatch_gap_with must reroute agy → claude
+        // and clear the Google model/provider_pfx even under CHUMP_DISPATCH_BACKEND=agy.
+        let sov_dir = tempfile::tempdir().unwrap();
+        assert!(Command::new("git")
+            .arg("-C")
+            .arg(sov_dir.path())
+            .args(["init", "-q"])
+            .status()
+            .unwrap()
+            .success());
+        assert!(Command::new("git")
+            .arg("-C")
+            .arg(sov_dir.path())
+            .args([
+                "remote",
+                "add",
+                "origin",
+                "git@github.com:repairman29/holler.git",
+            ])
+            .status()
+            .unwrap()
+            .success());
+
+        let spawner = RecordingSpawner::default();
+        let handle =
+            dispatch_gap_with(&spawner, &fake_gap("CREDIBLE-1711"), sov_dir.path(), "main")
+                .unwrap();
+        assert_eq!(handle.backend, DispatchBackend::Claude);
+        assert!(handle.model.is_none());
+        assert!(handle.provider_pfx.is_none());
+        let calls = spawner.calls.borrow();
+        assert!(
+            calls.last().unwrap().ends_with(":claude"),
+            "spawn_claude must receive claude backend; got {:?}",
+            calls.last()
+        );
+
+        // Positive control: non-sovereign repo still honors CHUMP_DISPATCH_BACKEND=agy.
+        let pub_dir = tempfile::tempdir().unwrap();
+        assert!(Command::new("git")
+            .arg("-C")
+            .arg(pub_dir.path())
+            .args(["init", "-q"])
+            .status()
+            .unwrap()
+            .success());
+        assert!(Command::new("git")
+            .arg("-C")
+            .arg(pub_dir.path())
+            .args([
+                "remote",
+                "add",
+                "origin",
+                "https://github.com/repairman29/chump.git",
+            ])
+            .status()
+            .unwrap()
+            .success());
+        let pub_spawner = RecordingSpawner::default();
+        let pub_handle = dispatch_gap_with(
+            &pub_spawner,
+            &fake_gap("CREDIBLE-1711"),
+            pub_dir.path(),
+            "main",
+        )
+        .unwrap();
+        assert_eq!(pub_handle.backend, DispatchBackend::Agy);
+        assert!(pub_spawner.calls.borrow().last().unwrap().ends_with(":agy"));
     }
 
     #[test]
@@ -2219,9 +2542,17 @@ routes: []
     /// it returns an empty map and lets the caller fall through to the
     /// YAML-only ordering.
     #[test]
+    #[serial_test::serial]
     fn load_scoreboard_missing_db_returns_empty() {
         let dir = tempfile::tempdir().unwrap();
+        // Unset CHUMP_STATE_DB so the function uses the temp dir
+        let saved_state_db = std::env::var("CHUMP_STATE_DB").ok();
+        std::env::remove_var("CHUMP_STATE_DB");
         let stats = load_scoreboard_signatures(dir.path());
+        // Restore the original env var
+        if let Some(val) = saved_state_db {
+            std::env::set_var("CHUMP_STATE_DB", val);
+        }
         assert!(stats.is_empty(), "no DB → empty stats map");
     }
 

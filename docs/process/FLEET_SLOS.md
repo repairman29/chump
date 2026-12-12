@@ -43,6 +43,7 @@ These SLOs guard the operator's trust and recall burden.
 | SLO ID | Target | Measurement source | Escalation |
 |--------|--------|--------------------|------------|
 | L3-SLO-1 | Operator-recall events < 1 / week | `ambient.jsonl` 7d count of `kind=operator_recall` | Audit what triggered recall; add auto-recovery or better alerting |
+| L3-SLO-2 | External liveness: hub-dark detected + paged within 10 min from an off-node witness | slim's `chump-peer-deadman.timer` (RESILIENT-1901, `docs/ops/PEER_DEADMAN.md`) — `kind=node_unreachable` within `CHUMP_PEER_DEADMAN_MISS_THRESHOLD` cycles (default 2 × 5m) of the hub going dark | If slim itself is also dark or its own tailnet link is down (`kind=peer_deadman_self_unreachable`), fall back to `scripts/ops/offnode-deadman-watch.sh` (RESILIENT-1247, gist-based, independent rendezvous) |
 
 ---
 

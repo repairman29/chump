@@ -130,6 +130,111 @@ pub(crate) async fn dispatch_gap_audit(
             }
         }
         "import" => {
+            // CREDIBLE-1700: replay the 2026-10-19..29 registry delta lost
+            // with cuphead — approved scout proposals under their product
+            // outcomes (--from-approvals), and/or a PR-title scan
+            // (--pr-list + --since) that resurrects any gap id a PR title
+            // referenced but the artifact never saw. Either flag alone is
+            // valid; both together run in one pass and share one summary.
+            let from_approvals = flag("--from-approvals");
+            let pr_list = flag("--pr-list");
+            if from_approvals.is_some() || pr_list.is_some() {
+                use gap_store::registry_replay::{ApprovalsArtifact, PrTitleEntry};
+                let since = flag("--since").unwrap_or_else(|| "2026-10-19".to_string());
+                let mut outcomes_created = 0usize;
+                let mut approvals_imported = 0usize;
+                let mut approvals_quarantined = 0usize;
+                let mut pr_scanned = 0usize;
+                let mut pr_created = 0usize;
+                let mut pr_present = 0usize;
+                let mut pr_quarantined = 0usize;
+                let mut counters_bumped: Vec<(String, i64)> = Vec::new();
+                let mut froogle_fixed: Vec<String> = Vec::new();
+
+                if let Some(ref path) = from_approvals {
+                    let raw = std::fs::read_to_string(path).unwrap_or_else(|e| {
+                        eprintln!("chump gap import --from-approvals {path}: {e}");
+                        std::process::exit(1);
+                    });
+                    let artifact: ApprovalsArtifact =
+                        serde_json::from_str(&raw).unwrap_or_else(|e| {
+                            eprintln!(
+                                "chump gap import --from-approvals {path}: malformed JSON: {e}"
+                            );
+                            std::process::exit(1);
+                        });
+                    match store.replay_approvals_artifact(&artifact, path) {
+                        Ok(s) => {
+                            outcomes_created += s.outcomes_created;
+                            approvals_imported += s.approvals_imported;
+                            approvals_quarantined += s.approvals_skipped_quarantined;
+                            froogle_fixed.extend(s.froogle_spine_fixed);
+                        }
+                        Err(e) => {
+                            eprintln!("chump gap import --from-approvals: {e:#}");
+                            std::process::exit(1);
+                        }
+                    }
+                } else {
+                    // --pr-list with no --from-approvals still owes the
+                    // FROOGLE-spine invariant (AC4) every run.
+                    match store.ensure_froogle_priority_gaps("operator-memory") {
+                        Ok(s) => froogle_fixed.extend(s.froogle_spine_fixed),
+                        Err(e) => {
+                            eprintln!("chump gap import: ensure_froogle_priority_gaps: {e:#}");
+                            std::process::exit(1);
+                        }
+                    }
+                }
+
+                if let Some(ref path) = pr_list {
+                    let raw = std::fs::read_to_string(path).unwrap_or_else(|e| {
+                        eprintln!("chump gap import --pr-list {path}: {e}");
+                        std::process::exit(1);
+                    });
+                    let entries: Vec<PrTitleEntry> =
+                        serde_json::from_str(&raw).unwrap_or_else(|e| {
+                            eprintln!("chump gap import --pr-list {path}: malformed JSON: {e}");
+                            std::process::exit(1);
+                        });
+                    match store.replay_pr_titles(&entries, &since, path) {
+                        Ok(s) => {
+                            pr_scanned += s.pr_titles_scanned;
+                            pr_created += s.pr_gaps_created;
+                            pr_present += s.pr_gaps_already_present;
+                            pr_quarantined += s.pr_titles_skipped_quarantined;
+                            counters_bumped.extend(s.counters_bumped);
+                        }
+                        Err(e) => {
+                            eprintln!("chump gap import --pr-list: {e:#}");
+                            std::process::exit(1);
+                        }
+                    }
+                }
+
+                let counters_str = counters_bumped
+                    .iter()
+                    .map(|(d, n)| format!("{d}->{n}"))
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                eprintln!(
+                    "registry replay complete (CREDIBLE-1700): {outcomes_created} outcome(s) \
+                     created, {approvals_imported} approval(s) imported as open P2 \
+                     ({approvals_quarantined} quarantined), {pr_scanned} PR title(s) scanned \
+                     since {since} ({pr_created} gap(s) created, {pr_present} already present, \
+                     {pr_quarantined} quarantined), counters bumped: [{counters_str}], \
+                     FROOGLE P1 gaps ensured: [{}].",
+                    froogle_fixed.join(", ")
+                );
+                if approvals_quarantined + pr_quarantined > 0 {
+                    eprintln!(
+                        "quarantined (Mac-local mints, NOT imported): {}",
+                        gap_store::registry_replay::MAC_LOCAL_QUARANTINE.join(", ")
+                    );
+                }
+                return Ok(());
+            }
+
             // RESILIENT-1651 AC2: when `--yaml <path>` is explicitly supplied,
             // resolve and import EXACTLY that file or directory — never ignore
             // `<path>` and silently import `repo_root/docs/gaps` instead, and

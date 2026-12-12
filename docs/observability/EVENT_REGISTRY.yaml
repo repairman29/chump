@@ -15319,17 +15319,48 @@ events:
     fields_required: [ts, kind, pr, gap, head, reason, failed_check, exit, err]
 
   - kind: pr_repair_needs_human
-    status: active
     effect_metric: resilient
-    emitter: scripts/dispatch/review-organ-tick.sh (RESILIENT-2294)
-    emitter_paths: [scripts/dispatch/review-organ-tick.sh]
-    trigger: a repair for the same (kind, pr, head) failed CHUMP_REPAIR_MAX_ATTEMPTS
-      (default 3) times — the organ stops re-dispatching for this head (it would otherwise
-      cycle fail -> backoff -> retry forever) and labels the PR needs-human. The PR stays
-      review-held; a fresh head (new commit) clears the escalation and gets a fresh
-      attempt budget.
+    emitter: deleted (RESILIENT-2360)
+    deprecated: true
+    trigger: >
+      DEPRECATED (RESILIENT-2360, operator decision 2026-12-11: "I don't want the
+      needs human thing"). Previously emitted when a repair for the same (kind,
+      pr, head) failed CHUMP_REPAIR_MAX_ATTEMPTS times; the organ labeled the PR
+      needs-human and held it open. That label became a trigger for OTHER robots
+      (agy-closer, chief's remove_needs_human) rather than a signal for a person —
+      see docs/process/A2A_BUS_HANDOFF_PROTOCOL.md "Label stripping" collision.
+      Replaced by pr_repair_exhausted_closed (close, not park).
     consumers: [ambient, fleet-brief, ops-audit]
     fields_required: [ts, kind, pr, head, repair_kind, attempts]
+    expected_volume: "zero (deleted)"
+    status: deprecated
+
+  # ── RESILIENT-2360 ──
+  - kind: pr_repair_exhausted_closed
+    status: active
+    effect_metric: resilient
+    emitter: scripts/dispatch/review-organ-tick.sh (RESILIENT-2360)
+    emitter_paths: [scripts/dispatch/review-organ-tick.sh]
+    trigger: a repair for the same (kind, pr, head) failed CHUMP_REPAIR_MAX_ATTEMPTS
+      (default 3) times — the organ stops re-dispatching for this head, closes the
+      PR with a reason comment (branch kept, not deleted), and reopens the gap
+      (gap_prs row flipped to closed via the CREDIBLE-1720 preflight reconcile) so
+      a fresh claim starts from the kept branch. Replaces pr_repair_needs_human.
+    consumers: [ambient, fleet-brief, ops-audit]
+    fields_required: [ts, kind, pr, head, repair_kind, attempts, gap]
+
+  - kind: pr_repair_decision_record
+    status: active
+    effect_metric: resilient
+    emitter: scripts/dispatch/review-organ-tick.sh (RESILIENT-2360)
+    emitter_paths: [scripts/dispatch/review-organ-tick.sh]
+    trigger: emitted once per PR closed by the repair circuit breaker
+      (repair_close_exhausted), carrying the DOC-202 decision-record shape (PR |
+      gap | verdict count | finding | decision). Always ambient-logged; also
+      mirrored to NATS subject chump.landing via the `nats` CLI when the bus is
+      reachable (best-effort, never fails the tick).
+    consumers: [ambient, fleet-brief, ops-audit, nats:chump.landing]
+    fields_required: [ts, kind, pr, gap, attempts, finding, decision]
 
   # ── CREDIBLE-1653: review organ disarms a PR armed over a negative verdict ──
 

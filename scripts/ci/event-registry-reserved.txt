@@ -948,3 +948,5 @@ organ_revived  # reason: RESILIENT-1692 — emitted by scripts/ops/organ-reconci
 agent_bypass_refused  # reason: CREDIBLE-1566 — emitted by scripts/git-hooks/{pre-push,commit-msg,lib/off-rails-guard.sh} (outside PROD_PATHS); scanner-anchor in src/dispatch.rs and reserved here so register-without-emit passes.
 cloud_agent_status  # reason: RESILIENT-1466 — payload kind published to NATS chump.cloud.status by scripts/coord/emit-cloud-status.sh (python-built JSON, not a shell ambient emit).
 cloud_status_decay  # reason: RESILIENT-1466 — emitted by scripts/coord/cloud-status-audit.sh (JetStream off / CLOUD stream missing / fleet-recorder dark).
+node_reachable  # reason: RESILIENT-1901 — emitted by scripts/ops/chump-peer-deadman.sh via ambient_emit helper (recovery announcement); reserved so emit-without-register passes.
+peer_deadman_self_unreachable  # reason: RESILIENT-1901 — emitted by scripts/ops/chump-peer-deadman.sh when the watcher's own link is down (observational, no page); reserved so emit-without-register passes.

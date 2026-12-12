@@ -223,6 +223,14 @@ const CLI_OBSERVABILITY_MISC_SCRIPTS: &[(&str, &str)] = &[
         "scripts/ci/test-cascade-rebase-observability.sh",
     ),
     ("chump-fleet-cli", "scripts/ci/test-chump-fleet-cli.sh"),
+    // CREDIBLE-1541 (PHASE-R R3): chump-ci Docker image smoke — static-grep
+    // proof that docker/Dockerfile.ci + build-ci-image.yml stay aligned with
+    // rust-toolchain.toml (the actual `docker build` is CREDIBLE-1541's
+    // schedule/push-triggered workflow, which cannot run under preflight).
+    // Restored from legacy/unwired-ci/ (moved there unwired by the
+    // MISSION-010 Universal Chump sweep) and wired here so it can't silently
+    // bit-rot again.
+    ("chump-ci-image", "scripts/ci/test-chump-ci-image.sh"),
     ("chump-skill-cli", "scripts/ci/test-chump-skill-cli.sh"),
     ("cli-aliases", "scripts/ci/test-cli-aliases.sh"),
     (

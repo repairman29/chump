@@ -1,0 +1,2 @@
+# RESILIENT-1901: wired mechanically (census shrink-only, CREDIBLE-1514)
+scripts/ci/test-peer-deadman.sh

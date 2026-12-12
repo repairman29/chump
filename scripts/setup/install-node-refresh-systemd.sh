@@ -311,11 +311,68 @@ else
     echo "WARN: node-script-host-refresh.sh not found — skipping script-host refresh install" >&2
 fi
 
+# --- RESILIENT-1189: node-converge (keep the SOURCE checkout current) -------
+# Same canonical-checkout rule as the units above (INFRA-8597 AC3): render from
+# $CANON_REPO, never a worktree. Unlike the three units above, this one is
+# rendered but left DISABLED while the node is paused (~/.chump/AUTONOMY_LEVEL
+# == 0, or the file is absent) — a paused node's units exist on disk (so an
+# operator un-pause only needs `systemctl --user enable --now`, no re-render),
+# but nothing starts firing automatically until the node is explicitly resumed.
+CONVERGE_SRC=""
+if [[ -f "$CANON_REPO/scripts/ops/node-converge.sh" ]]; then
+    CONVERGE_SRC="$CANON_REPO/scripts/ops/node-converge.sh"
+fi
+
+AUTONOMY_LEVEL_FILE="${CHUMP_AUTONOMY_LEVEL_FILE:-$HOME/.chump/AUTONOMY_LEVEL}"
+NODE_PAUSED=1
+if [[ -r "$AUTONOMY_LEVEL_FILE" ]]; then
+    _al_raw="$(tr -d '[:space:]' < "$AUTONOMY_LEVEL_FILE" 2>/dev/null || echo "")"
+    if [[ "$_al_raw" =~ ^[0-9]+$ ]] && [[ "$_al_raw" -gt 0 ]]; then
+        NODE_PAUSED=0
+    fi
+fi
+
+if [[ -n "$CONVERGE_SRC" ]]; then
+    assert_canonical_path "$CONVERGE_SRC" "chump-node-converge.service ExecStart"
+    chmod +x "$CONVERGE_SRC" 2>/dev/null || true
+    echo "converge script: $CONVERGE_SRC"
+    {
+        echo "[Unit]"
+        echo "Description=Chump node auto-converge — keep the SOURCE checkout current with origin/main (RESILIENT-1189)"
+        echo "After=network-online.target"
+        echo "Wants=network-online.target"
+        echo ""
+        echo "[Service]"
+        echo "Type=oneshot"
+        echo "TimeoutStartSec=300"
+        # INFRA-8597 (same rule as the other units): resolved canonical repo only.
+        echo "Environment=CHUMP_NODE_REPO=${CANON_REPO}"
+        echo "Environment=CHUMP_REPO_ROOT=${CANON_REPO}"
+        echo "ExecStart=/usr/bin/env bash ${CONVERGE_SRC}"
+        echo "Nice=10"
+    } > "$UNIT_DIR/chump-node-converge.service"
+    {
+        echo "[Unit]"
+        echo "Description=Run the Chump node auto-converge every 10 minutes (RESILIENT-1189)"
+        echo ""
+        echo "[Timer]"
+        echo "OnBootSec=3min"
+        echo "OnCalendar=*:0/10"
+        echo "Persistent=true"
+        echo ""
+        echo "[Install]"
+        echo "WantedBy=timers.target"
+    } > "$UNIT_DIR/chump-node-converge.timer"
+else
+    echo "WARN: node-converge.sh not found — skipping converge install" >&2
+fi
+
 echo "wrote:"
 echo "  $UNIT_DIR/chump-node-refresh.service"
 echo "  $UNIT_DIR/chump-node-refresh.timer"
 [[ -n "$WATCHDOG_SRC" ]] && echo "  $UNIT_DIR/chump-node-deploy-lag-watchdog.service" && echo "  $UNIT_DIR/chump-node-deploy-lag-watchdog.timer"
 [[ -n "$SCRIPTHOST_SRC" ]] && echo "  $UNIT_DIR/chump-script-host-refresh.service" && echo "  $UNIT_DIR/chump-script-host-refresh.timer"
+[[ -n "$CONVERGE_SRC" ]] && echo "  $UNIT_DIR/chump-node-converge.service" && echo "  $UNIT_DIR/chump-node-converge.timer"
 
 # --- linger (best-effort) ----------------------------------------------------
 if command -v loginctl >/dev/null 2>&1; then
@@ -331,14 +388,26 @@ systemctl --user daemon-reload
 systemctl --user enable --now chump-node-refresh.timer
 [[ -n "$WATCHDOG_SRC" ]] && systemctl --user enable --now chump-node-deploy-lag-watchdog.timer
 [[ -n "$SCRIPTHOST_SRC" ]] && systemctl --user enable --now chump-script-host-refresh.timer
+# INFRA-8597 AC3: node-converge is rendered unconditionally but only ENABLED
+# when the node is not paused. A paused node keeps the unit on disk, disabled.
+if [[ -n "$CONVERGE_SRC" ]]; then
+    if [[ "$NODE_PAUSED" -eq 0 ]]; then
+        systemctl --user enable --now chump-node-converge.timer
+    else
+        systemctl --user disable --now chump-node-converge.timer 2>/dev/null || true
+        echo "node-converge rendered but left DISABLED — node is paused (${AUTONOMY_LEVEL_FILE})"
+    fi
+fi
 echo ""
 echo "=== timer status ==="
 systemctl --user list-timers chump-node-refresh.timer --no-pager 2>/dev/null || true
 [[ -n "$WATCHDOG_SRC" ]] && systemctl --user list-timers chump-node-deploy-lag-watchdog.timer --no-pager 2>/dev/null || true
 [[ -n "$SCRIPTHOST_SRC" ]] && systemctl --user list-timers chump-script-host-refresh.timer --no-pager 2>/dev/null || true
+[[ -n "$CONVERGE_SRC" && "$NODE_PAUSED" -eq 0 ]] && systemctl --user list-timers chump-node-converge.timer --no-pager 2>/dev/null || true
 echo ""
 echo "Manual run:   systemctl --user start chump-node-refresh.service"
 echo "Logs:         journalctl --user -u chump-node-refresh.service -n 50 --no-pager"
 echo "Watchdog run: systemctl --user start chump-node-deploy-lag-watchdog.service"
 echo "Watchdog log: journalctl --user -u chump-node-deploy-lag-watchdog.service -n 50 --no-pager"
+echo "Converge run: systemctl --user start chump-node-converge.service"
 echo "Disable:      systemctl --user disable --now chump-node-refresh.timer"
