@@ -965,6 +965,9 @@ trap '_sigterm_wip_checkpoint' INT TERM
 EXCLUDE_PREFIXES_REGEX='^(EVAL-|RESEARCH-|SWARM-)'
 
 cd "$REPO_ROOT" || exit 1
+# CREDIBLE-1484: private-lane resolver (fail closed).
+# shellcheck source=lib/private-lane.sh
+. "$REPO_ROOT/scripts/dispatch/lib/private-lane.sh"
 
 # INFRA-333: heal any wedged-inode chump binary before we touch chump gap.
 # Idempotent — fast no-op (probe < 5s) when binary is healthy. When the
@@ -1918,6 +1921,21 @@ except Exception:
         continue
     fi
 
+    # ── CREDIBLE-1484: private ship lane (fail closed) ────────────────────
+    # private_repo:<owner>/<repo> => work + PR in THAT repo only. If it cannot
+    # be resolved/accessed, REFUSE — never fall back to the public repo.
+    _private_wt_repo=""
+    _priv_slug="$(private_lane_extract_repo "$(chump gap show "$GAP_ID" 2>/dev/null || true)")"
+    if [ -n "$_priv_slug" ]; then
+        if ! _private_wt_repo="$(private_lane_resolve "$_priv_slug" 2>"${TMPDIR:-/tmp}/.privlane-$$.err")"; then
+            log "$(cat "${TMPDIR:-/tmp}/.privlane-$$.err" 2>/dev/null)"; rm -f "${TMPDIR:-/tmp}/.privlane-$$.err"
+            for _lf in "$REPO_ROOT/.chump-locks/"*"${GAP_ID}"*.json "$REPO_ROOT/.chump-locks/.gap-${GAP_ID}.lock"; do rm -f "$_lf" 2>/dev/null || true; done
+            _emit_worker_stuck "private_lane_refused: gap=$GAP_ID cannot resolve private repo (fail closed)"
+            continue
+        fi
+        log "CREDIBLE-1484: gap $GAP_ID routed to private repo $_priv_slug at $_private_wt_repo"
+    fi
+
     # ── INFRA-8083: External-repo gap routing ─────────────────────────────
     # When external_repo:<owner>/<repo> is present on $GAP_ID, do NOT create a
     # $REPO_ROOT (chump) worktree or run cargo check / bot-merge.sh; route to
@@ -2009,7 +2027,11 @@ except Exception:
     branch="chump/${wt_name}"
 
     log "creating worktree $wt_path on branch $branch"
-    if ! git -C "$REPO_ROOT" worktree add -b "$branch" "$wt_path" origin/main >/dev/null 2>&1; then
+    # CREDIBLE-1484: private lane branches off the PRIVATE repo, never $REPO_ROOT.
+    if [ -n "${_private_wt_repo:-}" ]; then
+        git -C "$_private_wt_repo" fetch origin main --quiet 2>/dev/null || true
+    fi
+    if ! git -C "${_private_wt_repo:-$REPO_ROOT}" worktree add -b "$branch" "$wt_path" origin/main >/dev/null 2>&1; then
         # INFRA-271: don't sleep 30s on worktree-add failure — most failures
         # here are transient (sibling worker briefly held a git lock, or the
         # branch we picked happened to collide with a stale leftover). Skip
