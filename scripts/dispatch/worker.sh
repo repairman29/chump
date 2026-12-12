@@ -2207,6 +2207,7 @@ ${_hard_rules_inject}
 - Never push directly to main. Never use git commit --no-verify.
 - Mutate gaps via 'chump gap set' / 'chump gap ship' (state.db canonical post-INFRA-498).
 - If you spot a real bug along the way, file it: 'chump gap reserve --domain INFRA --title \"...\"'
+- If the gap is NOT a real bug (fixture leak, duplicate detector re-file, already-fine): do NOT write docs/${GAP_ID}-NOTES.md or open a PR. Run: chump gap close ${GAP_ID} --not-a-bug --reason '<why>' (ZERO-WASTE-150; emits gap_closed_not_a_bug).
 
 ══ BEFORE CALLING BOT-MERGE: Self-Verify (INFRA-717) ══
 REQUIRED: Before shipping, run these 3 self-verify steps. Reject any code

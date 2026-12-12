@@ -15477,3 +15477,10 @@ events:
     trigger: origin/main advanced (>=3 commits) within N hours but no kind=gap_shipped event landed in ambient.jsonl, so the KPI scoreboard is dark
     consumers: [ambient, fleet-brief]
     fields_required: [ts, kind, hours, main_commits, last_gap_shipped]
+  - kind: gap_closed_not_a_bug
+    effect_metric: self
+    emitter: crates/chump-gap-store/src/lib.rs (ZERO-WASTE-150, GapStore::close_not_a_bug)
+    trigger: chump gap close <ID> --not-a-bug --reason '<why>' closes a fixture-leak / not-a-bug gap through the store with no PR and no docs/<ID>-NOTES.md
+    consumers: [audit-log, fleet-brief]
+    fields_required: [ts, kind, gap_id, reason, session_id]
+
