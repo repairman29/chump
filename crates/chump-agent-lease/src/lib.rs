@@ -222,8 +222,13 @@ fn normalise_path(p: &str) -> String {
     while s.contains("//") {
         s = s.replace("//", "/");
     }
-    if s.ends_with('/') && s.len() > 1 {
+    // Strip trailing slash, including for root path "/" (normalize to empty).
+    // This edge case matters: "/" can't match any real file path, so it
+    // should normalize to an empty string consistently (CREDIBLE-182).
+    while s.ends_with('/') && !s.is_empty() {
         s.pop();
+        // After removing one trailing slash, if we're left with nothing,
+        // that's the root path normalized to empty — stop here.
     }
     s
 }
@@ -236,7 +241,7 @@ fn normalise_path(p: &str) -> String {
 fn normalise_pattern(p: &str) -> String {
     let trailing = p.trim_end().ends_with('/');
     let mut s = normalise_path(p);
-    if trailing && s != "/" && !s.ends_with('/') {
+    if trailing && !s.is_empty() && !s.ends_with('/') {
         s.push('/');
     }
     s
@@ -271,6 +276,9 @@ fn path_matches(pattern: &str, candidate: &str) -> bool {
     // path/** glob — treat as directory prefix.
     if let Some(prefix) = pattern.trim().strip_suffix("/**") {
         let prefix = normalise_path(prefix);
+        if prefix.is_empty() {
+            return false;
+        }
         let prefix_slash = format!("{}/", prefix);
         return cand == prefix || cand.starts_with(&prefix_slash);
     }
@@ -280,14 +288,21 @@ fn path_matches(pattern: &str, candidate: &str) -> bool {
     // lost to over-eager normalisation.
     if pattern.trim_end().ends_with('/') {
         let prefix = normalise_path(pattern);
+        if prefix.is_empty() {
+            return false;
+        }
         // After normalise_path the trailing slash is gone — that's fine, we
         // just remembered it from the original above.
         let prefix_slash = format!("{}/", prefix);
         return cand == prefix || cand.starts_with(&prefix_slash);
     }
 
-    // Otherwise: exact match.
+    // Otherwise: exact match. An empty normalized pattern or candidate
+    // (including bare "/") matches nothing.
     let pat = normalise_path(pattern);
+    if pat.is_empty() || cand.is_empty() {
+        return false;
+    }
     pat == cand
 }
 
@@ -938,5 +953,132 @@ mod tests {
 
         std::env::remove_var("CHUMP_REPO");
         teardown(&dir);
+    }
+
+    // ============ CREDIBLE-182: Path normalization & root-path pinning tests ============
+
+    #[test]
+    fn empty_root_path_normalization() {
+        assert_eq!(normalise_path("/"), "");
+        assert_eq!(normalise_path("///"), "");
+        assert_eq!(normalise_pattern("/"), "");
+        assert_eq!(normalise_pattern("///"), "");
+    }
+
+    #[test]
+    fn root_pattern_matches_nothing_including_absolute_paths() {
+        // Bare "/" and "" must not match relative paths, absolute paths, or empty strings.
+        assert!(!path_matches("/", "/abs/x"));
+        assert!(!path_matches("/", "/src/foo.rs"));
+        assert!(!path_matches("/", "src/foo.rs"));
+        assert!(!path_matches("/", "file.rs"));
+        assert!(!path_matches("/", ""));
+        assert!(!path_matches("", "/"));
+        assert!(!path_matches("", ""));
+        assert!(!path_matches("/**", "/abs/x"));
+        assert!(!path_matches("src/file.rs", "/"));
+        assert!(!path_matches("src/", "/"));
+        // Explicit "**" wildcard still matches any path.
+        assert!(path_matches("**", "/abs/x"));
+        assert!(path_matches("**", "src/foo.rs"));
+    }
+
+    #[test]
+    #[serial_test::serial(ambient_env)]
+    fn root_lease_does_not_claim_absolute_or_relative_paths() {
+        let dir = setup_tmp();
+        let path = locks_dir().join("sess-root.json");
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        let now = Utc::now().to_rfc3339_opts(SecondsFormat::Secs, true);
+        let lease = Lease {
+            session_id: "sess-root".into(),
+            paths: vec!["/".into()],
+            taken_at: now.clone(),
+            expires_at: (Utc::now() + ChronoDuration::hours(1))
+                .to_rfc3339_opts(SecondsFormat::Secs, true),
+            heartbeat_at: now,
+            purpose: "root-path pinning test".into(),
+            worktree: String::new(),
+            gap_id: None,
+            pending_new_gap: None,
+            branch: None,
+        };
+        fs::write(&path, serde_json::to_vec_pretty(&lease).unwrap()).unwrap();
+
+        assert_eq!(is_path_claimed_by_other("/abs/x", "sess-other"), None);
+        assert_eq!(is_path_claimed_by_other("src/foo.rs", "sess-other"), None);
+        assert_eq!(is_path_claimed_by_other("", "sess-other"), None);
+
+        std::env::remove_var("CHUMP_REPO");
+        teardown(&dir);
+    }
+
+    #[test]
+    fn multiple_trailing_slashes_handled() {
+        assert_eq!(normalise_path("src/"), "src");
+        assert_eq!(normalise_path("src//"), "src");
+        assert_eq!(normalise_path("src///"), "src");
+        assert_eq!(normalise_pattern("src/"), "src/");
+        assert_eq!(normalise_pattern("src///"), "src/");
+        assert!(path_matches("src///", "src/file.rs"));
+    }
+
+    #[test]
+    fn pattern_with_leading_dot_slash() {
+        assert!(path_matches("src/file.rs", "./src/file.rs"));
+        assert!(path_matches("./src/file.rs", "src/file.rs"));
+        assert!(path_matches("./src/", "src/file.rs"));
+        assert_eq!(normalise_path("./././src/file.rs"), "src/file.rs");
+        assert!(path_matches("src/file.rs", "./././src/file.rs"));
+    }
+
+    #[test]
+    fn whitespace_and_unicode_paths() {
+        assert!(path_matches("src/my file.rs", "src/my file.rs"));
+        assert!(path_matches("src/my dir/", "src/my dir/file.rs"));
+        assert!(path_matches("  src/file.rs  ", "src/file.rs"));
+        assert!(path_matches("src/café.rs", "src/café.rs"));
+        assert!(path_matches("src/café/", "src/café/file.rs"));
+    }
+
+    #[test]
+    fn region_syntax_with_multiple_colons_and_prefix() {
+        assert!(path_matches("src/foo.rs::bar::baz", "src/foo.rs"));
+        assert!(!path_matches("src/foo.rs::bar::baz", "src/bar.rs"));
+        assert!(path_matches("src/::symbol", "src/file.rs"));
+        assert!(path_matches("src/::symbol", "src/deep/file.rs"));
+    }
+
+    #[test]
+    fn lease_expiry_at_grace_boundary() {
+        let now = Utc::now();
+        let now_str = now.to_rfc3339_opts(SecondsFormat::Secs, true);
+        let lease = Lease {
+            session_id: "sess-grace".into(),
+            paths: vec!["src/file.rs".into()],
+            taken_at: now_str.clone(),
+            expires_at: now_str.clone(),
+            heartbeat_at: now_str,
+            purpose: "grace boundary test".into(),
+            worktree: String::new(),
+            gap_id: None,
+            pending_new_gap: None,
+            branch: None,
+        };
+        let parsed_now = parse_rfc3339(&lease.expires_at).unwrap();
+
+        assert!(lease.is_live(parsed_now), "live at expires_at");
+        // Exact +REAP_GRACE_SECS (+30s) boundary is still live (strict `>`).
+        let exact_grace = parsed_now + ChronoDuration::seconds(REAP_GRACE_SECS as i64);
+        assert!(
+            lease.is_live(exact_grace),
+            "must remain live at exact +REAP_GRACE_SECS boundary"
+        );
+        // +31s crosses grace and is expired.
+        let after_grace = parsed_now + ChronoDuration::seconds(REAP_GRACE_SECS as i64 + 1);
+        assert!(
+            !lease.is_live(after_grace),
+            "must expire 1s after grace boundary"
+        );
     }
 }
