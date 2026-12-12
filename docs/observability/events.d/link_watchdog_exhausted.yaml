@@ -1,0 +1,15 @@
+  - kind: link_watchdog_exhausted
+    effect_metric: resilient
+    emitter: scripts/node/link-watchdog.sh (RESILIENT-2284)
+    trigger: >-
+      Emitted when the escalation ladder wants to reload the iwlwifi driver
+      again but CHUMP_LINK_WATCHDOG_RELOAD_CAP_PER_HOUR (default 3) reloads
+      already happened in the trailing hour, so the reload is refused. This
+      is the ONLY condition in the link watchdog that pages the operator
+      (via scripts/coord/lib/notify-operator.sh's curated Discord stream) —
+      every cheaper rung (wpa restart, driver reload within cap) stays
+      silent-but-logged so a self-healing blip never wakes anyone.
+    consumers: [fleet-brief, web/cockpit PWA, operator-pager, ops-audit]
+    fields_required: [ts, kind, iface, fail_count, down_s, reload_cap_per_hour]
+    expected_volume: "0 in steady state; >0 only if the 3160 stall outlasts a full reload cycle through the hourly cap — the condition ASK-089's research track (docs/ops/iwlwifi-3160-stall.md) targets"
+    status: stable

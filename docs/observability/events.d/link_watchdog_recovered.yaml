@@ -1,0 +1,14 @@
+  - kind: link_watchdog_recovered
+    effect_metric: resilient
+    emitter: scripts/node/link-watchdog.sh (RESILIENT-2284)
+    trigger: >-
+      Emitted when the link watchdog finds the default route healthy again
+      after one or more prior unhealthy ticks (wired carrier down, or
+      wireless carrier/gateway-ping failing). down_s is the wall-clock
+      duration of the outage; fail_count is the consecutive-unhealthy tick
+      count reached before recovery. Does NOT page the operator — only
+      link_watchdog_exhausted does, so a self-healed blip stays quiet.
+    consumers: [fleet-brief, web/cockpit PWA, ops-audit]
+    fields_required: [ts, kind, down_s, fail_count]
+    expected_volume: "rare — only on Wi-Fi-only nodes (closetjunky today) after a stall self-heals"
+    status: stable

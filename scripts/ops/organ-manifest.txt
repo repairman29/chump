@@ -298,6 +298,17 @@ enabled     chump-organ-watchdog.timer  role=brain home=slim
 # health check.
 enabled     chump-apex-watchdog.timer  role=brain requires=bin:curl home=slim
 
+# chump-wifi-link-watchdog.timer (RESILIENT-2284): escalation-ladder watchdog
+# for a stalled Wi-Fi default route — restarts wpa/NetworkManager at 2
+# consecutive fails, reloads the iwlwifi driver stack at 4 (capped at 3
+# reloads/hour), pages the operator only when that cap is exhausted.
+# requires=net:wireless-default-route makes this organ a true no-op (not an
+# unexplained dark organ) on every node whose default route is wired —
+# today that's every node except closetjunky, which has no Ethernet on
+# site. Replaces the hand-written /home/jeff/wifi-watchdog/* stopgap
+# (ASK-089) that covered the gap outside the repo until this landed.
+enabled     chump-wifi-link-watchdog.timer  role=janitor requires=net:wireless-default-route home=closetjunky
+
 # chump-process-organ-heal.timer: the process-level sibling of
 # chump-organ-watchdog.timer (INFRA-3650, PEER-HEAL-03). organ-watchdog heals
 # chump-*.service/.timer SYSTEMD units; nothing revived a raw background bash

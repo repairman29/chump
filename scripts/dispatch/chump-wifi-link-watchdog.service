@@ -1,0 +1,18 @@
+# RESILIENT-2284 — Wi-Fi-only hub link watchdog organ. Replaces the
+# hand-written /home/jeff/wifi-watchdog/* stopgap (ASK-089) with a tracked,
+# tested unit. Only placed on a node whose default route is on a wireless
+# interface (requires=net:wireless-default-route in organ-manifest.txt), so
+# a wired node never carries a dark copy of this organ.
+#
+# INFRA-8194 (Phase R R5): PLACEHOLDER TEMPLATE. __HOME__ / __REPO_ROOT__ are
+# resolved per host by organ_unit_host_rewrite (scripts/ops/lib/organ-unit-
+# install-lib.sh), used by both install-helsinki-atc.sh and
+# chump-node-install.sh. No User= line: this is a --user-scope unit.
+[Unit]
+Description=Chump Wi-Fi link watchdog — escalation ladder for a stalled default route (RESILIENT-2284)
+After=network.target
+
+[Service]
+Type=oneshot
+Environment=HOME=__HOME__
+ExecStart=__REPO_ROOT__/scripts/node/link-watchdog.sh

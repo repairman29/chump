@@ -1,0 +1,12 @@
+  - kind: link_watchdog_driver_reload
+    effect_metric: resilient
+    emitter: scripts/node/link-watchdog.sh (RESILIENT-2284)
+    trigger: >-
+      Emitted when the escalation ladder reaches its driver-reload rung
+      (fail_count a multiple of 4, reload cap not yet exhausted) and
+      actually reloads the iwlwifi stack (modprobe -r iwlmvm iwlwifi;
+      modprobe iwlwifi) before retrying wpa/NetworkManager.
+    consumers: [fleet-brief, ops-audit]
+    fields_required: [ts, kind, iface, fail_count]
+    expected_volume: "rare — at most CHUMP_LINK_WATCHDOG_RELOAD_CAP_PER_HOUR (default 3) per hour per node"
+    status: stable

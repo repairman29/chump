@@ -1,0 +1,20 @@
+# RESILIENT-2284 — pairs with chump-wifi-link-watchdog.service. 30s cadence
+# matches the hand-written ASK-089 stopgap it replaces: fast enough that a
+# "fails>=2 -> wpa restart" escalation lands well inside a minute of the
+# interface actually going dark.
+#
+# OnCalendar (wall-clock, self-anchoring), not OnUnitActiveSec: RESILIENT-413
+# found a monotonic self-chaining timer (OnUnitActiveSec) can lose its anchor
+# on daemon-reload/unit-recreate and go permanently dark with
+# NextElapse=infinity. A link watchdog that silently stops ticking is exactly
+# as bad as having none.
+[Unit]
+Description=Run the Chump Wi-Fi link watchdog every 30s (RESILIENT-2284)
+
+[Timer]
+OnBootSec=30s
+OnCalendar=*:*:0/30
+Persistent=true
+
+[Install]
+WantedBy=timers.target

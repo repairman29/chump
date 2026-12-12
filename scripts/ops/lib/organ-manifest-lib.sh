@@ -385,6 +385,18 @@ organ_is_applicable() {
           printf -v "$reason_var" 'missing_file:%s' "$path"; return 1
         fi
         ;;
+      net:wireless-default-route)
+        # RESILIENT-2284: the Wi-Fi-only hub link watchdog only applies to a
+        # node whose default route is CURRENTLY on a wireless interface (a
+        # /sys/class/net/<iface>/wireless dir exists) — a wired node must
+        # never carry a dark copy of this organ. $(ip route) is stubbable for
+        # tests via PATH.
+        local def_iface
+        def_iface="$(ip route show default 2>/dev/null | awk '/^default/{for(i=1;i<=NF;i++) if ($i=="dev") print $(i+1)}' | head -1)"
+        if [[ -z "$def_iface" ]] || [[ ! -d "/sys/class/net/$def_iface/wireless" ]]; then
+          printf -v "$reason_var" 'not_wireless_default_route:%s' "${def_iface:-none}"; return 1
+        fi
+        ;;
       *)
         printf -v "$reason_var" 'unknown_requires_spec:%s' "$tok"; return 1
         ;;
