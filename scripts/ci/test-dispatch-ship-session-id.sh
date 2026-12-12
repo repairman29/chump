@@ -548,6 +548,121 @@ else
 fi
 
 echo
+echo "[9. pre-commit lease session-id precedence (CLAUDE_SESSION_ID & .wt-session-id)]"
+# Pins scripts/git-hooks/pre-commit lines 169-178:
+#   CHUMP_SESSION_ID -> CLAUDE_SESSION_ID -> $LOCKS_DIR/.wt-session-id -> $HOME/.chump/session_id
+# Kills both the CLAUDE_SESSION_ID assignment mutant and the `&&` -> `||` precedence mutant.
+_PC_SANDBOX="${TMP}/precommit-lease-sandbox"
+_PC_HOME="${TMP}/precommit-fake-home"
+mkdir -p "${_PC_SANDBOX}/scripts/git-hooks" "${_PC_SANDBOX}/src" "${_PC_SANDBOX}/.chump-locks" "${_PC_HOME}"
+cp "${REPO_ROOT}/scripts/git-hooks/pre-commit" "${_PC_SANDBOX}/scripts/git-hooks/pre-commit"
+chmod +x "${_PC_SANDBOX}/scripts/git-hooks/pre-commit"
+git -C "${_PC_SANDBOX}" init -q
+echo "seed" > "${_PC_SANDBOX}/src/notes.txt"
+git -C "${_PC_SANDBOX}" add src/notes.txt
+git -C "${_PC_SANDBOX}" -c user.email=t@t -c user.name=t commit -q -m seed
+git -C "${_PC_SANDBOX}" config core.hooksPath scripts/git-hooks
+
+cat > "${_PC_SANDBOX}/.chump-locks/owner.json" <<'EOF'
+{
+  "session_id": "sess-owner",
+  "gap_id": "PRODUCT-458",
+  "paths": ["src/notes.txt"],
+  "expires_at": "2099-01-01T00:00:00Z"
+}
+EOF
+
+_pc_run() {
+    local chump_sid="$1" claude_sid="$2" wt_sid="$3" msg="$4" out_file="$5"
+    rm -f "${_PC_SANDBOX}/.chump-locks/.wt-session-id"
+    if [[ -n "$wt_sid" ]]; then
+        printf '%s\n' "$wt_sid" > "${_PC_SANDBOX}/.chump-locks/.wt-session-id"
+    fi
+    printf '// %s\n' "$msg" >> "${_PC_SANDBOX}/src/notes.txt"
+    git -C "${_PC_SANDBOX}" add src/notes.txt
+    local rc=0
+    env \
+        HOME="${_PC_HOME}" \
+        CHUMP_SESSION_ID="${chump_sid}" \
+        CLAUDE_SESSION_ID="${claude_sid}" \
+        CHUMP_LEASE_CHECK=1 \
+        CHUMP_SCOPE_CHECK=0 \
+        CHUMP_STOMP_WARN=0 \
+        CHUMP_GAPS_LOCK=0 \
+        CHUMP_TEST_LAG_CHECK=0 \
+        CHUMP_PREREG_CHECK=0 \
+        CHUMP_PREREG_CONTENT_CHECK=0 \
+        CHUMP_CROSS_JUDGE_CHECK=0 \
+        CHUMP_DEVIATION_DOC_CHECK=0 \
+        CHUMP_KAPPA_GATE=0 \
+        CHUMP_SUBMODULE_CHECK=0 \
+        CHUMP_BOOK_SYNC_CHECK=0 \
+        CHUMP_CHECK_BUILD=0 \
+        CHUMP_DOCS_DELTA_CHECK=0 \
+        CHUMP_CREDENTIAL_CHECK=0 \
+        CHUMP_RAW_YAML_LOCK=0 \
+        CHUMP_PWA_INDEX_UNIQ_CHECK=0 \
+        CHUMP_BRANCH_PROTECTION_AUDIT=0 \
+        git -C "${_PC_SANDBOX}" -c user.email=t@t -c user.name=t commit -q -m "$msg" >"$out_file" 2>&1 || rc=$?
+    if [[ "$rc" -ne 0 ]]; then
+        git -C "${_PC_SANDBOX}" checkout -- src/notes.txt >/dev/null 2>&1 || true
+    fi
+    return "$rc"
+}
+
+# 9a: CLAUDE_SESSION_ID != lease owner must block with LEASE CONFLICT
+_pc_out="${TMP}/pc-9a.out"
+if _pc_run "" "sess-other" "" "test-9a" "$_pc_out"; then
+    fail "9a: CLAUDE_SESSION_ID=sess-other unexpectedly passed pre-commit against sess-owner lease"
+elif grep -q "LEASE CONFLICT" "$_pc_out"; then
+    ok "9a: CLAUDE_SESSION_ID conflict blocked by pre-commit lease guard"
+else
+    fail "9a: pre-commit failed without LEASE CONFLICT: $(cat "$_pc_out")"
+fi
+
+# 9b: CLAUDE_SESSION_ID == lease owner must allow commit
+_pc_out="${TMP}/pc-9b.out"
+if _pc_run "" "sess-owner" "" "test-9b" "$_pc_out"; then
+    ok "9b: CLAUDE_SESSION_ID matching lease owner allowed by pre-commit"
+else
+    fail "9b: CLAUDE_SESSION_ID=sess-owner unexpectedly blocked: $(cat "$_pc_out")"
+fi
+
+# 9c: .wt-session-id != lease owner must block with LEASE CONFLICT
+_pc_out="${TMP}/pc-9c.out"
+if _pc_run "" "" "sess-other" "test-9c" "$_pc_out"; then
+    fail "9c: .wt-session-id=sess-other unexpectedly passed pre-commit against sess-owner lease"
+elif grep -q "LEASE CONFLICT" "$_pc_out"; then
+    ok "9c: .wt-session-id conflict blocked by pre-commit lease guard"
+else
+    fail "9c: pre-commit failed without LEASE CONFLICT: $(cat "$_pc_out")"
+fi
+
+# 9d: .wt-session-id == lease owner must allow commit
+_pc_out="${TMP}/pc-9d.out"
+if _pc_run "" "" "sess-owner" "test-9d" "$_pc_out"; then
+    ok "9d: .wt-session-id matching lease owner allowed by pre-commit"
+else
+    fail "9d: .wt-session-id=sess-owner unexpectedly blocked: $(cat "$_pc_out")"
+fi
+
+# 9e: CHUMP_SESSION_ID takes precedence over .wt-session-id (kills && -> || mutant)
+_pc_out="${TMP}/pc-9e.out"
+if _pc_run "sess-owner" "" "sess-other" "test-9e" "$_pc_out"; then
+    ok "9e: CHUMP_SESSION_ID takes precedence over .wt-session-id"
+else
+    fail "9e: CHUMP_SESSION_ID=sess-owner was overridden by .wt-session-id=sess-other: $(cat "$_pc_out")"
+fi
+
+# 9f: CLAUDE_SESSION_ID takes precedence over .wt-session-id (kills && -> || mutant)
+_pc_out="${TMP}/pc-9f.out"
+if _pc_run "" "sess-owner" "sess-other" "test-9f" "$_pc_out"; then
+    ok "9f: CLAUDE_SESSION_ID takes precedence over .wt-session-id"
+else
+    fail "9f: CLAUDE_SESSION_ID=sess-owner was overridden by .wt-session-id=sess-other: $(cat "$_pc_out")"
+fi
+
+echo
 if [[ "$FAIL_COUNT" -gt 0 ]]; then
     echo "=== INFRA-8204 tests FAILED ($FAIL_COUNT failure(s)) ==="
     exit 1

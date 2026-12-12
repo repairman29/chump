@@ -4187,13 +4187,19 @@ mod tests {
         // since epoch. Verify it has the right parts but don't check exact timestamp
         // to avoid flakiness.
         let parts: Vec<&str> = id.split('-').collect();
-        assert_eq!(parts.len(), 5, "expected format dispatch-slug-pid-ts_us, got: {id}");
+        assert_eq!(
+            parts.len(),
+            5,
+            "expected format dispatch-slug-pid-ts_us, got: {id}"
+        );
         assert_eq!(parts[0], "dispatch", "first part should be 'dispatch'");
         assert_eq!(parts[1], "infra", "second part should be slug 'infra'");
         assert_eq!(parts[2], "8204", "third part should be '8204'");
         // parts[3] is PID (varies), parts[4] is timestamp in microseconds (varies)
         let _pid: u32 = parts[3].parse().expect("fourth part should be PID");
-        let _ts_us: u64 = parts[4].parse().expect("fifth part should be timestamp in microseconds");
+        let _ts_us: u64 = parts[4]
+            .parse()
+            .expect("fifth part should be timestamp in microseconds");
     }
 
     /// An explicit, non-empty `CHUMP_SESSION_ID` set before dispatch (e.g. by
@@ -4222,7 +4228,11 @@ mod tests {
         // Format is dispatch-{slug}-{pid}-{ts_us}. With the slug "infra-8204"
         // we expect the ID to have that pattern (now with microseconds for high entropy).
         let parts: Vec<&str> = id.split('-').collect();
-        assert_eq!(parts.len(), 5, "expected format dispatch-slug-pid-ts_us, got: {id}");
+        assert_eq!(
+            parts.len(),
+            5,
+            "expected format dispatch-slug-pid-ts_us, got: {id}"
+        );
         assert_eq!(parts[0], "dispatch", "first part should be 'dispatch'");
         assert_eq!(parts[1], "infra", "second part should be slug 'infra'");
         assert_eq!(parts[2], "8204", "third part should be '8204'");
