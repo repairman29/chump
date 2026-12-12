@@ -18,7 +18,7 @@ Already landed on `main` (`12c0ab3db`, PR #5716 "planner JSON v0.2..."):
   parses this exact v0.2 shape. `scripts/ci/test-picker-priority.sh`
   test 6/7 (`INFRA-8143: ...`) assert `status=ok` on the v0.2 schema and
   that a claim-mode tiebreak picks a high-UNBLK gap ahead of an older
-  low-leverage sibling in the same priority tier — the literal AC
+  lower-impact sibling in the same priority tier — the literal AC
   receipt. Verified passing this session: `12 passed, 0 failed`.
 
 ## AC2 — Linux-scheduled organ, kept <2h old, on every worker node
