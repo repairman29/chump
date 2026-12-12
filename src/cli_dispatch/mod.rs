@@ -922,7 +922,7 @@ pub async fn run() -> Result<()> {
             Ok(a) => a,
             Err(e) => {
                 eprintln!("chump init: {e:#}");
-                eprintln!("usage: chump init [--port N] [--no-browser]");
+                eprintln!("usage: chump init [--port N] [--no-browser] [--no-interactive]");
                 std::process::exit(2);
             }
         };
