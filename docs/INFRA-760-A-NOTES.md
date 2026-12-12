@@ -21,3 +21,11 @@ This note exists so the next session that encounters `INFRA-760-A` has a
 pointer straight to this conclusion instead of re-deriving it from scratch.
 
 No source-code behavior changes as a result of this gap.
+
+## Recurrence log
+
+- 2026-12-12: re-seeded as `INFRA-760-A` (`depends_on: [["INFRA-754"]]`,
+  but `INFRA-754` does not exist in `state.db` — a stale/missing
+  dependency reference consistent with this being fixture noise rather
+  than a real dependency chain). Closed not-a-bug again; no new code
+  required beyond this log line.
