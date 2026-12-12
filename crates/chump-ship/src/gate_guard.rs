@@ -274,6 +274,8 @@ mod tests {
 
         run_git(&work, &["config", "user.email", "t@chump.local"]);
         run_git(&work, &["config", "user.name", "Chump Test"]);
+        // Disable hooks in test repositories to avoid pre-push hook blocking
+        run_git(&work, &["config", "core.hooksPath", "/dev/null"]);
         std::fs::write(work.join("README.md"), "seed\n").unwrap();
         run_git(&work, &["add", "README.md"]);
         run_git(&work, &["commit", "-m", "seed"]);

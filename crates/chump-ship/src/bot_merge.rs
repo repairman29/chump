@@ -897,6 +897,8 @@ mod tests {
 
         run_git(&work, &["config", "user.email", "t@chump.local"]);
         run_git(&work, &["config", "user.name", "Chump Test"]);
+        // Disable hooks in test repositories to avoid pre-push hook blocking
+        run_git(&work, &["config", "core.hooksPath", "/dev/null"]);
         std::fs::write(work.join("README.md"), "init\n").unwrap();
         run_git(&work, &["add", "README.md"]);
         run_git(&work, &["commit", "-m", "initial"]);
@@ -1140,5 +1142,119 @@ mod tests {
             }
             other => panic!("expected Unresolved refusal, got {:?}", other),
         }
+    }
+
+    #[tokio::test]
+    async fn arm_auto_merge_guarded_actually_checks_findings_gate() {
+        // CREDIBLE-1744 M1: This test exercises arm_auto_merge_guarded with open findings
+        // to verify it returns (false, msg) and the message indicates findings refusal.
+        let tmp = TempDir::new().unwrap();
+        let (_origin, work) = seed_origin_and_worktree(&tmp);
+
+        let run_git = |args: &[&str]| {
+            let st = std::process::Command::new("git")
+                .arg("-C")
+                .arg(&work)
+                .args(args)
+                .status()
+                .unwrap();
+            assert!(st.success());
+        };
+
+        run_git(&["checkout", "-b", "chump/findings-test"]);
+        std::fs::create_dir_all(work.join("src")).unwrap();
+        std::fs::write(work.join("src/test.rs"), "pub fn f() {}\n").unwrap();
+        run_git(&["add", "src/test.rs"]);
+        run_git(&["commit", "-m", "feat(INFRA-TEST): add test"]);
+
+        // Setup: create unresolved findings for PR 0 (the PR number used in dry-run mode)
+        let mut findings_ledger = crate::findings::Ledger::default();
+        findings_ledger.merge(crate::findings::parse_findings(
+            "- src/file.rs:42 unresolved finding\n",
+        ));
+        crate::findings::save(&work, 0, &findings_ledger).unwrap();
+
+        let intent = ShipIntent::owned(
+            "INFRA-TEST",
+            "chump/findings-test",
+            "main",
+            "feat(INFRA-TEST): add test",
+            unique_bot_id("findings-test"),
+        );
+        let bot = BotMergePath::new(intent, &work, unique_bot_id("findings-guard"))
+            .unwrap()
+            .with_dry_run(true)
+            .with_auto_merge(true);
+
+        let receipt = bot.ship().await.expect("ship succeeds");
+        // With unresolved findings, auto_merge_armed should be false
+        assert!(
+            !receipt.auto_merge_armed,
+            "should not arm auto-merge with unresolved findings"
+        );
+        // The message should indicate the findings gate refused
+        assert!(
+            receipt
+                .auto_merge_note
+                .as_ref()
+                .map(|msg| msg.contains("CREDIBLE-1744") || msg.contains("unresolved"))
+                .unwrap_or(false),
+            "auto_merge_note should explain findings refusal, got: {:?}",
+            receipt.auto_merge_note
+        );
+    }
+
+    #[tokio::test]
+    async fn auto_merge_set_shortcut_respects_findings_gate() {
+        // CREDIBLE-1744 M3: Test the auto_merge_set shortcut (line 742-746)
+        // to verify it refuses when findings are unresolved.
+        let tmp = TempDir::new().unwrap();
+        let (_origin, work) = seed_origin_and_worktree(&tmp);
+
+        let run_git = |args: &[&str]| {
+            let st = std::process::Command::new("git")
+                .arg("-C")
+                .arg(&work)
+                .args(args)
+                .status()
+                .unwrap();
+            assert!(st.success());
+        };
+
+        run_git(&["checkout", "-b", "chump/shortcut-test"]);
+        std::fs::create_dir_all(work.join("src")).unwrap();
+        std::fs::write(work.join("src/test.rs"), "pub fn f() {}\n").unwrap();
+        run_git(&["add", "src/test.rs"]);
+        run_git(&["commit", "-m", "feat(INFRA-TEST): shortcut test"]);
+
+        // Setup unresolved findings for PR 0 (dry-run mode PR number)
+        let mut findings_ledger = crate::findings::Ledger::default();
+        findings_ledger.merge(crate::findings::parse_findings(
+            "- src/file.rs:99 finding\n",
+        ));
+        crate::findings::save(&work, 0, &findings_ledger).unwrap();
+
+        let intent = ShipIntent::owned(
+            "INFRA-TEST",
+            "chump/shortcut-test",
+            "main",
+            "feat(INFRA-TEST): shortcut test",
+            unique_bot_id("shortcut-test"),
+        );
+        let bot = BotMergePath::new(intent, &work, unique_bot_id("shortcut"))
+            .unwrap()
+            .with_dry_run(true)
+            .with_auto_merge(true);
+
+        let receipt = bot.ship().await.expect("ship succeeds");
+        // Even with auto_merge=true, unresolved findings should prevent arming
+        assert!(
+            !receipt.auto_merge_armed,
+            "auto_merge_set shortcut should not arm with unresolved findings"
+        );
+        assert!(
+            receipt.auto_merge_note.is_some(),
+            "should have a note explaining why auto-merge was not armed"
+        );
     }
 }
