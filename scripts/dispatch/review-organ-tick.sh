@@ -896,7 +896,10 @@ review_output_is_auth_failure() {
 # here (safety input), never an env read.
 build_prompt_file() {
     local run_dir="$1" pr="$2" head="$3" gate_hit="$4" pf="$1/prompt.txt"
-    GH pr diff "$pr" ${REPO:+--repo "$REPO"} > "$run_dir/diff.patch" 2>/dev/null || : > "$run_dir/diff.patch"
+    # EFFECTIVE-1970: the gate-change-pinned pre-check (below, in process_pr)
+    # already fetched this PR's diff before build_prompt_file runs — reuse it
+    # instead of a second GH call.
+    [[ -s "$run_dir/diff.patch" ]] || GH pr diff "$pr" ${REPO:+--repo "$REPO"} > "$run_dir/diff.patch" 2>/dev/null || : > "$run_dir/diff.patch"
     cat > "$pf" <<PROMPT
 You are an INDEPENDENT read-only reviewer for a code-reviewer ESCALATE. You did
 NOT write this diff. You have Read/Grep/Glob only; no shell, no edits. The repo
@@ -1461,6 +1464,8 @@ hits = [("APPROVE" if m.group(1).upper().startswith("APPROVE") else "CHANGES_REQ
 if not hits:
     sys.exit(1)
 if len(set(hits)) == 1:
+    if hits[0] == "CHANGES_REQUIRED" and "mechanical gate (EFFECTIVE-1970)" in body:
+        print("CHANGES_REQUIRED_PIN_HOLD"); sys.exit(0)
     print(hits[0]); sys.exit(0)
 # Disagreement WITHIN one organ-authored comment is the parse-downgrade
 # signature (CREDIBLE-1594, #5615 bb2d12c96): the organ wraps its own verdict
@@ -1719,6 +1724,10 @@ print(any(((l or {}).get("name") or "") == "review-held" for l in d.get("labels"
             [[ "$igate_rc" == 3 ]] && igate_rc=0
             approve_clear_holds "$pr" "$igate_rc"
             maybe_arm "$pr" "$head"
+        elif [[ "$prior" == CHANGES_REQUIRED_PIN_HOLD ]]; then
+            # EFFECTIVE-1970: mechanical missing-pinning-test hold — never dispatch
+            # a blind repair on tick 2+ either; wait for a human-authored pinning test.
+            log "PR #$pr: current-head verdict already mechanical pinning-test hold (EFFECTIVE-1970) — held, no re-review and no repair dispatch"
         else
             # RESILIENT-2232: no re-review, but a repair that never started
             # (no success stamp for this head) is retried, capped per tick.
@@ -1806,6 +1815,33 @@ print(any(((l or {}).get("name") or "") == "review-held" for l in d.get("labels"
             HELD_MUTANTS=$((HELD_MUTANTS+1)); REVIEWED=$((REVIEWED+1))
             rm -rf "$run_dir"; return 0
         fi
+    fi
+
+    # ── EFFECTIVE-1970 (AC3): fleet quality rule 11 mechanical pre-check. A
+    # gate change (exit code / refusal / gate condition) with no pinning test
+    # was the blockers line on 30 of 37 open PRs — but only ever caught by
+    # THIS organ AFTER a model review slot (and up to REPAIR_MAX_ATTEMPTS
+    # repair dispatches) had already been spent on it. Catch it here instead,
+    # before build_prompt_file / any model call, with a mechanical verdict.
+    # No repair dispatch: a missing pinning test is a human-authored gap, not
+    # something a blind repair agent should guess at.
+    GH pr diff "$pr" ${REPO:+--repo "$REPO"} > "$run_dir/diff.patch" 2>/dev/null || : > "$run_dir/diff.patch"
+    local pin_out pin_rc
+    pin_out="$(bash "$REPO_ROOT/scripts/ci/test-gate-change-pinned.sh" --diff-file "$run_dir/diff.patch" --skip-self-test 2>&1)" && pin_rc=0 || pin_rc=$?
+    if [[ "$pin_rc" == 2 ]]; then
+        log "PR #$pr: gate-change-pinned lint setup error (rc=2) — holding without posting verdict (EFFECTIVE-1970)"
+        label_add "$pr" "$REVIEW_HOLD_LABEL"
+        disarm_if_armed "$pr"
+        SKIPPED=$((SKIPPED+1)); rm -rf "$run_dir"; return 0
+    elif [[ "$pin_rc" != 0 ]]; then
+        log "PR #$pr: mechanical gate-change-pinned FAIL — holding without a model call (EFFECTIVE-1970)"
+        verdict="CHANGES_REQUIRED"
+        mutants="NOT RUN — mechanical gate (EFFECTIVE-1970): missing pinning test"
+        post_verdict "$pr" "$verdict" "$head" "$mutants" "" "$GATE_LIST_VERSION"
+        label_add "$pr" "$REVIEW_HOLD_LABEL"
+        disarm_if_armed "$pr"
+        CHANGES=$((CHANGES+1)); REVIEWED=$((REVIEWED+1))
+        rm -rf "$run_dir"; return 0
     fi
 
     # ── Independent read-only review (AC2). ──

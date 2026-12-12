@@ -24,6 +24,7 @@ last_audited: 2026-04-25
 - **Run `cargo fmt --all` before committing any `.rs` file.** The pre-commit hook does it, but if you bypass with `--no-verify` you must run it manually. CI fails on unformatted code.
 - **Atomic PR discipline.** Once `bot-merge.sh` runs, do NOT push more commits to that branch. Open a new worktree for follow-on work.
 - **Never leave a lease file behind.** `bot-merge.sh` handles cleanup. If you abort early, run `chump --release`.
+- **Pin every gate change.** A diff that changes an exit code, refusal, or gate condition ships with a `scripts/ci/test-*.sh` pinning test naming a mutant it catches — rule 11 in `docs/process/SUBAGENT_DEFAULT_BRIEFING.md`, mechanically checked by `scripts/ci/test-gate-change-pinned.sh`.
 
 ## Ship pipeline
 
