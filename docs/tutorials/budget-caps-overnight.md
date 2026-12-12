@@ -292,7 +292,7 @@ gh pr create --base main  # Open PR manually
 ```
 
 ### **GitHub GraphQL Exhaustion**
-`bot-merge.sh` exits 144. GitHub rate limit is depleted.
+`bot-merge.sh` exits 4 (shared with wall-clock timeout per INFRA-2426). GitHub rate limit is depleted.
 
 **Diagnosis:**
 ```bash
@@ -300,7 +300,7 @@ grep '"kind":"graphql_exhausted"' .chump-locks/ambient.jsonl | tail -1
 ```
 
 **Recovery:**
-The script detected this and exited 144. Fall through to manual push (the runbook does this):
+The script detected this and exited 4. Fall through to manual push (the runbook does this):
 
 ```bash
 git push -u origin HEAD --force-with-lease

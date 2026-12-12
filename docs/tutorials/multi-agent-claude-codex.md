@@ -155,7 +155,7 @@ Manual recovery (INFRA-028):
   chump gap link-pr <GAP-ID> <PR-NUMBER> --sha "$(git rev-parse HEAD)"
   gh pr merge <PR-NUMBER> --auto --squash
 
-If `bot-merge.sh` exits 144 with "WEDGE: bot-merge cannot proceed under graphql_exhausted":
+If `bot-merge.sh` exits 4 with "WEDGE: bot-merge cannot proceed under graphql_exhausted" (graphql-wedge and timeout share exit 4 per INFRA-2426):
   GitHub GraphQL bucket is depleted. Do not retry bot-merge — fall through to manual path above.
   The script detected `kind=graphql_exhausted` in the ambient stream and refused to poll.
 
@@ -297,7 +297,7 @@ gh pr create --base main
 ```
 
 ### **GraphQL Exhaustion** (INFRA-1079, 2026-05-27)
-GitHub GraphQL bucket hits 0 tokens. `bot-merge.sh` exits 144 and refuses to retry.
+GitHub GraphQL bucket hits 0 tokens. `bot-merge.sh` exits 4 (same exit code as timeout per INFRA-2426) and refuses to retry.
 
 **Why:** The script detected `kind=graphql_exhausted` in the ambient stream (INFRA-1040).
 
@@ -351,6 +351,6 @@ The 25% → 80% improvement came from these 6 blocks. Skip any one and ship rate
 ## References
 
 - **SUBAGENT_DISPATCH.md** — the canonical source for this discipline
-- **CLAUDE_GOTCHAS.md** — failure patterns and platform traps
+- **CLAUDE_GOTCHAS.md** — failure patterns and OS traps
 - **CLAUDE.md** — mandatory pre-flight and hard rules
 - **AGENTS.md** — the 4 pillars, shipping discipline, and fleet scope

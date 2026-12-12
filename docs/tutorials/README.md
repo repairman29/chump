@@ -34,16 +34,16 @@ Manage token and API costs across long-running overnight jobs. Covers:
 
 - **All env vars are enforced locally today.** If a tutorial says `CHUMP_X` exists and does Y, the code at `src/*.rs` or `scripts/*.sh` enforces Y right now.
 - **All CLI patterns are verified.** Commands like `chump claim`, `chump gap reserve`, `scripts/coord/bot-merge.sh` are tested and working.
-- **No aspirational features.** We describe what works today, not features roadmapped for 2027. If something is behind a feature gate or not yet shipped, we say so.
+- **No aspirational features.** We describe what works today, not features roadmapped for 2027. If something is behind a compile-time flag or not yet shipped, we say so.
 - **Failure modes included.** Each tutorial covers what breaks, how to recover, and what the observability looks like (ambient event kinds, exit codes, log locations).
 
 ## Related Documentation
 
-- **[CLAUDE.md](../CLAUDE.md)** — Hard rules, session discipline, mandatory pre-flight checklist
-- **[SUBAGENT_DISPATCH.md](./process/SUBAGENT_DISPATCH.md)** — The shipping epilogue, pre-push checklist, and no-clarifying-questions directive (required reading for subagent dispatch)
-- **[CLAUDE_GOTCHAS.md](./process/CLAUDE_GOTCHAS.md)** — Common failure patterns, platform-specific traps, auth modes
-- **[SCHEDULING_LAYERS.md](./process/SCHEDULING_LAYERS.md)** — launchd vs. CronCreate decision table, cadence rules
-- **[FLEET_SLOS.md](./process/FLEET_SLOS.md)** — SLO targets per pillar and layer
+- **[CLAUDE.md](../../CLAUDE.md)** — Hard rules, session discipline, mandatory pre-flight checklist
+- **[SUBAGENT_DISPATCH.md](../process/SUBAGENT_DISPATCH.md)** — The shipping epilogue, pre-push checklist, and no-clarifying-questions directive (required reading for subagent dispatch)
+- **[CLAUDE_GOTCHAS.md](../process/CLAUDE_GOTCHAS.md)** — Common failure patterns, OS-specific traps, auth modes
+- **[SCHEDULING_LAYERS.md](../process/SCHEDULING_LAYERS.md)** — launchd vs. CronCreate decision table, cadence rules
+- **[FLEET_SLOS.md](../process/FLEET_SLOS.md)** — SLO targets per pillar and layer
 
 ## Questions or Issues?
 
