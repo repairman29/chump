@@ -40,6 +40,12 @@ use crate::web_brain;
 use crate::web_sessions_db;
 use crate::web_uploads;
 
+// RESILIENT-2360: Global body size limit for all /api routes to prevent unbounded body DoS attacks.
+// Can be overridden per-route with a stricter limit (e.g., 11 MB for /api/upload).
+// Default 25 MB accommodates most API requests (chat messages, ingest payloads, etc.)
+// while preventing resource exhaustion from pathological requests.
+const API_BODY_LIMIT_DEFAULT: usize = 25 * 1024 * 1024;
+
 #[derive(serde::Deserialize)]
 struct SessionCreateBody {
     #[serde(default)]
@@ -10614,6 +10620,9 @@ pub async fn start_web_server(port: u16) -> Result<()> {
     // Middleware no-ops when the env is unset (today's default) so this is a
     // strict addition — existing deployments without the env see no behavior
     // change.
+    // RESILIENT-2360: Apply global body size limit to all /api routes. Per-route limits
+    // (e.g., 11 MB on /api/upload) are stricter and override this global default.
+    let api = api.layer(RequestBodyLimitLayer::new(API_BODY_LIMIT_DEFAULT));
     let api = api.layer(axum::middleware::from_fn(auth_middleware));
     let api = if crate::env_flags::chump_web_http_trace() {
         api.layer(TraceLayer::new_for_http())
