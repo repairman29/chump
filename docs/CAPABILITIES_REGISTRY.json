@@ -1,9 +1,9 @@
 {
-  "_read_me_first": "GENERATED FILE \u2014 do not hand-edit. Regenerate with `bash scripts/dev/build-capabilities-registry.sh`. This snapshot is only trustworthy until 2027-01-11T18:14:20Z. If today is on or after that date, this catalog is STALE: re-run the generator before quoting anything in it as the current state of the repo. Verify freshness with `bash scripts/ci/check-capabilities-freshness.sh`.",
+  "_read_me_first": "GENERATED FILE \u2014 do not hand-edit. Regenerate with `bash scripts/dev/build-capabilities-registry.sh`. This snapshot is only trustworthy until 2027-01-11T22:49:04Z. If today is on or after that date, this catalog is STALE: re-run the generator before quoting anything in it as the current state of the repo. Verify freshness with `bash scripts/ci/check-capabilities-freshness.sh`.",
   "schema_version": 1,
   "repo": "repairman29/chump",
-  "generated_at": "2026-12-12T18:14:19Z",
-  "stale_after": "2027-01-11T18:14:20Z",
+  "generated_at": "2026-12-12T22:49:02Z",
+  "stale_after": "2027-01-11T22:49:04Z",
   "staleness_policy": {
     "max_age_days": 30,
     "regenerate_cmd": "bash scripts/dev/build-capabilities-registry.sh",
@@ -20922,6 +20922,21 @@
         "ops-audit"
       ],
       "fields_required": []
+    },
+    {
+      "name": "scoreboard_dark",
+      "emitter": "scripts/coord/scoreboard-dark-watcher.sh (INFRA-8108)",
+      "consumers": [
+        "ambient",
+        "fleet-brief"
+      ],
+      "fields_required": [
+        "ts",
+        "kind",
+        "hours",
+        "main_commits",
+        "last_gap_shipped"
+      ]
     }
   ],
   "crate_apis": [
@@ -41305,6 +41320,17 @@
       "version": "git-sha"
     },
     {
+      "primitive_id": "event-scoreboard-dark",
+      "kind": "event",
+      "file_paths": [
+        "docs/observability/EVENT_REGISTRY.yaml"
+      ],
+      "purpose_one_line": "ambient event emitted by scripts/coord/scoreboard-dark-watcher.sh (INFRA-8108)",
+      "when_to_use": "",
+      "example_invocation": "scripts/dev/ambient-emit.sh scoreboard_dark key=value",
+      "version": "git-sha"
+    },
+    {
       "primitive_id": "crate-chump",
       "kind": "crate",
       "file_paths": [
@@ -42108,5 +42134,5 @@
       "version": "git-sha"
     }
   ],
-  "content_sha256": "b92599eb59bcb31ce928fea160098546d3d59dcc5ca105675513be04c28a7e77"
+  "content_sha256": "75e6407d219bdb0e526ff9118c7bb0c96d4dcfeb0e41ca436bfcec686edc1c14"
 }
