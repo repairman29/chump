@@ -226,6 +226,11 @@ cmd_refresh_once_linux() {
     _emit_ambient "oauth_token_refreshed" \
         ",\"source\":\"systemd-refresher-linux\",\"prev_age_seconds\":${prev_age},\"new_age_seconds\":0,\"token_len\":${#token}"
     echo "[oauth-refresh] OK(linux): refreshed $TOKEN_FILE mtime (prev_age=${prev_age}s, token_len=${#token})"
+
+    # CREDIBLE-1702: also heal providers.env itself — the file organs actually
+    # source. Non-fatal: a providers.env sync failure never fails the tick that
+    # just successfully refreshed oauth-token.json.
+    cmd_sync_providers_env || true
 }
 
 cmd_refresh_once() {
@@ -376,15 +381,107 @@ cmd_loop() {
     done
 }
 
+# ── CREDIBLE-1702: providers.env sync ────────────────────────────────────────
+# The organs source providers.env (EnvironmentFile= / `set -a; source …`), NOT
+# oauth-token.json directly — so a providers.env whose CLAUDE_CODE_OAUTH_TOKEN
+# had gone stale (401) kept organs dead even while oauth-token.json held a
+# perfectly valid token (auth-status.sh now probes providers.env itself, see
+# CREDIBLE-1702 AC1). This closes the write side: when providers.env's own
+# token fails validation, copy in a VALIDATED replacement from
+# ~/.chump/oauth-token.json or ~/.claude/.credentials.json so organs recover
+# without a human editing providers.env by hand.
+PROVIDERS_ENV_FILE="${CHUMP_PROVIDERS_ENV:-${HOME}/.chump/providers.env}"
+CREDENTIALS_JSON_FILE="${CHUMP_CREDENTIALS_JSON_FILE:-${HOME}/.claude/.credentials.json}"
+
+# Current CLAUDE_CODE_OAUTH_TOKEN= value in providers.env, or empty.
+_providers_env_token() {
+    [[ -f "$PROVIDERS_ENV_FILE" ]] || return 0
+    grep -E '^CLAUDE_CODE_OAUTH_TOKEN=' "$PROVIDERS_ENV_FILE" 2>/dev/null | head -1 \
+        | cut -d= -f2- | sed 's/^"//;s/"$//;s/^'"'"'//;s/'"'"'$//'
+}
+
+# The subscription OAuth access token from ~/.claude/.credentials.json
+# (`claude -p`'s own on-disk credential store), or empty if absent/unparseable.
+_credentials_json_token() {
+    [[ -f "$CREDENTIALS_JSON_FILE" ]] || return 0
+    python3 -c "
+import json
+try:
+    d = json.load(open('$CREDENTIALS_JSON_FILE'))
+    print(d.get('claudeAiOauth', {}).get('accessToken', ''))
+except Exception:
+    pass
+" 2>/dev/null
+}
+
+# Atomically set (or add) CLAUDE_CODE_OAUTH_TOKEN= in providers.env, preserving
+# every other line. Creates the file (mode 600) if it does not exist yet.
+_write_providers_env_token() {
+    local token="$1" tmp
+    mkdir -p "$(dirname "$PROVIDERS_ENV_FILE")" 2>/dev/null
+    chmod 700 "$(dirname "$PROVIDERS_ENV_FILE")" 2>/dev/null || true
+    tmp="${PROVIDERS_ENV_FILE}.tmp.$$"
+    if [[ -f "$PROVIDERS_ENV_FILE" ]]; then
+        grep -vE '^CLAUDE_CODE_OAUTH_TOKEN=' "$PROVIDERS_ENV_FILE" > "$tmp" 2>/dev/null || : > "$tmp"
+    else
+        : > "$tmp"
+    fi
+    printf 'CLAUDE_CODE_OAUTH_TOKEN=%s\n' "$token" >> "$tmp"
+    chmod 600 "$tmp"
+    mv "$tmp" "$PROVIDERS_ENV_FILE"
+}
+
+# cmd_sync_providers_env — refresh-once's providers.env counterpart.
+#   * providers.env absent, or its token already validates -> no-op (quiet).
+#   * providers.env's token fails validation -> try oauth-token.json's token,
+#     then ~/.claude/.credentials.json's accessToken, as replacements. The
+#     FIRST candidate that validates is written; emits oauth_token_refreshed.
+#   * no candidate validates -> providers.env is left untouched (never clobber
+#     a readable file with an equally-dead token); emits oauth_token_invalid.
+cmd_sync_providers_env() {
+    if [[ ! -f "$PROVIDERS_ENV_FILE" ]]; then
+        echo "[oauth-refresh] SKIP(providers-env-sync): $PROVIDERS_ENV_FILE does not exist"
+        return 0
+    fi
+    local pe_tok; pe_tok="$(_providers_env_token)"
+    if [[ -n "$pe_tok" ]] && _validate_token "$pe_tok"; then
+        echo "[oauth-refresh] SKIP(providers-env-sync): providers.env token already valid"
+        return 0
+    fi
+
+    local candidate cand_source
+    for cand_source in oauth-token.json credentials.json; do
+        case "$cand_source" in
+            oauth-token.json)  candidate="$(_current_token)" ;;
+            credentials.json)  candidate="$(_credentials_json_token)" ;;
+        esac
+        [[ -n "$candidate" && "$candidate" != "$pe_tok" ]] || continue
+        if _validate_token "$candidate"; then
+            _write_providers_env_token "$candidate"
+            _emit_ambient "oauth_token_refreshed" \
+                ",\"source\":\"providers-env-sync\",\"replacement_source\":\"${cand_source}\",\"token_len\":${#candidate}"
+            echo "[oauth-refresh] OK(providers-env-sync): providers.env token replaced from $cand_source"
+            return 0
+        fi
+    done
+
+    _emit_ambient "oauth_token_invalid" \
+        ",\"source\":\"providers-env-sync\",\"reason\":\"providers_env_token_dead_no_valid_replacement\""
+    echo "[oauth-refresh] WARN(providers-env-sync): providers.env token is invalid and no valid replacement was found (oauth-token.json / .credentials.json); leaving providers.env untouched" >&2
+    return 1
+}
+
 CMD="${1:-refresh-once}"
 shift || true
 case "$CMD" in
-    refresh-once) cmd_refresh_once "$@" ;;
-    loop)         cmd_loop "$@" ;;
+    refresh-once)          cmd_refresh_once "$@" ;;
+    loop)                  cmd_loop "$@" ;;
+    sync-providers-env)    cmd_sync_providers_env "$@" ;;
     *)
-        echo "Usage: $(basename "$0") {refresh-once|loop}" >&2
+        echo "Usage: $(basename "$0") {refresh-once|loop|sync-providers-env}" >&2
         echo "  Env: CHUMP_OAUTH_REFRESH_INTERVAL_S=300  CHUMP_OAUTH_TOKEN_FILE=~/.chump/oauth-token.json" >&2
         echo "       CHUMP_OAUTH_KEYCHAIN_SERVICE='Claude Code-credentials'  CHUMP_AMBIENT_LOG=...ambient.jsonl" >&2
+        echo "       CHUMP_PROVIDERS_ENV=~/.chump/providers.env  CHUMP_CREDENTIALS_JSON_FILE=~/.claude/.credentials.json" >&2
         exit 1
         ;;
 esac

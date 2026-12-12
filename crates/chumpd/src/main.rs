@@ -82,6 +82,15 @@ fn cargo_build_jobs() -> usize {
     derive_cargo_build_jobs(measure_total_ram_gb(), chump_pal::available_cpus())
 }
 
+/// RESILIENT-1907: `worker.sh` refuses to exec a `chumpd` whose contract is
+/// older than this (printed via `chumpd --contract`) instead of recursively
+/// spawning worker.sh — a chumpd that predates the single-tick shim
+/// (INFRA-8575, which has `chumpd worker` set `CHUMP_WORKER_SINGLE_TICK=1` on
+/// its tick child) never sets that env var, so a skewed pair fork-bombs the
+/// node (4,173 chumpd procs observed 2026-10-30). Bump this whenever a
+/// worker.sh<->chumpd handshake assumption changes incompatibly.
+const CHUMPD_CONTRACT_VERSION: u32 = 1;
+
 const TICK_SECS: u64 = 15;
 /// Worker heartbeats write every ~60s (FLEET-042). m-effort cycles run up to
 /// 2700s with the 1800s base; a heartbeat older than this means the worker is
@@ -350,6 +359,39 @@ fn spawn_worker(cfg: &Config, agent_id: usize) -> std::io::Result<Child> {
         .spawn()
 }
 
+/// RESILIENT-1907 AC2: pidfile the pool-ownership lock lives at. A second
+/// supervisor starting on the same node while a live one already owns the
+/// pool must fail closed (kind=chumpd_pool_owned) instead of racing it for
+/// worker slots — which is exactly the shape a contract-skewed
+/// worker.sh<->chumpd pair produces (each side keeps spawning the other).
+fn pool_lock_path(cfg: &Config) -> PathBuf {
+    cfg.state_dir().join("run/chumpd.pid")
+}
+
+/// Returns the PID of a still-live supervisor that already owns `lock_path`,
+/// or `None` if the lock is absent, unparsable, or its owner is dead (stale
+/// lock from a crashed/killed prior chumpd — safe to reclaim).
+fn pool_owner_pid(lock_path: &Path) -> Option<u32> {
+    let raw = fs::read_to_string(lock_path).ok()?;
+    let pid: u32 = raw.trim().parse().ok()?;
+    if pid != 0 && chump_pal::is_pid_alive(pid) {
+        Some(pid)
+    } else {
+        None
+    }
+}
+
+/// Atomically claim the pool lock for the current process (tempfile + rename
+/// so a concurrent reader never observes a half-written pid).
+fn claim_pool_lock(lock_path: &Path) -> std::io::Result<()> {
+    if let Some(parent) = lock_path.parent() {
+        fs::create_dir_all(parent)?;
+    }
+    let tmp = lock_path.with_extension("pid.tmp");
+    fs::write(&tmp, std::process::id().to_string())?;
+    fs::rename(&tmp, lock_path)
+}
+
 /// Clean-slate takeover: chumpd is the sole owner of the pool. Kill any
 /// pre-existing tmux fleet and orphan worker loops so we never double-spawn.
 fn takeover(_cfg: &Config) {
@@ -450,6 +492,14 @@ fn write_status(_cfg: &Config, mode: &str, desired: usize, slots: &HashMap<usize
         "mode": mode,
         "desired": desired,
         "workers": workers,
+        // RESILIENT-1907 AC4: node-deploy-lag-watchdog reads these fields
+        // instead of exec'ing `chumpd --version` on a live node — invoking a
+        // potentially contract-skewed binary from a monitoring script is
+        // exactly the footgun this gap closes, so the live supervisor
+        // self-reports its own identity to a file instead.
+        "pid": std::process::id(),
+        "version": env!("CARGO_PKG_VERSION"),
+        "contract": CHUMPD_CONTRACT_VERSION,
     });
     let status_path = status_file_path();
     let tmp = chump_pal::temp_file_path("chumpd-status.json.tmp");
@@ -531,6 +581,13 @@ async fn main() {
             println!("chumpd {}", env!("CARGO_PKG_VERSION"));
             return;
         }
+        Some("--contract") => {
+            // RESILIENT-1907: printed alone (just the integer), no "chumpd "
+            // prefix, so worker.sh can parse it with a plain regex/strip and
+            // compare numerically within its 2s timeout budget.
+            println!("{CHUMPD_CONTRACT_VERSION}");
+            return;
+        }
         Some("--help" | "-h" | "help") => {
             println!("Usage: chumpd [--version|--help|worker ...]");
             println!("Supervises Chump fleet workers, OAuth refresh, and lease reaping.");
@@ -549,6 +606,39 @@ async fn main() {
     chump_pal::install_shutdown_signal(&SHUTDOWN_SIGNAL);
 
     let cfg = Config::load();
+
+    // RESILIENT-1907 AC2: refuse to become a second supervisor when one
+    // already owns the pool. CHUMPD_TAKEOVER=0 (the same CI/test cohabitation
+    // guard `takeover()` honors) also skips this check, since test fixtures
+    // deliberately run short-lived chumpd instances side by side.
+    if std::env::var("CHUMPD_TAKEOVER").as_deref() != Ok("0") {
+        let lock_path = pool_lock_path(&cfg);
+        if let Some(owner_pid) = pool_owner_pid(&lock_path) {
+            // scanner-anchor: "kind":"chumpd_pool_owned"
+            emit(
+                &cfg,
+                &format!(
+                    r#"{{"ts":"{}","kind":"chumpd_pool_owned","owner_pid":{},"pid":{},"lock_path":"{}"}}"#,
+                    iso_now(),
+                    owner_pid,
+                    std::process::id(),
+                    lock_path.display()
+                ),
+            );
+            eprintln!(
+                "chumpd: pool already owned by live pid {owner_pid} ({}); refusing to start a second supervisor (RESILIENT-1907)",
+                lock_path.display()
+            );
+            std::process::exit(1);
+        }
+        if let Err(e) = claim_pool_lock(&lock_path) {
+            eprintln!(
+                "chumpd: warning: failed to write pool lock {}: {e}",
+                lock_path.display()
+            );
+        }
+    }
+
     takeover(&cfg);
 
     // Cross-platform authenticated loopback TCP IPC (`<state_dir>/run/chumpd.ipc`).
@@ -855,5 +945,70 @@ mod signal_and_gate_tests {
     #[test]
     fn disk_gate_open_above_threshold() {
         assert!(disk_floor_gate_open(Some(10.0), 5.0));
+    }
+
+    // RESILIENT-1907 AC2: pool-ownership pidfile lock.
+    #[test]
+    fn pool_lock_absent_has_no_owner() {
+        let dir = std::env::temp_dir().join(format!(
+            "chumpd-poollock-absent-{}-{}",
+            std::process::id(),
+            now_epoch()
+        ));
+        let lock = dir.join("run/chumpd.pid");
+        assert_eq!(pool_owner_pid(&lock), None);
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn pool_lock_held_by_live_pid_is_owned() {
+        let dir = std::env::temp_dir().join(format!(
+            "chumpd-poollock-live-{}-{}",
+            std::process::id(),
+            now_epoch()
+        ));
+        let lock = dir.join("run/chumpd.pid");
+        // Our own test process is unambiguously alive.
+        fs::create_dir_all(lock.parent().unwrap()).unwrap();
+        fs::write(&lock, std::process::id().to_string()).unwrap();
+        assert_eq!(pool_owner_pid(&lock), Some(std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn pool_lock_held_by_dead_pid_is_reclaimable() {
+        let dir = std::env::temp_dir().join(format!(
+            "chumpd-poollock-dead-{}-{}",
+            std::process::id(),
+            now_epoch()
+        ));
+        let lock = dir.join("run/chumpd.pid");
+        fs::create_dir_all(lock.parent().unwrap()).unwrap();
+        // A pid vanishingly unlikely to be alive on any test host.
+        fs::write(&lock, "999999999").unwrap();
+        assert_eq!(
+            pool_owner_pid(&lock),
+            None,
+            "a dead owner's stale lock must be reclaimable, not block startup"
+        );
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn claim_pool_lock_writes_own_pid_atomically() {
+        let dir = std::env::temp_dir().join(format!(
+            "chumpd-poollock-claim-{}-{}",
+            std::process::id(),
+            now_epoch()
+        ));
+        let lock = dir.join("run/chumpd.pid");
+        claim_pool_lock(&lock).unwrap();
+        let body = fs::read_to_string(&lock).unwrap();
+        assert_eq!(body.trim(), std::process::id().to_string());
+        assert!(
+            !lock.with_extension("pid.tmp").exists(),
+            "the tempfile must be renamed away, not left behind"
+        );
+        let _ = fs::remove_dir_all(&dir);
     }
 }

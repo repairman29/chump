@@ -93,6 +93,22 @@ for n in names:
 sys.exit(1)' "$1" "$ARM_POLICY_HOLD_LABELS" 2>/dev/null
 }
 
+# INFRA-3604: shared policy with pr-rescue-false-close.sh — keep/reopen a PR only
+# if its branch is mergeable/rebaseable. rc 1 (+ pr_reopen_refused) when not.
+_reopen_allowed() { # <pr>
+    local pr="$1" j m r ms
+    j="$(gh api "repos/$REPO/pulls/$pr" 2>/dev/null || echo '{}')"
+    m="$(echo "$j" | python3 -c "import json,sys;print(json.load(sys.stdin).get('mergeable',''))" 2>/dev/null)"
+    r="$(echo "$j" | python3 -c "import json,sys;print(json.load(sys.stdin).get('rebaseable',''))" 2>/dev/null)"
+    ms="$(echo "$j" | python3 -c "import json,sys;print(json.load(sys.stdin).get('mergeable_state',''))" 2>/dev/null)"
+    if [[ "$m" == "False" || "$r" == "False" || "$ms" == "dirty" ]]; then
+        log "SKIP reopen PR #$pr — not mergeable/rebaseable (mergeable=$m rebaseable=$r state=$ms; INFRA-3604)"
+        emit "pr_reopen_refused" "\"pr\":$pr,\"reason\":\"mergeable=$m rebaseable=$r state=$ms\""
+        return 1
+    fi
+    return 0
+}
+
 # ── Step 1: scan closed-not-merged PRs via REST ─────────────────────────────
 # REST: GET /repos/{owner}/{repo}/pulls?state=closed&per_page=100
 # merged_at==null means closed without merge.
@@ -175,6 +191,8 @@ for pr in data:
                     log "SKIP reopen PR #$pr_num — pr-cut (deliberate close, terminal; RESILIENT-1616)"
                 elif held_label=$(_deliberate_label "$pr_labels"); then
                     log "SKIP reopen PR #$pr_num — labeled '$held_label' (deliberate close / arm-policy hold, INFRA-8221)"
+                elif [[ "$REOPEN" == "1" && "$DRY_RUN" != "1" ]] && ! _reopen_allowed "$pr_num"; then
+                    : # INFRA-3604: unmergeable/conflicting — stays closed, gap stays open for clean re-pick
                 elif [[ "$REOPEN" == "1" && "$DRY_RUN" != "1" ]]; then
                     if gh api "repos/$REPO/pulls/$pr_num" -X PATCH -f state=open >/dev/null 2>&1; then
                         log "reopened PR #$pr_num for $gap_id"

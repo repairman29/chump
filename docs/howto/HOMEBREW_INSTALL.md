@@ -55,8 +55,10 @@ brew untap repairman29/chump
 
 ## Tap repository
 
-The formula lives at `Formula/chump.rb` inside the main repo:
-`https://github.com/repairman29/chump`
+The formula lives in the tap repo, not in this repo:
+`https://github.com/repairman29/homebrew-chump/blob/main/Formula/chump.rb`
+(cargo-dist generates and publishes it on every release tag; it depends on the
+`chumpd` formula from the same tap, so `brew install chump` installs both).
 
 Homebrew locates it automatically when you run `brew tap repairman29/chump`.
 

@@ -365,6 +365,31 @@ chump --web --port 3847</code></pre>
     customElements.define("chump-install-modal", ChumpInstallModal);
   }
 
+  /* ── Mobile Table Stacking (DOC-202) ───────────────────────────────────── */
+  // At <=640px (see site.css) a .data-table with a <thead> renders each row as
+  // a card. Copy every column header onto its cells as data-label so the card
+  // can show "column: value" pairs. Re-run on mutation because some tables
+  // (e.g. the fleet simulator results) are filled in by script.
+  function labelTableCells(table) {
+    const heads = Array.from(table.querySelectorAll("thead th")).map((th) => th.textContent.trim());
+    if (!heads.length) return;
+    table.setAttribute("data-stack", "true");
+    table.querySelectorAll("tbody tr").forEach((tr) => {
+      let col = 0;
+      Array.from(tr.children).forEach((cell) => {
+        const span = cell.colSpan || 1;
+        if (span === 1 && heads[col] && cell.getAttribute("data-label") !== heads[col]) {
+          cell.setAttribute("data-label", heads[col]);
+        }
+        col += span;
+      });
+    });
+  }
+  document.querySelectorAll("table.data-table").forEach((table) => {
+    labelTableCells(table);
+    new MutationObserver(() => labelTableCells(table)).observe(table, { childList: true, subtree: true });
+  });
+
   /* ── Live /api/health Probe (When Served via `chump --web`) ────────────── */
 
   function applyDaemonOnline(data) {

@@ -541,9 +541,11 @@ if [[ "${CHUMP_AUTO_LEASE_FROM_MSG:-1}" != "0" ]]; then
         # INFRA-1059: derive known domain prefixes from state.db to avoid
         # matching non-gap tokens like SHA-256, P0-1, HTTP-200. Fall back to
         # a hard-coded list if sqlite3 or state.db is unavailable.
-        _state_db="$REPO_ROOT/.chump/state.db"
+        # INFRA-3389: resolve against the canonical main-repo db (worktree-local
+        # .chump/state.db is a 0-byte gitignored placeholder in fresh worktrees).
+        _state_db="${MAIN_REPO:-$REPO_ROOT}/.chump/state.db"
         _known_prefixes=""
-        if command -v sqlite3 >/dev/null 2>&1 && [[ -f "$_state_db" ]]; then
+        if command -v sqlite3 >/dev/null 2>&1 && [[ -s "$_state_db" ]]; then
             # RESILIENT-065-class guard: an empty/uninitialized state.db (no
             # `gaps` table — e.g. a fresh worktree checkout) makes sqlite3
             # exit non-zero; under `set -euo pipefail` that silently aborts
@@ -881,9 +883,30 @@ fi
 # closed and the lock released after git exits. With exec the FD is also
 # inherited and released on git exit — both work — but the non-exec form is
 # cleaner when callers capture the exit code via $?.
+# INFRA-8059: stamp node + session attribution trailers (cloud vs local traceable).
+# shellcheck source=../lib/node-id.sh
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../lib/node-id.sh"
+GIT_ARGS+=(--trailer "Agent-Node: $(chump_node_id)")
+if [[ -n "${CHUMP_SESSION_ID:-${CLAUDE_SESSION_ID:-}}" ]]; then
+    GIT_ARGS+=(--trailer "Fleet-Session: ${CHUMP_SESSION_ID:-${CLAUDE_SESSION_ID:-}}")
+fi
 _commit_started=1  # RESILIENT-065: past here the EXIT trap stays silent; a real git-commit failure surfaces its own exit code
 # RESILIENT-117: `200>&-` keeps FD 200 (the index mutex) out of git's process tree. Hooks
 # spawn cargo/rustc/sccache, and a long-lived daemon inheriting the flock FD kept the
 # mutex held after this script exited, blocking commits in sibling worktrees. This
 # shell keeps its own FD 200, so the lock is still held for the whole commit.
 git commit "${GIT_ARGS[@]}" 200>&-
+_commit_rc=$?
+
+# RESILIENT-2256: push the claim branch after every successful commit so a lost
+# worktree (reboot, reaper) never loses a commit. Best-effort and non-fatal;
+# only chump/* claim branches (INFRA-719 permits them). Opt out: CHUMP_COMMIT_PUSH=0.
+if [[ $_commit_rc -eq 0 && "${CHUMP_COMMIT_PUSH:-1}" != "0" ]]; then
+    _cb="$(git symbolic-ref --short -q HEAD 2>/dev/null || true)"
+    if [[ "$_cb" == chump/* ]] && git remote get-url "${CHUMP_REMOTE:-origin}" >/dev/null 2>&1; then
+        if ! timeout "${CHUMP_COMMIT_PUSH_TIMEOUT:-120}" git push -q -u "${CHUMP_REMOTE:-origin}" "$_cb" 200>&- >&2 2>&1; then
+            echo "[chump-commit] WARN: claim-branch push of $_cb failed (commit is local-only; RESILIENT-2256)" >&2
+        fi
+    fi
+fi
+exit $_commit_rc

@@ -193,4 +193,48 @@ rawcheck "network failure (curl can't connect) -> NETWORK ERROR" "NETWORK ERROR"
 
 rm -rf "$FAKEBIN"
 
+# ── CREDIBLE-1702: providers.env is the token organs ACTUALLY use ───────────
+# Fixture: a fake `claude` on PATH that PONGs only for a specific token value,
+# so the test proves which token value the probe actually passed to `claude -p`
+# rather than an injected CHUMP_AUTH_STATUS_FAKE_OAUTH override. providers.env
+# holds an EXPIRED token while ~/.chump/oauth-token.json holds a VALID one —
+# the exact "presence is not validity, again" scenario from the gap title.
+P1702="$(mktemp -d)"
+mkdir -p "$P1702/bin" "$P1702/home/.chump"
+cat > "$P1702/bin/claude" <<'CLAUDESHIM'
+#!/usr/bin/env bash
+[[ "$CLAUDE_CODE_OAUTH_TOKEN" == "GOOD-TOKEN" ]] && { echo PONG; exit 0; }
+exit 1
+CLAUDESHIM
+chmod +x "$P1702/bin/claude"
+printf 'CLAUDE_CODE_OAUTH_TOKEN=BAD-EXPIRED-TOKEN\n' > "$P1702/home/.chump/providers.env"
+printf '{"token":"GOOD-TOKEN"}\n' > "$P1702/home/.chump/oauth-token.json"
+c="$(mktemp -t authcache.XXXXXX)"
+out="$(PATH="$P1702/bin:$PATH" HOME="$P1702/home" CHUMP_AUTH_STATUS_CACHE="$c" \
+    CHUMP_PROVIDERS_ENV="$P1702/home/.chump/providers.env" \
+    CHUMP_FREE_TIER_PROVIDERS="" CHUMP_AUTH_STATUS_FAKE_MODE=auto \
+    bash "$SCRIPT" --probe 2>&1)"; rc=$?
+rm -f "$c"
+if [[ "$rc" != 0 ]] && printf '%s' "$out" | grep -qF "none usable"; then
+    echo "[test] PASS: providers.env holding an expired token REDS even though oauth-token.json is valid"
+else
+    echo "[test] FAIL: expired providers.env token should RED (not be masked by a valid oauth-token.json); got exit=$rc: $out"; fail=1
+fi
+
+# Baseline: providers.env holds the GOOD token -> OK (proves the probe actually
+# reads providers.env, not just always-fails).
+c="$(mktemp -t authcache.XXXXXX)"
+printf 'CLAUDE_CODE_OAUTH_TOKEN=GOOD-TOKEN\n' > "$P1702/home/.chump/providers.env"
+out="$(PATH="$P1702/bin:$PATH" HOME="$P1702/home" CHUMP_AUTH_STATUS_CACHE="$c" \
+    CHUMP_PROVIDERS_ENV="$P1702/home/.chump/providers.env" \
+    CHUMP_FREE_TIER_PROVIDERS="" CHUMP_AUTH_STATUS_FAKE_MODE=auto \
+    bash "$SCRIPT" --probe 2>&1)"; rc=$?
+rm -f "$c"
+if [[ "$rc" == 0 ]] && printf '%s' "$out" | grep -qF "workers can transact"; then
+    echo "[test] PASS: providers.env holding a valid token -> OK"
+else
+    echo "[test] FAIL: valid providers.env token should read OK; got exit=$rc: $out"; fail=1
+fi
+rm -rf "$P1702"
+
 [[ "$fail" -eq 0 ]] && echo "[test-auth-status] PASS" || { echo "[test-auth-status] FAIL"; exit 1; }

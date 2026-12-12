@@ -222,6 +222,7 @@ docs/business/contracts/
 /append.txt
 /f.txt
 /path
+/build.log
 /migration.sql
 # CREDIBLE-1078: regenerable src/*.rs reference audit report
 /ci_src_path_inventory.txt

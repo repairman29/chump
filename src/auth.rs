@@ -1737,6 +1737,7 @@ mod tests {
     }
 
     #[test]
+    #[serial_test::serial]
     fn userprofile_fallback_resolves_paths_and_claude_credentials_without_tmp() {
         let dir = tempfile::tempdir().unwrap();
         let claude_dir = dir.path().join(".claude");
@@ -1810,6 +1811,9 @@ mod tests {
     #[test]
     #[serial_test::serial]
     fn write_config_kv_escapes_toml_and_preserves_other_sections() {
+        // CREDIBLE-1719: serial_test's lock is distinct from ENV_LOCK, so this
+        // CHUMP_HOME mutation raced the ENV_LOCK-holding tests under `cargo test`.
+        let _guard = ENV_LOCK.lock().unwrap_or_else(|p| p.into_inner());
         let dir = tempfile::tempdir().unwrap();
         let saved_ch = std::env::var("CHUMP_HOME").ok();
         let chump_dir = dir.path().join(".chump");

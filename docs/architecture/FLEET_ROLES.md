@@ -28,6 +28,15 @@ writes. The coordination organs run **only on CJ**:
 | `chump-nba-dispatch.timer` (next-best-action auto-dispatch consumer) | `brain` | **CJ only** |
 | `chump-next-best-action.timer` (EV-ranked advisory router) | `data` | **CJ only** |
 
+OFFLINE-NODES: cuphead
+
+> RESILIENT-2243 (Jeff, 2026-12-07): the brain lives on **slim** (x86_64, Debian 12). `cuphead` has been
+> unreachable since 2026-10-29, so no enabled `role=brain` organ may be `home=cuphead`
+> (pinned by `scripts/ci/test-brain-on-slim.sh`). Machine-read line above: space-separated offline nodes.
+> On slim, `chump-node-install.sh --role brain` takes the binary from a peer (`CHUMP_BINARY_PEER=closetjunky`,
+> no cargo) and caps the chump-* set in `chump.slice` (MemoryMax=2G, CPUQuota=250%) so it cannot starve nats/voice.
+
+
 **The Oracle nodes `cuphead` (<FLEET-HUB-PUBLIC-IP>) and `mugman` (<FLEET-NODE-PUBLIC-IP>) are
 NON-coordination** — role `muscle` (worker/spare) pending Jeff's later rethink
 of the Oracle boxes. They stay running; only their coordination organs are

@@ -614,22 +614,60 @@ render_all() {
 
 render_json() {
   local PY="${PYTHON:-python3}"
-  "$PY" - "$LOCK_DIR" "$AMBIENT" <<'PY'
-import json, os, sys, time, collections
+  # RESILIENT-2363: ships_24h must come from the SAME canonical computation
+  # as dashboard.rs's `merges_24h` (count_today_ships) — both shell out to
+  # scripts/ops/lib/merges-24h.sh so the two numbers can never disagree, the
+  # way `fleet_status.ships_24h=0` vs `dashboard merges_24h=14` could before.
+  local merges24h_lib="$REPO_ROOT/scripts/ops/lib/merges-24h.sh"
+  local merges_24h=""
+  if [[ -f "$merges24h_lib" ]]; then
+    # shellcheck source=./ops/lib/merges-24h.sh
+    source "$merges24h_lib"
+    merges_24h="$(merges_24h "$REPO_ROOT" "repairman29/chump" 2>/dev/null || echo "")"
+  fi
+  [[ "$merges_24h" =~ ^[0-9]+$ ]] || merges_24h=0
+
+  "$PY" - "$LOCK_DIR" "$AMBIENT" "$merges_24h" <<'PY'
+import json, os, sys, time, collections, datetime
 
 lock_dir = sys.argv[1]
 ambient_path = sys.argv[2]
+merges_24h = int(sys.argv[3])
 now = time.time()
 
-# active_leases + fleet_workers_alive: count .json lease files
-leases = [f for f in os.listdir(lock_dir) if f.endswith(".json")] if os.path.isdir(lock_dir) else []
-active_leases = len(leases)
+# active_leases + fleet_workers_alive: count only LIVE lease files — a real
+# lease (CREDIBLE-149: carries `expires_at`, unlike curator decision-log
+# ledgers or *-state.json control files) whose TTL has not yet elapsed
+# (RESILIENT-2363: presence of `expires_at` alone isn't enough; an orphaned
+# lease past its own expiry is not a live worker and must not inflate the
+# count).
+active_leases = 0
+if os.path.isdir(lock_dir):
+    for fn in os.listdir(lock_dir):
+        if not fn.endswith(".json") or fn.startswith(".") or "cooldown" in fn:
+            continue
+        try:
+            with open(os.path.join(lock_dir, fn)) as fh:
+                d = json.load(fh)
+        except Exception:
+            continue
+        expires_str = d.get("expires_at") or ""
+        if not expires_str:
+            continue
+        try:
+            exp_ts = datetime.datetime.fromisoformat(
+                expires_str.replace("Z", "+00:00")).timestamp()
+        except Exception:
+            continue
+        if exp_ts > now:
+            active_leases += 1
 fleet_workers_alive = active_leases
 
-# parse ambient for ships_24h and waste_30m
-ships_24h = 0
+# ships_24h: canonical value, shared with dashboard.rs's merges_24h (see
+# scripts/ops/lib/merges-24h.sh) — kept as a *separate* ambient-waste scan
+# below only for waste_30m, which has no canonical cross-language sibling.
+ships_24h = merges_24h
 waste_30m = 0
-cutoff_24h = now - 24 * 3600
 cutoff_30m = now - 30 * 60
 
 if os.path.isfile(ambient_path):
@@ -649,8 +687,6 @@ if os.path.isfile(ambient_path):
             except (TypeError, ValueError):
                 continue
             event = rec.get("event", "")
-            if event in ("gap_shipped", "ship") and t_epoch >= cutoff_24h:
-                ships_24h += 1
             if event in ("waste", "fleet_waste", "idle_waste", "abandoned_lease") and t_epoch >= cutoff_30m:
                 waste_30m += 1
 
@@ -687,6 +723,10 @@ external_repo_gate = "open" if ext_gate_env in ("1", "true") else "closed"
 out = {
     "active_leases": active_leases,
     "ships_24h": ships_24h,
+    # RESILIENT-2363: ships_24h and merges_24h are the same number by
+    # construction (both read from merges-24h.sh above) — emitted under both
+    # names so callers expecting either column name get the same truth.
+    "merges_24h": merges_24h,
     "pickable_count": pickable_count,
     "waste_30m": waste_30m,
     "fleet_workers_alive": fleet_workers_alive,

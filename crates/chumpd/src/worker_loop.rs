@@ -147,7 +147,7 @@ impl WorkerConfig {
         let default_tick_cmd =
             if std::env::var("CHUMP_WORKER_LEGACY_SH").as_deref() == Ok("1") && !cfg!(windows) {
                 format!(
-                    "sh {} --tick",
+                    "bash {} --tick",
                     repo.join("scripts/dispatch/worker.sh").display()
                 )
             } else {
@@ -203,7 +203,7 @@ impl WorkerConfig {
                 }
                 "--legacy-worker-sh" => {
                     cfg.tick_cmd = format!(
-                        "sh {} --tick",
+                        "bash {} --tick",
                         cfg.repo.join("scripts/dispatch/worker.sh").display()
                     );
                 }
@@ -518,6 +518,11 @@ mod tests {
         assert_eq!(cfg.tick_cmd, NATIVE_TICK_SENTINEL);
 
         let legacy_cfg = WorkerConfig::from_args(&["--legacy-worker-sh".to_string()]);
+        assert!(
+            legacy_cfg.tick_cmd.starts_with("bash "),
+            "worker.sh requires bash (set -o pipefail fails under Ubuntu dash /bin/sh): {}",
+            legacy_cfg.tick_cmd
+        );
         assert!(legacy_cfg.tick_cmd.contains("worker.sh"));
     }
 

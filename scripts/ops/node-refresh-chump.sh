@@ -118,6 +118,17 @@ if [[ -z "$REPO_ROOT" ]]; then
         if [[ -d "$candidate/.git" ]]; then REPO_ROOT="$candidate"; break; fi
     done
 fi
+# RESILIENT-1905: shared bin->crate map + organ-manifest requires=bin: parser,
+# used by _refresh_other_organ_binaries below so this organ's "keep current"
+# promise generalizes past the single `chump` binary.
+# shellcheck source=./lib/organ-manifest-lib.sh
+source "$REPO_ROOT/scripts/ops/lib/organ-manifest-lib.sh" 2>/dev/null || true
+# ZERO-WASTE-134: the ONE shared cargo target dir resolver — never default
+# CARGO_TARGET_DIR inside a worktree/repo root (scripts/ci/test-cargo-target-
+# no-worktree-default.sh guards this). _refresh_other_organ_binaries uses
+# chump_cargo_target_dir below instead of hardcoding "$REPO_ROOT/target".
+# shellcheck source=../ci/lib/resolve-cargo-target-dir.sh
+source "$REPO_ROOT/scripts/ci/lib/resolve-cargo-target-dir.sh" 2>/dev/null || true
 # --- resolve the install destination (RESILIENT-378) -------------------------
 # CRITICAL: install where the FLEET's PATH actually resolves `chump`, not a
 # fixed ~/.local/bin that the PATH may shadow. The original RESILIENT-200
@@ -323,10 +334,139 @@ _install_worker_template_unit() {
     log "INFRA-8639: installed chump-worker@.service (rendered __REPO_ROOT__=$REPO_ROOT __HOME__=$home_dir) -> $sysd_dir/chump-worker@.service"
 }
 
+# RESILIENT-1905: generalize this organ's "keep current" promise past the
+# single `chump` binary. chump-fleet-server on the hub sat 48 days stale
+# (built 2026-09-12, /api/store/gaps answering 404) because nothing but a
+# bespoke, never-installed per-organ script (node-refresh-fleet-server.sh)
+# ever refreshed it — THIS tick, the one that actually runs on a cadence, did
+# not know chump-fleet-server existed. Loop every requires=bin:* binary that
+# organ-manifest.txt declares, skip anything this workspace doesn't build
+# (organ_workspace_bin_crate_dir returns empty for git/gh/jq/sqlite3/...), skip
+# anything not already installed on THIS node (never force-install a binary a
+# node was never provisioned to run), and rebuild+reinstall+restart anything
+# whose crate source is newer than the installed copy.
+_refresh_other_organ_binaries() {
+    command -v organ_manifest_required_bins >/dev/null 2>&1 || return 0
+    local manifest="${CHUMP_ORGAN_MANIFEST:-$REPO_ROOT/scripts/ops/organ-manifest.txt}"
+    [[ -f "$manifest" ]] || return 0
+
+    local cargo_bin=""
+    for candidate in "$HOME/.cargo/bin/cargo" "$(command -v cargo 2>/dev/null)" "/usr/local/bin/cargo"; do
+        if [[ -n "$candidate" && -x "$candidate" ]]; then cargo_bin="$candidate"; break; fi
+    done
+    [[ -z "$cargo_bin" ]] && { log "WARN: cargo not found; skipping other-organ-binary refresh"; return 0; }
+
+    local other_target_dir
+    other_target_dir="$(command -v chump_cargo_target_dir >/dev/null 2>&1 && chump_cargo_target_dir || printf '%s' "$REPO_ROOT/target")"
+
+    local bins bin crate_dir installed_path stale_src built
+    bins="$(organ_manifest_required_bins "$manifest" 2>/dev/null || true)"
+    while IFS= read -r bin; do
+        [[ -z "$bin" || "$bin" == "chump" || "$bin" == "chumpd" ]] && continue
+        crate_dir="$(organ_workspace_bin_crate_dir "$bin")"
+        [[ -z "$crate_dir" || ! -d "$REPO_ROOT/$crate_dir" ]] && continue
+        installed_path="$(command -v "$bin" 2>/dev/null || true)"
+        if [[ -z "$installed_path" ]]; then
+            for candidate in "$HOME/.local/bin/$bin" "$HOME/.cargo/bin/$bin" "/usr/local/bin/$bin"; do
+                [[ -x "$candidate" ]] && { installed_path="$candidate"; break; }
+            done
+        fi
+        [[ -z "$installed_path" ]] && continue   # not provisioned on this node — not this organ's job to bootstrap
+
+        stale_src="$(find "$REPO_ROOT/$crate_dir" -name '*.rs' -newer "$installed_path" 2>/dev/null | head -1)"
+        [[ -z "$stale_src" ]] && continue
+
+        log "other-organ-binary: $bin is stale vs $crate_dir ($stale_src) — rebuilding"
+        if ! ( cd "$REPO_ROOT" && PATH="$(dirname "$cargo_bin"):$PATH" CARGO_TARGET_DIR="$other_target_dir" "$cargo_bin" build --release --bin "$bin" ) >>"$LOG" 2>&1; then
+            log "WARN: cargo build --bin $bin failed; leaving installed copy in place"
+            emit other_organ_binary_refresh_failed "\"bin\":\"$bin\",\"reason\":\"cargo_build_failed\""
+            continue
+        fi
+        built="$other_target_dir/release/$bin"
+        if [[ ! -x "$built" ]]; then
+            log "WARN: $built missing after build; skipping install of $bin"
+            emit other_organ_binary_refresh_failed "\"bin\":\"$bin\",\"reason\":\"binary_missing_post_build\""
+            continue
+        fi
+        if ! cp -f "$built" "$installed_path.new" 2>>"$LOG" || ! chmod +x "$installed_path.new" || ! mv -f "$installed_path.new" "$installed_path"; then
+            log "WARN: install of $built -> $installed_path failed"
+            emit other_organ_binary_refresh_failed "\"bin\":\"$bin\",\"reason\":\"install_failed\""
+            continue
+        fi
+        log "OK: installed $bin -> $installed_path"
+        emit other_organ_binary_refreshed "\"bin\":\"$bin\",\"path\":\"$installed_path\""
+
+        # Restart any enabled unit in the manifest that declares requires=bin:<bin>
+        # so "rebuilt" also reaches "running" with no human step (mirrors
+        # node-refresh-fleet-server.sh's own restart-on-change behavior).
+        local state unit rest tok requires restarted_any=0
+        while read -r state unit rest; do
+            [[ "$state" != "enabled" ]] && continue
+            requires=""
+            for tok in $rest; do
+                [[ "$tok" == \#* ]] && break
+                case "$tok" in requires=*) requires="${tok#requires=}";; esac
+            done
+            case ",$requires," in
+                *",bin:$bin,"*)
+                    if systemctl --user is-active --quiet "$unit" 2>/dev/null; then
+                        systemctl --user restart "$unit" >>"$LOG" 2>&1 \
+                            && { log "OK: restarted --user $unit after $bin refresh"; restarted_any=1; }
+                    elif sudo -n systemctl is-active --quiet "$unit" 2>/dev/null; then
+                        sudo -n systemctl restart "$unit" >>"$LOG" 2>&1 \
+                            && { log "OK: restarted system $unit after $bin refresh"; restarted_any=1; }
+                    fi
+                    ;;
+            esac
+        done < "$manifest"
+        [[ "$restarted_any" == "1" ]] && emit other_organ_binary_unit_restarted "\"bin\":\"$bin\""
+    done <<< "$bins"
+}
+
+# --- INFRA-8051: worker-PATH post-deploy verify (ported from RESILIENT-408) ---
+# TARGET_BIN being current is NOT enough: workers exec whatever `chump` their
+# PATH resolves first, which may be a different (stale) binary. Verify that one.
+# Mirrors scripts/ops/auto-deploy.sh resolve_worker_bin (dead macOS-only path).
+_resolve_worker_bin() {
+    if [[ -n "${CHUMP_WORKER_BIN:-}" ]]; then printf '%s' "$CHUMP_WORKER_BIN"; return 0; fi
+    if [[ -x "$HOME/.cargo/bin/chump" ]]; then printf '%s' "$HOME/.cargo/bin/chump"; return 0; fi
+    local on_path; on_path="$(command -v chump 2>/dev/null || true)"
+    if [[ -n "$on_path" ]]; then printf '%s' "$on_path"; return 0; fi
+    printf '%s' "$TARGET_BIN"
+}
+_bin_build_sha() {
+    "$1" --version 2>/dev/null | grep -oE '\(([a-f0-9]+) built' | head -1 | sed 's/[( ]//g;s/built//'
+}
+# Compares the worker-PATH binary's embedded sha to the just-verified TARGET_BIN
+# sha. Mismatch => ambient binary_auto_deploy_failed reason=worker_binary_sha_mismatch
+# + halt-class signal. Non-fatal for exit code (the signal is the alarm).
+_verify_worker_path_binary() {
+    [[ -x "$TARGET_BIN" ]] || return 0
+    local worker_bin; worker_bin="$(_resolve_worker_bin)"
+    [[ -n "$worker_bin" ]] || return 0
+    local expected; expected="$(_bin_build_sha "$TARGET_BIN")"
+    [[ -n "$expected" ]] || return 0
+    if [[ "$(readlink -f "$worker_bin" 2>/dev/null)" == "$(readlink -f "$TARGET_BIN" 2>/dev/null)" ]]; then
+        return 0
+    fi
+    local got; got="$(_bin_build_sha "$worker_bin" 2>/dev/null || true)"
+    if [[ -n "$got" && ( "$got" == "$expected"* || "$expected" == "$got"* ) ]]; then
+        log "OK: worker-PATH binary $worker_bin matches deployed sha $expected"
+        return 0
+    fi
+    log "FAIL: worker-PATH binary $worker_bin sha=${got:-unknown} != deployed $TARGET_BIN sha=$expected"
+    emit binary_auto_deploy_failed "\"reason\":\"worker_binary_sha_mismatch\",\"worker_bin\":\"$worker_bin\",\"worker_sha\":\"${got:-unknown}\",\"expected_sha\":\"$expected\",\"target_bin\":\"$TARGET_BIN\""
+    _node_refresh_halt_class "node-refresh-worker-binary-mismatch" \
+        "worker-PATH chump ($worker_bin) is not the deployed build ($expected)" \
+        "{\"worker_bin\":\"$worker_bin\",\"worker_sha\":\"${got:-unknown}\",\"expected_sha\":\"$expected\"}"
+    return 0
+}
+
 _reconcile_role_organs() {
     _sanitize_node_env
     _converge_worker_launchers
     _install_worker_template_unit
+    _refresh_other_organ_binaries
     local installer="$REPO_ROOT/scripts/setup/chump-node-install.sh"
     if [[ ! -f "$installer" ]]; then
         log "WARN: $installer not found; skipping role-organ reconcile"
@@ -342,6 +482,7 @@ _reconcile_role_organs() {
     fi
     _sanitize_node_env
     _converge_worker_launchers
+    _verify_worker_path_binary
 }
 
 # --- atomic install helper (INFRA-3677 / CREDIBLE-1609) ----------------------

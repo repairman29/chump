@@ -1,0 +1,18 @@
+- id: RESILIENT-1600
+  domain: RESILIENT
+  title: "RESILIENT: merge-serializer still installed and failing every 5 min on cuphead after its ratified decommission (RESILIENT-1564)"
+  status: done
+  priority: P2
+  effort: s
+  description: |
+    RESILIENT-1564 (done, ratified 2026-10-07) made the shepherd the sole merge driver and decommissioned merge-serializer. On cuphead the user unit chump-merge-serializer.timer is still active (every 5 min), still rebases BLOCKED PRs (#5360 #5414 #5431 #5439 on 2026-10-15), and exits 1 every run: 109 Failed-with-result in 24h in journalctl --user -u chump-merge-serializer. Merged != running, in reverse: decommissioned != removed. Unit file: WorkingDirectory=/home/ubuntu/.chumpnode/repo, ExecStart scripts/coord/merge-serializer.sh. Rough shape: (a) remove the unit from organ-manifest / node install so converge disables+removes it, (b) Roll-Call asserts ABSENCE for decommissioned organs, (c) CI test: no decommissioned organ appears in any shipped unit list. Found by CTO onboarding RUNG rundown 2026-10-15.
+  acceptance_criteria:
+    - systemctl --user list-timers on cuphead shows no chump-merge-serializer.timer and the unit files are gone
+    - organ-manifest.txt and the node installer carry no merge-serializer entry; chump node converge does not reinstall it
+    - Roll-Call / organ-reconcile asserts absence for organs marked decommissioned and fails loud if one is active
+    - journalctl shows 0 merge-serializer runs on cuphead for 24h after the fix lands
+    - a scripts/ci test greps shipped unit lists for decommissioned organ names
+  opened_date: '2026-10-15'
+  closed_date: '2026-12-08'
+  closed_pr: 5981
+

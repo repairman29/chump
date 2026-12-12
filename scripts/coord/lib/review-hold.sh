@@ -52,6 +52,11 @@ REVIEW_HOLD_LABEL="review-held"
 # shellcheck disable=SC2034
 REVIEW_NEEDS_MUTANTS_LABEL="review-needs-mutants"
 REVIEW_HOLD_LABELS="review-held review-needs-mutants"
+# RESILIENT-2294: applied once a repair has failed REPAIR_MAX_ATTEMPTS times
+# for the same (kind, pr, head) — the organ stops re-dispatching and a human
+# must look at the PR. Does not itself unhold the PR (review-held stays).
+# shellcheck disable=SC2034
+REVIEW_NEEDS_HUMAN_LABEL="needs-human"
 
 _review_hold_lib_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 

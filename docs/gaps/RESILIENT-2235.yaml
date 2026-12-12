@@ -1,0 +1,20 @@
+- id: RESILIENT-2235
+  domain: RESILIENT
+  title: "RESILIENT: organ repair dispatch still 0-for-6 after #6021: dispatch resolves the checkout's stale store mirror (no CHUMP_STATE_DB pin), the branch gap-id regex misses ZERO-WASTE-/PRODUCT- branches, and 5 persistently failing PRs eat the attempt ceiling so older repairable PRs are never reached"
+  status: done
+  priority: P1
+  effort: m
+  acceptance_criteria:
+    - run_repair_dispatch runs chump dispatch with CHUMP_REPO=$CHECKOUT CHUMP_STATE_DB=$ORGAN_GAP_STORE (the same pin as gap show/ship); the pinning suite's chump stub records the env and a test asserts it
+    - "derive_gap_from_branch accepts two-word domains (ZERO-WASTE-159, and PRODUCT-/MISSION- prefixes) and the title/body fallback regex includes ZERO-WASTE and PRODUCT; test: branch chump/zero-waste-159-book-resync → ZERO-WASTE-159, never a body mention"
+    - "A failed repair dispatch writes a per-(pr,head) failure stamp; dispatch_repair skips that (pr,head) while the stamp is younger than CHUMP_REPAIR_FAIL_BACKOFF_SECS (default 3600) so a wall of failing PRs stops eating the per-tick attempt ceiling and older repairable PRs are reached; test: 5 failing PRs + 1 good one → the good one is dispatched on tick 2 at the latest"
+    - "Live receipt on closetjunky: pr_repair_dispatched ok:true for a held PR whose gap is in the canonical store, within two organ ticks of deploy"
+  notes: |
+    RECEIPT 2026-12-07T04:31Z: review organ repair loop fired end to end on closetjunky binary 20cf05b6: 04:17:38Z organ dispatched chump dispatch RESILIENT-2236 --backend headless --repair on PR #6025 (head f6b9055c); preflight admitted (RESILIENT-2237), model=sonnet after skipping pinned openai/gpt-oss-120b@chump-local (RESILIENT-2238), claude -p work step ran 17 min, pushed commit d2b7b9484a85 'RESILIENT-2236 (repair): serialize userprofile test' (src/auth.rs +1) at 04:30:29Z; CI re-running on the new head. ok:false events for #6030/#6026 landed in ambient.jsonl (emit path restored, RESILIENT-2239).
+  opened_date: '2026-12-06'
+  closed_date: '2026-12-07'
+  closed_pr: 6022
+  outcome_id: PHASE-R
+  evidence: |
+    COMMAND: grep pr_repair_dispatched /home/jeff/Projects/chump/.chump-locks/ambient.jsonl (CJ, organ ticks 22:11-22:31Z, organ script already carrying RESILIENT-2232) OUTPUT: 6 events, all ok:false. #6007 RESILIENT-2225 and #6010 CREDIBLE-1706: '[preflight] FAIL — not found in state.db'; #6020: gap derived as DOC-040 from the PR body because branch chump/zero-waste-159-book-resync does not match sed '^(chump/)?([A-Za-z]+-[0-9]+)', then 'RESILIENT-1494: gap DOC-040 not found in canonical gap store (/home/jeff/Projects/chump/.chump/state.db)'; #6018/#6014: worktree collision (old binary a16790a3, new 0693eba4e installed 22:36Z). Tick 22:31: 'repair attempt ceiling (5 per tick) reached' before reaching #5999/#5998/#5997 (no lease, stale worktree, gap in store = repairable). systemctl show chump-review-organ.service: Environment=HOME only; review-organ-tick.sh pins CHUMP_STATE_DB=$ORGAN_GAP_STORE for gap show/ship but run_repair_dispatch runs chump dispatch unpinned, so dispatch's preflight reads <checkout>/.chump/state.db (12,793-row mirror lacking today's gaps) instead of /home/jeff/chump/.chump/state.db. THEORY: three independent faults in the organ's repair path, each sufficient. ALT: the mirror could be reconciled instead (INFRA-8222) but the pin is what every other organ call already does.
+

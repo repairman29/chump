@@ -209,6 +209,70 @@ pub fn find_open_pr_by_branch_prefix(repo_root: &Path, gap_id: &str) -> Option<(
     match_open_pr_by_branch_prefix(gap_id, &prs)
 }
 
+/// CREDIBLE-1720: ask GitHub for a PR's state (`OPEN`/`CLOSED`/`MERGED`).
+/// `None` when gh is unavailable or errors (callers must then trust the row).
+pub fn github_pr_state(repo_root: &Path, gh_bin: &str, pr_number: u64) -> Option<String> {
+    let out = Command::new(gh_bin)
+        .args([
+            "pr",
+            "view",
+            &pr_number.to_string(),
+            "--json",
+            "state",
+            "-q",
+            ".state",
+        ])
+        .current_dir(repo_root)
+        .output()
+        .ok()?;
+    if !out.status.success() {
+        return None;
+    }
+    let s = String::from_utf8_lossy(&out.stdout)
+        .trim()
+        .to_ascii_uppercase();
+    if s.is_empty() {
+        None
+    } else {
+        Some(s)
+    }
+}
+
+/// CREDIBLE-1720: verify every `open` gap_prs row for `gap_id` against GitHub;
+/// CLOSED rows become `closed`, MERGED rows become `merged`. Returns the number
+/// of rows reconciled. Fail-open when gh cannot answer.
+pub fn reconcile_gap_pr_rows(
+    store: &chump_gap_store::GapStore,
+    repo_root: &Path,
+    gh_bin: &str,
+    gap_id: &str,
+) -> usize {
+    let rows = match store.list_prs_for_gap(gap_id) {
+        Ok(r) => r,
+        Err(_) => return 0,
+    };
+    let mut n = 0;
+    for r in rows {
+        if !r.state.eq_ignore_ascii_case("open") || r.pr_number <= 0 {
+            continue;
+        }
+        match github_pr_state(repo_root, gh_bin, r.pr_number as u64).as_deref() {
+            Some("CLOSED") => {
+                if store.mark_pr_closed(gap_id, r.pr_number).is_ok() {
+                    n += 1;
+                }
+            }
+            Some("MERGED") => {
+                if store.mark_pr_merged(gap_id, r.pr_number).is_ok() {
+                    n += 1;
+                }
+            }
+            _ => {}
+        }
+    }
+    n
+}
+
 /// CREDIBLE-1613: Emit `kind=gap_reclaimed_with_open_pr` (`gap_id`, `pr_number`,
 /// `head_ref`) to the ambient log (`CHUMP_AMBIENT_LOG` or `<repo_root>/.chump-locks/ambient.jsonl`).
 pub fn emit_gap_reclaimed_with_open_pr(
@@ -244,12 +308,136 @@ pub fn emit_gap_reclaimed_with_open_pr(
     }
 }
 
+fn append_ambient(repo_root: &Path, ev: &serde_json::Value) {
+    let amb_path = std::env::var("CHUMP_AMBIENT_LOG")
+        .ok()
+        .filter(|s| !s.trim().is_empty())
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| repo_root.join(".chump-locks/ambient.jsonl"));
+    if let Some(parent) = amb_path.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    if let Ok(mut f) = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(&amb_path)
+    {
+        use std::io::Write;
+        let _ = writeln!(f, "{ev}");
+    }
+}
+
+/// RESILIENT-2222: `chump gap preflight --repair-pr/--repair-of` admitted a
+/// repair of the gap's own open PR over a live lease held by the session that
+/// opened it. Observable so "did the organ's repair get in?" is a grep, not a
+/// guess (every CHANGES REQUIRED repair on closetjunky died here, 2026-12-08).
+pub fn emit_preflight_repair_admitted_over_lease(
+    repo_root: &Path,
+    gap_id: &str,
+    pr_number: u64,
+    head_ref: &str,
+    lease_session: &str,
+) {
+    let ts = chrono::Utc::now().format("%Y-%m-%dT%H:%M:%SZ").to_string();
+    // scanner-anchor: "kind":"preflight_repair_admitted_over_lease"
+    let ev = serde_json::json!({
+        "ts": ts,
+        "kind": "preflight_repair_admitted_over_lease",
+        "gap_id": gap_id,
+        "pr_number": pr_number,
+        "head_ref": head_ref,
+        "lease_session": lease_session,
+    });
+    append_ambient(repo_root, &ev);
+}
+
+/// RESILIENT-2222: the owning session released its own store lease via
+/// `chump gap release` (worker cycle end). Same registered kind bot-merge's
+/// marker cleanup emits; the note tells the two apart.
+pub fn emit_lease_released_by_owner(repo_root: &Path, gap_id: &str, session: &str) {
+    let ts = chrono::Utc::now().format("%Y-%m-%dT%H:%M:%SZ").to_string();
+    // scanner-anchor: "kind":"lease_released"
+    let ev = serde_json::json!({
+        "ts": ts,
+        "kind": "lease_released",
+        "gap_id": gap_id,
+        "session": session,
+        "note": "RESILIENT-2222: owner session released its store lease via chump gap release",
+    });
+    append_ambient(repo_root, &ev);
+}
+
 /// Same truthiness rule `chump claim` uses for the bypass: set, non-empty,
 /// not "0".
 pub fn allow_duplicate_pr_from_env() -> bool {
     std::env::var(ALLOW_DUP_ENV)
         .map(|v| !v.trim().is_empty() && v.trim() != "0")
         .unwrap_or(false)
+}
+
+/// RESILIENT-2237: the `chump gap preflight` open-PR gate's repair exemption.
+/// `open` is the open PR the gate found as `(number, head_ref)` where
+/// `head_ref` is the branch name (gh lookup) or the head sha (gap_prs row).
+/// The PR is admitted only when the caller named it as the repair target:
+/// by number (`--repair-pr`), or by head branch (`--repair-of`) when the row
+/// came from the gh lookup (a gap_prs row carries a sha, so in practice
+/// `--repair-pr` is what matches; dispatch always passes both). Any other
+/// open PR, or no target at all, is refused exactly as before.
+pub fn repair_target_admits(
+    open: (u64, &str),
+    target_pr: Option<u64>,
+    target_branch: Option<&str>,
+) -> bool {
+    let (number, head_ref) = open;
+    if let Some(n) = target_pr {
+        if n > 0 && n == number {
+            return true;
+        }
+    }
+    if let Some(b) = target_branch {
+        let b = b.trim();
+        // git branch names are case-sensitive: exact match only.
+        if !b.is_empty() && b == head_ref.trim() {
+            return true;
+        }
+    }
+    false
+}
+
+/// RESILIENT-2237: which open `gap_prs` row the preflight gate acts on.
+/// `rows` are the gap's OPEN rows as `(pr_number, head_ref)` in store order
+/// (newest first). A row that is NOT the repair target wins, so a second open
+/// PR for the gap still blocks whatever its position; otherwise the first row
+/// (the target) is returned and admitted by the caller. With no target every
+/// row is non-admitted, so this is the first open row exactly as before.
+/// Pure so BOTH orderings are pinned regardless of `opened_at` timing.
+pub fn select_open_pr_row(
+    rows: &[(u64, String)],
+    target_pr: Option<u64>,
+    target_branch: Option<&str>,
+) -> Option<(u64, String)> {
+    rows.iter()
+        .find(|(n, h)| !repair_target_admits((*n, h), target_pr, target_branch))
+        .or_else(|| rows.first())
+        .cloned()
+}
+
+/// RESILIENT-2237: parse `--repair-pr <N>` and `--repair-of <head-branch>`
+/// out of a `chump gap preflight` argv. Pure so the parser is pinned on its
+/// own: a swapped flag name, a dropped `u64` parse, or a value-less flag each
+/// changes the result here. Unparseable or missing values read as `None`
+/// (the gate then refuses, the safe side).
+pub fn parse_repair_target(args: &[String]) -> (Option<u64>, Option<String>) {
+    let value_after = |flag: &str| -> Option<String> {
+        args.iter()
+            .position(|a| a == flag)
+            .and_then(|i| args.get(i + 1))
+            .map(|v| v.trim().to_string())
+            .filter(|v| !v.is_empty() && !v.starts_with("--"))
+    };
+    let pr = value_after("--repair-pr").and_then(|v| v.parse::<u64>().ok());
+    let branch = value_after("--repair-of");
+    (pr, branch)
 }
 
 /// The refusal printed when a dispatch hits an open PR and repair was not
@@ -958,5 +1146,170 @@ mod tests {
         assert_eq!(v["gap_id"], "CREDIBLE-1613");
         assert_eq!(v["pr_number"], 5801);
         assert_eq!(v["head_ref"], "chump/credible-1613-reclaim-guard");
+    }
+}
+
+#[cfg(test)]
+#[cfg(unix)]
+mod credible_1720_tests {
+    use super::*;
+    use std::os::unix::fs::PermissionsExt;
+
+    #[test]
+    fn reconcile_closes_rows_github_reports_closed() {
+        let tmp = tempfile::tempdir().unwrap();
+        let stub = tmp.path().join("gh-stub");
+        // `gh pr view N ...`: 8005866 CLOSED, 8005998 OPEN, 8006000 MERGED
+        std::fs::write(
+            &stub,
+            "#!/usr/bin/env bash\ncase \"$3\" in 8005866) echo CLOSED;; 8006000) echo MERGED;; *) echo OPEN;; esac\n",
+        )
+        .unwrap();
+        std::fs::set_permissions(&stub, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let repo = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(repo.path().join(".chump")).unwrap();
+        let store = chump_gap_store::GapStore::open(repo.path()).unwrap();
+        let gap = format!("CREDIBLE-1720-R{}", std::process::id());
+        for (n, sha) in [(5866, "a"), (5998, "b"), (6000, "c")] {
+            let n = n + 8_000_000;
+            store.link_pr(&gap, n, sha).unwrap();
+        }
+        let got = reconcile_gap_pr_rows(&store, tmp.path(), stub.to_str().unwrap(), &gap);
+        assert_eq!(got, 2);
+        let state = |n: i64| {
+            store
+                .get_pr_link(&gap, n + 8_000_000)
+                .unwrap()
+                .unwrap()
+                .state
+        };
+        assert_eq!(state(5866), "closed");
+        assert_eq!(state(5998), "open");
+        assert_eq!(state(6000), "merged");
+    }
+}
+
+#[cfg(test)]
+mod resilient_2237_tests {
+    use super::{parse_repair_target, repair_target_admits, select_open_pr_row};
+
+    #[test]
+    fn admits_the_pr_named_by_number() {
+        assert!(repair_target_admits((6018, "a89346b4"), Some(6018), None));
+        assert!(repair_target_admits(
+            (6018, "a89346b4"),
+            Some(6018),
+            Some("chump/other-branch")
+        ));
+    }
+
+    #[test]
+    fn admits_the_pr_named_by_head_branch_exact_case_only() {
+        let b = "chump/credible-1710-fleet-1-20261206-191816";
+        assert!(repair_target_admits((6018, b), None, Some(b)));
+        assert!(repair_target_admits(
+            (6018, b),
+            None,
+            Some(&format!("  {b} "))
+        ));
+        assert!(!repair_target_admits(
+            (6018, b),
+            None,
+            Some(&b.to_ascii_uppercase())
+        ));
+        assert!(repair_target_admits((6018, b), Some(1), Some(b)));
+    }
+
+    #[test]
+    fn select_open_pr_row_prefers_a_non_target_row_in_either_order() {
+        let target = (5473u64, "deadbeef".to_string());
+        let other = (5474u64, "cafebabe".to_string());
+        // target newest (first) and another open PR older: the OTHER row is
+        // returned, so the caller refuses (mutant: first-row-only → target → admit)
+        assert_eq!(
+            select_open_pr_row(&[target.clone(), other.clone()], Some(5473), None),
+            Some(other.clone())
+        );
+        // other newest, target older: still the other row
+        assert_eq!(
+            select_open_pr_row(&[other.clone(), target.clone()], Some(5473), None),
+            Some(other.clone())
+        );
+        // only the target: returned (caller admits)
+        assert_eq!(
+            select_open_pr_row(std::slice::from_ref(&target), Some(5473), None),
+            Some(target.clone())
+        );
+        // no target: first row, exactly the old first-open-row refusal
+        assert_eq!(
+            select_open_pr_row(&[other.clone(), target.clone()], None, None),
+            Some(other)
+        );
+        assert_eq!(select_open_pr_row(&[], Some(5473), None), None);
+    }
+
+    #[test]
+    fn parse_repair_target_reads_both_flags_in_any_order() {
+        let a = |s: &str| s.split(' ').map(String::from).collect::<Vec<_>>();
+        assert_eq!(
+            parse_repair_target(&a("gap preflight X --repair-of chump/x-1 --repair-pr 6018")),
+            (Some(6018), Some("chump/x-1".into()))
+        );
+        assert_eq!(
+            parse_repair_target(&a("gap preflight X --repair-pr 6018 --repair-of chump/x-1")),
+            (Some(6018), Some("chump/x-1".into()))
+        );
+        assert_eq!(parse_repair_target(&a("gap preflight X")), (None, None));
+        assert_eq!(
+            parse_repair_target(&a("gap preflight X --repair-pr 6018")),
+            (Some(6018), None)
+        );
+        assert_eq!(
+            parse_repair_target(&a("gap preflight X --repair-of chump/x-1")),
+            (None, Some("chump/x-1".into()))
+        );
+    }
+
+    #[test]
+    fn parse_repair_target_refuses_garbage_and_missing_values() {
+        let a = |s: &str| s.split(' ').map(String::from).collect::<Vec<_>>();
+        // non-numeric PR → None (the gate then refuses)
+        assert_eq!(
+            parse_repair_target(&a("gap preflight X --repair-pr six")),
+            (None, None)
+        );
+        // flag with no value, or whose "value" is the next flag
+        assert_eq!(
+            parse_repair_target(&a("gap preflight X --repair-pr")),
+            (None, None)
+        );
+        assert_eq!(
+            parse_repair_target(&a("gap preflight X --repair-of --repair-pr 6018")),
+            (Some(6018), None)
+        );
+        // the flags are not interchangeable (mutant: swapped lookup)
+        assert_eq!(
+            parse_repair_target(&a("gap preflight X --repair-of 6018")),
+            (None, Some("6018".into()))
+        );
+    }
+
+    #[test]
+    fn refuses_a_different_open_pr() {
+        let b = "chump/credible-1710-fleet-1-20261206-191816";
+        assert!(!repair_target_admits((6019, b), Some(6018), None));
+        assert!(!repair_target_admits(
+            (6019, "chump/credible-1710-other"),
+            Some(6018),
+            Some(b)
+        ));
+    }
+
+    #[test]
+    fn refuses_without_a_target_and_on_empty_or_zero_targets() {
+        assert!(!repair_target_admits((6018, "a89346b4"), None, None));
+        assert!(!repair_target_admits((6018, "a89346b4"), Some(0), Some("")));
+        assert!(!repair_target_admits((6018, ""), None, Some("")));
+        assert!(!repair_target_admits((6018, ""), None, Some("chump/x")));
     }
 }

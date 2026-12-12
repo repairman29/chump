@@ -1,0 +1,11 @@
+# RESILIENT-1902: drives chump-registry-snapshot.service daily.
+[Unit]
+Description=Chump canonical registry off-node snapshot (RESILIENT-1902)
+
+[Timer]
+OnCalendar=*-*-* 06:00:00
+OnBootSec=15min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

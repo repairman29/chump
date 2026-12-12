@@ -128,10 +128,13 @@ pub enum DispatchMode {
     /// Fresh worktree off `origin/main`, work, ship. The default.
     #[default]
     Work,
-    /// An open PR already covers the gap and the operator set
-    /// `CHUMP_CLAIM_ALLOW_DUPLICATE_PR=1`: the worktree starts from the PR's
-    /// head branch (not `origin/main`) so the repair lands on that PR.
-    Repair { head_branch: String },
+    /// An open PR already covers the gap and the caller passed `--repair`
+    /// (CREDIBLE-1589; the legacy `CHUMP_CLAIM_ALLOW_DUPLICATE_PR=1` env is
+    /// still honored): the worktree starts from the PR's head branch (not
+    /// `origin/main`) so the repair lands on that PR. RESILIENT-2237: the PR
+    /// number rides along so `chump gap preflight` can be told WHICH open PR
+    /// is being repaired and admit exactly that one.
+    Repair { head_branch: String, pr_number: u64 },
     /// The agent only proposes (e.g. `chump gap decompose <ID> --dry-run`)
     /// and stops for review: no ship step runs.
     ReviewOnly,
@@ -821,6 +824,12 @@ pub fn run(opts: DispatchOptions) -> Result<DispatchOutcome> {
         );
     }
 
+    // RESILIENT-2233: a repair of an open PR must not wait out the TTL of a
+    // finished worker's store lease. Reap provably-dead local sessions first.
+    if matches!(opts.mode, DispatchMode::Repair { .. }) {
+        reap_dead_leases_for_repair(&opts.repo_root, opts.gap_id);
+    }
+
     // Step 1: preflight (read-only check).
     preflight(&workspace).context("preflight")?;
 
@@ -1101,7 +1110,7 @@ impl<'a> Workspace<'a> {
                 // it in place so the operator can inspect.
                 // INFRA-8199: a repair starts from the open PR's head branch.
                 let repair_base = match &opts.mode {
-                    DispatchMode::Repair { head_branch } => Some(head_branch.as_str()),
+                    DispatchMode::Repair { head_branch, .. } => Some(head_branch.as_str()),
                     _ => None,
                 };
                 let working_dir =
@@ -1227,7 +1236,7 @@ fn create_dispatch_worktree_from(
 
     let (worktree_path, default_branch) = dispatch_paths(repo_root, gap_id);
     if let Some(head) = repair_branch {
-        return create_repair_worktree(repo_root, &worktree_path, head);
+        return create_repair_worktree(repo_root, gap_id, &worktree_path, head);
     }
     let branch_name = default_branch;
 
@@ -1308,7 +1317,12 @@ fn write_worktree_search_ignore(worktree: &Path) {
 
 /// INFRA-8199: check out an open PR's head branch into `worktree_path`,
 /// based at `origin/<head>`. See [`create_dispatch_worktree_from`].
-fn create_repair_worktree(repo_root: &Path, worktree_path: &Path, head: &str) -> Result<PathBuf> {
+fn create_repair_worktree(
+    repo_root: &Path,
+    gap_id: &str,
+    worktree_path: &Path,
+    head: &str,
+) -> Result<PathBuf> {
     if worktree_path.exists() {
         let _ = Command::new("git")
             .arg("-C")
@@ -1357,6 +1371,121 @@ fn create_repair_worktree(repo_root: &Path, worktree_path: &Path, head: &str) ->
             eprintln!("[dispatch] preserved diverged local {head} at {backup} ({local})");
         }
     }
+    // RESILIENT-2232: `worktree add -B <head>` is refused by git while <head>
+    // is checked out in ANOTHER worktree, and the worker's own
+    // .claude/worktrees/<branch> entry outlives the PR it opened. Every
+    // review-organ repair dispatch on 2026-12-06 died here ("is already used
+    // by worktree"). Reuse that worktree when it is clean (reset to the PR
+    // head); when it carries uncommitted work, remove it (a diverged local
+    // branch tip was preserved above) and fall through to a fresh `-B`.
+    if let Some(other) = worktree_holding_branch(repo_root, head) {
+        let same_path = |a: &Path, b: &Path| {
+            let ca = std::fs::canonicalize(a).unwrap_or_else(|_| a.to_path_buf());
+            let cb = std::fs::canonicalize(b).unwrap_or_else(|_| b.to_path_buf());
+            ca == cb
+        };
+        if !same_path(&other, worktree_path) {
+            // Never take over anything but a fleet worktree (the main checkout
+            // can hold the branch too; resetting it would hand an operator's
+            // checkout to a headless agent).
+            let is_fleet_wt = other
+                .components()
+                .collect::<Vec<_>>()
+                .windows(2)
+                .any(|w| w[0].as_os_str() == ".claude" && w[1].as_os_str() == "worktrees");
+            if !is_fleet_wt {
+                bail!(
+                    "RESILIENT-2232: {head} is checked out in {} which is not a .claude/worktrees/ entry; refusing to reset or remove it",
+                    other.display()
+                );
+            }
+            let status_out = Command::new("git")
+                .arg("-C")
+                .arg(&other)
+                .args(["status", "--porcelain", "--untracked-files=normal"])
+                .output()
+                .ok()
+                .filter(|o| o.status.success());
+            // Uncertainty refuses; it never deletes.
+            let Some(status_out) = status_out else {
+                bail!(
+                    "RESILIENT-2232: could not run git status in {} (holds {head}); refusing to touch it",
+                    other.display()
+                );
+            };
+            let dirty = !status_out.stdout.is_empty();
+            // A worker may still be mid-run there (a clean tree just means it
+            // has committed so far): a live claim lease for this gap means hands
+            // off, clean or dirty. The organ retries next tick and its log says why.
+            if let Some(lease) = live_claim_lease(repo_root, gap_id, &[&other, worktree_path]) {
+                bail!(
+                    "RESILIENT-2232: worktree {} holds {head} and a live claim lease exists ({lease}); not resetting or removing it — retry after the worker finishes",
+                    other.display()
+                );
+            }
+            if !dirty {
+                let reset = Command::new("git")
+                    .arg("-C")
+                    .arg(&other)
+                    .args(["reset", "--quiet", "--hard", &remote_ref])
+                    .status()
+                    .map(|st| st.success())
+                    .unwrap_or(false);
+                if reset {
+                    set_dispatch_branch_upstream(&other, head);
+                    chump_atomic_claim::atomic_claim::nugget_prefetch::link_state_db(
+                        repo_root, &other,
+                    );
+                    write_worktree_search_ignore(&other);
+                    eprintln!(
+                        "[dispatch] RESILIENT-2232: reusing worktree {} that already holds {head} (reset to {remote_ref})",
+                        other.display()
+                    );
+                    return Ok(other);
+                }
+                bail!(
+                    "RESILIENT-2232: reset of clean worktree {} to {remote_ref} failed; leaving it in place",
+                    other.display()
+                );
+            } else {
+                // No live lease (checked above): the uncommitted work is
+                // preserved as a stash in that worktree before the removal.
+                let stashed = Command::new("git")
+                    .arg("-C")
+                    .arg(&other)
+                    .args([
+                        "stash",
+                        "push",
+                        "--include-untracked",
+                        "--quiet",
+                        "-m",
+                        &format!(
+                            "RESILIENT-2232: preserved dirty worktree {} before repair of {head}",
+                            other.display()
+                        ),
+                    ])
+                    .status()
+                    .map(|st| st.success())
+                    .unwrap_or(false);
+                if !stashed {
+                    bail!(
+                        "RESILIENT-2232: worktree {} holds {head} with uncommitted changes and `git stash push` failed; refusing to remove unsaved work",
+                        other.display()
+                    );
+                }
+                eprintln!(
+                    "[dispatch] RESILIENT-2232: worktree {} holds {head} with uncommitted changes; preserved them in `git stash list` and removing it so the repair can check the branch out",
+                    other.display()
+                );
+            }
+            let _ = Command::new("git")
+                .arg("-C")
+                .arg(repo_root)
+                .args(["worktree", "remove", "--force"])
+                .arg(&other)
+                .status();
+        }
+    }
     let status = Command::new("git")
         .arg("-C")
         .arg(repo_root)
@@ -1376,6 +1505,101 @@ fn create_repair_worktree(repo_root: &Path, worktree_path: &Path, head: &str) ->
     write_worktree_search_ignore(worktree_path);
     eprintln!("[dispatch] repair worktree on PR head {head} (base {remote_ref}, not origin/main)");
     Ok(worktree_path.to_path_buf())
+}
+
+/// RESILIENT-2232: is there a LIVE claim lease for `gap_id`? Checked before a
+/// repair resets or removes a worktree that holds the PR branch.
+///
+/// Source of truth is the gap store's `leases` table (what `chump gap preflight`
+/// reads: `GapStore::active_leases`, expiry-filtered), resolved through the ONE
+/// resolver (`CHUMP_STATE_DB` > main checkout). Defense in depth: lease FILES the
+/// way real workers write them, `<lock_dir>/<session_id>.json` carrying
+/// `"gap_id"` (session ids look like `dispatch-<gap>-<pid>-<ts>` or
+/// `fleet-cj-agent1-<pid>-<ts>`, so the NAME is not matched), in
+/// `repo_root/.chump-locks/` and in each candidate worktree's own
+/// `.chump-locks/`. A file whose numeric `expires_at` is in the past is not live.
+/// Match is on the exact gap id, case-insensitive (INFRA-10 never matches
+/// INFRA-100). Legacy `claim-<gap-lower>-*.json` names still count.
+fn live_claim_lease(repo_root: &Path, gap_id: &str, worktrees: &[&Path]) -> Option<String> {
+    if let Ok(store) = chump_gap_store::GapStore::open(repo_root) {
+        if let Ok(leases) = store.active_leases() {
+            if let Some((g, session)) = leases.iter().find(|(g, _)| g.eq_ignore_ascii_case(gap_id))
+            {
+                return Some(format!("gap-store lease on {g} held by session {session}"));
+            }
+        }
+    }
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs() as i64)
+        .unwrap_or(0);
+    let gap_lower = gap_id.to_ascii_lowercase();
+    let legacy_prefix = format!("claim-{gap_lower}-");
+    let mut dirs: Vec<PathBuf> = vec![repo_root.join(".chump-locks")];
+    dirs.extend(worktrees.iter().map(|w| w.join(".chump-locks")));
+    for dir in dirs {
+        let Ok(rd) = std::fs::read_dir(&dir) else {
+            continue;
+        };
+        for entry in rd.flatten() {
+            let path = entry.path();
+            let Some(name) = path.file_name().and_then(|n| n.to_str()) else {
+                continue;
+            };
+            if !name.ends_with(".json") {
+                continue;
+            }
+            if name.starts_with(&legacy_prefix) {
+                return Some(format!("lease file {}", path.display()));
+            }
+            let Ok(text) = std::fs::read_to_string(&path) else {
+                continue;
+            };
+            let Ok(val) = serde_json::from_str::<serde_json::Value>(&text) else {
+                continue;
+            };
+            let Some(g) = val.get("gap_id").and_then(|v| v.as_str()) else {
+                continue;
+            };
+            if !g.eq_ignore_ascii_case(gap_id) {
+                continue;
+            }
+            if let Some(exp) = val.get("expires_at").and_then(|v| v.as_i64()) {
+                if exp <= now {
+                    continue;
+                }
+            }
+            return Some(format!("lease file {}", path.display()));
+        }
+    }
+    None
+}
+
+/// RESILIENT-2232: the worktree (if any) that currently has `branch` checked
+/// out, from `git worktree list --porcelain`. `None` when no worktree holds it.
+pub(crate) fn worktree_holding_branch(repo_root: &Path, branch: &str) -> Option<PathBuf> {
+    let out = Command::new("git")
+        .arg("-C")
+        .arg(repo_root)
+        .args(["worktree", "list", "--porcelain"])
+        .output()
+        .ok()
+        .filter(|o| o.status.success())?;
+    let text = String::from_utf8_lossy(&out.stdout);
+    let want = format!("refs/heads/{branch}");
+    let mut current: Option<PathBuf> = None;
+    for line in text.lines() {
+        if let Some(path) = line.strip_prefix("worktree ") {
+            current = Some(PathBuf::from(path));
+        } else if let Some(b) = line.strip_prefix("branch ") {
+            if b == want {
+                return current;
+            }
+        } else if line.is_empty() {
+            current = None;
+        }
+    }
+    None
 }
 
 /// Point `branch`'s upstream at `origin/<branch>` instead of whatever
@@ -2775,7 +2999,7 @@ fn detect_stranded_work(ws: &Workspace) -> Option<stranded::Stranded> {
     // measured against that branch rather than origin/main.
     let base = match &opts.mode {
         DispatchMode::Work => "origin/main".to_string(),
-        DispatchMode::Repair { head_branch } => format!("origin/{head_branch}"),
+        DispatchMode::Repair { head_branch, .. } => format!("origin/{head_branch}"),
         DispatchMode::ReviewOnly => return None,
     };
     match stranded::check_and_save(
@@ -2874,6 +3098,60 @@ fn current_branch(repo_root: &Path) -> Result<String> {
     Ok(String::from_utf8_lossy(&out.stdout).trim().to_string())
 }
 
+/// RESILIENT-2233: release store leases on `gap_id` whose session pid is dead
+/// on this host and whose worktree is a local path, logging each takeover and
+/// emitting `lease_reaped_dead_session`. Live-pid / non-local leases are left.
+pub(crate) fn reap_dead_leases_for_repair(repo_root: &Path, gap_id: &str) {
+    let Ok(store) = chump_gap_store::GapStore::open(repo_root) else {
+        return;
+    };
+    let Ok(reaped) = store.reap_dead_session_leases(Some(gap_id), &chump_gap_store::pid_is_alive)
+    else {
+        return;
+    };
+    for (session, gap, wt) in reaped {
+        eprintln!(
+            "[dispatch] RESILIENT-2233: adopting {gap} from dead session {session} (worktree {wt}); its pid is gone"
+        );
+        emit_lease_reaped_dead_session(repo_root, &gap, &session, "dispatch_repair", &wt);
+    }
+}
+
+/// RESILIENT-2233: ambient `lease_reaped_dead_session` event.
+pub(crate) fn emit_lease_reaped_dead_session(
+    repo_root: &Path,
+    gap: &str,
+    session: &str,
+    reaper: &str,
+    wt: &str,
+) {
+    let amb = std::env::var("CHUMP_AMBIENT_LOG")
+        .ok()
+        .filter(|s| !s.trim().is_empty())
+        .map(PathBuf::from)
+        .unwrap_or_else(|| repo_root.join(".chump-locks/ambient.jsonl"));
+    // scanner-anchor: "kind":"lease_reaped_dead_session"
+    let ev = serde_json::json!({
+        "ts": chrono::Utc::now().format("%Y-%m-%dT%H:%M:%SZ").to_string(),
+        "kind": "lease_reaped_dead_session",
+        "gap_id": gap,
+        "session_id": session,
+        "worktree": wt,
+        "reaper": reaper,
+    });
+    if let Some(parent) = amb.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    if let Ok(mut f) = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(&amb)
+    {
+        use std::io::Write;
+        let _ = writeln!(f, "{ev}");
+    }
+}
+
 fn preflight(ws: &Workspace) -> Result<()> {
     let opts = ws.opts();
     // INFRA-987 completion: scripts/coord/gap-preflight.sh was deleted (#2014) in
@@ -2892,8 +3170,13 @@ fn preflight(ws: &Workspace) -> Result<()> {
     // state.db explicitly (db_path() checks CHUMP_STATE_DB first).
     // INFRA-8190: the ONE resolver (CHUMP_STATE_DB > main checkout).
     let state_db = chump_gap_store::store_path::state_db_path(&opts.repo_root);
+    // RESILIENT-2237: in Repair mode the open PR is the one being repaired, so
+    // tell preflight which PR that is; its CREDIBLE-1613 open-PR gate admits
+    // exactly that PR and keeps refusing any other. Without this the gate
+    // refused every organ repair ("open PR #N already exists for this gap")
+    // right after the CREDIBLE-1589 dispatch-level gate had admitted it.
     let status = Command::new(&exe)
-        .args(["gap", "preflight", opts.gap_id])
+        .args(preflight_args(opts.gap_id, &opts.mode))
         // INFRA-302 blocker (3): run from the worktree so any worktree-scoped
         // state (lease files at `<wt>/.chump-locks/`) is visible to the check.
         .current_dir(ws.working_dir())
@@ -2908,6 +3191,149 @@ fn preflight(ws: &Workspace) -> Result<()> {
         );
     }
     Ok(())
+}
+
+/// CREDIBLE-1718: bare flags `chump dispatch <GAP>` understands.
+const DISPATCH_BOOL_FLAGS: &[&str] = &[
+    "--auto-merge",
+    "--skip-tests",
+    "--repair",
+    "--print-prompt",
+    "--dry-run",
+];
+/// CREDIBLE-1718: value-taking flags (consume the next argv token).
+const DISPATCH_VALUE_FLAGS: &[&str] = &["--paths", "--backend", "--model", "--prompt"];
+
+/// CREDIBLE-1718 AC1: first unknown `-`-prefixed flag in the argv tail after
+/// `<GAP-ID>`, so a typo or unimplemented flag is a usage error instead of
+/// being silently dropped (which turned an operator "dry run" into a real run).
+pub fn first_unknown_dispatch_flag(tail: &[String]) -> Option<String> {
+    let mut i = 0;
+    while i < tail.len() {
+        let a = tail[i].as_str();
+        if DISPATCH_VALUE_FLAGS.contains(&a) {
+            i += 2;
+            continue;
+        }
+        if a.starts_with('-') && !DISPATCH_BOOL_FLAGS.contains(&a) {
+            return Some(a.to_string());
+        }
+        i += 1;
+    }
+    None
+}
+
+/// CREDIBLE-1718 AC2: `--dry-run`. Runs `chump gap preflight` (read-only) from
+/// the repo root under a throwaway session id, prints the work command that
+/// WOULD run, and returns. No worktree, no lease, no backend spawn.
+pub fn dry_run(opts: &DispatchOptions, model: &str, work_prompt: Option<&str>) -> Result<()> {
+    let exe = std::env::current_exe().context("resolve chump binary for gap preflight")?;
+    let state_db = chump_gap_store::store_path::state_db_path(&opts.repo_root);
+    let session = format!("dispatch-dryrun-{}", std::process::id());
+    let status = Command::new(&exe)
+        .args(preflight_args(opts.gap_id, &opts.mode))
+        .current_dir(&opts.repo_root)
+        .env("CHUMP_STATE_DB", &state_db)
+        .env("CHUMP_SESSION_ID", &session)
+        .status()
+        .context("invoke chump gap preflight")?;
+    println!(
+        "[dry-run] preflight {} (exit {})",
+        if status.success() { "OK" } else { "REJECTED" },
+        status.code().unwrap_or(-1)
+    );
+    println!("[dry-run] mode={:?} model={model:?}", opts.mode);
+    match (&opts.work, work_prompt) {
+        (WorkBackend::Headless { .. }, Some(p)) => println!(
+            "[dry-run] would run: claude -p <prompt {} bytes> --model {model} (new worktree, new lease)",
+            p.len()
+        ),
+        (WorkBackend::ExecGap, _) => println!(
+            "[dry-run] would run: chump --execute-gap {} (new worktree, new lease)",
+            opts.gap_id
+        ),
+        _ => println!("[dry-run] would run: (interactive — caller makes the edits)"),
+    }
+    println!("[dry-run] no worktree created, no lease taken, no backend spawned");
+    Ok(())
+}
+
+/// RESILIENT-2237: the argv for the `chump gap preflight` subprocess. Repair
+/// mode names the PR being repaired (`--repair-of <head-branch> --repair-pr <N>`);
+/// every other mode passes nothing extra, so the open-PR gate stays strict.
+pub fn preflight_args(gap_id: &str, mode: &DispatchMode) -> Vec<String> {
+    let mut args = vec![
+        "gap".to_string(),
+        "preflight".to_string(),
+        gap_id.to_string(),
+    ];
+    if let DispatchMode::Repair {
+        head_branch,
+        pr_number,
+    } = mode
+    {
+        args.push("--repair-of".to_string());
+        args.push(head_branch.clone());
+        args.push("--repair-pr".to_string());
+        args.push(pr_number.to_string());
+    }
+    args
+}
+
+/// RESILIENT-2237 (slice 2): the env that tells `scripts/coord/bot-merge.sh`
+/// which open PR a `--repair` dispatch is repairing, so ITS two
+/// `chump gap preflight` calls pass `--repair-of/--repair-pr` too. Every
+/// other mode exports nothing, so bot-merge's open-PR gate stays strict.
+pub fn repair_ship_env(mode: &DispatchMode) -> Vec<(&'static str, String)> {
+    match mode {
+        DispatchMode::Repair {
+            head_branch,
+            pr_number,
+        } => vec![
+            ("CHUMP_REPAIR_PR", pr_number.to_string()),
+            ("CHUMP_REPAIR_OF", head_branch.clone()),
+        ],
+        _ => Vec::new(),
+    }
+}
+
+/// Resolve `scripts/coord/bot-merge.sh` for the ship phase.
+///
+/// In `DispatchMode::Repair`, if `repo_root/scripts/coord/bot-merge.sh` is
+/// missing or predates RESILIENT-2237 slice 2 (lacks `CHUMP_REPAIR_PR`), fall
+/// back to a refreshed sibling checkout under `home_dir` (`chump-host` or
+/// `Projects/chump`) that carries `CHUMP_REPAIR_PR` support so stale
+/// `$HOME/chump` checkouts cannot silently strand repair dispatches with
+/// `bot-merge.sh exited 10` (CREDIBLE-1613). Non-repair modes always use
+/// `repo_root/scripts/coord/bot-merge.sh`.
+pub fn resolve_bot_merge_script(
+    repo_root: &Path,
+    mode: &DispatchMode,
+    home_dir: Option<&Path>,
+) -> PathBuf {
+    let primary = repo_root.join("scripts/coord/bot-merge.sh");
+    if !matches!(mode, DispatchMode::Repair { .. }) {
+        return primary;
+    }
+    let primary_has_repair = std::fs::read_to_string(&primary)
+        .map(|body| body.contains("CHUMP_REPAIR_PR"))
+        .unwrap_or(false);
+    if primary_has_repair {
+        return primary;
+    }
+    if let Some(home) = home_dir {
+        for rel in ["chump-host", "Projects/chump"] {
+            let cand = home.join(rel).join("scripts/coord/bot-merge.sh");
+            if cand != primary
+                && std::fs::read_to_string(&cand)
+                    .map(|body| body.contains("CHUMP_REPAIR_PR"))
+                    .unwrap_or(false)
+            {
+                return cand;
+            }
+        }
+    }
+    primary
 }
 
 fn claim(ws: &Workspace) -> Result<()> {
@@ -2936,7 +3362,7 @@ fn claim(ws: &Workspace) -> Result<()> {
     // CREDIBLE-1566: record the PR's head branch on the lease during a --repair dispatch
     // so off-rails branch guards pass without needing an Off-Rails-Bypass trailer.
     let lease_branch = match &opts.mode {
-        DispatchMode::Repair { head_branch } => Some(head_branch.as_str()),
+        DispatchMode::Repair { head_branch, .. } => Some(head_branch.as_str()),
         _ => None,
     };
     let prev_repo = std::env::var("CHUMP_REPO").ok();
@@ -2966,7 +3392,16 @@ fn ship(ws: &Workspace) -> Result<ShipResult> {
     if let Err(msg) = crate::admit::gate_cargo_before_ship(&opts.repo_root, step_budget) {
         return Ok(ShipResult::Aborted { error: msg });
     }
-    let script = opts.repo_root.join("scripts/coord/bot-merge.sh");
+    let home_dir = std::env::var_os("HOME").map(PathBuf::from);
+    let primary_script = opts.repo_root.join("scripts/coord/bot-merge.sh");
+    let script = resolve_bot_merge_script(&opts.repo_root, &opts.mode, home_dir.as_deref());
+    if script != primary_script {
+        eprintln!(
+            "[dispatch] repo_root bot-merge.sh lacks CHUMP_REPAIR_PR ({}); using refreshed script-host {}",
+            primary_script.display(),
+            script.display()
+        );
+    }
     if !script.exists() {
         bail!("bot-merge.sh missing at {}", script.display());
     }
@@ -2989,6 +3424,14 @@ fn ship(ws: &Workspace) -> Result<ShipResult> {
         cmd.env("CHUMP_SESSION_ID", &ws.session_id);
     }
     cmd.env("CHUMP_DISPATCH_GAP", opts.gap_id);
+    // RESILIENT-2237 (slice 2): bot-merge.sh runs its OWN `chump gap preflight`
+    // twice (before rebase, after rebase). Without the repair target it hits
+    // the CREDIBLE-1613 one-PR-per-gap gate on the very PR being repaired and
+    // exits 10 AFTER the work step ran (closetjunky 2026-12-07: #6005 514s,
+    // #6014 337s, #6003 539s, all stranded). Hand it the target by env.
+    for (k, v) in repair_ship_env(&opts.mode) {
+        cmd.env(k, v);
+    }
     // INFRA-302 blocker (3): bot-merge.sh derives the branch via
     // `git rev-parse --abbrev-ref HEAD` — it MUST run inside the
     // dispatch's fresh worktree, not the main checkout, or it pushes
@@ -3895,6 +4338,427 @@ mod tests {
             .args(["worktree", "remove", "--force"])
             .arg(&worktree_path)
             .status();
+    }
+
+    /// RESILIENT-2232 fixture: main repo + bare origin, a PR head branch
+    /// pushed to origin, and a worker worktree under .claude/worktrees/ that
+    /// still has that branch checked out (exactly what the fleet leaves behind).
+    fn resilient_2232_fixture(tmp: &Path) -> (PathBuf, PathBuf, String) {
+        let repo_root = tmp.join("main");
+        std::fs::create_dir_all(&repo_root).expect("mk repo_root");
+        let git = |dir: &Path, args: &[&str]| -> String {
+            let out = Command::new("git")
+                .args(args)
+                .current_dir(dir)
+                .output()
+                .expect("spawn git");
+            assert!(out.status.success(), "git {args:?} failed: {out:?}");
+            String::from_utf8_lossy(&out.stdout).trim().to_string()
+        };
+        git(&repo_root, &["init", "--quiet", "-b", "main"]);
+        git(&repo_root, &["config", "user.email", "test@example.com"]);
+        git(&repo_root, &["config", "user.name", "Test"]);
+        std::fs::write(repo_root.join("f.txt"), "x").unwrap();
+        git(&repo_root, &["add", "."]);
+        git(&repo_root, &["commit", "-m", "init", "--quiet"]);
+        let bare = tmp.join("origin.git");
+        assert!(Command::new("git")
+            .args(["clone", "--quiet", "--bare"])
+            .arg(&repo_root)
+            .arg(&bare)
+            .status()
+            .unwrap()
+            .success());
+        git(
+            &repo_root,
+            &["remote", "add", "origin", bare.to_str().unwrap()],
+        );
+        // Worker worktree on the PR head branch, one commit ahead, pushed.
+        let worker_wt = repo_root
+            .join(".claude")
+            .join("worktrees")
+            .join("credible-9998-fleet-1-20261206");
+        std::fs::create_dir_all(worker_wt.parent().unwrap()).unwrap();
+        git(
+            &repo_root,
+            &[
+                "worktree",
+                "add",
+                "--quiet",
+                worker_wt.to_str().unwrap(),
+                "-b",
+                "chump/credible-9998-fleet-1-20261206",
+            ],
+        );
+        std::fs::write(worker_wt.join("pr.txt"), "pr work").unwrap();
+        git(&worker_wt, &["add", "."]);
+        git(&worker_wt, &["commit", "-m", "pr work", "--quiet"]);
+        git(
+            &worker_wt,
+            &[
+                "push",
+                "--quiet",
+                "origin",
+                "chump/credible-9998-fleet-1-20261206",
+            ],
+        );
+        let pr_sha = git(&worker_wt, &["rev-parse", "HEAD"]);
+        (repo_root, worker_wt, pr_sha)
+    }
+
+    #[test]
+    fn resilient_2232_repair_reuses_clean_worktree_that_holds_the_pr_branch() {
+        let tmp = tempfile::TempDir::new().expect("create tempdir");
+        let (repo_root, worker_wt, pr_sha) = resilient_2232_fixture(tmp.path());
+        assert_eq!(
+            worktree_holding_branch(&repo_root, "chump/credible-9998-fleet-1-20261206")
+                .map(|p| p.canonicalize().unwrap()),
+            Some(worker_wt.canonicalize().unwrap()),
+            "fixture: worker worktree must hold the PR branch"
+        );
+
+        // Before RESILIENT-2232 this failed: git refuses `worktree add -B <head>`
+        // while the worker worktree has <head> checked out.
+        let wt = create_dispatch_worktree_from(
+            &repo_root,
+            "CREDIBLE-9998",
+            Some("chump/credible-9998-fleet-1-20261206"),
+        )
+        .expect("repair dispatch must not fail on a branch another worktree holds");
+        assert_eq!(
+            wt.canonicalize().unwrap(),
+            worker_wt.canonicalize().unwrap(),
+            "a clean worktree holding the PR branch is reused, not fought over"
+        );
+        let head = Command::new("git")
+            .args(["rev-parse", "HEAD"])
+            .current_dir(&wt)
+            .output()
+            .unwrap();
+        assert_eq!(
+            String::from_utf8_lossy(&head.stdout).trim(),
+            pr_sha,
+            "reused worktree sits at the PR head"
+        );
+    }
+
+    #[test]
+    fn resilient_2232_repair_removes_dirty_worktree_and_checks_out_fresh() {
+        let tmp = tempfile::TempDir::new().expect("create tempdir");
+        let (repo_root, worker_wt, pr_sha) = resilient_2232_fixture(tmp.path());
+        std::fs::write(worker_wt.join("scratch.txt"), "uncommitted").unwrap();
+
+        let wt = create_dispatch_worktree_from(
+            &repo_root,
+            "CREDIBLE-9998",
+            Some("chump/credible-9998-fleet-1-20261206"),
+        )
+        .expect("repair dispatch must not fail on a dirty worktree holding the branch");
+        assert!(
+            !worker_wt.exists(),
+            "dirty worker worktree is removed so the branch is free"
+        );
+        let stash = Command::new("git")
+            .args(["stash", "list"])
+            .current_dir(&repo_root)
+            .output()
+            .unwrap();
+        assert!(
+            String::from_utf8_lossy(&stash.stdout)
+                .contains("RESILIENT-2232: preserved dirty worktree"),
+            "uncommitted work from the removed worktree is preserved as a stash"
+        );
+        let stashed_files = Command::new("git")
+            .args([
+                "stash",
+                "show",
+                "--include-untracked",
+                "--name-only",
+                "stash@{0}",
+            ])
+            .current_dir(&repo_root)
+            .output()
+            .unwrap();
+        assert!(
+            String::from_utf8_lossy(&stashed_files.stdout).contains("scratch.txt"),
+            "the stash holds the abandoned worktree's file, not the main checkout's state"
+        );
+        let main_status = Command::new("git")
+            .args(["status", "--porcelain"])
+            .current_dir(&repo_root)
+            .output()
+            .unwrap();
+        // The fixture's `.claude/worktrees/` dir is untracked here (gitignored
+        // in the real repo); anything else would be a touch.
+        let touched: Vec<&str> = std::str::from_utf8(&main_status.stdout)
+            .unwrap()
+            .lines()
+            .filter(|l| !l.ends_with(".claude/") && !l.ends_with(".chump/"))
+            .collect();
+        assert!(touched.is_empty(), "main checkout untouched: {touched:?}");
+        assert_eq!(
+            wt,
+            dispatch_paths(&repo_root, "CREDIBLE-9998").0,
+            "fresh repair worktree lands at the dispatch path"
+        );
+        let head = Command::new("git")
+            .args(["rev-parse", "HEAD"])
+            .current_dir(&wt)
+            .output()
+            .unwrap();
+        assert_eq!(String::from_utf8_lossy(&head.stdout).trim(), pr_sha);
+        assert!(
+            worktree_holding_branch(&repo_root, "chump/credible-9998-fleet-1-20261206")
+                .map(|p| p.canonicalize().unwrap())
+                == Some(wt.canonicalize().unwrap()),
+            "exactly the repair worktree now holds the PR branch"
+        );
+    }
+
+    #[test]
+    fn resilient_2232_repair_never_takes_over_the_main_checkout() {
+        let tmp = tempfile::TempDir::new().expect("create tempdir");
+        let (repo_root, worker_wt, _pr_sha) = resilient_2232_fixture(tmp.path());
+        // Move the PR branch onto the main checkout itself (clean).
+        let git = |dir: &Path, args: &[&str]| {
+            let out = Command::new("git")
+                .args(args)
+                .current_dir(dir)
+                .output()
+                .unwrap();
+            assert!(out.status.success(), "git {args:?} failed: {out:?}");
+        };
+        git(
+            &repo_root,
+            &["worktree", "remove", "--force", worker_wt.to_str().unwrap()],
+        );
+        git(
+            &repo_root,
+            &[
+                "checkout",
+                "--quiet",
+                "chump/credible-9998-fleet-1-20261206",
+            ],
+        );
+        std::fs::write(repo_root.join("operator-notes.txt"), "do not touch").unwrap();
+
+        let err = create_dispatch_worktree_from(
+            &repo_root,
+            "CREDIBLE-9998",
+            Some("chump/credible-9998-fleet-1-20261206"),
+        )
+        .expect_err("the main checkout holding the branch must be refused, not reset");
+        assert!(format!("{err:#}").contains("not a .claude/worktrees/ entry"));
+        assert!(
+            repo_root.join("operator-notes.txt").exists(),
+            "main checkout untouched"
+        );
+    }
+
+    #[test]
+    fn resilient_2232_repair_refuses_dirty_worktree_with_live_lease() {
+        let tmp = tempfile::TempDir::new().expect("create tempdir");
+        let (repo_root, worker_wt, _pr_sha) = resilient_2232_fixture(tmp.path());
+        std::fs::write(worker_wt.join("scratch.txt"), "uncommitted").unwrap();
+        // The lease the way a real worker writes it: `<ITS worktree>/.chump-locks/<session_id>.json`
+        // (session id `fleet-cj-agent1-<pid>-<ts>`: nothing in the NAME says which gap).
+        let locks = worker_wt.join(".chump-locks");
+        std::fs::create_dir_all(&locks).unwrap();
+        let future = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_secs()
+            + 3600;
+        std::fs::write(
+            locks.join("fleet-cj-agent1-3619796-1796589182.json"),
+            format!(
+                r#"{{"session_id":"fleet-cj-agent1-3619796-1796589182","gap_id":"CREDIBLE-9998","expires_at":{future}}}"#
+            ),
+        )
+        .unwrap();
+
+        let err = create_dispatch_worktree_from(
+            &repo_root,
+            "CREDIBLE-9998",
+            Some("chump/credible-9998-fleet-1-20261206"),
+        )
+        .expect_err("a dirty worktree with a live lease must not be touched");
+        let msg = format!("{err:#}");
+        assert!(msg.contains("live claim lease"), "clear reason: {msg}");
+        assert!(
+            worker_wt.join("scratch.txt").exists(),
+            "worker's uncommitted file untouched"
+        );
+    }
+
+    /// RESILIENT-2232 (review on #6021): a CLEAN worktree that holds the PR
+    /// branch is still a worker's if its claim lease is live (it has simply
+    /// committed so far); reuse would put two agents in one directory.
+    /// RESILIENT-2233: repair adopts a dead local session's lease; live-pid and
+    /// non-local leases still refuse. Unique gap ids + cleanup: CHUMP_STATE_DB may
+    /// point at a live store.
+    #[test]
+    fn resilient_2233_repair_adopts_dead_session_lease_only() {
+        let tmp = tempfile::TempDir::new().expect("tempdir");
+        std::env::set_var("CHUMP_AMBIENT_LOG", tmp.path().join("amb.jsonl"));
+        let store = chump_gap_store::GapStore::open(tmp.path()).expect("open store");
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_secs() as i64;
+        let live = format!("fleet-zz-agent1-{}-1796589182", std::process::id());
+        let cases = [
+            (
+                "ZZTEST2233-R1",
+                "fleet-zz-agent1-4294000-1796589182".to_string(),
+                "/tmp/x",
+                false,
+            ),
+            ("ZZTEST2233-R2", live, "/tmp/x", true),
+            (
+                "ZZTEST2233-R3",
+                "fleet-zz-agent1-4294001-1796589182".to_string(),
+                "mac:/Users/j/x",
+                true,
+            ),
+        ];
+        for (gap, sess, wt, _) in &cases {
+            store
+                .conn_for_test()
+                .execute(
+                    "INSERT OR REPLACE INTO leases(session_id,gap_id,worktree,expires_at) VALUES(?1,?2,?3,?4)",
+                    rusqlite::params![sess, gap, wt, now + 3600],
+                )
+                .unwrap();
+        }
+        for (gap, _, _, still_held) in &cases {
+            reap_dead_leases_for_repair(tmp.path(), gap);
+            let held = store.active_leases().unwrap().contains_key(*gap);
+            assert_eq!(held, *still_held, "{gap}");
+            store
+                .conn_for_test()
+                .execute("DELETE FROM leases WHERE gap_id=?1", rusqlite::params![gap])
+                .unwrap();
+        }
+        let amb = std::fs::read_to_string(tmp.path().join("amb.jsonl")).unwrap();
+        assert!(amb.contains("lease_reaped_dead_session") && amb.contains("ZZTEST2233-R1"));
+        assert_eq!(amb.lines().count(), 1, "only the dead lease is logged");
+    }
+
+    #[test]
+    fn resilient_2232_repair_refuses_clean_worktree_with_live_lease() {
+        let tmp = tempfile::TempDir::new().expect("create tempdir");
+        let (repo_root, worker_wt, _pr_sha) = resilient_2232_fixture(tmp.path());
+        // The lease where `chump gap preflight` reads it: the gap store's `leases`
+        // table (session_id PK, gap_id, worktree, expires_at unix). Same resolver as
+        // production (`GapStore::open(repo_root)` → CHUMP_STATE_DB > main checkout).
+        let store = chump_gap_store::GapStore::open(&repo_root).expect("open store");
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_secs() as i64;
+        store
+            .conn_for_test()
+            .execute(
+                "INSERT INTO leases(session_id,gap_id,worktree,expires_at) VALUES(?1,?2,?3,?4)",
+                rusqlite::params![
+                    "fleet-cj-agent1-3619796-1796589182",
+                    "CREDIBLE-9998",
+                    worker_wt.to_string_lossy().to_string(),
+                    now + 3600
+                ],
+            )
+            .expect("seed live lease");
+
+        let err = create_dispatch_worktree_from(
+            &repo_root,
+            "CREDIBLE-9998",
+            Some("chump/credible-9998-fleet-1-20261206"),
+        )
+        .expect_err("a clean worktree with a live lease must not be reused");
+        let msg = format!("{err:#}");
+        assert!(msg.contains("live claim lease"), "clear reason: {msg}");
+        assert!(
+            msg.contains("fleet-cj-agent1-3619796-1796589182"),
+            "names the holding session: {msg}"
+        );
+        assert!(worker_wt.exists(), "worker worktree left in place");
+        let holder = worktree_holding_branch(&repo_root, "chump/credible-9998-fleet-1-20261206")
+            .expect("branch still checked out somewhere");
+        assert_eq!(
+            holder.canonicalize().unwrap(),
+            worker_wt.canonicalize().unwrap(),
+            "the worker still holds its branch"
+        );
+
+        // Liveness, not existence: once the lease has EXPIRED the worktree is free
+        // and the repair reuses it (the worker is gone; preflight would agree).
+        store
+            .conn_for_test()
+            .execute(
+                "UPDATE leases SET expires_at=?1 WHERE session_id=?2",
+                rusqlite::params![now - 60, "fleet-cj-agent1-3619796-1796589182"],
+            )
+            .expect("expire lease");
+        drop(store);
+        let reused = create_dispatch_worktree_from(
+            &repo_root,
+            "CREDIBLE-9998",
+            Some("chump/credible-9998-fleet-1-20261206"),
+        )
+        .expect("expired lease does not block the repair");
+        assert_eq!(
+            reused.canonicalize().unwrap(),
+            worker_wt.canonicalize().unwrap(),
+            "the clean worktree is reused once the lease is dead"
+        );
+    }
+
+    /// RESILIENT-2232: the lease match is on the exact gap id, read from the
+    /// lease BODY (`gap_id`), not the file name. A live lease for INFRA-100 or
+    /// INFRA-1 must not block a repair of INFRA-10; an expired one for INFRA-10
+    /// must not either; the legacy `claim-<gap>-*.json` name still counts.
+    #[test]
+    fn resilient_2232_lease_match_is_exact_gap_id() {
+        let tmp = tempfile::TempDir::new().expect("create tempdir");
+        let repo_root = tmp.path().join("main");
+        let wt = repo_root.join(".claude/worktrees/infra-10-fleet-1");
+        let locks = wt.join(".chump-locks");
+        std::fs::create_dir_all(&locks).unwrap();
+        // Keep the store out of it: an empty store has no leases.
+        std::env::remove_var("CHUMP_STATE_DB");
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_secs() as i64;
+        let lease = |session: &str, gap: &str, exp: i64| {
+            std::fs::write(
+                locks.join(format!("{session}.json")),
+                format!(r#"{{"session_id":"{session}","gap_id":"{gap}","expires_at":{exp}}}"#),
+            )
+            .unwrap();
+        };
+        lease("dispatch-infra-100-11-1", "INFRA-100", now + 3600);
+        lease("fleet-cj-agent1-22-2", "INFRA-1", now + 3600);
+        lease("dispatch-infra-10-33-3", "INFRA-10", now - 60); // expired
+        assert!(
+            live_claim_lease(&repo_root, "INFRA-10", &[&wt]).is_none(),
+            "INFRA-100 / INFRA-1 / an EXPIRED INFRA-10 lease must not match INFRA-10"
+        );
+        assert!(
+            live_claim_lease(&repo_root, "INFRA-100", &[&wt]).is_some(),
+            "INFRA-100's own live lease is found"
+        );
+        lease("fleet-cj-agent1-44-4", "infra-10", now + 3600); // case-insensitive id
+        let hit =
+            live_claim_lease(&repo_root, "INFRA-10", &[&wt]).expect("live INFRA-10 lease found");
+        assert!(hit.contains("fleet-cj-agent1-44-4.json"), "{hit}");
+        // legacy name in the repo root still counts
+        let root_locks = repo_root.join(".chump-locks");
+        std::fs::create_dir_all(&root_locks).unwrap();
+        std::fs::write(root_locks.join("claim-infra-7-abc.json"), "{}").unwrap();
+        assert!(live_claim_lease(&repo_root, "INFRA-7", &[&wt]).is_some());
+        assert!(live_claim_lease(&repo_root, "INFRA-70", &[&wt]).is_none());
     }
 
     /// INFRA-8199 AC2: a repair dispatch's worktree must start from the open
@@ -5492,5 +6356,172 @@ mod tests {
             Some(v) => std::env::set_var("CHUMP_SESSION_ID", v),
             None => std::env::remove_var("CHUMP_SESSION_ID"),
         }
+    }
+}
+
+#[cfg(test)]
+mod resilient_2237_preflight_args_tests {
+    use super::{preflight_args, repair_ship_env, DispatchMode};
+
+    #[test]
+    fn repair_mode_names_the_pr_being_repaired() {
+        let mode = DispatchMode::Repair {
+            head_branch: "chump/credible-1710-fleet-1-20261206-191816".to_string(),
+            pr_number: 6018,
+        };
+        assert_eq!(
+            preflight_args("CREDIBLE-1710", &mode),
+            vec![
+                "gap",
+                "preflight",
+                "CREDIBLE-1710",
+                "--repair-of",
+                "chump/credible-1710-fleet-1-20261206-191816",
+                "--repair-pr",
+                "6018",
+            ]
+        );
+    }
+
+    #[test]
+    fn work_mode_passes_nothing_extra_so_the_open_pr_gate_stays_strict() {
+        assert_eq!(
+            preflight_args("CREDIBLE-1710", &DispatchMode::Work),
+            vec!["gap", "preflight", "CREDIBLE-1710"]
+        );
+    }
+
+    // RESILIENT-2237 slice 2: the ship phase (bot-merge.sh) must learn the
+    // repair target too, or its own preflight refuses the PR being repaired.
+    #[test]
+    fn repair_mode_exports_the_target_to_bot_merge() {
+        let mode = DispatchMode::Repair {
+            head_branch: "chump/infra-8059-fleet-1-20261111-165900".to_string(),
+            pr_number: 6005,
+        };
+        assert_eq!(
+            repair_ship_env(&mode),
+            vec![
+                ("CHUMP_REPAIR_PR", "6005".to_string()),
+                (
+                    "CHUMP_REPAIR_OF",
+                    "chump/infra-8059-fleet-1-20261111-165900".to_string()
+                ),
+            ]
+        );
+    }
+
+    #[test]
+    fn non_repair_modes_export_no_repair_env() {
+        assert!(repair_ship_env(&DispatchMode::Work).is_empty());
+    }
+
+    #[test]
+    fn repair_mode_uses_primary_bot_merge_when_it_supports_repair_pr() {
+        let dir = tempfile::tempdir().unwrap();
+        let repo = dir.path().join("chump");
+        let primary = repo.join("scripts/coord/bot-merge.sh");
+        std::fs::create_dir_all(primary.parent().unwrap()).unwrap();
+        std::fs::write(&primary, "#!/usr/bin/env bash\n# uses CHUMP_REPAIR_PR\n").unwrap();
+
+        let host_script = dir.path().join("chump-host/scripts/coord/bot-merge.sh");
+        std::fs::create_dir_all(host_script.parent().unwrap()).unwrap();
+        std::fs::write(
+            &host_script,
+            "#!/usr/bin/env bash\n# uses CHUMP_REPAIR_PR\n",
+        )
+        .unwrap();
+
+        let mode = DispatchMode::Repair {
+            head_branch: "chump/credible-1714-fleet-1".to_string(),
+            pr_number: 6037,
+        };
+        assert_eq!(
+            crate::dispatch::resolve_bot_merge_script(&repo, &mode, Some(dir.path())),
+            primary
+        );
+    }
+
+    #[test]
+    fn repair_mode_falls_back_to_refreshed_script_host_when_primary_is_stale() {
+        let dir = tempfile::tempdir().unwrap();
+        let repo = dir.path().join("chump");
+        let primary = repo.join("scripts/coord/bot-merge.sh");
+        std::fs::create_dir_all(primary.parent().unwrap()).unwrap();
+        std::fs::write(&primary, "#!/usr/bin/env bash\n# pre-6042 stale script\n").unwrap();
+
+        let host_script = dir.path().join("chump-host/scripts/coord/bot-merge.sh");
+        std::fs::create_dir_all(host_script.parent().unwrap()).unwrap();
+        std::fs::write(
+            &host_script,
+            "#!/usr/bin/env bash\n# supports CHUMP_REPAIR_PR\n",
+        )
+        .unwrap();
+
+        let mode = DispatchMode::Repair {
+            head_branch: "chump/credible-1714-fleet-1".to_string(),
+            pr_number: 6037,
+        };
+        assert_eq!(
+            crate::dispatch::resolve_bot_merge_script(&repo, &mode, Some(dir.path())),
+            host_script
+        );
+    }
+
+    #[test]
+    fn work_mode_always_uses_primary_bot_merge_even_if_stale() {
+        let dir = tempfile::tempdir().unwrap();
+        let repo = dir.path().join("chump");
+        let primary = repo.join("scripts/coord/bot-merge.sh");
+        std::fs::create_dir_all(primary.parent().unwrap()).unwrap();
+        std::fs::write(&primary, "#!/usr/bin/env bash\n# pre-6042 stale script\n").unwrap();
+
+        let host_script = dir.path().join("chump-host/scripts/coord/bot-merge.sh");
+        std::fs::create_dir_all(host_script.parent().unwrap()).unwrap();
+        std::fs::write(
+            &host_script,
+            "#!/usr/bin/env bash\n# supports CHUMP_REPAIR_PR\n",
+        )
+        .unwrap();
+
+        assert_eq!(
+            crate::dispatch::resolve_bot_merge_script(&repo, &DispatchMode::Work, Some(dir.path())),
+            primary
+        );
+    }
+}
+
+#[cfg(test)]
+mod credible_1718_dispatch_flag_tests {
+    use super::first_unknown_dispatch_flag;
+
+    fn v(a: &[&str]) -> Vec<String> {
+        a.iter().map(|s| s.to_string()).collect()
+    }
+
+    #[test]
+    fn known_flags_pass() {
+        let t = v(&[
+            "--backend",
+            "headless",
+            "--repair",
+            "--dry-run",
+            "--print-prompt",
+            "--model",
+            "m",
+            "--paths",
+            "a,b",
+            "--prompt",
+            "-x is a value",
+        ]);
+        assert_eq!(first_unknown_dispatch_flag(&t), None);
+    }
+
+    #[test]
+    fn unknown_flag_is_reported() {
+        assert_eq!(
+            first_unknown_dispatch_flag(&v(&["--backend", "headless", "--dryrun"])),
+            Some("--dryrun".to_string())
+        );
     }
 }

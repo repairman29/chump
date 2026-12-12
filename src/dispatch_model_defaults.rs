@@ -18,6 +18,9 @@
 //! and logs the choice via [`emit_dispatch_model_selected`]
 //! (`kind=dispatch_model_selected`).
 
+use chump_orchestrator::dispatch::DispatchBackend;
+use chump_orchestrator::routing::Candidate;
+
 /// Model id the Rust-under-`src/`/`crates/` branch selects.
 pub const RUST_MODEL: &str = "opus";
 /// Model id the shell/yaml/markdown-only branch selects.
@@ -148,6 +151,79 @@ pub fn select_default_model(
     }
 
     base
+}
+
+/// RESILIENT-2238 — which routing.yaml candidate backend may pin a model for
+/// the requested `--backend`. `None` for backends that take their model from
+/// their own flags rather than from routing.yaml (`opencode`, `aider`,
+/// `local`, anything unknown): those keep the pre-2238 behaviour.
+pub fn routed_backend_for(work_backend: &str) -> Option<DispatchBackend> {
+    match work_backend.trim().to_ascii_lowercase().as_str() {
+        "headless" | "claude" | "interactive" => Some(DispatchBackend::Claude),
+        "exec-gap" | "chump-local" | "chump_local" => Some(DispatchBackend::ChumpLocal),
+        "agy" | "antigravity" | "gemini" => Some(DispatchBackend::Agy),
+        _ => None,
+    }
+}
+
+/// The routing.yaml override resolved for one dispatch: the model to pin (if
+/// any) plus a note naming every pinned model that was skipped because it
+/// belongs to a different backend. The note is logged and folded into the
+/// `dispatch_model_selected` reason so the next reader sees why a route's
+/// pinned model did not apply.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct RoutingOverride {
+    pub model: Option<String>,
+    pub note: Option<String>,
+}
+
+/// RESILIENT-2238 — pick the routing.yaml model override ONLY from a candidate
+/// whose backend is the one this dispatch will run.
+///
+/// Before this, the override was `candidates.find_map(|c| c.model)`: the first
+/// candidate with a pinned model, whatever its backend. The xs/s/P0-floor
+/// routes list a `chump-local` + `openai/gpt-oss-120b` (GROQ) candidate first,
+/// so `--backend headless` handed that provider id to the `claude` CLI, which
+/// refuses it ("There's an issue with the selected model") and exits 1 — every
+/// review-organ repair that passed preflight died there (#6020, #6018, #6009
+/// on 2026-12-07). `claude` candidates pin no model by design (the CLI picks
+/// its own), so a headless dispatch on such a route now gets NO override and
+/// falls back to the footprint heuristic / the CLI default.
+///
+/// Backends with no routed model (see [`routed_backend_for`]) keep the legacy
+/// first-pinned-model behaviour so this fix changes nothing for them.
+pub fn routing_override_for_backend(cands: &[Candidate], work_backend: &str) -> RoutingOverride {
+    let pinned = |c: &Candidate| {
+        c.model
+            .as_deref()
+            .map(str::trim)
+            .filter(|m| !m.is_empty())
+            .map(str::to_string)
+    };
+    let Some(want) = routed_backend_for(work_backend) else {
+        return RoutingOverride {
+            model: cands.iter().find_map(pinned),
+            note: None,
+        };
+    };
+    let mut skipped: Vec<String> = Vec::new();
+    let mut model = None;
+    for c in cands {
+        let Some(m) = pinned(c) else { continue };
+        if c.backend == want {
+            model = Some(m);
+            break;
+        }
+        skipped.push(format!("{m}@{}", c.backend.label()));
+    }
+    let note = (!skipped.is_empty()).then(|| {
+        format!(
+            "skipped pinned {} for --backend {} (RESILIENT-2238: a route's model applies only to its own backend)",
+            skipped.join(", "),
+            work_backend.trim()
+        )
+    });
+    RoutingOverride { model, note }
 }
 
 // scanner-anchor: "kind":"dispatch_model_selected"
@@ -305,5 +381,144 @@ mod tests {
         let sel = select_default_model(Some("src/main.rs"), "", Some("  ")).unwrap();
         assert_eq!(sel.model, "opus");
         assert_eq!(sel.layer, Layer::RustSrc);
+    }
+
+    // ── RESILIENT-2238: a route's pinned model applies only to its own backend ──
+
+    fn cand(backend: DispatchBackend, model: Option<&str>) -> Candidate {
+        Candidate {
+            backend,
+            model: model.map(str::to_string),
+            provider_pfx: model.map(|_| "GROQ".to_string()),
+            why: "test".to_string(),
+        }
+    }
+
+    /// The live xs/s/P0-floor shape: chump-local + gpt-oss first, claude second.
+    fn groq_first_route() -> Vec<Candidate> {
+        vec![
+            cand(DispatchBackend::ChumpLocal, Some("openai/gpt-oss-120b")),
+            cand(DispatchBackend::Claude, None),
+        ]
+    }
+
+    #[test]
+    fn resilient_2238_headless_skips_chump_local_pinned_model() {
+        let r = routing_override_for_backend(&groq_first_route(), "headless");
+        assert_eq!(
+            r.model, None,
+            "a chump-local pin must never reach claude -p"
+        );
+        let note = r.note.expect("skip is explained");
+        assert!(note.contains("openai/gpt-oss-120b@chump-local"), "{note}");
+        assert!(note.contains("--backend headless"), "{note}");
+        assert!(note.contains("RESILIENT-2238"), "{note}");
+        // The selector then falls back to the footprint heuristic, or to
+        // nothing (claude CLI default) when the footprint has no signal.
+        let sel = select_default_model(Some("scripts/x.sh"), "", r.model.as_deref()).unwrap();
+        assert_eq!(sel.model, "sonnet");
+        assert_eq!(sel.layer, Layer::ShellDocs);
+        assert!(select_default_model(None, "", r.model.as_deref()).is_none());
+    }
+
+    #[test]
+    fn resilient_2238_chump_local_keeps_its_pinned_model() {
+        for b in ["exec-gap", "chump-local"] {
+            let r = routing_override_for_backend(&groq_first_route(), b);
+            assert_eq!(
+                r.model.as_deref(),
+                Some("openai/gpt-oss-120b"),
+                "backend {b}"
+            );
+            assert_eq!(r.note, None, "nothing skipped for {b}");
+        }
+    }
+
+    #[test]
+    fn resilient_2238_first_matching_backend_candidate_wins_and_skips_are_listed() {
+        let cands = vec![
+            cand(DispatchBackend::ChumpLocal, Some("openai/gpt-oss-120b")),
+            cand(DispatchBackend::Agy, Some("gemini-4-neon")),
+            cand(DispatchBackend::Claude, Some("sonnet")),
+            cand(DispatchBackend::Claude, Some("opus")),
+        ];
+        let r = routing_override_for_backend(&cands, "headless");
+        assert_eq!(r.model.as_deref(), Some("sonnet"));
+        let note = r.note.unwrap();
+        assert!(
+            note.contains("openai/gpt-oss-120b@chump-local, gemini-4-neon@agy"),
+            "{note}"
+        );
+        let r = routing_override_for_backend(&cands, "agy");
+        assert_eq!(r.model.as_deref(), Some("gemini-4-neon"));
+        assert!(r.note.unwrap().contains("openai/gpt-oss-120b@chump-local"));
+    }
+
+    #[test]
+    fn resilient_2238_empty_and_blank_pins_are_not_models() {
+        let cands = vec![
+            cand(DispatchBackend::Claude, Some("  ")),
+            cand(DispatchBackend::Claude, None),
+        ];
+        let r = routing_override_for_backend(&cands, "headless");
+        assert_eq!(r, RoutingOverride::default());
+    }
+
+    #[test]
+    fn resilient_2238_unrouted_backends_keep_legacy_first_pin() {
+        // opencode / aider / local take their --model from routing exactly as
+        // before this fix: first pinned model, whatever its backend.
+        for b in ["opencode", "aider", "local", "something-new"] {
+            let r = routing_override_for_backend(&groq_first_route(), b);
+            assert_eq!(
+                r.model.as_deref(),
+                Some("openai/gpt-oss-120b"),
+                "backend {b}"
+            );
+            assert_eq!(r.note, None);
+        }
+    }
+
+    #[test]
+    fn resilient_2238_backend_names_are_case_and_space_tolerant() {
+        assert_eq!(
+            routed_backend_for(" Headless "),
+            Some(DispatchBackend::Claude)
+        );
+        assert_eq!(routed_backend_for("claude"), Some(DispatchBackend::Claude));
+        assert_eq!(
+            routed_backend_for("chump_local"),
+            Some(DispatchBackend::ChumpLocal)
+        );
+        assert_eq!(
+            routed_backend_for("antigravity"),
+            Some(DispatchBackend::Agy)
+        );
+        assert_eq!(routed_backend_for("opencode"), None);
+    }
+
+    /// Pin the LIVE table: for every priority × effort × task class the
+    /// production docs/dispatch/routing.yaml hands a headless dispatch no
+    /// provider-form model id (`vendor/model`) — the form the claude CLI
+    /// refuses. This is the exact shape that killed #6020/#6018 on 2026-12-07.
+    #[test]
+    fn resilient_2238_production_routing_yaml_never_pins_a_provider_model_for_headless() {
+        let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+        let table = chump_orchestrator::routing::RoutingTable::load(&root)
+            .expect("load production docs/dispatch/routing.yaml");
+        for p in ["P0", "P1", "P2", "P3"] {
+            for e in ["xs", "s", "m", "l", "xl"] {
+                for tc in [None, Some("research"), Some("cognition")] {
+                    let cands = table.select(p, e, tc);
+                    let r = routing_override_for_backend(&cands, "headless");
+                    if let Some(m) = r.model.as_deref() {
+                        assert!(
+                            !m.contains('/'),
+                            "{p}/{e}/{tc:?}: headless would get provider model {m}"
+                        );
+                    }
+                }
+            }
+        }
     }
 }

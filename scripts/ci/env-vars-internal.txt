@@ -3801,3 +3801,134 @@ CHUMP_WORKER_AUTO_DISPATCH
 CHUMP_WORKER_LEGACY_SH
 HOMEDRIVE
 HOMEPATH
+
+# AUTO (INFRA-1853): chump-commit.sh detected new CHUMP_* env refs.
+# Replace the AUTO marker with a real description on the next commit.
+# detected in: (standard input)
+CHUMP_STUDIO_UNSAFE_AUTONOMY
+
+# AUTO (INFRA-1853): chump-commit.sh detected new CHUMP_* env refs.
+# Replace the AUTO marker with a real description on the next commit.
+# detected in: (standard input)
+CHUMP_REPAIR_LOG_DIR
+CHUMP_ORCH_TMPDIR_PLACE
+# detected in: (standard input)
+CHUMP_ORCH_TMP_PROBE
+
+# AUTO (INFRA-1853): chump-commit.sh detected new CHUMP_* env refs.
+# Replace the AUTO marker with a real description on the next commit.
+# detected in: (standard input)
+CHUMP_GH_HEADROOM_FLOOR_PCT
+# detected in: (standard input)
+CHUMP_GH_HEADROOM_TTL_S
+# detected in: (standard input)
+CHUMP_GH_MUTATION_MAX
+# detected in: (standard input)
+CHUMP_GH_SECONDARY_WINDOW_MIN
+# detected in: (standard input)
+CHUMP_GH_THROTTLE_ALWAYS
+# RESILIENT-2251: seconds the review organ waits for a headless repair dispatch
+# before detaching it as PENDING (default 20; must be >= 1, else 20).
+CHUMP_REPAIR_DISPATCH_WALL_SECS
+CHUMP_COMMIT_PUSH
+# detected in: (standard input)
+CHUMP_COMMIT_PUSH_TIMEOUT
+
+# AUTO (INFRA-1853): chump-commit.sh detected new CHUMP_* env refs.
+# Replace the AUTO marker with a real description on the next commit.
+# detected in: (standard input)
+CHUMP_NODE_CHUMPD_STATUS_FILE
+
+# AUTO (INFRA-1853): chump-commit.sh detected new CHUMP_* env refs.
+# Replace the AUTO marker with a real description on the next commit.
+# detected in: (standard input)
+CHUMP_CREDENTIALS_JSON_FILE
+
+# AUTO (INFRA-1853): chump-commit.sh detected new CHUMP_* env refs.
+# Replace the AUTO marker with a real description on the next commit.
+# detected in: (standard input)
+CHUMP_REPAIR_MAX_ATTEMPTS
+# detected in: (standard input)
+CHUMP_REPAIR_NEEDS_HUMAN_DIR
+CHUMP_DRILL_BIN
+# detected in: (standard input)
+CHUMP_STORE_BACKUP_DATE
+# detected in: (standard input)
+CHUMP_STORE_BACKUP_DIR
+# detected in: (standard input)
+CHUMP_STORE_BACKUP_KEEP
+# detected in: (standard input)
+CHUMP_STORE_BACKUP_MAX_AGE_H
+# detected in: (standard input)
+CHUMP_STORE_GUARD_RATIO_PCT
+# detected in: (standard input)
+CHUMP_STORE_RCLONE_CMD
+# detected in: (standard input)
+CHUMP_STORE_RCLONE_REMOTE
+
+# RESILIENT-1904: optional override for this node's own tailnet IP, used by
+# fleet-doctor-strict.sh's check_peer_reachability to exclude self from the
+# declared-peer probe list (falls back to `tailscale ip -4` when unset).
+# detected in: scripts/coord/fleet-doctor-strict.sh
+CHUMP_SELF_TAILNET_IP
+
+# AUTO (INFRA-1853): chump-commit.sh detected new CHUMP_* env refs.
+# Replace the AUTO marker with a real description on the next commit.
+# detected in: (standard input)
+CHUMP_REGISTRY_SNAPSHOT_DATE
+# detected in: (standard input)
+CHUMP_REGISTRY_SNAPSHOT_DIR
+# detected in: (standard input)
+CHUMP_REGISTRY_SNAPSHOT_KEEP
+# detected in: (standard input)
+CHUMP_REGISTRY_SNAPSHOT_SCP
+# detected in: (standard input)
+CHUMP_REGISTRY_SNAPSHOT_SLIM_HOST
+CHUMP_PREFLIGHT_FAIL_COOLDOWN_S
+CHUMP_BINARY_PEER
+# detected in: (standard input)
+CHUMP_BINARY_PEER_PATH
+# detected in: (standard input)
+CHUMP_GLIBC_SHIM_DIR
+CHUMP_CLOUD_NODE_PATTERN
+# detected in: (standard input)
+CHUMP_NODE_ID
+
+# AUTO (INFRA-1853): chump-commit.sh detected new CHUMP_* env refs.
+# Replace the AUTO marker with a real description on the next commit.
+# detected in: (standard input)
+CHUMP_REVIEW_ORGAN_LOOKBACK_LEDGER
+CHUMP_AUTO_BLOCK_TTL_DAYS
+# detected in: (standard input)
+CHUMP_BLOCKED_MAX_PCT
+# detected in: (standard input)
+CHUMP_RETRIAGE_MAX
+# detected in: (standard input)
+CHUMP_RETRIAGE_NOW
+# detected in: (standard input)
+CHUMP_RETRIAGE_RUN_DECOMPOSE
+CHUMP_FLEET_NODES_DIR
+# detected in: (standard input)
+CHUMP_NODE_EMBED_ONLY
+# RESILIENT-2261: per-tick dispatch cap for CHANGES REQUIRED repairs.
+# Defaults to unbounded (1000000); the real protection is CHUMP_REPAIR_MAX_LIVE.
+CHUMP_REPAIR_CAP_CHANGES
+# RESILIENT-2261: per-tick dispatch cap for CI-red repairs.
+# Defaults to unbounded (1000000); the real protection is CHUMP_REPAIR_MAX_LIVE.
+CHUMP_REPAIR_CAP_CI_RED
+# RESILIENT-2261: maximum number of alive detached repair processes.
+# Repairs dispatch while alive repair count < CHUMP_REPAIR_MAX_LIVE.
+# Defaults to max(2, cores/2). Dead pids never count as live.
+CHUMP_REPAIR_MAX_LIVE
+
+# AUTO (INFRA-1853): chump-commit.sh detected new CHUMP_* env refs.
+# Replace the AUTO marker with a real description on the next commit.
+# detected in: (standard input)
+CHUMP_ORGAN_RECONCILE_MEMINFO_FILE
+
+# AUTO (INFRA-1853): chump-commit.sh detected new CHUMP_* env refs.
+# Replace the AUTO marker with a real description on the next commit.
+# detected in: (standard input)
+CHUMP_INTAKE_PAUSE_FILE
+# detected in: (standard input)
+CHUMP_WIP_CAP
