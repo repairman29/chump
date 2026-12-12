@@ -14,3 +14,5 @@ scripts/ci/test-no-anthropic-smoke-not-required.sh
 scripts/ci/test-link-watchdog.sh
 # ZERO-WASTE-164: wired mechanically (census shrink-only, CREDIBLE-1514)
 scripts/ci/test-infra-8143-planner-launchd-bin-fallback.sh
+# ZERO-WASTE-164: wired mechanically (census shrink-only, CREDIBLE-1514)
+scripts/ci/test-private-lane.sh
