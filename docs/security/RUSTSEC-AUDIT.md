@@ -136,3 +136,18 @@ Canonical ignore lists are now synchronized across `.cargo/audit.toml`, `deny.to
 
 - **Eliminated `rustls 0.21.12` (`GHSA-w44r-93j7-qv28`, `GHSA-c8m5-c952-6cm4`, `GHSA-h2v8-394m-p7vv`, `RUSTSEC-2026-0346`, `RUSTSEC-2026-0349`):** Replaced unmaintained `postgrest = "1.6"` (`reqwest 0.11.27` -> `hyper 0.14` -> `rustls 0.21.12`) in `crates/chump-team` with a native `reqwest 0.12` (`rustls 0.23.46`) PostgREST builder (`crates/chump-team/src/postgrest_client.rs`), removing `rustls 0.21.12` from `Cargo.lock` completely and dropping `RUSTSEC-2026-0346` and `RUSTSEC-2026-0349` from `.cargo/audit.toml` and `deny.toml`.
 - **Patched `url` (`RUSTSEC-2026-0592`) & `cookie` (`RUSTSEC-2026-0594`):** Upgraded `url` to `>= 2.5.9` and `cookie` to `>= 0.18.3` in `Cargo.lock`.
+
+## 2026-12-12 Weekly audit green restore (CREDIBLE-1540 PHASE-R R3)
+
+- **`wasmtime` / `wasmtime-wasi` `49.0.7` (`RUSTSEC-2026-0633`, `0634`, `0635`, `0636`,
+  `0637`, `0638`, `0639`, `0640`, `0641`, `0642`, `0643`, `0646`, `0647`, `0648`):**
+  fixed releases (`>=50.0.4, <51.0.0` or `>=51.0.1`) require `wasmtime`'s MSRV bump to
+  Rust 1.97.0, above this repo's pinned `rust-toolchain.toml` channel (`1.96.0`) —
+  upgrading now would mean bumping the toolchain pin fleet-wide, a separate decision.
+  All fourteen advisories describe Component Model guest-escape / host-panic /
+  Cranelift-codegen-edge-case bugs reachable only by an **untrusted** Wasm guest
+  attacking the host (`src/wasm_runner.rs::run_wasm_wasi`). Chump only executes
+  operator-built first-party tool modules (`wasm_calc`, `wasm_text`) under a fixed
+  stdin/stdout pipe with no filesystem/network grants and a fuel budget — there is no
+  multi-tenant or untrusted-guest Component Model usage, so none of these bugs are
+  reachable. Re-audit when the `rust-toolchain.toml` pin moves to >= 1.97.0.
