@@ -60,8 +60,11 @@ case "$1 $2" in
   "pr list") cat "$TMP/data/list"; exit 0 ;;
   "pr merge") echo "merge $3" >>"$TMP/events.log"; exit 0 ;;
   "pr close")
-    n="$3"; shift 3; comment=""
-    while (( $# )); do case "$1" in --comment) comment="$2"; shift 2 ;; *) shift ;; esac; done
+    n="$3"; shift 3; comment=""; flags=""
+    # Record every non-comment flag so a --delete-branch / -d is visible to the
+    # assertions (the comment text itself is kept off this line).
+    while (( $# )); do case "$1" in --comment) comment="$2"; shift 2 ;; *) flags+=" $1"; shift ;; esac; done
+    echo "close-flags $n:${flags}" >>"$TMP/events.log"
     echo "close $n: $comment" >>"$TMP/events.log"
     exit 0 ;;
   "pr edit")
@@ -149,6 +152,12 @@ grep -q "^close ${PR_B}:.*3/3" "$TMP/events.log" \
 grep -q "delete-branch" "$TMP/events.log" \
     && bad "branch delete was requested — branch must be kept" \
     || ok "branch kept (no --delete-branch in the close call)"
+grep -q "^close-flags ${PR_B}:" "$TMP/events.log" \
+    && ok "close call's flags were recorded (the branch-kept check is not vacuous)" \
+    || bad "no close-flags line for PR B: $(cat "$TMP/events.log")"
+grep -qE "^close-flags ${PR_B}:.*( -d( |$))" "$TMP/events.log" \
+    && bad "branch delete requested via -d — branch must be kept" \
+    || ok "branch kept (no -d in the close call)"
 grep -q "^gap-set RESILIENT-${PR_B} --status open" "$TMP/events.log" \
     && ok "gap RESILIENT-${PR_B} reopened (status open)" \
     || bad "gap was not reopened: $(cat "$TMP/events.log")"
