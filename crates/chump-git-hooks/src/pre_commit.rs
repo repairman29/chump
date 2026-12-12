@@ -809,4 +809,21 @@ mod tests {
         let ctx2 = PreCommitContext::from_explicit_root(tmp.path()).unwrap();
         assert_eq!(SubmoduleSanityGuard.run(&ctx2).unwrap(), HookOutcome::Pass);
     }
+
+    #[test]
+    fn scan_line_for_secret_catches_stripe_live_and_restricted_keys() {
+        let sk = ["sk", "_live_", "4eC39HqLyjWDarjtT1zdp7dc"].concat();
+        let rk = ["rk", "_live_", "9aB72KmPqRstUvWxYz012345"].concat();
+        let short_rk = ["rk", "_live_", "short123"].concat();
+
+        assert_eq!(
+            scan_line_for_secret(&format!("STRIPE_KEY={sk}")),
+            Some("Stripe live secret key")
+        );
+        assert_eq!(
+            scan_line_for_secret(&format!("STRIPE_RESTRICTED={rk}")),
+            Some("Stripe live restricted key")
+        );
+        assert_eq!(scan_line_for_secret(&format!("SHORT={short_rk}")), None);
+    }
 }

@@ -8979,6 +8979,16 @@ fn publish_mode_needs_secret_scan(mode: &str) -> bool {
     matches!(mode, "github_public" | "vercel_preview" | "vercel_prod")
 }
 
+/// CREDIBLE-1708: only `vercel_prod` promotes the production project alias;
+/// `vercel_preview` must probe and report its own preview deployment URL.
+fn pick_deploy_url(mode: &str, alias_candidate: Option<String>, raw_deploy_url: String) -> String {
+    if mode == "vercel_prod" {
+        alias_candidate.unwrap_or(raw_deploy_url)
+    } else {
+        raw_deploy_url
+    }
+}
+
 /// CREDIBLE-1708: classify a post-deploy HTTP probe; auth walls / failures are NOT verified.
 fn classify_deploy_probe(code: u16) -> Result<(), String> {
     match code {
@@ -9044,8 +9054,8 @@ async fn execute_project_publish(
         ensure_git_info_exclude(repo_dir, &[".vercel", ".vercel/", ".chump-live-url"]);
 
         let mut cmd = TokioCommand::new(vercel_bin);
-        // Deploy with `--prod --yes` so the clean, public `https://<project>.vercel.app` alias
-        // is updated and reachable without hitting Vercel SSO preview walls.
+        // `vercel_prod` deploys with `--prod --yes` (updates the production project alias);
+        // `vercel_preview` deploys a preview URL without touching production.
         cmd.args(vercel_deploy_args(&mode))
             .current_dir(repo_dir)
             .env("PATH", &path_env)
@@ -9094,7 +9104,7 @@ async fn execute_project_publish(
                 )
             })?;
 
-        // Prefer the clean project alias `https://<projectName>.vercel.app` when linked.
+        // Only `vercel_prod` updates `https://<projectName>.vercel.app`; previews must keep raw_deploy_url.
         let alias_candidate = fs::read_to_string(repo_dir.join(".vercel").join("project.json"))
             .ok()
             .and_then(|s| serde_json::from_str::<serde_json::Value>(&s).ok())
@@ -9103,7 +9113,7 @@ async fn execute_project_publish(
                     .and_then(|p| p.as_str())
                     .map(|p| format!("https://{p}.vercel.app"))
             });
-        let deploy_url = alias_candidate.unwrap_or(raw_deploy_url);
+        let deploy_url = pick_deploy_url(&mode, alias_candidate, raw_deploy_url);
 
         // Verify post-deploy HTTP status (use-vercel Rule 8) — never report success on HTTP 500!
         let probe_out = TokioCommand::new("curl")
@@ -10557,20 +10567,73 @@ mod tests {
     #[test]
     fn public_publish_with_planted_stripe_key_is_refused() {
         assert!(publish_mode_needs_secret_scan("github_public"));
+        assert!(publish_mode_needs_secret_scan("vercel_preview"));
+        assert!(publish_mode_needs_secret_scan("vercel_prod"));
         assert!(!publish_mode_needs_secret_scan("github_private"));
         let tmp = tempfile::tempdir().expect("invariant: tempdir");
-        let key = ["sk", "_live_", "4eC39HqLyjWDarjtT1zdp7dc"].concat();
-        std::fs::write(tmp.path().join("pay.js"), format!("const K = '{key}';\n"))
+        let sk = ["sk", "_live_", "4eC39HqLyjWDarjtT1zdp7dc"].concat();
+        std::fs::write(tmp.path().join("pay.js"), format!("const K = '{sk}';\n"))
             .expect("invariant: write");
-        let err = scan_worktree_for_secrets(tmp.path()).expect_err("must refuse");
+        let err = scan_worktree_for_secrets(tmp.path()).expect_err("must refuse sk_live_");
         assert!(err.contains("Stripe live secret key"), "{err}");
         assert!(err.contains("pay.js"));
+
+        let tmp_rk = tempfile::tempdir().expect("invariant: tempdir");
+        let rk = ["rk", "_live_", "9aB72KmPqRstUvWxYz012345"].concat();
+        std::fs::write(
+            tmp_rk.path().join("restricted.js"),
+            format!("const R = '{rk}';\n"),
+        )
+        .expect("invariant: write");
+        let err_rk = scan_worktree_for_secrets(tmp_rk.path()).expect_err("must refuse rk_live_");
+        assert!(err_rk.contains("Stripe live restricted key"), "{err_rk}");
+    }
+
+    #[tokio::test]
+    async fn execute_project_publish_refuses_secret_for_public_and_vercel_modes() {
+        let tmp = tempfile::tempdir().expect("invariant: tempdir");
+        std::fs::create_dir(tmp.path().join(".git")).expect("invariant: .git dir");
+        let sk = ["sk", "_live_", "4eC39HqLyjWDarjtT1zdp7dc"].concat();
+        std::fs::write(tmp.path().join("pay.js"), format!("const K = '{sk}';\n"))
+            .expect("invariant: write");
+
+        for mode in ["github_public", "vercel_preview", "vercel_prod"] {
+            let (status, body) = execute_project_publish(tmp.path(), mode, None, None)
+                .await
+                .expect_err(&format!("mode={mode} must refuse planted secret"));
+            assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "mode={mode}");
+            let msg = body.0["error"].as_str().unwrap_or("");
+            assert!(
+                msg.contains("Publish refused:") && msg.contains("Stripe live secret key"),
+                "mode={mode} unexpected error: {msg}"
+            );
+        }
+    }
+
+    #[test]
+    fn vercel_preview_keeps_preview_url_and_never_uses_prod_alias() {
+        let preview_raw = "https://proj-abc123.vercel.app".to_string();
+        let prod_alias = Some("https://proj.vercel.app".to_string());
+        assert_eq!(
+            pick_deploy_url("vercel_preview", prod_alias.clone(), preview_raw.clone()),
+            preview_raw
+        );
+        assert_eq!(
+            pick_deploy_url("vercel_prod", prod_alias, preview_raw.clone()),
+            "https://proj.vercel.app"
+        );
+        assert_eq!(
+            pick_deploy_url("vercel_prod", None, preview_raw.clone()),
+            preview_raw
+        );
     }
 
     #[test]
     fn vercel_probe_401_reports_not_verified() {
         let e = classify_deploy_probe(401).expect_err("401 must not verify");
         assert!(e.contains("NOT verified"));
+        assert!(classify_deploy_probe(403).is_err());
+        assert!(classify_deploy_probe(404).is_err());
         assert!(classify_deploy_probe(500).is_err());
         assert!(classify_deploy_probe(0).is_err());
         assert!(classify_deploy_probe(200).is_ok());
