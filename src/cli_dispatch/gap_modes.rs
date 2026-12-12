@@ -224,13 +224,8 @@ pub(crate) async fn dispatch_gap_or_tail(args: Vec<String>) -> Result<()> {
                     let session = flag("--session")
                         .or_else(crate::ambient_stream::env_session_id)
                         .unwrap_or_else(|| format!("chump-anon-{}", unix_ts()));
-                    let body = gap_route::GapMutationBody {
-                        op: "ship".into(),
-                        gap_id: Some(gap_id),
-                        closed_pr,
-                        session: Some(session),
-                        ..Default::default()
-                    };
+                    let body =
+                        canonical_ship_body(gap_id, closed_pr, session, flag("--external-repo"));
                     gap_route::route_gap_mutation(&server_base, &token, &body).await
                 }
                 // INFRA-9617: route `link-pr` canonically so the gap_prs FK
@@ -2920,13 +2915,12 @@ pub(crate) async fn dispatch_gap_or_tail(args: Vec<String>) -> Result<()> {
                             );
                             let token =
                                 std::env::var(gap_route::BATPHONE_TOKEN_ENV).unwrap_or_default();
-                            let body = gap_route::GapMutationBody {
-                                op: "ship".into(),
-                                gap_id: Some(gap_id.clone()),
+                            let body = canonical_ship_body(
+                                gap_id.clone(),
                                 closed_pr,
-                                session: Some(session_id.clone()),
-                                ..Default::default()
-                            };
+                                session_id.clone(),
+                                external_repo.clone(),
+                            );
                             match gap_route::route_gap_mutation(&server_base, &token, &body).await {
                                 Ok(result) => {
                                     let _ =
@@ -4461,5 +4455,43 @@ mod remote_store_tests {
         );
 
         srv.abort();
+    }
+}
+
+/// Construct the `GapMutationBody` for fleet-routed `chump gap ship` (INFRA-9616).
+pub(crate) fn canonical_ship_body(
+    gap_id: String,
+    closed_pr: Option<i64>,
+    session: String,
+    external_repo: Option<String>,
+) -> crate::gap_route::GapMutationBody {
+    crate::gap_route::GapMutationBody {
+        op: "ship".into(),
+        gap_id: Some(gap_id),
+        closed_pr,
+        session: Some(session),
+        external_repo,
+        ..Default::default()
+    }
+}
+
+#[cfg(test)]
+mod infra9616_ship_body_tests {
+    use super::canonical_ship_body;
+
+    #[test]
+    fn canonical_ship_body_preserves_external_repo() {
+        let b = canonical_ship_body(
+            "INFRA-9616".into(),
+            Some(99),
+            "sess-1".into(),
+            Some("repairman29/froogle".into()),
+        );
+        assert_eq!(b.op, "ship");
+        assert_eq!(b.gap_id.as_deref(), Some("INFRA-9616"));
+        assert_eq!(b.closed_pr, Some(99));
+        assert_eq!(b.external_repo.as_deref(), Some("repairman29/froogle"));
+        let b_none = canonical_ship_body("INFRA-9616".into(), None, "s".into(), None);
+        assert_eq!(b_none.external_repo, None);
     }
 }
