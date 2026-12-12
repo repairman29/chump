@@ -708,8 +708,26 @@ fn text_names_gap(text: &str, gap_id: &str) -> bool {
     false
 }
 
-/// ZERO-WASTE-161: pick the first MERGED PR (from `gh pr list --json number,title,body,mergedAt`)
-/// whose title/body names `gap_id`; returns a receipt `merged PR #N on DATE`. Pure.
+/// ZERO-WASTE-161: true only when `text` contains a GitHub closing keyword
+/// (`close(s|d)`, `fix(es|ed)`, `resolve(s|d)`, case-insensitive) followed by `gap_id`
+/// as a whole token. Prevents mere mentions (`Refs`, `partially addresses`, related-gap
+/// lists) from falsely closing an open gap. Pure.
+fn text_closes_gap(text: &str, gap_id: &str) -> bool {
+    let lower = text.to_ascii_lowercase();
+    let id = gap_id.to_ascii_lowercase();
+    [
+        "close", "closes", "closed", "fix", "fixes", "fixed", "resolve", "resolves", "resolved",
+    ]
+    .iter()
+    .any(|kw| {
+        text_names_gap(&lower, &format!("{kw} {id}"))
+            || text_names_gap(&lower, &format!("{kw}: {id}"))
+    })
+}
+
+/// ZERO-WASTE-161: pick the first MERGED non-Revert PR (from
+/// `gh pr list --json number,title,body,mergedAt`) whose title or body explicitly closes
+/// `gap_id`; returns a receipt `merged PR #N on DATE closes <ID>`. Pure.
 pub(crate) fn find_merged_pr_hit(json: &str, gap_id: &str) -> Option<String> {
     let v: serde_json::Value = serde_json::from_str(json).ok()?;
     for pr in v.as_array()? {
@@ -718,11 +736,18 @@ pub(crate) fn find_merged_pr_hit(json: &str, gap_id: &str) -> Option<String> {
             continue;
         }
         let title = pr.get("title").and_then(|x| x.as_str()).unwrap_or("");
+        if title
+            .trim_start()
+            .to_ascii_lowercase()
+            .starts_with("revert")
+        {
+            continue;
+        }
         let body = pr.get("body").and_then(|x| x.as_str()).unwrap_or("");
-        if text_names_gap(title, gap_id) || text_names_gap(body, gap_id) {
+        if text_closes_gap(title, gap_id) || text_closes_gap(body, gap_id) {
             let n = pr.get("number").and_then(|x| x.as_u64()).unwrap_or(0);
             let date = merged_at.split('T').next().unwrap_or(merged_at);
-            return Some(format!("merged PR #{n} on {date} names {gap_id}"));
+            return Some(format!("merged PR #{n} on {date} closes {gap_id}"));
         }
     }
     None
@@ -5155,7 +5180,7 @@ mod tests {
     #[test]
     fn zw161_lookback_hits_merged_pr_and_ignores_unmerged_and_prefix_ids() {
         let json = r#"[
-          {"number":5,"title":"fix PRODUCT-9999","body":"","mergedAt":null},
+          {"number":5,"title":"Closes PRODUCT-9999","body":"","mergedAt":null},
           {"number":6,"title":"Closes PRODUCT-99990","body":"","mergedAt":"2026-12-01T10:00:00Z"},
           {"number":7,"title":"Closes PRODUCT-9999","body":"","mergedAt":"2026-12-02T10:00:00Z"}
         ]"#;
@@ -5163,6 +5188,36 @@ mod tests {
         assert!(r.contains("#7") && r.contains("2026-12-02"), "{r}");
         assert!(find_merged_pr_hit(json, "PRODUCT-1234").is_none());
         assert!(find_merged_pr_hit("garbage", "PRODUCT-9999").is_none());
+    }
+
+    #[test]
+    fn zw161_requires_closing_keyword_skips_reverts_and_pins_boundaries_and_body() {
+        // Hyphen boundaries on text_names_gap (kills dropping '-' before/after checks).
+        assert!(!text_names_gap("X-PRODUCT-9999", "PRODUCT-9999"));
+        assert!(!text_names_gap("PRODUCT-9999-2", "PRODUCT-9999"));
+        assert!(text_names_gap("Closes PRODUCT-9999.", "PRODUCT-9999"));
+
+        // Reverts, bare mentions ("Refs", "partially addresses"), and hyphen-extended tokens
+        // must never match; body-only closing keyword MUST match (kills dropping body check).
+        let json = r#"[
+          {"number":1,"title":"Revert \"Closes PRODUCT-9999\"","body":"Fixes PRODUCT-9999","mergedAt":"2026-12-01T00:00:00Z"},
+          {"number":2,"title":"Refs PRODUCT-9999 follow-up","body":"Partially addresses PRODUCT-9999","mergedAt":"2026-12-01T00:00:00Z"},
+          {"number":3,"title":"Closes PRODUCT-9999-2","body":"x-closes PRODUCT-9999","mergedAt":"2026-12-01T00:00:00Z"},
+          {"number":4,"title":"chore: unrelated title","body":"Details: Fixes PRODUCT-9999","mergedAt":"2026-12-03T00:00:00Z"}
+        ]"#;
+        let hit =
+            find_merged_pr_hit(json, "PRODUCT-9999").expect("body-only closing PR #4 must hit");
+        assert!(hit.contains("#4") && hit.contains("2026-12-03"), "{hit}");
+
+        // Without closing keyword in PR #4's body, none of #1-#4 may match.
+        let no_close = json.replace("Fixes PRODUCT-9999", "Mentions PRODUCT-9999");
+        assert!(find_merged_pr_hit(&no_close, "PRODUCT-9999").is_none());
+
+        // Colon form and case-insensitive matching work.
+        let colon = r#"[{"number":9,"title":"chore","body":"resolves: product-9999","mergedAt":"2026-12-04T00:00:00Z"}]"#;
+        assert!(find_merged_pr_hit(colon, "PRODUCT-9999")
+            .expect("colon form must hit")
+            .contains("#9"));
     }
 
     #[test]
