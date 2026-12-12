@@ -39,12 +39,13 @@ markdown_extensions:
   - pymdownx.superfences
 
 # Strict allowlist: exclude all internal maintainer/design/eval notes by default
-# and explicitly un-ignore ONLY the 22 curated public v1.0 reference pages below.
+# and explicitly un-ignore ONLY the 23 curated public v1.0 reference pages below.
 exclude_docs: |
   *
   !/README.md
   !/USER_GUIDE.md
   !/QUICKSTART_OFFLINE.md
+  !/TROUBLESHOOTING.md
   !/PWA_USER_GUIDE.md
   !/CLI_FLAGS.md
   !/CLI_EXIT_CODES.md
@@ -71,6 +72,7 @@ nav:
       - User Guide: USER_GUIDE.md
       - 5-Minute Clean Setup: process/EXTERNAL_GOLDEN_PATH.md
       - Offline Local Models: QUICKSTART_OFFLINE.md
+      - Troubleshooting: TROUBLESHOOTING.md
   - Coordination & Git Firewall:
       - File Leases & Worktrees: process/AGENT_COORDINATION.md
       - IDE & Terminal Workflows: process/CHUMP_CURSOR_FLEET.md

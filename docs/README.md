@@ -18,7 +18,7 @@ last_audited: 2026-12-11
 
 ## 60-Second Quickstart
 
-Same order as the [README](../README.md#60-second-install--quickstart) and the [site](https://repairman29.github.io/chump/): **install → verify → guard a repo → configure models → run the supervisor.**
+Same order as the [README](https://github.com/repairman29/chump#60-second-install--quickstart) and the [site](https://repairman29.github.io/chump/): **install → verify → guard a repo → configure models → run the supervisor.**
 
 ```bash
 # 1. Install Chump (macOS Homebrew, Linux shell, Windows PowerShell, or Cargo)
