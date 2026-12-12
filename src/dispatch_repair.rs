@@ -351,6 +351,24 @@ pub fn emit_preflight_repair_admitted_over_lease(
     append_ambient(repo_root, &ev);
 }
 
+pub fn emit_preflight_repair_admitted_over_done(
+    repo_root: &Path,
+    gap_id: &str,
+    pr_number: u64,
+    head_ref: &str,
+) {
+    let ts = chrono::Utc::now().format("%Y-%m-%dT%H:%M:%SZ").to_string();
+    // scanner-anchor: "kind":"preflight_repair_admitted_over_done"
+    let ev = serde_json::json!({
+        "ts": ts,
+        "kind": "preflight_repair_admitted_over_done",
+        "gap_id": gap_id,
+        "pr_number": pr_number,
+        "head_ref": head_ref,
+    });
+    append_ambient(repo_root, &ev);
+}
+
 /// RESILIENT-2222: the owning session released its own store lease via
 /// `chump gap release` (worker cycle end). Same registered kind bot-merge's
 /// marker cleanup emits; the note tells the two apart.

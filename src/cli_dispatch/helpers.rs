@@ -1259,6 +1259,19 @@ pub(crate) fn preflight_lease_yields_to_repair(
     }
 }
 
+pub(crate) fn done_gap_repair_admitted(
+    open_rows: &[(u64, String)],
+    fallback: Option<(u64, String)>,
+    repair_pr: Option<u64>,
+    repair_of: Option<&str>,
+) -> Option<(u64, String)> {
+    // RESILIENT-2444: a done gap can be admitted for repair only if a
+    // specific repair target (--repair-pr or --repair-of) is given AND that
+    // target matches one of the gap's own open PRs. No target → refuse
+    // (recycled-ID guard). Different PR or no match → refuse.
+    preflight_lease_yields_to_repair(open_rows, fallback, repair_pr, repair_of)
+}
+
 #[cfg(test)]
 mod resilient_2222_lease_yields_tests {
     use super::preflight_lease_yields_to_repair;
