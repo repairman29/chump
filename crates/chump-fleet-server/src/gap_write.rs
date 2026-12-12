@@ -265,6 +265,22 @@ fn append_set_args(args: &mut Vec<String>, req: &GapWriteRequest) -> bool {
 /// from `spawn_blocking`), reusing the exact `Command::new(chump)
 /// .current_dir(repo_root)...` pattern `mission::create_mission_gap` uses
 /// for `POST /api/mission`.
+/// Build CLI args appended to `chump gap ship <gap_id>` from a `GapWriteRequest` (INFRA-9616).
+pub(crate) fn append_ship_args(ship_args: &mut Vec<String>, req: &GapWriteRequest) {
+    if let Some(closed_pr) = req.closed_pr {
+        ship_args.push("--closed-pr".into());
+        ship_args.push(closed_pr.to_string());
+    }
+    if let Some(ref session) = req.session {
+        ship_args.push("--session".into());
+        ship_args.push(session.clone());
+    }
+    if let Some(ref external_repo) = req.external_repo {
+        ship_args.push("--external-repo".into());
+        ship_args.push(external_repo.clone());
+    }
+}
+
 pub fn execute_gap_write(
     repo_root: &Path,
     req: GapWriteRequest,
@@ -410,14 +426,7 @@ pub fn execute_gap_write(
                 anyhow::bail!("op=ship: {gap_id:?} does not look like a gap id");
             }
             let mut ship_args = vec!["gap".to_string(), "ship".to_string(), gap_id.to_string()];
-            if let Some(closed_pr) = req.closed_pr {
-                ship_args.push("--closed-pr".into());
-                ship_args.push(closed_pr.to_string());
-            }
-            if let Some(ref session) = req.session {
-                ship_args.push("--session".into());
-                ship_args.push(session.clone());
-            }
+            append_ship_args(&mut ship_args, &req);
             let ship_args_ref: Vec<&str> = ship_args.iter().map(String::as_str).collect();
             run_chump(&chump, repo_root, &ship_args_ref)?;
             Ok(GapWriteOutcome {
@@ -1144,6 +1153,36 @@ pub fn preflight_gap(repo_root: &Path, gap_id: &str) -> anyhow::Result<serde_jso
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn append_ship_args_forwards_external_repo_and_omits_when_none() {
+        let with_ext: GapWriteRequest = serde_json::from_str(
+            r#"{"op":"ship","gap_id":"INFRA-9616","closed_pr":42,"session":"s1","external_repo":"repairman29/froogle"}"#,
+        )
+        .unwrap();
+        let mut args = vec!["gap".into(), "ship".into(), "INFRA-9616".into()];
+        append_ship_args(&mut args, &with_ext);
+        assert_eq!(
+            args,
+            vec![
+                "gap",
+                "ship",
+                "INFRA-9616",
+                "--closed-pr",
+                "42",
+                "--session",
+                "s1",
+                "--external-repo",
+                "repairman29/froogle",
+            ]
+        );
+
+        let without_ext: GapWriteRequest =
+            serde_json::from_str(r#"{"op":"ship","gap_id":"INFRA-9616"}"#).unwrap();
+        let mut args_none = vec!["gap".into(), "ship".into(), "INFRA-9616".into()];
+        append_ship_args(&mut args_none, &without_ext);
+        assert_eq!(args_none, vec!["gap", "ship", "INFRA-9616"]);
+    }
 
     #[test]
     fn empty_set_message_names_received_fields() {
