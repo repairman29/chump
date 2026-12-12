@@ -3565,7 +3565,7 @@ pub(crate) async fn dispatch_gap_or_tail(args: Vec<String>) -> Result<()> {
                     .any(|a| matches!(a.as_str(), "--help" | "-h"))
                 {
                     println!(
-                        "Usage: chump gap close <GAP-ID> --reason <superseded|wontfix|obsolete|duplicate> [--session ID]\n\n\
+                        "Usage: chump gap close <GAP-ID> --reason <superseded|wontfix|obsolete|duplicate> [--session ID]\n       chump gap close <GAP-ID> --not-a-bug --reason '<why>'   (ZERO-WASTE-150: no PR, no NOTES file)\n\n\
                          Triage-close a gap that will never ship a PR. Updates state.db (canonical).\n\
                          Does NOT require a clean/current worktree or a merge commit naming the gap —\n\
                          those guards are for `chump gap ship`, not triage-closes.\n\n\
@@ -3580,6 +3580,26 @@ pub(crate) async fn dispatch_gap_or_tail(args: Vec<String>) -> Result<()> {
                     eprintln!("Usage: chump gap close <GAP-ID> --reason <superseded|wontfix|obsolete|duplicate>");
                     std::process::exit(2);
                 });
+                // ZERO-WASTE-150: --not-a-bug closes via the store, no PR, no NOTES file.
+                if args.iter().skip(3).any(|a| a == "--not-a-bug") {
+                    let why = flag("--reason").unwrap_or_else(|| {
+                        eprintln!("chump gap close --not-a-bug: --reason '<why>' is required");
+                        std::process::exit(2);
+                    });
+                    let sid = flag("--session")
+                        .or_else(|| crate::ambient_stream::env_session_id())
+                        .unwrap_or_else(|| format!("chump-anon-{}", unix_ts()));
+                    match store.close_not_a_bug(&gap_id, &sid, &why) {
+                        Ok(()) => {
+                            println!("closed {} (not-a-bug)", gap_id);
+                            return Ok(());
+                        }
+                        Err(e) => {
+                            eprintln!("chump gap close: {e:#}");
+                            std::process::exit(1);
+                        }
+                    }
+                }
                 let reason = flag("--reason").unwrap_or_else(|| {
                     eprintln!(
                         "chump gap close: --reason is required (superseded|wontfix|obsolete|duplicate)"

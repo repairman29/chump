@@ -3976,6 +3976,55 @@ impl GapStore {
         Ok(())
     }
 
+    /// ZERO-WASTE-150: close a gap as `closed_not_a_bug` through the store with
+    /// no PR and no docs/<ID>-NOTES.md file. Emits `gap_closed_not_a_bug`.
+    pub fn close_not_a_bug(&self, gap_id: &str, session_id: &str, reason: &str) -> Result<()> {
+        if reason.trim().is_empty() {
+            bail!("chump gap close --not-a-bug: --reason must be non-empty");
+        }
+        let now = unix_now();
+        let iso = unix_to_iso_date(now);
+        let changed = self.conn.execute(
+            "UPDATE gaps SET status='closed_not_a_bug', closed_at=?1, closed_date=?2
+             WHERE id=?3 AND status NOT IN
+               ('done','superseded','wontfix','wont_fix','closed','closed_not_a_bug','already_satisfied','obsolete','duplicate')",
+            params![now, iso, gap_id],
+        )?;
+        if changed == 0 {
+            bail!("gap {gap_id} not found or already in a terminal status");
+        }
+        let note = format!("[{}] not-a-bug: {}", unix_to_iso_full(now), reason);
+        let _ = self.conn.execute(
+            "UPDATE gaps SET notes = CASE WHEN COALESCE(notes,'')='' THEN ?1 ELSE notes || char(10) || ?1 END WHERE id=?2",
+            params![note, gap_id],
+        );
+        let _ = self.conn.execute(
+            "DELETE FROM leases WHERE session_id=?1 AND gap_id=?2",
+            params![session_id, gap_id],
+        );
+        {
+            use std::io::Write as _;
+            let ts = unix_to_iso_full(now);
+            // scanner-anchor: gap_closed_not_a_bug (ZERO-WASTE-150)
+            let line = serde_json::json!({
+                "ts": ts, "kind": "gap_closed_not_a_bug", "gap_id": gap_id,
+                "reason": reason, "session_id": session_id,
+            })
+            .to_string()
+                + "\n";
+            let amb = self.repo_root.join(".chump-locks").join("ambient.jsonl");
+            let _ = std::fs::create_dir_all(amb.parent().unwrap_or(&self.repo_root));
+            if let Ok(mut f) = std::fs::OpenOptions::new()
+                .create(true)
+                .append(true)
+                .open(&amb)
+            {
+                let _ = f.write_all(line.as_bytes());
+            }
+        }
+        Ok(())
+    }
+
     /// INFRA-2134: Record how/where a gap was shipped in the `shipped_in` JSON
     /// column. Accepts a pre-serialised JSON string (the caller constructs the
     /// appropriate shape). Idempotent: calling again overwrites the previous
@@ -15898,5 +15947,98 @@ mod credible_1715_env_isolation {
             p.display()
         );
         assert!(!live_db.exists(), "fixture wrote to CHUMP_STATE_DB path");
+    }
+}
+
+#[cfg(test)]
+mod zw150_not_a_bug_tests {
+    use super::*;
+    use tempfile::TempDir;
+
+    fn test_store() -> (GapStore, TempDir) {
+        let dir = TempDir::new().unwrap();
+        (GapStore::open(dir.path()).unwrap(), dir)
+    }
+
+    fn seed_lease(store: &GapStore, session: &str, gap: &str, wt: &str) {
+        store
+            .conn
+            .execute(
+                "INSERT OR REPLACE INTO leases(session_id,gap_id,worktree,expires_at) VALUES(?1,?2,?3,?4)",
+                params![session, gap, wt, unix_now() + 3600],
+            )
+            .unwrap();
+    }
+
+    fn lease_count(store: &GapStore, gap: &str) -> i64 {
+        store
+            .conn
+            .query_row(
+                "SELECT COUNT(*) FROM leases WHERE gap_id=?1",
+                params![gap],
+                |r| r.get(0),
+            )
+            .unwrap()
+    }
+
+    // ── ZERO-WASTE-150: close_not_a_bug behavioural pins ────────────────
+    fn nab_seed(store: &GapStore, id: &str, status: &str) {
+        store
+            .conn
+            .execute(
+                "INSERT INTO gaps(id,domain,title,status,created_at) VALUES(?1,'ZERO-WASTE','t',?2,1)",
+                params![id, status],
+            )
+            .unwrap();
+    }
+
+    #[test]
+    fn close_not_a_bug_closes_drops_lease_and_emits_event() {
+        let (store, dir) = test_store();
+        nab_seed(&store, "ZW-NAB-1", "open");
+        seed_lease(&store, "sess-nab", "ZW-NAB-1", "/tmp/wt");
+        store
+            .close_not_a_bug("ZW-NAB-1", "sess-nab", "leaked fixture")
+            .unwrap();
+        let g = store.get("ZW-NAB-1").unwrap().unwrap();
+        assert_eq!(g.status, "closed_not_a_bug");
+        assert!(g.notes.contains("not-a-bug: leaked fixture"));
+        assert_eq!(lease_count(&store, "ZW-NAB-1"), 0);
+        let amb = std::fs::read_to_string(dir.path().join(".chump-locks/ambient.jsonl")).unwrap();
+        assert!(amb.contains("\"kind\":\"gap_closed_not_a_bug\""), "{amb}");
+        assert!(amb.contains("ZW-NAB-1"));
+    }
+
+    #[test]
+    fn close_not_a_bug_refuses_blank_reason_and_keeps_status() {
+        let (store, _d) = test_store();
+        nab_seed(&store, "ZW-NAB-2", "open");
+        assert!(store.close_not_a_bug("ZW-NAB-2", "s", "").is_err());
+        assert!(store.close_not_a_bug("ZW-NAB-2", "s", "   ").is_err());
+        assert_eq!(store.get("ZW-NAB-2").unwrap().unwrap().status, "open");
+    }
+
+    #[test]
+    fn close_not_a_bug_refuses_terminal_and_missing_gaps() {
+        let (store, _d) = test_store();
+        for (i, st) in [
+            "done",
+            "superseded",
+            "wontfix",
+            "closed",
+            "closed_not_a_bug",
+            "already_satisfied",
+            "obsolete",
+            "duplicate",
+        ]
+        .iter()
+        .enumerate()
+        {
+            let id = format!("ZW-NAB-T{i}");
+            nab_seed(&store, &id, st);
+            assert!(store.close_not_a_bug(&id, "s", "why").is_err(), "{st}");
+            assert_eq!(store.get(&id).unwrap().unwrap().status, *st);
+        }
+        assert!(store.close_not_a_bug("ZW-NAB-MISSING", "s", "why").is_err());
     }
 }
