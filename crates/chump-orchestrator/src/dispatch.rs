@@ -1263,8 +1263,10 @@ pub fn dispatch_gap_with<S: Spawner>(
 /// COG-038 — resolve the full `(backend, model, provider_pfx, why)` tuple
 /// for a gap. Precedence:
 ///
-/// 1. **Env override** (`CHUMP_DISPATCH_BACKEND`) wins — operator always
-///    has the last word. When set, model/provider come from the matching
+/// 1. **Env override** (`CHUMP_DISPATCH_BACKEND`) wins (subject to the
+///    CREDIBLE-1711 sovereign-repo guard in [`dispatch_gap_with`], which still
+///    reroutes `agy` → `claude` for sovereign repos). When set, model/provider
+///    come from the matching
 ///    `CHUMP_DISPATCH_MODEL` / `CHUMP_DISPATCH_PROVIDER_PFX` env vars
 ///    (None when unset). Rationale = `"env:<value>"`.
 /// 2. **YAML cascade head** otherwise — first candidate from
@@ -1586,6 +1588,147 @@ mod tests {
         for r in ["holler", "paycraft", "carrier"] {
             assert!(is_sovereign_repo(r, &sov), "{r} missing from routing.yaml");
         }
+    }
+
+    struct EnvRestoreGuard {
+        key: &'static str,
+        prev: Option<String>,
+    }
+
+    impl EnvRestoreGuard {
+        fn set(key: &'static str, val: &str) -> Self {
+            let prev = std::env::var(key).ok();
+            std::env::set_var(key, val);
+            Self { key, prev }
+        }
+    }
+
+    impl Drop for EnvRestoreGuard {
+        fn drop(&mut self) {
+            match &self.prev {
+                Some(v) => std::env::set_var(self.key, v),
+                None => std::env::remove_var(self.key),
+            }
+        }
+    }
+
+    #[test]
+    fn repo_slug_parses_ssh_https_and_falls_back_to_dir_name() {
+        let td = tempfile::tempdir().unwrap();
+        let run_git = |args: &[&str]| {
+            let out = Command::new("git")
+                .arg("-C")
+                .arg(td.path())
+                .args(args)
+                .output()
+                .expect("git must run");
+            assert!(out.status.success(), "git {args:?} failed");
+        };
+        run_git(&["init", "-q"]);
+        run_git(&[
+            "remote",
+            "add",
+            "origin",
+            "git@github.com:repairman29/holler.git",
+        ]);
+        assert_eq!(repo_slug(td.path()), "repairman29/holler");
+
+        run_git(&[
+            "remote",
+            "set-url",
+            "origin",
+            "https://github.com/repairman29/paycraft.git",
+        ]);
+        assert_eq!(repo_slug(td.path()), "repairman29/paycraft");
+
+        let plain = tempfile::tempdir().unwrap();
+        let expected_name = plain
+            .path()
+            .file_name()
+            .unwrap()
+            .to_string_lossy()
+            .to_string();
+        assert_eq!(repo_slug(plain.path()), expected_name);
+        assert!(!expected_name.is_empty());
+    }
+
+    #[test]
+    #[serial_test::serial]
+    fn dispatch_gap_with_reroutes_agy_to_claude_for_sovereign_repo() {
+        let _e_almanac = EnvRestoreGuard::set("CHUMP_ALMANAC_DISPATCH_GROUNDING", "0");
+        let _e_backend = EnvRestoreGuard::set("CHUMP_DISPATCH_BACKEND", "agy");
+        let _e_model = EnvRestoreGuard::set("CHUMP_DISPATCH_MODEL", "gemini-4-carbon");
+        let _e_pfx = EnvRestoreGuard::set("CHUMP_DISPATCH_PROVIDER_PFX", "GOOGLE");
+        let _e_sov = EnvRestoreGuard::set("CHUMP_SOVEREIGN_REPOS", "holler");
+
+        // Sovereign repo via origin remote: dispatch_gap_with must reroute agy → claude
+        // and clear the Google model/provider_pfx even under CHUMP_DISPATCH_BACKEND=agy.
+        let sov_dir = tempfile::tempdir().unwrap();
+        assert!(Command::new("git")
+            .arg("-C")
+            .arg(sov_dir.path())
+            .args(["init", "-q"])
+            .status()
+            .unwrap()
+            .success());
+        assert!(Command::new("git")
+            .arg("-C")
+            .arg(sov_dir.path())
+            .args([
+                "remote",
+                "add",
+                "origin",
+                "git@github.com:repairman29/holler.git",
+            ])
+            .status()
+            .unwrap()
+            .success());
+
+        let spawner = RecordingSpawner::default();
+        let handle =
+            dispatch_gap_with(&spawner, &fake_gap("CREDIBLE-1711"), sov_dir.path(), "main")
+                .unwrap();
+        assert_eq!(handle.backend, DispatchBackend::Claude);
+        assert!(handle.model.is_none());
+        assert!(handle.provider_pfx.is_none());
+        let calls = spawner.calls.borrow();
+        assert!(
+            calls.last().unwrap().ends_with(":claude"),
+            "spawn_claude must receive claude backend; got {:?}",
+            calls.last()
+        );
+
+        // Positive control: non-sovereign repo still honors CHUMP_DISPATCH_BACKEND=agy.
+        let pub_dir = tempfile::tempdir().unwrap();
+        assert!(Command::new("git")
+            .arg("-C")
+            .arg(pub_dir.path())
+            .args(["init", "-q"])
+            .status()
+            .unwrap()
+            .success());
+        assert!(Command::new("git")
+            .arg("-C")
+            .arg(pub_dir.path())
+            .args([
+                "remote",
+                "add",
+                "origin",
+                "https://github.com/repairman29/chump.git",
+            ])
+            .status()
+            .unwrap()
+            .success());
+        let pub_spawner = RecordingSpawner::default();
+        let pub_handle = dispatch_gap_with(
+            &pub_spawner,
+            &fake_gap("CREDIBLE-1711"),
+            pub_dir.path(),
+            "main",
+        )
+        .unwrap();
+        assert_eq!(pub_handle.backend, DispatchBackend::Agy);
+        assert!(pub_spawner.calls.borrow().last().unwrap().ends_with(":agy"));
     }
 
     #[test]
