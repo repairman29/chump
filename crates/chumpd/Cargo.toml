@@ -2,7 +2,7 @@
 name = "chumpd"
 version = "1.0.0"
 edition = "2021"
-description = "Cross-platform background worker-pool supervisor, OAuth token refresher, and lease reaper for Chump"
+description = "Supervisor daemon that runs Chump fleet workers as child processes"
 repository = "https://github.com/repairman29/chump"
 homepage = "https://repairman29.github.io/chump/"
 license = "AGPL-3.0-only"

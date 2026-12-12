@@ -2,7 +2,7 @@
 name = "chump-ship"
 version = "1.0.0"
 edition = "2021"
-description = "Atomic branch verification, gate-file firewall, and single-instance pull-request ship pipeline for Chump"
+description = "Cross-platform ship and bot-merge pipeline executor for Chump"
 repository = "https://github.com/repairman29/chump"
 homepage = "https://github.com/repairman29/chump/tree/main/crates/chump-ship"
 license = "AGPL-3.0-only"
