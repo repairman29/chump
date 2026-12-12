@@ -59,8 +59,8 @@ module-option candidates.
    options iwlmvm power_scheme=1
    ```
    `power_scheme=1` is max-performance (power save off), vs. the default
-   `2` (balanced). Lowest risk: no feature loss, only higher idle power
-   draw on a box that's plugged in anyway.
+   `2` (balanced). Lowest risk: nothing else about the driver changes,
+   only higher idle power draw on a box that's plugged in anyway.
 
 2. **Disable 802.11n aggregation.** Several Ubuntu-tracker reports mitigate
    by disabling 11n entirely:
