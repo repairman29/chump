@@ -7742,7 +7742,7 @@ mod infra_8089_agent_ownership_detection {
         assert!(!email_is_agent("agent@chump.fleet", ""));
     }
 
-    fn write_fake_gh_for_pr_view(path: &std::path::Path, output: &str, exit_code: i32) {
+    fn write_fake_gh_for_tests(path: &std::path::Path, output: &str, exit_code: i32) {
         let script = format!(
             "#!/usr/bin/env bash\necho '{}'\nexit {}\n",
             output.replace('\'', "'\\''"),
@@ -7757,80 +7757,98 @@ mod infra_8089_agent_ownership_detection {
     }
 
     #[test]
-    fn pr_authored_by_agent_detects_trailer_with_noreply() {
-        // Case: agent commit with Chump-Agent trailer + noreply email → true
+    fn pr_authored_by_agent_accepts_trailer() {
         let tmp = TempDir::new().unwrap();
         let fake_gh = tmp.path().join("gh");
-
-        // gh pr view outputs lines: author email, then message body lines
-        let gh_output = "204632470+repairman29@users.noreply.github.com\n\
-                         Fix the shepherd issue\n\
-                         Chump-Agent: fleet-loop-1@node.chump.fleet";
-        write_fake_gh_for_pr_view(&fake_gh, gh_output, 0);
-
+        write_fake_gh_for_tests(
+            &fake_gh,
+            "agent@users.noreply.github.com\nFix\nChump-Agent: x",
+            0,
+        );
+        let old = std::env::var("CHUMP_IMPROVE_GH_BIN").ok();
+        std::env::set_var(
+            "CHUMP_IMPROVE_GH_BIN",
+            fake_gh.to_string_lossy().to_string(),
+        );
         let opts = Opts {
-            improve_gh_bin: Some(fake_gh.to_string_lossy().to_string()),
-            owner_repo: "owner/repo".to_string(),
+            owner_repo: "o/r".into(),
             ..Default::default()
         };
-
-        // Should return true because Chump-Agent trailer is present
-        assert!(pr_authored_by_agent(&opts, 123));
+        let result = pr_authored_by_agent(&opts, 1);
+        if let Some(o) = old {
+            std::env::set_var("CHUMP_IMPROVE_GH_BIN", o);
+        } else {
+            std::env::remove_var("CHUMP_IMPROVE_GH_BIN");
+        }
+        assert!(result);
     }
 
     #[test]
-    fn pr_authored_by_agent_detects_legacy_chump_fleet_email() {
-        // Case: legacy agent commit with chump.fleet email (no trailer) → true
+    fn pr_authored_by_agent_accepts_legacy_email() {
         let tmp = TempDir::new().unwrap();
         let fake_gh = tmp.path().join("gh");
-
-        let gh_output = "agent@node.chump.fleet\nFix something";
-        write_fake_gh_for_pr_view(&fake_gh, gh_output, 0);
-
+        write_fake_gh_for_tests(&fake_gh, "agent@node.chump.fleet\nFix", 0);
+        let old = std::env::var("CHUMP_IMPROVE_GH_BIN").ok();
+        std::env::set_var(
+            "CHUMP_IMPROVE_GH_BIN",
+            fake_gh.to_string_lossy().to_string(),
+        );
         let opts = Opts {
-            improve_gh_bin: Some(fake_gh.to_string_lossy().to_string()),
-            owner_repo: "owner/repo".to_string(),
+            owner_repo: "o/r".into(),
             ..Default::default()
         };
-
-        // Should return true because email matches chump.fleet domain
-        assert!(pr_authored_by_agent(&opts, 456));
+        let result = pr_authored_by_agent(&opts, 2);
+        if let Some(o) = old {
+            std::env::set_var("CHUMP_IMPROVE_GH_BIN", o);
+        } else {
+            std::env::remove_var("CHUMP_IMPROVE_GH_BIN");
+        }
+        assert!(result);
     }
 
     #[test]
-    fn pr_authored_by_agent_rejects_human_pr() {
-        // Case: human-authored PR (no trailer, human email) → false
+    fn pr_authored_by_agent_rejects_human() {
         let tmp = TempDir::new().unwrap();
         let fake_gh = tmp.path().join("gh");
-
-        let gh_output = "user@example.com\nAdd new feature";
-        write_fake_gh_for_pr_view(&fake_gh, gh_output, 0);
-
+        write_fake_gh_for_tests(&fake_gh, "user@example.com\nAdd feature", 0);
+        let old = std::env::var("CHUMP_IMPROVE_GH_BIN").ok();
+        std::env::set_var(
+            "CHUMP_IMPROVE_GH_BIN",
+            fake_gh.to_string_lossy().to_string(),
+        );
         let opts = Opts {
-            improve_gh_bin: Some(fake_gh.to_string_lossy().to_string()),
-            owner_repo: "owner/repo".to_string(),
+            owner_repo: "o/r".into(),
             ..Default::default()
         };
-
-        // Should return false because email doesn't match agent domain
-        assert!(!pr_authored_by_agent(&opts, 789));
+        let result = pr_authored_by_agent(&opts, 3);
+        if let Some(o) = old {
+            std::env::set_var("CHUMP_IMPROVE_GH_BIN", o);
+        } else {
+            std::env::remove_var("CHUMP_IMPROVE_GH_BIN");
+        }
+        assert!(!result);
     }
 
     #[test]
-    fn pr_authored_by_agent_handles_gh_failure() {
-        // Case: gh command fails → false
+    fn pr_authored_by_agent_handles_error() {
         let tmp = TempDir::new().unwrap();
         let fake_gh = tmp.path().join("gh");
-
-        write_fake_gh_for_pr_view(&fake_gh, "error: not found", 1);
-
+        write_fake_gh_for_tests(&fake_gh, "error", 1);
+        let old = std::env::var("CHUMP_IMPROVE_GH_BIN").ok();
+        std::env::set_var(
+            "CHUMP_IMPROVE_GH_BIN",
+            fake_gh.to_string_lossy().to_string(),
+        );
         let opts = Opts {
-            improve_gh_bin: Some(fake_gh.to_string_lossy().to_string()),
-            owner_repo: "owner/repo".to_string(),
+            owner_repo: "o/r".into(),
             ..Default::default()
         };
-
-        // Should return false because gh failed
-        assert!(!pr_authored_by_agent(&opts, 999));
+        let result = pr_authored_by_agent(&opts, 4);
+        if let Some(o) = old {
+            std::env::set_var("CHUMP_IMPROVE_GH_BIN", o);
+        } else {
+            std::env::remove_var("CHUMP_IMPROVE_GH_BIN");
+        }
+        assert!(!result);
     }
 }
