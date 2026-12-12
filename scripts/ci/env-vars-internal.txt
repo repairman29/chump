@@ -3936,4 +3936,8 @@ CHUMP_ORGAN_RECONCILE_MEMINFO_FILE
 CHUMP_INTAKE_PAUSE_FILE
 # detected in: (standard input)
 CHUMP_WIP_CAP
-CHUMP_SOVEREIGN_REPOS
+
+# AUTO (INFRA-1853): chump-commit.sh detected new CHUMP_* env refs.
+# Replace the AUTO marker with a real description on the next commit.
+# detected in: (standard input)
+CHUMP_REPAIR_EXHAUSTED_DIR
