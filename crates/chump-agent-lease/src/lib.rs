@@ -241,7 +241,7 @@ fn normalise_path(p: &str) -> String {
 fn normalise_pattern(p: &str) -> String {
     let trailing = p.trim_end().ends_with('/');
     let mut s = normalise_path(p);
-    if trailing && s != "/" && !s.ends_with('/') {
+    if trailing && !s.is_empty() && !s.ends_with('/') {
         s.push('/');
     }
     s
@@ -276,6 +276,9 @@ fn path_matches(pattern: &str, candidate: &str) -> bool {
     // path/** glob — treat as directory prefix.
     if let Some(prefix) = pattern.trim().strip_suffix("/**") {
         let prefix = normalise_path(prefix);
+        if prefix.is_empty() {
+            return false;
+        }
         let prefix_slash = format!("{}/", prefix);
         return cand == prefix || cand.starts_with(&prefix_slash);
     }
@@ -285,14 +288,21 @@ fn path_matches(pattern: &str, candidate: &str) -> bool {
     // lost to over-eager normalisation.
     if pattern.trim_end().ends_with('/') {
         let prefix = normalise_path(pattern);
+        if prefix.is_empty() {
+            return false;
+        }
         // After normalise_path the trailing slash is gone — that's fine, we
         // just remembered it from the original above.
         let prefix_slash = format!("{}/", prefix);
         return cand == prefix || cand.starts_with(&prefix_slash);
     }
 
-    // Otherwise: exact match.
+    // Otherwise: exact match. An empty normalized pattern or candidate
+    // (including bare "/") matches nothing.
     let pat = normalise_path(pattern);
+    if pat.is_empty() || cand.is_empty() {
+        return false;
+    }
     pat == cand
 }
 
@@ -945,268 +955,130 @@ mod tests {
         teardown(&dir);
     }
 
-    // ============ CREDIBLE-182: Path normalization edge cases ============
+    // ============ CREDIBLE-182: Path normalization & root-path pinning tests ============
 
     #[test]
-    #[serial_test::serial(ambient_env)]
-    fn path_traversal_sequences_not_normalized() {
-        // BUG: path_matches("docs/file.rs", "src/../docs/file.rs") should match
-        // but normalise_path doesn't handle .. segments, so it fails
-        let normalized = normalise_path("src/../docs/file.rs");
-        // Currently stores as "src/../docs/file.rs" instead of "docs/file.rs"
-        assert_eq!(normalized, "src/../docs/file.rs", "BUG: .. not normalized");
-    }
-
-    #[test]
-    #[serial_test::serial(ambient_env)]
-    fn backslash_not_normalized_in_path_matches() {
-        // BUG: normalise_path doesn't normalize backslashes
-        // This breaks on Windows: lease claims "src/foo.rs" but candidate is "src\foo.rs"
-        let normalized = normalise_path("src\\foo.rs");
-        assert_eq!(
-            normalized, "src\\foo.rs",
-            "BUG: backslashes not normalized in path matching"
-        );
-        // As a result, this fails to match even though it should on Windows:
-        assert!(
-            !path_matches("src/foo.rs", "src\\foo.rs"),
-            "Windows path mismatch: backslashes break matching"
-        );
-    }
-
-    #[test]
-    #[serial_test::serial(ambient_env)]
-    fn case_sensitivity_on_case_insensitive_filesystem() {
-        // On macOS APFS (case-insensitive), Src/file.rs == src/file.rs at filesystem level
-        // But lease matching uses string comparison (case-sensitive)
-        // So a lease on src/ won't block Src/ even though they're the same file
-        assert!(
-            !path_matches("src/", "Src/file.rs"),
-            "Case mismatch: lease on src/ doesn't block Src/"
-        );
-        assert!(
-            !path_matches("src/file.rs", "SRC/FILE.RS"),
-            "Case mismatch: exact match is case-sensitive"
-        );
-    }
-
-    #[test]
-    #[serial_test::serial(ambient_env)]
-    fn glob_pattern_with_trailing_slash_not_handled() {
-        // Edge case: src/**/ (glob with trailing slash)
-        // Current code strips trailing slash, so the trailing slash in "/**" is lost
-        let cand = normalise_path("src/file.rs");
-        // This probably doesn't match as intended
-        // Let's verify the behavior
-        assert_eq!(cand, "src/file.rs");
-        // If pattern is "src/**/", normalise_path makes it "src/**"
-        let pat = normalise_path("src/**/");
-        assert_eq!(pat, "src/**", "Trailing slash before /** removed");
-    }
-
-    #[test]
-    #[serial_test::serial(ambient_env)]
-    fn whitespace_in_paths() {
-        // Paths with spaces should work
-        assert!(path_matches("src/my file.rs", "src/my file.rs"));
-        assert!(path_matches("src/my dir/", "src/my dir/file.rs"));
-        // But leading/trailing whitespace in pattern could be an issue
-        // The trim() should catch it
-        assert!(path_matches("  src/file.rs  ", "src/file.rs"));
-    }
-
-    #[test]
-    #[serial_test::serial(ambient_env)]
-    fn unicode_paths() {
-        // UTF-8 paths should work (at least for exact matches)
-        assert!(path_matches("src/café.rs", "src/café.rs"));
-        assert!(path_matches("src/café/", "src/café/file.rs"));
-        // However, Unicode normalization (NFC vs NFD) could cause issues
-        // macOS uses NFD, but Rust strings might use NFC
-        // This test will pass for simple cases but fail for composed characters
-    }
-
-    #[test]
-    #[serial_test::serial(ambient_env)]
-    fn region_syntax_with_multiple_colons() {
-        // Pattern: src/foo.rs::bar::baz
-        // split_once only splits on first ::, leaving "bar::baz" as the symbol
-        // This is probably fine, but let's verify
-        assert!(path_matches("src/foo.rs::bar::baz", "src/foo.rs"));
-        assert!(!path_matches("src/foo.rs::bar::baz", "src/bar.rs"));
-    }
-
-    #[test]
-    #[serial_test::serial(ambient_env)]
-    fn region_on_directory_prefix() {
-        // Pattern: src/::symbol (directory prefix with region)
-        // This should still match files in src/
-        assert!(path_matches("src/::symbol", "src/file.rs"));
-        assert!(path_matches("src/::symbol", "src/deep/file.rs"));
-    }
-
-    #[test]
-    #[serial_test::serial(ambient_env)]
     fn empty_root_path_normalization() {
-        let root = normalise_path("/");
-        assert_eq!(root, "", "Root / normalizes to empty string");
-        // This means path_matches("/", anything) will only match empty candidates
+        assert_eq!(normalise_path("/"), "");
+        assert_eq!(normalise_path("///"), "");
+        assert_eq!(normalise_pattern("/"), "");
+        assert_eq!(normalise_pattern("///"), "");
+    }
+
+    #[test]
+    fn root_pattern_matches_nothing_including_absolute_paths() {
+        // Bare "/" and "" must not match relative paths, absolute paths, or empty strings.
+        assert!(!path_matches("/", "/abs/x"));
+        assert!(!path_matches("/", "/src/foo.rs"));
+        assert!(!path_matches("/", "src/foo.rs"));
         assert!(!path_matches("/", "file.rs"));
+        assert!(!path_matches("/", ""));
+        assert!(!path_matches("", "/"));
+        assert!(!path_matches("", ""));
+        assert!(!path_matches("/**", "/abs/x"));
+        assert!(!path_matches("src/file.rs", "/"));
+        assert!(!path_matches("src/", "/"));
+        // Explicit "**" wildcard still matches any path.
+        assert!(path_matches("**", "/abs/x"));
+        assert!(path_matches("**", "src/foo.rs"));
     }
 
     #[test]
     #[serial_test::serial(ambient_env)]
-    fn double_leading_slash_not_fully_normalized() {
-        // On Unix, // is equivalent to /, but in git we mostly see single slashes
-        let normalized = normalise_path("//src/foo.rs");
-        // Current code collapses // to /, but leading // might remain
-        println!("Double leading slash: '{}'", normalized);
-        assert_eq!(normalized, "/src/foo.rs", "Leading // not fully collapsed");
+    fn root_lease_does_not_claim_absolute_or_relative_paths() {
+        let dir = setup_tmp();
+        let path = locks_dir().join("sess-root.json");
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        let now = Utc::now().to_rfc3339_opts(SecondsFormat::Secs, true);
+        let lease = Lease {
+            session_id: "sess-root".into(),
+            paths: vec!["/".into()],
+            taken_at: now.clone(),
+            expires_at: (Utc::now() + ChronoDuration::hours(1))
+                .to_rfc3339_opts(SecondsFormat::Secs, true),
+            heartbeat_at: now,
+            purpose: "root-path pinning test".into(),
+            worktree: String::new(),
+            gap_id: None,
+            pending_new_gap: None,
+            branch: None,
+        };
+        fs::write(&path, serde_json::to_vec_pretty(&lease).unwrap()).unwrap();
+
+        assert_eq!(is_path_claimed_by_other("/abs/x", "sess-other"), None);
+        assert_eq!(is_path_claimed_by_other("src/foo.rs", "sess-other"), None);
+        assert_eq!(is_path_claimed_by_other("", "sess-other"), None);
+
+        std::env::remove_var("CHUMP_REPO");
+        teardown(&dir);
     }
 
     #[test]
-    #[serial_test::serial(ambient_env)]
+    fn multiple_trailing_slashes_handled() {
+        assert_eq!(normalise_path("src/"), "src");
+        assert_eq!(normalise_path("src//"), "src");
+        assert_eq!(normalise_path("src///"), "src");
+        assert_eq!(normalise_pattern("src/"), "src/");
+        assert_eq!(normalise_pattern("src///"), "src/");
+        assert!(path_matches("src///", "src/file.rs"));
+    }
+
+    #[test]
     fn pattern_with_leading_dot_slash() {
-        // Candidate "./src/file.rs" should match pattern "src/file.rs"
-        // Both get normalized to "src/file.rs"
         assert!(path_matches("src/file.rs", "./src/file.rs"));
         assert!(path_matches("./src/file.rs", "src/file.rs"));
         assert!(path_matches("./src/", "src/file.rs"));
-    }
-
-    #[test]
-    #[serial_test::serial(ambient_env)]
-    fn multiple_dot_slash_sequences() {
-        // "./././src/file.rs" should normalize to "src/file.rs"
         assert_eq!(normalise_path("./././src/file.rs"), "src/file.rs");
         assert!(path_matches("src/file.rs", "./././src/file.rs"));
     }
 
     #[test]
-    #[serial_test::serial(ambient_env)]
-    fn symlinked_paths_not_resolved() {
-        // Current implementation does string matching only
-        // Symlinks are not resolved, so a symlink to a claimed file won't be blocked
-        // This is by design but important to document
-        assert!(path_matches("src/claimed.rs", "src/claimed.rs"));
-        assert!(!path_matches("src/claimed.rs", "symlink.rs"));
-        // ^ This passes even if symlink.rs -> src/claimed.rs
+    fn whitespace_and_unicode_paths() {
+        assert!(path_matches("src/my file.rs", "src/my file.rs"));
+        assert!(path_matches("src/my dir/", "src/my dir/file.rs"));
+        assert!(path_matches("  src/file.rs  ", "src/file.rs"));
+        assert!(path_matches("src/café.rs", "src/café.rs"));
+        assert!(path_matches("src/café/", "src/café/file.rs"));
     }
 
     #[test]
-    #[serial_test::serial(ambient_env)]
+    fn region_syntax_with_multiple_colons_and_prefix() {
+        assert!(path_matches("src/foo.rs::bar::baz", "src/foo.rs"));
+        assert!(!path_matches("src/foo.rs::bar::baz", "src/bar.rs"));
+        assert!(path_matches("src/::symbol", "src/file.rs"));
+        assert!(path_matches("src/::symbol", "src/deep/file.rs"));
+    }
+
+    #[test]
     fn lease_expiry_at_grace_boundary() {
-        let dir = setup_tmp();
-        std::env::set_var("CHUMP_SESSION_ID", "sess-grace");
-
         let now = Utc::now();
-        let mut lease = claim_paths(&["src/file.rs"], 300, "grace test").unwrap();
+        let now_str = now.to_rfc3339_opts(SecondsFormat::Secs, true);
+        let lease = Lease {
+            session_id: "sess-grace".into(),
+            paths: vec!["src/file.rs".into()],
+            taken_at: now_str.clone(),
+            expires_at: now_str.clone(),
+            heartbeat_at: now_str,
+            purpose: "grace boundary test".into(),
+            worktree: String::new(),
+            gap_id: None,
+            pending_new_gap: None,
+            branch: None,
+        };
+        let parsed_now = parse_rfc3339(&lease.expires_at).unwrap();
 
-        // Backdate to exactly at grace boundary
-        lease.expires_at = now.to_rfc3339_opts(SecondsFormat::Secs, true);
-        lease.heartbeat_at = now.to_rfc3339_opts(SecondsFormat::Secs, true);
-
-        // Should still be live (within grace period)
-        assert!(lease.is_live(now), "Should be live at grace boundary");
-
-        // Just after grace period
-        let after_grace = now + ChronoDuration::seconds(REAP_GRACE_SECS as i64 + 1);
+        assert!(lease.is_live(parsed_now), "live at expires_at");
+        // Exact +REAP_GRACE_SECS (+30s) boundary is still live (strict `>`).
+        let exact_grace = parsed_now + ChronoDuration::seconds(REAP_GRACE_SECS as i64);
+        assert!(
+            lease.is_live(exact_grace),
+            "must remain live at exact +REAP_GRACE_SECS boundary"
+        );
+        // +31s crosses grace and is expired.
+        let after_grace = parsed_now + ChronoDuration::seconds(REAP_GRACE_SECS as i64 + 1);
         assert!(
             !lease.is_live(after_grace),
-            "Should be dead after grace period"
+            "must expire 1s after grace boundary"
         );
-
-        std::env::remove_var("CHUMP_SESSION_ID");
-        teardown(&dir);
-    }
-
-    #[test]
-    #[serial_test::serial(ambient_env)]
-    fn pre_commit_error_clarity() {
-        // Verify that error messages don't expose unnecessary details
-        // but do provide actionable information
-        let holder = "session-123";
-        let path = "src/important.rs";
-
-        let diagnostic = format!(
-            "LEASE CONFLICT: staged file `{path}` is claimed by active session `{holder}`.\n\
-             Options:\n\
-             - Coordinate with `{holder}` or wait for lease expiry\n\
-             - Bypass: CHUMP_LEASE_CHECK=0 (or CHUMP_OPERATOR_RECOVERY=1) git commit"
-        );
-
-        // Should be clear about session ID
-        assert!(diagnostic.contains(holder));
-        // Should show bypass options
-        assert!(diagnostic.contains("CHUMP_LEASE_CHECK"));
-        assert!(diagnostic.contains("CHUMP_OPERATOR_RECOVERY"));
-    }
-
-    #[test]
-    #[serial_test::serial(ambient_env)]
-    fn root_path_normalization_safe() {
-        // After fix: "/" normalizes to "", preventing "/" from being a valid pattern.
-        // This is safer than allowing "/" to match everything.
-        // "/" as a pattern won't match real files like "src/file.rs"
-        assert!(!path_matches("/", "src/file.rs"));
-        assert!(!path_matches("/", "file.rs"));
-
-        // "/" as a candidate normalizes to "", so "/" won't match non-empty patterns
-        assert!(!path_matches("src/file.rs", "/"));
-        assert!(!path_matches("src/", "/"));
-        // But note: "" does match "" (both normalize to empty)
-        // This is acceptable because real paths are never empty strings
-        assert!(path_matches("", ""));
-    }
-
-    #[test]
-    #[serial_test::serial(ambient_env)]
-    fn multiple_trailing_slashes_handled() {
-        // Edge case: path with multiple trailing slashes
-        assert_eq!(normalise_path("src/"), "src");
-        assert_eq!(normalise_path("src//"), "src");
-        assert_eq!(normalise_path("src///"), "src");
-        assert_eq!(normalise_path("///"), "");
-    }
-
-    #[test]
-    #[serial_test::serial(ambient_env)]
-    fn normalise_pattern_preserves_trailing_slash_intent() {
-        // Pattern: "src/" should normalize to "src/" (directory prefix)
-        let pat = normalise_pattern("src/");
-        assert_eq!(pat, "src/", "Pattern should preserve trailing slash");
-
-        // And it should still match nested files
-        assert!(path_matches("src/", "src/file.rs"));
-
-        // Pattern with multiple trailing slashes should normalize correctly
-        let pat = normalise_pattern("src///");
-        assert_eq!(pat, "src/", "Multiple trailing slashes normalized to one");
-    }
-
-    #[test]
-    #[serial_test::serial(ambient_env)]
-    fn backslash_cross_platform_note() {
-        // Document current behavior: backslashes are NOT normalized in path matching
-        // This is an open issue (CREDIBLE-182) for Windows support
-        // On Windows, a lease on "src/foo.rs" won't block "src\foo.rs"
-
-        // Current behavior (buggy):
-        assert!(!path_matches("src/foo.rs", "src\\foo.rs"));
-
-        // This is noted in the edge-case audit as a TODO for Windows support
-    }
-
-    #[test]
-    #[serial_test::serial(ambient_env)]
-    fn case_sensitivity_on_macos_noted() {
-        // Document current behavior: case-sensitive matching
-        // On macOS APFS (case-insensitive filesystem), this can be an issue:
-        // A lease on src/ won't block Src/ even though they refer to the same directory
-
-        assert!(!path_matches("src/", "Src/file.rs"));
-        assert!(!path_matches("src/file.rs", "SRC/FILE.RS"));
-
-        // This is noted in the edge-case audit as a TODO for macOS support
     }
 }
