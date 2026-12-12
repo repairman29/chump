@@ -14993,6 +14993,15 @@ events:
     fields_required: [ts, kind, gap, open_p0_count, budget, reason]
 
   # ── INFRA-8175: backlog governor net-burn gauge + wedge healer ───────────────
+  - kind: backlog_governor_page
+    status: active
+    effect_metric: zero_waste
+    emitter: scripts/coord/backlog-governor.sh (INFRA-8175)
+    emitter_paths: [scripts/coord/backlog-governor.sh]
+    trigger: >
+      Emitted only when the backlog governor sees net-burn-negative (filed > shipped
+      over 24h) or a stall (zero ships with open gaps). Silent when net-burn-positive.
+
   - kind: backlog_governor_tick
     status: active
     effect_metric: zero_waste

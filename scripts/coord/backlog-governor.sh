@@ -197,6 +197,74 @@ elif os.path.isfile(state_db):
     except Exception as exc:
         wedges.append(f"state_db_error:{type(exc).__name__}")
 
+# 3. Collapse-keeper (INFRA-8175): (A) advance-filed "(<PARENT> slice)" gaps, (B) recurring
+#    runtime-dup alerts. state.db only; every changed row is backed up for reversal.
+collapsed_slices = 0
+collapsed_dups = 0
+reopened_parents = 0
+P0_SPINE = {"INFRA-8178", "INFRA-8114", "INFRA-8174", "INFRA-8176", "INFRA-8177"}
+if os.path.isfile(state_db) and not store_api_tmp:
+    try:
+        import re
+        conn = sqlite3.connect(state_db, timeout=5.0)
+        cur = conn.cursor()
+        cur.execute("PRAGMA table_info(gaps)")
+        gcols = {row[1] for row in cur.fetchall()}
+        if {"id", "title", "status", "notes"} <= gcols:
+            cur.execute("SELECT id, LOWER(COALESCE(status,'')) FROM gaps")
+            status_of = {r[0]: r[1] for r in cur.fetchall()}
+            cur.execute("SELECT id, title, COALESCE(priority,'') FROM gaps WHERE LOWER(status)='open'")
+            rows = cur.fetchall()
+            slice_re = re.compile(r"\(([A-Z][A-Z0-9-]*-\d+) slice\)\s*$")
+            parents_referenced = set()
+            slices = []
+            for gid, title, prio in rows:
+                m = slice_re.search(title or "")
+                if m:
+                    slices.append((gid, m.group(1)))
+                    parents_referenced.add(m.group(1))
+            todo = [(gid, par) for gid, par in slices
+                    if gid not in P0_SPINE and gid not in parents_referenced
+                    and par in status_of and par != gid]
+            dups = []
+            groups = {}
+            for gid, title, prio in rows:
+                t = re.sub(r"\d+", "N", title or "")
+                if t.startswith("RESILIENT: PR cluster stuck"):
+                    groups.setdefault(t, []).append(gid)
+            for ids in groups.values():
+                ids.sort(key=lambda x: (len(x), x))
+                for extra in ids[1:]:
+                    if extra not in P0_SPINE:
+                        dups.append((extra, ids[0]))
+            if (todo or dups) and apply_flag and not dry_run_flag:
+                cur.execute("CREATE TABLE IF NOT EXISTS _backlog_governor_backup "
+                            "(id TEXT, old_status TEXT, old_notes TEXT, kind TEXT, ts TEXT)")
+                def _bk(gid, kind):
+                    cur.execute("INSERT INTO _backlog_governor_backup SELECT id, status, notes, ?, ? FROM gaps WHERE id=?",
+                                (kind, now_iso, gid))
+                for gid, par in todo:
+                    _bk(gid, "slice")
+                    cur.execute("UPDATE gaps SET status='superseded', notes=COALESCE(notes,'')||? WHERE id=?",
+                                (f"\n[{now_iso}] superseded by {par} (backlog-governor slice collapse; re-slice at claim time)", gid))
+                    collapsed_slices += 1
+                    if status_of.get(par) == "decomposed":
+                        _bk(par, "reopen")
+                        cur.execute("UPDATE gaps SET status='open' WHERE id=? AND LOWER(status)='decomposed'", (par,))
+                        status_of[par] = "open"
+                        reopened_parents += 1
+                for gid, keep in dups:
+                    _bk(gid, "dup")
+                    cur.execute("UPDATE gaps SET status='superseded', notes=COALESCE(notes,'')||? WHERE id=?",
+                                (f"\n[{now_iso}] superseded by {keep} (backlog-governor runtime-dup collapse)", gid))
+                    collapsed_dups += 1
+                conn.commit()
+            elif todo or dups:
+                wedges.append(f"collapsible:{len(todo)}_slices_{len(dups)}_dups")
+        conn.close()
+    except Exception as exc:
+        wedges.append(f"collapse_error:{type(exc).__name__}")
+
 if open_counts["P0"] > 0 and in_progress_counts["P0"] == 0:
     wedges.append("starved_tier:P0")
 if open_counts["P1"] > 0 and in_progress_counts["P0"] == 0 and in_progress_counts["P1"] == 0 and (in_progress_counts["P2"] + in_progress_counts["P3"]) > 0:
@@ -205,6 +273,10 @@ if open_counts["P1"] > 0 and in_progress_counts["P0"] == 0 and in_progress_count
 open_total = sum(open_counts.values())
 net_burn_24h = shipped_24h - filed_24h
 burn_state = "net_burn_positive" if net_burn_24h > 0 else ("steady" if net_burn_24h == 0 else "accumulating")
+
+# Page ONLY on net-burn-negative or stall; silent when net-burn-positive/steady.
+stalled = shipped_24h == 0 and open_total > 0
+page_reason = "stall" if stalled else ("net_burn_negative" if net_burn_24h < 0 else "")
 
 out = {
     "ts": now_iso,
@@ -220,11 +292,39 @@ out = {
     "burn_state": burn_state,
     "wedges": wedges,
     "healed_leases": healed_leases,
-    "operator_paged": False,
+    "collapsed_slices": collapsed_slices,
+    "collapsed_dups": collapsed_dups,
+    "reopened_parents": reopened_parents,
+    "page_reason": page_reason,
+    "operator_paged": bool(page_reason),
 }
 print(json.dumps(out, separators=(",", ":")))
 PY
 )"
+
+# Resident worktree reaper (INFRA-8175 notes): remove .claude/worktrees/* older than N h
+# that no live process references and that the shared safety guard deems inactive.
+WT_MAX_AGE_H="${CHUMP_BACKLOG_WT_MAX_AGE_H:-12}"
+WT_REAPED=0
+if [[ "$APPLY" == "1" && "$DRY_RUN" -eq 0 ]]; then
+  # shellcheck source=lib/worktree-reaper-safety.sh
+  [[ -f "$SCRIPT_DIR/lib/worktree-reaper-safety.sh" ]] && source "$SCRIPT_DIR/lib/worktree-reaper-safety.sh"
+  git -C "$REPO_ROOT" worktree prune 2>/dev/null || true
+  PROC_CMDS="$( { for f in /proc/[0-9]*/cmdline; do tr '\0' ' ' <"$f"; echo; done; } 2>/dev/null )"
+  PROC_CWDS="$( { for d in /proc/[0-9]*/cwd; do readlink "$d"; done; } 2>/dev/null )"
+  while IFS= read -r wt; do
+    [[ "$wt" == "$REPO_ROOT/.claude/worktrees/"* && -d "$wt" ]] || continue
+    [[ "$wt" == "$REPO_ROOT" ]] && continue
+    age_min=$(( ( $(date +%s) - $(stat -c %Y "$wt" 2>/dev/null || echo "$(date +%s)") ) / 60 ))
+    (( age_min >= WT_MAX_AGE_H * 60 )) || continue
+    grep -qF -- "$wt" <<<"$PROC_CMDS" && continue
+    grep -qF -- "$wt" <<<"$PROC_CWDS" && continue
+    if declare -F worktree_is_active >/dev/null 2>&1 && worktree_is_active "$wt" "$REPO_ROOT" >/dev/null 2>&1; then continue; fi
+    git -C "$REPO_ROOT" worktree remove "$wt" 2>/dev/null && WT_REAPED=$((WT_REAPED + 1))
+  done < <(git -C "$REPO_ROOT" worktree list --porcelain 2>/dev/null | sed -n 's/^worktree //p')
+fi
+WT_COUNT="$(git -C "$REPO_ROOT" worktree list 2>/dev/null | wc -l | tr -d ' ')"
+TICK_JSON="$(python3 -c 'import json,sys; d=json.loads(sys.argv[1]); d["worktrees_reaped"]=int(sys.argv[2]); d["worktree_count"]=int(sys.argv[3]); print(json.dumps(d,separators=(",",":")))' "$TICK_JSON" "$WT_REAPED" "${WT_COUNT:-0}")"
 
 if [[ "$DRY_RUN" -eq 0 ]]; then
   mkdir -p "$(dirname "$AMBIENT_LOG")" 2>/dev/null || true
@@ -232,3 +332,9 @@ if [[ "$DRY_RUN" -eq 0 ]]; then
 fi
 
 printf '%s\n' "$TICK_JSON"
+
+# Page event: only when net-burn-negative or stalled (never when burning down).
+PAGE_REASON="$(python3 -c 'import json,sys; print(json.loads(sys.argv[1]).get("page_reason",""))' "$TICK_JSON")"
+if [[ -n "$PAGE_REASON" && "$DRY_RUN" -eq 0 ]]; then
+  printf '{"ts":"%s","kind":"backlog_governor_page","reason":"%s"}\n' "$NOW_ISO" "$PAGE_REASON" >> "$AMBIENT_LOG" 2>/dev/null || true
+fi
