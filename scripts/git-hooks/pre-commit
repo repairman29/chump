@@ -163,9 +163,16 @@ esac
 if [ "${CHUMP_LEASE_CHECK:-1}" != "0" ]; then
     LOCKS_DIR="$REPO_ROOT/.chump-locks"
     if [ -d "$LOCKS_DIR" ]; then
-        # Same session-ID precedence as src/agent_lease.rs::current_session_id:
-        # CHUMP_SESSION_ID env → $HOME/.chump/session_id → (unknown; don't block).
+        # PRODUCT-458: session-ID precedence matches src/agent_lease.rs::current_session_id:
+        # CHUMP_SESSION_ID env → CLAUDE_SESSION_ID env → $REPO_ROOT/.chump-locks/.wt-session-id →
+        # $HOME/.chump/session_id → (unknown; don't block).
         MY_SESSION_ID="${CHUMP_SESSION_ID:-}"
+        if [ -z "$MY_SESSION_ID" ]; then
+            MY_SESSION_ID="${CLAUDE_SESSION_ID:-}"
+        fi
+        if [ -z "$MY_SESSION_ID" ] && [ -f "$LOCKS_DIR/.wt-session-id" ]; then
+            MY_SESSION_ID=$(head -n1 "$LOCKS_DIR/.wt-session-id" 2>/dev/null | tr -d '[:space:]')
+        fi
         if [ -z "$MY_SESSION_ID" ] && [ -f "$HOME/.chump/session_id" ]; then
             MY_SESSION_ID=$(head -n1 "$HOME/.chump/session_id" 2>/dev/null | tr -d '[:space:]')
         fi

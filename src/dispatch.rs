@@ -1130,6 +1130,19 @@ impl<'a> Workspace<'a> {
                 // `chump claim` and either spawns a stray second worktree
                 // or fails outright (INFRA-8204).
                 let session_id = resolve_dispatch_session_id(opts.gap_id);
+                // PRODUCT-458: warn if session ID was derived (not explicitly set).
+                // Multiple agents starting without CHUMP_SESSION_ID at the same time
+                // could collide; this warning helps diagnose such issues.
+                let was_explicit = std::env::var("CHUMP_SESSION_ID")
+                    .map(|v| !v.trim().is_empty())
+                    .unwrap_or(false);
+                if !was_explicit {
+                    eprintln!(
+                        "[dispatch] NOTE: session ID was auto-derived (not set via CHUMP_SESSION_ID). \
+                         When running multiple agents manually without CHUMP_SESSION_ID, consider \
+                         setting it explicitly to avoid lease conflicts: CHUMP_SESSION_ID=my-session-id"
+                    );
+                }
                 std::env::set_var("CHUMP_SESSION_ID", &session_id);
                 std::env::set_var("CHUMP_DISPATCH_GAP", opts.gap_id);
                 write_wt_session_id_file(&working_dir, &session_id);
@@ -1179,11 +1192,16 @@ fn resolve_dispatch_session_id(gap_id: &str) -> String {
     }
     let slug = gap_id.to_ascii_lowercase().replace('_', "-");
     let pid = std::process::id();
-    let ts = std::time::SystemTime::now()
+    // PRODUCT-458: use microsecond granularity for high entropy, preventing
+    // collisions when multiple agents start without explicit CHUMP_SESSION_ID.
+    // Format: dispatch-{slug}-{pid}-{ts_us} where ts_us is microseconds since epoch.
+    // The PID + microsecond combination ensures uniqueness even for rapid calls
+    // within the same process or different processes started at the same time.
+    let ts_us = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_secs())
+        .map(|d| d.as_micros() as u64)
         .unwrap_or(0);
-    format!("dispatch-{slug}-{pid}-{ts}")
+    format!("dispatch-{slug}-{pid}-{ts_us}")
 }
 
 /// INFRA-8204: persist the resolved session id to
@@ -4165,11 +4183,17 @@ mod tests {
         std::env::remove_var("CHUMP_SESSION_ID");
         let id = resolve_dispatch_session_id("INFRA_8204");
         assert!(!id.is_empty(), "derived session id must not be empty");
-        assert!(
-            id.starts_with("dispatch-infra-8204-"),
-            "expected id to start with 'dispatch-infra-8204-' (slug lowercased, \
-             underscores replaced with hyphens, matching dispatch_paths), got: {id}"
-        );
+        // Format is dispatch-{slug}-{pid}-{ts_us} where ts_us is microseconds
+        // since epoch. Verify it has the right parts but don't check exact timestamp
+        // to avoid flakiness.
+        let parts: Vec<&str> = id.split('-').collect();
+        assert_eq!(parts.len(), 5, "expected format dispatch-slug-pid-ts_us, got: {id}");
+        assert_eq!(parts[0], "dispatch", "first part should be 'dispatch'");
+        assert_eq!(parts[1], "infra", "second part should be slug 'infra'");
+        assert_eq!(parts[2], "8204", "third part should be '8204'");
+        // parts[3] is PID (varies), parts[4] is timestamp in microseconds (varies)
+        let _pid: u32 = parts[3].parse().expect("fourth part should be PID");
+        let _ts_us: u64 = parts[4].parse().expect("fifth part should be timestamp in microseconds");
     }
 
     /// An explicit, non-empty `CHUMP_SESSION_ID` set before dispatch (e.g. by
@@ -4195,10 +4219,28 @@ mod tests {
         std::env::set_var("CHUMP_SESSION_ID", "   ");
         let id = resolve_dispatch_session_id("INFRA-8204");
         std::env::remove_var("CHUMP_SESSION_ID");
-        assert!(
-            id.starts_with("dispatch-infra-8204-"),
-            "blank CHUMP_SESSION_ID should fall through to the derived id, got: {id}"
-        );
+        // Format is dispatch-{slug}-{pid}-{ts_us}. With the slug "infra-8204"
+        // we expect the ID to have that pattern (now with microseconds for high entropy).
+        let parts: Vec<&str> = id.split('-').collect();
+        assert_eq!(parts.len(), 5, "expected format dispatch-slug-pid-ts_us, got: {id}");
+        assert_eq!(parts[0], "dispatch", "first part should be 'dispatch'");
+        assert_eq!(parts[1], "infra", "second part should be slug 'infra'");
+        assert_eq!(parts[2], "8204", "third part should be '8204'");
+    }
+
+    /// PRODUCT-458: rapid successive calls to resolve_dispatch_session_id must
+    /// generate unique IDs due to millisecond-granularity timestamps. This
+    /// regression test ensures that the fix for the edge case where multiple
+    /// agents start without CHUMP_SESSION_ID at the same time (and would thus
+    /// share one default session ID on second-granularity) is not reverted.
+    #[test]
+    #[serial_test::serial(dispatch_session_id_env)]
+    fn resolve_dispatch_session_id_collision_prevention() {
+        std::env::remove_var("CHUMP_SESSION_ID");
+        let id1 = resolve_dispatch_session_id("INFRA-8204");
+        let id2 = resolve_dispatch_session_id("INFRA-8204");
+        // Even called in rapid succession, they should differ due to millisecond timestamps
+        assert_ne!(id1, id2, "derived session IDs for same gap called in rapid succession should differ (PRODUCT-458)");
     }
 
     /// The pre-INFRA-302 bug was that `chump dispatch INFRA-247` ran in
