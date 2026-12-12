@@ -2689,7 +2689,9 @@ run_2262() { # <stdout-file> [organ args...] — organ_run_keep_stamps, but keep
     : >"$ORGLOG.merges"; : >"$ORGLOG.chump"; : >"$ORGLOG.store"; : >"$ORGLOG.repo"; : >"$D/amb.jsonl"; : >"$ORGLOG"
     rm -rf "$STAMP2232" "$CIST2232" "$FAIL2235"
     ORGAN_RC=0
-    ( export PATH="$D/bin:$PATH" CHUMP_AMBIENT_LOG="$D/amb.jsonl"
+    # RESILIENT-2344's refusal ledger defaults to $REPO_ROOT/.chump-locks; keep it
+    # in this run's tmp so a re-run in the same checkout still sees a FIRST refusal.
+    ( export PATH="$D/bin:$PATH" CHUMP_AMBIENT_LOG="$D/amb.jsonl" CHUMP_REVIEW_ORGAN_LOOKBACK_LEDGER="$D/lookback-ledger.txt"
       bash "$ORGAN" --claude-bin "$D/bin/claude" --checkout "$D/checkout" "$@" ) >"$out" 2>&1 || ORGAN_RC=$?
     cat "$ORGLOG.store" >>"$D/2262.stores"
 }
