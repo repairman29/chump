@@ -564,6 +564,13 @@ impl BotMergePath {
         &self,
         pr_number: u64,
     ) -> Result<(bool, Option<String>), ShipError> {
+        // CREDIBLE-1744: refuse while any line-anchored review finding is unresolved.
+        if let Err(refusal) = crate::findings::check_findings_resolved(&self.repo_root, pr_number) {
+            let msg = refusal.to_string();
+            eprintln!("{msg}");
+            tracing::warn!(pr = pr_number, reason = %msg, "findings gate refused auto-merge");
+            return Ok((false, Some(msg)));
+        }
         if let Err(refusal) =
             crate::gate_guard::check_gate_arm_refused(&self.repo_root, &self.intent.base, true)
         {
@@ -732,7 +739,10 @@ impl Ship for BotMergePath {
 
         // 9. Arm auto-merge ONLY when explicitly requested, gated by CREDIBLE-1576 + arm_policy.
         let (auto_merge_armed, auto_merge_note) = if self.auto_merge {
-            if pr_snap.auto_merge_set && !self.dry_run {
+            if pr_snap.auto_merge_set
+                && !self.dry_run
+                && crate::findings::check_findings_resolved(&self.repo_root, pr_number).is_ok()
+            {
                 (true, None)
             } else {
                 self.arm_auto_merge_guarded(pr_number).await?

@@ -381,6 +381,13 @@ impl ManualShipPath {
         &self,
         pr_number: u64,
     ) -> Result<(bool, Option<String>), ShipError> {
+        // CREDIBLE-1744: refuse while any line-anchored review finding is unresolved.
+        if let Err(refusal) = crate::findings::check_findings_resolved(&self.repo_root, pr_number) {
+            let msg = refusal.to_string();
+            eprintln!("{msg}");
+            tracing::warn!(pr = pr_number, reason = %msg, "findings gate refused auto-merge");
+            return Ok((false, Some(msg)));
+        }
         if self.dry_run {
             if let Err(refusal) =
                 crate::gate_guard::check_gate_arm_refused(&self.repo_root, &self.intent.base, true)

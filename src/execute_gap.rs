@@ -905,6 +905,8 @@ async fn free_tier_ship(gap_id: &str, repo_root: &std::path::Path) -> Result<()>
         branch_prefix: None,
         pr_template: None,
         required_checks: None,
+        pr: None,
+        resolve_findings: Vec::new(),
     };
     let exit_code = chump_ship::cli::execute_cli(cli_args)
         .await

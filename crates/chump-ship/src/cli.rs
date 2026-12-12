@@ -69,6 +69,15 @@ pub struct ShipCliArgs {
     #[arg(long, default_value_t = false)]
     pub gate_arm_check: bool,
 
+    /// CREDIBLE-1744: PR number for `--resolve-finding` (review findings ledger).
+    #[arg(long)]
+    pub pr: Option<u64>,
+
+    /// CREDIBLE-1744: mark a review finding id resolved (repeatable; needs `--pr`).
+    /// Only do this after verifying the finding is fixed on current HEAD.
+    #[arg(long = "resolve-finding")]
+    pub resolve_findings: Vec<String>,
+
     // ── Legacy bot-merge.sh compatibility flags (accepted cleanly) ───────────
     /// Compatibility flag from `bot-merge.sh`: skip local cargo test.
     #[arg(long, default_value_t = false)]
@@ -161,6 +170,30 @@ pub async fn execute_cli(args: ShipCliArgs) -> Result<u8, ShipError> {
         .filter(|s| !s.is_empty())
         .unwrap_or(&args.base)
         .to_string();
+
+    if !args.resolve_findings.is_empty() {
+        let Some(pr) = args.pr else {
+            eprintln!("[chump-ship] --resolve-finding requires --pr <N>");
+            return Ok(2);
+        };
+        let mut ledger = crate::findings::load(&repo_root, pr)
+            .map_err(|e| ShipError::Io(std::io::Error::new(std::io::ErrorKind::InvalidData, e)))?;
+        let head = std::process::Command::new("git")
+            .arg("-C")
+            .arg(&repo_root)
+            .args(["rev-parse", "HEAD"])
+            .output()
+            .ok()
+            .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
+            .unwrap_or_default();
+        let n = ledger.resolve(&args.resolve_findings, &head);
+        crate::findings::save(&repo_root, pr, &ledger)?;
+        println!(
+            "resolved {n} finding(s); {} still open",
+            ledger.unresolved().len()
+        );
+        return Ok(0);
+    }
 
     if args.gate_arm_check {
         return match check_gate_arm_refused(&repo_root, &base, args.auto_merge) {

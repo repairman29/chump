@@ -715,8 +715,41 @@ fn with_verdict(
     pr: &OpenPr,
     out: (AutoPromptKind, String),
 ) -> (AutoPromptKind, String) {
-    match lookup_verdict_findings(repo_root, pr) {
-        Some(f) => (out.0, append_verdict_section(&out.1, pr.number, &f)),
+    let verdict = lookup_verdict_findings(repo_root, pr);
+    let out = match verdict.as_deref() {
+        Some(f) => {
+            // CREDIBLE-1744: persist anchored findings so they survive new
+            // commits / force-pushes and gate `--auto-merge`.
+            if let Ok(mut ledger) = chump_ship::findings::load(repo_root, pr.number) {
+                ledger.merge(chump_ship::findings::parse_findings(f));
+                let _ = chump_ship::findings::save(repo_root, pr.number, &ledger);
+            }
+            (out.0, append_verdict_section(&out.1, pr.number, f))
+        }
+        None => out,
+    };
+    append_unresolved_batch(repo_root, pr.number, out)
+}
+
+/// CREDIBLE-1744: append ONE batched checklist of every unresolved finding.
+fn append_unresolved_batch(
+    repo_root: &Path,
+    pr_number: u64,
+    out: (AutoPromptKind, String),
+) -> (AutoPromptKind, String) {
+    match chump_ship::findings::load(repo_root, pr_number)
+        .ok()
+        .and_then(|l| chump_ship::findings::render_batch_checklist(&l))
+    {
+        Some(list) => (
+            out.0,
+            format!(
+                "{}\n\n---\n\n{list}\nWhen a finding is verified fixed on HEAD, run \
+`chump ship --pr {pr_number} --resolve-finding <ID>`. `--auto-merge` stays refused \
+until all are resolved.\n",
+                out.1
+            ),
+        ),
         None => out,
     }
 }
