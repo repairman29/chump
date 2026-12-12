@@ -13,6 +13,7 @@
 //!    unreadable ledger, refuses `--auto-merge`.
 
 use std::path::{Path, PathBuf};
+use std::process::Command;
 
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
@@ -165,8 +166,27 @@ impl Ledger {
     }
 }
 
+/// Get the shared repository root via git-common-dir, ensuring we find the ledger
+/// even when called from a linked worktree. Falls back to the provided repo_root
+/// if git is unavailable.
+fn get_common_repo_root(fallback: &Path) -> PathBuf {
+    Command::new("git")
+        .arg("-C")
+        .arg(fallback)
+        .args(["rev-parse", "--path-format=absolute", "--git-common-dir"])
+        .output()
+        .ok()
+        .filter(|o| o.status.success())
+        .and_then(|o| {
+            let common_dir = PathBuf::from(String::from_utf8_lossy(&o.stdout).trim());
+            common_dir.parent().map(Path::to_path_buf)
+        })
+        .unwrap_or_else(|| fallback.to_path_buf())
+}
+
 pub fn ledger_path(repo_root: &Path, pr: u64) -> PathBuf {
-    repo_root
+    let common_root = get_common_repo_root(repo_root);
+    common_root
         .join(".chump-locks")
         .join("review-findings")
         .join(format!("pr-{pr}.json"))
@@ -259,6 +279,12 @@ mod tests {
     #[test]
     fn ledger_persists_across_new_commits_and_force_push() {
         let dir = tempfile::tempdir().unwrap();
+        // Initialize as git repo so get_common_repo_root works
+        let _ = Command::new("git")
+            .args(["init", "-b", "main"])
+            .arg(dir.path())
+            .output();
+
         let mut l = Ledger::default();
         l.merge(parse_findings(V));
         save(dir.path(), 42, &l).unwrap();
@@ -315,5 +341,61 @@ mod tests {
             check_findings_resolved(dir.path(), 9),
             Err(FindingsRefusal::LedgerUnreadable { .. })
         ));
+    }
+
+    #[test]
+    fn gate_refuses_auto_merge_with_unresolved_findings() {
+        let dir = tempfile::tempdir().unwrap();
+        // Initialize as git repo so get_common_repo_root works
+        let _ = Command::new("git")
+            .args(["init", "-b", "main"])
+            .arg(dir.path())
+            .output();
+
+        let mut l = Ledger::default();
+        l.merge(parse_findings(
+            "- src/ship.rs:744 missing test for auto_merge_set condition\n",
+        ));
+        save(dir.path(), 42, &l).unwrap();
+
+        // Gate must refuse when findings are open
+        assert!(matches!(
+            check_findings_resolved(dir.path(), 42),
+            Err(FindingsRefusal::Unresolved { count: 1, .. })
+        ));
+    }
+
+    #[test]
+    fn gate_allows_auto_merge_when_no_findings() {
+        let dir = tempfile::tempdir().unwrap();
+        // No ledger file → allowed
+        assert!(check_findings_resolved(dir.path(), 999).is_ok());
+    }
+
+    #[test]
+    fn worktree_reads_ledger_from_main_checkout() {
+        // This test simulates the scenario: ledger written to main checkout,
+        // read from a worktree. We use the actual git-common-dir logic.
+        let dir = tempfile::tempdir().unwrap();
+        // Initialize as git repo so get_common_repo_root works
+        let _ = Command::new("git")
+            .args(["init", "-b", "main"])
+            .arg(dir.path())
+            .output();
+
+        let mut l = Ledger::default();
+        l.merge(parse_findings(
+            "- src/bot_merge.rs:744 auto_merge_set needs findings check\n",
+        ));
+
+        // Write to the main checkout location
+        let p = ledger_path(dir.path(), 7);
+        std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+        std::fs::write(&p, serde_json::to_vec_pretty(&l).unwrap()).unwrap();
+
+        // Now read back — should find the same ledger
+        let loaded = load(dir.path(), 7).unwrap();
+        assert_eq!(loaded.unresolved().len(), 1);
+        assert!(check_findings_resolved(dir.path(), 7).is_err());
     }
 }

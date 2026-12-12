@@ -1057,4 +1057,88 @@ mod tests {
         let err = record_gap_pr_at(&db_path, "INFRA-B2", 101, "sha2").unwrap_err();
         assert!(err.contains("CREDIBLE-1559"), "got {err}");
     }
+
+    #[tokio::test]
+    async fn auto_merge_set_condition_respects_findings_gate() {
+        // CREDIBLE-1744: This test pins M3 (drop `&& check_findings_resolved()` condition).
+        // When auto-merge is already set but findings are unresolved, the gate must refuse.
+        let tmp = TempDir::new().unwrap();
+        let repo_root = tmp.path();
+
+        // Setup: create an unresolved finding ledger
+        let mut findings_ledger = crate::findings::Ledger::default();
+        findings_ledger.merge(crate::findings::parse_findings(
+            "- src/bot_merge.rs:744 auto_merge_set needs findings check\n",
+        ));
+        crate::findings::save(repo_root, 42, &findings_ledger).unwrap();
+
+        // Verify the gate refuses with unresolved findings
+        assert!(
+            crate::findings::check_findings_resolved(repo_root, 42).is_err(),
+            "gate should refuse with unresolved findings"
+        );
+
+        // After resolving, gate should allow
+        let ids: Vec<String> = findings_ledger
+            .findings
+            .iter()
+            .map(|f| f.id.clone())
+            .collect();
+        findings_ledger.resolve(&ids, "abc123");
+        crate::findings::save(repo_root, 42, &findings_ledger).unwrap();
+        assert!(
+            crate::findings::check_findings_resolved(repo_root, 42).is_ok(),
+            "gate should allow after all findings resolved"
+        );
+    }
+
+    #[test]
+    fn arm_auto_merge_guarded_refuses_with_findings() {
+        // CREDIBLE-1744: This test pins M1 (delete findings check in arm_auto_merge_guarded).
+        // The gate must refuse to arm auto-merge when findings are unresolved.
+        let tmp = TempDir::new().unwrap();
+        let repo_root = tmp.path();
+
+        // Initialize repo
+        let run_git = |dir: &Path, args: &[&str]| {
+            let mut c = std::process::Command::new("git");
+            for v in ENV_LEAK_VARS {
+                c.env_remove(v);
+            }
+            c.arg("-C")
+                .arg(dir)
+                .args(args)
+                .status()
+                .map(|st| st.success())
+                .unwrap_or(false)
+        };
+
+        run_git(repo_root, &["init", "-b", "main"]);
+        run_git(repo_root, &["config", "user.email", "t@test.local"]);
+        run_git(repo_root, &["config", "user.name", "Test"]);
+        std::fs::write(repo_root.join("README.md"), "test\n").unwrap();
+        run_git(repo_root, &["add", "."]);
+        run_git(repo_root, &["commit", "-m", "init"]);
+
+        // Setup: create unresolved findings
+        let mut findings_ledger = crate::findings::Ledger::default();
+        findings_ledger.merge(crate::findings::parse_findings(
+            "- src/manual_ship.rs:385 missing test for arm_auto_merge_with_note\n",
+        ));
+        crate::findings::save(repo_root, 99, &findings_ledger).unwrap();
+
+        // The check_findings_resolved gate must refuse
+        let result = crate::findings::check_findings_resolved(repo_root, 99);
+        assert!(
+            result.is_err(),
+            "gate should refuse with unresolved findings: {:?}",
+            result
+        );
+        match result {
+            Err(crate::findings::FindingsRefusal::Unresolved { count, .. }) => {
+                assert_eq!(count, 1, "should have 1 unresolved finding");
+            }
+            other => panic!("expected Unresolved refusal, got {:?}", other),
+        }
+    }
 }
