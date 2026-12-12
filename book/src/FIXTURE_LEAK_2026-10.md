@@ -1273,7 +1273,7 @@ pattern (decompose-test and canonical-store-test fixtures, or blank
 titles) — `INFRA-8198 dispatch-child-lifetime fixture gap` rows are a live
 example of the same leak continuing post-CREDIBLE-152.
 
-There is no feature or bug for RESILIENT-1761 to implement — it is leaked
+There is nothing for RESILIENT-1761 to implement — it is leaked
 test scaffolding, not a work item. Closing as not-a-bug per the
 reality-check doctrine (`AGENTS.md` → Reality-check before alarm-class
 beliefs, CREDIBLE-090) rather than inventing fictional work against an
