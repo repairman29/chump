@@ -16026,6 +16026,7 @@ mod zw150_not_a_bug_tests {
             "done",
             "superseded",
             "wontfix",
+            "wont_fix",
             "closed",
             "closed_not_a_bug",
             "already_satisfied",
