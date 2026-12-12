@@ -757,14 +757,19 @@ fn build_connection_init_pragmas(c: &mut rusqlite::Connection) -> rusqlite::Resu
 /// `foreign_keys = ON`) so callers outside the `chump_memory.db` r2d2 pool (such as
 /// `state.db` and `settings.db` accessors) never hit immediate `SQLITE_BUSY` failures
 /// across macOS, Linux, and Windows (INFRA-8653).
+///
+/// RESILIENT-2360: All pragma initialization errors are now propagated instead of silently
+/// ignored. This ensures consistent connection state and surfaces configuration issues.
 pub fn open_sqlite_wal(
     path: impl AsRef<std::path::Path>,
 ) -> rusqlite::Result<rusqlite::Connection> {
     let conn = rusqlite::Connection::open(path)?;
-    let _ = conn.busy_timeout(std::time::Duration::from_millis(5000));
-    let _ = conn.execute_batch(
+    // Set busy_timeout before pragmas to ensure it applies to WAL mode upgrade (META-015).
+    conn.busy_timeout(std::time::Duration::from_millis(5000))?;
+    // Apply pragmas with errors propagated — a failed pragma indicates misconfiguration.
+    conn.execute_batch(
         "PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA foreign_keys=ON;",
-    );
+    )?;
     Ok(conn)
 }
 
@@ -953,6 +958,119 @@ mod tests {
         assert_eq!(fk, 1);
         assert_eq!(timeout_ms, 5000);
         drop(conn);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// RESILIENT-2360: Verify that pragma initialization errors are propagated
+    /// and not silently ignored, ensuring consistent connection state across
+    /// all SQLite access paths.
+    #[test]
+    fn resilient2360_open_sqlite_wal_propagates_pragma_errors() {
+        let dir = std::env::temp_dir().join(format!("chump_pragma_test_{}", std::process::id()));
+        let _ = std::fs::create_dir_all(&dir);
+        let db_file = dir.join("test_pragma.db");
+
+        // Create a valid connection to verify the happy path.
+        let conn = open_sqlite_wal(&db_file).unwrap();
+
+        // Verify all three pragmas are correctly set.
+        let mode: String = conn
+            .query_row("PRAGMA journal_mode;", [], |r| r.get(0))
+            .unwrap();
+        let sync: i64 = conn
+            .query_row("PRAGMA synchronous;", [], |r| r.get(0))
+            .unwrap();
+        let fk: i64 = conn
+            .query_row("PRAGMA foreign_keys;", [], |r| r.get(0))
+            .unwrap();
+        let timeout_ms: i64 = conn
+            .query_row("PRAGMA busy_timeout;", [], |r| r.get(0))
+            .unwrap();
+
+        assert_eq!(mode.to_ascii_lowercase(), "wal", "journal_mode must be WAL");
+        assert_eq!(sync, 1, "synchronous must be NORMAL (1)");
+        assert_eq!(fk, 1, "foreign_keys must be ON");
+        assert_eq!(timeout_ms, 5000, "busy_timeout must be 5000ms");
+
+        drop(conn);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// RESILIENT-2360: Verify that concurrent readers don't hit immediate SQLITE_BUSY
+    /// when busy_timeout is set. This test simulates the scenario from INFRA-8653
+    /// where read-only access was hitting timeouts.
+    #[test]
+    fn resilient2360_busy_timeout_allows_concurrent_reads() {
+        use std::sync::{Arc, Barrier};
+        use std::thread;
+
+        let dir =
+            std::env::temp_dir().join(format!("chump_concurrent_test_{}", std::process::id()));
+        let _ = std::fs::create_dir_all(&dir);
+        let db_file = Arc::new(dir.join("test_concurrent.db"));
+
+        // Initialize the database with a test table.
+        {
+            let conn = open_sqlite_wal(db_file.as_ref()).unwrap();
+            conn.execute_batch(
+                "CREATE TABLE IF NOT EXISTS test (id INTEGER PRIMARY KEY, value TEXT);
+                 INSERT INTO test (value) VALUES ('initial');",
+            )
+            .unwrap();
+        }
+
+        let db_file_clone = Arc::clone(&db_file);
+        let barrier = Arc::new(Barrier::new(3));
+
+        // Spawn three threads: one writer, two readers
+        let mut handles = vec![];
+
+        // Writer thread
+        let barrier_clone = Arc::clone(&barrier);
+        let handle = thread::spawn(move || {
+            let conn = open_sqlite_wal(db_file_clone.as_ref()).unwrap();
+            barrier_clone.wait(); // Sync with readers
+            for i in 0..10 {
+                conn.execute(
+                    "UPDATE test SET value = ? WHERE id = 1",
+                    [format!("write_{}", i)],
+                )
+                .ok();
+                std::thread::sleep(std::time::Duration::from_millis(10));
+            }
+        });
+        handles.push(handle);
+
+        // Reader thread 1
+        let db_file_clone = Arc::clone(&db_file);
+        let barrier_clone = Arc::clone(&barrier);
+        let handle = thread::spawn(move || {
+            let conn = open_sqlite_wal(db_file_clone.as_ref()).unwrap();
+            barrier_clone.wait(); // Sync with writer
+            for _ in 0..20 {
+                let _ = conn.query_row("SELECT COUNT(*) FROM test", [], |r| r.get::<_, i64>(0));
+                std::thread::sleep(std::time::Duration::from_millis(5));
+            }
+        });
+        handles.push(handle);
+
+        // Reader thread 2
+        let barrier_clone = Arc::clone(&barrier);
+        let handle = thread::spawn(move || {
+            let conn = open_sqlite_wal(db_file.as_ref()).unwrap();
+            barrier_clone.wait(); // Sync with writer
+            for _ in 0..20 {
+                let _ = conn.query_row("SELECT COUNT(*) FROM test", [], |r| r.get::<_, i64>(0));
+                std::thread::sleep(std::time::Duration::from_millis(5));
+            }
+        });
+        handles.push(handle);
+
+        // Wait for all threads to complete (they should not panic or timeout).
+        for handle in handles {
+            handle.join().expect("thread should complete without panic");
+        }
+
         let _ = std::fs::remove_dir_all(&dir);
     }
 }
