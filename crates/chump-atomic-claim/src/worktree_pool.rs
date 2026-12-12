@@ -217,10 +217,14 @@ impl WorktreePool {
             fs::remove_dir_all(&link)?;
         }
         #[cfg(unix)]
-        std::os::unix::fs::symlink(&want, &link)?;
+        {
+            std::os::unix::fs::symlink(&want, &link)?;
+            Ok(())
+        }
         #[cfg(not(unix))]
-        bail!("worktree pool requires unix symlinks");
-        Ok(())
+        {
+            bail!("worktree pool requires unix symlinks")
+        }
     }
 
     /// Release: reset, park on `pool/slot-N` (no detached HEAD), drop the
@@ -255,8 +259,10 @@ impl WorktreePool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(unix)]
     use std::time::Instant;
 
+    #[cfg(unix)]
     fn setup() -> (tempfile::TempDir, PathBuf, WorktreePool) {
         let td = tempfile::tempdir().unwrap();
         let repo = td.path().join("repo");
@@ -283,6 +289,7 @@ mod tests {
         assert!(PoolConfig::from_toml("").is_err());
     }
 
+    #[cfg(unix)]
     #[test]
     fn acquire_reset_cap_release_no_detached() {
         let (_td, repo, pool) = setup();
@@ -314,6 +321,7 @@ mod tests {
         assert!(br.is_empty(), "leftover branches: {br}");
     }
 
+    #[cfg(unix)]
     #[test]
     fn crash_recovery_reclaims_dead_lease() {
         let (_td, _repo, pool) = setup();
