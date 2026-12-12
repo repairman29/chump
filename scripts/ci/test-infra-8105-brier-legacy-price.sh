@@ -33,16 +33,31 @@ mkdir -p "$TMP/bin"
 REALJQ="$(command -v jq)"
 cat > "$TMP/bin/jq" <<SH
 #!/usr/bin/env bash
-for a in "\$@"; do [[ "\$a" == *"\$latest"* ]] && exit 5; done
+for a in "\$@"; do [[ "\$a" == *'\$latest'* ]] && exit 5; done
 exec "$REALJQ" "\$@"
 SH
 chmod +x "$TMP/bin/jq"
 PATH="$TMP/bin:$PATH" PR_BOOK_LEDGER="$TMP/ledger.jsonl" PR_BOOK_CALIB="$TMP/calib.log" \
   PR_BOOK_OUTCOMES_FIXTURE="$TMP/out.json" CHUMP_AMBIENT_LOG="$TMP/amb.jsonl" \
-  bash "$REPO_ROOT/scripts/coord/pr-book.sh" --settle >/dev/null 2>&1; rc=$?
-if [[ $rc -ne 0 && "$(cat "$TMP/calib.log")" == "PREVIOUS" ]]; then
+  bash "$REPO_ROOT/scripts/coord/pr-book.sh" --settle >"$TMP/ac2.out" 2>&1; rc=$?
+if [[ $rc -ne 0 && "$(cat "$TMP/calib.log")" == "PREVIOUS" ]] && grep -q 'calibration_settle failed' "$TMP/ac2.out"; then
   ok "AC2 jq failure -> non-zero, calib log untouched"
 else ko "AC2 rc=$rc log=$(cat "$TMP/calib.log")"; fi
+
+# AC2b: fail ONLY the summary-validation jq (calibration.sh guard, program has
+# $k) so calibration_settle reaches the guard; it must keep the prior log.
+cat > "$TMP/bin/jq" <<SH
+#!/usr/bin/env bash
+for a in "\$@"; do [[ "\$a" == *'select(.kind == \$k)'* ]] && exit 5; done
+exec "$REALJQ" "\$@"
+SH
+echo "PREVIOUS" > "$TMP/calib.log"
+PATH="$TMP/bin:$PATH" PR_BOOK_LEDGER="$TMP/ledger.jsonl" PR_BOOK_CALIB="$TMP/calib.log" \
+  PR_BOOK_OUTCOMES_FIXTURE="$TMP/out.json" CHUMP_AMBIENT_LOG="$TMP/amb.jsonl" \
+  bash "$REPO_ROOT/scripts/coord/pr-book.sh" --settle >"$TMP/ac2b.out" 2>&1; rc=$?
+if [[ $rc -ne 0 && "$(cat "$TMP/calib.log")" == "PREVIOUS" ]] && grep -q 'calibration_settle failed' "$TMP/ac2b.out"; then
+  ok "AC2b summary-guard rejection -> calib log preserved"
+else ko "AC2b rc=$rc log=$(head -c200 "$TMP/calib.log")"; fi
 
 # AC4: per-branch null basis
 vs() { # calib-setup ledger-setup -> basis
