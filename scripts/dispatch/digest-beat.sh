@@ -45,6 +45,29 @@ cd "$REPO_ROOT" || { echo "[digest] cannot cd repo root" >&2; exit 1; }
 ts() { date -u +"%Y-%m-%dT%H:%M:%SZ"; }
 log() { printf '[digest %s] %s\n' "$(ts)" "$*" >&2; }
 
+# ── RESILIENT-1901 AC3: the Chief twice-daily report falls back to slim when
+# the hub is dark, and always says which node produced it. The hub's own
+# digest timer is the default producer; a non-hub node only posts when the
+# hub's off-node deadman (chump-peer-deadman.sh) has marked it unreachable —
+# otherwise two copies of the same digest would land on the same phone.
+PRODUCER_NODE="${CHUMP_NODE_ID:-$(hostname -s 2>/dev/null || hostname)}"
+HUB_TARGET="${CHUMP_PEER_DEADMAN_TARGET:-closetjunky}"
+PEER_DEADMAN_STATE_DIR="${CHUMP_PEER_DEADMAN_STATE_DIR:-$HOME/.chump}"
+PEER_DEADMAN_THRESHOLD="${CHUMP_PEER_DEADMAN_MISS_THRESHOLD:-2}"
+HUB_FALLBACK_NOTE=""
+if [[ "$PRODUCER_NODE" != "$HUB_TARGET" && "$PRODUCER_NODE" != "hub" ]]; then
+    misses_file="$PEER_DEADMAN_STATE_DIR/peer-deadman.${HUB_TARGET}.misses"
+    hub_misses=0
+    [[ -f "$misses_file" ]] && hub_misses="$(cat "$misses_file" 2>/dev/null || echo 0)"
+    [[ "$hub_misses" =~ ^[0-9]+$ ]] || hub_misses=0
+    if [[ "$hub_misses" -lt "$PEER_DEADMAN_THRESHOLD" ]]; then
+        log "non-hub node ($PRODUCER_NODE) and hub ($HUB_TARGET) looks reachable (misses=$hub_misses) — skipping, hub's own digest timer owns this beat"
+        exit 0
+    fi
+    HUB_FALLBACK_NOTE=" (fallback: hub $HUB_TARGET unreachable, misses=$hub_misses)"
+    log "hub ($HUB_TARGET) marked unreachable by peer-deadman (misses=$hub_misses) — posting fallback digest from $PRODUCER_NODE"
+fi
+
 LOCK_DIR="${CHUMP_LOCK_DIR:-$REPO_ROOT/.chump-locks}"
 STATE_DB="$REPO_ROOT/.chump/state.db"
 MARKER="$LOCK_DIR/last-digest.ts"
@@ -220,7 +243,7 @@ PY
 debt_index="organs ${organs_up}/${organs_total} firing · ${signal_kinds} signal-kinds/24h"
 
 read -r -d '' DIGEST <<EOF || true
-📟 CHUMP DIGEST · $(date -u -d "@$now_epoch" +"%b %-d %H:%MZ" 2>/dev/null || date -u +"%b %-d %H:%MZ") · last ${window_h}h
+📟 CHUMP DIGEST · $(date -u -d "@$now_epoch" +"%b %-d %H:%MZ" 2>/dev/null || date -u +"%b %-d %H:%MZ") · last ${window_h}h · from ${PRODUCER_NODE}${HUB_FALLBACK_NOTE}
 
 SHIPPED
   ${merge_count} merge(s), ${gaps_closed} gap(s) closed
