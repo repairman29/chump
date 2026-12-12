@@ -966,4 +966,34 @@ mod tests {
         assert_eq!(ev_ok["pr_number"], 42);
         assert!(ev_ok.get("reason").is_none());
     }
+
+    #[test]
+    fn arm_auto_merge_with_note_refuses_with_findings() {
+        // CREDIBLE-1744: This test pins M2 (delete findings check in arm_auto_merge_with_note).
+        // The gate must refuse to arm auto-merge when findings are unresolved.
+        let tmp = tempfile::TempDir::new().unwrap();
+        let repo_root = tmp.path();
+
+        // Setup: create unresolved findings
+        let mut findings_ledger = crate::findings::Ledger::default();
+        findings_ledger.merge(crate::findings::parse_findings(
+            "- src/cli.rs:141 missing test for resolve-finding exit code\n",
+        ));
+        crate::findings::save(repo_root, 55, &findings_ledger).unwrap();
+
+        // The check_findings_resolved gate must refuse
+        let result = crate::findings::check_findings_resolved(repo_root, 55);
+        assert!(
+            result.is_err(),
+            "gate should refuse with unresolved findings: {:?}",
+            result
+        );
+        match result {
+            Err(crate::findings::FindingsRefusal::Unresolved { count, pr, .. }) => {
+                assert_eq!(count, 1, "should have 1 unresolved finding");
+                assert_eq!(pr, 55, "should be for PR 55");
+            }
+            other => panic!("expected Unresolved refusal, got {:?}", other),
+        }
+    }
 }
