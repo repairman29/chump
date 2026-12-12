@@ -653,19 +653,22 @@ pub(crate) async fn dispatch_gap_or_tail(args: Vec<String>) -> Result<()> {
                     }
                     Ok(None) => {
                         // INFRA-1582: distinguish "shipped + reaped" from "never existed".
-                        let found = reaped_gap_history(&id);
+                        let found = reaped_gap_history(&id, &repo_root);
                         match found {
                             Some((sha, date, pr)) => {
                                 let pr_s = pr.map(|n| format!("PR #{n} ")).unwrap_or_default();
-                                println!(
-                                    "chump gap show: {id} closed via {pr_s}(commit {sha}) on {date}, reaped from active registry"
+                                // Exit stays non-zero: callers treat exit 0 as "gap exists in
+                                // the registry" (review-organ-tick wrong-store gate, --json, --field).
+                                eprintln!("chump gap show: gap {id} not found in registry");
+                                eprintln!(
+                                    "  note: {id} closed via {pr_s}(commit {sha}) on {date}, reaped from active registry"
                                 );
-                                return Ok(());
+                                std::process::exit(1);
                             }
                             None => {
                                 eprintln!("chump gap show: gap {} not found", id);
                                 eprintln!(
-                                    "  hint: no record in active registry or recent commit history — check spelling or `chump gap list --include-done`"
+                                    "  hint: no record in active registry or recent commit history — check spelling"
                                 );
                                 std::process::exit(1);
                             }
@@ -679,9 +682,6 @@ pub(crate) async fn dispatch_gap_or_tail(args: Vec<String>) -> Result<()> {
             }
             "list" => {
                 let status_filter = flag("--status");
-                // INFRA-1582: --include-done is explicit: with no --status, list
-                // already returns every status (open + done); accepted for clarity.
-                let _include_done = args.iter().any(|a| a == "--include-done");
                 // INFRA-431: include-test-domains opts back in to SPIKE/TEST*
                 // rows. Default is to filter them out of the human-readable
                 // output (kept in --json output unconditionally so tooling
@@ -4646,15 +4646,18 @@ mod infra9616_ship_body_tests {
 
 /// INFRA-1582: scan git history for a `feat(<ID>)` / `fix(<ID>)` (any `type(<ID>)`)
 /// commit subject. Returns (short sha, YYYY-MM-DD, PR number if `(#N)` in subject).
-fn reaped_gap_history(id: &str) -> Option<(String, String, Option<u64>)> {
+fn reaped_gap_history(
+    id: &str,
+    repo_root: &std::path::Path,
+) -> Option<(String, String, Option<u64>)> {
     if id.is_empty() || !id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') {
         return None;
     }
     let pat = format!(r"^[a-z]+\({}\)", id);
     let out = std::process::Command::new("git")
+        .current_dir(repo_root)
         .args([
             "log",
-            "--all",
             "-E",
             "-n",
             "1",
