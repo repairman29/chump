@@ -107,6 +107,16 @@ fn internal_relative_site_links_resolve_to_existing_targets() {
             let href = &cap[1];
             let candidate = page_dir.join(href);
             let exists = candidate.is_file() || candidate.join("index.html").is_file();
+            // `./reference/<NAME>/` is built by mkdocs from docs/<NAME>.md, so the
+            // rendered page is absent from the tree; accept the markdown source.
+            let exists = exists
+                || href
+                    .strip_prefix("./reference/")
+                    .map(|n| {
+                        root.join("docs")
+                            .join(format!("{}.md", n.trim_end_matches('/')))
+                    })
+                    .is_some_and(|md| md.is_file());
             assert!(
                 exists,
                 "{rel} links to broken relative target '{href}' (looked for {})",
