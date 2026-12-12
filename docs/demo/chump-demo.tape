@@ -1,206 +1,76 @@
-# Chump Lease Firewall Demo - Two Concurrent Agents
-#
-# This demo shows the Chump pre-commit lease firewall in action:
-# - Agent 1 (session_01AAA) claims a gap and acquires a lease on a file
-# - Agent 2 (session_01BBB) attempts to edit the same file
-# - The lease firewall rejects Agent 2's commit, preventing data loss
-#
-# Output: docs/demo/chump-lease-firewall-demo.cast
+# Charm VHS tape: Chump pre-commit lease-collision guard demo
+# Run from the repository root:
+#   vhs docs/demo/chump-demo.tape
+# Output: docs/demo/chump-lease-firewall-demo.gif
 
-Output docs/demo/chump-lease-firewall-demo.cast
-Set Theme "Dracula"
+Output docs/demo/chump-lease-firewall-demo.gif
+
+Set Shell "bash"
 Set FontSize 14
 Set Width 1200
-Set Height 600
-Set Margin 10
-Set LoopOffset 50%
-Set PlaybackSpeed 1.5
+Set Height 720
+Set Theme "Catppuccin Mocha"
+Set TypingSpeed 45ms
 
-# ============================================================================
-# SCENE 1: Agent 1 (session_01AAA) claims a gap and starts editing
-# ============================================================================
+# Prepare a self-contained temp git repo wired to scripts/git-hooks/pre-commit.
+Hide
+Type "REPO_SRC=$(pwd)"
+Enter
+Type "DEMO_DIR=$(mktemp -d)"
+Enter
+Type "DEMO_HOME=$DEMO_DIR/home; mkdir -p $DEMO_HOME $DEMO_DIR/repo/scripts/git-hooks $DEMO_DIR/repo/src $DEMO_DIR/repo/.chump-locks"
+Enter
+Type "cp $REPO_SRC/scripts/git-hooks/pre-commit $DEMO_DIR/repo/scripts/git-hooks/pre-commit && chmod +x $DEMO_DIR/repo/scripts/git-hooks/pre-commit"
+Enter
+Type "cd $DEMO_DIR/repo && git init -q && git config user.email demo@example.com && git config user.name 'Chump Demo'"
+Enter
+Type "printf 'pub fn ping() -> bool { true }\n' > src/lib.rs && git add src/lib.rs && git commit -q -m 'initial'"
+Enter
+Type "git config core.hooksPath scripts/git-hooks"
+Enter
+Type "export HOME=$DEMO_HOME CHUMP_LEASE_CHECK=1 CHUMP_STOMP_WARN=0 CHUMP_GAPS_LOCK=0 CHUMP_TEST_LAG_CHECK=0 CHUMP_PREREG_CHECK=0 CHUMP_SUBMODULE_CHECK=0 CHUMP_BOOK_SYNC_CHECK=0 CHUMP_CHECK_BUILD=0 CHUMP_DOCS_DELTA_CHECK=0 CHUMP_CREDENTIAL_CHECK=0 CHUMP_RAW_YAML_LOCK=0 CHUMP_PWA_INDEX_UNIQ_CHECK=0 CHUMP_BRANCH_PROTECTION_AUDIT=0"
+Enter
+Type "NOW=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+Enter
+Type "printf '{\"session_id\":\"session_01AAA\",\"paths\":[\"src/lib.rs\"],\"taken_at\":\"%s\",\"expires_at\":\"2099-01-01T00:00:00Z\",\"heartbeat_at\":\"%s\",\"purpose\":\"lease firewall demo\"}\n' \"$NOW\" \"$NOW\" > .chump-locks/session_01AAA.json"
+Enter
+Type "clear"
+Enter
+Sleep 500ms
+Show
 
-Type "# Agent 1: session_01AAA starts work on INFRA-9999"
-Sleep 300ms
-Press Enter
-Sleep 300ms
-
-Type "export SESSION_ID=session_01AAA"
-Sleep 200ms
-Press Enter
-Sleep 300ms
-
-Type "cd /tmp/chump-demo-1 && git status"
-Sleep 200ms
-Press Enter
-Sleep 1000ms
-Type "On branch claude/demo-lease-1"
-Sleep 200ms
-Press Enter
-Type "nothing to commit, working tree clean"
-Sleep 200ms
-Press Enter
-Sleep 300ms
-
-Type "# Claiming gap INFRA-9999..."
-Sleep 200ms
-Press Enter
-Sleep 300ms
-
-Type "chump claim INFRA-9999 --role PM --scope \"lease demo\""
-Sleep 200ms
-Press Enter
-Sleep 1500ms
-Type "✓ Lease acquired: .chump-locks/INFRA-9999.json"
-Sleep 200ms
-Press Enter
-Type "✓ Worktree: /tmp/chump-demo-1"
-Sleep 200ms
-Press Enter
-Type "✓ Session: session_01AAA"
-Sleep 200ms
-Press Enter
+# Scene 1: Agent 1 (lease holder) commits cleanly
+Type "# Scene 1: Agent 1 (session_01AAA) holds the lease on src/lib.rs"
+Enter
 Sleep 500ms
 
-Type "# Agent 1 edits src/lib.rs"
-Sleep 200ms
-Press Enter
-Sleep 300ms
+Type "export CHUMP_SESSION_ID=session_01AAA"
+Enter
+Sleep 400ms
 
-Type "echo \"// Agent 1 implementation here\" >> src/lib.rs"
-Sleep 200ms
-Press Enter
-Sleep 300ms
+Type "cat .chump-locks/session_01AAA.json"
+Enter
+Sleep 1500ms
 
-Type "git add src/lib.rs && git commit -m 'feat(INFRA-9999): add lease firewall demo'"
-Sleep 200ms
-Press Enter
-Sleep 1000ms
-Type "[claude/demo-lease-1 abc1234] feat(INFRA-9999): add lease firewall demo"
-Sleep 200ms
-Press Enter
-Type "1 file changed, 1 insertion(+)"
-Sleep 200ms
-Press Enter
+Type "echo '// agent 1 edit' >> src/lib.rs && git add src/lib.rs && git commit -m 'feat: agent 1 edit'"
+Enter
+Sleep 1800ms
+
+# Scene 2: Agent 2 attempts to commit to the same leased file
+Type "# Scene 2: Agent 2 (session_01BBB) attempts to commit src/lib.rs"
+Enter
 Sleep 500ms
 
-Type "# ✓ Agent 1 commit succeeded (holds lease)"
-Sleep 200ms
-Press Enter
-Sleep 2000ms
+Type "export CHUMP_SESSION_ID=session_01BBB"
+Enter
+Sleep 400ms
 
-# ============================================================================
-# SCENE 2: Agent 2 (session_01BBB) attempts to edit the same file
-# ============================================================================
+Type "echo '// agent 2 conflicting edit' >> src/lib.rs && git add src/lib.rs && git commit -m 'feat: agent 2 edit'"
+Enter
+Sleep 2500ms
 
-Type "# Agent 2: session_01BBB attempts same file (CONFLICT INCOMING)"
+# Clean up the temporary repo off-screen
+Hide
+Type "cd $REPO_SRC && rm -rf $DEMO_DIR"
+Enter
 Sleep 300ms
-Press Enter
-Sleep 300ms
-
-Type "export SESSION_ID=session_01BBB"
-Sleep 200ms
-Press Enter
-Sleep 300ms
-
-Type "cd /tmp/chump-demo-2 && git status"
-Sleep 200ms
-Press Enter
-Sleep 1000ms
-Type "On branch claude/demo-lease-2"
-Sleep 200ms
-Press Enter
-Type "nothing to commit, working tree clean"
-Sleep 200ms
-Press Enter
-Sleep 300ms
-
-Type "# Agent 2 edits the SAME file (src/lib.rs)"
-Sleep 200ms
-Press Enter
-Sleep 300ms
-
-Type "echo \"// Agent 2 trying to edit\" >> src/lib.rs"
-Sleep 200ms
-Press Enter
-Sleep 300ms
-
-Type "git add src/lib.rs"
-Sleep 200ms
-Press Enter
-Sleep 300ms
-
-Type "# Attempting commit on file held by Agent 1..."
-Sleep 200ms
-Press Enter
-Sleep 300ms
-
-Type "git commit -m 'feat(INFRA-9999): agent 2 edit'"
-Sleep 200ms
-Press Enter
-Sleep 1500ms
-
-Type "✗ LEASE FIREWALL BLOCKED"
-Sleep 200ms
-Press Enter
-Type "Path src/lib.rs is locked by lease INFRA-9999 (session_01AAA)"
-Sleep 200ms
-Press Enter
-Type "Lease holder: session_01AAA (expires in 1200s)"
-Sleep 200ms
-Press Enter
-Type "Current session: session_01BBB"
-Sleep 200ms
-Press Enter
-Sleep 300ms
-
-Type "Pre-commit hook refused commit to protected paths."
-Sleep 200ms
-Press Enter
-Sleep 1500ms
-
-Type "# ✗ Agent 2 commit REJECTED (lease conflict detected)"
-Sleep 200ms
-Press Enter
-Sleep 1000ms
-
-# ============================================================================
-# SCENE 3: Show lease status
-# ============================================================================
-
-Type "# Checking active leases..."
-Sleep 200ms
-Press Enter
-Sleep 300ms
-
-Type "cat .chump-locks/INFRA-9999.json"
-Sleep 200ms
-Press Enter
-Sleep 1000ms
-Type "{"
-Sleep 200ms
-Press Enter
-Type "  \"gap_id\": \"INFRA-9999\","
-Sleep 200ms
-Press Enter
-Type "  \"session_id\": \"session_01AAA\","
-Sleep 200ms
-Press Enter
-Type "  \"paths\": [\"src/lib.rs\"],"
-Sleep 200ms
-Press Enter
-Type "  \"acquired_at\": \"2026-12-12T13:51:00Z\","
-Sleep 200ms
-Press Enter
-Type "  \"expires_at\": \"2026-12-12T14:21:00Z\""
-Sleep 200ms
-Press Enter
-Type "}"
-Sleep 200ms
-Press Enter
-Sleep 1500ms
-
-Type "# Lease firewall prevents concurrent modifications ✓"
-Sleep 200ms
-Press Enter
-Sleep 1000ms
