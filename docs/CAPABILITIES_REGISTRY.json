@@ -1,9 +1,9 @@
 {
-  "_read_me_first": "GENERATED FILE \u2014 do not hand-edit. Regenerate with `bash scripts/dev/build-capabilities-registry.sh`. This snapshot is only trustworthy until 2027-01-11T04:07:00Z. If today is on or after that date, this catalog is STALE: re-run the generator before quoting anything in it as the current state of the repo. Verify freshness with `bash scripts/ci/check-capabilities-freshness.sh`.",
+  "_read_me_first": "GENERATED FILE \u2014 do not hand-edit. Regenerate with `bash scripts/dev/build-capabilities-registry.sh`. This snapshot is only trustworthy until 2027-01-11T18:14:20Z. If today is on or after that date, this catalog is STALE: re-run the generator before quoting anything in it as the current state of the repo. Verify freshness with `bash scripts/ci/check-capabilities-freshness.sh`.",
   "schema_version": 1,
   "repo": "repairman29/chump",
-  "generated_at": "2026-12-12T04:06:59Z",
-  "stale_after": "2027-01-11T04:07:00Z",
+  "generated_at": "2026-12-12T18:14:19Z",
+  "stale_after": "2027-01-11T18:14:20Z",
   "staleness_policy": {
     "max_age_days": 30,
     "regenerate_cmd": "bash scripts/dev/build-capabilities-registry.sh",
@@ -21125,72 +21125,72 @@
         {
           "name": "current_session_id",
           "kind": "fn",
-          "line": 295
+          "line": 310
         },
         {
           "name": "list_active",
           "kind": "fn",
-          "line": 368
+          "line": 383
         },
         {
           "name": "is_path_claimed_by_other",
           "kind": "fn",
-          "line": 399
+          "line": 414
         },
         {
           "name": "first_conflict",
           "kind": "fn",
-          "line": 414
+          "line": 429
         },
         {
           "name": "claim_paths",
           "kind": "fn",
-          "line": 431
+          "line": 446
         },
         {
           "name": "claim_gap",
           "kind": "fn",
-          "line": 473
+          "line": 488
         },
         {
           "name": "claim_gap_with_branch",
           "kind": "fn",
-          "line": 480
+          "line": 495
         },
         {
           "name": "gap_id_is_claimed_by_other",
           "kind": "fn",
-          "line": 501
+          "line": 516
         },
         {
           "name": "heartbeat",
           "kind": "fn",
-          "line": 518
+          "line": 533
         },
         {
           "name": "release",
           "kind": "fn",
-          "line": 533
+          "line": 548
         },
         {
           "name": "reap_expired",
           "kind": "fn",
-          "line": 544
+          "line": 559
         },
         {
           "name": "start_background_heartbeat",
           "kind": "fn",
-          "line": 592
+          "line": 607
         },
         {
           "name": "claim_with_heartbeat",
           "kind": "fn",
-          "line": 621
+          "line": 636
         },
         {
           "name": "ambient_emit",
           "kind": "fn",
-          "line": 650
+          "line": 665
         }
       ],
       "ecosystem": "rust"
@@ -21818,47 +21818,47 @@
         {
           "name": "add_session_cost_usd",
           "kind": "fn",
-          "line": 141
+          "line": 142
         },
         {
           "name": "session_cost_usd",
           "kind": "fn",
-          "line": 150
+          "line": 151
         },
         {
           "name": "cost_ceiling_usd",
           "kind": "fn",
-          "line": 161
+          "line": 163
         },
         {
           "name": "cost_warn_usd",
           "kind": "fn",
-          "line": 170
+          "line": 173
         },
         {
           "name": "check_ceiling",
           "kind": "fn",
-          "line": 189
+          "line": 192
         },
         {
           "name": "PrCostRecord",
           "kind": "struct",
-          "line": 464
+          "line": 647
         },
         {
           "name": "pr_costs_db_path",
           "kind": "fn",
-          "line": 476
+          "line": 659
         },
         {
           "name": "record_pr_cost",
           "kind": "fn",
-          "line": 480
+          "line": 663
         },
         {
           "name": "query_pr_costs",
           "kind": "fn",
-          "line": 521
+          "line": 704
         }
       ],
       "ecosystem": "rust"
@@ -42108,5 +42108,5 @@
       "version": "git-sha"
     }
   ],
-  "content_sha256": "8d8eb8f1a8825d45abca430cf7ff43e80babb34cefaa20803a148a2463838e62"
+  "content_sha256": "b92599eb59bcb31ce928fea160098546d3d59dcc5ca105675513be04c28a7e77"
 }
