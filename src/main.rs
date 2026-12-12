@@ -392,3 +392,6 @@ fn main() -> anyhow::Result<()> {
         Err(_) => anyhow::bail!("chump-main thread panicked"),
     }
 }
+
+#[cfg(test)]
+mod tests;
