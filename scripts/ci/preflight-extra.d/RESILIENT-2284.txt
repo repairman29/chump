@@ -1,0 +1,2 @@
+# RESILIENT-2284: wired mechanically (census shrink-only, CREDIBLE-1514)
+scripts/ci/test-link-watchdog.sh
