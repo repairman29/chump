@@ -15468,3 +15468,12 @@ events:
       shipping stack never runs on a gpu-embed node.
     consumers: [fleet-brief, ops-audit]
 
+
+  - kind: scoreboard_dark
+    status: active
+    effect_metric: credible
+    emitter: scripts/coord/scoreboard-dark-watcher.sh (INFRA-8108)
+    emitter_paths: [scripts/coord/scoreboard-dark-watcher.sh]
+    trigger: origin/main advanced (>=3 commits) within N hours but no kind=gap_shipped event landed in ambient.jsonl, so the KPI scoreboard is dark
+    consumers: [ambient, fleet-brief]
+    fields_required: [ts, kind, hours, main_commits, last_gap_shipped]

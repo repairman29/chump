@@ -1,0 +1,12 @@
+# INFRA-8108 — scoreboard-dark watcher.
+[Unit]
+Description=Chump scoreboard-dark watcher (INFRA-8108)
+
+[Service]
+Type=oneshot
+Environment=HOME=__HOME__
+ExecStartPre=/bin/mkdir -p __HOME__/.chump/logs
+ExecStart=/bin/bash -lc 'source __REPO_ROOT__/scripts/dispatch/lib/load-provider-auth.env __HOME__/.chump/providers.env 2>/dev/null; cd __REPO_ROOT__; exec bash scripts/coord/scoreboard-dark-watcher.sh'
+TimeoutStartSec=300
+StandardOutput=append:__HOME__/.chump/logs/scoreboard-dark-watcher.out
+StandardError=append:__HOME__/.chump/logs/scoreboard-dark-watcher.err
