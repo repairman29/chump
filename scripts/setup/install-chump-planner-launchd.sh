@@ -39,6 +39,11 @@ if [[ -z "$BIN" ]]; then
         BIN="$REPO_ROOT/target/release/chump-plan"
     elif [[ -x "$REPO_ROOT/target/debug/chump-plan" ]]; then
         BIN="$REPO_ROOT/target/debug/chump-plan"
+    elif [[ -x "$HOME/.cargo/bin/chump-plan" ]]; then
+        # INFRA-8143: as a housekeeping organ this runs under systemd's bare
+        # service PATH (no ~/.cargo/bin), unlike an interactive shell where
+        # `command -v` above would have found it.
+        BIN="$HOME/.cargo/bin/chump-plan"
     else
         echo "ERROR: chump-plan binary not found. Build it first with:" >&2
         echo "  cargo install --path $REPO_ROOT/crates/chump-planner --bin chump-plan" >&2

@@ -762,6 +762,20 @@ enabled     chump-cargo-sweep-gc.service  role=janitor requires=file:~/.chump/or
 # RESILIENT-1635 gap where no organ reaped it on cuphead and debug/incremental
 # reached 21G before the architect removed it by hand.
 enabled     chump-shared-target-cache-reaper.service  role=janitor requires=file:~/.chump/organs/shared-target-cache-reaper.sh housekeeping=scripts/coord/shared-target-cache-reaper.sh|1800|--execute run-scope=system home=any
+# INFRA-8143: chump-plan-priority.timer (below, home=hub/role=data) only gets
+# enabled by organ-reconcile's role filter on hub-tagged nodes — the exact
+# nodes whose OWN picker (_load_planner_priority,
+# scripts/dispatch/_pick_and_claim_gap.py) never runs, since claim/pick
+# happens per-worker, reading .chump-locks/gap-priority.json LOCALLY out of
+# that node's own worktree. Folded in here as a housekeeping organ (home=any,
+# like worktree-reaper/disk-monitor above) so EVERY node — not just hub —
+# gets its own 30-min refresh via `chump-plan --format json` (v0.2 schema,
+# crates/chump-planner/src/output/json.rs), installed by
+# install-node-housekeeping.sh regardless of CHUMP_NODE_ROLE. Supersedes the
+# ad hoc, non-manifest-tracked ~/.chump/planner-rank-bootstrap.sh crontab
+# entry (v0.1-table regex scrape) that organ-reconcile could never see or
+# revive if it died — retired in this same change.
+enabled     chump-gap-priority-writer.service  role=janitor requires=file:~/.chump/organs/gap-priority-writer.sh housekeeping=scripts/setup/install-chump-planner-launchd.sh|1800|--once run-scope=system home=any
 enabled     chump-reviver.service  role=brain requires=file:~/.chump/organs/reviver.sh housekeeping=scripts/coord/post-push-integrity-watch.sh|60| run-scope=system home=any
 enabled     chump-pr-stuck-live-scan.service  role=brain requires=file:~/.chump/organs/pr-stuck-live-scan.sh housekeeping=scripts/ops/stuck-pr-filer.sh|3600| run-scope=system home=slim
 enabled     chump-pr-stuck-cluster-detector.service  role=brain requires=file:~/.chump/organs/pr-stuck-cluster-detector.sh housekeeping=scripts/coord/pr-stuck-cluster-detector.sh|1800|--apply run-scope=system home=slim
