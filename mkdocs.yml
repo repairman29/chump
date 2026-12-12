@@ -39,9 +39,15 @@ markdown_extensions:
   - pymdownx.superfences
 
 # Strict allowlist: exclude all internal maintainer/design/eval notes by default
-# and explicitly un-ignore ONLY the 23 curated public v1.0 reference pages below.
+# and explicitly un-ignore ONLY Material theme assets and 23 curated public pages.
+# INFRA-MKDOCS-FIX (INFRA-2446): Use * and */ to exclude all, then un-ignore
+# Material assets (assets/**, search/**) BEFORE other un-ignores. This ensures
+# Material theme asset collection happens before the broad exclusion is applied.
 exclude_docs: |
   *
+  */**
+  !assets/**
+  !search/**
   !/README.md
   !/USER_GUIDE.md
   !/QUICKSTART_OFFLINE.md
