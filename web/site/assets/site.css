@@ -1190,3 +1190,225 @@ html[data-theme="dark"] .btn-dark {
     grid-template-columns: 1fr;
   }
 }
+
+/* ── Mobile Hardening (DOC-202) ──────────────────────────────────────────────
+   Root cause of every horizontal overflow at 375px: grid `1fr` tracks and flex
+   children default to `min-width: auto`, so one unbreakable line (the Linux
+   `curl … | sh` install command, a CLI <pre>) widens its whole column, which
+   then drags siblings (3-step cards, tables, router panels) past the viewport.
+   `minmax(0, 1fr)` + `min-width: 0` let those tracks shrink so the existing
+   `overflow-x: auto` scrollers (install row, <pre>, .data-table-wrap) scroll
+   inside the card instead of stretching the page. Layout-only: no colour
+   tokens are introduced here. */
+
+.hero-grid > *,
+.bento-2 > *,
+.bento-3 > *,
+.dark-slab > *,
+.three-pane > *,
+.bento-card,
+.trace-card,
+.frosted-inner {
+  min-width: 0;
+}
+
+.bento-card pre,
+.trace-card pre {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+/* Install switcher: the command scroller shrinks, the Copy chip never does. */
+.install-box {
+  max-width: min(560px, 100%);
+}
+
+.install-tabs {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.install-cmd-row > div {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.install-cmd-row .copy-chip {
+  flex: 0 0 auto;
+}
+
+/* A long generated path label (e.g. the cascade service-file path) shares a
+   flex row with its Copy button: let the label wrap so the button stays put. */
+.trace-card strong.mono {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Tables: the wrapper is the horizontal scroller; never wider than its card. */
+.data-table-wrap {
+  max-width: 100%;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* CLI task router: Pipeline + Executable CLI Sequence side by side on desktop. */
+.router-panels {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: 18px;
+}
+
+@media (max-width: 1024px) {
+  .hero-grid,
+  .dark-slab,
+  .three-pane,
+  .bento-3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 768px) {
+  .router-panels {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 720px) {
+  .bento-2,
+  .footer-grid,
+  .telemetry-strip,
+  .pillar-selector-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* A few sections pin their columns in an inline style (docs config split,
+     cascade tiers, config-doctor form, landing slab rows); inline styles beat
+     the rules above, so collapse them explicitly. */
+  [style*="grid-template-columns"] {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  /* Long paths / inline code wrap instead of widening their card. */
+  p code,
+  li code,
+  td code,
+  h2 code,
+  h3 code {
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 640px) {
+  .data-table th,
+  .data-table td {
+    padding: 9px 10px;
+  }
+  /* Tables with a header row stack into one card per row (labels come from
+     data-label, set in site.js) so no column is ever sliced off the edge.
+     Tables without a <thead> keep scrolling inside .data-table-wrap. */
+  .data-table[data-stack="true"],
+  .data-table[data-stack="true"] tbody,
+  .data-table[data-stack="true"] tr,
+  .data-table[data-stack="true"] td,
+  .data-table[data-stack="true"] tbody th {
+    display: block;
+    width: 100%;
+  }
+  .data-table[data-stack="true"] thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .data-table[data-stack="true"] tr {
+    padding: 8px 0;
+    border-bottom: 1px solid var(--stone-rule);
+  }
+  .data-table[data-stack="true"] tr:last-child {
+    border-bottom: 0;
+  }
+  .data-table[data-stack="true"] td,
+  .data-table[data-stack="true"] tbody th {
+    border-bottom: 0;
+    padding: 4px 14px;
+  }
+  .data-table[data-stack="true"] td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--stone-faint);
+    margin-bottom: 2px;
+  }
+  .data-table[data-stack="true"] td .pill {
+    white-space: normal;
+  }
+}
+
+/* Compact sticky header: one scrollable row of suite tabs, a single nav row,
+   and the Menu button always inside the viewport. */
+@media (max-width: 480px) {
+  .utility-inner {
+    flex-wrap: nowrap;
+    padding-top: 4px;
+    padding-bottom: 4px;
+  }
+  .pillar-tabs {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow-x: auto;
+    white-space: nowrap;
+    scrollbar-width: none;
+  }
+  .pillar-tab {
+    padding: 3px 8px;
+    flex: 0 0 auto;
+  }
+  .live-daemon-pill {
+    display: none;
+  }
+  .utility-right {
+    flex: 0 0 auto;
+  }
+  .theme-btn {
+    flex: 0 0 auto;
+  }
+  .nav-bar {
+    padding-top: 8px;
+    padding-bottom: 8px;
+    gap: 8px;
+  }
+  .brand-mark {
+    flex: 0 0 auto;
+  }
+  .nav-actions {
+    gap: 6px;
+    min-width: 0;
+  }
+  /* GitHub lives in the mobile drawer; drop it from the bar to make room. */
+  .nav-actions a.btn {
+    display: none;
+  }
+  .nav-actions .btn-sm,
+  .mobile-menu-btn {
+    padding: 6px 10px;
+    white-space: nowrap;
+  }
+  .display-h1 {
+    font-size: clamp(1.9rem, 8.6vw, 2.35rem);
+  }
+  /* Long CTA / preset-chip labels wrap rather than pushing past the edge. */
+  .copy-chip {
+    white-space: normal;
+    max-width: 100%;
+  }
+  .install-cmd-row .copy-chip {
+    white-space: nowrap;
+  }
+  .btn {
+    white-space: normal;
+    text-align: center;
+  }
+}

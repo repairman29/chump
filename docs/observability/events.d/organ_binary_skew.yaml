@@ -1,0 +1,14 @@
+  - kind: organ_binary_skew
+    effect_metric: resilient
+    emitter: scripts/coord/fleet-doctor-strict.sh (RESILIENT-1905)
+    trigger: >-
+      Emitted when check_organ_binary_skew finds a requires=bin:* organ
+      binary (other than chump, covered separately by check_binary) whose
+      installed copy is older than a source file under its crate. Closes the
+      blind spot where node-refresh-chump.sh kept chump current while a
+      sibling organ binary (chump-fleet-server on the hub: built
+      2026-09-12, 48 days stale, /api/store/gaps answering 404) silently
+      rotted with nothing watching it.
+    consumers: [ops-audit, fleet-brief]
+    fields_required: [ts, kind, source, bins]
+    status: stable

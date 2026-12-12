@@ -103,6 +103,152 @@ pub(crate) fn run_store_cli(args: &[String]) -> i32 {
     0
 }
 
+/// RESILIENT-1902: `chump registry restore --from <path|ref> --into <db-path>
+/// [--json]` seeds a hub's canonical state.db from a daily off-node snapshot —
+/// either a local file written by scripts/ops/registry-snapshot.sh (plain or
+/// gzip-compressed `.gz`) or a `refs/stash/registry/<date>` ref pushed to
+/// origin by that same script (see docs/process/STASHED_WORK.md). Shells out
+/// to `git`/`gzip`/`sqlite3` rather than pulling in new crate deps for a
+/// recovery-only path that already has those binaries as hard requires on the
+/// snapshot side.
+pub(crate) fn run_registry_cli(args: &[String]) -> i32 {
+    let usage = "usage: chump registry restore --from <path|ref> --into <db-path> [--json]";
+    if args.get(2).map(String::as_str) != Some("restore") {
+        eprintln!("{usage}");
+        return 2;
+    }
+    let val = |name: &str| -> Option<String> {
+        args.windows(2)
+            .find(|w| w[0] == name)
+            .and_then(|w| w.get(1))
+            .cloned()
+    };
+    let want_json = args.iter().any(|a| a == "--json");
+    let (Some(from), Some(into)) = (val("--from"), val("--into")) else {
+        eprintln!("{usage}");
+        return 2;
+    };
+
+    struct TmpDirGuard(std::path::PathBuf);
+    impl Drop for TmpDirGuard {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+    let tmp_path = std::env::temp_dir().join(format!(
+        "chump-registry-restore-{}-{}",
+        std::process::id(),
+        chrono::Utc::now().timestamp_nanos_opt().unwrap_or(0)
+    ));
+    if std::fs::create_dir_all(&tmp_path).is_err() {
+        eprintln!("chump registry restore: failed to create scratch dir");
+        return 1;
+    }
+    let tmp = TmpDirGuard(tmp_path.clone());
+    let gz_path = tmp.0.join("state.db.gz");
+    let db_path = tmp.0.join("state.db");
+
+    if from.starts_with("refs/stash/") {
+        let tmp_ref = format!("refs/chump-registry-restore-tmp-{}", std::process::id());
+        let fetch = std::process::Command::new("git")
+            .args(["fetch", "--quiet", "origin", &format!("{from}:{tmp_ref}")])
+            .status();
+        if !matches!(fetch, Ok(s) if s.success()) {
+            eprintln!("chump registry restore: git fetch origin {from} failed");
+            return 1;
+        }
+        let show = std::process::Command::new("git")
+            .args(["show", &format!("{tmp_ref}:state.db.gz")])
+            .output();
+        let _ = std::process::Command::new("git")
+            .args(["update-ref", "-d", &tmp_ref])
+            .status();
+        match show {
+            Ok(o) if o.status.success() => {
+                if std::fs::write(&gz_path, o.stdout).is_err() {
+                    eprintln!("chump registry restore: failed writing fetched blob");
+                    return 1;
+                }
+            }
+            _ => {
+                eprintln!("chump registry restore: git show {from}:state.db.gz failed");
+                return 1;
+            }
+        }
+    } else {
+        let src = std::path::Path::new(&from);
+        if !src.is_file() {
+            eprintln!("chump registry restore: no such file {from}");
+            return 2;
+        }
+        let dest = if from.ends_with(".gz") {
+            &gz_path
+        } else {
+            &db_path
+        };
+        if std::fs::copy(src, dest).is_err() {
+            eprintln!("chump registry restore: copy from {from} failed");
+            return 1;
+        }
+    }
+
+    if gz_path.is_file() {
+        let gunzip = std::process::Command::new("gzip")
+            .arg("-dc")
+            .arg(&gz_path)
+            .output();
+        match gunzip {
+            Ok(o) if o.status.success() => {
+                if std::fs::write(&db_path, o.stdout).is_err() {
+                    eprintln!("chump registry restore: failed writing decompressed db");
+                    return 1;
+                }
+            }
+            _ => {
+                eprintln!("chump registry restore: gunzip failed");
+                return 1;
+            }
+        }
+    }
+
+    let integrity = std::process::Command::new("sqlite3")
+        .arg(&db_path)
+        .arg("PRAGMA integrity_check;")
+        .output();
+    let ok = matches!(&integrity, Ok(o) if o.status.success()
+        && String::from_utf8_lossy(&o.stdout).trim() == "ok");
+    if !ok {
+        eprintln!("chump registry restore: integrity_check failed on restored db");
+        return 1;
+    }
+    let count: u64 = std::process::Command::new("sqlite3")
+        .arg(&db_path)
+        .arg("SELECT COUNT(*) FROM gaps;")
+        .output()
+        .ok()
+        .and_then(|o| String::from_utf8_lossy(&o.stdout).trim().parse().ok())
+        .unwrap_or(0);
+
+    let into_path = std::path::Path::new(&into);
+    if let Some(parent) = into_path.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    if std::fs::copy(&db_path, into_path).is_err() {
+        eprintln!("chump registry restore: failed writing {into}");
+        return 1;
+    }
+
+    if want_json {
+        println!(
+            "{}",
+            serde_json::json!({"from": from, "into": into, "gaps": count})
+        );
+    } else {
+        println!("chump registry restore: wrote {into} gaps={count} (source {from})");
+    }
+    0
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum GapMutationArgCheck {
     Valid,

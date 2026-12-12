@@ -49,8 +49,10 @@ If the canonical ship path (`bot-merge.sh --auto-merge`) is blocked for more tha
 command. Recovery path:
 
 ```bash
-# 1. Push branch
-CHUMP_BYPASS_BOT_MERGE=1 git push -u origin <your-branch> --force-with-lease
+# 0. Try the warm-cache recovery lane first (see .claude/skills/chump-ship/SKILL.md):
+CHUMP_BOT_MERGE_RECOVERY_MODE=1 scripts/coord/bot-merge.sh --gap <YOUR-GAP-ID> --auto-merge
+# 1. Only if that is also dead: push via the operator-recovery set (INFRA-1028)
+CHUMP_OPERATOR_RECOVERY=1 git push -u origin <your-branch> --force-with-lease
 
 # 2. Open PR
 gh pr create --base main --title "<title>" --body "<body>"
@@ -68,6 +70,17 @@ chump gap ship <GAP-ID> --closed-pr <PR-number> --update-yaml
 # Canonical path:
 scripts/coord/bot-merge.sh --gap <YOUR-GAP-ID> --auto-merge
 ```
+
+Stuck anywhere in that path (no PR appeared, BLOCKED with zero failures,
+CONFLICTING but a local rebase is clean, `review-needs-mutants` never clears,
+preflight says "already done" against an open PR)? Load the repo skill
+`.claude/skills/chump-ship/SKILL.md` (DOC-201): it carries the live lander map
+per node, the one branch-protection required check (`verified`), and the
+failure -> remedy table with gap receipts. Do not re-derive those from scratch.
+
+Working a target other agents can also reach (a PR, a node, a timer) over the fleet NATS
+bus? Follow  (DOC-202): lane, claim, receipt,
+handoff, separate verifier, and the JEFF authority line.
 
 ## Fleet quality rules (opencode coaching set — 2026-05-13)
 
@@ -108,6 +121,17 @@ Ten rules distilled from the most common failure modes in the opencode-bigpickle
 10. **Ambient pre-pickup.** Before claiming any gap, glance at
     `tail -30 .chump-locks/ambient.jsonl` for `lease_overlap`, `pr_stuck`,
     `edit_burst`. If any signal is hot, address it before picking new work.
+
+11. **Pin every gate change (EFFECTIVE-1970).** Any diff that changes an exit
+    code, refusal, or gate condition ships with a `scripts/ci/test-*.sh`
+    pinning test that names at least one mutant it catches. This is checked
+    mechanically — `scripts/ci/test-gate-change-pinned.sh`, wired into
+    `chump preflight --structural` and the pre-push hook — so catch it
+    yourself before push: it was the blockers line on 30 of 37 open PRs
+    (measured 2026-12-11), and the independent review organ
+    (`scripts/dispatch/review-organ-tick.sh`) now holds on it with a
+    mechanical CHANGES REQUIRED (no model call, no repair dispatch) before it
+    ever reaches a model review slot.
 
 **Final report format** — reply with this structure under 250 words:
 ```

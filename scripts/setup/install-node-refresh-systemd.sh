@@ -284,6 +284,14 @@ if [[ -n "$SCRIPTHOST_SRC" ]]; then
         # remote credentials (an SSH key, or the git credential helper / a token
         # embedded in the remote URL), not an env token baked into the unit.
         echo "ExecStart=/usr/bin/env bash ${SCRIPTHOST_SRC}"
+        # RESILIENT-2249: review-organ-tick.sh always operates on $HOME/chump.
+        # When CHUMP_SCRIPT_HOST_REPO is overridden to another checkout (e.g.
+        # ~/chump-host) and $HOME/chump is also a main git checkout (.git dir),
+        # keep $HOME/chump fast-forwarded too so repair dispatches never run
+        # stale scripts/coord/bot-merge.sh.
+        if [[ "$CHUMP_SCRIPT_HOST_REPO" != "$HOME/chump" && -d "$HOME/chump/.git" ]]; then
+            echo "ExecStartPost=/usr/bin/env CHUMP_SCRIPT_HOST_REPO=${HOME}/chump bash ${SCRIPTHOST_SRC}"
+        fi
         echo "Nice=10"
     } > "$UNIT_DIR/chump-script-host-refresh.service"
     {

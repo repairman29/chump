@@ -1448,11 +1448,18 @@ pub(crate) async fn dispatch_pr_roadmap(args: Vec<String>) -> Result<()> {
             Some(g) if !g.starts_with('-') => g.clone(),
             _ => {
                 eprintln!(
-                    "Usage: chump dispatch <GAP-ID> [--auto-merge] [--skip-tests] [--paths X,Y] [--backend BACKEND] [--model M] [--prompt P] [--repair] [--print-prompt]"
+                    "Usage: chump dispatch <GAP-ID> [--auto-merge] [--skip-tests] [--paths X,Y] [--backend BACKEND] [--model M] [--prompt P] [--repair] [--print-prompt] [--dry-run]"
                 );
                 std::process::exit(2);
             }
         };
+        // CREDIBLE-1718 AC1: reject unknown flags before touching store/worktrees/leases.
+        if let Some(bad) = dispatch::first_unknown_dispatch_flag(&args[3..]) {
+            eprintln!(
+                "chump dispatch: unknown flag {bad:?}\nUsage: chump dispatch <GAP-ID> [--auto-merge] [--skip-tests] [--paths X,Y] [--backend BACKEND] [--model M] [--prompt P] [--repair] [--print-prompt] [--dry-run]"
+            );
+            std::process::exit(2);
+        }
         let auto_merge = args.iter().any(|a| a == "--auto-merge");
         let skip_tests = args.iter().any(|a| a == "--skip-tests");
         // CREDIBLE-1589: explicit opt-in to repair an already-open PR. When a PR
@@ -1460,7 +1467,8 @@ pub(crate) async fn dispatch_pr_roadmap(args: Vec<String>) -> Result<()> {
         // CHUMP_CLAIM_ALLOW_DUPLICATE_PR env default) is what admits the dispatch
         // as a REPAIR onto the PR head branch via the gate below.
         let repair_flag = args.iter().any(|a| a == "--repair");
-        if args.iter().any(|a| a == "--dry-run") {
+        let dry_run = args.iter().any(|a| a == "--dry-run");
+        if dry_run {
             std::env::set_var("CHUMP_DISPATCH_EXTERNAL_DRY_RUN", "1");
         }
         let paths = args
@@ -1617,6 +1625,7 @@ pub(crate) async fn dispatch_pr_roadmap(args: Vec<String>) -> Result<()> {
         } else {
             model
         };
+        let mut dry_prompt: Option<String> = None;
         let work = match backend.as_str() {
             "interactive" => dispatch::WorkBackend::Interactive,
             // EFFECTIVE: `--backend claude` is a historical alias for `interactive` — it
@@ -1673,6 +1682,7 @@ pub(crate) async fn dispatch_pr_roadmap(args: Vec<String>) -> Result<()> {
                     println!("[dispatch] mode={mode:?}\n{work_prompt}");
                     return Ok(());
                 }
+                dry_prompt = Some(work_prompt.clone());
                 dispatch::WorkBackend::Headless {
                     model: model.clone(),
                     prompt: work_prompt,
@@ -1701,6 +1711,16 @@ pub(crate) async fn dispatch_pr_roadmap(args: Vec<String>) -> Result<()> {
             repo_root,
             mode,
         };
+
+        if dry_run {
+            match dispatch::dry_run(&opts, &model, dry_prompt.as_deref()) {
+                Ok(()) => return Ok(()),
+                Err(e) => {
+                    eprintln!("[dispatch] dry-run failed: {e:#}");
+                    std::process::exit(1);
+                }
+            }
+        }
 
         match dispatch::run(opts) {
             Ok(outcome) => {

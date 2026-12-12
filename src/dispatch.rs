@@ -3193,6 +3193,71 @@ fn preflight(ws: &Workspace) -> Result<()> {
     Ok(())
 }
 
+/// CREDIBLE-1718: bare flags `chump dispatch <GAP>` understands.
+const DISPATCH_BOOL_FLAGS: &[&str] = &[
+    "--auto-merge",
+    "--skip-tests",
+    "--repair",
+    "--print-prompt",
+    "--dry-run",
+];
+/// CREDIBLE-1718: value-taking flags (consume the next argv token).
+const DISPATCH_VALUE_FLAGS: &[&str] = &["--paths", "--backend", "--model", "--prompt"];
+
+/// CREDIBLE-1718 AC1: first unknown `-`-prefixed flag in the argv tail after
+/// `<GAP-ID>`, so a typo or unimplemented flag is a usage error instead of
+/// being silently dropped (which turned an operator "dry run" into a real run).
+pub fn first_unknown_dispatch_flag(tail: &[String]) -> Option<String> {
+    let mut i = 0;
+    while i < tail.len() {
+        let a = tail[i].as_str();
+        if DISPATCH_VALUE_FLAGS.contains(&a) {
+            i += 2;
+            continue;
+        }
+        if a.starts_with('-') && !DISPATCH_BOOL_FLAGS.contains(&a) {
+            return Some(a.to_string());
+        }
+        i += 1;
+    }
+    None
+}
+
+/// CREDIBLE-1718 AC2: `--dry-run`. Runs `chump gap preflight` (read-only) from
+/// the repo root under a throwaway session id, prints the work command that
+/// WOULD run, and returns. No worktree, no lease, no backend spawn.
+pub fn dry_run(opts: &DispatchOptions, model: &str, work_prompt: Option<&str>) -> Result<()> {
+    let exe = std::env::current_exe().context("resolve chump binary for gap preflight")?;
+    let state_db = chump_gap_store::store_path::state_db_path(&opts.repo_root);
+    let session = format!("dispatch-dryrun-{}", std::process::id());
+    let status = Command::new(&exe)
+        .args(preflight_args(opts.gap_id, &opts.mode))
+        .current_dir(&opts.repo_root)
+        .env("CHUMP_STATE_DB", &state_db)
+        .env("CHUMP_SESSION_ID", &session)
+        .status()
+        .context("invoke chump gap preflight")?;
+    println!(
+        "[dry-run] preflight {} (exit {})",
+        if status.success() { "OK" } else { "REJECTED" },
+        status.code().unwrap_or(-1)
+    );
+    println!("[dry-run] mode={:?} model={model:?}", opts.mode);
+    match (&opts.work, work_prompt) {
+        (WorkBackend::Headless { .. }, Some(p)) => println!(
+            "[dry-run] would run: claude -p <prompt {} bytes> --model {model} (new worktree, new lease)",
+            p.len()
+        ),
+        (WorkBackend::ExecGap, _) => println!(
+            "[dry-run] would run: chump --execute-gap {} (new worktree, new lease)",
+            opts.gap_id
+        ),
+        _ => println!("[dry-run] would run: (interactive — caller makes the edits)"),
+    }
+    println!("[dry-run] no worktree created, no lease taken, no backend spawned");
+    Ok(())
+}
+
 /// RESILIENT-2237: the argv for the `chump gap preflight` subprocess. Repair
 /// mode names the PR being repaired (`--repair-of <head-branch> --repair-pr <N>`);
 /// every other mode passes nothing extra, so the open-PR gate stays strict.
@@ -3213,6 +3278,62 @@ pub fn preflight_args(gap_id: &str, mode: &DispatchMode) -> Vec<String> {
         args.push(pr_number.to_string());
     }
     args
+}
+
+/// RESILIENT-2237 (slice 2): the env that tells `scripts/coord/bot-merge.sh`
+/// which open PR a `--repair` dispatch is repairing, so ITS two
+/// `chump gap preflight` calls pass `--repair-of/--repair-pr` too. Every
+/// other mode exports nothing, so bot-merge's open-PR gate stays strict.
+pub fn repair_ship_env(mode: &DispatchMode) -> Vec<(&'static str, String)> {
+    match mode {
+        DispatchMode::Repair {
+            head_branch,
+            pr_number,
+        } => vec![
+            ("CHUMP_REPAIR_PR", pr_number.to_string()),
+            ("CHUMP_REPAIR_OF", head_branch.clone()),
+        ],
+        _ => Vec::new(),
+    }
+}
+
+/// Resolve `scripts/coord/bot-merge.sh` for the ship phase.
+///
+/// In `DispatchMode::Repair`, if `repo_root/scripts/coord/bot-merge.sh` is
+/// missing or predates RESILIENT-2237 slice 2 (lacks `CHUMP_REPAIR_PR`), fall
+/// back to a refreshed sibling checkout under `home_dir` (`chump-host` or
+/// `Projects/chump`) that carries `CHUMP_REPAIR_PR` support so stale
+/// `$HOME/chump` checkouts cannot silently strand repair dispatches with
+/// `bot-merge.sh exited 10` (CREDIBLE-1613). Non-repair modes always use
+/// `repo_root/scripts/coord/bot-merge.sh`.
+pub fn resolve_bot_merge_script(
+    repo_root: &Path,
+    mode: &DispatchMode,
+    home_dir: Option<&Path>,
+) -> PathBuf {
+    let primary = repo_root.join("scripts/coord/bot-merge.sh");
+    if !matches!(mode, DispatchMode::Repair { .. }) {
+        return primary;
+    }
+    let primary_has_repair = std::fs::read_to_string(&primary)
+        .map(|body| body.contains("CHUMP_REPAIR_PR"))
+        .unwrap_or(false);
+    if primary_has_repair {
+        return primary;
+    }
+    if let Some(home) = home_dir {
+        for rel in ["chump-host", "Projects/chump"] {
+            let cand = home.join(rel).join("scripts/coord/bot-merge.sh");
+            if cand != primary
+                && std::fs::read_to_string(&cand)
+                    .map(|body| body.contains("CHUMP_REPAIR_PR"))
+                    .unwrap_or(false)
+            {
+                return cand;
+            }
+        }
+    }
+    primary
 }
 
 fn claim(ws: &Workspace) -> Result<()> {
@@ -3271,7 +3392,16 @@ fn ship(ws: &Workspace) -> Result<ShipResult> {
     if let Err(msg) = crate::admit::gate_cargo_before_ship(&opts.repo_root, step_budget) {
         return Ok(ShipResult::Aborted { error: msg });
     }
-    let script = opts.repo_root.join("scripts/coord/bot-merge.sh");
+    let home_dir = std::env::var_os("HOME").map(PathBuf::from);
+    let primary_script = opts.repo_root.join("scripts/coord/bot-merge.sh");
+    let script = resolve_bot_merge_script(&opts.repo_root, &opts.mode, home_dir.as_deref());
+    if script != primary_script {
+        eprintln!(
+            "[dispatch] repo_root bot-merge.sh lacks CHUMP_REPAIR_PR ({}); using refreshed script-host {}",
+            primary_script.display(),
+            script.display()
+        );
+    }
     if !script.exists() {
         bail!("bot-merge.sh missing at {}", script.display());
     }
@@ -3294,6 +3424,14 @@ fn ship(ws: &Workspace) -> Result<ShipResult> {
         cmd.env("CHUMP_SESSION_ID", &ws.session_id);
     }
     cmd.env("CHUMP_DISPATCH_GAP", opts.gap_id);
+    // RESILIENT-2237 (slice 2): bot-merge.sh runs its OWN `chump gap preflight`
+    // twice (before rebase, after rebase). Without the repair target it hits
+    // the CREDIBLE-1613 one-PR-per-gap gate on the very PR being repaired and
+    // exits 10 AFTER the work step ran (closetjunky 2026-12-07: #6005 514s,
+    // #6014 337s, #6003 539s, all stranded). Hand it the target by env.
+    for (k, v) in repair_ship_env(&opts.mode) {
+        cmd.env(k, v);
+    }
     // INFRA-302 blocker (3): bot-merge.sh derives the branch via
     // `git rev-parse --abbrev-ref HEAD` — it MUST run inside the
     // dispatch's fresh worktree, not the main checkout, or it pushes
@@ -6223,7 +6361,7 @@ mod tests {
 
 #[cfg(test)]
 mod resilient_2237_preflight_args_tests {
-    use super::{preflight_args, DispatchMode};
+    use super::{preflight_args, repair_ship_env, DispatchMode};
 
     #[test]
     fn repair_mode_names_the_pr_being_repaired() {
@@ -6250,6 +6388,140 @@ mod resilient_2237_preflight_args_tests {
         assert_eq!(
             preflight_args("CREDIBLE-1710", &DispatchMode::Work),
             vec!["gap", "preflight", "CREDIBLE-1710"]
+        );
+    }
+
+    // RESILIENT-2237 slice 2: the ship phase (bot-merge.sh) must learn the
+    // repair target too, or its own preflight refuses the PR being repaired.
+    #[test]
+    fn repair_mode_exports_the_target_to_bot_merge() {
+        let mode = DispatchMode::Repair {
+            head_branch: "chump/infra-8059-fleet-1-20261111-165900".to_string(),
+            pr_number: 6005,
+        };
+        assert_eq!(
+            repair_ship_env(&mode),
+            vec![
+                ("CHUMP_REPAIR_PR", "6005".to_string()),
+                (
+                    "CHUMP_REPAIR_OF",
+                    "chump/infra-8059-fleet-1-20261111-165900".to_string()
+                ),
+            ]
+        );
+    }
+
+    #[test]
+    fn non_repair_modes_export_no_repair_env() {
+        assert!(repair_ship_env(&DispatchMode::Work).is_empty());
+    }
+
+    #[test]
+    fn repair_mode_uses_primary_bot_merge_when_it_supports_repair_pr() {
+        let dir = tempfile::tempdir().unwrap();
+        let repo = dir.path().join("chump");
+        let primary = repo.join("scripts/coord/bot-merge.sh");
+        std::fs::create_dir_all(primary.parent().unwrap()).unwrap();
+        std::fs::write(&primary, "#!/usr/bin/env bash\n# uses CHUMP_REPAIR_PR\n").unwrap();
+
+        let host_script = dir.path().join("chump-host/scripts/coord/bot-merge.sh");
+        std::fs::create_dir_all(host_script.parent().unwrap()).unwrap();
+        std::fs::write(
+            &host_script,
+            "#!/usr/bin/env bash\n# uses CHUMP_REPAIR_PR\n",
+        )
+        .unwrap();
+
+        let mode = DispatchMode::Repair {
+            head_branch: "chump/credible-1714-fleet-1".to_string(),
+            pr_number: 6037,
+        };
+        assert_eq!(
+            crate::dispatch::resolve_bot_merge_script(&repo, &mode, Some(dir.path())),
+            primary
+        );
+    }
+
+    #[test]
+    fn repair_mode_falls_back_to_refreshed_script_host_when_primary_is_stale() {
+        let dir = tempfile::tempdir().unwrap();
+        let repo = dir.path().join("chump");
+        let primary = repo.join("scripts/coord/bot-merge.sh");
+        std::fs::create_dir_all(primary.parent().unwrap()).unwrap();
+        std::fs::write(&primary, "#!/usr/bin/env bash\n# pre-6042 stale script\n").unwrap();
+
+        let host_script = dir.path().join("chump-host/scripts/coord/bot-merge.sh");
+        std::fs::create_dir_all(host_script.parent().unwrap()).unwrap();
+        std::fs::write(
+            &host_script,
+            "#!/usr/bin/env bash\n# supports CHUMP_REPAIR_PR\n",
+        )
+        .unwrap();
+
+        let mode = DispatchMode::Repair {
+            head_branch: "chump/credible-1714-fleet-1".to_string(),
+            pr_number: 6037,
+        };
+        assert_eq!(
+            crate::dispatch::resolve_bot_merge_script(&repo, &mode, Some(dir.path())),
+            host_script
+        );
+    }
+
+    #[test]
+    fn work_mode_always_uses_primary_bot_merge_even_if_stale() {
+        let dir = tempfile::tempdir().unwrap();
+        let repo = dir.path().join("chump");
+        let primary = repo.join("scripts/coord/bot-merge.sh");
+        std::fs::create_dir_all(primary.parent().unwrap()).unwrap();
+        std::fs::write(&primary, "#!/usr/bin/env bash\n# pre-6042 stale script\n").unwrap();
+
+        let host_script = dir.path().join("chump-host/scripts/coord/bot-merge.sh");
+        std::fs::create_dir_all(host_script.parent().unwrap()).unwrap();
+        std::fs::write(
+            &host_script,
+            "#!/usr/bin/env bash\n# supports CHUMP_REPAIR_PR\n",
+        )
+        .unwrap();
+
+        assert_eq!(
+            crate::dispatch::resolve_bot_merge_script(&repo, &DispatchMode::Work, Some(dir.path())),
+            primary
+        );
+    }
+}
+
+#[cfg(test)]
+mod credible_1718_dispatch_flag_tests {
+    use super::first_unknown_dispatch_flag;
+
+    fn v(a: &[&str]) -> Vec<String> {
+        a.iter().map(|s| s.to_string()).collect()
+    }
+
+    #[test]
+    fn known_flags_pass() {
+        let t = v(&[
+            "--backend",
+            "headless",
+            "--repair",
+            "--dry-run",
+            "--print-prompt",
+            "--model",
+            "m",
+            "--paths",
+            "a,b",
+            "--prompt",
+            "-x is a value",
+        ]);
+        assert_eq!(first_unknown_dispatch_flag(&t), None);
+    }
+
+    #[test]
+    fn unknown_flag_is_reported() {
+        assert_eq!(
+            first_unknown_dispatch_flag(&v(&["--backend", "headless", "--dryrun"])),
+            Some("--dryrun".to_string())
         );
     }
 }

@@ -35,6 +35,8 @@ def wiring_sources(root):
     extra = os.path.join(root, "scripts", "ci", "preflight-extra-test-scripts.txt")
     if os.path.isfile(extra):
         srcs.append(extra)
+    # RESILIENT-2334: per-gap drop-ins (conflict-free registry).
+    srcs += sorted(glob.glob(os.path.join(root, "scripts", "ci", "preflight-extra.d", "*.txt")))
     return srcs
 
 

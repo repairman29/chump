@@ -86,6 +86,30 @@
 #                        PATH and `${CARGO_HOME:-$HOME/.cargo}/bin/cargo-nextest`
 #                        on a Linux/macOS host (prevents silent fallback to
 #                        in-process threaded `cargo test`).
+#   22b. cargo-mutants  — RESILIENT-2219: RED when `cargo-mutants` is absent
+#                        from PATH and `${CARGO_HOME:-$HOME/.cargo}/bin/cargo-mutants`
+#                        (without it, mutants-organ-tick.sh can never produce
+#                        the record the review organ needs to clear
+#                        review-needs-mutants).
+#   23. peer-reachability — RESILIENT-1904: RED when this node cannot open a
+#                        TCP connection (within PEER_REACHABILITY_TIMEOUT_S) to
+#                        another declared node's store-API port (7070) or NATS
+#                        broker port (4222). Every other check only watches
+#                        THIS node's own health; nothing watched whether peers
+#                        could see each other — which is exactly how slim and
+#                        closetjunky went blind to a filtered tailnet ACL
+#                        (CJ->slim:4222 filtered, slim->CJ:7070 refused) while
+#                        the Mac reached both. Declared nodes come from
+#                        $CHUMP_NODE_REGISTRY_DIR (default ~/.chump/fleet/nodes);
+#                        *.disabled* records and records with no/"unknown"
+#                        tailnet_ip are skipped. Skips (not fail) when the
+#                        registry is absent or has no other probeable node.
+#   24. registry-snapshot — RESILIENT-1902: RED when the newest off-node
+#                        registry snapshot (scripts/ops/registry-snapshot.sh,
+#                        which pushes refs/stash/registry/<date> to origin and
+#                        writes a local <state-dir>/snapshots/last-push
+#                        receipt) is missing or older than
+#                        REGISTRY_SNAPSHOT_MAX_AGE_H (default 36h).
 #
 # Thresholds (override via env)
 #   LEASE_STALE_HOURS         default 2    — leases older than N hours are flagged
@@ -107,6 +131,11 @@
 #                              files that may hand-set the same vars
 #   CHECKOUT_PARKED_STALE_S   default 3600 — REPO_ROOT checked out on a
 #                              non-main branch for longer than N seconds fails
+#   PEER_REACHABILITY_TIMEOUT_S default 5  — seconds to wait for a TCP connect
+#                              to a peer's :7070/:4222 before declaring it
+#                              unreachable
+#   REGISTRY_SNAPSHOT_MAX_AGE_H default 36 — newest registry snapshot receipt
+#                              older than N hours (or missing) fails check 24
 #
 
 # Bypass: CHUMP_FLEET_DOCTOR=0 exits 0 (for scripted contexts that want raw signal).
@@ -119,6 +148,10 @@ set -uo pipefail
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd -P)"
 AMBIENT_EMIT="$REPO_ROOT/scripts/dev/ambient-emit.sh"
 CHUMP_BIN="${CHUMP_BIN:-chump}"
+# shellcheck source=./lib/../ops/lib/organ-manifest-lib.sh
+source "$REPO_ROOT/scripts/ops/lib/organ-manifest-lib.sh" 2>/dev/null || true
+# shellcheck source=./lib/state-store.sh
+source "$REPO_ROOT/scripts/coord/lib/state-store.sh" 2>/dev/null || true
 
 # ── Thresholds ─────────────────────────────────────────────────────────────────
 LEASE_STALE_HOURS="${LEASE_STALE_HOURS:-2}"
@@ -220,6 +253,64 @@ check_binary() {
             "binary is up to date ($binary_path)" \
             ""
     fi
+}
+
+# ── Check 1b: Organ binary skew (RESILIENT-1905) ───────────────────────────────
+# Check 1 above only ever looked at the `chump` binary — the exact blind spot
+# that let chump-fleet-server on the hub sit 48 days stale (built 2026-09-12)
+# while `chump` itself stayed current via node-refresh-chump.sh's own timer.
+# This check generalizes to EVERY organ-manifest.txt `requires=bin:X` whose X
+# is a binary THIS workspace builds (organ_workspace_bin_crate_dir, from
+# organ-manifest-lib.sh) — FAILing per-binary when a source file under its
+# crate is newer than the installed binary's mtime.
+_organ_binary_resolve_path() {
+    local bin="$1" p
+    p="$(command -v "$bin" 2>/dev/null || true)"
+    [[ -n "$p" ]] && { printf '%s' "$p"; return 0; }
+    for p in "$HOME/.local/bin/$bin" "$HOME/.cargo/bin/$bin" "/usr/local/bin/$bin"; do
+        [[ -x "$p" ]] && { printf '%s' "$p"; return 0; }
+    done
+    return 1
+}
+
+check_organ_binary_skew() {
+    local manifest="${CHUMP_ORGAN_MANIFEST:-$REPO_ROOT/scripts/ops/organ-manifest.txt}"
+    if ! command -v organ_manifest_required_bins >/dev/null 2>&1; then
+        register_check "organ-binary-skew" "skip" "organ-manifest-lib.sh not sourced" ""
+        return
+    fi
+    if [[ ! -f "$manifest" ]]; then
+        register_check "organ-binary-skew" "skip" "organ-manifest.txt not found at $manifest" ""
+        return
+    fi
+
+    local bins bin crate_dir bin_path stale_newest stale=() checked=0
+    bins="$(organ_manifest_required_bins "$manifest" 2>/dev/null || true)"
+    while IFS= read -r bin; do
+        [[ -z "$bin" ]] && continue
+        [[ "$bin" == "chump" ]] && continue   # covered by Check 1 above
+        crate_dir="$(organ_workspace_bin_crate_dir "$bin")"
+        [[ -z "$crate_dir" ]] && continue      # not a workspace-built binary
+        bin_path="$(_organ_binary_resolve_path "$bin" 2>/dev/null || true)"
+        [[ -z "$bin_path" ]] && continue       # not installed on this node — not this check's job
+        [[ -d "$REPO_ROOT/$crate_dir" ]] || continue
+        checked=$(( checked + 1 ))
+        stale_newest="$(find "$REPO_ROOT/$crate_dir" -name '*.rs' -newer "$bin_path" 2>/dev/null | head -1)"
+        if [[ -n "$stale_newest" ]]; then
+            stale+=("$bin (installed: $bin_path, stale vs $crate_dir)")
+        fi
+    done <<< "$bins"
+
+    if [[ "${#stale[@]}" -gt 0 ]]; then
+        local amb="${CHUMP_AMBIENT_LOG:-$REPO_ROOT/.chump-locks/ambient.jsonl}"
+        printf '{"ts":"%s","kind":"organ_binary_skew","bins":"%s","source":"fleet-doctor-strict.sh"}\n' \
+            "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$(printf '%s,' "${stale[@]}")" >> "$amb" 2>/dev/null || true
+        register_check "organ-binary-skew" "fail" \
+            "${#stale[@]} organ binary(ies) stale vs their crate source: ${stale[*]}" \
+            "bash $REPO_ROOT/scripts/ops/node-refresh-chump.sh  # rebuilds+installs every requires=bin:* workspace binary"
+        return
+    fi
+    register_check "organ-binary-skew" "pass" "$checked organ-manifest workspace binary(ies) current vs crate source" ""
 }
 
 # ── Check 2: Expired leases ────────────────────────────────────────────────────
@@ -2034,6 +2125,52 @@ check_cargo_nextest() {
     fi
 }
 
+# ── Check 22b (RESILIENT-2219): cargo-mutants must be installed on the node ──
+# Without cargo-mutants, mutants-organ-tick.sh can never produce the record
+# review-organ-tick.sh's mutant_record_satisfies() requires, so every
+# gate-file PR sits on review-needs-mutants forever (12 of 24 open PRs at
+# filing time). Every linux-systemd / mac-launchd node must have cargo-mutants
+# on PATH or at ${CARGO_HOME:-$HOME/.cargo}/bin/cargo-mutants — same shape as
+# the cargo-nextest check above.
+check_cargo_mutants() {
+    if [[ -n "${PREFIX:-}" && "${PREFIX}" == *com.termux* ]]; then
+        register_check "cargo-mutants" "skip" "Termux host does not run the mutant-capable reviewer" ""
+        return
+    fi
+    local cargo_home="${CARGO_HOME:-${HOME:-/root}/.cargo}"
+    local candidate="$cargo_home/bin/cargo-mutants"
+    local resolved=""
+    if command -v cargo-mutants >/dev/null 2>&1; then
+        resolved="$(command -v cargo-mutants)"
+    elif [[ -x "$candidate" ]]; then
+        resolved="$candidate"
+    fi
+    if [[ -n "$resolved" ]]; then
+        register_check "cargo-mutants" "pass" "cargo-mutants installed ($resolved)" ""
+    else
+        register_check "cargo-mutants" "fail" \
+            "cargo-mutants absent from PATH and $candidate (RESILIENT-2219) — mutants-organ-tick.sh cannot produce the record review-organ-tick.sh needs" \
+            "run 'bash scripts/setup/chump-fleet-bootstrap.sh --only cargo-mutants' or 'cargo install cargo-mutants --locked'"
+    fi
+}
+
+# ── Check 22c (RESILIENT-2317): the clearer named in every mutants hold ──
+# review-organ-tick.sh's review-needs-mutants hold names chump-mutants-organ.timer
+# as the clearer for Rust gate files; RED when that timer is not active.
+check_mutants_organ_timer() {
+    if ! command -v systemctl >/dev/null 2>&1; then
+        register_check "mutants-organ" "skip" "systemctl unavailable — not a systemd host" ""
+        return
+    fi
+    if systemctl --user is-active --quiet chump-mutants-organ.timer 2>/dev/null; then
+        register_check "mutants-organ" "pass" "chump-mutants-organ.timer active" ""
+    else
+        register_check "mutants-organ" "fail" \
+            "chump-mutants-organ.timer inactive (RESILIENT-2317) — the clearer named in every review-needs-mutants hold is not running" \
+            "bash scripts/setup/chump-fleet-bootstrap.sh --install; systemctl --user enable --now chump-mutants-organ.timer"
+    fi
+}
+
 # ── Check 23 (INFRA-8589): installed systemd units carry no foreign host literals ──
 # Scans installed units in ${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user on a
 # Linux host for non-comment lines containing /home/<other-user>, /Users/<name>,
@@ -2093,7 +2230,7 @@ check_installed_unit_host_literals() {
 # ── Check 24 (RESILIENT-1694): organ-manifest home field & home-node placement ──
 # Verifies:
 #   1. Every organ entry in organ-manifest.txt (and organ-manifest.yaml when
-#      present) has a valid `home` field set (cuphead|slim|mac|closetjunky|any).
+#      present) has a valid `home` field set (hub|slim|mac|closetjunky|any).
 #   2. Every active organ is running on its declared `home` node (returns RED /
 #      fail when any organ runs on a node different from its `home`, GREEN /
 #      pass when all organs are on their home nodes).
@@ -2137,7 +2274,7 @@ check_organ_home_placement() {
         IFS=','
         for val in $home; do
             case "$val" in
-                cuphead|slim|mac|closetjunky|any) ;;
+                hub|slim|mac|closetjunky|any) ;;
                 *) valid_home=0 ;;
             esac
         done
@@ -2168,7 +2305,7 @@ homes = re.findall(r'^\s*home:\s*(\S+)', organs_block, flags=re.M)
 if not units or len(homes) < len(units):
     print(f"yaml_incomplete_home({len(homes)}/{len(units)})")
     sys.exit(0)
-valid = {"cuphead", "slim", "mac", "closetjunky", "any"}
+valid = {"hub", "slim", "mac", "closetjunky", "any"}
 for u, h in zip(units, homes):
     h_clean = h.strip('"\'')
     if not all(part in valid for part in h_clean.split(",")):
@@ -2191,7 +2328,7 @@ PY
     if [[ ${#missing_home[@]} -gt 0 ]]; then
         register_check "organ-home-placement" "fail" \
             "organ-manifest entry missing or invalid home field (RED): ${missing_home[*]}" \
-            "set home=cuphead|slim|mac|closetjunky|any on every organ in organ-manifest.txt and organ-manifest.yaml"
+            "set home=hub|slim|mac|closetjunky|any on every organ in organ-manifest.txt and organ-manifest.yaml"
         return
     fi
 
@@ -2201,7 +2338,7 @@ PY
         local hn
         hn="$(hostname -s 2>/dev/null || hostname 2>/dev/null || echo "")"
         case "$hn" in
-            cuphead|slim|mac|closetjunky) default_node="$hn" ;;
+            hub|slim|mac|closetjunky) default_node="$hn" ;;
         esac
     fi
 
@@ -2428,6 +2565,82 @@ check_cj_node_hardening() {
     fi
 }
 
+# ── Check 23 (RESILIENT-1904): peer reachability ────────────────────────────
+check_peer_reachability() {
+    local registry_dir="${CHUMP_NODE_REGISTRY_DIR:-$HOME/.chump/fleet/nodes}"
+    local timeout_s="${PEER_REACHABILITY_TIMEOUT_S:-5}"
+    local self_ip="${CHUMP_SELF_TAILNET_IP:-}"
+    if [[ -z "$self_ip" ]] && command -v tailscale >/dev/null 2>&1; then
+        self_ip="$(tailscale ip -4 2>/dev/null | head -1)"
+    fi
+
+    if [[ ! -d "$registry_dir" ]]; then
+        register_check "peer-reachability" "skip" \
+            "no node registry at $registry_dir — nothing to probe" ""
+        return
+    fi
+
+    local -a probed=()
+    local -a unreachable=()
+    local f node_id ip port
+    for f in "$registry_dir"/*.json; do
+        [[ -f "$f" ]] || continue
+        [[ "$f" == *.disabled* ]] && continue
+        node_id="$(python3 -c "import json;print(json.load(open('$f')).get('node_id','?'))" 2>/dev/null || echo "?")"
+        ip="$(python3 -c "import json;print(json.load(open('$f')).get('tailnet_ip',''))" 2>/dev/null || echo "")"
+        [[ -z "$ip" || "$ip" == "unknown" ]] && continue
+        [[ -n "$self_ip" && "$ip" == "$self_ip" ]] && continue
+        for port in 7070 4222; do
+            probed+=("$node_id:$port")
+            if ! timeout "$timeout_s" bash -c "exec 3<>/dev/tcp/$ip/$port" 2>/dev/null; then
+                unreachable+=("$node_id($ip):$port")
+            fi
+        done
+    done
+
+    if [[ ${#probed[@]} -eq 0 ]]; then
+        register_check "peer-reachability" "skip" \
+            "no other declared nodes with a tailnet_ip in $registry_dir — nothing to probe" ""
+        return
+    fi
+
+    if [[ ${#unreachable[@]} -gt 0 ]]; then
+        register_check "peer-reachability" "fail" \
+            "peer(s) unreachable: ${unreachable[*]} (probed ${#probed[@]} node:port pairs)" \
+            "tailscale ping <peer> + tailscale netcheck on both ends; if filtered, Jeff grants an ACL in the tailnet admin console (RESILIENT-1904)"
+        return
+    fi
+
+    register_check "peer-reachability" "pass" \
+        "${#probed[@]} peer node:port probe(s) all reachable" ""
+}
+
+# ── Check 24 (RESILIENT-1902): registry snapshot freshness ─────────────────
+check_registry_snapshot_freshness() {
+    local db="${CHUMP_STATE_DB:-$(chump_state_db "$REPO_ROOT" 2>/dev/null)}"
+    local snap_dir="${CHUMP_REGISTRY_SNAPSHOT_DIR:-$(dirname "$db")/snapshots}"
+    local receipt="$snap_dir/last-push"
+    local max_age_h="${REGISTRY_SNAPSHOT_MAX_AGE_H:-36}"
+
+    if [[ ! -f "$receipt" ]]; then
+        register_check "registry-snapshot" "fail" \
+            "no registry-snapshot receipt at $receipt — chump-registry-snapshot.timer has never pushed" \
+            "bash scripts/ops/registry-snapshot.sh (RESILIENT-1902); verify chump-registry-snapshot.timer is enabled"
+        return
+    fi
+
+    local age_h=$(( ( $(date +%s) - $(stat -c %Y "$receipt" 2>/dev/null || stat -f %m "$receipt") ) / 3600 ))
+    if (( age_h > max_age_h )); then
+        register_check "registry-snapshot" "fail" \
+            "newest registry snapshot is ${age_h}h old (> ${max_age_h}h): $(cat "$receipt" 2>/dev/null)" \
+            "bash scripts/ops/registry-snapshot.sh (RESILIENT-1902); check chump-registry-snapshot.timer status"
+        return
+    fi
+
+    register_check "registry-snapshot" "pass" \
+        "newest registry snapshot ${age_h}h old: $(cat "$receipt" 2>/dev/null)" ""
+}
+
 # When sourced for testing (FLEET_DOCTOR_SOURCED=1), stop here — the test
 # harness calls individual check_* functions directly instead of paying for
 # the full (networked) sweep.
@@ -2435,13 +2648,30 @@ if [[ "${FLEET_DOCTOR_SOURCED:-0}" == "1" ]]; then
     return 0 2>/dev/null || exit 0
 fi
 
+# ── Blocked-share gauge (RESILIENT-2244 AC4) ───────────────────────────────────
+check_blocked_share() {
+    if ! command -v "$CHUMP_BIN" &>/dev/null; then
+        register_check "blocked-share" "skip" "chump binary not found — skipping" ""
+        return
+    fi
+    local out
+    if out="$(CHUMP_BIN="$CHUMP_BIN" bash "$(dirname "${BASH_SOURCE[0]}")/../dispatch/blocked-retriage.sh" --gauge 2>/dev/null)"; then
+        register_check "blocked-share" "pass" "$out" ""
+    else
+        register_check "blocked-share" "fail" "$out" \
+            "bash scripts/dispatch/blocked-retriage.sh --apply  # re-triage expired auto-blocks"
+    fi
+}
+
 # ── Run all checks ─────────────────────────────────────────────────────────────
 check_binary
+check_organ_binary_skew
 check_leases
 check_disk
 check_dirty_prs
 check_gap_drift
 check_p0_budget
+check_blocked_share
 check_pillar_coverage
 check_silent_fleet_death
 check_a2a_consensus
@@ -2463,11 +2693,15 @@ check_load_aware_deadman
 check_single_store
 check_cargo_storage_fixed_disk
 check_cargo_nextest
+check_cargo_mutants
+check_mutants_organ_timer
 check_installed_unit_host_literals
 check_organ_home_placement
 check_core_organs_not_neutered
 check_script_host_refresh_enabled
 check_cj_node_hardening
+check_peer_reachability
+check_registry_snapshot_freshness
 
 # ── Render output ──────────────────────────────────────────────────────────────
 if [[ "$OUTPUT" == "json" ]]; then

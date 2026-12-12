@@ -274,11 +274,11 @@ for idx in 1 2 3 4 5; do
     ) || fail "failed to seed P0 fixture $idx"
 done
 
-# 6th P0 reserve without --p0-override must exit 1
+# 6th P0 reserve proceeds with an advisory (CREDIBLE-1721)
 out_p0_6="$(cd "$SANDBOX" && CHUMP_REPO="$SANDBOX" CHUMP_STATE_DB="$DB" "$CHUMP_BIN" gap reserve --domain INFRA --title "INFRA: 6th P0 without override" --priority P0 --effort xs --acceptance-criteria "ac1" "ac2" --no-evidence-required --no-outcome-required --force 2>&1)"
 rc_p0_6=$?
-if [ "$rc_p0_6" -eq 1 ] && printf "%s" "$out_p0_6" | grep -q "open P0 budget (5)"; then
-    ok "CREDIBLE-1543 AC1: 6th open P0 reserve refused with exit 1 naming open P0 budget (5)"
+if [ "$rc_p0_6" -eq 0 ] && printf "%s" "$out_p0_6" | grep -q "advisory"; then
+    ok "CREDIBLE-1721: 6th open P0 reserve proceeds with an advisory (no refusal on a count)"
 else
     fail "CREDIBLE-1543 AC1: 6th open P0 reserve got rc=$rc_p0_6 ($out_p0_6)"
 fi

@@ -1,0 +1,11 @@
+# RESILIENT-2282: drives chump-store-backup.service daily.
+[Unit]
+Description=Chump gap-store daily backup (RESILIENT-2282)
+
+[Timer]
+OnCalendar=*-*-* 04:30:00
+OnBootSec=10min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

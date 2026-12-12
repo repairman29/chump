@@ -145,6 +145,190 @@ OUT="$(run_dispatch "$PR_NONE" 2>&1)"; RC=$?
 grep -q 'mode=Work' <<<"$OUT" && ok "no-PR mode is Work" || fail "no-PR mode not Work: $OUT"
 grep -q 'INFRA-8199 guard' <<<"$OUT" && ok "work prompt carries the no-self-filing guard" || fail "work prompt missing guard"
 
+# ── 5. RESILIENT-2237 slice 2: bot-merge.sh tells ITS preflight the target ──
+# The dispatch-side preflight learned --repair-of/--repair-pr in slice 1, but
+# the ship phase runs scripts/coord/bot-merge.sh, which calls `chump gap
+# preflight` twice on its own. Without the target those calls hit the
+# CREDIBLE-1613 gate on the PR being repaired and exit 10 after the work step
+# (closetjunky 2026-12-07: #6005/#6014/#6003, 0 successful repairs all time).
+# Extract the helper between its markers and drive it directly — the same
+# verbatim-source pattern as test-bot-merge-expired-lease-identity.sh.
+BM="$REPO_ROOT/scripts/coord/bot-merge.sh"
+HELPER="$TMP/preflight-argv.sh"
+sed -n '/^# RESILIENT-2237-helper-begin$/,/^# RESILIENT-2237-helper-end$/p' "$BM" > "$HELPER"
+if grep -q '^_bm_gap_preflight_argv()' "$HELPER"; then
+    ok "bot-merge.sh carries _bm_gap_preflight_argv between its RESILIENT-2237 markers"
+else
+    fail "bot-merge.sh lost the RESILIENT-2237 helper markers"
+fi
+# both call sites use the helper's argv, none still passes bare GAP_IDS
+N_HELPER=$(grep -c 'chump gap preflight "${_BM_PREFLIGHT_ARGV\[@\]}"' "$BM")
+N_BARE=$(grep -c 'chump gap preflight "${GAP_IDS\[@\]}"' "$BM")
+[[ "$N_HELPER" -eq 2 && "$N_BARE" -eq 0 ]] \
+    && ok "both bot-merge preflight call sites pass the repair target (helper=$N_HELPER bare=$N_BARE)" \
+    || fail "bot-merge preflight call sites: helper=$N_HELPER (want 2) bare=$N_BARE (want 0)"
+# dispatch exports the target to the ship phase
+grep -q 'repair_ship_env(&opts.mode)' "$REPO_ROOT/src/dispatch.rs" \
+    && ok "dispatch ship() exports CHUMP_REPAIR_PR/OF to bot-merge.sh" \
+    || fail "dispatch ship() no longer exports the repair target"
+# RESILIENT-1618: new internal env vars land as fragments, never in the monolith
+REG="$(bash "$REPO_ROOT/scripts/ci/gen-registries.sh" env-vars 2>/dev/null)"
+grep -q '^CHUMP_REPAIR_PR$' <<<"$REG" && grep -q '^CHUMP_REPAIR_OF$' <<<"$REG" \
+    && ok "CHUMP_REPAIR_PR/OF registered (env-vars.d fragments, RESILIENT-1618)" \
+    || fail "CHUMP_REPAIR_PR/OF missing from the generated env-var registry"
+argv_of() {  # $1=CHUMP_REPAIR_PR $2=CHUMP_REPAIR_OF → prints argv, one per line
+    ( GAP_IDS=("INFRA-8059"); CHUMP_REPAIR_PR="$1"; CHUMP_REPAIR_OF="$2"
+      # shellcheck disable=SC1090
+      . "$HELPER"; _bm_gap_preflight_argv 2>/dev/null; printf '%s\n' "${_BM_PREFLIGHT_ARGV[@]}" )
+}
+A="$(argv_of 6005 chump/infra-8059-fleet-1-20261111-165900)"
+[[ "$A" == $'INFRA-8059\n--repair-of\nchump/infra-8059-fleet-1-20261111-165900\n--repair-pr\n6005' ]] \
+    && ok "repair target → preflight argv carries --repair-of/--repair-pr" \
+    || fail "repair argv wrong: $(tr '\n' ' ' <<<"$A")"
+A="$(argv_of "" "")"
+[[ "$A" == "INFRA-8059" ]] && ok "no target → bare gap id (gate stays strict)" || fail "bare argv wrong: $A"
+A="$(argv_of 6005 "")"
+[[ "$A" == "INFRA-8059" ]] && ok "PR without branch → strict" || fail "half target admitted: $A"
+A="$(argv_of banana chump/x)"
+[[ "$A" == "INFRA-8059" ]] && ok "non-numeric PR → strict (no garbage target)" || fail "garbage PR admitted: $A"
+# the CLI flags populate the same env
+grep -q -- '--repair-pr)       NEXT_IS_REPAIR_PR=1' "$BM" && grep -q -- '--repair-of)       NEXT_IS_REPAIR_OF=1' "$BM" \
+    && ok "bot-merge.sh accepts --repair-pr/--repair-of for hand use" \
+    || fail "bot-merge.sh missing --repair-pr/--repair-of flags"
+
+# ── 6. RESILIENT-2246: the checkpoint tag carries a message ──────────────────
+# With tag.gpgsign=true a bare `git tag` is annotated+signed and needs a message;
+# non-tty bot-merge runs have no editor, so the arm step died (PR #6048).
+grep -qE 'run_timed 60 git tag -a -m "bot-merge checkpoint for PR #\$\{TARGET_PR\}' "$BM" \
+    && ok "bot-merge.sh checkpoint tag is created with -a -m (RESILIENT-2246)" \
+    || fail "bot-merge.sh checkpoint tag has no message"
+grep -qE 'run_timed 60 git tag "\$\{CHECKPOINT_TAG\}" HEAD' "$BM" \
+    && fail "bot-merge.sh still has the bare checkpoint tag" \
+    || ok "no bare checkpoint tag left in bot-merge.sh"
+# Receipt in a throwaway repo: the message-less annotated form fails without an
+# editor; the -a -m form succeeds and produces a tag object.
+# The tagger identity is passed with -c: CI runners have no git identity and an
+# annotated tag needs one (the first CI run of this receipt failed on that alone).
+tag_repo="$(mktemp -d)"
+(
+    cd "$tag_repo" \
+        && git init -q \
+        && git -c user.name=t -c user.email=t@t commit -q --allow-empty -m base
+) >/dev/null 2>&1
+if ( cd "$tag_repo" && env -u EDITOR -u VISUAL GIT_EDITOR=false git -c user.name=t -c user.email=t@t tag -a nomsg HEAD ) >/dev/null 2>&1; then
+    fail "annotated tag without a message unexpectedly succeeded"
+else
+    ok "annotated tag without a message fails with no editor (the failure the fix removes)"
+fi
+if ( cd "$tag_repo" && env -u EDITOR -u VISUAL GIT_EDITOR=false git -c user.name=t -c user.email=t@t tag -a -m "bot-merge checkpoint for PR #1 at x" withmsg HEAD ) >/dev/null 2>&1 \
+    && [[ "$(git -C "$tag_repo" cat-file -t withmsg 2>/dev/null)" == "tag" ]]; then
+    ok "annotated tag with -a -m succeeds with no editor and is a tag object"
+else
+    fail "annotated tag with -a -m failed"
+fi
+rm -rf "$tag_repo"
+
+# ── 7. RESILIENT-2247: chump claim admits the repair target ──────────────────
+# bot-merge exports CHUMP_REPAIR_PR/CHUMP_REPAIR_OF in repair mode (slice 2);
+# the INFRA-1982 gate inside `chump claim` must honor them, not only the blanket
+# CHUMP_CLAIM_ALLOW_DUPLICATE_PR bypass. The decision is a pure fn with Rust
+# unit tests (resilient_2247_repair_target_tests); here we pin the wiring.
+AC="$REPO_ROOT/crates/chump-atomic-claim/src/atomic_claim.rs"
+grep -qE '^pub fn repair_target_matches\(' "$AC" \
+    && ok "atomic_claim.rs defines repair_target_matches (RESILIENT-2247)" \
+    || fail "atomic_claim.rs missing repair_target_matches"
+grep -qE 'std::env::var\("CHUMP_REPAIR_PR"\)' "$AC" && grep -qE 'std::env::var\("CHUMP_REPAIR_OF"\)' "$AC" \
+    && ok "INFRA-1982 claim gate reads CHUMP_REPAIR_PR and CHUMP_REPAIR_OF" \
+    || fail "claim gate does not read the repair target env"
+grep -qE 'mod resilient_2247_repair_target_tests' "$AC" \
+    && ok "repair_target_matches has unit tests" \
+    || fail "no unit tests for repair_target_matches"
+
+# ── 8. RESILIENT-2222: a live lease yields to a repair of its OWN open PR ────
+# Real binary, real store, pinned under $TMP (never the resolver default).
+# The opener session claims the gap and its PR is linked; a different session
+# (the review organ's repair dispatch) runs preflight with the repair target.
+STORE_2222="$TMP/store-2222/state.db"
+mkdir -p "$(dirname "$STORE_2222")"
+g2222() {
+    (
+        cd "$FIX" || exit 99
+        env -u CHUMP_NATS_URL -u CHUMP_SESSION_ID -u CHUMP_CLAIM_ALLOW_DUPLICATE_PR \
+            PATH="$STUB:$PATH" STUB_PR_JSON="$PR_NONE" \
+            CHUMP_AMBIENT_LOG="$AMB" CHUMP_AMBIENT_NATS=0 CHUMP_REPO="$FIX" \
+            CHUMP_STATE_DB="$STORE_2222" CHUMP_PREFLIGHT_NO_SUGGEST=1 CHUMP_CLAIM_NO_NATS=1 \
+            "$@"
+    )
+}
+RES="$(g2222 env CHUMP_GAP_RESERVE_NO_SIMILARITY=1 CHUMP_GAP_RESERVE_NO_EVIDENCE=1 CHUMP_RESERVE_SCAN_OPEN_PRS=0 "$BIN" gap reserve --domain INFRA --title "INFRA: RESILIENT-2222 lease-yields fixture" --priority P3 --effort s --force 2>&1)"
+GID="$(grep -oE 'INFRA-[0-9]+' <<<"$RES" | head -n1)"
+if [[ -n "$GID" && -f "$STORE_2222" ]]; then
+    ok "fixture gap $GID reserved in a pinned store (not the resolver default)"
+else
+    fail "fixture reserve failed: $RES"
+fi
+if [[ -n "$GID" ]]; then
+    g2222 "$BIN" gap claim "$GID" --session opener-1-1 --ttl 3600 >/dev/null 2>&1 \
+        && ok "opener session holds a live lease on $GID" || fail "claim failed"
+    g2222 "$BIN" gap link-pr "$GID" 777 --sha deadbeef >/dev/null 2>&1 \
+        && ok "open PR #777 linked to $GID" || fail "link-pr failed"
+    OUT="$(g2222 env CHUMP_SESSION_ID=organ-repair-9-9 "$BIN" gap preflight "$GID" 2>&1)"; RC=$?
+    [[ $RC -ne 0 ]] && grep -q 'live-claimed by session opener-1-1' <<<"$OUT" \
+        && ok "no repair target → the lease still refuses (unchanged)" \
+        || fail "no-target preflight should refuse (rc=$RC): $OUT"
+    : > "$AMB"
+    OUT="$(g2222 env CHUMP_SESSION_ID=organ-repair-9-9 "$BIN" gap preflight "$GID" --repair-pr 777 --repair-of chump/fixture 2>&1)"; RC=$?
+    [[ $RC -eq 0 ]] && grep -q 'RESILIENT-2222' <<<"$OUT" && grep -q '#777' <<<"$OUT" \
+        && ok "repair of the gap's own open PR #777 is admitted over the live lease" \
+        || fail "repair preflight should be admitted (rc=$RC): $OUT"
+    grep -q '"kind":"preflight_repair_admitted_over_lease"' "$AMB" && grep -q '"lease_session":"opener-1-1"' "$AMB" \
+        && ok "admission is observable: kind=preflight_repair_admitted_over_lease names the lease session" \
+        || fail "admission event missing: $(cat "$AMB")"
+    OUT="$(g2222 env CHUMP_SESSION_ID=organ-repair-9-9 "$BIN" gap preflight "$GID" --repair-pr 778 --repair-of chump/other 2>&1)"; RC=$?
+    [[ $RC -ne 0 ]] && grep -q 'live-claimed' <<<"$OUT" \
+        && ok "MUTANT KILLED: a different PR as the target is still refused by the lease" \
+        || fail "wrong-target repair must refuse (rc=$RC): $OUT"
+    g2222 "$BIN" gap link-pr "$GID" 779 --sha cafebabe --multi >/dev/null 2>&1 || true
+    OUT="$(g2222 env CHUMP_SESSION_ID=organ-repair-9-9 "$BIN" gap preflight "$GID" --repair-pr 777 --repair-of chump/fixture 2>&1)"; RC=$?
+    [[ $RC -ne 0 ]] \
+        && ok "a second open PR (#779) for the gap still blocks even with #777 as target" \
+        || fail "second open PR should block (rc=$RC): $OUT"
+    g2222 "$BIN" gap unlink-pr "$GID" 779 --reason "RESILIENT-2222 fixture" >/dev/null 2>&1 || true
+    OUT="$(g2222 env CHUMP_SESSION_ID=stranger-2-2 "$BIN" gap release "$GID" 2>&1)"; RC=$?
+    [[ $RC -eq 0 ]] && grep -q 'no-op' <<<"$OUT" \
+        && ok "chump gap release by another session is a no-op (lease untouched)" \
+        || fail "stranger release should be a no-op (rc=$RC): $OUT"
+    OUT="$(g2222 env CHUMP_SESSION_ID=organ-repair-9-9 "$BIN" gap preflight "$GID" 2>&1)"; RC=$?
+    [[ $RC -ne 0 ]] && grep -q 'opener-1-1' <<<"$OUT" \
+        && ok "lease still held by the opener after the stranger's release" \
+        || fail "lease should survive a stranger's release (rc=$RC): $OUT"
+    : > "$AMB"
+    OUT="$(g2222 env CHUMP_SESSION_ID=opener-1-1 "$BIN" gap release "$GID" 2>&1)"; RC=$?
+    [[ $RC -eq 0 ]] && grep -q "released $GID" <<<"$OUT" \
+        && ok "the owner releases its own lease (chump gap release)" \
+        || fail "owner release failed (rc=$RC): $OUT"
+    grep -q '"kind":"lease_released"' "$AMB" && grep -q 'RESILIENT-2222' "$AMB" \
+        && ok "owner release is observable (kind=lease_released, RESILIENT-2222 note)" \
+        || fail "lease_released event missing: $(cat "$AMB")"
+    OUT="$(g2222 env CHUMP_SESSION_ID=organ-repair-9-9 "$BIN" gap preflight "$GID" --repair-pr 777 --repair-of chump/fixture 2>&1)"; RC=$?
+    [[ $RC -eq 0 ]] && grep -q 'RESILIENT-2237' <<<"$OUT" \
+        && ok "after the release the ordinary RESILIENT-2237 path admits the repair" \
+        || fail "post-release repair preflight failed (rc=$RC): $OUT"
+fi
+grep -q 'chump gap release "\$GAP_ID"' "$REPO_ROOT/scripts/dispatch/worker.sh" \
+    && ok "worker.sh releases its own lease at cycle end (RESILIENT-2222)" \
+    || fail "worker.sh does not call chump gap release at cycle end"
+# ── 5. CREDIBLE-1718: unknown flags are a usage error; --dry-run is side-effect free
+OUT="$(cd "$FIX" && PATH="$STUB:$PATH" STUB_PR_JSON="$PR_OPEN" "$BIN" dispatch CREDIBLE-1491 --backend headless --bogus-flag 2>&1)"; RC=$?
+[[ $RC -eq 2 ]] && grep -q 'unknown flag' <<<"$OUT" \
+    && ok "unknown flag rejected with exit 2" || fail "unknown flag not rejected (rc=$RC): $OUT"
+WT_BEFORE="$(cd "$FIX" && git worktree list | wc -l)"
+OUT="$(cd "$FIX" && PATH="$STUB:$PATH" STUB_PR_JSON="$PR_OPEN" "$BIN" dispatch CREDIBLE-1491 --backend headless --repair --dry-run 2>&1)"; RC=$?
+[[ $RC -eq 0 ]] && ok "--repair --dry-run exits 0" || fail "--repair --dry-run rc=$RC: $OUT"
+grep -q '\[dry-run\] would run' <<<"$OUT" && ok "dry-run prints the work command" || fail "no would-run line: $OUT"
+WT_AFTER="$(cd "$FIX" && git worktree list | wc -l)"
+[[ "$WT_BEFORE" == "$WT_AFTER" ]] && ok "dry-run created no worktree" || fail "worktree count changed"
+
 echo
 echo "=== $PASS passed, $FAIL failed ==="
 [[ $FAIL -eq 0 ]]

@@ -1,0 +1,12 @@
+# RESILIENT-2244 — hourly re-triage of expired auto-blocks (50 gaps/run cap).
+[Unit]
+Description=Run the Chump blocked-gap re-triage hourly (RESILIENT-2244)
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=1h
+OnUnitInactiveSec=1h
+Persistent=true
+
+[Install]
+WantedBy=timers.target

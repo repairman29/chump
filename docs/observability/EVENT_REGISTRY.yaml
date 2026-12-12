@@ -1040,6 +1040,16 @@ events:
     consumers: [fleet-brief, audit-log, watchdog]
     fields_required: [ts, kind, reason, worker_id]
 
+  - kind: chump_bin_skew
+    effect_metric: self
+    emitter: scripts/dispatch/_pick_and_claim_gap.py (CREDIBLE-1703)
+    trigger: "_resolve_chump_bin skipped a candidate `chump` binary (worktree-local
+      or shared target dir) because it rejected `--role` or its baked build
+      commit is not an ancestor of the checkout HEAD. Surfaces a stale binary
+      before it silently rejects every claim attempt as claim_race_lost."
+    consumers: [fleet-brief, audit-log, infra-watcher]
+    fields_required: [ts, kind, candidate, reason, worker]
+
   - kind: picker_mission_boost
     effect_metric: self
     emitter: scripts/dispatch/_pick_gap.py (MISSION-011)
@@ -5282,6 +5292,22 @@ events:
     consumers: [fleet-brief, operator-recall, audit-priorities]
     fields_required: [ts, kind, gap_id, pr_number, merged_at, source]
 
+  # ── RESILIENT-2316: terminal-status-with-OPEN-PR guards ───────────────────
+  - kind: gap_auto_satisfied_refused_open_pr
+    effect_metric: self
+    emitter: scripts/dispatch/worker.sh (RESILIENT-2316)
+    trigger: INFRA-3808 auto-close found the covering PR is not MERGED (open) —
+      the gap is in flight, so it cools down instead of closing already_satisfied.
+    consumers: [fleet-brief]
+    fields_required: [ts, kind, gap_id, covered_by_pr, pr_state]
+
+  - kind: gap_reopened_open_pr
+    effect_metric: self
+    emitter: scripts/coord/gap-doctor-reconcile.py --check-terminal-open-pr (RESILIENT-2316)
+    trigger: gap status done/already_satisfied whose closed_pr is still OPEN was reopened.
+    consumers: [fleet-brief]
+    fields_required: [ts, kind, gap_id, pr_number, prior_status, source]
+
   # ── INFRA-3826: already-satisfied backstop (closed_pr NULL class) ──────────
   - kind: gap_already_satisfied_closed
     deprecated: true
@@ -6327,16 +6353,36 @@ events:
   # ── RESILIENT-029: wip-stash before reap ────────────────────────────────
   - kind: worktree_work_stashed_before_reap
     effect_metric: self
-    emitter: scripts/ops/stale-worktree-reaper.sh (_wip_stash_work, RESILIENT-029)
+    emitter: scripts/ops/stale-worktree-reaper.sh (_wip_stash_work, RESILIENT-029; RESILIENT-1638)
     trigger: >
       A reapable worktree had uncommitted changes or unpushed commits at reap
       time. The reaper committed any loose changes (git add -A + commit
-      --no-verify) and pushed them to a wip/<gap_id>-<ts> branch on origin
-      before calling git worktree remove --force. Emitted only when the push
-      succeeds; push failure is logged to /tmp/stale-worktree-reaper.log with
-      a WARN banner but does not block the reap.
+      --no-verify) onto a LOCAL wip/<gap_id>-<ts> branch (RESILIENT-1507: never
+      pushed to origin's refs/heads/*), then pushed that same commit to
+      refs/stash/<gap_id>-<ts> on origin (RESILIENT-1638, docs/process/STASHED_WORK.md
+      — a non-refs/heads namespace, so no CI trigger) before calling
+      git worktree remove --force. Emitted only after the refs/stash/* push
+      succeeds; a failed push REFUSES the reap instead (RESILIENT-1638 — a
+      stash that stays local-only does not survive node loss).
     consumers: [fleet-brief, ops-audit]
-    fields_required: [ts, kind, gap_id, branch, uncommitted_lines, unpushed_commits, original_worktree]
+    fields_required: [ts, kind, gap_id, branch, uncommitted_lines, unpushed_commits, original_worktree, stash_ref]
+
+  # ── RESILIENT-1638: unpushed-commit worktree listed, never reaped ───────
+  - kind: worktree_reap_refused_unpushed
+    effect_metric: self
+    emitter: scripts/ops/stale-worktree-reaper.sh (_emit_reap_refused_unpushed, RESILIENT-1638)
+    trigger: >
+      A reaper candidate's branch has one or more commits not reachable from
+      any ref on origin (checked via wt_has_unsaved_work / wt_has_unpushed_commits
+      in scripts/lib/worktree-iter.sh — @{upstream}, origin/<branch>, or a full
+      history scan when the branch was never pushed). The worktree is LISTED
+      and never deleted; this event names the path, branch, and unpushed
+      commit count so the next run (or an operator) can see exactly which
+      worktree holds at-risk work and why. Distinct from the generic
+      worktree_reaper_skipped_active (whose reason field is free text) — this
+      is the typed surface for the unpushed-commits case specifically.
+    consumers: [fleet-brief, ops-audit]
+    fields_required: [ts, kind, worktree, branch, unpushed_count]
 
   # ── ZERO-WASTE-001: read-only stale-worktree audit ───────────────────────
   - kind: worktree_stale_detected
@@ -7203,25 +7249,23 @@ events:
       Backfill later with: chump gap set <ID> --acceptance-criteria "..."
       # scanner-anchor: ac_gate_bypassed
 
-  # anchor: pillar_cap_demote
-  - kind: pillar_cap_demote
+  # anchor: priority_mix_advisory
+  - kind: priority_mix_advisory
     effect_metric: self
-    emitter: src/main.rs gap reserve handler (CREDIBLE-072)
+    emitter: src/cli_dispatch/gap_modes.rs gap reserve handler (CREDIBLE-1721)
     trigger: >
       chump gap reserve filed a NEW gap whose pillar (title prefix tag, else
-      domain) breached the 7-day merge-share rules: the pillar is over 30% of
-      the week's merges (decision=demote, P0/P1 to P2), or EFFECTIVE+CREDIBLE
-      together are under 50% (decision=bump, one tier up within the P0
-      budget), or the operator kept the requested priority with
-      --cap-override <reason> (decision=override).
+      domain) resolves. Advisory only: the requested priority is never
+      mutated or refused (retires the CREDIBLE-072 pillar-cap
+      demote/bump).
     consumers: [fleet-brief, audit-log, kpi-report]
-    fields_required: [ts, kind, gap_id, pillar, current_share, decision]
+    fields_required: [ts, kind, gap_id, pillar, merge_share_7d_pct, merges_7d, open_p0, priority]
     docs: |
-      current_share is the pillar's percentage of gaps closed as done in the
-      last 7 days. from/to carry the requested and final priority;
-      override_reason is set only for decision=override. Disable the rule
-      with CHUMP_PILLAR_CAP=0. Current shares: chump gap pillar-share.
-      # scanner-anchor: pillar_cap_demote
+      merge_share_7d_pct is the pillar's percentage of gaps closed as done in
+      the last 7 days; merges_7d the total; open_p0 the open P0 count against
+      the reference budget of 5. Disable with CHUMP_PILLAR_CAP=0. Current
+      shares: chump gap pillar-share.
+      # scanner-anchor: priority_mix_advisory
 
   - kind: gap_dup_archived
     effect_metric: self
@@ -7773,6 +7817,18 @@ events:
       reconcile is NOT re-churning a structurally-broken unit every tick.
     consumers: [fleet-brief, ops-audit]
     fields_required: [ts, kind, unit, role]
+
+  - kind: organ_reconcile_hub_tier_deferred
+    effect_metric: self
+    emitter: scripts/ops/organ-reconcile.sh (RESILIENT-1906)
+    trigger: a role=hub node's (closetjunky, 7 GB) current MemAvailable can't
+      clear the floor for an organ's bring-up tier (store < fleet-server <
+      worker < review-organ < liaison < the rest) — the reconcile defers that
+      organ this cycle instead of raising it alongside the tiers below it and
+      OOM-contending for memory. Deferral self-heals once MemAvailable
+      recovers on a later cycle.
+    consumers: [fleet-brief, ops-audit]
+    fields_required: [ts, kind, unit, role, tier]
 
   - kind: organ_reconcile_drift_removed
     effect_metric: organ_unit_drift_auto_healed
@@ -12947,6 +13003,17 @@ events:
     consumers: [fleet-brief, audit-log, infra-watcher]
     fields_required: [ts, kind, repo, note]
 
+  - kind: chumpd_pool_owned
+    effect_metric: waste_prevented
+    emitter: crates/chumpd/src/main.rs (RESILIENT-1907)
+    trigger: a second chumpd supervisor started on a node while a live one
+      already holds the pool-ownership pidfile (<state_dir>/run/chumpd.pid)
+      — refuses to start rather than racing the live supervisor for worker
+      slots, failing a contract-skewed worker.sh<->chumpd pair closed instead
+      of letting it fork-bomb the node
+    consumers: [fleet-brief, audit-log, infra-watcher, operator-recall]
+    fields_required: [ts, kind, owner_pid, pid, lock_path]
+
   - kind: chumpd_stopped
     effect_metric: self
     emitter: crates/chumpd/src/main.rs (MISSION-051, MISSION-073)
@@ -14680,6 +14747,24 @@ events:
     expected_volume: "near-zero; any occurrence means a hold label op failed and a review hold may not have applied"
     # payload: {ts: string, kind: "review_organ_label_error", pr: number, op: "add"|"remove", label: string}
 
+  # ── CREDIBLE-1702: review organ auth-failure detection ──────────────────────
+  - kind: review_auth_failed
+    effect_metric: credible
+    emitter: scripts/dispatch/review-organ-tick.sh (CREDIBLE-1702)
+    # scanner-anchor: "kind":"review_auth_failed"
+    trigger: >
+      The independent reviewer's output (exit-nonzero or exit-0 with no VERDICT
+      block) carries a recognisable auth-failure signature (expired/invalid
+      OAuth token or API key, HTTP 401). Before CREDIBLE-1702 this fell through
+      to the "no VERDICT block -> treating as CHANGES REQUIRED" default, so an
+      auth outage posted a false CHANGES REQUIRED verdict and dispatched a
+      repair the author could not fix. The organ now holds and posts NO
+      verdict for the PR's current head instead.
+    consumers: [ops-audit]
+    fields_required: [ts, kind, pr, head]
+    expected_volume: "near-zero; any occurrence means the review organ's own credentials need attention (see auth-status.sh)"
+    # payload: {ts: string, kind: "review_auth_failed", pr: number, head: string}
+
   - kind: review_organ_gap_store_miss
     effect_metric: credible
     emitter: scripts/dispatch/review-organ-tick.sh (CREDIBLE-1602)
@@ -14716,6 +14801,68 @@ events:
     fields_required: [ts, kind, pr, gap, store, checkout, head]
     expected_volume: "0 on a healthy node; non-zero only when a merged PR's gap could not be shipped"
     # payload: {ts: string, kind: "review_organ_gap_ship_failed", pr: number, gap: string, store: string, checkout: string, head: string}
+
+  - kind: review_organ_store_empty
+    effect_metric: resilient
+    emitter: scripts/dispatch/review-organ-tick.sh (RESILIENT-2262)
+    # scanner-anchor: "kind":"review_organ_store_empty"
+    trigger: >
+      The review organ's resolved gap store read as a literal empty list (0
+      gaps) at tick start, so the node is NOT the canonical hub (a reset or
+      replica store). The organ auto-selected --no-repair for this tick: no
+      repair dispatch (each would die at preflight "not found in state.db") and
+      no post-merge `gap ship` into the local store; landings are delegated to
+      the canonical hub's merged-PR look-back. cuphead 2026-12-08 (ASK-090
+      second organ) is the receipt.
+    consumers: [fleet-brief, ops-audit]
+    fields_required: [ts, kind, store, checkout, shard]
+    expected_volume: "0 on the canonical hub; 1 per tick on a shard node whose store was reset"
+    # payload: {ts: string, kind: "review_organ_store_empty", store: string, checkout: string, shard: string}
+
+  - kind: review_organ_gap_ship_delegated
+    effect_metric: credible
+    emitter: scripts/dispatch/review-organ-tick.sh (RESILIENT-2262)
+    # scanner-anchor: "kind":"review_organ_gap_ship_delegated"
+    trigger: >
+      A --no-repair shard organ merged a PR head-pinned and deliberately did NOT
+      run `gap link-pr` / `gap ship` against its local (non-canonical) store.
+      The merged PR on GitHub is the published landing; the canonical hub's
+      organ ships the gap from its merged-PR look-back
+      (review_organ_hub_lookback_shipped) within one hub tick. Distinct from
+      review_organ_gap_store_miss: this is the designed path on a shard, not a
+      wrong-store fault, and the tick exits 0.
+    consumers: [fleet-brief, ops-audit]
+    fields_required: [ts, kind, pr, gap, head, store]
+    expected_volume: "1 per PR a shard organ merges"
+    # payload: {ts: string, kind: "review_organ_gap_ship_delegated", pr: number, gap: string, head: string, store: string}
+
+  - kind: review_organ_hub_lookback_shipped
+    effect_metric: credible
+    emitter: scripts/dispatch/review-organ-tick.sh (RESILIENT-2262)
+    # scanner-anchor: "kind":"review_organ_hub_lookback_shipped"
+    trigger: >
+      The canonical hub's review organ found a PR merged in the last 36h whose
+      head-branch gap was still `open` in the canonical store (a shard organ
+      merged it and delegated the ship, or an earlier inline ship was missed)
+      and shipped it through `chump gap link-pr` + `chump gap ship --closed-pr`,
+      pinned to the canonical store and checkout. One event per gap shipped.
+    consumers: [fleet-brief, ops-audit]
+    fields_required: [ts, kind, pr, gap, head, store]
+    expected_volume: "≈ the number of PRs shard organs merge; 0 when every landing shipped inline"
+    # payload: {ts: string, kind: "review_organ_hub_lookback_shipped", pr: number, gap: string, head: string, store: string}
+
+  - kind: review_organ_lookback_refusal_reported
+    effect_metric: resilient
+    emitter: scripts/dispatch/review-organ-tick.sh (RESILIENT-2344)
+    # scanner-anchor: "kind":"review_organ_lookback_refusal_reported"
+    trigger: >
+      The hub look-back's `chump gap ship` was refused for a (PR, gap, reason)
+      not seen before. The tick fails loud once and the refusal is recorded in a
+      ledger; identical repeats WARN without failing the tick.
+    consumers: [fleet-brief, ops-audit]
+    fields_required: [ts, kind, pr, gap, reason]
+    expected_volume: "1 per distinct permanent refusal"
+    # payload: {ts: string, kind: "review_organ_lookback_refusal_reported", pr: number, gap: string, reason: string}
 
   - kind: orphan_branch_manifest_pr
     effect_metric: zero_waste
@@ -14807,7 +14954,16 @@ events:
     consumers: [ambient, fleet-brief, ops-audit]
     fields_required: [ts, kind, pr, gap, head, reason, failed_check]
 
-  # ── CREDIBLE-1653: review organ disarms a PR armed over a negative verdict ──
+  # ── RESILIENT-2251: detached repair lifecycle (pending -> finished/failed) ──
+  - kind: pr_disarm_failed
+    status: active
+    effect_metric: credible
+    emitter: scripts/dispatch/review-organ-tick.sh (RESILIENT-2341)
+    emitter_paths: [scripts/dispatch/review-organ-tick.sh]
+    trigger: the review organ could not disable auto-merge (two attempts) on a
+      PR it holds for a negative verdict / review-held; the PR is labelled
+      needs-human (fail-closed) because it may still merge unreviewed.
+
   - kind: pr_disarmed_negative_verdict
     status: active
     effect_metric: credible
@@ -14928,6 +15084,22 @@ events:
       execution until a stamped release binary is installed.
     consumers: [ambient, fleet-brief, ops-audit]
     fields_required: [ts, kind, binary, version]
+
+  - kind: chumpd_contract_skew
+    status: active
+    effect_metric: waste_prevented
+    emitter: scripts/dispatch/worker.sh (RESILIENT-1907)
+    emitter_paths: [scripts/dispatch/worker.sh]
+    trigger: >
+      worker.sh resolved a chumpd binary to exec but its `--contract` output is
+      older than worker.sh's required minimum (or missing entirely, treated as
+      0) — refuses to exec and exits non-zero instead of recursing into a
+      fork-bomb pair (a pre-single-tick-contract chumpd never sets
+      CHUMP_WORKER_SINGLE_TICK=1 on its tick child, so an unconditional exec
+      would spawn another worker.sh that tries the same exec again, unbounded;
+      4,173 chumpd procs / load 414 observed 2026-10-30).
+    consumers: [ambient, fleet-brief, infra-watcher, operator-recall]
+    fields_required: [ts, kind, agent, bin, chumpd_contract, worker_sh_min_contract]
 
   - kind: model_floor_violation
     status: active
@@ -15120,4 +15292,148 @@ events:
       stalled for >= 4 hours, surfacing it for conflict triage / rebase.
     consumers: [scripts/ops/vital-signs.sh, scripts/coord/fleet-doctor-strict.sh]
     fields_required: [ts, kind, pr, merge_state_status, stalled_hours, action]
+
+
+  # ── RESILIENT-2260 ──
+  - kind: pr_repair_detached
+    status: active
+    effect_metric: resilient
+    emitter: scripts/dispatch/review-organ-tick.sh (RESILIENT-2251)
+    emitter_paths: [scripts/dispatch/review-organ-tick.sh]
+    trigger: a headless repair dispatched by the review organ was still running when the
+      per-dispatch wall (CHUMP_REPAIR_DISPATCH_WALL_SECS, default 20s) expired; it keeps
+      running in its own systemd scope (or setsid) and a `<pr>-<head>.pending` stamp records
+      it. This is NOT a success; reconcile_detached_repairs() settles it on a later tick.
+    consumers: [ambient, fleet-brief, ops-audit]
+    fields_required: [ts, kind, pr, gap, head, reason, failed_check, wall_secs]
+
+  - kind: pr_repair_failed
+    status: active
+    effect_metric: resilient
+    emitter: scripts/dispatch/review-organ-tick.sh (RESILIENT-2251)
+    emitter_paths: [scripts/dispatch/review-organ-tick.sh]
+    trigger: reconcile_detached_repairs() found a pending repair whose rc file is non-zero, or
+      whose process is gone (or older than REPAIR_DETACHED_MAX_SECS) with no rc; the failure
+      stamp is written (RESILIENT-2235 backoff applies) and the output tail is in `err`.
+    consumers: [ambient, fleet-brief, ops-audit]
+    fields_required: [ts, kind, pr, gap, head, reason, failed_check, exit, err]
+
+  - kind: pr_repair_needs_human
+    status: active
+    effect_metric: resilient
+    emitter: scripts/dispatch/review-organ-tick.sh (RESILIENT-2294)
+    emitter_paths: [scripts/dispatch/review-organ-tick.sh]
+    trigger: a repair for the same (kind, pr, head) failed CHUMP_REPAIR_MAX_ATTEMPTS
+      (default 3) times — the organ stops re-dispatching for this head (it would otherwise
+      cycle fail -> backoff -> retry forever) and labels the PR needs-human. The PR stays
+      review-held; a fresh head (new commit) clears the escalation and gets a fresh
+      attempt budget.
+    consumers: [ambient, fleet-brief, ops-audit]
+    fields_required: [ts, kind, pr, head, repair_kind, attempts]
+
+  # ── CREDIBLE-1653: review organ disarms a PR armed over a negative verdict ──
+
+  - kind: store_backup_ok
+    status: active
+    effect_metric: resilient
+    emitter: scripts/ops/store-backup.sh (RESILIENT-2282)
+    emitter_paths: [scripts/ops/store-backup.sh, scripts/ops/store-restore-drill.sh]
+    trigger: a gap-store snapshot (store-backup.sh) or restore drill (store-restore-drill.sh) succeeded.
+    consumers: [ambient, fleet-brief, ops-audit]
+    fields_required: [ts, kind, file, gaps, source]
+
+  - kind: store_backup_stale
+    status: active
+    effect_metric: resilient
+    emitter: scripts/ops/store-restore-drill.sh (RESILIENT-2282)
+    emitter_paths: [scripts/ops/store-restore-drill.sh]
+    trigger: newest gap-store backup is missing or older than 36h, or fails to restore; pages via notify_operator.
+    consumers: [ambient, fleet-brief, ops-audit]
+    fields_required: [ts, kind, reason, max_age_h]
+
+  - kind: store_collapsed
+    status: active
+    effect_metric: resilient
+    emitter: scripts/coord/lib/store-guard.sh (RESILIENT-2282)
+    emitter_paths: [scripts/coord/lib/store-guard.sh]
+    trigger: live gaps count < 10% of backups/last-count; organs refuse writes and the operator is paged.
+    consumers: [ambient, fleet-brief, ops-audit]
+    fields_required: [ts, kind, db, live, baseline, ratio_pct]
+
+  - kind: registry_snapshot_ok
+    status: active
+    effect_metric: resilient
+    emitter: scripts/ops/registry-snapshot.sh (RESILIENT-1902)
+    emitter_paths: [scripts/ops/registry-snapshot.sh]
+    trigger: a daily off-node registry snapshot pushed successfully to refs/stash/registry/<date> on origin.
+    consumers: [ambient, fleet-brief, ops-audit]
+    fields_required: [ts, kind, ref, gaps, date]
+
+  - kind: registry_snapshot_failed
+    status: active
+    effect_metric: resilient
+    emitter: scripts/ops/registry-snapshot.sh (RESILIENT-1902)
+    emitter_paths: [scripts/ops/registry-snapshot.sh]
+    trigger: the git hash-object/mktree/commit-tree/push leg of a registry snapshot failed.
+    consumers: [ambient, fleet-brief, ops-audit]
+    fields_required: [ts, kind, reason]
+
+  - kind: store_backup_offsite_failed
+    status: active
+    effect_metric: resilient
+    emitter: scripts/ops/store-backup.sh (RESILIENT-2282)
+    emitter_paths: [scripts/ops/store-backup.sh]
+    trigger: weekly rclone copy of the gap-store backup to Drive failed or its listing receipt lacks the file.
+    consumers: [ambient, fleet-brief, ops-audit]
+    fields_required: [ts, kind, remote]
+  - kind: ship_refused_open_pr
+    status: active
+    effect_metric: zero_waste
+    emitter: scripts/coord/gap-open-pr-guard.sh (RESILIENT-2260)
+    emitter_paths: [scripts/coord/gap-open-pr-guard.sh, scripts/dispatch/worker.sh]
+    trigger: >
+      Worker refused a non-repair ship dispatch pre-claim because gap_prs holds an
+      open PR row for the gap (a refused repair must never become a duplicate ship).
+  - kind: gap_duplicate_open_prs
+    status: active
+    effect_metric: zero_waste
+    emitter: scripts/coord/gap-open-pr-guard.sh audit (RESILIENT-2260)
+    emitter_paths: [scripts/coord/gap-open-pr-guard.sh]
+    trigger: >
+      Audit found one or more gaps with more than one open gap_prs row (count field).
+  - kind: review_organ_ci_refired
+    effect_metric: resilient
+    emitter: scripts/dispatch/review-organ-tick.sh (RESILIENT-2252)
+    # scanner-anchor: "kind":"review_organ_ci_refired"
+    trigger: >
+      The review organ detected that an approved PR's CI rolled from green to
+      absent/queued (checks disappeared or moved back to in-progress after the
+      approval gate confirmed "verified" was green). Instead of immediately
+      triggering CI-red repair dispatch, the organ re-arms approval and re-fires
+      CI to give the system a chance to recover (RESILIENT-2252 PHASE-R R2).
+    consumers: [fleet-brief, ops-audit]
+    fields_required: [ts, kind, pr, head, reason]
+    expected_volume: "0-5 per tick on a healthy system; elevated during CI instability"
+    # payload: {ts: string, kind: "review_organ_ci_refired", pr: number, head: string, reason: string}
+
+  - kind: blocked_retriage
+    effect_metric: self
+    emitter: scripts/dispatch/blocked-retriage.sh (RESILIENT-2244)
+    trigger: an expired INFRA-3832 auto-block was re-triaged (reopen / decompose / close)
+    consumers: [fleet-brief]
+    fields_required: [gap_id, action]
+  - kind: decompose_request
+    effect_metric: self
+    emitter: scripts/dispatch/blocked-retriage.sh (RESILIENT-2244)
+    trigger: an expired auto-block on an effort>=m gap is routed to the decompose curator
+    consumers: [decompose]
+    fields_required: [gap_id]
+  - kind: organ_reconcile_embed_shipping_reaped
+    effect_metric: organ_embed_shipping_reaped
+    emitter: scripts/ops/organ-reconcile.sh (INFRA-8057)
+    trigger: >-
+      organ-reconcile on an embed-only node (role_assigned=gpu-embed) found a
+      shipping/PR organ unit still live and disabled + reaped it, so the
+      shipping stack never runs on a gpu-embed node.
+    consumers: [fleet-brief, ops-audit]
 

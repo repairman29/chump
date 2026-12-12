@@ -1,0 +1,17 @@
+  - kind: store_unreachable
+    effect_metric: credible
+    emitter: src/cli_dispatch/gap_modes.rs refuse_mutation_if_store_unreachable
+      (CREDIBLE-1701, called from chump gap reserve|set|ship|close and
+      chump gap decompose --apply)
+    trigger: >-
+      CHUMP_STORE_API_URL / CHUMP_GAP_API_URL is set (this node is a batphone
+      shard whose local state.db is non-canonical) and the configured store
+      did not answer GET /api/store/gaps?limit=1 with a 2xx (network error or
+      a non-2xx status, including 401 with no/expired token). The mutation is
+      refused instead of silently writing the local, non-canonical state.db.
+      Debounced to one emit per outage (a marker file is cleared the next
+      time the store answers) rather than once per call.
+    consumers: [fleet-brief, ops-audit]
+    fields_required: [ts, event, op, store]
+    expected_volume: "0 normally; 1 per outage onset while CHUMP_STORE_API_URL is configured"
+    status: stable

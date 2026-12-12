@@ -2930,19 +2930,47 @@ fn run_verify_reaches_advisory(opts: &Opts, picked: &ProposedGap, pr_num: u64) {
     let _ = rc;
 }
 
+/// Resolve the `chump` binary for spawning `external verify-merge`.
+///
+/// Linux appends `" (deleted)"` to `/proc/self/exe` when `chump-node-refresh`
+/// atomically swaps the binary underneath a long-running `chump improve` run;
+/// spawning that raw path fails with ENOENT (`os error 2`). Strip `" (deleted)"`
+/// and use the refreshed binary path if it exists on disk, else fall back to
+/// `"chump"` on PATH.
+pub(crate) fn resolve_verify_merge_bin(
+    explicit: Option<&str>,
+    current_exe: Option<&std::path::Path>,
+) -> String {
+    if let Some(exp) = explicit {
+        let trimmed = exp.trim();
+        if !trimmed.is_empty() {
+            return trimmed.to_string();
+        }
+    }
+    if let Some(exe) = current_exe {
+        let raw = exe.to_string_lossy();
+        if let Some(stripped) = raw.strip_suffix(" (deleted)") {
+            let candidate = std::path::Path::new(stripped);
+            if candidate.is_file() {
+                return stripped.to_string();
+            }
+            return "chump".to_string();
+        }
+        if exe.is_file() {
+            return raw.into_owned();
+        }
+    }
+    "chump".to_string()
+}
+
 fn verify_and_merge(opts: &Opts, pr_num: u64, _gap_title: &str) -> Result<String> {
     // CREDIBLE-100: resolve the binary that's CURRENTLY RUNNING — it has the
     // `external verify-merge` subcommand. Prefer CHUMP_IMPROVE_CHUMP_BIN for
-    // test injection, then current_exe(), then "chump" as last resort.
-    // Do NOT use resolve_chump_bin()'s shared-target lookup — a sibling build
-    // can clobber target/debug/chump with a version that lacks the subcommand.
-    let chump_bin = if let Ok(explicit) = std::env::var("CHUMP_IMPROVE_CHUMP_BIN") {
-        explicit
-    } else if let Ok(exe) = std::env::current_exe() {
-        exe.to_string_lossy().to_string()
-    } else {
-        "chump".to_string()
-    };
+    // test injection, then current_exe() (handling Linux ` (deleted)` binary
+    // replacement mid-run), then "chump" as last resort.
+    let explicit = std::env::var("CHUMP_IMPROVE_CHUMP_BIN").ok();
+    let cur_exe = std::env::current_exe().ok();
+    let chump_bin = resolve_verify_merge_bin(explicit.as_deref(), cur_exe.as_deref());
 
     let mut args = vec![
         "external".to_string(),
@@ -7546,5 +7574,39 @@ mod zero_waste_156_default_model_tests {
         );
         assert_eq!(claude_fallback_models("claude-opus-4-7"), Some("sonnet"));
         assert_eq!(claude_fallback_models("some-custom-model"), None);
+    }
+}
+
+#[cfg(test)]
+mod resilient_2356_verify_merge_bin_tests {
+    use super::*;
+
+    #[test]
+    fn explicit_env_override_wins() {
+        assert_eq!(
+            resolve_verify_merge_bin(
+                Some("/custom/chump"),
+                Some(std::path::Path::new("/a/b (deleted)"))
+            ),
+            "/custom/chump"
+        );
+    }
+
+    #[test]
+    fn strips_linux_deleted_suffix_when_replaced_binary_exists() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let live = dir.path().join("chump");
+        std::fs::write(&live, b"bin").expect("write");
+        let deleted_path = std::path::PathBuf::from(format!("{} (deleted)", live.display()));
+        assert_eq!(
+            resolve_verify_merge_bin(None, Some(&deleted_path)),
+            live.to_string_lossy()
+        );
+    }
+
+    #[test]
+    fn falls_back_to_path_chump_when_deleted_target_missing() {
+        let deleted_path = std::path::Path::new("/nonexistent/chump-gone (deleted)");
+        assert_eq!(resolve_verify_merge_bin(None, Some(deleted_path)), "chump");
     }
 }

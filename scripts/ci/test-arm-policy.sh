@@ -173,6 +173,9 @@ if [[ "$1" == "api" ]]; then
         *".head.sha"*) echo deadbeefcafe ;;
         *check-runs*) echo '{"check_runs":[]}' ;;
         *graphql*) echo false ;;
+        *"pulls/105"*) echo '{"mergeable":false,"rebaseable":true,"mergeable_state":"clean"}' ;;
+        *"pulls/106"*) echo '{"mergeable":true,"rebaseable":true,"mergeable_state":"dirty"}' ;;
+        *"pulls/107"*) echo '{"mergeable":true,"rebaseable":false,"mergeable_state":"clean"}' ;;
         *) : ;;
     esac
     exit 0
@@ -379,7 +382,8 @@ def pr(n, labels):
     return {"number": n, "title": "INFRA-91%02d stub" % (n - 100), "state": "closed", "merged_at": None,
             "updated_at": now, "closed_at": now, "head": {"ref": "chump/infra-91%02d-x" % (n - 100)},
             "labels": [{"name": l} for l in labels]}
-json.dump([pr(101, ["pr-cut"]), pr(102, ["Hold"]), pr(103, ["no-auto-merge"]), pr(104, [])], open(sys.argv[1], "w"))
+json.dump([pr(101, ["pr-cut"]), pr(102, ["Hold"]), pr(103, ["no-auto-merge"]), pr(104, []),
+           pr(105, []), pr(106, []), pr(107, [])], open(sys.argv[1], "w"))
 PY
 : >"$STUB_LOG.reopens"
 HOME="$TMP/home" GITHUB_REPOSITORY=o/r CHUMP_WATCHDOG_REOPEN=1 bash "$WD/scripts/ops/closed-pr-watchdog.sh" >"$TMP/wd.out" 2>&1 || true
@@ -389,6 +393,16 @@ for n in 101 102 103; do
 done
 grep -q '^REOPEN 104$' "$STUB_LOG.reopens" && ok "closed-pr-watchdog: still reopens an unlabeled bounced PR 104" \
     || bad "closed-pr-watchdog: did not reopen unlabeled PR 104 (out: $(tr '\n' ' ' <"$TMP/wd.out" | cut -c1-300))"
+WD_AMBIENT="$WD/.chump-locks/ambient.jsonl"
+for n in 105 106 107; do
+    grep -q "^REOPEN $n\$" "$STUB_LOG.reopens" && bad "closed-pr-watchdog: reopened unmergeable/dirty PR $n (INFRA-3604)" \
+        || ok "closed-pr-watchdog: left unmergeable/dirty PR $n closed (INFRA-3604)"
+    if grep -q "\"kind\":\"pr_reopen_refused\".*\"pr\":$n" "$WD_AMBIENT" "$CHUMP_AMBIENT_LOG" 2>/dev/null; then
+        ok "closed-pr-watchdog: emitted pr_reopen_refused for PR $n (INFRA-3604)"
+    else
+        bad "closed-pr-watchdog: no pr_reopen_refused event for PR $n (INFRA-3604)"
+    fi
+done
 
 # ── (d) CREDIBLE-1542: the independent review organ ──────────────────────────
 # The delegated independent review for a code-reviewer ESCALATE is an organ, not
@@ -608,18 +622,21 @@ case "$1 $2" in
       exit 0
     fi
     if [[ "$a" == *isCrossRepository* ]]; then [[ "$pr" == 202 ]] && echo true || echo false; exit 0; fi
+    # RESILIENT-2343: ship_merged_gap's gapless-allowlist probes (title / author only).
+    if [[ "$a" == *"--json title --jq"* ]]; then echo "${ORG_PR_TITLE:-feat: clean}"; exit 0; fi
+    if [[ "$a" == *"--json author --jq"* ]]; then echo "${ORG_PR_AUTHOR:-botx}"; exit 0; fi
     if [[ "$a" == *headRefName* ]]; then echo "${ORG_HEAD_REF:-claude/credible-9${pr}-x}"; exit 0; fi
     if [[ "$a" == *"title,body"* ]]; then printf '%s\n%s\n' "${ORG_PR_TITLE:-feat: clean}" "${ORG_PR_BODY:-}"; exit 0; fi
     exit 0;;
   "pr diff")
     case "$pr" in
       210|211|212|213)
-        # CREDIBLE-1600: a REAL, clean unified diff → a non-empty STABLE patch-id
+        # CREDIBLE-1600: a REAL, clean unified diff (EFFECTIVE-1970: also touches a scripts/ci test so the gate-change-pinned pre-check passes) → a non-empty STABLE patch-id
         # (git patch-id needs diff-shaped input); the stub model APPROVEs it.
-        printf 'diff --git a/scripts/git-hooks/pre-push b/scripts/git-hooks/pre-push\nindex aaaaaaa..bbbbbbb 100755\n--- a/scripts/git-hooks/pre-push\n+++ b/scripts/git-hooks/pre-push\n@@ -1,2 +1,3 @@\n #!/usr/bin/env bash\n set -e\n+echo credible-1600\n' ;;
+        printf 'diff --git a/scripts/git-hooks/pre-push b/scripts/git-hooks/pre-push\nindex aaaaaaa..bbbbbbb 100755\n--- a/scripts/git-hooks/pre-push\n+++ b/scripts/git-hooks/pre-push\n@@ -1,2 +1,3 @@\n #!/usr/bin/env bash\n set -e\n+echo credible-1600\ndiff --git a/scripts/ci/test-credible-1600-pin.sh b/scripts/ci/test-credible-1600-pin.sh\nindex 1111111..2222222 100755\n--- a/scripts/ci/test-credible-1600-pin.sh\n+++ b/scripts/ci/test-credible-1600-pin.sh\n@@ -1,2 +1,3 @@\n #!/usr/bin/env bash\n set -e\n+echo pinned\n' ;;
       214)
         # CREDIBLE-1600: a REAL unified diff carrying FORCE_CHANGES → stub model CHANGES.
-        printf 'diff --git a/scripts/git-hooks/pre-push b/scripts/git-hooks/pre-push\nindex ccccccc..ddddddd 100755\n--- a/scripts/git-hooks/pre-push\n+++ b/scripts/git-hooks/pre-push\n@@ -1,2 +1,3 @@\n #!/usr/bin/env bash\n set -e\n+echo FORCE_CHANGES\n' ;;
+        printf 'diff --git a/scripts/git-hooks/pre-push b/scripts/git-hooks/pre-push\nindex ccccccc..ddddddd 100755\n--- a/scripts/git-hooks/pre-push\n+++ b/scripts/git-hooks/pre-push\n@@ -1,2 +1,3 @@\n #!/usr/bin/env bash\n set -e\n+echo FORCE_CHANGES\ndiff --git a/scripts/ci/test-credible-1600-pin.sh b/scripts/ci/test-credible-1600-pin.sh\nindex 1111111..2222222 100755\n--- a/scripts/ci/test-credible-1600-pin.sh\n+++ b/scripts/ci/test-credible-1600-pin.sh\n@@ -1,2 +1,3 @@\n #!/usr/bin/env bash\n set -e\n+echo pinned\n' ;;
       224)
         # CREDIBLE-1599: a REAL, clean shell unified diff → a non-empty STABLE
         # patch-id so the same-patch-id re-arm path can be driven deterministically.
@@ -683,6 +700,12 @@ PYEDIT
     fi
     exit 0;;
   "pr merge") echo "MERGE $a" >>"$ORGLOG.merges"; exit 0;;
+  "pr list")
+    # RESILIENT-2262: the hub look-back lists recently MERGED PRs through --jq as
+    # "number<TAB>headRefName<TAB>headRefOid" rows. ORG_MERGED_ROWS models them
+    # (empty by default, so every pre-2262 case sees no merged PR).
+    if [[ "$a" == *"--state merged"* && -n "${ORG_MERGED_ROWS:-}" ]]; then printf '%s\n' "$ORG_MERGED_ROWS"; fi
+    exit 0;;
 esac
 exit 0
 GH3
@@ -702,7 +725,11 @@ printf '%s\t%s\n' "${CHUMP_STATE_DB:-<unset>}" "$*" >>"$ORGLOG.store"
 # pin CHUMP_REPO to the canonical checkout or the auto-fetch hits the dirty,
 # behind node-checkout cwd and refuses.
 printf '%s\t%s\n' "${CHUMP_REPO:-<unset>}" "$*" >>"$ORGLOG.repo"
-if [[ "${1:-} ${2:-}" == "gap show" ]]; then exit "${ORG_GAP_SHOW_RC:-0}"; fi
+# RESILIENT-2262: ORG_GAP_SHOW_OUT models the `gap show` body (the hub look-back
+# reads `  status: open|done` from it); ORG_GAP_LIST_OUT models `gap list --json`
+# (the empty-store detect reads a literal `[]`). Both empty by default.
+if [[ "${1:-} ${2:-}" == "gap show" ]]; then [[ -n "${ORG_GAP_SHOW_OUT:-}" ]] && printf '%s\n' "$ORG_GAP_SHOW_OUT"; exit "${ORG_GAP_SHOW_RC:-0}"; fi
+if [[ "${1:-} ${2:-}" == "gap list" ]]; then [[ -n "${ORG_GAP_LIST_OUT:-}" ]] && printf '%s\n' "$ORG_GAP_LIST_OUT"; exit 0; fi
 # CREDIBLE-1604 (AC4, ship-refusal): model a REFUSED `chump gap ship` (e.g. the
 # INFRA-2423 auto-fetch still blocks, or a proof-of-merge guard trips). The organ
 # must then FAIL LOUD (emit review_organ_gap_ship_failed + non-zero tick), never
@@ -730,10 +757,10 @@ organ_run() { # <pr> [extra args...]
 # RESILIENT-2232: like organ_run but KEEPS the repair stamp dirs, so a sequence of
 # ticks can be asserted (failed dispatch retried; successful one not repeated).
 organ_run_keep_stamps() {
-    : >"$ORGLOG.merges"; : >"$ORGLOG.chump"; : >"$ORGLOG.edits"; : >"$ORGLOG.store"; : >"$ORGLOG.repo"; : >"$D/amb.jsonl"
+    : >"$ORGLOG.merges"; : >"$ORGLOG.chump"; : >"$ORGLOG.edits"; : >"$ORGLOG.store"; : >"$ORGLOG.repo"; : >"$ORGLOG.out"; : >"$D/amb.jsonl"
     [[ -s "$ORGCMT" ]] || echo '{"labels":[],"comments":[]}' >"$ORGCMT"
     ( export PATH="$D/bin:$PATH" CHUMP_AMBIENT_LOG="$D/amb.jsonl"
-      bash "$ORGAN" --claude-bin "$D/bin/claude" --checkout "$D/checkout" "$@" ) >/dev/null 2>&1 || true
+      bash "$ORGAN" --claude-bin "$D/bin/claude" --checkout "$D/checkout" "$@" ) >"$ORGLOG.out" 2>&1 || true
 }
 STAMP2232="$D/checkout/.chump-locks/changes-repair-dispatched"
 FAIL2235="$D/checkout/.chump-locks/repair-failed"
@@ -780,6 +807,23 @@ grep -qE 'state\.db|sqlite3' "$ORGLOG.chump" && bad "organ CREDIBLE-1598 AC1: cl
     || bad "organ AC1: comment first line not VERDICT: APPROVE ($(sed -n '1p' "$ORGLOG.cmt.203" 2>/dev/null))"
 [[ "$(tail -1 "$ORGLOG.cmt.203")" == "VERDICT: APPROVE" ]] && ok "organ AC1: comment ends in VERDICT: APPROVE" \
     || bad "organ AC1: comment does not end in VERDICT: APPROVE"
+
+# ── RESILIENT-2343: allowlisted gapless PRs are "no-gap: skip", never a tick failure ──
+# #6119 (chore(capabilities) regenerate) merged with no gap id; the post-merge gap
+# step then failed loud on every tick. The body names a (nonexistent) gap id and
+# `gap show` is forced to miss, so without the skip this would exit non-zero.
+echo "[d/gapless] RESILIENT-2343: allowlisted gapless PRs skip the post-merge gap step"
+ORG_GAP_SHOW_RC=1 ORG_HEAD_REF="chump/regen-capabilities" ORG_PR_BODY="see CREDIBLE-9999" \
+  ORG_PR_TITLE="chore(capabilities): regenerate CAPABILITIES_REGISTRY.json" organ_run_rc "$D/checkout" --pr 203
+grep -q '^MERGE pr merge 203' "$ORGLOG.merges" && ok "organ RESILIENT-2343: gapless capabilities PR merged" || bad "organ RESILIENT-2343: gapless capabilities PR did not merge"
+[[ "$ORGAN_RC" == 0 ]] && ok "organ RESILIENT-2343: gapless chore(capabilities) PR exits 0" || bad "organ RESILIENT-2343: gapless chore(capabilities) PR exited $ORGAN_RC"
+grep -q 'gap ship' "$ORGLOG.chump" && bad "organ RESILIENT-2343: gapless PR attempted gap ship" || ok "organ RESILIENT-2343: gapless PR skipped gap ship"
+ORG_GAP_SHOW_RC=1 ORG_HEAD_REF="dependabot/cargo/serde-1.2" ORG_PR_BODY="fixes CREDIBLE-9999" \
+  ORG_PR_TITLE="Build(deps): bump serde from 1.0.1 to 1.0.2" ORG_PR_AUTHOR="dependabot[bot]" organ_run_rc "$D/checkout" --pr 203
+[[ "$ORGAN_RC" == 0 ]] && ok "organ RESILIENT-2343: gapless Build(deps) PR exits 0" || bad "organ RESILIENT-2343: gapless Build(deps) PR exited $ORGAN_RC"
+# Negative: a PR that DOES carry an unknown gap id must still fail loud.
+ORG_GAP_SHOW_RC=1 organ_run_rc "$D/checkout" --pr 203
+[[ "$ORGAN_RC" != 0 ]] && ok "organ RESILIENT-2343: unknown-gap PR still exits non-zero (CREDIBLE-1602 unchanged)" || bad "organ RESILIENT-2343: unknown-gap PR exited 0"
 
 # ── CREDIBLE-1602: the post-merge gap step resolves the ONE canonical store and
 # fails loud on a store miss ─────────────────────────────────────────────────
@@ -1035,6 +1079,39 @@ for spec in \
 done
 unset ORG_ROLLUP
 
+# RESILIENT-2252: absent / all-queued CI on an APPROVEd head is a TRIGGER problem —
+# the organ must re-fire CI (close/reopen) once per head after a wait, and must
+# NEVER dispatch a CI-red repair (a model slot) for it.
+echo "[d/verified_green] RESILIENT-2252: absent/queued CI → re-fire, no repair"
+RF_DIR="$D/checkout/.chump-locks/ci-refire"
+for spec in \
+    "zero checks:{\"statusCheckRollup\":[],\"headRefOid\":\"$VG_HEAD\"}" \
+    "all queued:{\"statusCheckRollup\":[{\"status\":\"QUEUED\",\"conclusion\":\"\",\"name\":\"verified\"},{\"status\":\"QUEUED\",\"conclusion\":\"\",\"name\":\"fast-checks\"}],\"headRefOid\":\"$VG_HEAD\"}" \
+    "one skipped check only:{\"statusCheckRollup\":[{\"status\":\"COMPLETED\",\"conclusion\":\"SKIPPED\",\"name\":\"arm\"}],\"headRefOid\":\"$VG_HEAD\"}" \
+  ; do
+    name="${spec%%:*}"; roll="${spec#*:}"
+    export ORG_ROLLUP="$roll"
+    rm -rf "$RF_DIR"
+    : >"$ORGLOG"
+    organ_run --pr 203          # tick 1: first sighting → wait, no re-fire
+    grep -q 'gh pr close 203' "$ORGLOG" && bad "RESILIENT-2252: $name re-fired CI on first sighting (no wait)" \
+        || ok "RESILIENT-2252: $name → first tick waits, no re-fire"
+    echo $(( $(date +%s) - 3600 )) > "$RF_DIR/203-$VG_HEAD"   # age the marker past the threshold
+    organ_run --pr 203          # tick 2: old enough → close/reopen
+    grep -q 'gh pr close 203' "$ORGLOG" && grep -q 'gh pr reopen 203' "$ORGLOG" \
+        && ok "RESILIENT-2252: $name → CI re-fired via close/reopen" \
+        || bad "RESILIENT-2252: $name was not re-fired ($(grep -c . "$ORGLOG") gh calls)"
+    : >"$ORGLOG"
+    organ_run --pr 203          # tick 3: at most once per head
+    grep -q 'gh pr close 203' "$ORGLOG" && bad "RESILIENT-2252: $name re-fired a second time for the same head" \
+        || ok "RESILIENT-2252: $name → re-fire happens at most once per head"
+    nrd="$(grep -c 'chump dispatch' "$ORGLOG.chump" 2>/dev/null || true)"; nrd="${nrd:-0}"
+    [[ "$nrd" == 0 ]] && ok "RESILIENT-2252: $name → no repair dispatched" \
+        || bad "RESILIENT-2252: $name dispatched a repair ($(cat "$ORGLOG.chump"))"
+    [[ ! -s "$ORGLOG.merges" ]] && ok "RESILIENT-2252: $name → not armed" || bad "RESILIENT-2252: $name armed 203"
+done
+unset ORG_ROLLUP
+
 # AC4 + CREDIBLE-1589 (AC3) + CREDIBLE-1596 (AC3): with --disable-repair, a
 # CHANGES REQUIRED verdict posts the verdict + holds the PR but dispatches NO
 # repair. By default (ENABLE_REPAIR=1, CREDIBLE-1596 AC3), or with explicit
@@ -1124,16 +1201,23 @@ CHUMP_REPAIR_CAP_CI_RED=0 organ_run_keep_stamps --pr 204
 n5="$(grep -c 'chump dispatch' "$ORGLOG.chump" 2>/dev/null || true)"; n5="${n5:-0}"
 [[ "$n5" == 1 ]] && ok "RESILIENT-2232 case 5: CHUMP_REPAIR_CAP_CI_RED=0 does not block a CHANGES REQUIRED repair (caps are separate)" \
     || bad "RESILIENT-2232 case 5: CI-red cap gated the CHANGES repair, got $n5"
-# case 6: a non-numeric cap falls back to 1 instead of breaking arithmetic.
+# case 6 (updated for RESILIENT-2261): non-numeric cap falls back to unbounded
+# without breaking arithmetic (logs WARN; live concurrency CHUMP_REPAIR_MAX_LIVE
+# is the real bound), while explicit numeric CHUMP_REPAIR_CAP_CHANGES=1 still caps at 1.
 rm -rf "$STAMP2232"
 echo '{"labels":[],"comments":[]}' >"$ORGCMT"
-# two CHANGES REQUIRED PRs in the tick: a fallback of 1 dispatches exactly one (a
-# fallback that let both through, or broke arithmetic, fails here).
 export ORG_HEAD_OID_206="beef0206beef0206beef0206beef0206beef0206"
 CHUMP_REPAIR_CAP_CHANGES=banana organ_run_keep_stamps --pr 204 --pr 206
 n6="$(grep -c 'chump dispatch' "$ORGLOG.chump" 2>/dev/null || true)"; n6="${n6:-0}"
-[[ "$n6" == 1 ]] && ok "RESILIENT-2232 case 6: non-numeric CHUMP_REPAIR_CAP_CHANGES falls back to exactly 1 (two held PRs → one dispatch)" \
-    || bad "RESILIENT-2232 case 6: non-numeric cap fallback wrong, got $n6 (want 1)"
+[[ "$n6" == 2 ]] && grep -q "CHUMP_REPAIR_CAP_CHANGES='banana' is not a non-negative integer" "$ORGLOG.out" \
+    && ok "RESILIENT-2232/2261 case 6: non-numeric CHUMP_REPAIR_CAP_CHANGES warns and falls back to unbounded without breaking arithmetic (got $n6)" \
+    || bad "RESILIENT-2232/2261 case 6: non-numeric cap fallback wrong, got $n6 (want 2 + WARN)"
+rm -rf "$STAMP2232"
+echo '{"labels":[],"comments":[]}' >"$ORGCMT"
+CHUMP_REPAIR_CAP_CHANGES=1 organ_run_keep_stamps --pr 204 --pr 206
+n6b="$(grep -c 'chump dispatch' "$ORGLOG.chump" 2>/dev/null || true)"; n6b="${n6b:-0}"
+[[ "$n6b" == 1 ]] && ok "RESILIENT-2232/2261 case 6b: explicit CHUMP_REPAIR_CAP_CHANGES=1 still caps to 1 dispatch" \
+    || bad "RESILIENT-2232/2261 case 6b: explicit cap=1 failed, got $n6b (want 1)"
 unset ORG_HEAD_OID_206
 # case 7 (review on #6021): the starvation fix itself. In ONE tick a CI-red repair
 # fires first (PR 203: APPROVE, FAILURE rollup) and a CHANGES REQUIRED repair must
@@ -2541,6 +2625,206 @@ printf '#!/bin/sh\n[ "$2" = is-enabled ] && { echo disabled; exit 1; }\nexit 0\n
     [[ "$FAIL_COUNT" -ge 1 ]]
 ) && ok "RESILIENT-2236 AC2: disabled script-host-refresh timer is detected RED" \
     || bad "RESILIENT-2236 AC2: disabled script-host-refresh timer not detected"
+
+echo "[z] RESILIENT-2255 review organ --shard odd|even|all partitions the discovered PR list"
+# The filter is the organ's own function, lifted verbatim so a drift in the
+# script is a drift in this receipt. Mutants that must fail here: `% 2 == 1`
+# flipped, the `*)` arm returning 1, the validation regex accepting anything,
+# the froogle sweep dropping --shard, the tick-start log dropping shard=.
+SHARD_ORGAN="$REPO_ROOT/scripts/dispatch/review-organ-tick.sh"
+shard_keeps() { ( SHARD="$1"; eval "$(sed -n '/^organ_shard_keeps()/,/^}/p' "$SHARD_ORGAN")"; organ_shard_keeps "$2" ); }
+shard_list() { local s="$1" n out=""; for n in 6050 6051 6052 6053; do shard_keeps "$s" "$n" && out+="$n "; done; printf '%s' "${out% }"; }
+[[ "$(shard_list odd)" == "6051 6053" ]] && ok "RESILIENT-2255: --shard odd keeps only odd PR numbers" \
+    || bad "RESILIENT-2255: --shard odd kept '$(shard_list odd)'"
+[[ "$(shard_list even)" == "6050 6052" ]] && ok "RESILIENT-2255: --shard even keeps only even PR numbers" \
+    || bad "RESILIENT-2255: --shard even kept '$(shard_list even)'"
+[[ "$(shard_list all)" == "6050 6051 6052 6053" ]] && ok "RESILIENT-2255: --shard all keeps the full list" \
+    || bad "RESILIENT-2255: --shard all kept '$(shard_list all)'"
+grep -qE 'SHARD=all$' "$SHARD_ORGAN" && ok "RESILIENT-2255: default shard is all (single-organ behaviour unchanged)" \
+    || bad "RESILIENT-2255: default shard is not all"
+grep -qF 'organ_shard_keeps "$n" && prs+=("$n")' "$SHARD_ORGAN" && ok "RESILIENT-2255: filter is applied to the discovered list" \
+    || bad "RESILIENT-2255: discovered list is not filtered"
+grep -qF 'prs=("${ONLY_PRS[@]}")' "$SHARD_ORGAN" && ok "RESILIENT-2255: explicit --pr args bypass the shard filter" \
+    || bad "RESILIENT-2255: explicit --pr path changed"
+grep -qF -- '--checkout "$HOME/.chump/external/repairman29/froogle" --shard "$SHARD"' "$SHARD_ORGAN" \
+    && ok "RESILIENT-2255: the froogle sweep inherits --shard" \
+    || bad "RESILIENT-2255: froogle sweep does not pass --shard through"
+grep -qF 'shard=$SHARD,' "$SHARD_ORGAN" && ok "RESILIENT-2255: the tick-start log line names the shard" \
+    || bad "RESILIENT-2255: tick-start log line does not name the shard"
+SHARD_D="$TMP/shard"; mkdir -p "$SHARD_D"
+shard_rc=0
+bash "$SHARD_ORGAN" --shard bogus --checkout "$SHARD_D" >/dev/null 2>"$SHARD_D/err" || shard_rc=$?
+[[ "$shard_rc" -eq 2 ]] && grep -q -- '--shard must be odd, even or all' "$SHARD_D/err" \
+    && ok "RESILIENT-2255: an invalid --shard fails loudly (exit 2) before any gh call" \
+    || bad "RESILIENT-2255: invalid --shard rc=$shard_rc err=$(head -c 120 "$SHARD_D/err")"
+
+# ── RESILIENT-2262: a shard node without the canonical gap store never dispatches
+# repairs or records ships locally; the hub's merged-PR look-back records them ──
+# cuphead 2026-12-08 (ASK-090 second organ, --shard odd): its local store is a
+# YAML-mirror replica (node-refresh imports docs/gaps), so every repair died at
+# preflight "not found in state.db" (burning the 5-attempt ceiling with
+# dispatched=0) and a post-merge `gap ship` there would land in the replica, never
+# the hub. --no-repair (CLI, never an env knob — HARD RULES) turns the node into a
+# review/arm/merge shard: no repair dispatch, no local ship; the hub organ's
+# look-back over recently MERGED PRs ships the gap in the canonical store. A store
+# that reads 0 gaps auto-selects the same mode, loudly.
+# MUTANTS (killed here): ignore the flag → case 1 dispatches; drop the empty-store
+# detect → case 2 dispatches / no event; ship into the local store on a shard →
+# case 3 records a `gap ship`; drop the hub look-back → case 4 ships nothing;
+# look-back re-ships a done gap → case 5; run the look-back under --no-repair →
+# case 5b; look-back inside the --repo sweep → case 5c; a refused look-back ship
+# downgraded to a WARN → case 7 (no event / exit 0); probe creates a missing
+# store → case 2b; an unpinned or out-of-fixture store → case 6. Every fixture store in
+# this section is pinned under the test dir (the first fleet attempt at this gap
+# wrote its fixture to the REAL canonical store via the resolver default and wiped
+# it, 2026-12-08T14:48:45Z) — case 6 asserts the machine's canonical store is
+# byte-identical before and after.
+echo "[RESILIENT-2262] --no-repair shard node: no repair, no local ship; hub look-back ships the gap"
+CANON_2262="$( ( source "$REPO_ROOT/scripts/coord/lib/state-store.sh"; chump_state_db "$HOME/chump" ) 2>/dev/null )"
+canon_sig_2262() { if [[ -n "$CANON_2262" && -e "$CANON_2262" ]]; then cksum "$CANON_2262" 2>/dev/null; else echo absent; fi; }
+CANON_BEFORE_2262="$(canon_sig_2262)"
+: >"$D/2262.stores"
+run_2262() { # <stdout-file> [organ args...] — organ_run_keep_stamps, but keeps the tick's output + rc and accumulates every pinned store
+    local out="$1"; shift
+    : >"$ORGLOG.merges"; : >"$ORGLOG.chump"; : >"$ORGLOG.store"; : >"$ORGLOG.repo"; : >"$D/amb.jsonl"; : >"$ORGLOG"
+    rm -rf "$STAMP2232" "$CIST2232" "$FAIL2235"
+    ORGAN_RC=0
+    ( export PATH="$D/bin:$PATH" CHUMP_AMBIENT_LOG="$D/amb.jsonl"
+      bash "$ORGAN" --claude-bin "$D/bin/claude" --checkout "$D/checkout" "$@" ) >"$out" 2>&1 || ORGAN_RC=$?
+    cat "$ORGLOG.store" >>"$D/2262.stores"
+}
+# three PRs whose current head already carries a CHANGES REQUIRED verdict: the
+# held path queues one repair each (the default per-tick cap lets one dispatch).
+cat > "$ORGCMT" <<'EOF'
+{"labels":[{"name":"review-held"}],"comments":[{"body":"VERDICT: CHANGES REQUIRED\nhead: deadbeef1234567890abcdef1234567890abcdef","author":{"login":"organbot"},"createdAt":"2026-12-08T00:00:00Z"}]}
+EOF
+# baseline: without the flag the held path dispatches (the fixture bites).
+CHUMP_REPAIR_FAIL_BACKOFF_SECS=0 run_2262 "$D/2262.base" --pr 204 --pr 206 --pr 208
+nb="$(grep -c 'chump dispatch' "$ORGLOG.chump" 2>/dev/null || true)"; nb="${nb:-0}"
+[[ "$nb" -ge 1 ]] && ok "RESILIENT-2262 baseline: 3 CHANGES PRs without --no-repair → $nb repair dispatch(es)" \
+    || bad "RESILIENT-2262 baseline: fixture dispatched nothing (chump: $(cat "$ORGLOG.chump"))"
+# case 1 (AC1/AC3): --no-repair → zero dispatch calls; one mode line; no repair pass.
+CHUMP_REPAIR_FAIL_BACKOFF_SECS=0 run_2262 "$D/2262.c1" --pr 204 --pr 206 --pr 208 --no-repair
+n1="$(grep -c 'chump dispatch' "$ORGLOG.chump" 2>/dev/null || true)"; n1="${n1:-0}"
+[[ "$n1" == 0 ]] && ok "RESILIENT-2262 AC1: --no-repair with 3 CHANGES PRs → zero repair dispatch calls (mutant: flag ignored)" \
+    || bad "RESILIENT-2262 AC1: --no-repair still dispatched $n1 ($(cat "$ORGLOG.chump"))"
+noff="$(grep -c 'repair dispatch OFF (--no-repair)' "$D/2262.c1" 2>/dev/null || true)"; noff="${noff:-0}"
+[[ "$noff" == 1 ]] && ok "RESILIENT-2262 AC1: exactly one 'repair dispatch OFF (--no-repair)' line per tick" \
+    || bad "RESILIENT-2262 AC1: expected one OFF line, got $noff"
+grep -q 'repair pass:' "$D/2262.c1" && bad "RESILIENT-2262 AC1: the deferred repair pass still ran under --no-repair" \
+    || ok "RESILIENT-2262 AC1: the deferred repair pass is skipped under --no-repair"
+[[ "$ORGAN_RC" -eq 0 ]] && ok "RESILIENT-2262 AC1: a --no-repair tick over held PRs exits 0" || bad "RESILIENT-2262 AC1: --no-repair tick rc=$ORGAN_RC"
+# case 2 (AC1/AC3): a store FILE that reads 0 gaps auto-selects --no-repair, loudly.
+# The fixture store is a placeholder file under the test dir (pinned by --checkout).
+mkdir -p "$D/checkout/.chump"; : >"$D/checkout/.chump/state.db"
+ORG_GAP_LIST_OUT='[]' CHUMP_REPAIR_FAIL_BACKOFF_SECS=0 run_2262 "$D/2262.c2" --pr 204 --pr 206 --pr 208
+n2="$(grep -c 'chump dispatch' "$ORGLOG.chump" 2>/dev/null || true)"; n2="${n2:-0}"
+[[ "$n2" == 0 ]] && ok "RESILIENT-2262 AC1: empty store (0 gaps) → zero repair dispatch calls without the flag (mutant: detect dropped)" \
+    || bad "RESILIENT-2262 AC1: empty store still dispatched $n2"
+grep -q '"kind":"review_organ_store_empty"' "$D/amb.jsonl" && grep -q 'holds 0 gaps' "$D/2262.c2" \
+    && ok "RESILIENT-2262 AC1: empty-store detect emits review_organ_store_empty + a loud log line" \
+    || bad "RESILIENT-2262 AC1: empty-store detect silent (amb: $(cat "$D/amb.jsonl"))"
+grep -q 'gap list --json' "$ORGLOG.chump" && ok "RESILIENT-2262 AC1: the detect is a read-only gap list probe" \
+    || bad "RESILIENT-2262 AC1: no gap list probe recorded ($(cat "$ORGLOG.chump"))"
+# the probe must never be mistaken for emptiness on a non-empty or unreadable store:
+# the default stub prints nothing for `gap list`, and the baseline above dispatched.
+grep -q 'review_organ_store_empty' "$D/2262.base" && bad "RESILIENT-2262 AC1: an empty probe output was read as an empty store" \
+    || ok "RESILIENT-2262 AC1: an unreadable/non-list probe does NOT select --no-repair"
+# case 2b: NO store file → no probe at all (a probe would CREATE an empty store
+# and a fresh hub would wrongly read as a shard); mode stays as the CLI said.
+rm -f "$D/checkout/.chump/state.db"
+ORG_GAP_LIST_OUT='[]' CHUMP_REPAIR_FAIL_BACKOFF_SECS=0 run_2262 "$D/2262.c2b" --pr 204 --pr 206 --pr 208
+grep -q 'gap list --json' "$ORGLOG.chump" && bad "RESILIENT-2262 AC1: probe ran against a MISSING store file (would create it)" \
+    || ok "RESILIENT-2262 AC1: no probe when the store file is missing (mutant: probe creates the store)"
+grep -q 'review_organ_store_empty' "$D/amb.jsonl" && bad "RESILIENT-2262 AC1: a missing store was read as an empty store" \
+    || ok "RESILIENT-2262 AC1: a missing store does not select --no-repair"
+n2b="$(grep -c 'chump dispatch' "$ORGLOG.chump" 2>/dev/null || true)"; n2b="${n2b:-0}"
+[[ "$n2b" -ge 1 ]] && ok "RESILIENT-2262 AC1: with no store file the repair path stays as the CLI said (dispatched $n2b)" \
+    || bad "RESILIENT-2262 AC1: missing store silently disabled repairs"
+mkdir -p "$D/checkout/.chump"; : >"$D/checkout/.chump/state.db"
+# case 3 (AC2/AC3): on a --no-repair shard a head-pinned merge ships NOTHING
+# locally, emits review_organ_gap_ship_delegated, and the tick exits 0.
+echo '{"labels":[],"comments":[]}' >"$ORGCMT"
+ORG_GAP_SHOW_RC=1 run_2262 "$D/2262.c3" --pr 203 --no-repair
+grep -qE '^MERGE pr merge 203 --squash --match-head-commit deadbeef' "$ORGLOG.merges" \
+    && ok "RESILIENT-2262 AC2: the shard still merges head-pinned (review/arm/merge stay on the shard)" \
+    || bad "RESILIENT-2262 AC2: shard did not merge 203 (merges: $(cat "$ORGLOG.merges"))"
+grep -qE 'gap (ship|link-pr) ' "$ORGLOG.chump" && bad "RESILIENT-2262 AC2: shard wrote gap ship/link-pr into its LOCAL store (mutant: ship local) ($(cat "$ORGLOG.chump"))" \
+    || ok "RESILIENT-2262 AC2: shard recorded no gap ship/link-pr locally"
+grep -q '"kind":"review_organ_gap_ship_delegated","pr":203,"gap":"CREDIBLE-9203"' "$D/amb.jsonl" \
+    && ok "RESILIENT-2262 AC2: review_organ_gap_ship_delegated emitted for PR 203 / CREDIBLE-9203" \
+    || bad "RESILIENT-2262 AC2: no delegated event (amb: $(cat "$D/amb.jsonl"))"
+[[ "$ORGAN_RC" -eq 0 ]] && ok "RESILIENT-2262 AC2: a delegated ship is not a store miss — tick exits 0" \
+    || bad "RESILIENT-2262 AC2: tick rc=$ORGAN_RC on a delegated ship ($(tail -n 3 "$D/2262.c3"))"
+grep -q 'review_organ_gap_store_miss' "$D/amb.jsonl" && bad "RESILIENT-2262 AC2: shard emitted a store miss for a delegated ship" \
+    || ok "RESILIENT-2262 AC2: no review_organ_gap_store_miss on the shard"
+# case 4 (AC2): the HUB (store holds gaps, no flag) looks back over merged PRs and
+# ships the gap a shard merged: link-pr + ship through `chump gap`, pinned.
+ORG_EXPECTED_2262="$( ( source "$REPO_ROOT/scripts/coord/lib/state-store.sh"; chump_state_db "$D/checkout" ) 2>/dev/null )"
+ORG_MERGED_ROWS=$'777\tclaude/credible-9777-x\tabc123abc123' ORG_GAP_SHOW_OUT=$'- id: CREDIBLE-9777\n  status: open' \
+  run_2262 "$D/2262.c4" --pr 204 --disable-repair
+grep -q 'gap link-pr CREDIBLE-9777 777 --sha abc123abc123' "$ORGLOG.chump" && grep -q 'gap ship CREDIBLE-9777 --closed-pr 777' "$ORGLOG.chump" \
+    && ok "RESILIENT-2262 AC2: hub look-back linked + shipped CREDIBLE-9777 for merged PR 777 through chump gap (mutant: look-back dropped)" \
+    || bad "RESILIENT-2262 AC2: hub look-back did not ship (chump: $(cat "$ORGLOG.chump"); gh: $(grep 'pr list' "$ORGLOG"))"
+lb_store="$(grep -E $'\tgap ship CREDIBLE-9777' "$ORGLOG.store" | head -1 | cut -f1)"
+[[ -n "$ORG_EXPECTED_2262" && "$lb_store" == "$ORG_EXPECTED_2262" ]] \
+    && ok "RESILIENT-2262 AC2: look-back ship pinned to the hub's canonical store ($ORG_EXPECTED_2262)" \
+    || bad "RESILIENT-2262 AC2: look-back ship store='$lb_store' expected='$ORG_EXPECTED_2262'"
+lb_repo="$(grep -E $'\tgap ship CREDIBLE-9777' "$ORGLOG.repo" | head -1 | cut -f1)"
+[[ "$lb_repo" == "$D/checkout" ]] && ok "RESILIENT-2262 AC2: look-back ship pinned CHUMP_REPO to the canonical checkout" \
+    || bad "RESILIENT-2262 AC2: look-back ship repo='$lb_repo' expected '$D/checkout'"
+grep -q '"kind":"review_organ_hub_lookback_shipped","pr":777,"gap":"CREDIBLE-9777"' "$D/amb.jsonl" \
+    && ok "RESILIENT-2262 AC2: review_organ_hub_lookback_shipped emitted" \
+    || bad "RESILIENT-2262 AC2: no look-back event (amb: $(cat "$D/amb.jsonl"))"
+grep -qE 'state\.db|sqlite3' "$ORGLOG.chump" && bad "RESILIENT-2262 AC2: look-back touched state.db directly" \
+    || ok "RESILIENT-2262 AC2: look-back closes only through chump gap (no direct state.db write)"
+# case 5 (AC2): a done gap is left alone; 5b: a --no-repair shard runs no look-back.
+ORG_MERGED_ROWS=$'777\tclaude/credible-9777-x\tabc123abc123' ORG_GAP_SHOW_OUT=$'- id: CREDIBLE-9777\n  status: done' \
+  run_2262 "$D/2262.c5" --pr 204 --disable-repair
+grep -q 'gap ship CREDIBLE-9777' "$ORGLOG.chump" && bad "RESILIENT-2262 AC2: look-back re-shipped a done gap" \
+    || ok "RESILIENT-2262 AC2: look-back leaves a done gap alone"
+ORG_MERGED_ROWS=$'777\tclaude/credible-9777-x\tabc123abc123' ORG_GAP_SHOW_OUT=$'- id: CREDIBLE-9777\n  status: open' \
+  run_2262 "$D/2262.c5b" --pr 204 --no-repair
+grep -q 'pr list .*--state merged' "$ORGLOG" && bad "RESILIENT-2262 AC2: a --no-repair shard ran the hub look-back" \
+    || ok "RESILIENT-2262 AC2: the hub look-back runs only where the store is canonical (never under --no-repair)"
+grep -q 'gap ship' "$ORGLOG.chump" && bad "RESILIENT-2262 AC2: shard shipped during look-back" || ok "RESILIENT-2262 AC2: --no-repair shard shipped nothing"
+# case 5c: the --repo sweep (froogle) runs NO look-back — its store falls back to
+# the chump store, and a froogle branch spelling a chump gap id must not close it.
+ORG_MERGED_ROWS=$'777\tclaude/credible-9777-x\tabc123abc123' ORG_GAP_SHOW_OUT=$'- id: CREDIBLE-9777\n  status: open' \
+  run_2262 "$D/2262.c5c" --pr 204 --disable-repair --repo repairman29/froogle
+grep -q 'pr list .*--state merged' "$ORGLOG" && bad "RESILIENT-2262 AC2: the --repo sweep ran the hub look-back (mutant: REPO guard dropped)" \
+    || ok "RESILIENT-2262 AC2: no look-back inside the --repo external sweep"
+grep -q 'gap ship CREDIBLE-9777' "$ORGLOG.chump" && bad "RESILIENT-2262 AC2: froogle sweep shipped a chump gap" || ok "RESILIENT-2262 AC2: froogle sweep shipped nothing"
+# case 7 (CREDIBLE-1604 parity, review on #6082): a REFUSED look-back ship is the
+# only record of a shard's landing — it must emit review_organ_gap_ship_failed and
+# fail the tick, never a WARN. MUTANT (killed here): downgrade to WARN / drop the
+# ORGAN_TICK_FAIL → no event and rc 0.
+ORG_MERGED_ROWS=$'777\tclaude/credible-9777-x\tabc123abc123' ORG_GAP_SHOW_OUT=$'- id: CREDIBLE-9777\n  status: open' \
+  ORG_GAP_SHIP_RC=1 ORG_GAP_SHIP_ERR='branch is 145 commits behind origin/main' \
+  run_2262 "$D/2262.c7" --pr 204 --disable-repair
+grep -q '"kind":"review_organ_gap_ship_failed","pr":777,"gap":"CREDIBLE-9777"' "$D/amb.jsonl" \
+    && ok "RESILIENT-2262 AC2: a refused look-back ship emits review_organ_gap_ship_failed (pr 777 / CREDIBLE-9777)" \
+    || bad "RESILIENT-2262 AC2: refused look-back ship emitted no ship_failed event (amb: $(cat "$D/amb.jsonl"))"
+grep -q '"reason":"[^"]*145 commits behind' "$D/amb.jsonl" && ok "RESILIENT-2262 AC2: the refusal reason reaches the event" \
+    || bad "RESILIENT-2262 AC2: refusal reason missing from the event"
+[[ "$ORGAN_RC" -ne 0 ]] && ok "RESILIENT-2262 AC2: a refused look-back ship fails the tick (rc=$ORGAN_RC), never a WARN" \
+    || bad "RESILIENT-2262 AC2: tick exited 0 over a refused look-back ship"
+grep -q 'FAIL: hub look-back' "$D/2262.c7" && ok "RESILIENT-2262 AC2: the refusal is logged as FAIL" || bad "RESILIENT-2262 AC2: refusal not logged as FAIL"
+# case 6 (AC3): every store the organ pinned in this section is under the fixture
+# dir, nothing ran with CHUMP_STATE_DB unset, and the canonical store is untouched.
+out_store="$(cut -f1 "$D/2262.stores" | grep -v '^<unset>$' | grep -v "^$D/" | head -n1 || true)"
+[[ -z "$out_store" ]] && ok "RESILIENT-2262 AC3: every pinned store in this section lives under the fixture dir ($D)" \
+    || bad "RESILIENT-2262 AC3: a chump call was pinned OUTSIDE the fixture dir: '$out_store'"
+grep -q '^<unset>' "$D/2262.stores" && bad "RESILIENT-2262 AC3: a chump call ran with CHUMP_STATE_DB unset ($(grep '^<unset>' "$D/2262.stores" | head -n 3 | tr '\n' '|'))" \
+    || ok "RESILIENT-2262 AC3: no chump call ran with CHUMP_STATE_DB unset"
+[[ "$(canon_sig_2262)" == "$CANON_BEFORE_2262" ]] && ok "RESILIENT-2262 AC3: the machine's canonical store (${CANON_2262:-<none>}) is untouched by the fixtures" \
+    || bad "RESILIENT-2262 AC3: the canonical store ${CANON_2262} CHANGED during the fixture run"
+
+# CREDIBLE-1720: gap_prs rows must be able to leave state=open when GitHub closes the PR.
+grep -q 'pub fn mark_pr_closed' "$REPO_ROOT/crates/chump-gap-store/src/lib.rs" \
+    && grep -q 'reconcile_gap_pr_rows' "$REPO_ROOT/src/cli_dispatch/gap_modes.rs" \
+    && ok "CREDIBLE-1720: mark_pr_closed + preflight reconcile wired" \
+    || bad "CREDIBLE-1720: mark_pr_closed / preflight reconcile missing"
 
 echo
 echo "=== test-arm-policy: $PASS passed, $FAIL failed ==="

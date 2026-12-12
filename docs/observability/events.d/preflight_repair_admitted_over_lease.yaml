@@ -1,0 +1,16 @@
+  - kind: preflight_repair_admitted_over_lease
+    effect_metric: resilient
+    emitter: src/dispatch_repair.rs via `chump gap preflight` (RESILIENT-2222)
+    emitter_paths: [src/dispatch_repair.rs, src/cli_dispatch/gap_modes.rs]
+    trigger: >-
+      `chump gap preflight <GAP> --repair-pr N / --repair-of BRANCH` found the gap
+      live-claimed by another session, but the named repair target is the gap's
+      own open PR (gap_prs row or `gh pr list` branch-prefix match) and no other
+      open PR exists for the gap, so the repair was admitted over the lease. The
+      lease can only belong to the session that opened that PR (CREDIBLE-1613
+      blocks every later claim), so the repair is that work's continuation.
+      A different target PR, a second open PR, or no target at all still refuses.
+    consumers: [ambient, fleet-brief, ops-audit]
+    fields_required: [ts, kind, gap_id, pr_number, head_ref, lease_session]
+    expected_volume: "0-10 per day on the hub; one per review-organ repair of a PR whose opener's worker is still looping"
+    status: active

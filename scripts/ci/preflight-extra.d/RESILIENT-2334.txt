@@ -1,0 +1,2 @@
+# RESILIENT-2334: wired via drop-in (not the legacy file)
+scripts/ci/test-preflight-extra-dropin.sh

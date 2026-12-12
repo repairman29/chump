@@ -151,6 +151,31 @@ if [[ "$_WORKER_SINGLE_TICK" != "1" ]]; then
     mkdir -p "$(dirname "$_worker_ambient")" 2>/dev/null || true
     _worker_ts="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
     if [[ -n "$_chumpd_bin" && -x "$_chumpd_bin" ]]; then
+        # RESILIENT-1907 AC1: a chumpd binary older than the single-tick
+        # contract (INFRA-8575 — `chumpd worker` sets
+        # CHUMP_WORKER_SINGLE_TICK=1 on its tick child) never sets that env
+        # var on us, so if we exec'd it unconditionally, the resulting
+        # worker.sh instance would see _WORKER_SINGLE_TICK unset and exec
+        # chumpd worker AGAIN, recursing without bound (4,173 chumpd procs,
+        # load 414 on 4 cores, observed twice on 2026-10-30). Refuse closed
+        # instead: query the candidate's contract version and compare before
+        # ever exec'ing it. Bounded to 2s so a hung/ancient binary can't stall
+        # the worker loop either.
+        _worker_sh_min_chumpd_contract=1
+        if command -v timeout >/dev/null 2>&1; then
+            _chumpd_contract_raw="$(timeout 2 "$_chumpd_bin" --contract 2>/dev/null || true)"
+        else
+            _chumpd_contract_raw="$("$_chumpd_bin" --contract 2>/dev/null || true)"
+        fi
+        _chumpd_contract="${_chumpd_contract_raw//[^0-9]/}"
+        [[ -z "$_chumpd_contract" ]] && _chumpd_contract=0
+        if [[ "$_chumpd_contract" -lt "$_worker_sh_min_chumpd_contract" ]]; then
+            # scanner-anchor: "kind":"chumpd_contract_skew"
+            printf '{"ts":"%s","kind":"chumpd_contract_skew","agent":"%s","bin":"%s","chumpd_contract":%s,"worker_sh_min_contract":%s}\n' \
+                "$_worker_ts" "$AGENT_ID" "$_chumpd_bin" "$_chumpd_contract" "$_worker_sh_min_chumpd_contract" >> "$_worker_ambient" 2>/dev/null || true
+            echo "[worker.sh] REFUSING to exec $_chumpd_bin: contract=$_chumpd_contract < required=$_worker_sh_min_chumpd_contract (RESILIENT-1907 fork-bomb guard — this chumpd predates the single-tick contract)" >&2
+            exit 1
+        fi
         if [[ "$_chumpd_from_target" -eq 1 ]]; then
             # scanner-anchor: "kind":"worker_dev_binary"
             printf '{"ts":"%s","kind":"worker_dev_binary","agent":"%s","bin":"%s","reason":"target_fallback"}\n' \
@@ -159,6 +184,9 @@ if [[ "$_WORKER_SINGLE_TICK" != "1" ]]; then
         # scanner-anchor: "kind":"worker_loop_backend"
         printf '{"ts":"%s","kind":"worker_loop_backend","agent":"%s","backend":"rust","bin":"%s"}\n' \
             "$_worker_ts" "$AGENT_ID" "$_chumpd_bin" >> "$_worker_ambient" 2>/dev/null || true
+        if [[ -z "${CHUMP_WORKER_TICK_CMD:-}" && "${CHUMP_WORKER_AUTO_DISPATCH:-0}" != "1" ]]; then
+            exec "$_chumpd_bin" worker --legacy-worker-sh
+        fi
         exec "$_chumpd_bin" worker
     fi
     printf '{"ts":"%s","kind":"worker_loop_backend","agent":"%s","backend":"legacy","bin":"none"}\n' \
@@ -477,6 +505,34 @@ remote_pick_and_claim_gap() {
 
     printf '%s' "$gap_id"
     return 0
+}
+
+# RESILIENT-2285: mirror a remote batphone claim as a local worktree lease
+# sidecar so bot-merge INFRA-1901 / INFRA-8204 recognizes our claimed worktree
+# instead of attempting a local `chump claim` against an empty shard state.db.
+_write_batphone_worktree_lease() {
+    local _wt="$1" _gid="$2" _br="$3" _sid="${4:-${CHUMP_SESSION_ID:-}}" _ttl="${5:-3600}"
+    [[ -n "$_wt" && -n "$_gid" && -n "$_sid" ]] || return 0
+    local _ldir="${_wt}/.chump-locks"
+    mkdir -p "$_ldir" 2>/dev/null || return 0
+    local _exp=$(( $(date +%s) + _ttl ))
+    python3 - "$_ldir/${_sid}.json" "$_sid" "$_gid" "$_wt" "$_br" "$_exp" <<'PYEOF' 2>/dev/null || true
+import json, sys
+out, sid, gid, wt, br, exp = sys.argv[1:7]
+with open(out, "w", encoding="utf-8") as fh:
+    json.dump(
+        {
+            "session_id": sid,
+            "gap_id": gid,
+            "worktree": wt,
+            "branch": br,
+            "expires_at": int(exp),
+            "source": "batphone",
+        },
+        fh,
+    )
+    fh.write("\n")
+PYEOF
 }
 
 # ── INFRA-3832: reap a hung cycle's WHOLE process tree ─────────────────────────
@@ -1063,6 +1119,19 @@ cycle=0
 while { [[ "${CHUMP_WORKER_SINGLE_TICK:-0}" != "1" ]] || [[ "$cycle" -eq 0 ]]; }; do
     cycle=$((cycle + 1))
 
+    # RESILIENT-2282: tick-start store guard — refuse to run against a gap store
+    # whose count collapsed >90% vs the last snapshot (emits store_collapsed + pages).
+    if [[ -f "$REPO_ROOT/scripts/coord/lib/store-guard.sh" ]]; then
+        # shellcheck disable=SC1091
+        . "$REPO_ROOT/scripts/coord/lib/store-guard.sh"
+        _sg_db="${CHUMP_STATE_DB:-$REPO_ROOT/.chump/state.db}"
+        if ! store_guard_check "$_sg_db"; then
+            log "RESILIENT-2282: gap store collapsed — refusing this tick"
+            [[ "${CHUMP_WORKER_SINGLE_TICK:-0}" == "1" ]] && exit 3
+            sleep 300; continue
+        fi
+    fi
+
     # RESILIENT-2233: release store leases of finished workers (dead pid, local
     # worktree) so repair dispatch / re-pick don't wait out the lease TTL.
     CHUMP_REPO="$REPO_ROOT" chump gap reap-dead-leases >/dev/null 2>&1 || true
@@ -1301,6 +1370,38 @@ print(sum(1 for g in gaps if "corrective" in (g.get("title") or "").lower()))
         fi
     fi
 
+    # ── RESILIENT-2356: WIP cap — pause NEW pickups when the queue is full ──
+    # Refuses new claims when (a) open PRs >= CHUMP_WIP_CAP (default 15), or
+    # (b) ~/.chump/INTAKE_PAUSED exists. Runs AFTER the repair step above and
+    # BEFORE the picker, so repair/review-organ/merge (separate processes)
+    # keep running untouched while intake is paused.
+    _intake_flag="${CHUMP_INTAKE_PAUSE_FILE:-$HOME/.chump/INTAKE_PAUSED}"
+    _wip_cap="${CHUMP_WIP_CAP:-15}"
+    if [[ -f "$_intake_flag" ]]; then
+        log "intake_paused reason=operator_flag open_prs=n/a"
+        sleep "${IDLE_SLEEP_S:-60}"
+        continue
+    fi
+    if ! declare -f cache_query_open_prs >/dev/null 2>&1; then
+        # shellcheck source=lib/github_cache.sh
+        source "$REPO_ROOT/scripts/coord/lib/github_cache.sh" 2>/dev/null || true
+    fi
+    # Keep pr_state reconciled before counting WIP so a paused worker observes
+    # closed/merged PRs on nodes without github-liaison (throttled by max_age).
+    if declare -f cache_ensure_pr_state_fresh >/dev/null 2>&1; then
+        REPO_ROOT="$REPO_ROOT" CHUMP_CACHE_DB="$REPO_ROOT/.chump/github_cache.db" \
+            cache_ensure_pr_state_fresh >/dev/null 2>&1 || true
+    fi
+    _open_pr_count="$(REPO_ROOT="$REPO_ROOT" CHUMP_CACHE_DB="$REPO_ROOT/.chump/github_cache.db" \
+        cache_query_open_prs 2>/dev/null | grep -c . || true)"
+    _open_pr_count="${_open_pr_count:-0}"
+    if [[ "$_open_pr_count" =~ ^[0-9]+$ ]] && [[ "$_open_pr_count" -ge "$_wip_cap" ]]; then
+        log "intake_paused reason=wip_cap open_prs=$_open_pr_count"
+        sleep "${IDLE_SLEEP_S:-60}"
+        continue
+    fi
+    # ── end RESILIENT-2356 ───────────────────────────────────────────────
+
     # ── Pick a gap ────────────────────────────────────────────────────────
     if [[ -n "${CHUMP_GAP_API_URL:-}" ]]; then
         # RESILIENT-1013: batphone mode — no local gap store required. Pull +
@@ -1379,7 +1480,7 @@ PY
                         _has_pr=0
                         if command -v sqlite3 >/dev/null 2>&1 && [ -f "$_cache_db" ]; then
                             _row="$(sqlite3 "$_cache_db" \
-                                "SELECT 1 FROM pr_state WHERE head_ref='${_branch//\'/\'\'}' AND merged_at IS NULL LIMIT 1" \
+                                "SELECT 1 FROM pr_state WHERE head_ref='${_branch//\'/\'\'}' AND merged_at IS NULL AND CASE WHEN raw_payload_json IS NOT NULL AND json_valid(raw_payload_json) THEN LOWER(COALESCE(json_extract(raw_payload_json, '$.state'), json_extract(raw_payload_json, '$.pull_request.state'), 'open')) ELSE 'open' END != 'closed' LIMIT 1" \
                                 2>/dev/null || true)"
                             [ -n "$_row" ] && _has_pr=1
                         fi
@@ -1857,6 +1958,16 @@ except Exception:
             _dispatch_fail_count=$((_dispatch_fail_count + 1))
         fi
         chump session-track --end "$GAP_ID" --outcome "$_outcome" >/dev/null 2>&1 || true
+
+        # ── RESILIENT-2222: release THIS session's store lease at cycle end ──────
+        # A looping worker's pid stays alive across cycles, so the RESILIENT-2233
+        # dead-pid reaper never fires and the lease outlived the cycle by the full
+        # TTL (4h on CJ). Every review-organ repair of the PR this cycle opened then
+        # died at preflight "live-claimed by session <this worker>" (17 of the last
+        # 50 repair logs on closetjunky, 2026-12-08). The open PR (CREDIBLE-1613)
+        # keeps the gap from being re-picked; the lease has nothing left to protect.
+        # Idempotent; scoped to CHUMP_SESSION_ID, so no other session's lease moves.
+        CHUMP_REPO="$REPO_ROOT" chump gap release "$GAP_ID" >/dev/null 2>&1 || true
         _cycle_end_s=$(date +%s)
         _cycle_elapsed=$(( _cycle_end_s - ${_cycle_start_s:-_cycle_end_s} ))
         _amb="${CHUMP_AMBIENT_LOG:-$REPO_ROOT/.chump-locks/ambient.jsonl}"
@@ -1873,6 +1984,21 @@ except Exception:
         rm -f "$REPO_ROOT/.chump-locks/.gap-${GAP_ID}.lock" 2>/dev/null || true
         continue
     fi
+
+    # ── RESILIENT-2260: a non-repair ship never opens a second PR ─────────
+    # A refused repair (CREDIBLE-1613) must not fall through to a fresh
+    # "Ship gap" on a new branch. No env override on fleet nodes.
+    if ! "$REPO_ROOT/scripts/coord/gap-open-pr-guard.sh" guard "$GAP_ID" >/dev/null 2>"${TMPDIR:-/tmp}/.guard-$$.err"; then
+        log "$(cat "${TMPDIR:-/tmp}/.guard-$$.err" 2>/dev/null)"; rm -f "${TMPDIR:-/tmp}/.guard-$$.err"
+        for _lf in "$REPO_ROOT/.chump-locks/"*"${GAP_ID}"*.json "$REPO_ROOT/.chump-locks/.gap-${GAP_ID}.lock"; do rm -f "$_lf" 2>/dev/null || true; done
+        _cd_dir="$REPO_ROOT/.chump-locks/cooldown"; mkdir -p "$_cd_dir" 2>/dev/null || true
+        printf '{"gap_id":"%s","until":%d,"agent":"%s","ts":"%s","reason":"open_pr_exists"}\n' \
+            "$GAP_ID" "$(( $(date +%s) + ${CHUMP_PREFLIGHT_FAIL_COOLDOWN_S:-900} ))" "$AGENT_ID" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            > "$_cd_dir/${AGENT_ID}-${GAP_ID}.json" 2>/dev/null || true
+        _emit_worker_stuck "open_pr_exists: gap=$GAP_ID refused pre-claim (RESILIENT-2260)"
+        continue
+    fi
+    rm -f "${TMPDIR:-/tmp}/.guard-$$.err" 2>/dev/null || true
 
     # ── Worktree ──────────────────────────────────────────────────────────
     sid="$(date +%Y%m%d-%H%M%S)"
@@ -1893,6 +2019,12 @@ except Exception:
         rm -f "${CHUMP_REPO:-$REPO_ROOT}/.chump-locks/.gap-${GAP_ID}.lock" 2>/dev/null || true
         _emit_worker_stuck "worktree_create_fail: gap=$GAP_ID git worktree add failed"
         continue
+    fi
+
+    # RESILIENT-2285: batphone mode claimed on the remote hub; mirror a local
+    # lease sidecar inside the worktree so bot-merge INFRA-1901 skips local re-claim.
+    if [[ -n "${CHUMP_GAP_API_URL:-}" && -n "${CHUMP_SESSION_ID:-}" ]]; then
+        _write_batphone_worktree_lease "$wt_path" "$GAP_ID" "$branch" "$CHUMP_SESSION_ID"
     fi
 
     # ── Claim (already done by atomic picker) ─────────────────────────────
@@ -2057,6 +2189,7 @@ ${comprehend_hint}
 
 ${_hard_rules_inject}
 ══ HARD RULES (full text in ${_hard_rules_doc} if you need it) ══
+- A new scripts/ci/test-*.sh MUST be wired in the same PR or deleted (census shrink-only gate, CREDIBLE-1514): run bash scripts/coord/wire-unwired-tests.sh --dir . (ZERO-WASTE-164) before committing a new test, or the PR arrives red.
 - Work ONLY in this worktree: ${wt_path}
 - Commit via: scripts/coord/chump-commit.sh <files…> -m \"msg\"
 - Ship via:   scripts/coord/bot-merge.sh --gap ${GAP_ID} --auto-merge --fast
@@ -3260,6 +3393,16 @@ for p in prs:
     fi
     chump session-track --end "$GAP_ID" --outcome "$_outcome" >/dev/null 2>&1 || true
 
+    # ── RESILIENT-2222: release THIS session's store lease at cycle end ──────
+    # A looping worker's pid stays alive across cycles, so the RESILIENT-2233
+    # dead-pid reaper never fires and the lease outlived the cycle by the full
+    # TTL (4h on CJ). Every review-organ repair of the PR this cycle opened then
+    # died at preflight "live-claimed by session <this worker>" (17 of the last
+    # 50 repair logs on closetjunky, 2026-12-08). The open PR (CREDIBLE-1613)
+    # keeps the gap from being re-picked; the lease has nothing left to protect.
+    # Idempotent; scoped to CHUMP_SESSION_ID, so no other session's lease moves.
+    CHUMP_REPO="$REPO_ROOT" chump gap release "$GAP_ID" >/dev/null 2>&1 || true
+
     # INFRA-536: emit cycle_end timing event so p90 can be computed from
     # ambient.jsonl (e.g. jq 'select(.event=="cycle_end")|.elapsed_s').
     # Classifies: shipped / timeout / wedge / failed.
@@ -3317,6 +3460,19 @@ for p in prs:
             _autoclose_done=0
             if [ "${CHUMP_AUTOCLOSE_SATISFIED:-1}" != "0" ] && [ -f "$cycle_log" ]; then
                 _cov_pr="$(python3 "$REPO_ROOT/scripts/dispatch/detect_already_satisfied.py" "$cycle_log" "$GAP_ID" 2>/dev/null || true)"
+                if [ -n "$_cov_pr" ]; then
+                    # RESILIENT-2316: the covering PR must be MERGED. An OPEN PR (the
+                    # gap's own in-flight PR) is not "satisfied" — closing it makes the
+                    # review organ's repair preflight refuse "already done".
+                    _cov_state="$(bash "$REPO_ROOT/scripts/dispatch/covering-pr-state.sh" "$_cov_pr" "$GAP_ID" 2>/dev/null || echo unknown)"
+                    if [ "$_cov_state" != "merged" ]; then
+                        log "RESILIENT-2316: $GAP_ID claims covered by PR #$_cov_pr but that PR is '$_cov_state' (not merged) — NOT closing; cooling down"
+                        printf '{"event":"gap_auto_satisfied_refused_open_pr","kind":"gap_auto_satisfied_refused_open_pr","ts":"%s","agent":"%s","gap_id":"%s","covered_by_pr":"%s","pr_state":"%s"}\n' \
+                            "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$AGENT_ID" "$GAP_ID" "$_cov_pr" "$_cov_state" \
+                            >> "${CHUMP_AMBIENT_LOG:-$REPO_ROOT/.chump-locks/ambient.jsonl}" 2>/dev/null || true
+                        _cov_pr=""
+                    fi
+                fi
                 if [ -n "$_cov_pr" ]; then
                     # Only close when the worktree has NO uncommitted diff — never
                     # discard real work the agent may have staged but not shipped.

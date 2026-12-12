@@ -354,13 +354,7 @@ impl ClaimArgs {
             .ok()
             .filter(|s| !s.trim().is_empty())
             .map(PathBuf::from)
-            .unwrap_or_else(|| {
-                if cfg!(windows) {
-                    chump_pal::temp_dir()
-                } else {
-                    PathBuf::from("/tmp")
-                }
-            });
+            .unwrap_or_else(default_worktree_base);
         let remote = std::env::var("CHUMP_REMOTE").unwrap_or_else(|_| "origin".into());
         let base_branch = std::env::var("CHUMP_BASE_BRANCH").unwrap_or_else(|_| "main".into());
 
@@ -960,7 +954,17 @@ fn run_claim_lease_only(args: ClaimArgs) -> Result<ClaimReport> {
         guard.disarm();
     }
 
-    if let Err(e) = write_db_claim(&effective_root, &args.gap_id, &session_id, "", 14_400) {
+    // RESILIENT-2250: stamp the absolute local repo root into leases.worktree
+    // (never "") so RESILIENT-2233's dead-session reaper recognizes local fleet
+    // worker leases instead of skipping them as remote/empty.
+    let lease_worktree = effective_root.to_string_lossy();
+    if let Err(e) = write_db_claim(
+        &effective_root,
+        &args.gap_id,
+        &session_id,
+        lease_worktree.as_ref(),
+        14_400,
+    ) {
         let _ = std::fs::remove_file(&lease_file);
         return Err(e.context("writing state.db leases row"));
     }
@@ -1060,15 +1064,30 @@ pub fn run_claim(mut args: ClaimArgs) -> Result<ClaimReport> {
             if let Some((open_pr, open_branch)) =
                 check_open_pr_for_gap(&args.repo_root, &args.gap_id)
             {
-                let ambient_log_dup = args.repo_root.join(".chump-locks/ambient.jsonl");
-                emit_claim_open_pr_dup_blocked(&ambient_log_dup, &args.gap_id, open_pr);
-                bail!(
-                    "INFRA-1982: open PR #{} already covers {} (branch: {}).\n  \
-                     Resolve there or use CHUMP_CLAIM_ALLOW_DUPLICATE_PR=1 to override.",
+                // RESILIENT-2247: a repair of the PR's OWN branch is not
+                // duplicate work. bot-merge in Repair mode exports the target
+                // (CHUMP_REPAIR_PR / CHUMP_REPAIR_OF, RESILIENT-2237 slice 2);
+                // when the PR this gate found IS that target, admit it.
+                if repair_target_matches(
+                    std::env::var("CHUMP_REPAIR_PR").ok().as_deref(),
+                    std::env::var("CHUMP_REPAIR_OF").ok().as_deref(),
                     open_pr,
-                    args.gap_id,
-                    open_branch,
-                );
+                    &open_branch,
+                ) {
+                    eprintln!(
+                        "[claim] RESILIENT-2247: open PR #{open_pr} is the repair target ({open_branch}) — admitted"
+                    );
+                } else {
+                    let ambient_log_dup = args.repo_root.join(".chump-locks/ambient.jsonl");
+                    emit_claim_open_pr_dup_blocked(&ambient_log_dup, &args.gap_id, open_pr);
+                    bail!(
+                        "INFRA-1982: open PR #{} already covers {} (branch: {}).\n  \
+                         Resolve there or use CHUMP_CLAIM_ALLOW_DUPLICATE_PR=1 to override.",
+                        open_pr,
+                        args.gap_id,
+                        open_branch,
+                    );
+                }
             }
         }
     }
@@ -2428,6 +2447,16 @@ fn write_db_claim(
     }
     let conn = crate::atomic_claim::open_state_db_wal(&db_path)
         .with_context(|| format!("opening {} for lease write", db_path.display()))?;
+    // Ensure the leases table exists (defensive: may not exist in test setups or old DBs).
+    let _ = conn.execute(
+        "CREATE TABLE IF NOT EXISTS leases (
+            session_id TEXT PRIMARY KEY,
+            gap_id     TEXT NOT NULL,
+            worktree   TEXT NOT NULL,
+            expires_at INTEGER NOT NULL
+        )",
+        [],
+    );
     let now_secs = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_secs() as i64)
@@ -2907,6 +2936,30 @@ fn emit_claim_aborted_pr_in_flight_event(
             use std::io::Write;
             f.write_all(line.as_bytes())
         });
+}
+
+/// RESILIENT-2247: true when the open PR the INFRA-1982 gate found is exactly
+/// the repair target bot-merge was told about: same PR number AND same head
+/// branch. bot-merge exports `CHUMP_REPAIR_PR` / `CHUMP_REPAIR_OF` only in
+/// Repair mode (RESILIENT-2237 slice 2), so outside a repair both are unset and
+/// this is `false`. A non-numeric PR, a blank branch, a number that matches
+/// with a different branch, or the reverse, all stay refused: the blanket
+/// `CHUMP_CLAIM_ALLOW_DUPLICATE_PR` bypass is NOT consulted here.
+pub fn repair_target_matches(
+    pr_env: Option<&str>,
+    of_env: Option<&str>,
+    open_pr: u64,
+    open_branch: &str,
+) -> bool {
+    match (pr_env, of_env) {
+        (Some(p), Some(b)) => {
+            let b = b.trim();
+            p.trim().parse::<u64>().ok() == Some(open_pr)
+                && !b.is_empty()
+                && b == open_branch.trim()
+        }
+        _ => false,
+    }
 }
 
 /// INFRA-1982: Scan open PRs for any that already cover this gap ID.
@@ -5714,6 +5767,27 @@ fn check_base_branch(repo_root: &Path, remote: &str, base_branch: &str) -> Resul
             "Failed to check base branch {}/{}: {}",
             remote, base_branch, e
         )),
+    }
+}
+
+/// RESILIENT-2256: persistent default root for claim worktrees. `/tmp` is
+/// cleared at boot on some hosts, stranding unpushed claimed commits, so the
+/// default is `$CHUMP_STATE_DIR/worktrees` or `$HOME/.chump/worktrees`.
+/// `/tmp` is only a last resort when neither is resolvable.
+pub fn default_worktree_base() -> PathBuf {
+    let nonempty = |k: &str| std::env::var(k).ok().filter(|s| !s.trim().is_empty());
+    let base = if let Some(d) = nonempty("CHUMP_STATE_DIR") {
+        Some(PathBuf::from(d).join("worktrees"))
+    } else {
+        nonempty("HOME").map(|h| PathBuf::from(h).join(".chump").join("worktrees"))
+    };
+    match base {
+        Some(b) => {
+            let _ = std::fs::create_dir_all(&b);
+            b
+        }
+        None if cfg!(windows) => chump_pal::temp_dir(),
+        None => PathBuf::from("/tmp"),
     }
 }
 
@@ -9490,7 +9564,7 @@ mod release_lease_tests {
             "CREATE TABLE IF NOT EXISTS leases (
                 session_id TEXT PRIMARY KEY,
                 gap_id     TEXT NOT NULL,
-                worktree   TEXT NOT NULL DEFAULT '',
+                worktree   TEXT NOT NULL,
                 expires_at INTEGER NOT NULL
             )",
             [],
@@ -9691,6 +9765,26 @@ mod gap_claim_marker_tests {
         }
     }
 
+    fn setup_db(repo_root: &Path) {
+        let chump_dir = repo_root.join(".chump");
+        std::fs::create_dir_all(&chump_dir).unwrap();
+        let conn = rusqlite::Connection::open(chump_dir.join("state.db")).unwrap();
+        let _ = conn.busy_timeout(std::time::Duration::from_millis(5000));
+        let _ = conn.execute_batch(
+            "PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA foreign_keys=ON;",
+        );
+        conn.execute(
+            "CREATE TABLE IF NOT EXISTS leases (
+                session_id TEXT PRIMARY KEY,
+                gap_id     TEXT NOT NULL,
+                worktree   TEXT NOT NULL,
+                expires_at INTEGER NOT NULL
+            )",
+            [],
+        )
+        .unwrap();
+    }
+
     #[test]
     fn guard_drop_releases_marker_on_abort() {
         let dir = tempdir().unwrap();
@@ -9762,6 +9856,7 @@ mod gap_claim_marker_tests {
         let dir = tempdir().unwrap();
         let lock_dir = dir.path().join(".chump-locks");
         std::fs::create_dir_all(&lock_dir).unwrap();
+        setup_db(dir.path());
 
         let argv_a = vec![
             "claim".to_string(),
@@ -9800,5 +9895,157 @@ mod gap_claim_marker_tests {
             "competing session must be rejected by --lease-only"
         );
         assert!(!lock_dir.join("sess-beta.json").exists());
+    }
+
+    #[test]
+    fn resilient_2250_lease_only_records_local_repo_root_in_leases_worktree() {
+        let dir = tempdir().unwrap();
+        let chump_dir = dir.path().join(".chump");
+        std::fs::create_dir_all(&chump_dir).unwrap();
+        let lock_dir = dir.path().join(".chump-locks");
+        std::fs::create_dir_all(&lock_dir).unwrap();
+
+        let db_path = chump_dir.join("state.db");
+        {
+            let conn = rusqlite::Connection::open(&db_path).unwrap();
+            let _ = conn.busy_timeout(std::time::Duration::from_millis(5000));
+            let _ = conn.execute_batch(
+                "PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA foreign_keys=ON;",
+            );
+            conn.execute_batch(
+                "CREATE TABLE leases (
+                    session_id TEXT PRIMARY KEY,
+                    gap_id TEXT NOT NULL,
+                    worktree TEXT NOT NULL,
+                    expires_at INTEGER NOT NULL
+                );",
+            )
+            .unwrap();
+            // Explicitly drop to ensure WAL checkpoint
+            drop(conn);
+        }
+
+        // Set CHUMP_STATE_DB to ensure write_db_claim uses our test database
+        let prev_state_db = std::env::var("CHUMP_STATE_DB").ok();
+        std::env::set_var("CHUMP_STATE_DB", &db_path);
+
+        let argv = vec![
+            "claim".to_string(),
+            "RESILIENT-2250".to_string(),
+            "--role".to_string(),
+            "fleet".to_string(),
+            "--session".to_string(),
+            "fleet-cj-agent1-4000099-1796589182".to_string(),
+            "--lease-only".to_string(),
+        ];
+        let mut args = ClaimArgs::from_argv(&argv, dir.path().to_path_buf()).unwrap();
+        args.repo_root = dir.path().to_path_buf();
+        let report = run_claim_lease_only(args).unwrap();
+        assert_eq!(report.gap_id, "RESILIENT-2250");
+
+        // Restore previous env var
+        match prev_state_db {
+            Some(val) => std::env::set_var("CHUMP_STATE_DB", val),
+            None => std::env::remove_var("CHUMP_STATE_DB"),
+        }
+
+        // Open with WAL pragmas to match write_db_claim's connection mode
+        let conn = rusqlite::Connection::open(&db_path).unwrap();
+        let _ = conn.busy_timeout(std::time::Duration::from_millis(5000));
+        let _ = conn.execute_batch(
+            "PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA foreign_keys=ON;",
+        );
+        let wt: String = conn
+            .query_row(
+                "SELECT worktree FROM leases WHERE session_id=?1 AND gap_id=?2",
+                rusqlite::params!["fleet-cj-agent1-4000099-1796589182", "RESILIENT-2250"],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(wt, dir.path().to_string_lossy());
+        assert!(
+            Path::new(&wt).is_absolute(),
+            "lease-only worktree must be an absolute local path, got {wt:?}"
+        );
+        #[cfg(unix)]
+        assert!(
+            wt.starts_with('/') && !wt.contains(':'),
+            "Unix lease-only worktree must satisfy RESILIENT-2233 local-path guard, got {wt:?}"
+        );
+    }
+}
+
+#[cfg(test)]
+mod resilient_2247_repair_target_tests {
+    use super::repair_target_matches;
+
+    #[test]
+    fn exact_target_is_admitted() {
+        assert!(repair_target_matches(
+            Some("6048"),
+            Some("chump/doc-180-claim"),
+            6048,
+            "chump/doc-180-claim"
+        ));
+    }
+
+    #[test]
+    fn whitespace_around_env_values_is_tolerated() {
+        assert!(repair_target_matches(
+            Some(" 6048\n"),
+            Some(" chump/doc-180-claim "),
+            6048,
+            "chump/doc-180-claim"
+        ));
+    }
+
+    #[test]
+    fn outside_repair_mode_nothing_is_admitted() {
+        assert!(!repair_target_matches(
+            None,
+            None,
+            6048,
+            "chump/doc-180-claim"
+        ));
+        assert!(!repair_target_matches(
+            Some("6048"),
+            None,
+            6048,
+            "chump/doc-180-claim"
+        ));
+        assert!(!repair_target_matches(
+            None,
+            Some("chump/doc-180-claim"),
+            6048,
+            "chump/doc-180-claim"
+        ));
+    }
+
+    #[test]
+    fn a_different_pr_or_branch_stays_refused() {
+        assert!(!repair_target_matches(
+            Some("6049"),
+            Some("chump/doc-180-claim"),
+            6048,
+            "chump/doc-180-claim"
+        ));
+        assert!(!repair_target_matches(
+            Some("6048"),
+            Some("chump/other-branch"),
+            6048,
+            "chump/doc-180-claim"
+        ));
+        assert!(!repair_target_matches(
+            Some("abc"),
+            Some("chump/doc-180-claim"),
+            6048,
+            "chump/doc-180-claim"
+        ));
+        assert!(!repair_target_matches(
+            Some("6048"),
+            Some("   "),
+            6048,
+            "chump/doc-180-claim"
+        ));
     }
 }

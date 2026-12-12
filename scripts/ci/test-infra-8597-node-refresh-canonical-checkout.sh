@@ -19,7 +19,7 @@
 set -uo pipefail
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd -P)"
 INSTALLER="$REPO_ROOT/scripts/setup/install-node-refresh-systemd.sh"
-TMP="$(mktemp -d)"
+TMP="$(cd "$(mktemp -d)" && pwd -P)"
 trap 'rm -rf "$TMP"' EXIT
 ok()   { printf '\033[0;32mPASS\033[0m %s\n' "$*"; }
 fail() { printf '\033[0;31mFAIL\033[0m %s\n' "$*"; exit 1; }
@@ -230,5 +230,23 @@ if grep -REn 'GH_TOKEN|ghp_SECRETTESTTOKEN' "$UNIT_E" 2>/dev/null; then
     fail "(e) a rendered unit leaked GH_TOKEN into a systemd unit"
 fi
 ok "(e) GH_TOKEN present in env but never written into any rendered unit"
+
+# (f) RESILIENT-2249: when CHUMP_SCRIPT_HOST_REPO points at ~/chump-host AND
+#     ~/chump is also a main git checkout (.git dir), the rendered
+#     chump-script-host-refresh.service MUST include an ExecStartPost that
+#     refreshes ~/chump too (review-organ-tick.sh hardcodes CHECKOUT=$HOME/chump).
+HOME_F="$TMP/home-f"
+mkdir -p "$HOME_F/chump-host/.git" "$HOME_F/chump/.git"
+( cd "$WT" && env -u CHUMP_NODE_REPO CHUMP_SCRIPT_HOST_REPO="$HOME_F/chump-host" \
+    HOME="$HOME_F" PATH="$STUB:$PATH" \
+    bash "$WT/scripts/setup/install-node-refresh-systemd.sh" ) > "$TMP/f.log" 2>&1
+rc_f=$?
+[ "$rc_f" -eq 0 ] || { cat "$TMP/f.log"; fail "(f) installer should succeed with ~/chump-host + ~/chump; got $rc_f"; }
+SVC_F="$HOME_F/.config/systemd/user/chump-script-host-refresh.service"
+grep -q "Environment=CHUMP_SCRIPT_HOST_REPO=${HOME_F}/chump-host" "$SVC_F" \
+    || { cat "$SVC_F"; fail "(f) missing primary CHUMP_SCRIPT_HOST_REPO=~/chump-host"; }
+grep -q "ExecStartPost=/usr/bin/env CHUMP_SCRIPT_HOST_REPO=${HOME_F}/chump bash " "$SVC_F" \
+    || { cat "$SVC_F"; fail "(f) missing ExecStartPost refreshing ~/chump when distinct from CHUMP_SCRIPT_HOST_REPO"; }
+ok "(f) RESILIENT-2249: ExecStartPost refreshes ~/chump when CHUMP_SCRIPT_HOST_REPO points elsewhere"
 
 echo "ALL PASS — install-node-refresh-systemd.sh renders canonical ExecStart paths (INFRA-8597)"

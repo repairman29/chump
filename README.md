@@ -1,10 +1,12 @@
 # Chump
 
-**Run 2 to 24 coding agents on one repository—without merge stomps or runaway API bills.**
+**Run several AI coding agents on one repository — without merge stomps or runaway API bills.**
 
-Chump is a local-first Rust multi-agent coordinator, pre-commit file-lease firewall, and 40-slot model failover router for **macOS, Linux, and Windows**. Bring the coding agents you already use (**Claude Code**, **Codex CLI**, **OpenCode**, **Aider**, **goose**, or manual git commits) or run **100% offline on local Ollama / vLLM**. Runs on hardware you own—zero seat fees, zero token markup, zero cloud middleman.
+Chump is a local coordinator for the coding agents you already use — **Claude Code**, **Codex CLI**, **OpenCode**, **Aider**, **goose**, or plain git commits — and for local models on **Ollama** / **vLLM**. It is vendor-neutral: it doesn't replace your agent, it keeps several of them from stepping on each other. Each agent gets its own git worktree and a lease on the files it is editing; a pre-commit hook blocks a commit that touches a file another agent holds; when one model provider rate-limits, work fails over to the next one you configured. It is a single Rust binary for **macOS, Linux, and Windows**, it runs on your machine, and your code and API keys never pass through a Chump server.
 
-**Product Site & Interactive Tools:** [repairman29.github.io/chump](https://repairman29.github.io/chump/) · **Quickstart:** [repairman29.github.io/chump/docs](https://repairman29.github.io/chump/docs/) · **Searchable Reference:** [repairman29.github.io/chump/reference](https://repairman29.github.io/chump/reference/) · **Offline Ollama Guide:** [docs/QUICKSTART_OFFLINE.md](docs/QUICKSTART_OFFLINE.md) · **License:** AGPL-3.0 (binaries) + Apache-2.0 (13 library crates; see [NOTICE](NOTICE))
+**Site:** [repairman29.github.io/chump](https://repairman29.github.io/chump/) · **Quickstart:** [repairman29.github.io/chump/docs](https://repairman29.github.io/chump/docs/) · **Reference:** [repairman29.github.io/chump/reference](https://repairman29.github.io/chump/reference/) · **Offline (Ollama):** [docs/QUICKSTART_OFFLINE.md](docs/QUICKSTART_OFFLINE.md) · **Stuck?** [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md)
+
+**License:** the `chump` binary and applications are **AGPL-3.0**; **13 reusable library crates are Apache-2.0** (60 crates in the workspace: 47 AGPL-3.0, 13 Apache-2.0). Using Chump on your own code does not change your code's license. Details: [NOTICE](NOTICE).
 
 ---
 
@@ -14,21 +16,25 @@ Running one coding agent inside one terminal is solved. Running five in parallel
 
 | Failure Mode | 5 Raw Agent Tabs (Without Chump) | Parallel Fleet Supervised by Chump |
 |---|---|---|
-| **Shared file edits** | Silent overwrites & painful git rebase conflicts | **Sub-2ms Rust `pre-commit` path & symbol lease firewall** |
+| **Shared file edits** | Silent overwrites & painful git rebase conflicts | **Rust `pre-commit` file-lease firewall** (leases are enforced per file; see note below) |
 | **Upstream HTTP 429 / quota hit** | Mid-refactor crash or stalled terminal session | **40-slot failover across OAuth, fast APIs & `$0` local Ollama** |
 | **Agent claims “Done!” early** | Unpushed branch, failing tests, or hallucinated merge | **Proof-of-merge check verifies commit on `origin/main` before closing** |
-| **CI & git hook edits** | Agent weakens `.github/workflows/` to pass checks | **Compile-time gate guard holds `--auto-merge` for human review** |
+| **CI & git hook edits** | Agent weakens `.github/workflows/` to pass checks | **Gate guard holds `--auto-merge` for human review** |
+
+> **Lease granularity, honestly:** leases are enforced at **file** level. You can scope a claim to a symbol (`src/auth.rs::verify`) so other agents can see what you are working on, but the pre-commit firewall treats it as a lease on the whole file (`src/auth.rs`).
 
 Chump ships two independent, composable layers in one binary:
 
-- **1. The Coordinator (works with any coding agent):** SQLite WAL task queue (`.chump/state.db`), path and symbol-region file leases (`.chump-locks/`), isolated git worktrees, an `ambient.jsonl` event stream, native Rust `pre-commit` / `pre-push` guards (`chump hook`), and a gate-guarded PR shipper (`chump ship`).
+- **1. The Coordinator (works with any coding agent):** SQLite WAL task queue (`.chump/state.db`), file and directory leases (`.chump-locks/`), isolated git worktrees, an `ambient.jsonl` event stream, native Rust `pre-commit` / `pre-push` guards (`chump hook`), and a gate-guarded PR shipper (`chump ship`).
 - **2. The Built-in Local Agent (optional):** Connects directly to Ollama, LM Studio, llama.cpp, vLLM, or your configured provider cascade, keeps persistent SQLite FTS5 + graph memory, exposes 30+ approval-gated tools, and speaks CLI, web cockpit (`/v2/`), [Agent Client Protocol (`chump --acp`)](docs/architecture/ACP.md) for Zed and JetBrains, or [optional chat adapters](docs/architecture/MESSAGING_ADAPTERS.md).
 
 ---
 
 ## 60-Second Install & Quickstart
 
-### 1. Install the Binary
+The same order everywhere (this README, [docs/README.md](docs/README.md), and the [site](https://repairman29.github.io/chump/)): **install → verify → guard a repo → configure models → run the supervisor.**
+
+### 1. Install the binary
 
 ```bash
 # macOS (Homebrew pre-built bottle, ~25s)
@@ -44,18 +50,32 @@ powershell -ExecutionPolicy ByPass -c "irm https://github.com/repairman29/chump/
 cargo install --git https://github.com/repairman29/chump chump --locked
 ```
 
-### 2. Adopt Incrementally in Any Git Repository
+### 2. Verify the install
 
 ```bash
-# Step 1 (5s): Add <2ms Rust pre-commit lease-collision & secret-leak guards
-chump hook install
-chump hook status
+chump --version && chump config validate
+# chump 1.0.0 (…)
+# OK: ~/.chump/config.toml is valid (auth_mode=auto, fleet_mode=off, providers=0)
+```
 
-# Step 2 (20s): Scaffold & validate ~/.chump/config.toml (%USERPROFILE%\.chump\config.toml on Windows)
+`providers=0` is expected on a fresh install. Step 4 adds them. If either command fails, see [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
+
+### 3. Guard a repository (works with any agent, no model needed)
+
+```bash
+cd your-repo
+chump hook install    # Rust pre-commit / pre-push: file-lease collisions + secret leaks
+chump hook status
+```
+
+### 4. Configure models, then run the supervisor
+
+```bash
+# Scaffold & validate ~/.chump/config.toml (%USERPROFILE%\.chump\config.toml on Windows)
 chump config init
 chump config validate
 
-# Step 3 (35s): Register the native background supervisor + open the local cockpit
+# Register the native background supervisor (chumpd) + open the local cockpit
 #   - macOS:   ~/Library/LaunchAgents/com.chump.chumpd.plist (launchctl)
 #   - Linux:   ~/.config/systemd/user/chumpd.service (systemd --user)
 #   - Windows: Scheduled Task "ChumpDaemon" (schtasks)
@@ -115,7 +135,7 @@ tier = "local"
 | Primitive | What It Does |
 |---|---|
 | **`chump gap` (`.chump/state.db`)** | SQLite WAL task queue (`reserve`, `list`, `preflight`, `link-pr`, `ship`) with duplicate-task detection and proof-of-merge verification. |
-| **`chump claim` (`.chump-locks/*.json`)** | Atomic path (`crates/foo/*`) and symbol (`src/auth.rs::verify`) leases with heartbeat TTLs and isolated git worktree creation. |
+| **`chump claim` (`.chump-locks/*.json`)** | Atomic file and directory (`crates/foo/*`) leases with heartbeat TTLs and isolated git worktree creation. A symbol-scoped claim (`src/auth.rs::verify`) is recorded for visibility but enforced on the whole file. |
 | **`chump hook` (`crates/chump-git-hooks`)** | Compiled Rust `pre-commit` and `pre-push` firewall blocking cross-session lease collisions, credential leaks, and formatting drift. |
 | **`chump preflight` (`crates/chump-preflight`)** | Host-RAM-aware `CARGO_BUILD_JOBS` guard (`chump-pal`) + `cargo fmt`, `clippy -D warnings`, and scoped test suites before pushing. |
 | **`chump ship` (`crates/chump-ship`)** | Single-instance PR shipper that rebases clean stacks, opens PRs, refuses `--auto-merge` on `.github/workflows/*` or hook edits, and verifies merge landing. |

@@ -802,6 +802,15 @@ jobs:
       - name: Fleet-doctor canonical-checkout-dirty gate (RESILIENT-1686)
         run: bash scripts/ci/test-fleet-doctor-canonical-dirty.sh
 
+      # RESILIENT-1905: organ-binary-skew. check_organ_binary_skew must go
+      # RED on a requires=bin:* organ binary (other than chump) older than
+      # its crate source, and node-refresh-chump.sh's
+      # _refresh_other_organ_binaries must rebuild+install it. Guards the
+      # chump-fleet-server-sat-48-days-stale class. Hermetic, <5s; mirrored
+      # in chump preflight.
+      - name: Organ binary skew gate (RESILIENT-1905)
+        run: bash scripts/ci/test-resilient-1905-organ-binary-skew.sh
+
       # INFRA-1808: bootstrap-auto-install smoke — the hourly launchd job
       # (install-bootstrap-auto-launchd.sh) that self-runs
       # chump-fleet-bootstrap.sh --install must generate a valid plist and
@@ -1130,6 +1139,9 @@ jobs:
         # stub-systemctl test, <2s, mirrored in preflight.
         run: bash scripts/ci/test-organ-manifest-run-scope.sh
 
+      - name: brain on slim (RESILIENT-2243)
+        run: bash scripts/ci/test-brain-on-slim.sh
+
       - name: capabilities freshness report (CREDIBLE-240, advisory)
         # Says the catalog's age out loud in the CI log. Advisory for the same
         # reason as the release-staleness gate (INFRA-2475): a wall-clock check
@@ -1427,6 +1439,9 @@ jobs:
       - name: claim-time CHUMP_CLAIM_MODE blocking/advisory (INFRA-3765)
         run: bash scripts/ci/test-claim-mode.sh
 
+      - name: persistent worktree root + push on commit (RESILIENT-2256)
+        run: bash scripts/ci/test-claim-persistent-root-resilient-2256.sh
+
       - name: pre-push preflight guard (INFRA-1671)
         run: bash scripts/ci/test-pre-push-preflight-hook.sh
 
@@ -1531,6 +1546,21 @@ jobs:
       # The script builds ${CARGO_TARGET_DIR:-target}/debug/chump when absent.
       - name: gap mutation verbs reject unknown flags and handle --help (CREDIBLE-1565)
         run: bash scripts/ci/test-gap-verb-unknown-flag.sh
+
+      - name: review-organ tick defers repairs to a final pass (RESILIENT-2251)
+        run: bash scripts/ci/test-review-organ-tick-passes.sh
+
+      - name: review-organ routes dependabot uses-only workflow pin bumps to model review (RESILIENT-2333)
+        run: bash scripts/ci/test-resilient-2333-dependabot-action-pins.sh
+
+      - name: mutants-organ diff-line mutant runner for non-Rust and 0-mutant gates (RESILIENT-2332)
+        run: bash scripts/ci/test-resilient-2332-diff-line-mutants.sh
+
+      - name: fleet-server serves batphone picker + claim routes (RESILIENT-2254)
+        run: bash scripts/ci/test-fleet-server-batphone-picker.sh
+
+      - name: blocked re-triage expiry + organ (RESILIENT-2244)
+        run: bash scripts/ci/test-blocked-retriage.sh
 
       - name: pre-push cargo-test full-suite gate (INFRA-761)
         run: bash scripts/ci/test-pre-push-test-gate.sh
@@ -1720,6 +1750,17 @@ jobs:
         # in crates/chump-preflight/src/preflight.rs.
         run: cargo build -p chumpd && bash scripts/ci/test-chumpd-worker-loop.sh
 
+      - name: worker.sh refuses a contract-skewed chumpd (RESILIENT-1907)
+        # Pure-bash fixture (fake chumpd shim) — no cargo build needed.
+        # Mirrored in crates/chump-preflight/src/preflight.rs.
+        run: bash scripts/ci/test-resilient-1907-chumpd-contract-skew.sh
+
+      - name: node-refresh installs chump/chumpd by rename, never cp-over-busy (RESILIENT-1907)
+        # Pure-bash fixture; extracts the real _install_binary functions from
+        # scripts/ops/node-refresh-chump.sh — no cargo build needed. Mirrored
+        # in crates/chump-preflight/src/preflight.rs.
+        run: bash scripts/ci/test-resilient-1907-node-refresh-atomic-install.sh
+
       - name: bot-merge auto-close handshake (INFRA-154)
         run: |
           CHUMP_BIN="${CARGO_TARGET_DIR:-$(pwd)/target}/debug/chump" \
@@ -1736,6 +1777,9 @@ jobs:
 
       - name: organ-deploy dark-organ audit — root cause per organ (RESILIENT-1534)
         run: bash scripts/ci/test-resilient-1534-organ-dark-audit.sh
+
+      - name: hub bring-up order — home=hub migration + tiered memory gating on closetjunky (RESILIENT-1906)
+        run: bash scripts/ci/test-resilient-1906-hub-bringup.sh
 
       - name: Dual-surface coordination smoke (INFRA-032)
         # INFRA-499 (2026-05-06): post-INFRA-498 docs/gaps/*.yaml deleted,
@@ -1834,6 +1878,12 @@ jobs:
           CHUMP_CENSUS_ALLOW_GROWTH: ${{ startsWith(github.head_ref, 'census/') && '1' || '0' }}
         run: bash scripts/ci/test-census-shrink-only.sh
 
+      - name: node attribution — host field, trailer rewrites, node-output query (INFRA-8059)
+        run: bash scripts/ci/test-node-attribution.sh
+
+      - name: embed nodes never run shipping organs (INFRA-8057)
+        run: bash scripts/ci/test-infra-8057-embed-no-shipping.sh
+
       - name: structural preflight subset on the bot-merge push path (RESILIENT-1622)
         # Proves `chump preflight --structural` exists + lists the seven no-build
         # gates, bot-merge runs it before push, the pre-push hook runs it under
@@ -1888,6 +1938,14 @@ jobs:
         # gaps-for-pr result so restoring a title regex flips it red. Hermetic.
         run: bash scripts/ci/test-credible-1551-converted-closers-behaviour.sh
 
+      - name: store_unreachable refuses local mutations (CREDIBLE-1701)
+        # A CHUMP_STORE_API_URL-configured node (RESILIENT-2285 batphone
+        # shard) must refuse reserve/set/ship/close/decompose --apply with
+        # `store_unreachable` and write nothing locally when the canonical
+        # store can't be verified reachable, instead of silently falling
+        # through to a local (non-canonical) state.db write. Hermetic.
+        run: CHUMP_BIN="${CARGO_TARGET_DIR:-$(pwd)/target}/debug/chump" bash scripts/ci/test-store-unreachable.sh
+
       - name: CSS token-discipline smoke (INFRA-1590)
         run: bash scripts/ci/test-css-token-discipline.sh
 
@@ -1917,6 +1975,8 @@ jobs:
 
       - name: Arm policy honored by every armer (RESILIENT-1613 / INFRA-8221)
         run: bash scripts/ci/test-arm-policy.sh
+      - name: Detached repair systemd-run scope PID guard (RESILIENT-2322)
+        run: bash scripts/ci/test-resilient-2322-scope-pid.sh
 
       - name: picker test INFRA-1254 inbox-first picker (CREDIBLE-1513)
         run: bash scripts/ci/test-inbox-first-picker.sh
@@ -1959,6 +2019,9 @@ jobs:
 
       - name: picker test pivot-lock cleanup (CREDIBLE-1513)
         run: bash scripts/ci/test-picker-pivot-lock-cleanup.sh
+
+      - name: picker test doc-wiring deprioritize (INFRA-8068)
+        run: bash scripts/ci/test-picker-doc-wiring-deprioritize.sh
 
       - name: picker test R1 in-flight no-repick (CREDIBLE-1513)
         run: python3 -I scripts/ci/test-r1-inflight-no-repick.py

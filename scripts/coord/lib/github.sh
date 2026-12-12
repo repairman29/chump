@@ -247,8 +247,8 @@ _chump_gh_now_ms() {
 #
 # Strategy: token-bucket window across the fleet via a shared lock file.
 # INFRA-1112: split into two buckets — mutations (writes) get a tighter cap.
-#   Mutations: .gh-throttle-window.mutation  CHUMP_GH_MUTATION_MAX (def 15/min)
-#   Queries:   .gh-throttle-window.query     CHUMP_GH_QUERY_MAX    (def 60/min)
+#   Mutations: .gh-throttle-window.mutation  CHUMP_GH_MUTATION_MAX (def 30/min)
+#   Queries:   .gh-throttle-window.query     CHUMP_GH_QUERY_MAX    (def 60/min, ONLY under low headroom / secondary pushback — ZERO-WASTE-162)
 # Per-script override: CHUMP_GH_THROTTLE_<SCRIPT> still applies after class cap.
 #
 # Algorithm:
@@ -302,6 +302,46 @@ _chump_gh_classify_call() {
     echo query
 }
 
+# ZERO-WASTE-162: throttle on real headroom, not a fixed node-wide bucket.
+# Queries are only rate-limited when (a) remaining core/graphql is under
+# CHUMP_GH_HEADROOM_FLOOR_PCT (default 20) of 5000, or (b) a secondary-limit
+# response was seen in the last CHUMP_GH_SECONDARY_WINDOW_MIN minutes (default 10).
+# Above the floor with no pushback a query never sleeps. Mutations keep a
+# burst guard (CHUMP_GH_MUTATION_MAX, default 30/min) regardless.
+# Remaining is cached CHUMP_GH_HEADROOM_TTL_S (default 20s) to avoid an extra
+# rate_limit call per gh call. Returns 0 = throttle should apply.
+_chump_gh_should_throttle_queries() {
+    [[ "${CHUMP_GH_THROTTLE_ALWAYS:-0}" == "1" ]] && return 0
+    local dir; dir="$(dirname "$(_chump_gh_ambient_path)")"
+    local now; now="$(date +%s)"
+    local marker="$dir/.gh-secondary-seen"
+    if [[ -f "$marker" ]]; then
+        local seen; seen="$(cat "$marker" 2>/dev/null || echo 0)"
+        [[ "$seen" =~ ^[0-9]+$ ]] || seen=0
+        if (( now - seen < ${CHUMP_GH_SECONDARY_WINDOW_MIN:-10} * 60 )); then
+            return 0
+        fi
+    fi
+    local cache="$dir/.gh-headroom.cache" ts=0 core=-1 gql=-1
+    if [[ -f "$cache" ]]; then
+        read -r ts core gql < "$cache" 2>/dev/null || true
+    fi
+    [[ "$ts" =~ ^[0-9]+$ ]] || ts=0
+    if (( now - ts >= ${CHUMP_GH_HEADROOM_TTL_S:-20} )); then
+        local rem _r
+        rem="$(_chump_gh_rate_remaining)"
+        read -r core gql _r <<<"$rem"
+        printf '%s %s %s\n' "$now" "$core" "$gql" > "$cache" 2>/dev/null || true
+    fi
+    # Unknown headroom: fail open (never sleep on missing data).
+    [[ "$core" =~ ^-?[0-9]+$ && "$gql" =~ ^-?[0-9]+$ ]] || return 1
+    local floor=$(( ${CHUMP_GH_HEADROOM_FLOOR_PCT:-20} * 50 ))  # pct of 5000
+    if (( core >= 0 && core < floor )) || (( gql >= 0 && gql < floor )); then
+        return 0
+    fi
+    return 1
+}
+
 _chump_gh_throttle_wait() {
     local script_tag="${1:-?}"
     local api_class="${2:-query}"  # INFRA-1112: "mutation" or "query"
@@ -309,8 +349,11 @@ _chump_gh_throttle_wait() {
     # INFRA-1112: class-specific cap and window file
     local limit
     if [[ "$api_class" == "mutation" ]]; then
-        limit="${CHUMP_GH_MUTATION_MAX:-15}"
+        limit="${CHUMP_GH_MUTATION_MAX:-30}"
     else
+        # ZERO-WASTE-162: queries are bucket-limited only on low headroom /
+        # recent secondary-limit pushback; otherwise never sleep.
+        _chump_gh_should_throttle_queries || return 0
         limit="${CHUMP_GH_QUERY_MAX:-${CHUMP_GH_MAX_CALLS_PER_MIN:-60}}"
     fi
     # Per-script override still applies (takes precedence over class default)
@@ -514,6 +557,10 @@ chump_gh() {
         if [[ -n "$_tmp_stderr" ]] && (( rc != 0 )); then
             local _err
             _err="$(cat "$_tmp_stderr" 2>/dev/null || true)"
+            if _chump_gh_is_secondary_limit "$_err"; then
+                # ZERO-WASTE-162: remember real pushback so query throttle engages.
+                date +%s > "$(dirname "$(_chump_gh_ambient_path)")/.gh-secondary-seen" 2>/dev/null || true
+            fi
             if _chump_gh_is_secondary_limit "$_err" && (( _retries < 4 )); then
                 sleep "$_sleep_s"
                 _total_waited_ms=$(( _total_waited_ms + _sleep_s * 1000 ))

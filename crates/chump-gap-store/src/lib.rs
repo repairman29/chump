@@ -260,7 +260,17 @@ impl GapStore {
     /// checkout's `.chump/state.db` (linked worktrees resolve to their main
     /// checkout) > `<repo_root>/.chump/state.db`.
     pub fn db_path(repo_root: &Path) -> PathBuf {
-        store_path::state_db_path(repo_root)
+        // CREDIBLE-1715: under `cargo test` of this crate, never honour
+        // CHUMP_STATE_DB — a worker daemon exporting it made fixture
+        // `GapStore::open(tempdir)` write leases into the LIVE store.
+        #[cfg(test)]
+        {
+            store_path::resolve_with(repo_root, None, None).path
+        }
+        #[cfg(not(test))]
+        {
+            store_path::state_db_path(repo_root)
+        }
     }
 
     /// Test-only accessor for the underlying connection. Production callers
@@ -3145,6 +3155,20 @@ impl GapStore {
             return Ok(PreflightResult::Claimed(s));
         }
         Ok(PreflightResult::Available)
+    }
+
+    /// RESILIENT-2222: release ONE session's lease on ONE gap. Returns whether a
+    /// row was deleted. The worker calls this at cycle end so a long-lived
+    /// worker process (whose pid stays alive across cycles, so the
+    /// RESILIENT-2233 dead-pid reaper never fires) does not hold the lease for
+    /// the full TTL after its PR is already open. Scoped to the caller's own
+    /// session: a lease held by another session is never touched.
+    pub fn release_lease(&self, gap_id: &str, session_id: &str) -> Result<bool> {
+        let changed = self.conn.execute(
+            "DELETE FROM leases WHERE session_id=?1 AND gap_id=?2",
+            params![session_id, gap_id],
+        )?;
+        Ok(changed > 0)
     }
 
     /// RESILIENT-2233: delete store leases whose owning session is provably
@@ -8006,6 +8030,18 @@ impl GapStore {
         )?;
         Ok(())
     }
+
+    /// CREDIBLE-1720: flip a still-`open` gap_prs row to `closed` once GitHub
+    /// reports the PR closed without merging. Only touches `open` rows (never
+    /// downgrades `merged`). Idempotent; a missing row is a no-op.
+    pub fn mark_pr_closed(&self, gap_id: &str, pr_number: i64) -> Result<()> {
+        self.conn.execute(
+            "UPDATE gap_prs SET state='closed' WHERE gap_id=?1 AND pr_number=?2 \
+             AND lower(state)='open'",
+            params![gap_id, pr_number],
+        )?;
+        Ok(())
+    }
 }
 
 // ────────── repos table (MISSION-033) ──────────
@@ -10182,6 +10218,41 @@ mod tests {
         );
         // Best-effort: a missing row is a no-op, never an error.
         store.mark_pr_merged("CREDIBLE-1551", 999999).unwrap();
+    }
+
+    #[test]
+    fn mark_pr_closed_flips_open_only_and_list_filter_sees_it() {
+        let (store, _dir) = test_store();
+        // Unique ids: tests may share a persistent scratch store.
+        let tag = unix_now() % 1_000_000;
+        let gap = format!("CREDIBLE-1720-T{tag}");
+        let (pr_a, pr_b) = (9_000_000 + tag, 9_100_000 + tag);
+        store.link_pr(&gap, pr_a, "aaa").unwrap();
+        store.link_pr(&gap, pr_b, "bbb").unwrap();
+        store.mark_pr_merged(&gap, pr_b).unwrap();
+        let open = |s: &GapStore| {
+            s.list_prs_for_gap(&gap)
+                .unwrap()
+                .into_iter()
+                .filter(|r| r.state.eq_ignore_ascii_case("open"))
+                .count()
+        };
+        assert_eq!(open(&store), 1);
+        store.mark_pr_closed(&gap, pr_a).unwrap();
+        assert_eq!(open(&store), 0);
+        assert_eq!(
+            store.get_pr_link(&gap, pr_a).unwrap().unwrap().state,
+            "closed"
+        );
+        // never downgrades merged; missing row is a no-op
+        store.mark_pr_closed(&gap, pr_b).unwrap();
+        assert_eq!(
+            store.get_pr_link(&gap, pr_b).unwrap().unwrap().state,
+            "merged"
+        );
+        store.mark_pr_closed(&gap, 1).unwrap();
+        store.unlink_pr(&gap, pr_a, "test cleanup").unwrap();
+        store.unlink_pr(&gap, pr_b, "test cleanup").unwrap();
     }
 
     // ── EFFECTIVE-679: idea-drop intake tests ──────────────────────────
@@ -15799,5 +15870,30 @@ esac
         assert_eq!(parsed[2], "item with # hash comment syntax inside");
         assert_eq!(parsed[3], "- leading dash bullet item");
         assert_eq!(parsed[4], "unquoted_yaml_key: value after colon-space");
+    }
+}
+
+#[cfg(test)]
+mod credible_1715_env_isolation {
+    use super::*;
+
+    /// CREDIBLE-1715: a fixture store must resolve inside its tempdir even
+    /// when CHUMP_STATE_DB points at a production store.
+    #[test]
+    fn fixture_store_ignores_chump_state_db() {
+        let live = tempfile::tempdir().unwrap();
+        let fixture = tempfile::tempdir().unwrap();
+        let live_db = live.path().join("live.db");
+        // SAFETY: only this test touches CHUMP_STATE_DB in this crate.
+        unsafe { std::env::set_var("CHUMP_STATE_DB", &live_db) };
+        let p = GapStore::db_path(fixture.path());
+        let _ = GapStore::open(fixture.path());
+        unsafe { std::env::remove_var("CHUMP_STATE_DB") };
+        assert!(
+            p.starts_with(fixture.path()),
+            "resolved outside tempdir: {}",
+            p.display()
+        );
+        assert!(!live_db.exists(), "fixture wrote to CHUMP_STATE_DB path");
     }
 }

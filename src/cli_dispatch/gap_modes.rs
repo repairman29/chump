@@ -95,16 +95,51 @@ pub(crate) async fn dispatch_gap_or_tail(args: Vec<String>) -> Result<()> {
             }
         }
 
+        // CREDIBLE-1701: a node with CHUMP_STORE_API_URL / CHUMP_GAP_API_URL
+        // set (RESILIENT-2285 batphone shard config) has a local state.db
+        // that is NOT canonical — it exists only so reads stay fast. If the
+        // canonical store can't be verified reachable (network error OR a
+        // non-2xx response, including the 401-no-token case), every mutation
+        // must refuse rather than silently fall through to a local write.
+        // That exact fallthrough is how the Oct 26 RESILIENT-323/328/333
+        // rows on slim ended up existing nowhere canonical.
+        // `decompose` only mutates when `--apply` is passed (plain decompose
+        // is a dry-run suggestion/read path RESILIENT-2285 already lets fall
+        // back read-only); gate it the same way, and BEFORE `GapStore::open`
+        // below so a refused --apply never even creates an empty state.db.
+        let is_mutating_decompose = subcmd == "decompose" && args.iter().any(|a| a == "--apply");
+        if (matches!(
+            subcmd,
+            "reserve"
+                | "set"
+                | "update"
+                | "modify"
+                | "edit"
+                | "change"
+                | "ship"
+                | "close"
+                | "link-pr"
+        ) || is_mutating_decompose)
+            && refuse_mutation_if_store_unreachable(subcmd).await
+        {
+            std::process::exit(1);
+        }
+
         // A client explicitly configured for canonical-server mode must not
         // touch its local state.db before routing. Otherwise a corrupt or
         // stale Mac replica can block the very recovery path intended to
         // replace it. The server performs the normal validation and mutation
         // against its own managed checkout; failures are deliberately
         // fail-closed below.
+        //
+        // INFRA-9617: `link-pr` is included so the gap_prs FK row a canonical
+        // `ship --closed-pr` later validates actually lands on the server
+        // that performs that validation, instead of only ever reaching a
+        // local state.db the server never reads.
         if gap_route::canonical_server_mode()
             && matches!(
                 subcmd,
-                "reserve" | "set" | "update" | "modify" | "edit" | "change" | "ship"
+                "reserve" | "set" | "update" | "modify" | "edit" | "change" | "ship" | "link-pr"
             )
         {
             let server_base = std::env::var(gap_route::GAP_SERVER_ENV)
@@ -198,6 +233,46 @@ pub(crate) async fn dispatch_gap_or_tail(args: Vec<String>) -> Result<()> {
                     };
                     gap_route::route_gap_mutation(&server_base, &token, &body).await
                 }
+                // INFRA-9617: route `link-pr` canonically so the gap_prs FK
+                // row a canonical `ship --closed-pr N` later validates
+                // actually exists on the server doing that validation.
+                "link-pr" => {
+                    let gap_id = args.get(3).cloned().unwrap_or_else(|| {
+                        eprintln!(
+                            "Usage: chump gap link-pr <GAP-ID> <PR-NUMBER> --sha <SHA> [--multi] [--move]"
+                        );
+                        std::process::exit(2);
+                    });
+                    let pr_number: i64 = args
+                        .get(4)
+                        .and_then(|s| s.parse::<i64>().ok())
+                        .filter(|n| *n > 0)
+                        .unwrap_or_else(|| {
+                            eprintln!(
+                                "chump gap link-pr: PR-NUMBER must be a positive integer (got {:?})",
+                                args.get(4)
+                            );
+                            std::process::exit(2);
+                        });
+                    let head_sha = flag("--sha").unwrap_or_else(|| {
+                        eprintln!(
+                            "Usage: chump gap link-pr <GAP-ID> <PR-NUMBER> --sha <SHA> [--multi] [--move]"
+                        );
+                        std::process::exit(2);
+                    });
+                    let multi = args.iter().skip(3).any(|a| a == "--multi");
+                    let move_link = args.iter().skip(3).any(|a| a == "--move");
+                    let body = gap_route::GapMutationBody {
+                        op: "link-pr".into(),
+                        gap_id: Some(gap_id),
+                        pr_number: Some(pr_number),
+                        head_sha: Some(head_sha),
+                        multi: Some(multi),
+                        move_link: Some(move_link),
+                        ..Default::default()
+                    };
+                    gap_route::route_gap_mutation(&server_base, &token, &body).await
+                }
                 "set" | "update" | "modify" | "edit" | "change" => {
                     let gap_id = args.get(3).cloned().unwrap_or_else(|| {
                         eprintln!("Usage: chump gap set <GAP-ID> [--title T] [--description D] [--priority P]");
@@ -287,6 +362,7 @@ pub(crate) async fn dispatch_gap_or_tail(args: Vec<String>) -> Result<()> {
                         }
                         "reserve" => println!("{}", result.gap_id),
                         "ship" => println!("shipped {}", result.gap_id),
+                        "link-pr" => println!("linked {} -> {}", result.gap_id, result.detail),
                         _ => println!("updated {}", result.gap_id),
                     }
                     return Ok(());
@@ -338,7 +414,15 @@ pub(crate) async fn dispatch_gap_or_tail(args: Vec<String>) -> Result<()> {
                     }
                 });
 
-                match store.get(&id) {
+                // RESILIENT-2285: when CHUMP_STORE_API_URL / CHUMP_GAP_API_URL is set
+                // (batphone shard node), query the canonical remote hub FIRST so stale
+                // local YAML-mirror state.db replicas are never treated as truth.
+                let show_res = if remote_store_api_config().is_some() {
+                    Ok(remote_store_get_gap(&id).await)
+                } else {
+                    store.get(&id)
+                };
+                match show_res {
                     Ok(Some(g)) => {
                         // CREDIBLE-033: parse AC items for rich rendering.
                         let ac_items = gap_store::parse_json_ac_list(&g.acceptance_criteria);
@@ -974,7 +1058,11 @@ pub(crate) async fn dispatch_gap_or_tail(args: Vec<String>) -> Result<()> {
                         .unwrap_or_else(|| "New gap".into())
                 });
                 let mut priority = flag("--priority").unwrap_or_else(|| "P2".into());
-                let p0_override_reason = flag("--p0-override").or_else(|| flag("--cap-override"));
+                // CREDIBLE-1721: --cap-override is retired (pillar cap no longer mutates priority).
+                if flag("--cap-override").is_some() {
+                    eprintln!("[reserve] --cap-override is retired (CREDIBLE-1721): quotas no longer change priority; flag ignored");
+                }
+                let p0_override_reason = flag("--p0-override");
                 let reserve_description = flag("--description").unwrap_or_default();
                 let all_rows_for_reserve = store.list(None).unwrap_or_default();
 
@@ -1005,25 +1093,19 @@ pub(crate) async fn dispatch_gap_or_tail(args: Vec<String>) -> Result<()> {
                                 pending_p0_override = Some((open_p0_count, reason.to_string()));
                             }
                             _ => {
+                                // CREDIBLE-1721: advisory only — never refuse intake on a count.
                                 eprintln!(
-                                    "chump gap reserve: open P0 budget ({OPEN_P0_BUDGET}) exceeded — currently {open_p0_count} open P0 gaps (CREDIBLE-1543)."
+                                    "[reserve] advisory: {open_p0_count} open P0 gaps (reference budget {OPEN_P0_BUDGET}); proceeding at {priority} (CREDIBLE-1721)."
                                 );
-                                eprintln!(
-                                    "Demote or close an existing P0 first, file at P1/P2, or pass --p0-override <reason> (audited to ambient.jsonl)."
-                                );
-                                std::process::exit(1);
                             }
                         }
                     }
                 }
 
-                // ── CREDIBLE-072: per-pillar weekly merge-share cap / floor ─────
-                // A NEW gap in a pillar that already holds >30% of the last 7
-                // days' merges is demoted to P2; when EFFECTIVE+CREDIBLE are
-                // under 50% combined, a NEW gap in either is bumped one tier
-                // (P0 bumps held to the P0 budget). `--cap-override <reason>`
-                // keeps the requested priority and is logged. Every decision
-                // other than "keep" emits kind=pillar_cap_demote.
+                // ── CREDIBLE-1721: priority-mix is an ADVISORY signal, never a mutation ──
+                // (retires the CREDIBLE-072 cap/floor demote+bump). One
+                // kind=priority_mix_advisory event carries the numbers; the
+                // requested priority is kept as-is.
                 let mut pillar_cap_event: Option<String> = None;
                 if pillar_cap::enabled() {
                     if let Some(pillar) = pillar_cap::pillar_of(&title, &domain) {
@@ -1043,39 +1125,13 @@ pub(crate) async fn dispatch_gap_or_tail(args: Vec<String>) -> Result<()> {
                             .iter()
                             .filter(|g| g.status == "open" && g.priority == "P0")
                             .count();
-                        let cap_override = flag("--cap-override");
-                        let decision = pillar_cap::decide(pillar, &priority, &shares, open_p0);
-                        let (decision_label, new_priority) = match (&cap_override, &decision) {
-                            (_, pillar_cap::Decision::Keep) => ("keep", None),
-                            (Some(_), _) => ("override", None),
-                            (None, pillar_cap::Decision::Demote { to })
-                            | (None, pillar_cap::Decision::Bump { to }) => {
-                                (decision.label(), Some(to.to_string()))
-                            }
-                        };
-                        if decision_label != "keep" {
-                            let from = priority.clone();
-                            let to = new_priority.clone().unwrap_or_else(|| priority.clone());
-                            if !args.iter().any(|a| a == "--quiet") {
-                                eprintln!(
-                                    "[reserve] CREDIBLE-072: {pillar} is {:.0}% of 7d merges — {decision_label} {from} → {to}",
-                                    shares.pct(pillar)
-                                );
-                            }
-                            let ts = chrono::Utc::now().format("%Y-%m-%dT%H:%M:%SZ").to_string();
-                            let reason = cap_override
-                                .clone()
-                                .unwrap_or_default()
-                                .replace(['"', '\\'], "");
-                            // gap_id is filled in once the reserve succeeds.
-                            pillar_cap_event = Some(format!(
-                                r#"{{"ts":"{ts}","kind":"pillar_cap_demote","gap_id":"{{GAP_ID}}","pillar":"{pillar}","current_share":{:.1},"decision":"{decision_label}","from":"{from}","to":"{to}","override_reason":"{reason}"}}"#,
-                                shares.pct(pillar)
-                            ));
-                        }
-                        if let Some(p) = new_priority {
-                            priority = p;
-                        }
+                        let ts = chrono::Utc::now().format("%Y-%m-%dT%H:%M:%SZ").to_string();
+                        // gap_id is filled in once the reserve succeeds.
+                        pillar_cap_event = Some(format!(
+                            r#"{{"ts":"{ts}","kind":"priority_mix_advisory","gap_id":"{{GAP_ID}}","pillar":"{pillar}","merge_share_7d_pct":{:.1},"merges_7d":{},"open_p0":{open_p0},"priority":"{priority}"}}"#,
+                            shares.pct(pillar),
+                            shares.total
+                        ));
                     }
                 }
                 let effort = flag("--effort").unwrap_or_else(|| "m".into());
@@ -1654,6 +1710,9 @@ pub(crate) async fn dispatch_gap_or_tail(args: Vec<String>) -> Result<()> {
                 // open-pickable distribution and warn/block overweighted pillars.
                 // Bypass: CHUMP_PILLAR_BALANCE_DISABLE=1 or --force-pillar flag.
                 let force_pillar = args.iter().any(|a| a == "--force-pillar");
+                if force_pillar {
+                    eprintln!("[reserve] --force-pillar is retired (CREDIBLE-1721): pool share no longer blocks reserve; flag ignored");
+                }
                 let pillar_balance_disabled =
                     std::env::var("CHUMP_PILLAR_BALANCE_DISABLE").as_deref() == Ok("1");
                 if !pillar_balance_disabled && !force {
@@ -1761,49 +1820,9 @@ pub(crate) async fn dispatch_gap_or_tail(args: Vec<String>) -> Result<()> {
                             .collect();
                             underfed.retain(|p| p != proposed_pillar.as_str());
 
-                            if new_ratio >= block_threshold && !force_pillar {
-                                eprintln!(
-                                    "[reserve] PILLAR BLOCKED (INFRA-1152): {} would be {:.0}% of open-pickable gaps (threshold {:.0}%).",
-                                    proposed_pillar,
-                                    new_ratio * 100.0,
-                                    block_threshold * 100.0,
-                                );
-                                eprintln!(
-                                    "[reserve]   Current distribution ({} pickable gaps):",
-                                    total_pickable
-                                );
-                                let mut sorted_pillars: Vec<_> = pillar_counts.iter().collect();
-                                sorted_pillars.sort_by(|a, b| b.1.cmp(a.1));
-                                for (p, cnt) in &sorted_pillars {
-                                    eprintln!(
-                                        "[reserve]     {:12} {:3} ({:.0}%)",
-                                        p,
-                                        cnt,
-                                        (**cnt as f64) / (total_pickable as f64) * 100.0
-                                    );
-                                }
-                                if !underfed.is_empty() {
-                                    eprintln!(
-                                        "[reserve]   Under-fed pillars (< {:.0}%): {}",
-                                        underfed_threshold * 100.0,
-                                        underfed.join(", ")
-                                    );
-                                }
-                                eprintln!("[reserve]   To override: add --force-pillar, or set CHUMP_PILLAR_BALANCE_DISABLE=1");
-                                // Emit ambient event
-                                let emit_path = worktree_root.join("scripts/dev/ambient-emit.sh");
-                                if emit_path.exists() {
-                                    let _ = std::process::Command::new("bash")
-                                        .arg(&emit_path)
-                                        .arg("pillar_balance_block")
-                                        .arg(format!("pillar={proposed_pillar}"))
-                                        .arg(format!("ratio={new_ratio:.2}"))
-                                        .arg(format!("total_pickable={total_pickable}"))
-                                        .current_dir(&worktree_root)
-                                        .status();
-                                }
-                                std::process::exit(1);
-                            } else if new_ratio >= warn_threshold {
+                            // CREDIBLE-1721: block retired — pool share is advisory only.
+                            let _ = (block_threshold, force_pillar);
+                            if new_ratio >= warn_threshold {
                                 eprintln!(
                                     "[reserve] PILLAR WARN (INFRA-1152): {} will be {:.0}% of open-pickable gaps (warn at {:.0}%).",
                                     proposed_pillar,
@@ -2430,7 +2449,15 @@ pub(crate) async fn dispatch_gap_or_tail(args: Vec<String>) -> Result<()> {
                 // repairing so the CREDIBLE-1613 gate below admits exactly
                 // that PR (and still refuses any other open PR for the gap).
                 let (repair_pr, repair_of) = dispatch_repair::parse_repair_target(&args);
-                match store.preflight(&gap_id) {
+                // RESILIENT-2285: on shard nodes with CHUMP_STORE_API_URL /
+                // CHUMP_GAP_API_URL set, remote hub preflight is authoritative
+                // and fail-closed (never consults stale local shard state.db).
+                let pf_res =
+                    resolve_gap_preflight_with_remote(&gap_id, remote_store_api_config(), |id| {
+                        store.preflight(id)
+                    })
+                    .await;
+                match pf_res {
                     Ok(gap_store::PreflightResult::Available) => {
                         // INFRA-2472: local state.db only reflects claims this
                         // machine has seen (synced via periodic coherence-sync
@@ -2456,6 +2483,16 @@ pub(crate) async fn dispatch_gap_or_tail(args: Vec<String>) -> Result<()> {
                             // repair target must still block (prefer a non-admitted
                             // row; with no target every row is non-admitted, so this
                             // is the first open row exactly as before).
+                            // CREDIBLE-1720: a gap_prs row only ever left `open` on
+                            // merge, so PRs GitHub closed blocked repairs forever.
+                            // Verify rows against GitHub first; fail-open if gh is down.
+                            let gh_bin = std::env::var("CHUMP_GH_BIN")
+                                .ok()
+                                .filter(|s| !s.trim().is_empty())
+                                .unwrap_or_else(|| "gh".to_string());
+                            dispatch_repair::reconcile_gap_pr_rows(
+                                &store, &repo_root, &gh_bin, &gap_id,
+                            );
                             let open_rows: Vec<(u64, String)> = store
                                 .list_prs_for_gap(&gap_id)
                                 .ok()
@@ -2543,6 +2580,49 @@ pub(crate) async fn dispatch_gap_or_tail(args: Vec<String>) -> Result<()> {
                             );
                             return Ok(());
                         }
+                        // RESILIENT-2222: `chump dispatch --repair` names the open
+                        // PR it is repairing (--repair-pr/--repair-of). Once that
+                        // PR exists, CREDIBLE-1613 refuses every later claim, so a
+                        // live lease can only belong to the session that opened
+                        // it; the repair is that work's continuation, not a
+                        // conflict. Admit exactly the target PR. No target, a
+                        // different PR, or a second open PR for the gap still
+                        // refuses (the lease wins). Receipt: every review-organ
+                        // repair on closetjunky died here on 2026-12-08 while the
+                        // looping worker's pid kept its 4h lease alive.
+                        if repair_pr.is_some() || repair_of.is_some() {
+                            let open_rows: Vec<(u64, String)> = store
+                                .list_prs_for_gap(&gap_id)
+                                .ok()
+                                .map(|rows| {
+                                    rows.into_iter()
+                                        .filter(|r| {
+                                            r.state.eq_ignore_ascii_case("open") && r.pr_number > 0
+                                        })
+                                        .map(|r| (r.pr_number as u64, r.head_sha))
+                                        .collect()
+                                })
+                                .unwrap_or_default();
+                            let fallback =
+                                dispatch_repair::find_open_pr_by_branch_prefix(&repo_root, &gap_id);
+                            if let Some((pr_number, head_ref)) =
+                                super::helpers::preflight_lease_yields_to_repair(
+                                    &open_rows,
+                                    fallback,
+                                    repair_pr,
+                                    repair_of.as_deref(),
+                                )
+                            {
+                                dispatch_repair::emit_preflight_repair_admitted_over_lease(
+                                    &repo_root, &gap_id, pr_number, &head_ref, &s,
+                                );
+                                println!(
+                                    "[preflight] OK {} — live-claimed by session {}, but this is a repair of its own open PR #{} ({}); admitted (RESILIENT-2222).",
+                                    gap_id, s, pr_number, head_ref
+                                );
+                                return Ok(());
+                            }
+                        }
                         eprintln!(
                             "[preflight] FAIL {} — live-claimed by session {}.",
                             gap_id, s
@@ -2568,6 +2648,69 @@ pub(crate) async fn dispatch_gap_or_tail(args: Vec<String>) -> Result<()> {
                         std::process::exit(1);
                     }
                 }
+            }
+            "release" => {
+                // RESILIENT-2222: a session releases ITS OWN store lease on a
+                // gap. The worker calls this at cycle end: a looping worker's
+                // pid stays alive, so the RESILIENT-2233 dead-pid reaper never
+                // fires and the lease outlived the cycle by the full TTL,
+                // blocking every repair of the PR the cycle opened. Idempotent;
+                // another session's lease is never touched.
+                if args
+                    .iter()
+                    .skip(3)
+                    .any(|a| matches!(a.as_str(), "--help" | "-h"))
+                {
+                    println!(
+                        "Usage: chump gap release <GAP-ID> [--session ID]\n\n\
+                         Delete this session's lease on the gap (CHUMP_SESSION_ID, or\n\
+                         --session). Idempotent: exit 0 whether or not a row existed; a\n\
+                         lease held by another session is never touched (RESILIENT-2222).\n\
+                         Exits 2 on usage error."
+                    );
+                    return Ok(());
+                }
+                let gap_id = args
+                    .get(3)
+                    .filter(|a| !a.starts_with('-'))
+                    .cloned()
+                    .unwrap_or_else(|| {
+                        eprintln!("Usage: chump gap release <GAP-ID> [--session ID]");
+                        std::process::exit(2);
+                    });
+                let rel_flag = |name: &str| -> Option<String> {
+                    args.iter()
+                        .position(|a| a == name)
+                        .and_then(|i| args.get(i + 1))
+                        .map(|v| v.trim().to_string())
+                        .filter(|v| !v.is_empty() && !v.starts_with("--"))
+                };
+                let session_id = rel_flag("--session")
+                    .or_else(|| crate::ambient_stream::env_session_id())
+                    .unwrap_or_else(|| {
+                        eprintln!(
+                            "chump gap release: no session (set CHUMP_SESSION_ID or pass --session)"
+                        );
+                        std::process::exit(2);
+                    });
+                match store.release_lease(&gap_id, &session_id) {
+                    Ok(true) => {
+                        dispatch_repair::emit_lease_released_by_owner(
+                            &repo_root,
+                            &gap_id,
+                            &session_id,
+                        );
+                        println!("released {gap_id} lease for session {session_id}");
+                    }
+                    Ok(false) => {
+                        println!("no lease on {gap_id} held by session {session_id} (no-op)");
+                    }
+                    Err(e) => {
+                        eprintln!("chump gap release: {e:#}");
+                        std::process::exit(1);
+                    }
+                }
+                return Ok(());
             }
             "reap-dead-leases" => {
                 // RESILIENT-2233: release store leases of dead local sessions
@@ -3860,4 +4003,463 @@ pub(crate) async fn dispatch_gap_or_tail(args: Vec<String>) -> Result<()> {
     }
 
     Box::pin(runtime_modes::dispatch_runtime_tail(args)).await
+}
+
+/// Resolve remote canonical store base URL + optional bearer token for
+/// batphone shard nodes (`CHUMP_STORE_API_URL` or `CHUMP_GAP_API_URL`,
+/// RESILIENT-2285). Returns `None` when neither URL env var is set.
+fn remote_store_api_config_from<F>(getenv: F) -> Option<(String, Option<String>)>
+where
+    F: Fn(&str) -> Option<String>,
+{
+    let base = getenv("CHUMP_STORE_API_URL")
+        .filter(|s| !s.trim().is_empty())
+        .or_else(|| getenv("CHUMP_GAP_API_URL").filter(|s| !s.trim().is_empty()))?;
+    let token = getenv("CHUMP_GAP_API_TOKEN")
+        .filter(|s| !s.trim().is_empty())
+        .or_else(|| getenv("CHUMP_BATPHONE_TOKEN").filter(|s| !s.trim().is_empty()));
+    Some((base.trim().trim_end_matches('/').to_string(), token))
+}
+
+fn remote_store_api_config() -> Option<(String, Option<String>)> {
+    remote_store_api_config_from(|k| std::env::var(k).ok())
+}
+
+/// CREDIBLE-1701: probe the configured canonical store (`GET
+/// /api/store/gaps?limit=1`) with a short timeout. Any transport error OR
+/// non-2xx response (including 401 — no/expired batphone token) counts as
+/// unreachable; mutation callers must fail closed on that, not fall through
+/// to a local write.
+async fn probe_store_reachable(base_url: &str, token: Option<&str>) -> bool {
+    let Ok(client) = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(5))
+        .build()
+    else {
+        return false;
+    };
+    let url = format!("{}/api/store/gaps?limit=1", base_url.trim_end_matches('/'));
+    let mut req = client.get(&url);
+    if let Some(tok) = token {
+        req = req.header("Authorization", format!("Bearer {tok}"));
+    }
+    match req.send().await {
+        Ok(resp) => resp.status().is_success(),
+        Err(_) => false,
+    }
+}
+
+/// Path of the per-repo marker used to debounce `kind=store_unreachable`
+/// (AC2: once per organ per outage, not per call). Presence of the file
+/// means "already emitted for the outage currently in progress"; it is
+/// removed the moment the store answers again so the next outage re-emits.
+fn store_unreachable_marker_path() -> std::path::PathBuf {
+    repo_path::repo_root()
+        .join(".chump-locks")
+        .join("store_unreachable.marker")
+}
+
+/// CREDIBLE-1701: returns `true` when `subcmd` must be refused because a
+/// configured canonical store (`CHUMP_STORE_API_URL` / `CHUMP_GAP_API_URL`)
+/// could not be verified reachable. Callers MUST `std::process::exit(1)`
+/// immediately on `true` and must not open/write the local store first.
+/// Returns `false` (proceed as before) when no remote store is configured,
+/// or when it answered successfully.
+pub(crate) async fn refuse_mutation_if_store_unreachable(subcmd: &str) -> bool {
+    let Some((base, token)) = remote_store_api_config() else {
+        return false;
+    };
+    let marker = store_unreachable_marker_path();
+    if probe_store_reachable(&base, token.as_deref()).await {
+        // Store is back — reset the debounce so the next outage emits again.
+        let _ = std::fs::remove_file(&marker);
+        return false;
+    }
+    if !marker.exists() {
+        if let Some(parent) = marker.parent() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+        let _ = std::fs::write(&marker, format!("{subcmd}\n"));
+        // scanner-anchor: "kind":"store_unreachable"
+        let _ = crate::ambient_emit::emit(&crate::ambient_emit::EmitArgs {
+            kind: "store_unreachable".to_string(),
+            source: Some(format!("chump_gap_{subcmd}")),
+            fields: vec![
+                ("op".to_string(), subcmd.to_string()),
+                ("store".to_string(), base.clone()),
+            ],
+            ..Default::default()
+        });
+    }
+    eprintln!(
+        "chump gap {subcmd}: store_unreachable — CHUMP_STORE_API_URL ({base}) did not respond \
+         (network error or non-2xx, including 401); refusing to write a local, non-canonical \
+         state.db. Wait for the store to recover and retry."
+    );
+    true
+}
+
+fn json_str(v: &serde_json::Value, key: &str) -> String {
+    v.get(key)
+        .and_then(|x| x.as_str())
+        .unwrap_or_default()
+        .to_string()
+}
+
+fn json_opt_str(v: &serde_json::Value, key: &str) -> Option<String> {
+    v.get(key).and_then(|x| x.as_str()).map(|s| s.to_string())
+}
+
+fn gap_row_from_api_json(v: &serde_json::Value) -> Option<gap_store::GapRow> {
+    let id = json_str(v, "id");
+    if id.is_empty() {
+        return None;
+    }
+    Some(gap_store::GapRow {
+        id,
+        domain: json_str(v, "domain"),
+        title: json_str(v, "title"),
+        description: json_str(v, "description"),
+        priority: json_str(v, "priority"),
+        effort: json_str(v, "effort"),
+        status: json_str(v, "status"),
+        acceptance_criteria: json_str(v, "acceptance_criteria"),
+        depends_on: json_str(v, "depends_on"),
+        notes: json_str(v, "notes"),
+        source_doc: json_str(v, "source_doc"),
+        created_at: v.get("created_at").and_then(|x| x.as_i64()).unwrap_or(0),
+        closed_at: v.get("closed_at").and_then(|x| x.as_i64()),
+        opened_date: json_str(v, "opened_date"),
+        closed_date: json_str(v, "closed_date"),
+        closed_pr: v.get("closed_pr").and_then(|x| x.as_i64()),
+        skills_required: json_str(v, "skills_required"),
+        preferred_backend: json_str(v, "preferred_backend"),
+        preferred_machine: json_str(v, "preferred_machine"),
+        estimated_minutes: json_str(v, "estimated_minutes"),
+        required_model: json_str(v, "required_model"),
+        shipped_in: json_opt_str(v, "shipped_in"),
+        outcome_id: json_opt_str(v, "outcome_id"),
+        evidence: json_opt_str(v, "evidence"),
+    })
+}
+
+async fn remote_store_get_gap_from(
+    base_url: &str,
+    token: Option<&str>,
+    id: &str,
+) -> Option<gap_store::GapRow> {
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(5))
+        .build()
+        .ok()?;
+    let url = format!("{}/api/store/gaps/{}", base_url.trim_end_matches('/'), id);
+    let mut req = client.get(&url);
+    if let Some(tok) = token {
+        req = req.header("Authorization", format!("Bearer {tok}"));
+    }
+    let resp = req.send().await.ok()?;
+    if !resp.status().is_success() {
+        return None;
+    }
+    let val: serde_json::Value = resp.json().await.ok()?;
+    gap_row_from_api_json(&val)
+}
+
+async fn remote_store_get_gap(id: &str) -> Option<gap_store::GapRow> {
+    let (base, tok) = remote_store_api_config()?;
+    remote_store_get_gap_from(&base, tok.as_deref(), id).await
+}
+
+async fn remote_store_preflight_gap_from(
+    base_url: &str,
+    token: Option<&str>,
+    id: &str,
+) -> Option<gap_store::PreflightResult> {
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(5))
+        .build()
+        .ok()?;
+    let base = base_url.trim_end_matches('/');
+    let mut req = client.get(format!("{base}/api/gap/preflight/{id}"));
+    if let Some(tok) = token {
+        req = req.header("Authorization", format!("Bearer {tok}"));
+    }
+    // Fail-closed: only accept an explicit lease-aware response from
+    // GET /api/gap/preflight/{id}. Older hubs without the route (404) or
+    // unknown `result` values return None rather than a lease-blind Available.
+    let resp = req.send().await.ok()?;
+    if !resp.status().is_success() {
+        return None;
+    }
+    let val: serde_json::Value = resp.json().await.ok()?;
+    match val.get("result").and_then(|x| x.as_str()) {
+        Some("available") => Some(gap_store::PreflightResult::Available),
+        Some("done") => Some(gap_store::PreflightResult::Done),
+        Some("claimed") => {
+            let sid = val
+                .get("session_id")
+                .and_then(|x| x.as_str())
+                .unwrap_or("remote")
+                .to_string();
+            Some(gap_store::PreflightResult::Claimed(sid))
+        }
+        Some("not_found") => Some(gap_store::PreflightResult::NotFound),
+        _ => None,
+    }
+}
+
+/// Authoritative remote-first preflight dispatch for `chump gap preflight`
+/// (RESILIENT-2285). When `remote` is `Some`, NEVER invokes `local_preflight`;
+/// any hub error or unrecognised response fails closed with `Err`.
+async fn resolve_gap_preflight_with_remote<F>(
+    gap_id: &str,
+    remote: Option<(String, Option<String>)>,
+    local_preflight: F,
+) -> anyhow::Result<gap_store::PreflightResult>
+where
+    F: FnOnce(&str) -> anyhow::Result<gap_store::PreflightResult>,
+{
+    if let Some((base, tok)) = remote {
+        match remote_store_preflight_gap_from(&base, tok.as_deref(), gap_id).await {
+            Some(res) => Ok(res),
+            None => Err(anyhow::anyhow!(
+                "remote canonical store preflight failed for {} (fail-closed)",
+                gap_id
+            )),
+        }
+    } else {
+        local_preflight(gap_id)
+    }
+}
+
+#[cfg(test)]
+mod remote_store_tests {
+    use super::*;
+    use axum::{
+        extract::Path as AxPath,
+        http::{HeaderMap, StatusCode},
+        routing::get,
+        Json, Router,
+    };
+
+    #[tokio::test]
+    async fn remote_show_and_preflight_handle_all_hub_states_resilient_2285() {
+        let app = Router::new()
+            .route(
+                "/api/store/gaps/{id}",
+                get(|headers: HeaderMap, AxPath(id): AxPath<String>| async move {
+                    let ok_auth = headers
+                        .get("authorization")
+                        .and_then(|v| v.to_str().ok())
+                        == Some("Bearer test-tok");
+                    if !ok_auth {
+                        return (StatusCode::UNAUTHORIZED, Json(serde_json::json!({})));
+                    }
+                    match id.as_str() {
+                        "G-OPEN" => (
+                            StatusCode::OK,
+                            Json(serde_json::json!({
+                                "id": "G-OPEN",
+                                "domain": "RESILIENT",
+                                "title": "Remote gap title",
+                                "description": "Full spec",
+                                "priority": "P1",
+                                "effort": "s",
+                                "status": "open",
+                                "acceptance_criteria": "[\"ac1\"]",
+                                "notes": null,
+                                "closed_pr": null,
+                                "created_at": 1700000000
+                            })),
+                        ),
+                        "G-DONE-FALLBACK" => (
+                            StatusCode::OK,
+                            Json(serde_json::json!({
+                                "id": "G-DONE-FALLBACK",
+                                "domain": "RESILIENT",
+                                "title": "Done gap",
+                                "status": "done",
+                                "priority": "P1",
+                                "effort": "s"
+                            })),
+                        ),
+                        _ => (StatusCode::NOT_FOUND, Json(serde_json::json!({}))),
+                    }
+                }),
+            )
+            .route(
+                "/api/gap/preflight/{id}",
+                get(|headers: HeaderMap, AxPath(id): AxPath<String>| async move {
+                    let ok_auth = headers
+                        .get("authorization")
+                        .and_then(|v| v.to_str().ok())
+                        == Some("Bearer test-tok");
+                    if !ok_auth {
+                        return (StatusCode::UNAUTHORIZED, Json(serde_json::json!({})));
+                    }
+                    match id.as_str() {
+                        "G-OPEN" => (StatusCode::OK, Json(serde_json::json!({"result": "available"}))),
+                        "G-DONE" => (StatusCode::OK, Json(serde_json::json!({"result": "done"}))),
+                        "G-SELF" => (
+                            StatusCode::OK,
+                            Json(serde_json::json!({"result": "claimed", "session_id": "cuphead-s1"})),
+                        ),
+                        "G-MISSING" => (StatusCode::OK, Json(serde_json::json!({"result": "not_found"}))),
+                        "G-UNKNOWN" => (StatusCode::OK, Json(serde_json::json!({"result": "weird_future_state"}))),
+                        _ => (StatusCode::NOT_FOUND, Json(serde_json::json!({}))),
+                    }
+                }),
+            );
+
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let srv = tokio::spawn(async move {
+            axum::serve(listener, app).await.unwrap();
+        });
+        let base = format!("http://{addr}");
+
+        assert!(remote_store_get_gap_from(&base, Some("bad"), "G-OPEN")
+            .await
+            .is_none());
+        let g = remote_store_get_gap_from(&base, Some("test-tok"), "G-OPEN")
+            .await
+            .expect("remote gap row");
+        assert_eq!(g.id, "G-OPEN");
+        assert_eq!(g.title, "Remote gap title");
+        assert_eq!(g.notes, "");
+        assert_eq!(g.closed_pr, None);
+        assert!(remote_store_get_gap_from(&base, Some("test-tok"), "G-NOPE")
+            .await
+            .is_none());
+
+        // Unauthorized preflight fails closed (None -> CLI exits 1).
+        assert!(
+            remote_store_preflight_gap_from(&base, Some("bad"), "G-OPEN")
+                .await
+                .is_none()
+        );
+        assert!(matches!(
+            remote_store_preflight_gap_from(&base, Some("test-tok"), "G-OPEN").await,
+            Some(gap_store::PreflightResult::Available)
+        ));
+        assert!(matches!(
+            remote_store_preflight_gap_from(&base, Some("test-tok"), "G-DONE").await,
+            Some(gap_store::PreflightResult::Done)
+        ));
+        assert!(matches!(
+            remote_store_preflight_gap_from(&base, Some("test-tok"), "G-SELF").await,
+            Some(gap_store::PreflightResult::Claimed(ref sid)) if sid == "cuphead-s1"
+        ));
+        assert!(matches!(
+            remote_store_preflight_gap_from(&base, Some("test-tok"), "G-MISSING").await,
+            Some(gap_store::PreflightResult::NotFound)
+        ));
+        // Blocker B (RESILIENT-2285): 404 (older hub without /api/gap/preflight)
+        // and unknown result payloads fail closed (None), never lease-blind Available.
+        assert!(
+            remote_store_preflight_gap_from(&base, Some("test-tok"), "G-DONE-FALLBACK")
+                .await
+                .is_none()
+        );
+        assert!(
+            remote_store_preflight_gap_from(&base, Some("test-tok"), "G-UNKNOWN")
+                .await
+                .is_none()
+        );
+        assert!(preflight_claim_is_self(Some("cuphead-s1"), "cuphead-s1"));
+        assert!(!preflight_claim_is_self(Some("cuphead-s2"), "cuphead-s1"));
+
+        // Blocker A (RESILIENT-2285): pin CLI dispatch + fail-closed refusal.
+        // 1. Remote configured & hub says Claimed -> returns Claimed, NEVER consults local.
+        let mut local_called = false;
+        let res = resolve_gap_preflight_with_remote(
+            "G-SELF",
+            Some((base.clone(), Some("test-tok".to_string()))),
+            |_| {
+                local_called = true;
+                Ok(gap_store::PreflightResult::Available)
+            },
+        )
+        .await;
+        assert!(
+            !local_called,
+            "remote preflight must not consult local store"
+        );
+        assert!(matches!(
+            res,
+            Ok(gap_store::PreflightResult::Claimed(ref sid)) if sid == "cuphead-s1"
+        ));
+
+        // 2. Remote configured & hub fails (401 or 404) -> returns Err (CLI exits 1),
+        //    NEVER falls back to local store.
+        let mut local_called_on_401 = false;
+        let err_401 = resolve_gap_preflight_with_remote(
+            "G-OPEN",
+            Some((base.clone(), Some("bad".to_string()))),
+            |_| {
+                local_called_on_401 = true;
+                Ok(gap_store::PreflightResult::Available)
+            },
+        )
+        .await;
+        assert!(
+            !local_called_on_401,
+            "failed remote preflight must fail closed, not fall back to local store"
+        );
+        assert!(err_401.is_err());
+
+        let mut local_called_on_404 = false;
+        let err_404 = resolve_gap_preflight_with_remote(
+            "G-DONE-FALLBACK",
+            Some((base.clone(), Some("test-tok".to_string()))),
+            |_| {
+                local_called_on_404 = true;
+                Ok(gap_store::PreflightResult::Available)
+            },
+        )
+        .await;
+        assert!(!local_called_on_404);
+        assert!(err_404.is_err());
+
+        // 3. Remote unset -> delegates to local store.preflight.
+        let mut local_called_when_unset = false;
+        let local_res = resolve_gap_preflight_with_remote("G-OPEN", None, |_| {
+            local_called_when_unset = true;
+            Ok(gap_store::PreflightResult::Available)
+        })
+        .await;
+        assert!(local_called_when_unset);
+        assert!(matches!(
+            local_res,
+            Ok(gap_store::PreflightResult::Available)
+        ));
+
+        // 4. Env var precedence for remote_store_api_config_from.
+        assert!(remote_store_api_config_from(|_| None).is_none());
+        let cfg_store = remote_store_api_config_from(|k| match k {
+            "CHUMP_STORE_API_URL" => Some("http://100.90.52.126:7070/".to_string()),
+            "CHUMP_BATPHONE_TOKEN" => Some("bat-tok".to_string()),
+            _ => None,
+        });
+        assert_eq!(
+            cfg_store,
+            Some((
+                "http://100.90.52.126:7070".to_string(),
+                Some("bat-tok".to_string())
+            ))
+        );
+        let cfg_gap = remote_store_api_config_from(|k| match k {
+            "CHUMP_GAP_API_URL" => Some("http://100.90.52.126:7070".to_string()),
+            "CHUMP_GAP_API_TOKEN" => Some("gap-tok".to_string()),
+            _ => None,
+        });
+        assert_eq!(
+            cfg_gap,
+            Some((
+                "http://100.90.52.126:7070".to_string(),
+                Some("gap-tok".to_string())
+            ))
+        );
+
+        srv.abort();
+    }
 }

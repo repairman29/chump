@@ -23,6 +23,7 @@ trap 'rm -rf "$TMP_REPO"' EXIT
 git init -q "$TMP_REPO"
 git -C "$TMP_REPO" config user.email "test@example.com"
 git -C "$TMP_REPO" config user.name "test"
+git -C "$TMP_REPO" config core.hooksPath /dev/null  # hermetic: ignore global hooks
 mkdir -p "$TMP_REPO/src"
 echo "// base" > "$TMP_REPO/src/lib.rs"
 git -C "$TMP_REPO" add -A

@@ -99,6 +99,8 @@ cp "$REPO_ROOT/scripts/ci/lib/resolve-cargo-target-dir.sh" "$FIX/repo/scripts/ci
 rm -rf "$FIX/repo/target"
 cat > "$FIX/node/bin/chumpd" <<'EOF'
 #!/usr/bin/env bash
+# RESILIENT-1907: worker.sh probes --contract before exec; stub is current-contract.
+[[ "${1:-}" == "--contract" ]] && { echo 1; exit 0; }
 echo "stub-chumpd-ran:$*"
 exit 0
 EOF

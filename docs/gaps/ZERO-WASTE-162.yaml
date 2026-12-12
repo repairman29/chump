@@ -1,0 +1,20 @@
+- id: ZERO-WASTE-162
+  domain: ZERO-WASTE
+  title: "ZERO-WASTE: gh self-throttle (INFRA-1079/1112) slept 25.5h out of 32h on closetjunky while GitHub never pushed back — throttle on real headroom, not a fixed 60/min node-wide bucket"
+  status: done
+  priority: P1
+  effort: s
+  description: |
+    Audit 2026-12-07. scripts/coord/lib/github.sh:243-430 (INFRA-1079/1112) keeps one token bucket per node in .chump-locks/.gh-throttle-window.{query,mutation}: 60 queries/min and 15 mutations/min shared by every organ on the node, sleeping 1s per retry up to 30s and emitting kind=gh_self_throttled. On closetjunky from 2026-12-06T08:39Z to 2026-12-07T16:45Z (about 32h): 21234 throttle events, 25.5h of cumulative sleep, calls_in_window=60 every time. Over the same window 30918 github_api_call events never saw remaining_core below 4087/5000 (graphql min 4719/5000) and there were 0 secondary-limit, 403, or graphql_exhausted signals. The bucket is below GitHub's own primary rate (5000/h = 83/min) and knows nothing about real headroom. The only cited incident (INFRA-1153) was a 5h runaway pr-rescue loop, since fixed by its wall-clock timeout. Make the throttle a function of observed headroom and real pushback, and keep a burst guard only for mutations.
+  acceptance_criteria:
+    - the shim reads remaining core+graphql (already fetched for github_api_call) and only sleeps when remaining is under a headroom floor (default 20%) or a 403/secondary-limit response was seen in the last N minutes; above the floor it never sleeps
+    - the fixed query bucket is removed or defaulted above GitHub's primary rate; the mutation bucket stays, default raised and env-tunable
+    - "measured on closetjunky over 24h after node-refresh: sum of gh_self_throttled waited_ms under 5 minutes per hour and zero new 403/secondary-limit signals; both numbers written in the PR"
+    - "scripts/ci test pins: no sleep at 90% remaining with 100 calls in the window; sleep engages at 10% remaining; bash 3.2 safe"
+  opened_date: '2026-12-07'
+  closed_date: '2026-12-08'
+  closed_pr: 6066
+  outcome_id: NODE-SHIPS
+  evidence: |
+    COMMAND: grep gh_self_throttled .chump-locks/ambient.jsonl{.1,} | sum waited_ms; grep github_api_call | min remaining_core; grep -c 'secondary rate|403|graphql_exhausted'; gh api rate_limit OUTPUT: 14439 + 6795 throttle events, total wait 16.8h + 8.7h over 2026-12-06T08:39Z..2026-12-07T16:45Z; calls_in_window=60 at every event; 30918 github_api_call events, min remaining_core=4087/5000; graphql 4719/5000; 0 secondary-limit or 403 signals in both files; scripts/coord/lib/github.sh:312-314 CHUMP_GH_QUERY_MAX default 60/min, CHUMP_GH_MUTATION_MAX 15/min, one bucket per node shared by every organ THEORY: a fixed per-node bucket sized below GitHub's own primary limit (83/min core) makes every organ on the node queue behind every other organ for 7-8s per call, burning most of each hour, while the real limiter (remaining quota) sits above 80% ALT: the bucket prevents secondary-limit bursts (INFRA-1153 incident was a 5h runaway pr-rescue, fixed by its wall-clock timeout), so a burst guard keyed on real 403/secondary signals is enough
+

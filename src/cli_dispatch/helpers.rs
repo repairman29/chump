@@ -1225,3 +1225,110 @@ mod llm_complete_tests {
         assert_eq!(prompt.as_deref(), Some("Reply OK"));
     }
 }
+
+/// RESILIENT-2222: does a live lease on the gap yield to a `chump dispatch
+/// --repair` of the gap's OWN open PR?
+///
+/// Once a PR is open for a gap, CREDIBLE-1613 refuses every later claim, so
+/// the only session that can still hold the lease is the one that opened that
+/// PR. A repair of exactly that PR is the continuation of its work, not a
+/// conflict. Returns the admitted `(pr_number, head_ref)`, or `None` when the
+/// lease must still win: no repair target named, the target is a different PR,
+/// or a second open PR exists for the gap (RESILIENT-2237 ordering rule).
+/// `open_rows` are the gap's open `gap_prs` rows newest first; `fallback` is
+/// the `gh pr list` branch-prefix match used when the store has no row.
+pub(crate) fn preflight_lease_yields_to_repair(
+    open_rows: &[(u64, String)],
+    fallback: Option<(u64, String)>,
+    repair_pr: Option<u64>,
+    repair_of: Option<&str>,
+) -> Option<(u64, String)> {
+    if repair_pr.is_none() && repair_of.is_none() {
+        return None;
+    }
+    let candidate =
+        crate::dispatch_repair::select_open_pr_row(open_rows, repair_pr, repair_of).or(fallback)?;
+    if crate::dispatch_repair::repair_target_admits(
+        (candidate.0, &candidate.1),
+        repair_pr,
+        repair_of,
+    ) {
+        Some(candidate)
+    } else {
+        None
+    }
+}
+
+#[cfg(test)]
+mod resilient_2222_lease_yields_tests {
+    use super::preflight_lease_yields_to_repair;
+
+    fn rows(v: &[(u64, &str)]) -> Vec<(u64, String)> {
+        v.iter().map(|(n, h)| (*n, h.to_string())).collect()
+    }
+
+    #[test]
+    fn repair_of_the_gaps_own_open_pr_is_admitted() {
+        let r = rows(&[(777, "chump/x-fleet-1")]);
+        assert_eq!(
+            preflight_lease_yields_to_repair(&r, None, Some(777), Some("chump/x-fleet-1")),
+            Some((777, "chump/x-fleet-1".to_string()))
+        );
+        // PR number alone is enough (bot-merge passes both; the organ may pass one).
+        assert!(preflight_lease_yields_to_repair(&r, None, Some(777), None).is_some());
+        // Branch alone is enough too.
+        assert!(
+            preflight_lease_yields_to_repair(&r, None, None, Some("chump/x-fleet-1")).is_some()
+        );
+    }
+
+    #[test]
+    fn no_target_means_the_lease_wins() {
+        let r = rows(&[(777, "chump/x-fleet-1")]);
+        assert_eq!(preflight_lease_yields_to_repair(&r, None, None, None), None);
+    }
+
+    #[test]
+    fn mutant_a_different_pr_as_target_is_refused() {
+        let r = rows(&[(777, "chump/x-fleet-1")]);
+        assert_eq!(
+            preflight_lease_yields_to_repair(&r, None, Some(778), Some("chump/other")),
+            None
+        );
+        assert_eq!(
+            preflight_lease_yields_to_repair(&r, None, Some(0), None),
+            None
+        );
+    }
+
+    #[test]
+    fn a_second_open_pr_still_blocks_even_when_one_is_the_target() {
+        let r = rows(&[(777, "chump/x-fleet-1"), (779, "chump/x-fleet-2")]);
+        assert_eq!(
+            preflight_lease_yields_to_repair(&r, None, Some(777), None),
+            None
+        );
+        let r2 = rows(&[(779, "chump/x-fleet-2"), (777, "chump/x-fleet-1")]);
+        assert_eq!(
+            preflight_lease_yields_to_repair(&r2, None, Some(777), None),
+            None
+        );
+    }
+
+    #[test]
+    fn store_without_rows_uses_the_branch_prefix_fallback() {
+        let fb = Some((777, "chump/x-fleet-1".to_string()));
+        assert_eq!(
+            preflight_lease_yields_to_repair(&[], fb.clone(), Some(777), None),
+            fb
+        );
+        assert_eq!(
+            preflight_lease_yields_to_repair(&[], fb, Some(778), None),
+            None
+        );
+        assert_eq!(
+            preflight_lease_yields_to_repair(&[], None, Some(777), None),
+            None
+        );
+    }
+}

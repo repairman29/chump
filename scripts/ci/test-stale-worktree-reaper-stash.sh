@@ -80,6 +80,44 @@ emit_reaper_event() {
         "${extra:+,$extra}" \
         >> "${LOCKS_DIR}/ambient.jsonl" 2>/dev/null || true
 }
+# RESILIENT-1638: minimal stand-ins for the real scripts/lib/worktree-iter.sh
+# predicates (T9 below exercises the safety-check-ON "LISTED, never reaped"
+# path, which — unlike T1-T8's REAPER_SAFETY_CHECK=0 runs — actually calls
+# these). Mirrors only the "ahead of a still-live origin/<branch>" shape T9
+# needs, not the full never-pushed/merged-in-cache matrix the real file covers.
+wt_has_unpushed_commits() {
+    local wt="$1" remote="${2:-origin}"
+    WT_UNPUSHED_COUNT=0
+    WT_UNPUSHED_DETAIL=""
+    [ -d "$wt" ] || return 1
+    local branch ahead
+    branch="$(git -C "$wt" rev-parse --abbrev-ref HEAD 2>/dev/null || true)"
+    if git -C "$wt" rev-parse --verify --quiet "refs/remotes/${remote}/${branch}" >/dev/null 2>&1; then
+        ahead="$(git -C "$wt" rev-list --count "refs/remotes/${remote}/${branch}..HEAD" 2>/dev/null || echo 0)"
+        if [ "${ahead:-0}" -gt 0 ]; then
+            WT_UNPUSHED_COUNT="$ahead"
+            WT_UNPUSHED_DETAIL="ahead_of_remote_branch"
+            return 0
+        fi
+    fi
+    return 1
+}
+wt_has_unsaved_work() {
+    local wt="$1" remote="${2:-origin}"
+    WT_UNSAVED_REASON=""
+    [ -d "$wt" ] || return 1
+    local status_out
+    status_out="$(git -C "$wt" status --porcelain 2>/dev/null)"
+    if [ -n "$status_out" ]; then
+        WT_UNSAVED_REASON="uncommitted_changes"
+        return 0
+    fi
+    if wt_has_unpushed_commits "$wt" "$remote"; then
+        WT_UNSAVED_REASON="unpushed_commits"
+        return 0
+    fi
+    return 1
+}
 LIB
 
 # Bare origin.
@@ -544,6 +582,139 @@ if [[ ! -d "$SCRATCH_FIX_DIR" ]] && ! printf '%s\n' "$OUT_R1639_1" | grep -q "FA
 else
     fail "RESILIENT-1639: allow-listed scratch dir (meta197-fix) was not cleanly safe-deleted"
 fi
+
+# ─── T7 (RESILIENT-1638): the stash is pushed to origin refs/stash/* ───────
+# Chief, 2026-10-18 18:40Z: a stash that stays local-only is worthless — this
+# pushes the SAME commit the T2-T6 tests proved stays off refs/heads/wip/* to
+# a DIFFERENT namespace, refs/stash/*, which has no such repository rule.
+echo ""
+echo "T7: stash is also pushed to origin refs/stash/* (STASHED_WORK.md)"
+WT7=$(make_merged_worktree "t7-stashref")
+git -C "$FAKE_REPO" push origin --delete t7-stashref >/dev/null 2>&1 || true
+echo "unpushed work" > "$WT7/unpushed.txt"
+git -C "$WT7" add unpushed.txt
+git -C "$WT7" commit -m "unpushed commit" --no-verify >/dev/null 2>&1
+
+run_reaper || true
+
+if [[ ! -d "$WT7" ]]; then
+    ok "T7: worktree was reaped"
+else
+    fail "T7: worktree was NOT reaped"
+fi
+
+STASH_REF_T7=$(git -C "$FAKE_REPO" ls-remote origin 'refs/stash/*' 2>/dev/null | head -1 || true)
+if [[ -n "$STASH_REF_T7" ]]; then
+    ok "T7 (RESILIENT-1638): stash ref pushed to origin: $(printf '%s' "$STASH_REF_T7" | awk '{print $2}')"
+else
+    fail "T7 (RESILIENT-1638): no refs/stash/* ref found on origin"
+fi
+
+if grep -q 'worktree_work_stashed_before_reap' "$AMBIENT" 2>/dev/null \
+    && grep 'worktree_work_stashed_before_reap' "$AMBIENT" | grep -q '"stash_ref":"refs/stash/'; then
+    ok "T7: worktree_work_stashed_before_reap event carries stash_ref field"
+else
+    fail "T7: worktree_work_stashed_before_reap event missing stash_ref field"
+fi
+truncate -s 0 "$AMBIENT"
+git -C "$FAKE_REPO" push origin --delete "$(printf '%s' "$STASH_REF_T7" | awk '{print $2}' | sed 's#^refs/##')" >/dev/null 2>&1 || true
+for _ref in $(git -C "$FAKE_REPO" for-each-ref --format='%(refname:short)' 'refs/heads/wip/*' 2>/dev/null); do
+    git -C "$FAKE_REPO" branch -D "$_ref" >/dev/null 2>&1 || true
+done
+
+# ─── T8 (RESILIENT-1638): refs/stash/* push failure REFUSES the reap ───────
+echo ""
+echo "T8: refs/stash/* push failure refuses the reap (fail closed)"
+WT8=$(make_merged_worktree "t8-pushfail")
+git -C "$FAKE_REPO" push origin --delete t8-pushfail >/dev/null 2>&1 || true
+echo "unpushed work" > "$WT8/unpushed.txt"
+git -C "$WT8" add unpushed.txt
+git -C "$WT8" commit -m "unpushed commit" --no-verify >/dev/null 2>&1
+
+# Simulate an unreachable remote by moving the bare "origin" repo out of the
+# way for the duration of this one reaper run, then restoring it. All linked
+# worktrees share the common gitdir's remote config, so there is no way to
+# break origin for a single worktree only — but that is fine here: the same
+# unreachability that fails the refs/stash/* push also makes `git ls-remote`
+# fail (silently, 2>/dev/null) earlier in the reaper, which — combined with
+# the test harness's CHUMP_REAPER_SAFETY_CHECK=0 — still routes this worktree
+# down the "origin branch deleted" reapable=1 path (same as T3/T4), so the
+# stash-push failure is reached and isolated.
+mv "$FAKE_ORIGIN" "${FAKE_ORIGIN}.unreachable"
+
+run_reaper || true
+
+mv "${FAKE_ORIGIN}.unreachable" "$FAKE_ORIGIN"
+
+if [[ -d "$WT8" ]]; then
+    ok "T8 (RESILIENT-1638): worktree was KEPT — refused to reap after stash push failed"
+else
+    fail "T8 (RESILIENT-1638): worktree was reaped despite the stash push failing"
+fi
+
+if grep -q 'worktree_reaper_skipped_active' "$AMBIENT" 2>/dev/null \
+    && grep 'worktree_reaper_skipped_active' "$AMBIENT" | grep -q 'wip_unsafe_refused_reap'; then
+    ok "T8: worktree_reaper_skipped_active(reason=wip_unsafe_refused_reap) emitted"
+else
+    fail "T8: expected skip event for the refused reap was not emitted"
+fi
+truncate -s 0 "$AMBIENT"
+rm -rf "$WT8" 2>/dev/null || true
+git -C "$FAKE_REPO" worktree prune >/dev/null 2>&1 || true
+for _ref in $(git -C "$FAKE_REPO" for-each-ref --format='%(refname:short)' 'refs/heads/wip/*' 2>/dev/null); do
+    git -C "$FAKE_REPO" branch -D "$_ref" >/dev/null 2>&1 || true
+done
+
+# ─── T9 (RESILIENT-1638): unpushed-commit worktree is LISTED, never reaped,
+# and emits the typed worktree_reap_refused_unpushed event ──────────────────
+echo ""
+echo "T9: unpushed-commit worktree is LISTED (safety check ON) + typed event"
+WT9=$(make_merged_worktree "t9-listed")
+# Add a local commit AHEAD of the still-live origin/t9-listed branch (origin
+# branch NOT deleted) — exercises the wt_has_unsaved_work path at the top of
+# the safety-check block, independent of the merge/empty-branch logic below.
+echo "ahead work" > "$WT9/ahead.txt"
+git -C "$WT9" add ahead.txt
+git -C "$WT9" commit -m "ahead of origin" --no-verify >/dev/null 2>&1
+# Backdate the just-committed index so the unrelated git_index_fresh guard
+# (<5min mtime) does not short-circuit before the unpushed-commits check this
+# test targets.
+IDX_T9=$(git -C "$WT9" rev-parse --git-path index 2>/dev/null)
+case "$IDX_T9" in /*) : ;; *) IDX_T9="$WT9/$IDX_T9" ;; esac
+touch -t 202001010000 "$IDX_T9" 2>/dev/null || true
+
+# Safety checks are ON BY DEFAULT (no override env var set — the reaper's own
+# default is 1), which is exactly the "safety check ON" path this test targets.
+CHUMP_REAPER_NEW_WORKTREE_GRACE_MIN=0 \
+CHUMP_REPO_ROOT_OVERRIDE="$FAKE_REPO" \
+CHUMP_WORKTREE_BASE="$WT_BASE" \
+WORKTREE_SCAN_PATHS="$WT_BASE" \
+REMOTE=origin \
+BASE=main \
+LOCKS_DIR="$LOCKS_DIR" \
+REAPER_LOCK_DIR="$LOCKS_DIR" \
+    bash "$REAPER" --execute --age-min 0 --force-skip-process-check >/dev/null 2>&1 || true
+
+if [[ -d "$WT9" ]]; then
+    ok "T9: worktree with an unpushed-ahead commit was LISTED, not reaped"
+else
+    fail "T9: worktree with an unpushed-ahead commit was reaped (should be LISTED)"
+fi
+
+if grep -q 'worktree_reap_refused_unpushed' "$AMBIENT" 2>/dev/null; then
+    ok "T9: worktree_reap_refused_unpushed event emitted"
+    EVENT_T9=$(grep 'worktree_reap_refused_unpushed' "$AMBIENT" | tail -1)
+    if echo "$EVENT_T9" | grep -q '"branch":"t9-listed"' && echo "$EVENT_T9" | grep -q '"unpushed_count"'; then
+        ok "T9: event names the branch and carries unpushed_count"
+    else
+        fail "T9: event missing branch or unpushed_count field (got: $EVENT_T9)"
+    fi
+else
+    fail "T9: worktree_reap_refused_unpushed event NOT emitted"
+fi
+truncate -s 0 "$AMBIENT"
+rm -rf "$WT9" 2>/dev/null || true
+git -C "$FAKE_REPO" worktree prune >/dev/null 2>&1 || true
 
 # ── Summary ───────────────────────────────────────────────────────────────────
 echo ""

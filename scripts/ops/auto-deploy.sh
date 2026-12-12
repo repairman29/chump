@@ -1,4 +1,8 @@
 #!/usr/bin/env bash
+# DEAD / NOT THE FLEET DEPLOY AUTHORITY (INFRA-8051): macOS-only launchd path,
+# unscheduled on every live Linux node. The live deploy authority is
+# scripts/ops/node-refresh-chump.sh (which now ports the RESILIENT-408
+# worker-PATH verify). Kept for reference; do not extend.
 # scripts/ops/auto-deploy.sh — MISSION-012
 #
 # Auto-deploy daemon: ensures the installed /opt/homebrew/bin/chump binary
