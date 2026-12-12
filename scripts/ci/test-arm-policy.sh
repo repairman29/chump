@@ -631,12 +631,12 @@ case "$1 $2" in
   "pr diff")
     case "$pr" in
       210|211|212|213)
-        # CREDIBLE-1600: a REAL, clean unified diff → a non-empty STABLE patch-id
+        # CREDIBLE-1600: a REAL, clean unified diff (EFFECTIVE-1970: also touches a scripts/ci test so the gate-change-pinned pre-check passes) → a non-empty STABLE patch-id
         # (git patch-id needs diff-shaped input); the stub model APPROVEs it.
-        printf 'diff --git a/scripts/git-hooks/pre-push b/scripts/git-hooks/pre-push\nindex aaaaaaa..bbbbbbb 100755\n--- a/scripts/git-hooks/pre-push\n+++ b/scripts/git-hooks/pre-push\n@@ -1,2 +1,3 @@\n #!/usr/bin/env bash\n set -e\n+echo credible-1600\n' ;;
+        printf 'diff --git a/scripts/git-hooks/pre-push b/scripts/git-hooks/pre-push\nindex aaaaaaa..bbbbbbb 100755\n--- a/scripts/git-hooks/pre-push\n+++ b/scripts/git-hooks/pre-push\n@@ -1,2 +1,3 @@\n #!/usr/bin/env bash\n set -e\n+echo credible-1600\ndiff --git a/scripts/ci/test-credible-1600-pin.sh b/scripts/ci/test-credible-1600-pin.sh\nindex 1111111..2222222 100755\n--- a/scripts/ci/test-credible-1600-pin.sh\n+++ b/scripts/ci/test-credible-1600-pin.sh\n@@ -1,2 +1,3 @@\n #!/usr/bin/env bash\n set -e\n+echo pinned\n' ;;
       214)
         # CREDIBLE-1600: a REAL unified diff carrying FORCE_CHANGES → stub model CHANGES.
-        printf 'diff --git a/scripts/git-hooks/pre-push b/scripts/git-hooks/pre-push\nindex ccccccc..ddddddd 100755\n--- a/scripts/git-hooks/pre-push\n+++ b/scripts/git-hooks/pre-push\n@@ -1,2 +1,3 @@\n #!/usr/bin/env bash\n set -e\n+echo FORCE_CHANGES\n' ;;
+        printf 'diff --git a/scripts/git-hooks/pre-push b/scripts/git-hooks/pre-push\nindex ccccccc..ddddddd 100755\n--- a/scripts/git-hooks/pre-push\n+++ b/scripts/git-hooks/pre-push\n@@ -1,2 +1,3 @@\n #!/usr/bin/env bash\n set -e\n+echo FORCE_CHANGES\ndiff --git a/scripts/ci/test-credible-1600-pin.sh b/scripts/ci/test-credible-1600-pin.sh\nindex 1111111..2222222 100755\n--- a/scripts/ci/test-credible-1600-pin.sh\n+++ b/scripts/ci/test-credible-1600-pin.sh\n@@ -1,2 +1,3 @@\n #!/usr/bin/env bash\n set -e\n+echo pinned\n' ;;
       224)
         # CREDIBLE-1599: a REAL, clean shell unified diff → a non-empty STABLE
         # patch-id so the same-patch-id re-arm path can be driven deterministically.

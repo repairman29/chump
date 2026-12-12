@@ -371,6 +371,14 @@ const STRUCTURAL_GATES: &[(&str, &str)] = &[
         "ci-yml-merge-driver",
         "scripts/ci/test-ci-yml-merge-driver.sh",
     ),
+    // EFFECTIVE-1970: fleet quality rule 11 — a diff that changes an exit
+    // code, refusal, or gate condition must ship with a scripts/ci pinning
+    // test. Catches this BEFORE push instead of after a review-organ slot
+    // (and up to 3 repair dispatches) have already been spent on it.
+    (
+        "gate-change-pinned",
+        "scripts/ci/test-gate-change-pinned.sh",
+    ),
 ];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
