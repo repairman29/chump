@@ -2555,14 +2555,39 @@ pub(crate) async fn dispatch_gap_or_tail(args: Vec<String>) -> Result<()> {
                     }
                     Ok(gap_store::PreflightResult::Done) => {
                         // RESILIENT-2444: a repair of an open PR whose gap is
-                        // already done (review organ CHANGES REQUIRED) is
-                        // admitted read-only; gap status is never touched.
-                        if preflight_done_admits_repair(repair_pr, repair_of.as_deref()) {
-                            println!(
-                                "[preflight] OK {} — already done, but this is a repair (--repair-pr/--repair-of) of an open PR; admitted read-only, gap status unchanged (RESILIENT-2444).",
-                                gap_id
-                            );
-                            return Ok(());
+                        // already done is admitted read-only; gap status is never
+                        // touched. The PR must belong to the gap; repairing an
+                        // unrelated PR is refused (like Claimed arm does via
+                        // preflight_lease_yields_to_repair).
+                        if repair_pr.is_some() || repair_of.is_some() {
+                            let open_rows: Vec<(u64, String)> = store
+                                .list_prs_for_gap(&gap_id)
+                                .ok()
+                                .map(|rows| {
+                                    rows.into_iter()
+                                        .filter(|r| {
+                                            r.state.eq_ignore_ascii_case("open") && r.pr_number > 0
+                                        })
+                                        .map(|r| (r.pr_number as u64, r.head_sha))
+                                        .collect()
+                                })
+                                .unwrap_or_default();
+                            let fallback =
+                                dispatch_repair::find_open_pr_by_branch_prefix(&repo_root, &gap_id);
+                            if let Some((pr_number, head_ref)) =
+                                super::helpers::preflight_lease_yields_to_repair(
+                                    &open_rows,
+                                    fallback,
+                                    repair_pr,
+                                    repair_of.as_deref(),
+                                )
+                            {
+                                println!(
+                                    "[preflight] OK {} — already done, but this is a repair of its own open PR #{} ({}); admitted read-only, gap status unchanged (RESILIENT-2444).",
+                                    gap_id, pr_number, head_ref
+                                );
+                                return Ok(());
+                            }
                         }
                         eprintln!("[preflight] FAIL {} — already done.", gap_id);
                         std::process::exit(1);
@@ -4235,23 +4260,80 @@ where
     }
 }
 
-/// RESILIENT-2444: whether a done gap is admitted by `chump gap preflight`.
-/// Only repair mode (`--repair-pr` / `--repair-of`) admits; plain preflight
-/// keeps rejecting done gaps (INFRA-456 recycled-ID guard).
-fn preflight_done_admits_repair(repair_pr: Option<u64>, repair_of: Option<&str>) -> bool {
-    repair_pr.is_some() || repair_of.is_some_and(|b| !b.trim().is_empty())
-}
-
 #[cfg(test)]
 mod resilient2444_tests {
-    use super::preflight_done_admits_repair;
+    use super::super::helpers::preflight_lease_yields_to_repair;
 
     #[test]
-    fn done_gap_admitted_only_in_repair_mode() {
-        assert!(preflight_done_admits_repair(Some(6240), None));
-        assert!(preflight_done_admits_repair(None, Some("chump/doc-202-x")));
-        assert!(!preflight_done_admits_repair(None, None));
-        assert!(!preflight_done_admits_repair(None, Some("  ")));
+    fn done_gap_with_matching_repair_pr_is_admitted() {
+        // When a done gap has an open PR that matches the repair target,
+        // the gate should admit it (the actual gate uses
+        // preflight_lease_yields_to_repair, which is what we test here).
+        let open_rows = vec![(6240u64, "chump/RESILIENT-2444-fleet-1".to_string())];
+        assert_eq!(
+            preflight_lease_yields_to_repair(&open_rows, None, Some(6240), None),
+            Some((6240, "chump/RESILIENT-2444-fleet-1".to_string()))
+        );
+    }
+
+    #[test]
+    fn done_gap_with_matching_repair_of_branch_is_admitted() {
+        // Branch name is also sufficient to match.
+        let open_rows = vec![(6240u64, "chump/RESILIENT-2444-fleet-1".to_string())];
+        assert_eq!(
+            preflight_lease_yields_to_repair(
+                &open_rows,
+                None,
+                None,
+                Some("chump/RESILIENT-2444-fleet-1")
+            ),
+            Some((6240, "chump/RESILIENT-2444-fleet-1".to_string()))
+        );
+    }
+
+    #[test]
+    fn done_gap_with_no_matching_pr_is_refused() {
+        // When a done gap has no open PR, or the repair target doesn't
+        // match, the gate refuses even with --repair-pr/--repair-of.
+        // This catches mutant M5 (the defect).
+        let open_rows = vec![(6240u64, "chump/RESILIENT-2444-fleet-1".to_string())];
+        // Repair PR doesn't match.
+        assert_eq!(
+            preflight_lease_yields_to_repair(&open_rows, None, Some(6241), None),
+            None
+        );
+        // No open PRs at all.
+        let empty_rows: Vec<(u64, String)> = vec![];
+        assert_eq!(
+            preflight_lease_yields_to_repair(&empty_rows, None, Some(6240), None),
+            None
+        );
+    }
+
+    #[test]
+    fn done_gap_with_no_repair_target_is_refused() {
+        // When no --repair-pr or --repair-of is given, even if the gap
+        // has open PRs, it must be refused (INFRA-456 recycled-ID guard).
+        let open_rows = vec![(6240u64, "chump/RESILIENT-2444-fleet-1".to_string())];
+        assert_eq!(
+            preflight_lease_yields_to_repair(&open_rows, None, None, None),
+            None
+        );
+    }
+
+    #[test]
+    fn multiple_open_prs_still_refuse_repair() {
+        // If the gap has multiple open PRs, even if one matches the repair
+        // target, repair is refused (the lease/multiple-open-PR block wins).
+        // This validates the shared validation logic.
+        let open_rows = vec![
+            (6240u64, "chump/RESILIENT-2444-fleet-1".to_string()),
+            (6241u64, "chump/RESILIENT-2444-fleet-2".to_string()),
+        ];
+        assert_eq!(
+            preflight_lease_yields_to_repair(&open_rows, None, Some(6240), None),
+            None
+        );
     }
 }
 
