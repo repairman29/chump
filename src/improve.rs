@@ -4401,6 +4401,7 @@ fn pr_authored_by_agent(opts: &Opts, pr_num: u64) -> bool {
     let domain = agent_email_domain();
 
     // Fetch the latest commit's body and email
+    // Output raw lines: author email(s) first, then message body lines (split by \n)
     let out = Command::new(improve_gh_bin())
         .args([
             "pr",
@@ -4411,7 +4412,7 @@ fn pr_authored_by_agent(opts: &Opts, pr_num: u64) -> bool {
             "--json",
             "commits",
             "-q",
-            ".commits[-1] | {body: .messageBody, email: .authors[].email}",
+            ".commits[-1] | (.authors[].email, (.messageBody | split(\"\\n\")[]))",
         ])
         .output();
 
@@ -7693,6 +7694,8 @@ mod resilient_2356_verify_merge_bin_tests {
 #[cfg(test)]
 mod infra_8089_agent_ownership_detection {
     use super::*;
+    use std::fs;
+    use tempfile::TempDir;
 
     #[test]
     fn email_is_agent_matches_chump_fleet_domain() {
@@ -7737,5 +7740,97 @@ mod infra_8089_agent_ownership_detection {
     #[test]
     fn email_is_agent_rejects_empty_domain() {
         assert!(!email_is_agent("agent@chump.fleet", ""));
+    }
+
+    fn write_fake_gh_for_pr_view(path: &std::path::Path, output: &str, exit_code: i32) {
+        let script = format!(
+            "#!/usr/bin/env bash\necho '{}'\nexit {}\n",
+            output.replace('\'', "'\\''"),
+            exit_code
+        );
+        fs::write(path, script).unwrap();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            fs::set_permissions(path, fs::Permissions::from_mode(0o755)).unwrap();
+        }
+    }
+
+    #[test]
+    fn pr_authored_by_agent_detects_trailer_with_noreply() {
+        // Case: agent commit with Chump-Agent trailer + noreply email → true
+        let tmp = TempDir::new().unwrap();
+        let fake_gh = tmp.path().join("gh");
+
+        // gh pr view outputs lines: author email, then message body lines
+        let gh_output = "204632470+repairman29@users.noreply.github.com\n\
+                         Fix the shepherd issue\n\
+                         Chump-Agent: fleet-loop-1@node.chump.fleet";
+        write_fake_gh_for_pr_view(&fake_gh, gh_output, 0);
+
+        let opts = Opts {
+            improve_gh_bin: Some(fake_gh.to_string_lossy().to_string()),
+            owner_repo: "owner/repo".to_string(),
+            ..Default::default()
+        };
+
+        // Should return true because Chump-Agent trailer is present
+        assert!(pr_authored_by_agent(&opts, 123));
+    }
+
+    #[test]
+    fn pr_authored_by_agent_detects_legacy_chump_fleet_email() {
+        // Case: legacy agent commit with chump.fleet email (no trailer) → true
+        let tmp = TempDir::new().unwrap();
+        let fake_gh = tmp.path().join("gh");
+
+        let gh_output = "agent@node.chump.fleet\nFix something";
+        write_fake_gh_for_pr_view(&fake_gh, gh_output, 0);
+
+        let opts = Opts {
+            improve_gh_bin: Some(fake_gh.to_string_lossy().to_string()),
+            owner_repo: "owner/repo".to_string(),
+            ..Default::default()
+        };
+
+        // Should return true because email matches chump.fleet domain
+        assert!(pr_authored_by_agent(&opts, 456));
+    }
+
+    #[test]
+    fn pr_authored_by_agent_rejects_human_pr() {
+        // Case: human-authored PR (no trailer, human email) → false
+        let tmp = TempDir::new().unwrap();
+        let fake_gh = tmp.path().join("gh");
+
+        let gh_output = "user@example.com\nAdd new feature";
+        write_fake_gh_for_pr_view(&fake_gh, gh_output, 0);
+
+        let opts = Opts {
+            improve_gh_bin: Some(fake_gh.to_string_lossy().to_string()),
+            owner_repo: "owner/repo".to_string(),
+            ..Default::default()
+        };
+
+        // Should return false because email doesn't match agent domain
+        assert!(!pr_authored_by_agent(&opts, 789));
+    }
+
+    #[test]
+    fn pr_authored_by_agent_handles_gh_failure() {
+        // Case: gh command fails → false
+        let tmp = TempDir::new().unwrap();
+        let fake_gh = tmp.path().join("gh");
+
+        write_fake_gh_for_pr_view(&fake_gh, "error: not found", 1);
+
+        let opts = Opts {
+            improve_gh_bin: Some(fake_gh.to_string_lossy().to_string()),
+            owner_repo: "owner/repo".to_string(),
+            ..Default::default()
+        };
+
+        // Should return false because gh failed
+        assert!(!pr_authored_by_agent(&opts, 999));
     }
 }
