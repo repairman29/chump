@@ -2069,18 +2069,38 @@ fn headless_command_skeleton(model: &str) -> Command {
     cmd
 }
 
+/// RESILIENT-1494: wrong-prompt guard — a headless work prompt must name the
+/// gap it was dispatched for (case-insensitive, whole-ID match), otherwise the
+/// agent may freelance on other work.
+pub fn prompt_names_gap(prompt: &str, gap_id: &str) -> bool {
+    let hay = prompt.to_ascii_lowercase();
+    let needle = gap_id.to_ascii_lowercase();
+    if needle.is_empty() {
+        return false;
+    }
+    let is_id_char = |c: char| c.is_ascii_alphanumeric() || c == '-';
+    hay.match_indices(&needle).any(|(i, m)| {
+        let before = hay[..i].chars().next_back();
+        let after = hay[i + m.len()..].chars().next();
+        !before.is_some_and(is_id_char) && !after.is_some_and(is_id_char)
+    })
+}
+
+/// RESILIENT-1494: for operator-supplied free-text prompts (`chump swe`,
+/// `chump dispatch --prompt`) prefix a gap header when the text does not
+/// already name the gap, so the spawn guard accepts it.
+pub fn anchor_prompt_to_gap(prompt: &str, gap_id: &str) -> String {
+    if prompt_names_gap(prompt, gap_id) {
+        prompt.to_string()
+    } else {
+        format!("Gap: {gap_id}\n\n{prompt}")
+    }
+}
+
 /// Phase 2 — `WorkBackend::Headless`. Spawns
 /// `claude -p --dangerously-skip-permissions [--model <model>]` with the
 /// prompt written to stdin (see [`headless_command_skeleton`]), inherits
 /// stdout/stderr so the operator sees progress inline, and waits for exit.
-/// RESILIENT-1494: wrong-prompt guard — a headless work prompt must name the
-/// gap it was dispatched for, otherwise the agent may freelance on other work.
-pub fn prompt_names_gap(prompt: &str, gap_id: &str) -> bool {
-    prompt
-        .to_ascii_lowercase()
-        .contains(&gap_id.to_ascii_lowercase())
-}
-
 fn spawn_headless(ws: &Workspace, model: &str, prompt: &str) -> Result<()> {
     let opts = ws.opts();
     if prompt.trim().is_empty() {
@@ -5972,6 +5992,36 @@ mod tests {
             "harden set -euo pipefail",
             "RESILIENT-1494"
         ));
+    }
+
+    #[test]
+    fn resilient_1494_prompt_match_is_whole_id_and_anchor_fixes_free_text() {
+        assert!(!prompt_names_gap("see RESILIENT-1494", "RESILIENT-149"));
+        assert!(prompt_names_gap("fix RESILIENT-149.", "RESILIENT-149"));
+        let a = anchor_prompt_to_gap("fix the flaky test", "SWE-12");
+        assert!(prompt_names_gap(&a, "SWE-12") && a.contains("fix the flaky test"));
+        assert_eq!(anchor_prompt_to_gap("do SWE-12", "SWE-12"), "do SWE-12");
+    }
+
+    /// Pins the spawn_headless call site (kills "delete the bail block").
+    #[test]
+    fn resilient_1494_spawn_headless_refuses_prompt_not_naming_gap() {
+        let opts = DispatchOptions {
+            gap_id: "RESILIENT-1494",
+            work: WorkBackend::Interactive,
+            auto_merge: false,
+            skip_tests: true,
+            paths: None,
+            repo_root: PathBuf::from("/tmp"),
+            mode: DispatchMode::Work,
+        };
+        let ws = ws_with_dir(&opts, PathBuf::from("/tmp"));
+        let err = spawn_headless(&ws, "claude-sonnet-4-6", "harden set -euo pipefail").unwrap_err();
+        let msg = format!("{err:#}");
+        assert!(
+            msg.contains("does not reference gap RESILIENT-1494"),
+            "expected wrong-prompt refusal, got: {msg}"
+        );
     }
 
     #[test]

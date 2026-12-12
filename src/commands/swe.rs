@@ -283,7 +283,7 @@ pub fn run(args: &[String]) -> i32 {
         gap_id: &gap_id,
         work: WorkBackend::Headless {
             model: String::new(),
-            prompt: parsed.prompt.clone(),
+            prompt: dispatch::anchor_prompt_to_gap(&parsed.prompt, &gap_id),
         },
         auto_merge: false,
         skip_tests: false,
