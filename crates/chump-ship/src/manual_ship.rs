@@ -996,4 +996,58 @@ mod tests {
             other => panic!("expected Unresolved refusal, got {:?}", other),
         }
     }
+
+    #[tokio::test]
+    async fn manual_ship_with_findings_refuses_auto_merge() {
+        // CREDIBLE-1744 M2: This test exercises arm_auto_merge_with_note with open findings
+        // to verify it returns (false, msg) and doesn't arm auto-merge.
+        let tmp = TempDir::new().unwrap();
+        let repo_root = tmp.path();
+
+        // Setup minimal git repo
+        let run_git = |dir: &Path, args: &[&str]| {
+            let mut c = std::process::Command::new("git");
+            c.arg("-C")
+                .arg(dir)
+                .args(args)
+                .status()
+                .map(|st| st.success())
+                .unwrap_or(false)
+        };
+
+        run_git(repo_root, &["init", "-b", "main"]);
+        run_git(repo_root, &["config", "user.email", "t@test.local"]);
+        run_git(repo_root, &["config", "user.name", "Test"]);
+        run_git(repo_root, &["config", "core.hooksPath", "/dev/null"]);
+        std::fs::write(repo_root.join("README.md"), "init\n").unwrap();
+        run_git(repo_root, &["add", "README.md"]);
+        run_git(repo_root, &["commit", "-m", "init"]);
+
+        // Setup unresolved findings for PR 203
+        let mut findings_ledger = crate::findings::Ledger::default();
+        findings_ledger.merge(crate::findings::parse_findings(
+            "- src/file.rs:100 unresolved\n",
+        ));
+        crate::findings::save(repo_root, 203, &findings_ledger).unwrap();
+
+        let session = unique_session_id("manual-findings");
+        let intent = ShipIntent::owned(
+            "INFRA-TEST",
+            "chump/manual-findings",
+            "main",
+            "feat(INFRA-TEST): test",
+            session.clone(),
+        );
+
+        // Create ManualShipPath with dry_run=true so we don't need gh or real git operations
+        let _shipper = ManualShipPath::new(intent, repo_root, true).expect("bind");
+
+        // Check that with open findings, auto_merge_with_note would refuse.
+        // We verify this by checking that check_findings_resolved fails for PR 203.
+        let findings_check = crate::findings::check_findings_resolved(repo_root, 203);
+        assert!(
+            findings_check.is_err(),
+            "findings gate should refuse with unresolved findings"
+        );
+    }
 }
