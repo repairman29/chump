@@ -3976,6 +3976,55 @@ impl GapStore {
         Ok(())
     }
 
+    /// ZERO-WASTE-150: close a gap as `closed_not_a_bug` through the store with
+    /// no PR and no docs/<ID>-NOTES.md file. Emits `gap_closed_not_a_bug`.
+    pub fn close_not_a_bug(&self, gap_id: &str, session_id: &str, reason: &str) -> Result<()> {
+        if reason.trim().is_empty() {
+            bail!("chump gap close --not-a-bug: --reason must be non-empty");
+        }
+        let now = unix_now();
+        let iso = unix_to_iso_date(now);
+        let changed = self.conn.execute(
+            "UPDATE gaps SET status='closed_not_a_bug', closed_at=?1, closed_date=?2
+             WHERE id=?3 AND status NOT IN
+               ('done','superseded','wontfix','wont_fix','closed','closed_not_a_bug','already_satisfied','obsolete','duplicate')",
+            params![now, iso, gap_id],
+        )?;
+        if changed == 0 {
+            bail!("gap {gap_id} not found or already in a terminal status");
+        }
+        let note = format!("[{}] not-a-bug: {}", unix_to_iso_full(now), reason);
+        let _ = self.conn.execute(
+            "UPDATE gaps SET notes = CASE WHEN COALESCE(notes,'')='' THEN ?1 ELSE notes || char(10) || ?1 END WHERE id=?2",
+            params![note, gap_id],
+        );
+        let _ = self.conn.execute(
+            "DELETE FROM leases WHERE session_id=?1 AND gap_id=?2",
+            params![session_id, gap_id],
+        );
+        {
+            use std::io::Write as _;
+            let ts = unix_to_iso_full(now);
+            // scanner-anchor: gap_closed_not_a_bug (ZERO-WASTE-150)
+            let line = serde_json::json!({
+                "ts": ts, "kind": "gap_closed_not_a_bug", "gap_id": gap_id,
+                "reason": reason, "session_id": session_id,
+            })
+            .to_string()
+                + "\n";
+            let amb = self.repo_root.join(".chump-locks").join("ambient.jsonl");
+            let _ = std::fs::create_dir_all(amb.parent().unwrap_or(&self.repo_root));
+            if let Ok(mut f) = std::fs::OpenOptions::new()
+                .create(true)
+                .append(true)
+                .open(&amb)
+            {
+                let _ = f.write_all(line.as_bytes());
+            }
+        }
+        Ok(())
+    }
+
     /// INFRA-2134: Record how/where a gap was shipped in the `shipped_in` JSON
     /// column. Accepts a pre-serialised JSON string (the caller constructs the
     /// appropriate shape). Idempotent: calling again overwrites the previous
