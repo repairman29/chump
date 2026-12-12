@@ -18,7 +18,7 @@ path = "src/lib.rs"
 
 [dependencies]
 anyhow      = "1.0"
-async-nats  = "0.50"
+async-nats  = { version = "0.50", default-features = false, features = ["server_2_10", "server_2_11", "server_2_12", "server_2_14", "service", "ring", "jetstream", "crypto", "object-store", "kv", "websockets", "nuid"] }  # all defaults except nkeys (RUSTSEC-2026-0620 via ed25519/curve25519-dalek; nkey auth unused)
 chrono      = { version = "0.4", default-features = false, features = ["clock", "serde"] }
 chump-ambient-cli = { path = "../ambient-cli" }
 glob        = "0.3"

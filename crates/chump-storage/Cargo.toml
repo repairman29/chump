@@ -10,7 +10,7 @@ license = "AGPL-3.0-only"
 anyhow = "1.0"
 async-trait = "0.1"
 rusqlite = { version = "0.42", features = ["bundled", "fallible_uint"] }
-async-nats = { version = "0.50", optional = true }
+async-nats = { version = "0.50", optional = true, default-features = false, features = ["server_2_10", "server_2_11", "server_2_12", "server_2_14", "service", "ring", "jetstream", "crypto", "object-store", "kv", "websockets", "nuid"] }  # all defaults except nkeys (RUSTSEC-2026-0620; nkey auth unused)
 
 [features]
 default = []
