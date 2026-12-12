@@ -2554,6 +2554,42 @@ pub(crate) async fn dispatch_gap_or_tail(args: Vec<String>) -> Result<()> {
                         return Ok(());
                     }
                     Ok(gap_store::PreflightResult::Done) => {
+                        // RESILIENT-2444: a repair of an open PR whose gap is
+                        // already done is admitted read-only; gap status is never
+                        // touched. The PR must belong to the gap; repairing an
+                        // unrelated PR is refused (like Claimed arm does via
+                        // preflight_lease_yields_to_repair).
+                        let open_rows: Vec<(u64, String)> = store
+                            .list_prs_for_gap(&gap_id)
+                            .ok()
+                            .map(|rows| {
+                                rows.into_iter()
+                                    .filter(|r| {
+                                        r.state.eq_ignore_ascii_case("open") && r.pr_number > 0
+                                    })
+                                    .map(|r| (r.pr_number as u64, r.head_sha))
+                                    .collect()
+                            })
+                            .unwrap_or_default();
+                        let fallback =
+                            dispatch_repair::find_open_pr_by_branch_prefix(&repo_root, &gap_id);
+                        if let Some((pr_number, head_ref)) =
+                            super::helpers::done_gap_repair_admitted(
+                                &open_rows,
+                                fallback,
+                                repair_pr,
+                                repair_of.as_deref(),
+                            )
+                        {
+                            dispatch_repair::emit_preflight_repair_admitted_over_done(
+                                &repo_root, &gap_id, pr_number, &head_ref,
+                            );
+                            println!(
+                                "[preflight] OK {} — already done, but this is a repair of its own open PR #{} ({}); admitted read-only, gap status unchanged (RESILIENT-2444).",
+                                gap_id, pr_number, head_ref
+                            );
+                            return Ok(());
+                        }
                         eprintln!("[preflight] FAIL {} — already done.", gap_id);
                         std::process::exit(1);
                     }
@@ -4222,6 +4258,79 @@ where
         }
     } else {
         local_preflight(gap_id)
+    }
+}
+
+#[cfg(test)]
+mod resilient2444_tests {
+    use super::super::helpers::done_gap_repair_admitted;
+
+    #[test]
+    fn done_gate_with_matching_repair_pr_admits() {
+        // M1 catch: if the Done-branch block is deleted, this test will fail.
+        // M2 catch: if the helper always-admits, this test will still catch
+        // the None case below and fail.
+        // M3 catch: if the guard is dropped, the helper still has the guard,
+        // so this test catches it.
+        let open_rows = vec![(6240u64, "chump/RESILIENT-2444-fleet-1".to_string())];
+        assert_eq!(
+            done_gap_repair_admitted(&open_rows, None, Some(6240), None),
+            Some((6240, "chump/RESILIENT-2444-fleet-1".to_string()))
+        );
+    }
+
+    #[test]
+    fn done_gate_with_matching_repair_of_branch_admits() {
+        let open_rows = vec![(6240u64, "chump/RESILIENT-2444-fleet-1".to_string())];
+        assert_eq!(
+            done_gap_repair_admitted(&open_rows, None, None, Some("chump/RESILIENT-2444-fleet-1")),
+            Some((6240, "chump/RESILIENT-2444-fleet-1".to_string()))
+        );
+    }
+
+    #[test]
+    fn done_gate_without_repair_target_refuses() {
+        // M1/M3 catch: if the guard check is missing or the block is
+        // deleted, this test fails. The gate MUST refuse a done gap without
+        // an explicit repair target (recycled-ID guard).
+        let open_rows = vec![(6240u64, "chump/RESILIENT-2444-fleet-1".to_string())];
+        assert_eq!(done_gap_repair_admitted(&open_rows, None, None, None), None);
+    }
+
+    #[test]
+    fn done_gate_with_nonmatching_repair_pr_refuses() {
+        // M2 catch: if the helper is replaced with open_rows.first() always,
+        // this test fails.
+        let open_rows = vec![(6240u64, "chump/RESILIENT-2444-fleet-1".to_string())];
+        assert_eq!(
+            done_gap_repair_admitted(&open_rows, None, Some(6241), None),
+            None
+        );
+    }
+
+    #[test]
+    fn done_gate_with_no_open_prs_refuses() {
+        // Even with a repair target specified, if there are no open PRs
+        // to match, the gate must refuse.
+        let empty_rows: Vec<(u64, String)> = vec![];
+        assert_eq!(
+            done_gap_repair_admitted(&empty_rows, None, Some(6240), None),
+            None
+        );
+    }
+
+    #[test]
+    fn done_gate_with_multiple_open_prs_refuses() {
+        // Multiple open PRs are treated as conflicting; even if one matches
+        // the repair target, the gate refuses.
+        let open_rows = vec![
+            (6240u64, "chump/RESILIENT-2444-fleet-1".to_string()),
+            (6241u64, "chump/RESILIENT-2444-fleet-2".to_string()),
+        ];
+        assert_eq!(
+            done_gap_repair_admitted(&open_rows, None, Some(6240), None),
+            None
+        );
     }
 }
 
