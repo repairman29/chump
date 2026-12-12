@@ -313,6 +313,8 @@ fn scan_line_for_secret(line: &str) -> Option<&'static str> {
         ("ghp_", "GitHub personal access token", 30, false),
         ("gho_", "GitHub OAuth token", 30, false),
         ("github_pat_", "GitHub fine-grained PAT", 30, true),
+        ("sk_live_", "Stripe live secret key", 16, false),
+        ("rk_live_", "Stripe live restricted key", 16, false),
     ];
     for &(prefix, family, min_tail, allow_ud) in prefixes {
         let mut rest = line;
@@ -806,5 +808,22 @@ mod tests {
 
         let ctx2 = PreCommitContext::from_explicit_root(tmp.path()).unwrap();
         assert_eq!(SubmoduleSanityGuard.run(&ctx2).unwrap(), HookOutcome::Pass);
+    }
+
+    #[test]
+    fn scan_line_for_secret_catches_stripe_live_and_restricted_keys() {
+        let sk = ["sk", "_live_", "4eC39HqLyjWDarjtT1zdp7dc"].concat();
+        let rk = ["rk", "_live_", "9aB72KmPqRstUvWxYz012345"].concat();
+        let short_rk = ["rk", "_live_", "short123"].concat();
+
+        assert_eq!(
+            scan_line_for_secret(&format!("STRIPE_KEY={sk}")),
+            Some("Stripe live secret key")
+        );
+        assert_eq!(
+            scan_line_for_secret(&format!("STRIPE_RESTRICTED={rk}")),
+            Some("Stripe live restricted key")
+        );
+        assert_eq!(scan_line_for_secret(&format!("SHORT={short_rk}")), None);
     }
 }
