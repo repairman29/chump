@@ -207,7 +207,11 @@ fn linked_worktree_main(dir: &Path, dot_git_file: &Path) -> Option<PathBuf> {
             normalized
         }
     };
-    if common_canon.file_name().map(|n| n == ".git").unwrap_or(false) {
+    if common_canon
+        .file_name()
+        .map(|n| n == ".git")
+        .unwrap_or(false)
+    {
         Some(common_canon.parent()?.to_path_buf())
     } else {
         // Bare common dir: there is no main working tree to share.
@@ -480,22 +484,20 @@ mod tests {
         let fake_gitdir = d.path().join("other");
         std::fs::create_dir(&fake_gitdir).unwrap();
 
-        std::fs::write(
-            &dot_git,
-            format!("gitdir: ../../../etc/passwd\n"),
-        )
-        .unwrap();
+        std::fs::write(&dot_git, "gitdir: ../../../etc/passwd\n").unwrap();
 
         // The dangerous gitdir path should be rejected
         let result = linked_worktree_main(&repo, &dot_git);
         // If the path traversal is properly blocked, this should be None
-        assert!(result.is_none() || {
-            if let Some(path) = result {
-                // If it returns something, it must be within the repo hierarchy
-                path.starts_with(&repo) || canon(&path).starts_with(canon(&repo))
-            } else {
-                false
+        assert!(
+            result.is_none() || {
+                if let Some(path) = result {
+                    // If it returns something, it must be within the repo hierarchy
+                    path.starts_with(&repo) || canon(&path).starts_with(canon(&repo))
+                } else {
+                    false
+                }
             }
-        });
+        );
     }
 }
