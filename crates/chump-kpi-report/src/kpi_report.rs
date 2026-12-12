@@ -2821,15 +2821,18 @@ fn build_leverage_section(repo_root: &Path) -> LeverageSection {
         Err(_) => return LeverageSection::default(),
     };
 
+    leverage_from_depends_on(all_gaps.iter().map(|g| g.depends_on.as_str()))
+}
+
+/// INFRA-8109: pure aggregation of raw `depends_on` column values into the
+/// top-10 leverage ranking (clean gap IDs only; empty buckets never ranked).
+fn leverage_from_depends_on<'a>(raw_values: impl Iterator<Item = &'a str>) -> LeverageSection {
     let mut dep_count: BTreeMap<String, usize> = BTreeMap::new();
-    for g in &all_gaps {
-        for dep in parse_depends_on_gap_ids(&g.depends_on) {
+    for raw in raw_values {
+        for dep in parse_depends_on_gap_ids(raw) {
             *dep_count.entry(dep).or_insert(0) += 1;
         }
     }
-
-    // Also count how many gaps have a `depends_on` referencing another gap.
-    // We already counted above. Now sort by count descending, then gap_id ascending.
     let mut entries: Vec<LeverageEntry> = dep_count
         .into_iter()
         .map(|(gap_id, count)| LeverageEntry {
@@ -2843,7 +2846,6 @@ fn build_leverage_section(repo_root: &Path) -> LeverageSection {
             .then_with(|| a.gap_id.cmp(&b.gap_id))
     });
     entries.truncate(10);
-
     LeverageSection { entries }
 }
 
@@ -5479,28 +5481,14 @@ mod tests {
 
     #[test]
     fn infra8109_leverage_decodes_json_arrays_and_strips_brackets_and_ignores_empty() {
-        let tmp = tempdir();
-        std::fs::create_dir_all(tmp.join(".chump")).unwrap();
-        let store = chump_gap_store::GapStore::open(&tmp).unwrap();
-
-        for (id, deps) in [
-            ("INFRA-8109-1", r#"["EFFECTIVE-449"]"#),
-            ("INFRA-8109-2", r#"["META-229", "META-230"]"#),
-            ("INFRA-8109-3", r#"["EFFECTIVE-449"]"#),
-            ("INFRA-8109-4", "[]"),
-            ("INFRA-8109-5", ""),
-        ] {
-            store
-                .conn_for_test()
-                .execute(
-                    "INSERT INTO gaps (id, domain, title, priority, status, depends_on)
-                     VALUES (?1, 'INFRA', 'dep test', 'P1', 'open', ?2)",
-                    rusqlite::params![id, deps],
-                )
-                .unwrap();
-        }
-
-        let section = build_leverage_section(&tmp);
+        let raw = [
+            r#"["EFFECTIVE-449"]"#,
+            r#"["META-229", "META-230"]"#,
+            r#"["EFFECTIVE-449"]"#,
+            "[]",
+            "",
+        ];
+        let section = leverage_from_depends_on(raw.iter().copied());
         let ids: Vec<&str> = section.entries.iter().map(|e| e.gap_id.as_str()).collect();
         assert_eq!(
             ids,
@@ -5520,8 +5508,6 @@ mod tests {
         assert!(!text.contains('['));
         assert!(!text.contains(']'));
         assert!(!text.contains('"'));
-
-        let _ = std::fs::remove_dir_all(&tmp);
     }
 
     #[test]
