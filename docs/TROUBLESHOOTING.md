@@ -84,7 +84,7 @@ Ollama isn't running, every model call fails.
   `ollama serve` (or `brew services start ollama`), then `ollama pull qwen2.5-coder:7b`.
   Check it with `curl -s http://127.0.0.1:11434/api/tags`.
 - **Cloud API key:** `chump config init`, add a `[[providers]]` block
-  (see the example in the [README](../README.md#four-mix-and-match-model--harness-lanes)),
+  (see the example in the [README](https://github.com/repairman29/chump#four-mix-and-match-model--harness-lanes)),
   and export the key named in `api_key_env`.
 - **Claude subscription:** keep `[auth] mode = "auto"`; Chump picks up
   `CLAUDE_CODE_OAUTH_TOKEN` or your Claude Code credentials.
