@@ -525,12 +525,18 @@ impl ChumpConfig {
             ));
         }
 
-        if self.web.bind_addr.trim().is_empty() {
+        let bind_addr = self.web.bind_addr.trim();
+        if bind_addr.is_empty() {
             errs.push("web.bind_addr must not be empty".to_string());
+        } else if !is_valid_bind_address(bind_addr) {
+            errs.push(format!(
+                "web.bind_addr ({bind_addr:?}) must be a valid IP address or hostname"
+            ));
         }
         if self.web.port == 0 {
-            errs.push("web.port must be > 0".to_string());
+            errs.push("web.port must be > 0 (use 1 for auto-assignment)".to_string());
         }
+        // u16 max is 65535, so no need to check upper bound
 
         if let Some(ref url) = self.nats.nats_url {
             let u = url.trim();
@@ -622,6 +628,34 @@ impl ChumpConfig {
     pub fn to_toml_string(&self) -> Result<String, ConfigError> {
         toml::to_string_pretty(self).map_err(|e| ConfigError::Serialize(e.to_string()))
     }
+}
+
+/// Check if a string is a valid bind address (IP or hostname).
+fn is_valid_bind_address(addr: &str) -> bool {
+    // Allow localhost, any IP address string, or typical hostnames
+    if addr == "localhost" || addr == "*" || addr.is_empty() {
+        return !addr.is_empty();
+    }
+
+    // Try parsing as IP address (IPv4 or IPv6)
+    if addr.parse::<std::net::IpAddr>().is_ok() {
+        return true;
+    }
+
+    // Handle IPv6 addresses with brackets (URL notation: [::1])
+    if addr.starts_with('[') && addr.ends_with(']') && addr.len() > 2 {
+        let inner = &addr[1..addr.len()-1];
+        if inner.parse::<std::net::IpAddr>().is_ok() {
+            return true;
+        }
+    }
+
+    // Check for valid hostname characters (RFC 952/1123)
+    // Hostnames can contain alphanumerics, hyphens, and dots
+    addr.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '.' || c == ':')
+        && !addr.starts_with('-')
+        && !addr.ends_with('-')
+        && !addr.ends_with('.')
 }
 
 fn env_nonempty(key: &str) -> Option<String> {
@@ -806,5 +840,62 @@ model = ""
         assert!(p.is_file());
         // Second call without force validates and succeeds without error.
         write_starter_config(&p, false).unwrap();
+    }
+
+    #[test]
+    fn credible_182_web_bind_addr_validation() {
+        // Valid IPv4 addresses
+        assert!(is_valid_bind_address("127.0.0.1"));
+        assert!(is_valid_bind_address("0.0.0.0"));
+        assert!(is_valid_bind_address("192.168.1.1"));
+
+        // Valid IPv6 addresses
+        assert!(is_valid_bind_address("::1"));
+        assert!(is_valid_bind_address("::"));
+        assert!(is_valid_bind_address("[::1]"));
+
+        // Valid hostnames
+        assert!(is_valid_bind_address("localhost"));
+        assert!(is_valid_bind_address("example.com"));
+        assert!(is_valid_bind_address("api.example.com"));
+        assert!(is_valid_bind_address("my-server"));
+        assert!(is_valid_bind_address("*"));
+
+        // Invalid addresses
+        assert!(!is_valid_bind_address(""));
+        assert!(!is_valid_bind_address("-invalid"));
+        assert!(!is_valid_bind_address("invalid-"));
+        assert!(!is_valid_bind_address("example.com."));
+        assert!(!is_valid_bind_address("invalid@host"));
+        assert!(!is_valid_bind_address("invalid host"));
+    }
+
+    #[test]
+    fn credible_182_web_port_validation_rejects_invalid() {
+        let raw_zero = r#"
+[web]
+bind_addr = "127.0.0.1"
+port = 0
+"#;
+        let cfg_zero = ChumpConfig::parse_toml_str(raw_zero, Path::new("web.toml")).unwrap();
+        let err = cfg_zero.validate().unwrap_err().to_string();
+        assert!(err.contains("port must be > 0"), "{err}");
+
+        let raw_bad_addr = r#"
+[web]
+bind_addr = "invalid@addr"
+port = 3847
+"#;
+        let cfg_bad = ChumpConfig::parse_toml_str(raw_bad_addr, Path::new("web.toml")).unwrap();
+        let err = cfg_bad.validate().unwrap_err().to_string();
+        assert!(err.contains("valid IP address or hostname"), "{err}");
+
+        let raw_good = r#"
+[web]
+bind_addr = "127.0.0.1"
+port = 3847
+"#;
+        let cfg_good = ChumpConfig::parse_toml_str(raw_good, Path::new("web.toml")).unwrap();
+        cfg_good.validate().expect("valid config must pass validation");
     }
 }
