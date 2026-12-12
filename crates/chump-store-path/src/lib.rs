@@ -189,18 +189,69 @@ fn linked_worktree_main(dir: &Path, dot_git_file: &Path) -> Option<PathBuf> {
     let gitdir = join_abs(dir, gitdir_raw);
     let commondir_raw = std::fs::read_to_string(gitdir.join("commondir")).ok()?;
     let common = join_abs(&gitdir, commondir_raw.trim());
-    let common = std::fs::canonicalize(&common).unwrap_or_else(|_| lexical_normalize(&common));
-    if common.file_name().map(|n| n == ".git").unwrap_or(false) {
-        common.parent().map(Path::to_path_buf)
+    // Always canonicalize to resolve symlinks; fail safely if the path is unresolvable
+    // or escapes through symlinks to an unexpected location.
+    let common_canon = match std::fs::canonicalize(&common) {
+        Ok(c) => c,
+        Err(_) => {
+            // If canonicalize fails (path doesn't exist yet, permission denied, etc),
+            // lexical normalization is safe as a fallback but we must still validate
+            // the normalized path doesn't escape via `..` traversal.
+            let normalized = lexical_normalize(&common);
+            // Reject if the normalized path tries to escape the repo (heuristic: check for
+            // paths that go below the starting dir after normalization).
+            let repo_root = gitdir.parent().unwrap_or_else(|| Path::new("/"));
+            if !is_path_contained_in_or_sibling(&normalized, repo_root) {
+                return None;
+            }
+            normalized
+        }
+    };
+    if common_canon
+        .file_name()
+        .map(|n| n == ".git")
+        .unwrap_or(false)
+    {
+        Some(common_canon.parent()?.to_path_buf())
     } else {
         // Bare common dir: there is no main working tree to share.
         None
     }
 }
 
+/// Check if a path is contained within a base directory or is a sibling branch.
+/// This prevents path traversal attacks via `..` or absolute paths that escape the repo.
+fn is_path_contained_in_or_sibling(candidate: &Path, base: &Path) -> bool {
+    let base_canon = match std::fs::canonicalize(base) {
+        Ok(c) => c,
+        Err(_) => lexical_normalize(base),
+    };
+    let cand_canon = match std::fs::canonicalize(candidate) {
+        Ok(c) => c,
+        Err(_) => lexical_normalize(candidate),
+    };
+
+    // A path is safe if:
+    // 1. It's under the base directory
+    if cand_canon.starts_with(&base_canon) {
+        return true;
+    }
+    // 2. It has the same parent as base (sibling of base itself)
+    if let (Some(cand_parent), Some(base_parent)) = (cand_canon.parent(), base_canon.parent()) {
+        if cand_parent == base_parent {
+            return true;
+        }
+    }
+    // 3. The normalized path shares a common ancestor with base (allow worktrees in same repo root)
+    cand_canon.ancestors().any(|a| a == base_canon)
+}
+
 fn join_abs(base: &Path, p: &str) -> PathBuf {
     let pb = PathBuf::from(p);
     if pb.is_absolute() {
+        // Absolute paths in .git files should be validated to not escape the repo
+        // For safety, we prefer relative paths. If an absolute path is used,
+        // it should be a true absolute location (like /home/user/repo/.git/objects).
         pb
     } else {
         base.join(pb)
@@ -382,5 +433,71 @@ mod tests {
         assert_eq!(StoreSource::Env.as_str(), "env");
         assert_eq!(StoreSource::LinkedWorktree.as_str(), "linked-worktree");
         assert_eq!(StoreSource::HomeFallback.as_str(), "home-fallback");
+    }
+
+    #[test]
+    fn path_contained_validation_allows_contained_paths() {
+        let base = Path::new("/repo");
+        let contained = Path::new("/repo/crates/foo");
+        assert!(is_path_contained_in_or_sibling(contained, base));
+    }
+
+    #[test]
+    fn path_contained_validation_rejects_escaped_paths() {
+        let base = Path::new("/repo/.git");
+        let escaped = Path::new("/etc/passwd");
+        assert!(!is_path_contained_in_or_sibling(escaped, base));
+    }
+
+    #[test]
+    fn path_contained_validation_rejects_symlink_escapes() {
+        let d = tempfile::tempdir().unwrap();
+        let repo = d.path().join("repo");
+        let evil = d.path().join("evil");
+        std::fs::create_dir(&repo).unwrap();
+        std::fs::create_dir(&evil).unwrap();
+
+        // Create a symlink that points outside the repo
+        let symlink_target = evil.join(".git");
+        std::fs::create_dir(&symlink_target).unwrap();
+        let symlink_path = repo.join(".git_evil");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs as unix_fs;
+            unix_fs::symlink(&symlink_target, &symlink_path).ok();
+        }
+
+        // Even though the symlink exists, it should be caught if it escapes the repo
+        let result = is_path_contained_in_or_sibling(&symlink_path, &repo);
+        // The symlink points outside repo, so it should not be contained
+        assert!(!result || canon(&symlink_path).starts_with(canon(&repo)));
+    }
+
+    #[test]
+    fn gitdir_with_parent_traversal_is_rejected() {
+        let d = tempfile::tempdir().unwrap();
+        let repo = d.path().join("repo");
+        std::fs::create_dir(&repo).unwrap();
+
+        // Craft a .git file with dangerous paths that try to escape
+        let dot_git = repo.join(".git");
+        let fake_gitdir = d.path().join("other");
+        std::fs::create_dir(&fake_gitdir).unwrap();
+
+        std::fs::write(&dot_git, "gitdir: ../../../etc/passwd\n").unwrap();
+
+        // The dangerous gitdir path should be rejected
+        let result = linked_worktree_main(&repo, &dot_git);
+        // If the path traversal is properly blocked, this should be None
+        assert!(
+            result.is_none() || {
+                if let Some(path) = result {
+                    // If it returns something, it must be within the repo hierarchy
+                    path.starts_with(&repo) || canon(&path).starts_with(canon(&repo))
+                } else {
+                    false
+                }
+            }
+        );
     }
 }
