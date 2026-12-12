@@ -15,6 +15,11 @@
 # Fails without INFRA-8597: the pre-change candidate loop resolves
 # `$(dirname "$0")/../ops/node-refresh-chump.sh` to the worktree copy, so the
 # canonical-path assertion below trips.
+#
+# AC3 (PHASE-R R5 slice): chump-node-converge is rendered through the SAME
+# canonical-checkout resolver, but — unlike the other three units — it is only
+# ENABLED when the node is not paused (~/.chump/AUTONOMY_LEVEL > 0). A paused
+# node still gets the canonical unit on disk, just left disabled.
 
 set -uo pipefail
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd -P)"
@@ -39,7 +44,7 @@ git -C "$CANON" config user.name "Test"
 # three ExecStart targets, so we exercise the shipped resolver logic.
 mkdir -p "$CANON/scripts/setup" "$CANON/scripts/ops" "$CANON/scripts/coord"
 cp "$INSTALLER" "$CANON/scripts/setup/install-node-refresh-systemd.sh"
-for s in scripts/ops/node-refresh-chump.sh scripts/ops/node-script-host-refresh.sh scripts/coord/node-deploy-lag-watchdog.sh; do
+for s in scripts/ops/node-refresh-chump.sh scripts/ops/node-script-host-refresh.sh scripts/coord/node-deploy-lag-watchdog.sh scripts/ops/node-converge.sh; do
     printf '#!/usr/bin/env bash\n: node refresh target stub\n' > "$CANON/$s"
     chmod +x "$CANON/$s"
 done
@@ -94,6 +99,31 @@ assert_canonical_unit() {
 assert_canonical_unit chump-node-refresh.service
 assert_canonical_unit chump-node-deploy-lag-watchdog.service
 assert_canonical_unit chump-script-host-refresh.service
+assert_canonical_unit chump-node-converge.service
+
+# INFRA-8597 AC3: node-converge is rendered but stays DISABLED while the node
+# is paused. FAKE_HOME has no ~/.chump/AUTONOMY_LEVEL file, which counts as
+# paused (same convention as run-fleet.sh / cost-cap-watch.sh).
+grep -q 'node-converge rendered but left DISABLED' "$TMP/install.log" \
+    || { cat "$TMP/install.log"; fail "paused node: expected node-converge left-DISABLED message"; }
+ok "paused node (no AUTONOMY_LEVEL file): node-converge rendered but left disabled"
+
+# A RESUMED node (AUTONOMY_LEVEL > 0) renders the SAME canonical unit but
+# enables it instead of leaving it disabled.
+HOME_RESUMED="$TMP/home-resumed"
+mkdir -p "$HOME_RESUMED/.chump"
+printf '3\n' > "$HOME_RESUMED/.chump/AUTONOMY_LEVEL"
+( cd "$WT" && env -u CHUMP_NODE_REPO HOME="$HOME_RESUMED" PATH="$STUB:$PATH" \
+    bash "$WT/scripts/setup/install-node-refresh-systemd.sh" ) > "$TMP/resumed.log" 2>&1 \
+    || { cat "$TMP/resumed.log"; fail "resumed node: installer exited non-zero"; }
+if grep -q 'node-converge rendered but left DISABLED' "$TMP/resumed.log"; then
+    cat "$TMP/resumed.log"; fail "resumed node (AUTONOMY_LEVEL=3): node-converge should NOT be left disabled"
+fi
+UNIT_RESUMED="$HOME_RESUMED/.config/systemd/user/chump-node-converge.service"
+[ -f "$UNIT_RESUMED" ] || fail "resumed node: chump-node-converge.service not rendered"
+grep -qE "^ExecStart=.*$CANON/scripts/" "$UNIT_RESUMED" \
+    || { cat "$UNIT_RESUMED"; fail "resumed node: chump-node-converge.service ExecStart not canonical"; }
+ok "resumed node (AUTONOMY_LEVEL=3): node-converge rendered + enabled, still canonical"
 
 # Belt-and-suspenders: NO rendered unit anywhere may carry a worktree path.
 # One direct grep (no pipe into grep -q, which is unsafe under set -o pipefail).
