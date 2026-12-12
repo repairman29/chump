@@ -1497,13 +1497,8 @@ pub(crate) fn agent_identity() -> AgentIdentity {
 }
 
 /// Operator GitHub noreply address used as the commit author email (INFRA-8089).
-/// Override with `CHUMP_GIT_NOREPLY_EMAIL` (must be a noreply address).
 pub(crate) fn git_noreply_email() -> String {
-    std::env::var("CHUMP_GIT_NOREPLY_EMAIL")
-        .ok()
-        .map(|s| s.trim().to_string())
-        .filter(|s| s.ends_with("@users.noreply.github.com"))
-        .unwrap_or_else(|| "204632470+repairman29@users.noreply.github.com".to_string())
+    "204632470+repairman29@users.noreply.github.com".to_string()
 }
 
 impl AgentIdentity {

@@ -384,7 +384,7 @@ _converge_git_noreply_identity() {
 
     # External-repo clones (improve loop): strict — fleet-hostname emails are
     # also rejected there (no GitHub login -> Vercel blocks, hostname leak).
-    local ext ext_root="${CHUMP_EXTERNAL_DIR:-$HOME/.chump/external}"
+    local ext ext_root="$HOME/.chump/external"
     local -a ext_checkouts=()
     for ext in "$ext_root"/*/clone "$ext_root"/*/*/clone; do
         [[ -e "$ext/.git" ]] && ext_checkouts+=("$ext")

@@ -337,7 +337,7 @@ ensure_home() {
   run "mkdir -p '$NODE_DIR/bin' '$ORGAN_DIR' '$LOG_DIR' '$STATE_DIR'"
   # INFRA-8089: the OS enforces the noreply identity, not a session grepping
   # configs. converge (node-converge.sh) re-checks it and sweeps local overrides.
-  run "git config --global user.email '${CHUMP_GIT_NOREPLY_EMAIL:-204632470+repairman29@users.noreply.github.com}'"
+  run "git config --global user.email '204632470+repairman29@users.noreply.github.com'"
   # GH_TOKEN from providers.env, if present, for an authenticated clone of a
   # private repo. Never pass the token through run()'s echo path (--dry-run
   # would leak it) — build the token-injected URL only on the execute path.
