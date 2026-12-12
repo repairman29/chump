@@ -2366,3 +2366,9 @@ trips the emit-without-register CI gate (`scripts/ci/test-event-registry-coverag
 **Smoke test**: `scripts/ci/test-decisions-endpoint.sh` — emits a synthetic
 `operator_decision_needed` line, asserts it's in the GET response, resolves
 it, asserts it disappears.
+
+## `chump gap show` "not found" can mean shipped + reaped (INFRA-1582)
+
+A closed gap may be reaped from state.db and `docs/gaps/`. `chump gap show <ID>` now falls back to
+git history (`type(<ID>)` commit subjects) and reports "closed via PR #N … reaped". If it still says
+not found, verify with `git log --all --oneline | grep <ID>` before assuming the gap never existed.
