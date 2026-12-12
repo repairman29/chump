@@ -1954,7 +1954,7 @@ except Exception:
     if [ -z "$_priv_slug" ] && [ "$_gap_json_lookup_rc" -eq 0 ]; then
         _priv_slug="$(chump gap show "$GAP_ID" 2>/dev/null \
             | grep -oE 'private_repo:[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+' \
-            | head -1 | sed 's/^private_repo://')" || {
+            | head -1 | sed 's/^private_repo://' || true)" || {
             # Both gap_json and chump gap show lookups failed — refuse to avoid falling back to public.
             # This is defensive: if we can't read the gap metadata, we cannot safely determine
             # if it's private or public, so we fail closed.
