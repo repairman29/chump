@@ -4395,8 +4395,12 @@ fn list_open_prs(opts: &Opts) -> Vec<OpenPr> {
 
 /// Ownership filter: is the PR's latest commit authored by a Chump agent? This
 /// is the guardrail that keeps the shepherd from ever touching a human's PR.
+/// Checks both the email domain (for older agent commits) and the Chump-Agent
+/// trailer (for commits with noreply email, INFRA-8089).
 fn pr_authored_by_agent(opts: &Opts, pr_num: u64) -> bool {
     let domain = agent_email_domain();
+
+    // Fetch the latest commit's body and email
     let out = Command::new(improve_gh_bin())
         .args([
             "pr",
@@ -4407,13 +4411,22 @@ fn pr_authored_by_agent(opts: &Opts, pr_num: u64) -> bool {
             "--json",
             "commits",
             "-q",
-            ".commits[-1].authors[].email",
+            ".commits[-1] | {body: .messageBody, email: .authors[].email}",
         ])
         .output();
+
     match out {
-        Ok(o) if o.status.success() => String::from_utf8_lossy(&o.stdout)
-            .lines()
-            .any(|l| email_is_agent(l, &domain)),
+        Ok(o) if o.status.success() => {
+            let output = String::from_utf8_lossy(&o.stdout).to_string();
+
+            // Check for Chump-Agent trailer (agent commits with noreply email, INFRA-8089)
+            if output.lines().any(|l| l.starts_with("Chump-Agent:")) {
+                return true;
+            }
+
+            // Fall back to email domain check (for older agent commits)
+            output.lines().any(|l| email_is_agent(l, &domain))
+        }
         _ => false,
     }
 }
@@ -7674,5 +7687,55 @@ mod resilient_2356_verify_merge_bin_tests {
     fn falls_back_to_path_chump_when_deleted_target_missing() {
         let deleted_path = std::path::Path::new("/nonexistent/chump-gone (deleted)");
         assert_eq!(resolve_verify_merge_bin(None, Some(deleted_path)), "chump");
+    }
+}
+
+#[cfg(test)]
+mod infra_8089_agent_ownership_detection {
+    use super::*;
+
+    #[test]
+    fn email_is_agent_matches_chump_fleet_domain() {
+        // Classic chump.fleet domain
+        assert!(email_is_agent("agent@chump.fleet", "chump.fleet"));
+        assert!(email_is_agent(
+            "agent.codename@node.chump.fleet",
+            "chump.fleet"
+        ));
+    }
+
+    #[test]
+    fn email_is_agent_rejects_noreply_with_chump_fleet_domain() {
+        // With INFRA-8089, agent commits use noreply, not chump.fleet
+        // This should fail with the default domain, to show the ownership gate broke
+        assert!(!email_is_agent(
+            "204632470+repairman29@users.noreply.github.com",
+            "chump.fleet"
+        ));
+    }
+
+    #[test]
+    fn email_is_agent_matches_noreply_domain_when_set() {
+        // The fix: when CHUMP_AGENT_EMAIL_DOMAIN is set to noreply, it matches
+        assert!(email_is_agent(
+            "204632470+repairman29@users.noreply.github.com",
+            "users.noreply.github.com"
+        ));
+    }
+
+    #[test]
+    fn email_is_agent_case_insensitive() {
+        assert!(email_is_agent("AGENT@CHUMP.FLEET", "chump.fleet"));
+        assert!(email_is_agent("agent@CHUMP.FLEET", "CHUMP.fleet"));
+    }
+
+    #[test]
+    fn email_is_agent_rejects_human_email() {
+        assert!(!email_is_agent("user@example.com", "chump.fleet"));
+    }
+
+    #[test]
+    fn email_is_agent_rejects_empty_domain() {
+        assert!(!email_is_agent("agent@chump.fleet", ""));
     }
 }
