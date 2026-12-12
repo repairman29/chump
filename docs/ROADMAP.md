@@ -1,7 +1,7 @@
 ---
 doc_tag: canonical
 owner_gap: PRODUCT-375
-last_audited: 2026-11-27
+last_audited: 2026-12-12
 ---
 
 # Chump Product Roadmap
@@ -52,6 +52,18 @@ Chump is developed against **four engineering pillars**—every milestone and ta
 **Implementing gaps:**
 - **PRODUCT-137** P2 — Structured operator digest and cross-session cost/latency attribution in `/v2/`
 - **INFRA-3287** P2 — Continued modular extraction of standalone Apache-2.0 crates for downstream Rust embedders
+
+---
+
+## Week 5 — Hardened Multi-Rail Autonomy (`v1.1`) 📋 PLANNED
+
+**Outcome.** Unattended multi-agent fleets maximize paid subscription and local GPU capacity without mid-task `429` stalls, cap disk growth via a fixed pre-warmed worktree pool, hold auto-merge deterministically until line-anchored review findings resolve, and emit typed completion receipts for clean infra-vs-code routing. Design spec: `docs/design/V1_1_MULTI_RAIL_AUTONOMY.md`.
+
+**Implementing gaps:**
+- **RESILIENT-2438** P1 — Split `agy` quota-group cooldowns (`gemini` vs `3p`) and proactive 80% pre-emptive failover before HTTP `429`
+- **ZERO-WASTE-191** P1 — Pre-warmed fixed-slot worktree pool with `<2s` reset and shared `target/` symlink (supersedes `RESILIENT-243`, `1635`, `1641`, `2351`, `INFRA-8593`)
+- **CREDIBLE-1744** P1 — Batched line-anchored review checklist with persistent finding IDs holding `chump ship --auto-merge` until resolved (extends `EFFECTIVE-1971`)
+- **EFFECTIVE-1972** P2 — Typed worker receipt (`succeeded` / `completed_with_findings` / `infra_failed`) and `chump dispatch --retry-of` workspace reuse
 
 ---
 
