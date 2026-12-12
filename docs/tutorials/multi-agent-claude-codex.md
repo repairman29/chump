@@ -155,7 +155,7 @@ Manual recovery (INFRA-028):
   chump gap link-pr <GAP-ID> <PR-NUMBER> --sha "$(git rev-parse HEAD)"
   gh pr merge <PR-NUMBER> --auto --squash
 
-If `bot-merge.sh` exits 4 with "WEDGE: bot-merge cannot proceed under graphql_exhausted" (graphql-wedge and timeout share exit 4 per INFRA-2426):
+If `bot-merge.sh` exits 4 with "WEDGE: bot-merge cannot proceed under graphql_exhausted" (GraphQL wedge code per INFRA-2426; wall-clock timeout exits 1):
   GitHub GraphQL bucket is depleted. Do not retry bot-merge — fall through to manual path above.
   The script detected `kind=graphql_exhausted` in the ambient stream and refused to poll.
 
@@ -182,7 +182,7 @@ tail -20 .chump-locks/ambient.jsonl | grep -E '"kind":"(sub_agent_dispatched|bot
 
 **Failure signals to watch:**
 - `kind=graphql_exhausted` — GitHub GraphQL bucket is depleted; fall back to manual recovery
-- `kind=bot_merge_timeout` — bot-merge hit wall-clock budget and exited 4; switch to manual path
+- `kind=bot_merge_timeout` — bot-merge hit wall-clock budget and exited 1 (`_bm_sigterm_handler`); switch to manual path
 - `kind=pr_stuck` — PR has been open > threshold without merge; trigger shepherd rescue
 - `kind=silent_agent` — subagent started but never emitted observability (fleet-only; Agent-tool subagents are always "silent" to the fleet)
 
@@ -297,7 +297,7 @@ gh pr create --base main
 ```
 
 ### **GraphQL Exhaustion** (INFRA-1079, 2026-05-27)
-GitHub GraphQL bucket hits 0 tokens. `bot-merge.sh` exits 4 (same exit code as timeout per INFRA-2426) and refuses to retry.
+GitHub GraphQL bucket hits 0 tokens. `bot-merge.sh` exits 4 (GraphQL wedge code per INFRA-2426; distinct from wall-clock timeout exit 1) and refuses to retry.
 
 **Why:** The script detected `kind=graphql_exhausted` in the ambient stream (INFRA-1040).
 

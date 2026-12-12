@@ -34,7 +34,7 @@ Chump enforces spending limits via environment variables. These are **enforced l
 
 | Env var | Default | Enforced in | What it does |
 |---|---|---|---|
-| `CHUMP_SUBAGENT_BOT_MERGE_BUDGET_S` | 900 (15 min) | `src/bot_merge.rs`, `scripts/coord/bot-merge.sh` | Wall-clock timeout for each ship attempt. If `bot-merge.sh` runs > 15 min with no progress, exit 4 (failure). |
+| `CHUMP_SUBAGENT_BOT_MERGE_BUDGET_S` | 900 (15 min) | `scripts/coord/bot-merge.sh` (referenced in `src/dispatch.rs`) | Wall-clock timeout for each ship attempt. If `bot-merge.sh` exceeds budget, `_bm_sigterm_handler` exits 1 and emits `kind=bot_merge_timeout`. |
 | `CHUMP_FLOOR_TEMP` | COLD | `src/cli_dispatch/health_dispatcher.rs`, `scripts/dispatch/lib/floor-readers.sh` | Signal to subagents about fleet health. COLD = normal, WARM = double-check, HOT = docs-only. Inherited by spawned workers. |
 | `CHUMP_FLEET_HOLD` | false | `scripts/coord/fleet-hold-check.sh`, `src/admit.rs` | When true, do not claim shipping gaps; pivot to triage/docs. Prevents work during incidents. |
 | `CHUMP_OBS_BUDGET` | — | `scripts/git-hooks/pre-commit-obs-budget.sh` | Observability budget guard. Set via trailer `obs-budget: <reason>` on commits that exceed the events-per-commit threshold. |
@@ -63,7 +63,7 @@ chump gap reserve --priority P2 --title "overnight sweep" --domain INFRA
 # If this reaches here, work was claimed successfully within budget
 ```
 
-**The safety net:** if `CHUMP_SUBAGENT_BOT_MERGE_BUDGET_S` is exceeded, `bot-merge.sh` exits 4 (not 1). Your wrapper script can check for this and fall back to manual recovery.
+**The safety net:** if `CHUMP_SUBAGENT_BOT_MERGE_BUDGET_S` is exceeded, `bot-merge.sh` traps SIGTERM via `_bm_sigterm_handler`, emits `kind=bot_merge_timeout`, and exits 1 (whereas GraphQL exhaustion exits 4 per INFRA-2426). Your wrapper script can check for exit 1 or 4 and fall back to manual recovery.
 
 ## Layer 3: Cost Tracking — Verify Spending Before Dispatch
 
@@ -198,8 +198,8 @@ LOGFILE="$LOGDIR/sweep-$(date +%Y%m%d-%H%M%S).log"
     echo "[SUCCESS] PR shipped successfully."
   else
     EXIT_CODE=$?
-    if [ "$EXIT_CODE" -eq 4 ]; then
-      echo "[TIMEOUT] bot-merge hit wall-clock budget ($CHUMP_SUBAGENT_BOT_MERGE_BUDGET_S s)."
+    if [ "$EXIT_CODE" -eq 1 ] || [ "$EXIT_CODE" -eq 4 ]; then
+      echo "[RECOVERY] bot-merge exited $EXIT_CODE (1=timeout/failure, 4=graphql_exhausted wedge)."
       echo "[RECOVERY] Attempting manual push..."
       
       git push -u origin HEAD --force-with-lease || {
@@ -274,7 +274,7 @@ tail -f /tmp/chump-overnight.out.log
 ## Failure Modes and Recovery
 
 ### **Wall-Clock Budget Exceeded**
-Job runs for 20+ minutes with no progress. `bot-merge.sh` exits 4.
+Job runs for 20+ minutes with no progress. `bot-merge.sh` traps SIGTERM in `_bm_sigterm_handler`, emits `kind=bot_merge_timeout`, and exits 1.
 
 **Diagnosis:**
 ```bash
@@ -292,7 +292,7 @@ gh pr create --base main  # Open PR manually
 ```
 
 ### **GitHub GraphQL Exhaustion**
-`bot-merge.sh` exits 4 (shared with wall-clock timeout per INFRA-2426). GitHub rate limit is depleted.
+`bot-merge.sh` exits 4 (GraphQL-wedge code per INFRA-2426; distinct from wall-clock timeout, which exits 1). GitHub rate limit is depleted.
 
 **Diagnosis:**
 ```bash
