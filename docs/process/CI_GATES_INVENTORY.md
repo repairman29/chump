@@ -391,3 +391,10 @@ Every path-scoped CI gate in `.github/workflows/ci.yml` (`dorny/paths-filter` un
   wired into fast-checks and preflight) that fails on a new un-allowlisted
   job-level `continue-on-error` job; fixed the INFRA-849 integration-test red
   (RESILIENT-1373 step isolated from the shared store / R1 guard).
+- **2026-12-12** — CREDIBLE-1532 (PHASE-R R3 re-observation): re-verified row 2
+  (CI) stays resolved — `gh run list --workflow=ci.yml --branch main` shows
+  every recent run green (`verified`, `test`, `fast-checks` all `success`,
+  no non-required reds), the `FILE_POLL_INTERVAL_MS=100` fix is live in
+  `crates/chump-coord/src/events.rs`, and `scripts/ci/test-triage-cargo-test-failure.sh`
+  fixture-6 (ANSI/SGR-stripped nextest triage, the CREDIBLE-1532 regression
+  guard) passes (7/7). No further action needed; AC already satisfied by #5691.
