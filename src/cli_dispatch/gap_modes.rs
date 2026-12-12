@@ -2554,6 +2554,16 @@ pub(crate) async fn dispatch_gap_or_tail(args: Vec<String>) -> Result<()> {
                         return Ok(());
                     }
                     Ok(gap_store::PreflightResult::Done) => {
+                        // RESILIENT-2444: a repair of an open PR whose gap is
+                        // already done (review organ CHANGES REQUIRED) is
+                        // admitted read-only; gap status is never touched.
+                        if preflight_done_admits_repair(repair_pr, repair_of.as_deref()) {
+                            println!(
+                                "[preflight] OK {} — already done, but this is a repair (--repair-pr/--repair-of) of an open PR; admitted read-only, gap status unchanged (RESILIENT-2444).",
+                                gap_id
+                            );
+                            return Ok(());
+                        }
                         eprintln!("[preflight] FAIL {} — already done.", gap_id);
                         std::process::exit(1);
                     }
@@ -4222,6 +4232,26 @@ where
         }
     } else {
         local_preflight(gap_id)
+    }
+}
+
+/// RESILIENT-2444: whether a done gap is admitted by `chump gap preflight`.
+/// Only repair mode (`--repair-pr` / `--repair-of`) admits; plain preflight
+/// keeps rejecting done gaps (INFRA-456 recycled-ID guard).
+fn preflight_done_admits_repair(repair_pr: Option<u64>, repair_of: Option<&str>) -> bool {
+    repair_pr.is_some() || repair_of.is_some_and(|b| !b.trim().is_empty())
+}
+
+#[cfg(test)]
+mod resilient2444_tests {
+    use super::preflight_done_admits_repair;
+
+    #[test]
+    fn done_gap_admitted_only_in_repair_mode() {
+        assert!(preflight_done_admits_repair(Some(6240), None));
+        assert!(preflight_done_admits_repair(None, Some("chump/doc-202-x")));
+        assert!(!preflight_done_admits_repair(None, None));
+        assert!(!preflight_done_admits_repair(None, Some("  ")));
     }
 }
 
