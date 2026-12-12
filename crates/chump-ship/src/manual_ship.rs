@@ -381,6 +381,13 @@ impl ManualShipPath {
         &self,
         pr_number: u64,
     ) -> Result<(bool, Option<String>), ShipError> {
+        // CREDIBLE-1744: refuse while any line-anchored review finding is unresolved.
+        if let Err(refusal) = crate::findings::check_findings_resolved(&self.repo_root, pr_number) {
+            let msg = refusal.to_string();
+            eprintln!("{msg}");
+            tracing::warn!(pr = pr_number, reason = %msg, "findings gate refused auto-merge");
+            return Ok((false, Some(msg)));
+        }
         if self.dry_run {
             if let Err(refusal) =
                 crate::gate_guard::check_gate_arm_refused(&self.repo_root, &self.intent.base, true)
@@ -958,5 +965,35 @@ mod tests {
         assert_eq!(ev_ok["terminal_state"], "shipped");
         assert_eq!(ev_ok["pr_number"], 42);
         assert!(ev_ok.get("reason").is_none());
+    }
+
+    #[test]
+    fn arm_auto_merge_with_note_refuses_with_findings() {
+        // CREDIBLE-1744: This test pins M2 (delete findings check in arm_auto_merge_with_note).
+        // The gate must refuse to arm auto-merge when findings are unresolved.
+        let tmp = tempfile::TempDir::new().unwrap();
+        let repo_root = tmp.path();
+
+        // Setup: create unresolved findings
+        let mut findings_ledger = crate::findings::Ledger::default();
+        findings_ledger.merge(crate::findings::parse_findings(
+            "- src/cli.rs:141 missing test for resolve-finding exit code\n",
+        ));
+        crate::findings::save(repo_root, 55, &findings_ledger).unwrap();
+
+        // The check_findings_resolved gate must refuse
+        let result = crate::findings::check_findings_resolved(repo_root, 55);
+        assert!(
+            result.is_err(),
+            "gate should refuse with unresolved findings: {:?}",
+            result
+        );
+        match result {
+            Err(crate::findings::FindingsRefusal::Unresolved { count, pr, .. }) => {
+                assert_eq!(count, 1, "should have 1 unresolved finding");
+                assert_eq!(pr, 55, "should be for PR 55");
+            }
+            other => panic!("expected Unresolved refusal, got {:?}", other),
+        }
     }
 }
