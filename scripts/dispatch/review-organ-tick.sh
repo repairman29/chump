@@ -1703,10 +1703,10 @@ if (
     or "Chump-Lane: review-organ" in text
 ):
     print("1")
-elif ref.startswith("chump/") or ref.startswith("claude/"):
-    print("0")
 else:
-    print("1")
+    # RESILIENT-2443: every branch without an explicit review-organ self-marker
+    # (fix/*, feat/*, docs/*, chore/*, agy/*, codex/*, chump/*, claude/*) is independent.
+    print("0")
 ' 2>/dev/null)"
 
     if [[ "$draft" == "True" ]]; then log "PR #$pr: draft — skip"; SKIPPED=$((SKIPPED+1)); return 0; fi

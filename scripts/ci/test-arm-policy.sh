@@ -1882,6 +1882,18 @@ else
     ok "CREDIBLE-1608: [review-organ] title-marked PR under repairman29 is skipped as own-lane"
 fi
 
+# RESILIENT-2443: non-fleet branches (docs/*, fix/*, agy/*) under the single login are reviewed & armed.
+for _br in docs/x-2443 fix/x-2443 agy/x-2443; do
+    rm -f "$ORGLOG.cmt.203"
+    ORG_PR_AUTHOR="repairman29" ORGAN_SELF="repairman29" ORG_HEAD_REF="$_br" \
+        organ_run --pr 203 --self-login repairman29
+    if [[ -e "$ORGLOG.cmt.203" ]] && grep -q '^MERGE pr merge 203 --squash --match-head-commit' "$ORGLOG.merges"; then
+        ok "RESILIENT-2443: $_br PR under repairman29 is reviewed and armed"
+    else
+        bad "RESILIENT-2443: $_br PR under repairman29 was skipped or not armed"
+    fi
+done
+
 # Idempotency (design item (a) / CREDIBLE-1542 review REQUIRED): a PR whose CURRENT
 # head already has a verdict comment FROM THE ORGAN must NOT be re-reviewed,
 # re-posted, or re-dispatched on the next tick — only arming is reconciled. These
