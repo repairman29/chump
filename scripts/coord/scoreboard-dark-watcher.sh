@@ -31,7 +31,9 @@ mkdir -p "$(dirname "$AMBIENT")"
 [[ -f "$AMBIENT" ]] || : > "$AMBIENT"
 last_iso=$(tail -n 50000 "$AMBIENT" | jq -Rr 'fromjson? | select(.kind=="gap_shipped") | .ts' 2>/dev/null | sort | tail -1)
 last_ts=0
-[[ -n "$last_iso" ]] && last_ts=$(date -u -d "$last_iso" +%s 2>/dev/null || echo 0)
+if [[ -n "$last_iso" ]]; then
+    last_ts=$(jq -n --arg ts "$last_iso" '$ts | fromdateiso8601' 2>/dev/null || echo 0)
+fi
 if [[ "$last_ts" -ge "$cutoff" ]]; then
     echo "[scoreboard-dark] ok: gap_shipped seen at $last_iso"; exit 0
 fi
@@ -39,7 +41,7 @@ fi
 # Debounce: skip if we already alarmed recently.
 prev_iso=$(tail -n 50000 "$AMBIENT" | jq -Rr 'fromjson? | select(.kind=="scoreboard_dark") | .ts' 2>/dev/null | sort | tail -1)
 if [[ -n "$prev_iso" ]]; then
-    prev_ts=$(date -u -d "$prev_iso" +%s 2>/dev/null || echo 0)
+    prev_ts=$(jq -n --arg ts "$prev_iso" '$ts | fromdateiso8601' 2>/dev/null || echo 0)
     [[ $((now - prev_ts)) -lt $((DEBOUNCE_H * 3600)) ]] && { echo "[scoreboard-dark] debounced"; exit 0; }
 fi
 
