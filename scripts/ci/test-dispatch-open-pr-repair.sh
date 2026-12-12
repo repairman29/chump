@@ -318,6 +318,68 @@ fi
 grep -q 'chump gap release "\$GAP_ID"' "$REPO_ROOT/scripts/dispatch/worker.sh" \
     && ok "worker.sh releases its own lease at cycle end (RESILIENT-2222)" \
     || fail "worker.sh does not call chump gap release at cycle end"
+
+# ── 9. RESILIENT-2444: a done gap yields to a repair of its OWN open PR ────────
+# Same pattern as RESILIENT-2222: a gap marked done, with an open PR linked,
+# should admit a repair when --repair-pr/--repair-of name that PR.
+STORE_2444="$TMP/store-2444/state.db"
+mkdir -p "$(dirname "$STORE_2444")"
+g2444() {
+    (
+        cd "$FIX" || exit 99
+        env -u CHUMP_NATS_URL -u CHUMP_SESSION_ID -u CHUMP_CLAIM_ALLOW_DUPLICATE_PR \
+            PATH="$STUB:$PATH" STUB_PR_JSON="$PR_NONE" \
+            CHUMP_AMBIENT_LOG="$AMB" CHUMP_AMBIENT_NATS=0 CHUMP_REPO="$FIX" \
+            CHUMP_STATE_DB="$STORE_2444" CHUMP_PREFLIGHT_NO_SUGGEST=1 CHUMP_CLAIM_NO_NATS=1 \
+            "$@"
+    )
+}
+RES="$(g2444 env CHUMP_GAP_RESERVE_NO_SIMILARITY=1 CHUMP_GAP_RESERVE_NO_EVIDENCE=1 CHUMP_RESERVE_SCAN_OPEN_PRS=0 "$BIN" gap reserve --domain INFRA --title "INFRA: RESILIENT-2444 done-gap fixture" --priority P3 --effort s --force 2>&1)"
+GID_DONE="$(grep -oE 'INFRA-[0-9]+' <<<"$RES" | head -n1)"
+if [[ -n "$GID_DONE" && -f "$STORE_2444" ]]; then
+    ok "fixture gap $GID_DONE reserved in a pinned store (not the resolver default)"
+else
+    fail "done-gap fixture reserve failed: $RES"
+fi
+if [[ -n "$GID_DONE" ]]; then
+    # Link an open PR to the gap
+    g2444 "$BIN" gap link-pr "$GID_DONE" 888 --sha beefface >/dev/null 2>&1 \
+        && ok "open PR #888 linked to $GID_DONE" || fail "link-pr failed"
+    # Mark the gap as done by updating the status directly
+    g2444 sqlite3 "$STORE_2444" \
+        "UPDATE gaps SET status = 'done', closed_pr = 888 WHERE id = '$GID_DONE'" \
+        >/dev/null 2>&1 \
+        && ok "marked $GID_DONE as done" || fail "failed to mark gap as done"
+
+    # Test 1: no repair target → refuse with "already done"
+    OUT="$(g2444 env CHUMP_SESSION_ID=organ-repair-2-2 "$BIN" gap preflight "$GID_DONE" 2>&1)"; RC=$?
+    [[ $RC -ne 0 ]] && grep -q 'already done' <<<"$OUT" \
+        && ok "no repair target → done gap refuses with 'already done'" \
+        || fail "done gap should refuse without target (rc=$RC): $OUT"
+
+    # Test 2: repair target matches the gap's open PR → admit
+    : > "$AMB"
+    OUT="$(g2444 env CHUMP_SESSION_ID=organ-repair-2-2 "$BIN" gap preflight "$GID_DONE" --repair-pr 888 --repair-of chump/fixture-done 2>&1)"; RC=$?
+    [[ $RC -eq 0 ]] && grep -q 'RESILIENT-2444' <<<"$OUT" && grep -q '#888' <<<"$OUT" \
+        && ok "repair of the gap's own open PR #888 is admitted over the done status" \
+        || fail "done-gap repair preflight should be admitted (rc=$RC): $OUT"
+    grep -q '"kind":"preflight_repair_admitted_over_done"' "$AMB" && grep -q '"pr_number":888' "$AMB" \
+        && ok "admission is observable: kind=preflight_repair_admitted_over_done names PR #888" \
+        || fail "done-gate admission event missing: $(cat "$AMB")"
+
+    # Test 3: repair target is a different PR → refuse
+    OUT="$(g2444 env CHUMP_SESSION_ID=organ-repair-2-2 "$BIN" gap preflight "$GID_DONE" --repair-pr 889 --repair-of chump/other 2>&1)"; RC=$?
+    [[ $RC -ne 0 ]] && grep -q 'done' <<<"$OUT" \
+        && ok "MUTANT KILLED: a different PR as target is refused by the done status" \
+        || fail "wrong-target repair should refuse (rc=$RC): $OUT"
+
+    # Test 4: repair target is correct but gap status changed → still done
+    STATUS="$(g2444 sqlite3 "$STORE_2444" "SELECT status FROM gaps WHERE id = '$GID_DONE'")"
+    [[ "$STATUS" == "done" ]] \
+        && ok "gap status remains 'done' after all preflight attempts" \
+        || fail "gap status changed to: $STATUS"
+fi
+
 # ── 5. CREDIBLE-1718: unknown flags are a usage error; --dry-run is side-effect free
 OUT="$(cd "$FIX" && PATH="$STUB:$PATH" STUB_PR_JSON="$PR_OPEN" "$BIN" dispatch CREDIBLE-1491 --backend headless --bogus-flag 2>&1)"; RC=$?
 [[ $RC -eq 2 ]] && grep -q 'unknown flag' <<<"$OUT" \
