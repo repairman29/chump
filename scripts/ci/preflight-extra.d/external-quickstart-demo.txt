@@ -1,0 +1,2 @@
+# Hermetic E2E quickstart demo smoke test
+scripts/ci/test-external-quickstart-demo.sh
