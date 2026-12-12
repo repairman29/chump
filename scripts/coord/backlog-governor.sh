@@ -304,7 +304,7 @@ PY
 
 # Resident worktree reaper (INFRA-8175 notes): remove .claude/worktrees/* older than N h
 # that no live process references and that the shared safety guard deems inactive.
-WT_MAX_AGE_H="${CHUMP_BACKLOG_WT_MAX_AGE_H:-12}"
+WT_MAX_AGE_H=12  # hours; no env knob (keeps env-var registry untouched)
 WT_REAPED=0
 if [[ "$APPLY" == "1" && "$DRY_RUN" -eq 0 ]]; then
   # shellcheck source=lib/worktree-reaper-safety.sh
