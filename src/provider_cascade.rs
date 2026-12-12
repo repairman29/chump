@@ -3589,6 +3589,7 @@ mod tests {
     }
 
     #[test]
+    #[serial_test::serial]
     fn quota_group_split_3p_vs_gemini() {
         assert_eq!(
             quota_group_for("agy-1", "http://agy", "gemini-4-neon"),
@@ -3605,6 +3606,7 @@ mod tests {
     }
 
     #[test]
+    #[serial_test::serial]
     fn quota_group_cooldown_isolated() {
         let g = agy_slot("agy-g", "gemini-4-neon");
         let t = agy_slot("agy-t", "claude-sonnet-5-5");
@@ -3620,6 +3622,7 @@ mod tests {
     }
 
     #[test]
+    #[serial_test::serial(openai_env)]
     fn preempt_at_80pct_spills_but_never_blocks() {
         let a = agy_slot("agy-a", "gemini-4-neon");
         let b = test_slot(
@@ -3645,6 +3648,7 @@ mod tests {
     }
 
     #[test]
+    #[serial_test::serial]
     fn parse_usage_degrades_cleanly() {
         assert_eq!(
             parse_usage_pct("window 5h: 83% used, weekly 12%"),
