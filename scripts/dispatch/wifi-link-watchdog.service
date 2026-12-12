@@ -1,0 +1,32 @@
+# wifi-link-watchdog.service — RESILIENT-2284.
+#
+# Runs scripts/node/link-watchdog.sh tick: checks the default-route link
+# and works the wpa-restart / driver-reload escalation ladder when it's
+# down. Only placed by chump-node-install.sh on a node whose default route
+# is a wireless interface (requires=net:wireless-default-route in
+# scripts/ops/organ-manifest.txt) — a wired node never gets this unit.
+#
+# run-scope=system (organ-manifest.txt): the escalation ladder reloads the
+# iwlwifi kernel module and restarts netplan-wpa/NetworkManager services —
+# both need root, so this unit is placed by organ-reconcile.sh into
+# /etc/systemd/system, not by the --user placer.
+#
+# Placeholders (__HOME__, __REPO_ROOT__) are substituted at install time by
+# organ-unit-install-lib.sh's host rewrite.
+
+[Unit]
+Description=Chump link-watchdog — recover a stalled Wi-Fi default route (RESILIENT-2284)
+After=network.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=__REPO_ROOT__
+AmbientCapabilities=CAP_SYS_MODULE CAP_NET_ADMIN
+Environment=HOME=__HOME__
+Environment=CHUMP_REPO_ROOT=__REPO_ROOT__
+Environment=AMBIENT_FILE=__REPO_ROOT__/.chump-locks/ambient.jsonl
+Environment=STATE_FILE=__HOME__/.chump/link-watchdog.state
+Environment=RELOAD_LOG_FILE=__HOME__/.chump/link-watchdog.reloads
+Environment=PATH=__HOME__/.local/bin:__HOME__/.cargo/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin
+ExecStart=/bin/bash -c 'source __REPO_ROOT__/scripts/dispatch/lib/load-provider-auth.env __HOME__/.chump/providers.env 2>/dev/null; exec bash __REPO_ROOT__/scripts/node/link-watchdog.sh'
+TimeoutStartSec=60

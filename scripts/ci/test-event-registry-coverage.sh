@@ -99,6 +99,9 @@ PROD_PATHS = [
     # INFRA-7880: scripts/publish-guard/report_only.py emits
     # publish_guard_report (class counts only) from the hook and ship call sites.
     'scripts/publish-guard/',
+    # RESILIENT-2284: scripts/node/link-watchdog.sh emits
+    # link_watchdog_recovered / link_watchdog_exhausted via emit_ambient.
+    'scripts/node/',
 ]
 # Also skip per-file patterns that may live inside PROD_PATHS but are tests
 # or fixtures (e.g. `src/foo/tests/bar.rs`).
