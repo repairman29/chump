@@ -662,7 +662,144 @@ fn within_rate_limit(slot: &ProviderSlot) -> bool {
     true
 }
 
+// ── RESILIENT-2438: quota-group cooldowns + 80% pre-emptive failover ─────────
+//
+// Antigravity (agy) shares one quota pool across all Gemini models and a
+// separate pool across third-party models (Claude/GPT/...). A 429 on one pool
+// must not cool down slots in the other. Routing/spillover only — never
+// demotes or blocks work (CREDIBLE-1721).
+
+/// Quota group a slot/model belongs to: `"gemini"` or `"3p"` for agy-style
+/// slots; `None` for everything else (those keep purely per-slot cooldowns).
+pub(crate) fn quota_group_for(
+    slot_name: &str,
+    base_url: &str,
+    model: &str,
+) -> Option<&'static str> {
+    let hay = format!("{} {}", slot_name, base_url).to_ascii_lowercase();
+    let is_agy = hay.contains("agy") || hay.contains("antigravity");
+    if !is_agy {
+        return None;
+    }
+    let m = model.to_ascii_lowercase();
+    if m.contains("gemini") || (m.is_empty() && hay.contains("gemini")) {
+        Some("gemini")
+    } else {
+        Some("3p")
+    }
+}
+
+fn slot_quota_group(slot: &ProviderSlot) -> Option<&'static str> {
+    quota_group_for(&slot.name, &slot.base_url, slot.provider.model())
+}
+
+fn group_cooldowns() -> &'static Mutex<std::collections::HashMap<&'static str, Instant>> {
+    static C: std::sync::OnceLock<Mutex<std::collections::HashMap<&'static str, Instant>>> =
+        std::sync::OnceLock::new();
+    C.get_or_init(|| Mutex::new(std::collections::HashMap::new()))
+}
+
+fn set_group_cooldown(group: &'static str, duration: Duration) {
+    group_cooldowns()
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .insert(group, Instant::now() + duration);
+}
+
+fn group_cooling_down(group: &str) -> bool {
+    group_cooldowns()
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .get(group)
+        .map(|t| Instant::now() < *t)
+        .unwrap_or(false)
+}
+
+fn group_utilization() -> &'static Mutex<std::collections::HashMap<&'static str, f32>> {
+    static U: std::sync::OnceLock<Mutex<std::collections::HashMap<&'static str, f32>>> =
+        std::sync::OnceLock::new();
+    U.get_or_init(|| Mutex::new(std::collections::HashMap::new()))
+}
+
+/// Record the live utilization (0-100) of a quota group's active window.
+pub fn set_group_utilization_pct(group: &'static str, pct: f32) {
+    group_utilization()
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .insert(group, pct);
+}
+
+/// Pre-emptive failover threshold (percent). `CHUMP_QUOTA_PREEMPT_PCT`, default 80.
+fn quota_preempt_pct() -> f32 {
+    std::env::var("CHUMP_QUOTA_PREEMPT_PCT")
+        .ok()
+        .and_then(|v| v.trim().parse::<f32>().ok())
+        .filter(|v| *v > 0.0)
+        .unwrap_or(80.0)
+}
+
+/// True when the slot's quota group has reached the pre-emptive threshold.
+fn quota_preempted(slot: &ProviderSlot) -> bool {
+    let Some(g) = slot_quota_group(slot) else {
+        return false;
+    };
+    group_utilization()
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .get(g)
+        .map(|u| *u >= quota_preempt_pct())
+        .unwrap_or(false)
+}
+
+/// Extract the highest `NN%` figure from `agy -p /usage`-style output.
+pub(crate) fn parse_usage_pct(out: &str) -> Option<f32> {
+    let mut best: Option<f32> = None;
+    let b = out.as_bytes();
+    for (i, &c) in b.iter().enumerate() {
+        if c == b'%' {
+            let mut j = i;
+            while j > 0 && (b[j - 1].is_ascii_digit() || b[j - 1] == b'.') {
+                j -= 1;
+            }
+            if let Ok(v) = out[j..i].parse::<f32>() {
+                if (0.0..=100.0).contains(&v) {
+                    best = Some(best.map_or(v, |x| x.max(v)));
+                }
+            }
+        }
+    }
+    best
+}
+
+/// Opt-in (`CHUMP_AGY_USAGE_POLL=1`) probe of `agy -p /usage`. Any failure
+/// (missing binary, timeout, unparsable output) degrades silently to "no
+/// data" and never blocks dispatch (CREDIBLE-1721).
+pub async fn poll_agy_usage() {
+    if std::env::var("CHUMP_AGY_USAGE_POLL").ok().as_deref() != Some("1") {
+        return;
+    }
+    let fut = tokio::process::Command::new("agy")
+        .args(["-p", "/usage"])
+        .kill_on_drop(true)
+        .output();
+    let Ok(Ok(out)) = tokio::time::timeout(Duration::from_secs(10), fut).await else {
+        return;
+    };
+    if !out.status.success() {
+        return;
+    }
+    if let Some(pct) = parse_usage_pct(&String::from_utf8_lossy(&out.stdout)) {
+        // /usage reports the active window; apply to both agy groups.
+        set_group_utilization_pct("gemini", pct);
+        set_group_utilization_pct("3p", pct);
+    }
+}
+
 fn is_cooling_down(slot: &ProviderSlot) -> bool {
+    if let Some(g) = slot_quota_group(slot) {
+        // Group-scoped: a cooldown on the other group never applies.
+        return group_cooling_down(g);
+    }
     let guard = slot
         .cooldown_until
         .lock()
@@ -686,6 +823,10 @@ fn cooldown_remaining(slot: &ProviderSlot) -> Option<Duration> {
 }
 
 fn set_cooldown(slot: &ProviderSlot, duration: Duration) {
+    if let Some(g) = slot_quota_group(slot) {
+        set_group_cooldown(g, duration);
+        return;
+    }
     let mut guard = slot
         .cooldown_until
         .lock()
@@ -1322,6 +1463,9 @@ impl ProviderCascade {
             })
         });
         let mut cloud_skipped = 0u32;
+        // RESILIENT-2438: slots skipped only for >=80% quota utilization; used
+        // as a fallback so pre-emption never blocks work (CREDIBLE-1721).
+        let mut preempted_fallback: Option<usize> = None;
         for &i in &order {
             let slot = &self.slots[i];
             // INFRA-1004: in local-only mode, never route to cloud.
@@ -1388,9 +1532,13 @@ impl ProviderCascade {
                 }
                 continue;
             }
+            if quota_preempted(slot) {
+                preempted_fallback.get_or_insert(i);
+                continue;
+            }
             return Some(i);
         }
-        None
+        preempted_fallback
     }
 }
 
@@ -3426,6 +3574,83 @@ mod tests {
             xml_tool_tags: false,
             model_class: None,
         }
+    }
+
+    // ── RESILIENT-2438 ──
+    fn agy_slot(name: &str, model: &str) -> ProviderSlot {
+        let mut s = test_slot(name, 1, ProviderTier::Cloud, PrivacyTier::Safe, 0, 0, 0, 0);
+        s.provider = LocalOpenAIProvider::with_fallback(
+            "http://agy.example.invalid".into(),
+            None,
+            "k".into(),
+            model.into(),
+        );
+        s
+    }
+
+    #[test]
+    fn quota_group_split_3p_vs_gemini() {
+        assert_eq!(
+            quota_group_for("agy-1", "http://agy", "gemini-4-neon"),
+            Some("gemini")
+        );
+        assert_eq!(
+            quota_group_for("agy-2", "http://agy", "claude-opus-5-5"),
+            Some("3p")
+        );
+        assert_eq!(
+            quota_group_for("openai", "https://api.openai.com", "gpt"),
+            None
+        );
+    }
+
+    #[test]
+    fn quota_group_cooldown_isolated() {
+        let g = agy_slot("agy-g", "gemini-4-neon");
+        let t = agy_slot("agy-t", "claude-sonnet-5-5");
+        group_cooldowns().lock().unwrap().clear();
+        set_cooldown(&t, Duration::from_secs(60));
+        assert!(is_cooling_down(&t));
+        assert!(!is_cooling_down(&g), "3p cooldown must not block gemini");
+        group_cooldowns().lock().unwrap().clear();
+        set_cooldown(&g, Duration::from_secs(60));
+        assert!(is_cooling_down(&g));
+        assert!(!is_cooling_down(&t), "gemini cooldown must not block 3p");
+        group_cooldowns().lock().unwrap().clear();
+    }
+
+    #[test]
+    fn preempt_at_80pct_spills_but_never_blocks() {
+        let a = agy_slot("agy-a", "gemini-4-neon");
+        let b = test_slot(
+            "other",
+            2,
+            ProviderTier::Cloud,
+            PrivacyTier::Safe,
+            0,
+            0,
+            0,
+            0,
+        );
+        set_group_utilization_pct("gemini", 85.0);
+        assert!(quota_preempted(&a));
+        assert!(!quota_preempted(&b));
+        let mut c = ProviderCascade::from_env();
+        c.slots = vec![a, b];
+        assert_eq!(c.first_available_slot(None, 0), Some(1));
+        let a2 = c.slots.remove(0);
+        c.slots = vec![a2];
+        assert_eq!(c.first_available_slot(None, 0), Some(0));
+        set_group_utilization_pct("gemini", 10.0);
+    }
+
+    #[test]
+    fn parse_usage_degrades_cleanly() {
+        assert_eq!(
+            parse_usage_pct("window 5h: 83% used, weekly 12%"),
+            Some(83.0)
+        );
+        assert_eq!(parse_usage_pct("no data"), None);
     }
 
     // ── resolved_openai_api_key ──────────────────────────────────────────
