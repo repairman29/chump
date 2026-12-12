@@ -44,6 +44,14 @@ backends:
     aliases: [chump_local, local]
     gating_env: [CHUMP_DISPATCH_BACKEND]
 
+# CREDIBLE-1711: sovereign-repo deny-list. Dispatching a gap in any of these
+# repos (matched case-insensitively against the repo name / owner/name of the
+# origin remote) must never use a Google-rail backend (agy/gemini): the full
+# prompt + repo contents would leave the sovereign boundary. dispatch.rs refuses
+# agy/gemini (even under CHUMP_DISPATCH_BACKEND=agy) and falls back to claude.
+# Extend at runtime with CHUMP_SOVEREIGN_REPOS=a,b,c.
+sovereign_repos: [holler, paycraft, carrier]
+
 default_candidates:
   - { backend: chump-local, model: meta-llama/Llama-3.3-70B-Instruct-Turbo-Free, provider_pfx: TOGETHER, why: free-tier-default }
   - { backend: chump-local, model: openai/gpt-oss-120b, provider_pfx: GROQ, why: groq-fallback }
