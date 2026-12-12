@@ -21,7 +21,7 @@ private_lane_extract_repo() {
 }
 
 private_lane_resolve() {
-    local slug="${1:-}" name dir public_slug
+    local slug="${1:-}" name dir public_slug d
     if [[ ! "$slug" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]; then
         echo "private-lane: REFUSE — invalid private repo slug '$slug'" >&2; return 3
     fi

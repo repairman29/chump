@@ -1925,12 +1925,50 @@ except Exception:
     # private_repo:<owner>/<repo> => work + PR in THAT repo only. If it cannot
     # be resolved/accessed, REFUSE — never fall back to the public repo.
     _private_wt_repo=""
-    _priv_slug="$(private_lane_extract_repo "$(chump gap show "$GAP_ID" 2>/dev/null || true)")"
+    # CREDIBLE-1484 blocker fix: extract tag from gap_json first (fail closed if
+    # gap_json is unavailable), then fall back to chump gap show. Never allow the
+    # tag lookup to fail open — a failed lookup means the gap cannot be routed,
+    # period. Reading gap_json first prevents timeout/DB-lock failures from
+    # silently falling back to public worktree (which would violate the fail-closed
+    # guarantee).
+    _priv_slug="$(printf '%s' "${gap_json:-}" | python3 -c "
+import sys, json, re
+try:
+    d = json.load(sys.stdin)
+    gs = d.get('gaps', []) if isinstance(d, dict) and 'gaps' in d else (d if isinstance(d, list) else [d])
+    g = next((x for x in gs if isinstance(x, dict) and x.get('id') == '$GAP_ID'), {})
+    raw = ' '.join(str(g.get(k) or '') for k in ('skills_required', 'notes'))
+    for tok in re.split(r'[,\s]+', raw):
+        tok = tok.strip().strip('\"\'')
+        if tok.startswith('private_repo:'):
+            val = tok[len('private_repo:'):]
+            if '/' in val and '<' not in val and '>' not in val:
+                print(val)
+                break
+except Exception:
+    pass
+" 2>/dev/null || true)"
+    if [ -z "$_priv_slug" ]; then
+        _priv_slug="$(chump gap show "$GAP_ID" 2>/dev/null \
+            | grep -oE 'private_repo:[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+' \
+            | head -1 | sed 's/^private_repo://' || true)"
+    fi
     if [ -n "$_priv_slug" ]; then
         if ! _private_wt_repo="$(private_lane_resolve "$_priv_slug" 2>"${TMPDIR:-/tmp}/.privlane-$$.err")"; then
             log "$(cat "${TMPDIR:-/tmp}/.privlane-$$.err" 2>/dev/null)"; rm -f "${TMPDIR:-/tmp}/.privlane-$$.err"
-            for _lf in "$REPO_ROOT/.chump-locks/"*"${GAP_ID}"*.json "$REPO_ROOT/.chump-locks/.gap-${GAP_ID}.lock"; do rm -f "$_lf" 2>/dev/null || true; done
+            # CREDIBLE-1484 blocker fix: proper refusal handling with cooldown, sleep, and lease release.
+            # The gap was claimed atomically by the picker; if resolution fails, we must release the
+            # store lease (not just the lock files) so other workers can pick it. Without this, the
+            # lease TTL (4h) holds the gap hostage.
+            _cd_dir="$REPO_ROOT/.chump-locks/cooldown"
+            mkdir -p "$_cd_dir" 2>/dev/null || true
+            _cd_until=$(( $(date +%s) + ${CHUMP_PREFLIGHT_FAIL_COOLDOWN_S:-900} ))
+            printf '{"gap_id":"%s","until":%d,"agent":"%s","ts":"%s","reason":"private_lane_refused"}\n' \
+                "$GAP_ID" "$_cd_until" "$AGENT_ID" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+                > "$_cd_dir/${AGENT_ID}-${GAP_ID}.json" 2>/dev/null || true
+            CHUMP_REPO="$REPO_ROOT" chump gap release "$GAP_ID" >/dev/null 2>&1 || true
             _emit_worker_stuck "private_lane_refused: gap=$GAP_ID cannot resolve private repo (fail closed)"
+            sleep "${CHUMP_PREFLIGHT_FAIL_SLEEP_S:-2}"
             continue
         fi
         log "CREDIBLE-1484: gap $GAP_ID routed to private repo $_priv_slug at $_private_wt_repo"

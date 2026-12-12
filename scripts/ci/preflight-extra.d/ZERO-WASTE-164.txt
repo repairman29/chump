@@ -16,3 +16,4 @@ scripts/ci/test-link-watchdog.sh
 scripts/ci/test-infra-8143-planner-launchd-bin-fallback.sh
 # ZERO-WASTE-164: wired mechanically (census shrink-only, CREDIBLE-1514)
 scripts/ci/test-private-lane.sh
+scripts/ci/test-private-lane-worker-gate.sh
