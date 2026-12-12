@@ -2073,11 +2073,26 @@ fn headless_command_skeleton(model: &str) -> Command {
 /// `claude -p --dangerously-skip-permissions [--model <model>]` with the
 /// prompt written to stdin (see [`headless_command_skeleton`]), inherits
 /// stdout/stderr so the operator sees progress inline, and waits for exit.
+/// RESILIENT-1494: wrong-prompt guard — a headless work prompt must name the
+/// gap it was dispatched for, otherwise the agent may freelance on other work.
+pub fn prompt_names_gap(prompt: &str, gap_id: &str) -> bool {
+    prompt
+        .to_ascii_lowercase()
+        .contains(&gap_id.to_ascii_lowercase())
+}
+
 fn spawn_headless(ws: &Workspace, model: &str, prompt: &str) -> Result<()> {
     let opts = ws.opts();
     if prompt.trim().is_empty() {
         bail!(
             "WorkBackend::Headless: prompt is empty (gap={})",
+            opts.gap_id
+        );
+    }
+    if !prompt_names_gap(prompt, opts.gap_id) {
+        bail!(
+            "WorkBackend::Headless: prompt does not reference gap {} — refusing to spawn \
+             an agent on a wrong/fallback prompt (RESILIENT-1494)",
             opts.gap_id
         );
     }
@@ -5944,6 +5959,19 @@ mod tests {
         assert_eq!(resolve_subagent_budget_secs(Some("xs")), 4200);
         std::env::remove_var("CHUMP_SUBAGENT_BUDGET_S");
         std::env::remove_var("CHUMP_DISPATCH_TIMEOUT_SECS");
+    }
+
+    #[test]
+    fn resilient_1494_prompt_must_name_the_dispatched_gap() {
+        assert!(prompt_names_gap(
+            "Work on RESILIENT-1494 now",
+            "RESILIENT-1494"
+        ));
+        assert!(prompt_names_gap("gap resilient-1494", "RESILIENT-1494"));
+        assert!(!prompt_names_gap(
+            "harden set -euo pipefail",
+            "RESILIENT-1494"
+        ));
     }
 
     #[test]
