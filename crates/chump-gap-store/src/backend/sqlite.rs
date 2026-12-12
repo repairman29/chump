@@ -20,9 +20,12 @@ impl SqliteBackend {
         let conn = Connection::open(path)
             .with_context(|| format!("opening sqlite backend at {}", path.display()))?;
         conn.busy_timeout(std::time::Duration::from_secs(5))?;
-        let _ = conn.execute_batch(
+        // RESILIENT-2360: Propagate pragma errors to surface misconfiguration.
+        // All pragmas are essential: WAL enables concurrency, NORMAL sync balances
+        // safety/performance, foreign_keys enforces referential integrity (INFRA-8653).
+        conn.execute_batch(
             "PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA foreign_keys=ON;",
-        );
+        ).context("initializing SQLite pragmas (WAL, synchronous, foreign_keys)")?;
         let backend = Self {
             conn: Mutex::new(conn),
         };

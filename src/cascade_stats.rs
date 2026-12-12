@@ -75,6 +75,10 @@ fn read_quality_rows() -> Result<Vec<QualityRow>> {
         rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY | rusqlite::OpenFlags::SQLITE_OPEN_NO_MUTEX,
     )
     .with_context(|| format!("opening {}", db_path.display()))?;
+    // RESILIENT-2360: Set busy_timeout on read-only connections to avoid immediate
+    // SQLITE_BUSY under concurrent writes. Even read-only queries can block when
+    // writers hold the WAL lock, so busy_timeout is essential (INFRA-8653).
+    let _ = conn.busy_timeout(std::time::Duration::from_secs(5));
 
     // Best-effort: if the table doesn't exist (fresh DB pre-cascade), return
     // empty rather than erroring. provider_quality.rs creates the table on

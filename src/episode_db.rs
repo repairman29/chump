@@ -31,6 +31,13 @@ fn open_db() -> Result<Connection> {
         let _ = std::fs::create_dir_all(p);
     }
     let conn = Connection::open(&path)?;
+    // RESILIENT-2360: Set pragmas in test mode for consistent concurrency handling.
+    // Even in tests, concurrent access to the DB can occur, so WAL + busy_timeout
+    // are essential to avoid flakes (INFRA-8653, META-015).
+    conn.busy_timeout(std::time::Duration::from_secs(5))?;
+    conn.execute_batch(
+        "PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA foreign_keys=ON;",
+    )?;
     conn.execute_batch(
         "CREATE TABLE IF NOT EXISTS chump_episodes (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
