@@ -1,9 +1,9 @@
 {
-  "_read_me_first": "GENERATED FILE \u2014 do not hand-edit. Regenerate with `bash scripts/dev/build-capabilities-registry.sh`. This snapshot is only trustworthy until 2027-01-10T14:26:59Z. If today is on or after that date, this catalog is STALE: re-run the generator before quoting anything in it as the current state of the repo. Verify freshness with `bash scripts/ci/check-capabilities-freshness.sh`.",
+  "_read_me_first": "GENERATED FILE \u2014 do not hand-edit. Regenerate with `bash scripts/dev/build-capabilities-registry.sh`. This snapshot is only trustworthy until 2027-01-11T03:41:15Z. If today is on or after that date, this catalog is STALE: re-run the generator before quoting anything in it as the current state of the repo. Verify freshness with `bash scripts/ci/check-capabilities-freshness.sh`.",
   "schema_version": 1,
   "repo": "repairman29/chump",
-  "generated_at": "2026-12-11T14:26:58Z",
-  "stale_after": "2027-01-10T14:26:59Z",
+  "generated_at": "2026-12-12T03:41:14Z",
+  "stale_after": "2027-01-11T03:41:15Z",
   "staleness_policy": {
     "max_age_days": 30,
     "regenerate_cmd": "bash scripts/dev/build-capabilities-registry.sh",
@@ -20722,7 +20722,7 @@
     },
     {
       "name": "pr_repair_needs_human",
-      "emitter": "scripts/dispatch/review-organ-tick.sh (RESILIENT-2294)",
+      "emitter": "deleted (RESILIENT-2360)",
       "consumers": [
         "ambient",
         "fleet-brief",
@@ -20735,6 +20735,43 @@
         "head",
         "repair_kind",
         "attempts"
+      ]
+    },
+    {
+      "name": "pr_repair_exhausted_closed",
+      "emitter": "scripts/dispatch/review-organ-tick.sh (RESILIENT-2360)",
+      "consumers": [
+        "ambient",
+        "fleet-brief",
+        "ops-audit"
+      ],
+      "fields_required": [
+        "ts",
+        "kind",
+        "pr",
+        "head",
+        "repair_kind",
+        "attempts",
+        "gap"
+      ]
+    },
+    {
+      "name": "pr_repair_decision_record",
+      "emitter": "scripts/dispatch/review-organ-tick.sh (RESILIENT-2360)",
+      "consumers": [
+        "ambient",
+        "fleet-brief",
+        "ops-audit",
+        "nats:chump.landing"
+      ],
+      "fields_required": [
+        "ts",
+        "kind",
+        "pr",
+        "gap",
+        "attempts",
+        "finding",
+        "decision"
       ]
     },
     {
@@ -41103,9 +41140,31 @@
       "file_paths": [
         "docs/observability/EVENT_REGISTRY.yaml"
       ],
-      "purpose_one_line": "ambient event emitted by scripts/dispatch/review-organ-tick.sh (RESILIENT-2294)",
+      "purpose_one_line": "ambient event emitted by deleted (RESILIENT-2360)",
       "when_to_use": "",
       "example_invocation": "scripts/dev/ambient-emit.sh pr_repair_needs_human key=value",
+      "version": "git-sha"
+    },
+    {
+      "primitive_id": "event-pr-repair-exhausted-closed",
+      "kind": "event",
+      "file_paths": [
+        "docs/observability/EVENT_REGISTRY.yaml"
+      ],
+      "purpose_one_line": "ambient event emitted by scripts/dispatch/review-organ-tick.sh (RESILIENT-2360)",
+      "when_to_use": "",
+      "example_invocation": "scripts/dev/ambient-emit.sh pr_repair_exhausted_closed key=value",
+      "version": "git-sha"
+    },
+    {
+      "primitive_id": "event-pr-repair-decision-record",
+      "kind": "event",
+      "file_paths": [
+        "docs/observability/EVENT_REGISTRY.yaml"
+      ],
+      "purpose_one_line": "ambient event emitted by scripts/dispatch/review-organ-tick.sh (RESILIENT-2360)",
+      "when_to_use": "",
+      "example_invocation": "scripts/dev/ambient-emit.sh pr_repair_decision_record key=value",
       "version": "git-sha"
     },
     {
@@ -42044,5 +42103,5 @@
       "version": "git-sha"
     }
   ],
-  "content_sha256": "03f5e6ba946aa864848ff5c91e7f30e5299218155b704bd7b19bd509ac69a2d1"
+  "content_sha256": "43a7b4da615229ed73e0c8ca99b2bcc34c777c679d8c342839a11d77db2585ce"
 }
