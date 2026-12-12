@@ -1,0 +1,12 @@
+# INFRA-8108 — pairs with chump-scoreboard-dark-watcher.service.
+[Unit]
+Description=Run the no-ship loop / crash-loop detector every 30 minutes (INFRA-8108)
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=30min
+OnUnitInactiveSec=30min
+Persistent=true
+
+[Install]
+WantedBy=timers.target
