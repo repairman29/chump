@@ -178,3 +178,47 @@ The brief's shorthand chain was `sub_agent_dispatched → ship_landed`; `sub_age
   - Added `retired` state support to `scripts/ops/lib/organ-manifest-lib.sh` (`organ_manifest_parse` 9th nameref + `organ_is_paused_or_retired`), `scripts/ops/organ-reconcile.sh`, `scripts/setup/chump-node-install.sh`, and `scripts/ops/node-converge.sh`.
   - Marked all 6 queue-duplicating organs (`chump-armed-pr-rebaser`, `chump-pr-auto-rebase`, `chump-rot-reaper`, `chump-stale-pr-reaper`, `chump-auto-arm-sweeper`, `chump-auto-merge-armer`) `retired: done by the GitHub merge queue (PHASE-R R3)` in `scripts/ops/organ-manifest.txt`, disabled them at both `system` and `user` scopes on `cuphead`, and recorded them in `/home/ubuntu/.chump/paused-timers.txt`.
   - Disabled cron/auto triggers in `.github/workflows/queue-driver.yml` and `.github/workflows/pr-rescue.yml` (retaining `workflow_dispatch`) and gated `pull_request` recomputes in `.github/workflows/verified-recompute.yml` while keeping `merge_group` and `push`-on-`main` active.
+
+## 9. PHASE-R R3 slice (a) observation — merge_group readiness proof (CREDIBLE-1556, 2026-12-12)
+
+**Probe date:** 2026-12-12T07:5*Z, fleet-1.
+
+**Part already landed:** the strict-gate half of slice (a) shipped in #5688
+(`0f506b512`): `scripts/ci/test-merge-group-coverage.sh` runs in `ci.yml`'s
+`pr-hygiene` job with `CHUMP_MERGE_GROUP_STRICT: "1"` and no
+`continue-on-error` — confirmed live at `.github/workflows/ci.yml:631-635`.
+This satisfies AC5 of CREDIBLE-1556.
+
+**Part blocked — AC1-4 and AC6 (the merge_group proof itself):** the AC's
+own notes (CREDIBLE-1555) are explicit that the scratch-branch setup is an
+**operator action, not an agent action**: "Jeff flips it (not an agent)" —
+creating `refs/heads/mq-proof` and the `mq-proof` scratch merge-queue
+ruleset (`required_status_checks: verified` + `merge_queue`,
+`check_response_timeout_minutes: 90`).
+
+Checked live, this session:
+
+```
+$ gh api repos/repairman29/chump/git/refs/heads/mq-proof
+{"message":"Not Found", ...} (404)
+
+$ gh api repos/repairman29/chump/rulesets
+[{"name":"No wip/ snapshot branches on the public repo", ...},
+ {"name":"Protect main", ...}]
+```
+
+Neither `refs/heads/mq-proof` nor an `mq-proof` ruleset exist on
+`repairman29/chump`. Without the scratch branch and its merge-queue
+ruleset, there is no `merge_group` event to run the proof PR through —
+AC1 (one real `merge_group` event on `mq-proof`), AC2 (the proof PR's
+pull_request-branch-filter addition to `ci.yml`/`audit.yml`), AC3 (the
+receipt naming which path produced the PR-side `verified` plus per-lane
+conclusions/URLs for the `merge_group` sha), and AC4 (every required lane
+terminal and correct) cannot be exercised yet. Fabricating a receipt
+without the underlying event would not be a real proof.
+
+**Conclusion:** CREDIBLE-1556 AC5 is satisfied (#5688, verified live).
+AC1-4 remain blocked on the operator-only step in CREDIBLE-1555's notes
+(create `refs/heads/mq-proof` + the scratch ruleset). Follow-up: **DOC-205**
+— append the full merge_group proof receipt to this file once the operator
+creates the scratch branch/ruleset and a proof PR runs through it.
