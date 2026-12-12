@@ -517,6 +517,12 @@ organs:
     home: any
     run_scope: system
     platforms: "systemd"
+  - unit: chump-gap-priority-writer.service
+    state: enabled
+    role: janitor
+    home: any
+    run_scope: system
+    platforms: "systemd"
   - unit: chump-reviver.service
     state: enabled
     role: brain
