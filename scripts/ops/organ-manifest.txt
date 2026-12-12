@@ -80,6 +80,12 @@
 #                                           `--role` bring-up must SKIP them
 #                                           (not `enable --now` a file-less unit
 #                                           into an eternal backoff).
+#                              net:wireless-default-route
+#                                           (RESILIENT-2284) this node's default
+#                                           route must ride a wireless interface
+#                                           — gates the link-watchdog organ to
+#                                           Wi-Fi-only nodes (e.g. closetjunky)
+#                                           and skips it everywhere else.
 #
 # INFRA-7764 (docs/strategy/ONE_COMMAND_INSTALL.md section 1, one-command-
 # install BOM unification, INFRA-7756): `enabled` lines may also carry
@@ -526,6 +532,13 @@ enabled     chump-self-calibrate.timer  role=trust requires=bin:chump,bin:jq hom
 # never lets it silently rot the way chump-backlog-sync-writer.timer did.
 enabled     chump-race-control.timer  role=data requires=bin:gh home=hub
 
+# wifi-link-watchdog.timer: RESILIENT-2284 — recovers a stalled Wi-Fi default
+# route (closetjunky's Intel 3160 "Not associated" stall, ASK-089). Gated by
+# requires=net:wireless-default-route so a wired node never gets it, and
+# run-scope=system since the escalation ladder reloads the iwlwifi kernel
+# module and restarts root-owned network services.
+enabled     wifi-link-watchdog.timer  role=janitor requires=net:wireless-default-route run-scope=system home=any
+
 # chump-organ-deploy.timer: RESILIENT-374 — the root-privileged self-deploy
 # organ. On owned nodes (CJ=jeff) chump-organ-reconcile and chump-organ-watchdog
 # run as the repo-owning user and cannot write /etc/systemd/system, so merged
@@ -749,6 +762,20 @@ enabled     chump-cargo-sweep-gc.service  role=janitor requires=file:~/.chump/or
 # RESILIENT-1635 gap where no organ reaped it on cuphead and debug/incremental
 # reached 21G before the architect removed it by hand.
 enabled     chump-shared-target-cache-reaper.service  role=janitor requires=file:~/.chump/organs/shared-target-cache-reaper.sh housekeeping=scripts/coord/shared-target-cache-reaper.sh|1800|--execute run-scope=system home=any
+# INFRA-8143: chump-plan-priority.timer (below, home=hub/role=data) only gets
+# enabled by organ-reconcile's role filter on hub-tagged nodes — the exact
+# nodes whose OWN picker (_load_planner_priority,
+# scripts/dispatch/_pick_and_claim_gap.py) never runs, since claim/pick
+# happens per-worker, reading .chump-locks/gap-priority.json LOCALLY out of
+# that node's own worktree. Folded in here as a housekeeping organ (home=any,
+# like worktree-reaper/disk-monitor above) so EVERY node — not just hub —
+# gets its own 30-min refresh via `chump-plan --format json` (v0.2 schema,
+# crates/chump-planner/src/output/json.rs), installed by
+# install-node-housekeeping.sh regardless of CHUMP_NODE_ROLE. Supersedes the
+# ad hoc, non-manifest-tracked ~/.chump/planner-rank-bootstrap.sh crontab
+# entry (v0.1-table regex scrape) that organ-reconcile could never see or
+# revive if it died — retired in this same change.
+enabled     chump-gap-priority-writer.service  role=janitor requires=file:~/.chump/organs/gap-priority-writer.sh housekeeping=scripts/setup/install-chump-planner-launchd.sh|1800|--once run-scope=system home=any
 enabled     chump-reviver.service  role=brain requires=file:~/.chump/organs/reviver.sh housekeeping=scripts/coord/post-push-integrity-watch.sh|60| run-scope=system home=any
 enabled     chump-pr-stuck-live-scan.service  role=brain requires=file:~/.chump/organs/pr-stuck-live-scan.sh housekeeping=scripts/ops/stuck-pr-filer.sh|3600| run-scope=system home=slim
 enabled     chump-pr-stuck-cluster-detector.service  role=brain requires=file:~/.chump/organs/pr-stuck-cluster-detector.sh housekeeping=scripts/coord/pr-stuck-cluster-detector.sh|1800|--apply run-scope=system home=slim

@@ -39,7 +39,7 @@ fi
 
 # CREDIBLE-1566: refuse CHUMP_OFF_RAILS_CHECK=0 or Off-Rails-Bypass: inside agent dispatch sessions
 if [ -n "${CHUMP_DISPATCH_GAP:-}${CHUMP_FLEET_SESSION:-}${FLEET_AGENT_ID:-}${CHUMP_WORKER_TICK:-}" ]; then
-    _OR_GIT_DIR=$(git rev-parse --git-dir 2>/dev/null || true)
+    _OR_GIT_DIR=$(git rev-parse --git-common-dir 2>/dev/null || true)
     _OR_EDITMSG="${_OR_GIT_DIR}/COMMIT_EDITMSG"
     _OR_BYPASS_HIT=""
     if [ "${CHUMP_OFF_RAILS_CHECK:-1}" = "0" ]; then
@@ -63,9 +63,12 @@ if [ "${CHUMP_OFF_RAILS_CHECK:-1}" != "0" ]; then
     if [ -n "$_CLAIM_FILE" ] && [ -f "$_CLAIM_FILE" ]; then
         _CLAIMED_GAP=$(get_claimed_gap "$_CLAIM_FILE")
         if [ -n "$_CLAIMED_GAP" ]; then
-            # Use git rev-parse --git-dir to resolve COMMIT_EDITMSG correctly in worktrees
-            # (in a worktree .git is a file, not a directory — $REPO_ROOT/.git/COMMIT_EDITMSG fails)
-            _GIT_DIR=$(git rev-parse --git-dir 2>/dev/null || true)
+            # CREDIBLE-1537: use --git-common-dir, matching where chump-commit.sh
+            # (INFRA-1367) and pre-commit-rust-first.sh actually write/read
+            # COMMIT_EDITMSG for linked worktrees. --git-dir (per-worktree) is
+            # stale at pre-commit time — git only writes it there AFTER hooks
+            # run, so this guard was reading the PREVIOUS commit's message.
+            _GIT_DIR=$(git rev-parse --git-common-dir 2>/dev/null || true)
             _EDITMSG="${_GIT_DIR}/COMMIT_EDITMSG"
             if [ -n "$_GIT_DIR" ] && [ -f "$_EDITMSG" ]; then
                 _COMMIT_MSG=$(cat "$_EDITMSG")
@@ -99,7 +102,7 @@ if [ "${CHUMP_OFF_RAILS_CHECK:-1}" != "0" ]; then
         _CLAIM_PATHS_CP=$(get_claim_paths "$_CLAIM_FILE_CP")
         if [ -n "$_CLAIMED_GAP_CP" ] && [ -n "$_CLAIM_PATHS_CP" ]; then
             # Check for bypass trailer first — same bypass as RESILIENT-025
-            _GIT_DIR_CP=$(git rev-parse --git-dir 2>/dev/null || true)
+            _GIT_DIR_CP=$(git rev-parse --git-common-dir 2>/dev/null || true)
             _EDITMSG_CP="${_GIT_DIR_CP}/COMMIT_EDITMSG"
             _BYPASS_ACTIVE=0
             if [ -n "$_GIT_DIR_CP" ] && [ -f "$_EDITMSG_CP" ] && grep -qE '^Off-Rails-Bypass:' "$_EDITMSG_CP"; then

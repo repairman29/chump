@@ -1,0 +1,15 @@
+  - kind: link_watchdog_exhausted
+    effect_metric: resilient
+    emitter: scripts/node/link-watchdog.sh (RESILIENT-2284)
+    trigger: >-
+      the default-route link has been down long enough to reach the
+      driver-reload rung of the escalation ladder (>= 4 consecutive failed
+      30s ticks) AND the rolling-hour reload cap (default 3) is already
+      spent, so the watchdog has no remaining automated remedy — this is
+      the only halt-class rung of the ladder and pages the operator via
+      the curated Discord stream (notify_operator) in addition to the
+      ambient emit.
+    consumers: [fleet-brief, cockpit, operator-recall]
+    fields_required: [ts, kind, body]
+    expected_volume: "0 on a healthy node; rare — only when the escalation ladder is fully spent"
+    status: stable

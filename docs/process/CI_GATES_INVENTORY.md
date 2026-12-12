@@ -311,7 +311,7 @@ for the operator to enact, not an action taken here.
 | 6 | cargo audit (nightly) | 15 | `audit` | schedule | **Keep-advisory (fix→green)** | ✅ **Resolved (CREDIBLE-1536)** — triaged transitive RUSTSEC advisories in `docs/security/RUSTSEC-AUDIT.md` and synchronized canonical ignore lists across `.cargo/audit.toml`, `deny.toml`, and `.github/workflows/cargo-audit-nightly.yml`; guarded by `scripts/ci/test-audit-lanes-green.sh`. |
 | 7 | no-anthropic-smoke | 7 | `chump-first contract — coordination layer works without Anthropic` | schedule | **Keep-advisory (fix→green)** | ✅ **Resolved (CREDIBLE-1537)** — hardened `no-anthropic-smoke` workflow and guarded via `check_no_anthropic_workflow_credible_1537` in `scripts/ci/test-preflight-ci-parity.sh`. |
 | 8 | release-plz | 7 | `Test and verify` | push→main | **Keep-advisory (fix→green)** | ✅ **Resolved (CREDIBLE-1538)** — scoped `Test and verify` in `.github/workflows/release-plz.yml` to the three publishable crates (`chump-tool-macro`, `crates/chump-coord`, `crates/chump-perception`) and removed the duplicate un-ignored `cargo audit` step; guarded by `test-preflight-ci-parity.sh`. |
-| 9 | pr-rescue (RESILIENT-006) | 26 | `scan and rebase stale PRs` | schedule | **Keep-advisory (fix→green)** | ✅ **Resolved (CREDIBLE-1539)** — fixed `pr-rescue` workflow and guarded via `scripts/ci/test-preflight-ci-parity.sh`. |
+| 9 | pr-rescue (RESILIENT-006) | 26 | `scan and rebase stale PRs` | schedule | **Keep-advisory (fix→green)** | ✅ **Resolved (CREDIBLE-1539)** — the `schedule:` cron trigger that produced the non-required 2h reds was already disabled by RESILIENT-1644 (`workflow_dispatch:` retained for manual rescue); guarded against regression by `scripts/ci/test-pr-rescue-schedule-disabled.sh`, wired into `chump preflight` via `scripts/ci/preflight-extra.d/ZERO-WASTE-164.txt`. |
 | 10 | Weekly audit | 1 | `audit` | schedule | **Keep-advisory (fix→green)** | ✅ **Resolved (CREDIBLE-1540)** — fixed `cargo deny --format human check advisories bans` invocation in `scripts/audit/run-all.sh`, synchronized `.cargo/audit.toml` + `deny.toml`, and fixed exit-code capture in `.github/workflows/audit-weekly.yml`; guarded by `scripts/ci/test-audit-lanes-green.sh`. |
 | 11 | Build chump-ci Docker image | 1 | `build` | schedule | **Keep-advisory (fix→green)** | ✅ **Resolved (CREDIBLE-1541)** — `Dockerfile.ci` was already aligned with the current stable Rust toolchain (fixed earlier in #5677); `scripts/ci/test-chump-ci-image.sh` had drifted into `legacy/unwired-ci/` as unwired (MISSION-010 Universal Chump sweep), leaving the fix unguarded. Restored and wired into `chump preflight`'s `cli_observability_misc` gate (feeds the required `verified` lane) so the Dockerfile/toolchain alignment can't silently rot again; weekly `build-ci-image.yml` cron runs have been green since 2026-10-25. |
 | 12 | Dependabot Updates | 1 | (Dependabot internal run) | dynamic | **Excluded — not a repo-owned CI gate** | No slice — GitHub-managed Dependabot run, not a `.github/workflows/` check we author or can make required/green. |
@@ -391,3 +391,10 @@ Every path-scoped CI gate in `.github/workflows/ci.yml` (`dorny/paths-filter` un
   wired into fast-checks and preflight) that fails on a new un-allowlisted
   job-level `continue-on-error` job; fixed the INFRA-849 integration-test red
   (RESILIENT-1373 step isolated from the shared store / R1 guard).
+- **2026-12-12** — CREDIBLE-1532 (PHASE-R R3 re-observation): re-verified row 2
+  (CI) stays resolved — `gh run list --workflow=ci.yml --branch main` shows
+  every recent run green (`verified`, `test`, `fast-checks` all `success`,
+  no non-required reds), the `FILE_POLL_INTERVAL_MS=100` fix is live in
+  `crates/chump-coord/src/events.rs`, and `scripts/ci/test-triage-cargo-test-failure.sh`
+  fixture-6 (ANSI/SGR-stripped nextest triage, the CREDIBLE-1532 regression
+  guard) passes (7/7). No further action needed; AC already satisfied by #5691.

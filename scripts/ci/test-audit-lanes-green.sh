@@ -97,6 +97,33 @@ for gap_tag in "Resolved (CREDIBLE-1532)" "Resolved (CREDIBLE-1533)" "Resolved (
   fi
 done
 
+# 6. CREDIBLE-1540 (PHASE-R R3, 2026-12-12): the 14 wasmtime 49.0.7 advisories
+#    surfaced by the 2026-12-08 weekly audit run must be present in all three
+#    synchronized ignore lists (and documented), or audit-weekly.yml goes red
+#    again on the next cron tick.
+NEW_WASMTIME_IDS=(
+  RUSTSEC-2026-0633 RUSTSEC-2026-0634 RUSTSEC-2026-0635 RUSTSEC-2026-0636
+  RUSTSEC-2026-0637 RUSTSEC-2026-0638 RUSTSEC-2026-0639 RUSTSEC-2026-0640
+  RUSTSEC-2026-0641 RUSTSEC-2026-0642 RUSTSEC-2026-0643 RUSTSEC-2026-0646
+  RUSTSEC-2026-0647 RUSTSEC-2026-0648
+)
+missing=0
+for id in "${NEW_WASMTIME_IDS[@]}"; do
+  if ! grep -q "$id" .cargo/audit.toml || ! grep -q "$id" deny.toml || ! grep -q "$id" .github/workflows/cargo-audit-nightly.yml; then
+    fail "CREDIBLE-1540: $id missing from one of .cargo/audit.toml / deny.toml / cargo-audit-nightly.yml"
+    missing=1
+  fi
+done
+if [[ "$missing" -eq 0 ]]; then
+  pass "CREDIBLE-1540: all 14 wasmtime 49.0.7 advisories (0633-0648) present in synchronized ignore lists"
+fi
+
+if grep -q '2026-12-12 Weekly audit green restore (CREDIBLE-1540 PHASE-R R3)' docs/security/RUSTSEC-AUDIT.md; then
+  pass "CREDIBLE-1540: docs/security/RUSTSEC-AUDIT.md documents the 2026-12-12 wasmtime reachability triage"
+else
+  fail "CREDIBLE-1540: docs/security/RUSTSEC-AUDIT.md missing the 2026-12-12 wasmtime reachability triage"
+fi
+
 echo ""
 echo "Results: $PASS passed, $FAIL failed"
 if [[ "$FAIL" -gt 0 ]]; then

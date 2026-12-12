@@ -87,6 +87,20 @@ jobs:
             --ignore RUSTSEC-2026-0545 \
             --ignore RUSTSEC-2026-0546 \
             --ignore RUSTSEC-2026-0547 \
-            --ignore RUSTSEC-2026-0548
+            --ignore RUSTSEC-2026-0548 \
+            --ignore RUSTSEC-2026-0633 \
+            --ignore RUSTSEC-2026-0634 \
+            --ignore RUSTSEC-2026-0635 \
+            --ignore RUSTSEC-2026-0636 \
+            --ignore RUSTSEC-2026-0637 \
+            --ignore RUSTSEC-2026-0638 \
+            --ignore RUSTSEC-2026-0639 \
+            --ignore RUSTSEC-2026-0640 \
+            --ignore RUSTSEC-2026-0641 \
+            --ignore RUSTSEC-2026-0642 \
+            --ignore RUSTSEC-2026-0643 \
+            --ignore RUSTSEC-2026-0646 \
+            --ignore RUSTSEC-2026-0647 \
+            --ignore RUSTSEC-2026-0648
           # Ignored RUSTSEC IDs (each blocked on upstream — re-audit when
           # upstream releases land). Full reachability analysis: docs/security/RUSTSEC-AUDIT.md

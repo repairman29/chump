@@ -9,9 +9,9 @@ labels: []
 
 What went wrong (one or two sentences)?
 
-> Before filing: [docs/TROUBLESHOOTING.md](https://github.com/repairman29/chump/blob/main/docs/TROUBLESHOOTING.md)
-> covers the three most common day-1 errors (daemon not running, no provider
-> configured, hook blocked my commit).
+> **Before filing:** Check these first:
+> - **Day-1 errors?** See [docs/TROUBLESHOOTING.md](https://github.com/repairman29/chump/blob/main/docs/TROUBLESHOOTING.md) (daemon not running, no provider configured, hook blocked my commit)
+> - **Security/privacy concern?** See [docs/PRIVACY_AND_LOCAL_FIRST.md](https://github.com/repairman29/chump/blob/main/docs/PRIVACY_AND_LOCAL_FIRST.md) first; use private vulnerability reporting for security issues (see SECURITY.md)
 
 ## Environment
 

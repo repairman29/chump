@@ -1,0 +1,14 @@
+  - kind: link_watchdog_recovered
+    effect_metric: resilient
+    emitter: scripts/node/link-watchdog.sh (RESILIENT-2284)
+    trigger: >-
+      the default-route link health check passed after at least one prior
+      failed tick (fail_count > 0) or after the escalation ladder had
+      reached the reload-exhausted state — the watchdog resets its
+      consecutive-failure counter and reports the recovery so a hub outage
+      (e.g. closetjunky's Intel 3160 "Not associated" stall, ASK-089) shows
+      up on the cockpit as a bounded incident with a start and an end.
+    consumers: [fleet-brief, cockpit]
+    fields_required: [ts, kind, body]
+    expected_volume: "0 on a healthy link; one event per recovered stall"
+    status: stable
