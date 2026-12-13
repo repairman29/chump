@@ -3975,3 +3975,10 @@ CHUMP_SCOREBOARD_DARK_HOURS
 CHUMP_SCOREBOARD_DARK_MIN_COMMITS
 # detected in: (standard input)
 CHUMP_SCOREBOARD_DARK_REF
+
+# AUTO (INFRA-1853): chump-commit.sh detected new CHUMP_* env refs.
+# Replace the AUTO marker with a real description on the next commit.
+# detected in: (standard input)
+CHUMP_EXTERNAL_ROOT
+# detected in: (standard input)
+CHUMP_GIT_NOREPLY_EMAIL

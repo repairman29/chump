@@ -2205,6 +2205,8 @@ fi
 if [ "$SELF_TEST_ONLY" = 1 ]; then self_test; exit $?; fi
 toolchain_preflight
 ensure_home || { no "HOME phase failed (repo clone/fetch) — fix and re-run"; exit 1; }
+# INFRA-8089: fresh node authors every commit as the GitHub noreply identity.
+git config --global user.email "${CHUMP_GIT_NOREPLY_EMAIL:-204632470+repairman29@users.noreply.github.com}" 2>/dev/null || true
 if check_creds; then
   info CREDS "provider credentials accepted — worker mode will be enabled"
 elif [ "$CONTROL_PLANE_ONLY" = 1 ]; then
