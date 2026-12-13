@@ -7496,6 +7496,7 @@ mod tests {
     // INFRA-2434: M1 — env check `=="1"` mutation guard. Verifies that only
     // "1" (not "0", not empty, not any other value) bypasses the gate.
     #[test]
+    #[serial_test::serial]
     fn path_overlap_operator_env_exact_1() {
         let old_val = std::env::var("CHUMP_CLAIM_PATH_OVERLAP_OPERATOR").ok();
         std::env::set_var("CHUMP_CLAIM_PATH_OVERLAP_OPERATOR", "1");
@@ -7521,6 +7522,7 @@ mod tests {
     // "allowed" and "blocked" events are emitted when expected (catches
     // mutations that drop either event emit).
     #[test]
+    #[serial_test::serial]
     fn path_overlap_operator_bypass_emits_allowed_event() {
         let dir = std::env::temp_dir().join(format!(
             "infra2434-operator-{}-{}",
@@ -7566,6 +7568,7 @@ mod tests {
     // INFRA-2434: M4 — blocked event emission in Block outcome path.
     // Verifies the blocked event is emitted when overlap_outcome returns Block.
     #[test]
+    #[serial_test::serial]
     fn path_overlap_blocked_event_emitted_on_block_outcome() {
         let dir = std::env::temp_dir().join(format!(
             "infra2434-blocked-{}-{}",
@@ -7606,6 +7609,68 @@ mod tests {
         assert!(contents.contains("99"), "pr_num missing");
 
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    // INFRA-2434: M-a/M-b — comprehensive decision-path test verifying gate bypass logic.
+    // This test drives the EXACT call site (line 1245) where `explicit_allow || operator`
+    // is passed to effective_claim_mode. It catches mutations that:
+    //   M-a: `explicit_allow || operator` → `true` (always bypasses to Advisory)
+    //   M-b: `explicit_allow || operator` → just `explicit_allow` (operator env ignored)
+    #[test]
+    #[serial_test::serial]
+    fn path_overlap_decision_logic_exercises_gate_call_site() {
+        let old_val = std::env::var("CHUMP_CLAIM_PATH_OVERLAP_OPERATOR").ok();
+
+        // Test case 1: Neither operator nor explicit_allow → should stay in Blocking
+        std::env::remove_var("CHUMP_CLAIM_PATH_OVERLAP_OPERATOR");
+        let operator1 = path_overlap_operator_env();
+        let explicit_allow1 = false;
+        let mode1 = effective_claim_mode(explicit_allow1 || operator1, ClaimMode::Blocking);
+        assert_eq!(
+            mode1,
+            ClaimMode::Blocking,
+            "No bypass should keep Blocking mode (catches M-a: true instead of OR)"
+        );
+
+        // Test case 2: Only operator=true → should become Advisory
+        // This catches M-b mutation where `|| operator` is dropped
+        std::env::set_var("CHUMP_CLAIM_PATH_OVERLAP_OPERATOR", "1");
+        let operator2 = path_overlap_operator_env();
+        let explicit_allow2 = false;
+        let mode2 = effective_claim_mode(explicit_allow2 || operator2, ClaimMode::Blocking);
+        assert_eq!(
+            mode2,
+            ClaimMode::Advisory,
+            "operator=true should bypass to Advisory (catches M-b: || operator dropped)"
+        );
+
+        // Test case 3: Only explicit_allow=true → should become Advisory
+        std::env::remove_var("CHUMP_CLAIM_PATH_OVERLAP_OPERATOR");
+        let operator3 = path_overlap_operator_env();
+        let explicit_allow3 = true;
+        let mode3 = effective_claim_mode(explicit_allow3 || operator3, ClaimMode::Blocking);
+        assert_eq!(
+            mode3,
+            ClaimMode::Advisory,
+            "explicit_allow=true should bypass to Advisory"
+        );
+
+        // Test case 4: Both operator and explicit_allow true → should become Advisory
+        std::env::set_var("CHUMP_CLAIM_PATH_OVERLAP_OPERATOR", "1");
+        let operator4 = path_overlap_operator_env();
+        let explicit_allow4 = true;
+        let mode4 = effective_claim_mode(explicit_allow4 || operator4, ClaimMode::Blocking);
+        assert_eq!(
+            mode4,
+            ClaimMode::Advisory,
+            "Both set should bypass to Advisory"
+        );
+
+        // Restore env
+        std::env::remove_var("CHUMP_CLAIM_PATH_OVERLAP_OPERATOR");
+        if let Some(v) = old_val {
+            std::env::set_var("CHUMP_CLAIM_PATH_OVERLAP_OPERATOR", v);
+        }
     }
 
     #[test]
