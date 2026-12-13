@@ -15554,3 +15554,10 @@ events:
     trigger: POST /api/content-bots/toggle failed; error_class is transient (I/O) or permanent (malformed config / bad bot_id)
     consumers: [ambient, ops-audit]
     fields_required: [ts, kind, error_class, error, duration_ms]
+
+  - kind: bot_merge_step_stalled
+    effect_metric: self
+    emitter: scripts/coord/bot-merge.sh (INFRA-2272, _bm_run_step)
+    trigger: a wrapped bot-merge step exceeded its gtimeout budget (exit 124); bot-merge exits non-zero
+    consumers: [ambient, ship-assist-playbook]
+    fields_required: [ts, kind, gap_id, step_name, elapsed_seconds, timeout_s]
