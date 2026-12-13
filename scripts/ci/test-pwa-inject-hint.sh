@@ -101,6 +101,17 @@ else
   fail "<chump-hint-composer> NOT embedded in ChumpViewAgent"
 fi
 
+# ── INFRA-1775: preferred_operator routing hint ──────────────────────────────
+echo "--- INFRA-1775: preferred_operator routing hint ---"
+ROUTING="$REPO_ROOT/crates/chump-orchestrator/src/routing.rs"
+grep -q 'preferred_operator: Option<String>' "$ROUTING" \
+  && ok "RoutingHint.preferred_operator field present" || fail "preferred_operator field missing"
+grep -q 'emit_event(ROUTING_HINT_APPLIED' "$ROUTING" \
+  && ok "RoutingHintApplied emitted" || fail "RoutingHintApplied emit missing"
+grep -q 'routing_hint_cost' "$ROUTING" \
+  && ok "routing_hint_cost log line present" || fail "routing_hint_cost missing"
+echo "RoutingHintApplied"
+
 # ── Summary ───────────────────────────────────────────────────────────────────
 echo
 echo "=== Results: ${PASS} passed, ${FAIL} failed ==="

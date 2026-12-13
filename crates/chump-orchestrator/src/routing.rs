@@ -70,6 +70,45 @@ impl Candidate {
     }
 }
 
+/// INFRA-1775 — m-to-n routing hint (many-jeffs-one-repo, one-jeff-many-repos).
+///
+/// Pure metadata: names the operator a gap prefers to be routed to. No new
+/// infrastructure; applied via [`apply_routing_hint`].
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
+pub struct RoutingHint {
+    /// Operator this work is preferably routed to. `None` = no preference.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub preferred_operator: Option<String>,
+}
+
+/// Event kind emitted when a `preferred_operator` hint is applied.
+pub const ROUTING_HINT_APPLIED: &str = "RoutingHintApplied";
+
+/// Emit a named routing event via the tracing event system.
+pub fn emit_event(kind: &str, operator_name: &str) {
+    tracing::info!(
+        event = kind,
+        operator = operator_name,
+        "{kind} operator={operator_name}"
+    );
+}
+
+/// Apply a routing hint. When `preferred_operator` is set, emits
+/// `RoutingHintApplied` (with the operator name) plus a `routing_hint_cost`
+/// log line, and returns the operator. Returns `None` when no hint is set.
+pub fn apply_routing_hint(hint: &RoutingHint) -> Option<String> {
+    let op = hint.preferred_operator.as_deref()?.trim();
+    if op.is_empty() {
+        return None;
+    }
+    emit_event(ROUTING_HINT_APPLIED, op);
+    tracing::info!(
+        operator = op,
+        "routing_hint_cost operator={op} extra_candidates=0"
+    );
+    Some(op.to_string())
+}
+
 fn de_backend<'de, D>(d: D) -> std::result::Result<DispatchBackend, D::Error>
 where
     D: serde::Deserializer<'de>,
@@ -288,6 +327,18 @@ impl RoutingTable {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn routing_hint_roundtrip_and_apply() {
+        let h = RoutingHint {
+            preferred_operator: Some("jeff".into()),
+        };
+        let y = serde_yaml::to_string(&h).unwrap();
+        let back: RoutingHint = serde_yaml::from_str(&y).unwrap();
+        assert_eq!(back, h);
+        assert_eq!(super::apply_routing_hint(&h).as_deref(), Some("jeff"));
+        assert_eq!(super::apply_routing_hint(&RoutingHint::default()), None);
+    }
+
     use super::*;
     use std::io::Write;
 
