@@ -320,7 +320,7 @@ mod tests {
         // CREDIBLE-1744: This test pins the CLI argument parsing for --resolve-finding.
         let args = ShipCliArgs::parse_from(vec!["chump-ship", "--resolve-finding", "FINDING-001"]);
         assert!(
-            args.resolve_findings.len() > 0,
+            !args.resolve_findings.is_empty(),
             "resolve_findings should be populated from CLI"
         );
         assert!(args.pr.is_none(), "pr should be None when not specified");
