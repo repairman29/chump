@@ -264,10 +264,28 @@ PYEOF
 SUMMARY_JSON=$(cat "$SUMMARY_FILE" 2>/dev/null || echo "{}")
 
 if [[ "$BROADCAST" == "1" ]]; then
-    if [[ -x "$REPO_ROOT/scripts/coord/broadcast.sh" ]]; then
+    BROADCAST_SH="${CHUMP_SHEPHERD_BROADCAST_SH:-$REPO_ROOT/scripts/coord/broadcast.sh}"
+    if [[ -x "$BROADCAST_SH" ]]; then
         PLAN=$(echo "$SUMMARY_JSON" | python3 -c "import json,sys; d=json.load(sys.stdin); print(' | '.join(d.get('plan',[])))" 2>/dev/null || echo "(plan unavailable)")
         GHOST=$(echo "$SUMMARY_JSON" | python3 -c "import json,sys; print(json.load(sys.stdin).get('ghost_count',0))" 2>/dev/null || echo 0)
-        CHUMP_SESSION_ID="$SESSION_ID" "$REPO_ROOT/scripts/coord/broadcast.sh" --to "$OPERATOR_ID" WARN \
-            "SHEPHERD-TRIAGE: ghosts=$GHOST. PLAN: $PLAN" >/dev/null 2>&1 || true
+        # INFRA-2254: fingerprint (ghost_count + plan) and suppress identical
+        # operator WARNs within the cooldown window.
+        WARN_SENTINEL="${CHUMP_SHEPHERD_WARN_SENTINEL:-$REPO_ROOT/.chump-locks/shepherd-triage-last-warn.sentinel}"
+        WARN_COOLDOWN_M="${CHUMP_SHEPHERD_WARN_COOLDOWN_M:-120}"
+        FP=$(printf '%s\n%s' "$GHOST" "$PLAN" | sha256sum | cut -d' ' -f1)
+        SUPPRESS=0
+        if [[ -f "$WARN_SENTINEL" && "$(cat "$WARN_SENTINEL" 2>/dev/null)" == "$FP" ]]; then
+            AGE_S=$(( $(date +%s) - $(stat -c %Y "$WARN_SENTINEL" 2>/dev/null || stat -f %m "$WARN_SENTINEL" 2>/dev/null || echo 0) ))
+            if (( AGE_S < WARN_COOLDOWN_M * 60 )); then SUPPRESS=1; fi
+        fi
+        if [[ "$SUPPRESS" == "1" ]]; then
+            printf '{"ts":"%s","kind":"shepherd_warn_suppressed","session":"%s","fingerprint":"%s","age_s":%d,"cooldown_m":%d}\n' \
+                "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$SESSION_ID" "$FP" "$AGE_S" "$WARN_COOLDOWN_M" >> "$AMBIENT" 2>/dev/null || true
+        else
+            CHUMP_SESSION_ID="$SESSION_ID" "$BROADCAST_SH" --to "$OPERATOR_ID" WARN \
+                "SHEPHERD-TRIAGE: ghosts=$GHOST. PLAN: $PLAN" >/dev/null 2>&1 || true
+            mkdir -p "$(dirname "$WARN_SENTINEL")" 2>/dev/null || true
+            printf '%s' "$FP" > "$WARN_SENTINEL" 2>/dev/null || true
+        fi
     fi
 fi

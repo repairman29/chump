@@ -3256,6 +3256,16 @@ events:
       "curator-opus-decompose". Pairs with kind=decompose_audit and
       kind=decompose_sliced to verify the role is active when expected.
 
+  - kind: shepherd_warn_suppressed
+    effect_metric: self
+    emitter: scripts/coord/opus-shepherd-triage.sh (INFRA-2254)
+    trigger: identical SHEPHERD-TRIAGE operator WARN (same ghost_count + plan fingerprint) seen within CHUMP_SHEPHERD_WARN_COOLDOWN_M
+    consumers: [audit-log]
+    fields_required: [ts, kind, session, fingerprint]
+    docs: |
+      Shepherd triage deduped an unchanged operator WARN instead of
+      re-sending it. Shows the shepherd is deduping, not silently stalled.
+
   - kind: shepherd_heartbeat
     effect_metric: self
     emitter: scripts/coord/shepherd-loop.sh (INFRA-1917)
