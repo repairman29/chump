@@ -18,9 +18,6 @@ use chrono::Utc;
 use rusqlite::params;
 use tokio::process::Command;
 
-#[cfg(unix)]
-use std::os::unix::fs::PermissionsExt;
-
 use crate::ship::{
     truncate_for_log, PreflightGate, PreflightReport, Ship, ShipError, ShipIntent, ShipReceipt,
 };
@@ -1238,12 +1235,12 @@ mod tests {
         run_git(&["add", "src/lib.rs"]);
         run_git(&["commit", "-m", "feat(INFRA-TEST): test shortcut"]);
 
-        // Create unresolved findings for PR 1 (used in dry-run mode)
+        // Create unresolved findings for PR 0 (the PR number used in dry-run mode)
         let mut findings_ledger = crate::findings::Ledger::default();
         findings_ledger.merge(crate::findings::parse_findings(
             "- src/lib.rs:1 finding blocks auto-merge\n",
         ));
-        crate::findings::save(&work, 1, &findings_ledger).unwrap();
+        crate::findings::save(&work, 0, &findings_ledger).unwrap();
 
         let intent = ShipIntent::owned(
             "INFRA-TEST",
