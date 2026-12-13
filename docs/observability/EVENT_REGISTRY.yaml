@@ -9084,8 +9084,6 @@ events:
       registry-state drift). Closes the bypass-debt from PR #2348.
     consumers: [content-bots-pipeline-orchestrator, fleet-brief, ops-audit]
     fields_required: [ts, kind, run_id, reason]
-    consumers: [fleet-brief, ops-audit]
-    fields_required: [ts, kind, pr_number, mode]
 
   # ── CREDIBLE-068: Merge Queue Health Stream ──────────────────────────────────
 
