@@ -34,17 +34,20 @@ run_list() { # $1 session, $2 extra env
     WORKER_INDEX=1 WORKER_ID=t CHUMP_SESSION_ID="$1" CHUMP_FLEET_DRY_RUN=1 $2 python3 "$CANON"
 }
 
-# rust session: rust gap is a manifest match -> not demoted (but python gap has no match, older wins ties by age)
+# rust session: rust gap should rank first (rust skill matches, shell gap is demoted)
 out="$(run_list sess-rust X=1)"
-# shell session: rust gap demoted below the other gap
-out2="$(run_list sess-shell X=1)"
-[[ "$(head -1 <<<"$out2")" == "INFRA-OLDER" ]] && ok "shell session keeps shell gap first, rust gap steered away from rust gap" || fail "shell list: $out2"
-# rust session: rust gap must rank first
 [[ "$(head -1 <<<"$out")" == "INFRA-RUST" ]] && ok "rust session wins rust gap (shell gap demoted)" || fail "rust session rank: $out"
-# bypass
-out3="$(run_list sess-shell CHUMP_SKILL_ROUTING=0)"
-[[ "$(head -1 <<<"$out3")" == "INFRA-OLDER" ]] && ok "bypass keeps age order" || fail "bypass: $out3"
-# no match: python gap has no manifest -> ambient event
+
+# shell session: shell gap should rank first (shell skill matches, rust gap is demoted)
+out2="$(run_list sess-shell X=1)"
+[[ "$(head -1 <<<"$out2")" == "INFRA-OLDER" ]] && ok "shell session keeps shell gap first, rust gap steered away" || fail "shell list: $out2"
+
+# bypass: rust session with CHUMP_SKILL_ROUTING=0 should revert to age order
+# (mutant 2: if bypass is ignored, routing_demoted still adds penalty and rust gap ranks first)
+out3="$(run_list sess-rust CHUMP_SKILL_ROUTING=0)"
+[[ "$(head -1 <<<"$out3")" == "INFRA-OLDER" ]] && ok "bypass disables routing penalty, rust session reverts to age order" || fail "bypass as rust: $out3"
+
+# no match: cobol gap has no manifest -> ambient event
 grep -q '"kind":"skill_routing_no_match".*INFRA-NOMATCH' "$LD/ambient.jsonl" && ok "no-match event emitted" || fail "no ambient event"
 
 echo "Results: $PASS passed, $FAIL failed"
