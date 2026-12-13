@@ -42,10 +42,16 @@ fn print_transition_miss(verb: &str, id: &str, miss: &TransitionMiss) {
             );
         }
         TransitionMiss::WrongState(s) => {
-            eprintln!(
-                "[chump-coord] cannot {} {}: subtask is in state {:?}, not the expected state",
-                verb, id, s
-            );
+            if verb == "complete" && matches!(s, SubtaskStatus::Open) {
+                eprintln!(
+                    "[chump-coord] cannot complete {id} from state Open: run `chump-coord work-board claim {id}` first"
+                );
+            } else {
+                eprintln!(
+                    "[chump-coord] cannot {} {}: subtask is in state {:?}, not the expected state",
+                    verb, id, s
+                );
+            }
         }
         TransitionMiss::NotClaimHolder { holder, caller } => {
             eprintln!(
