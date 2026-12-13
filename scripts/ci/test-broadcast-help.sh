@@ -21,7 +21,7 @@ echo
 echo "[--help flag]"
 out_help=""
 exit_code_help=0
-out_help=$("$BROADCAST_SCRIPT" --help 2>&1) || exit_code_help=$?
+out_help=$("$BROADCAST_SCRIPT" --help 2>/dev/null) || exit_code_help=$?
 
 if [[ $exit_code_help -eq 0 ]]; then
     ok "--help exits with code 0"
@@ -39,7 +39,7 @@ fi
 echo "[-h flag]"
 out_h=""
 exit_code_h=0
-out_h=$("$BROADCAST_SCRIPT" -h 2>&1) || exit_code_h=$?
+out_h=$("$BROADCAST_SCRIPT" -h 2>/dev/null) || exit_code_h=$?
 
 if [[ $exit_code_h -eq 0 ]]; then
     ok "-h exits with code 0"
@@ -56,14 +56,18 @@ fi
 # ── 3. --help suppresses role resolution / dead-letter write ───────────────────
 echo "[--help does not trigger role resolution]"
 tmp_lock_dir="$(mktemp -d)"
-trap 'rm -rf "$tmp_lock_dir"' EXIT
+tmp_git_repo="$(mktemp -d)"
+trap 'rm -rf "$tmp_lock_dir" "$tmp_git_repo"' EXIT
 
-export LOCK_DIR="$tmp_lock_dir"
-export CHUMP_NATS_URL=""  # Disable NATS to prevent external side effects
+# Initialize a temporary git repo so broadcast.sh resolves MAIN_REPO to our temp dir
+(cd "$tmp_git_repo" && git init -q)
+
+export CHUMP_MESSAGING_RUST=0  # Disable Rust pass-through to test bash code path
+export CHUMP_NATS_URL=""       # Disable NATS to prevent external side effects
 
 out_help_with_to=""
 exit_code_help_with_to=0
-out_help_with_to=$("$BROADCAST_SCRIPT" --to "role:curator" --help 2>&1) || exit_code_help_with_to=$?
+(cd "$tmp_git_repo" && out_help_with_to=$("$BROADCAST_SCRIPT" --to "role:curator" --help 2>/dev/null)) || exit_code_help_with_to=$?
 
 if [[ $exit_code_help_with_to -eq 0 ]]; then
     ok "--help with --to role: exits 0 (early exit, no role resolution)"
@@ -72,7 +76,8 @@ else
 fi
 
 # Check that nothing was written to dead-letter.jsonl
-dead_letter="$tmp_lock_dir/dead-letter.jsonl"
+# The script uses MAIN_REPO/.chump-locks, which is now the temp git repo
+dead_letter="$tmp_git_repo/.chump-locks/inbox/dead-letter.jsonl"
 if [[ ! -f "$dead_letter" ]]; then
     ok "no dead-letter.jsonl written when --help used (early exit confirmed)"
 else

@@ -2049,6 +2049,11 @@ pub fn run(argv: &[String]) -> i32 {
                 &["bash", "scripts/ci/test-chump-subcommand-help.sh"],
                 GateKind::Rust,
             ));
+            steps.push(step(
+                "broadcast-help",
+                &["bash", "scripts/ci/test-broadcast-help.sh"],
+                GateKind::Rust,
+            ));
         }
         // MISSION-033: repos table migration + CLI + auto-import gate.
         // Verifies the repos table schema, all 3 indexes, upsert_repos_from_skills
