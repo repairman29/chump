@@ -12843,9 +12843,19 @@ mod repo_init_tests {
         std::fs::write(locks.join("sibling.log"), "sibling data\n").unwrap();
         // M1: delete label_ok guard — "../secret" would reach dir/secret.log
         assert!(super::tail_daemon_log(dir.path(), "../../secret", 20).is_err());
-        // M2: allow '/' — absolute paths should be rejected
-        assert!(super::tail_daemon_log(dir.path(), "/etc/passwd", 20).is_err());
-        // M3: drop starts_with('.') — leading dots should be rejected
+        // M2: allow '/' — absolute paths like /tmp/xyz/abs.log should be rejected.
+        // Create a file at an absolute path to test that absolute-path labels are rejected.
+        let abs_path = dir.path().join("abs.log");
+        std::fs::write(&abs_path, "absolute path data\n").unwrap();
+        let abs_label = abs_path.display().to_string();
+        // Strip the trailing ".log" to form the label (which would succeed if '/' were allowed)
+        let abs_label_stripped = abs_label.strip_suffix(".log").unwrap_or(&abs_label);
+        assert!(super::tail_daemon_log(dir.path(), abs_label_stripped, 20).is_err());
+        // Also test escaping with "/" in a subdirectory path
+        assert!(super::tail_daemon_log(dir.path(), "autopilot-logs/../../secret", 20).is_err());
+        // M3: drop starts_with('.') — leading dots should be rejected.
+        // Create .hidden.log to ensure the check is load-bearing (not just missing file)
+        std::fs::write(logs.join(".hidden.log"), ".hidden data\n").unwrap();
         assert!(super::tail_daemon_log(dir.path(), ".hidden", 20).is_err());
         // Additional cases: empty string and overlong label
         assert!(super::tail_daemon_log(dir.path(), "", 20).is_err());
