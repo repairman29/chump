@@ -1,9 +1,9 @@
 {
-  "_read_me_first": "GENERATED FILE \u2014 do not hand-edit. Regenerate with `bash scripts/dev/build-capabilities-registry.sh`. This snapshot is only trustworthy until 2027-01-12T19:12:07Z. If today is on or after that date, this catalog is STALE: re-run the generator before quoting anything in it as the current state of the repo. Verify freshness with `bash scripts/ci/check-capabilities-freshness.sh`.",
+  "_read_me_first": "GENERATED FILE \u2014 do not hand-edit. Regenerate with `bash scripts/dev/build-capabilities-registry.sh`. This snapshot is only trustworthy until 2027-01-12T20:28:50Z. If today is on or after that date, this catalog is STALE: re-run the generator before quoting anything in it as the current state of the repo. Verify freshness with `bash scripts/ci/check-capabilities-freshness.sh`.",
   "schema_version": 1,
   "repo": "repairman29/chump",
-  "generated_at": "2026-12-13T19:12:06Z",
-  "stale_after": "2027-01-12T19:12:07Z",
+  "generated_at": "2026-12-13T20:28:49Z",
+  "stale_after": "2027-01-12T20:28:50Z",
   "staleness_policy": {
     "max_age_days": 30,
     "regenerate_cmd": "bash scripts/dev/build-capabilities-registry.sh",
@@ -7478,6 +7478,17 @@
         "behind",
         "threshold",
         "phase"
+      ]
+    },
+    {
+      "name": "gap_ship_metadata_only",
+      "emitter": "src/cli_dispatch/gap_modes.rs chump gap ship (INFRA-2038)",
+      "consumers": [],
+      "fields_required": [
+        "ts",
+        "kind",
+        "gap_id",
+        "closed_pr"
       ]
     },
     {
@@ -31693,6 +31704,17 @@
       "version": "git-sha"
     },
     {
+      "primitive_id": "event-gap-ship-metadata-only",
+      "kind": "event",
+      "file_paths": [
+        "docs/observability/EVENT_REGISTRY.yaml"
+      ],
+      "purpose_one_line": "ambient event emitted by src/cli_dispatch/gap_modes.rs chump gap ship (INFRA-2038)",
+      "when_to_use": "",
+      "example_invocation": "scripts/dev/ambient-emit.sh gap_ship_metadata_only key=value",
+      "version": "git-sha"
+    },
+    {
       "primitive_id": "event-gap-mutation-routed-to-server",
       "kind": "event",
       "file_paths": [
@@ -42407,5 +42429,5 @@
       "version": "git-sha"
     }
   ],
-  "content_sha256": "a6dfabd4a79fda5cf64ab03e414b365521f2760e0e6d292acd59a6f70c422ba2"
+  "content_sha256": "73a48525d57aa2714e0ec3e9e1ceed3acb052844371218ef1a0960732122e841"
 }
