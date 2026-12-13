@@ -1,0 +1,2 @@
+# CREDIBLE-237: wired cleanly per wo-77914
+scripts/ci/test-audit-path-pinned-gates.sh
