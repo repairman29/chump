@@ -256,6 +256,33 @@ mod tests {
     #[test]
     #[serial]
     fn unreachable_store_does_not_block_canonical_and_emits_failure() {
+        struct EnvGuard {
+            vars: Vec<(&'static str, Option<String>)>,
+        }
+        impl Drop for EnvGuard {
+            fn drop(&mut self) {
+                for (key, orig) in self.vars.drain(..) {
+                    match orig {
+                        Some(val) => std::env::set_var(key, val),
+                        None => std::env::remove_var(key),
+                    }
+                }
+            }
+        }
+        let _guard = EnvGuard {
+            vars: vec![
+                (
+                    "CHUMP_STORE_SHADOW",
+                    std::env::var("CHUMP_STORE_SHADOW").ok(),
+                ),
+                ("CHUMP_TEAM_URL", std::env::var("CHUMP_TEAM_URL").ok()),
+                (
+                    "CHUMP_TEAM_API_KEY",
+                    std::env::var("CHUMP_TEAM_API_KEY").ok(),
+                ),
+                ("CHUMP_TEAM_ID", std::env::var("CHUMP_TEAM_ID").ok()),
+            ],
+        };
         std::env::set_var("CHUMP_STORE_SHADOW", "1");
         std::env::set_var("CHUMP_TEAM_URL", "http://127.0.0.1:1");
         std::env::set_var("CHUMP_TEAM_API_KEY", "k");
@@ -270,6 +297,5 @@ mod tests {
         );
         let log = std::fs::read_to_string(d.path().join(".chump-locks/ambient.jsonl")).unwrap();
         assert!(log.contains("shadow_write_failed"));
-        std::env::remove_var("CHUMP_STORE_SHADOW");
     }
 }

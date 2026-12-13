@@ -15481,6 +15481,15 @@ events:
     trigger: weekly rclone copy of the gap-store backup to Drive failed or its listing receipt lacks the file.
     consumers: [ambient, fleet-brief, ops-audit]
     fields_required: [ts, kind, remote]
+
+  - kind: shadow_write_failed
+    status: active
+    effect_metric: resilient
+    emitter: crates/chump-gap-store/src/shadow.rs (INFRA-3618, shadow_sync)
+    trigger: a best-effort shadow dual-write of a gap mutation to shared_gaps failed; the canonical state.db write succeeded but the mirror to the team's PostgREST server did not (network error, timeout, or panic).
+    consumers: [ambient, fleet-brief, ops-audit]
+    fields_required: [ts, kind, gap, error]
+
   - kind: ship_refused_open_pr
     status: active
     effect_metric: zero_waste
