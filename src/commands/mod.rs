@@ -11,6 +11,7 @@
 //! INFRA-5754: registry — INFRA-1748 self-registration interface + inventory dispatch lookup.
 //! CREDIBLE-1493: calibrate — self-report calibration (Phase R R7), first self-registered command.
 
+pub mod ack_rca;
 pub mod add_env_var;
 pub mod add_path_filter;
 pub mod add_raw_gh_allowlist;
