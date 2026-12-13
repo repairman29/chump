@@ -356,6 +356,16 @@ NO_FANOUT="${CHUMP_NO_FANOUT:-0}"
 AWAIT=0
 STRICT=0
 DRY_RUN=0
+# INFRA-2146: a double-quoted "$0.32" is expanded by the caller's shell BEFORE we
+# see it ($0 -> shell/script name, e.g. "/bin/zsh.32" or "scripts/coord/broadcast.sh.32").
+# We cannot recover the original text, so warn loudly with the fix (never block).
+for _a in "$@"; do
+    if [[ "$_a" =~ (^|[[:space:]])-?[^[:space:]]*(zsh|bash|sh|broadcast\.sh)\.[0-9] ]]; then
+        echo "[broadcast] WARN: argument looks like a mangled dollar amount ('${_a:0:80}') — your shell expanded \$0.NN inside double quotes. Use single quotes: 'cost: \$0.32'" >&2
+        break
+    fi
+done
+unset _a
 while :; do
     case "${1:-}" in
         --dry-run)
