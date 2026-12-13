@@ -1,9 +1,9 @@
 {
-  "_read_me_first": "GENERATED FILE \u2014 do not hand-edit. Regenerate with `bash scripts/dev/build-capabilities-registry.sh`. This snapshot is only trustworthy until 2027-01-12T08:23:42Z. If today is on or after that date, this catalog is STALE: re-run the generator before quoting anything in it as the current state of the repo. Verify freshness with `bash scripts/ci/check-capabilities-freshness.sh`.",
+  "_read_me_first": "GENERATED FILE \u2014 do not hand-edit. Regenerate with `bash scripts/dev/build-capabilities-registry.sh`. This snapshot is only trustworthy until 2027-01-12T16:41:13Z. If today is on or after that date, this catalog is STALE: re-run the generator before quoting anything in it as the current state of the repo. Verify freshness with `bash scripts/ci/check-capabilities-freshness.sh`.",
   "schema_version": 1,
   "repo": "repairman29/chump",
-  "generated_at": "2026-12-13T08:23:40Z",
-  "stale_after": "2027-01-12T08:23:42Z",
+  "generated_at": "2026-12-13T16:41:12Z",
+  "stale_after": "2027-01-12T16:41:13Z",
   "staleness_policy": {
     "max_age_days": 30,
     "regenerate_cmd": "bash scripts/dev/build-capabilities-registry.sh",
@@ -13314,6 +13314,34 @@
       ]
     },
     {
+      "name": "contentBotsStatusSuccess",
+      "emitter": "src/web_server.rs (INFRA-1709)",
+      "consumers": [
+        "ops-audit"
+      ],
+      "fields_required": [
+        "ts",
+        "kind",
+        "metric",
+        "status",
+        "duration_ms"
+      ]
+    },
+    {
+      "name": "contentBotsStatusFailure",
+      "emitter": "src/web_server.rs (INFRA-1709)",
+      "consumers": [
+        "ops-audit"
+      ],
+      "fields_required": [
+        "ts",
+        "kind",
+        "metric",
+        "status",
+        "duration_ms"
+      ]
+    },
+    {
       "name": "content_bot_pipeline_step",
       "emitter": "scripts/content-bots/run-bot.sh (INFRA-1695, when --predecessor-output is passed)",
       "consumers": [
@@ -21040,6 +21068,22 @@
         "error",
         "duration_ms"
       ]
+    },
+    {
+      "name": "bot_merge_step_stalled",
+      "emitter": "scripts/coord/bot-merge.sh (INFRA-2272, _bm_run_step)",
+      "consumers": [
+        "ambient",
+        "ship-assist-playbook"
+      ],
+      "fields_required": [
+        "ts",
+        "kind",
+        "gap_id",
+        "step_name",
+        "elapsed_seconds",
+        "timeout_s"
+      ]
     }
   ],
   "crate_apis": [
@@ -24416,139 +24460,144 @@
           "line": 45
         },
         {
-          "name": "gate_guard",
+          "name": "findings",
           "kind": "mod",
           "line": 46
         },
         {
-          "name": "landing",
+          "name": "gate_guard",
           "kind": "mod",
           "line": 47
         },
         {
-          "name": "manual_ship",
+          "name": "landing",
           "kind": "mod",
           "line": 48
         },
         {
-          "name": "ship",
+          "name": "manual_ship",
           "kind": "mod",
           "line": 49
         },
         {
+          "name": "ship",
+          "kind": "mod",
+          "line": 50
+        },
+        {
           "name": "gate_guard",
           "kind": "use",
-          "line": 51
+          "line": 52
         },
         {
           "name": "landing",
           "kind": "use",
-          "line": 56
+          "line": 57
         },
         {
           "name": "ship",
           "kind": "use",
-          "line": 60
+          "line": 61
         },
         {
           "name": "PrState",
           "kind": "enum",
-          "line": 70
+          "line": 71
         },
         {
           "name": "MergeableState",
           "kind": "enum",
-          "line": 82
+          "line": 83
         },
         {
           "name": "ChecksSummary",
           "kind": "struct",
-          "line": 101
+          "line": 102
         },
         {
           "name": "all_green",
           "kind": "fn",
-          "line": 113
+          "line": 114
         },
         {
           "name": "any_failed",
           "kind": "fn",
-          "line": 116
+          "line": 117
         },
         {
           "name": "PrSnapshot",
           "kind": "struct",
-          "line": 123
+          "line": 124
         },
         {
           "name": "exists",
           "kind": "fn",
-          "line": 138
+          "line": 139
         },
         {
           "name": "RepoSnapshot",
           "kind": "struct",
-          "line": 145
+          "line": 146
         },
         {
           "name": "ShipPlan",
           "kind": "enum",
-          "line": 160
+          "line": 161
         },
         {
           "name": "plan",
           "kind": "fn",
-          "line": 202
+          "line": 203
         },
         {
           "name": "ExecutorStep",
           "kind": "struct",
-          "line": 355
+          "line": 356
         },
         {
           "name": "decide_steps",
           "kind": "fn",
-          "line": 384
+          "line": 385
         },
         {
           "name": "plan_gate_target",
           "kind": "fn",
-          "line": 437
+          "line": 438
         },
         {
           "name": "current_branch_name",
           "kind": "fn",
-          "line": 452
+          "line": 453
         },
         {
           "name": "gate_plan",
           "kind": "fn",
-          "line": 464
+          "line": 465
         },
         {
           "name": "RetryAction",
           "kind": "enum",
-          "line": 508
+          "line": 509
         },
         {
           "name": "classify_step_failure",
           "kind": "fn",
-          "line": 531
+          "line": 532
         },
         {
           "name": "FreshnessCheck",
           "kind": "struct",
-          "line": 603
+          "line": 604
         },
         {
           "name": "FreshnessVerdict",
           "kind": "enum",
-          "line": 610
+          "line": 611
         },
         {
           "name": "freshness_verdict",
           "kind": "fn",
-          "line": 616
+          "line": 617
         }
       ],
       "ecosystem": "rust"
@@ -35839,6 +35888,28 @@
       "version": "git-sha"
     },
     {
+      "primitive_id": "event-contentbotsstatussuccess",
+      "kind": "event",
+      "file_paths": [
+        "docs/observability/EVENT_REGISTRY.yaml"
+      ],
+      "purpose_one_line": "ambient event emitted by src/web_server.rs (INFRA-1709)",
+      "when_to_use": "",
+      "example_invocation": "scripts/dev/ambient-emit.sh contentBotsStatusSuccess key=value",
+      "version": "git-sha"
+    },
+    {
+      "primitive_id": "event-contentbotsstatusfailure",
+      "kind": "event",
+      "file_paths": [
+        "docs/observability/EVENT_REGISTRY.yaml"
+      ],
+      "purpose_one_line": "ambient event emitted by src/web_server.rs (INFRA-1709)",
+      "when_to_use": "",
+      "example_invocation": "scripts/dev/ambient-emit.sh contentBotsStatusFailure key=value",
+      "version": "git-sha"
+    },
+    {
       "primitive_id": "event-content-bot-pipeline-step",
       "kind": "event",
       "file_paths": [
@@ -41526,6 +41597,17 @@
       "version": "git-sha"
     },
     {
+      "primitive_id": "event-bot-merge-step-stalled",
+      "kind": "event",
+      "file_paths": [
+        "docs/observability/EVENT_REGISTRY.yaml"
+      ],
+      "purpose_one_line": "ambient event emitted by scripts/coord/bot-merge.sh (INFRA-2272, _bm_run_step)",
+      "when_to_use": "",
+      "example_invocation": "scripts/dev/ambient-emit.sh bot_merge_step_stalled key=value",
+      "version": "git-sha"
+    },
+    {
       "primitive_id": "crate-chump",
       "kind": "crate",
       "file_paths": [
@@ -41982,7 +42064,7 @@
       "file_paths": [
         "crates/chump-ship/src/lib.rs"
       ],
-      "purpose_one_line": "lib rust package, 30 public items",
+      "purpose_one_line": "lib rust package, 31 public items",
       "when_to_use": "",
       "example_invocation": "use chump_ship;",
       "version": "0.1.0"
@@ -42329,5 +42411,5 @@
       "version": "git-sha"
     }
   ],
-  "content_sha256": "788e3ebc22abb37b702258658d6d80631be813b258515e1872347291ff8450b9"
+  "content_sha256": "b9083959967aeac52e31fb146f7adc10d9af2eecab342685ce67698b9848c76d"
 }
