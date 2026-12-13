@@ -381,6 +381,13 @@ impl ManualShipPath {
         &self,
         pr_number: u64,
     ) -> Result<(bool, Option<String>), ShipError> {
+        // CREDIBLE-1744: refuse while any line-anchored review finding is unresolved.
+        if let Err(refusal) = crate::findings::check_findings_resolved(&self.repo_root, pr_number) {
+            let msg = refusal.to_string();
+            eprintln!("{msg}");
+            tracing::warn!(pr = pr_number, reason = %msg, "findings gate refused auto-merge");
+            return Ok((false, Some(msg)));
+        }
         if self.dry_run {
             if let Err(refusal) =
                 crate::gate_guard::check_gate_arm_refused(&self.repo_root, &self.intent.base, true)
@@ -958,5 +965,78 @@ mod tests {
         assert_eq!(ev_ok["terminal_state"], "shipped");
         assert_eq!(ev_ok["pr_number"], 42);
         assert!(ev_ok.get("reason").is_none());
+    }
+
+    #[tokio::test]
+    async fn manual_ship_with_findings_refuses_auto_merge() {
+        // CREDIBLE-1744 M2: This test pins the findings gate in arm_auto_merge_with_note
+        // by calling the method directly with an open ledger.
+        let tmp = TempDir::new().unwrap();
+        let repo_root = tmp.path();
+
+        // Setup minimal git repo
+        let run_git = |dir: &Path, args: &[&str]| {
+            let mut c = std::process::Command::new("git");
+            for v in &[
+                "GIT_DIR",
+                "GIT_WORK_TREE",
+                "GITHUB_WORKSPACE",
+                "GIT_COMMON_DIR",
+                "GIT_INDEX_FILE",
+            ] {
+                c.env_remove(v);
+            }
+            c.arg("-C")
+                .arg(dir)
+                .args(args)
+                .status()
+                .map(|st| st.success())
+                .unwrap_or(false)
+        };
+
+        run_git(repo_root, &["init", "-b", "main"]);
+        run_git(repo_root, &["config", "user.email", "t@test.local"]);
+        run_git(repo_root, &["config", "user.name", "Test"]);
+        run_git(repo_root, &["config", "core.hooksPath", "/dev/null"]);
+        std::fs::write(repo_root.join("README.md"), "init\n").unwrap();
+        run_git(repo_root, &["add", "README.md"]);
+        run_git(repo_root, &["commit", "-m", "init"]);
+
+        // Setup: create unresolved findings for PR 55
+        let mut findings_ledger = crate::findings::Ledger::default();
+        findings_ledger.merge(crate::findings::parse_findings(
+            "- src/file.rs:100 unresolved finding\n",
+        ));
+        crate::findings::save(repo_root, 55, &findings_ledger).unwrap();
+
+        let session = unique_session_id("manual-findings");
+        let intent = ShipIntent::owned(
+            "INFRA-TEST",
+            "chump/m2-findings",
+            "main",
+            "feat(INFRA-TEST): m2",
+            session,
+        );
+
+        // Create ManualShipPath with dry_run=true so arm_auto_merge_with_note doesn't call gh
+        let shipper = ManualShipPath::new(intent, repo_root, true).expect("bind");
+
+        // Call arm_auto_merge_with_note directly and verify it refuses with findings open
+        let (armed, note) = shipper
+            .arm_auto_merge_with_note(55)
+            .await
+            .expect("arm_auto_merge_with_note succeeds");
+
+        assert!(
+            !armed,
+            "auto_merge should not be armed with unresolved findings"
+        );
+        assert!(
+            note.as_ref()
+                .map(|msg| msg.contains("CREDIBLE-1744") || msg.contains("unresolved"))
+                .unwrap_or(false),
+            "note should explain findings refusal, got: {:?}",
+            note
+        );
     }
 }

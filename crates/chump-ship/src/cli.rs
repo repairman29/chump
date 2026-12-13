@@ -69,6 +69,15 @@ pub struct ShipCliArgs {
     #[arg(long, default_value_t = false)]
     pub gate_arm_check: bool,
 
+    /// CREDIBLE-1744: PR number for `--resolve-finding` (review findings ledger).
+    #[arg(long)]
+    pub pr: Option<u64>,
+
+    /// CREDIBLE-1744: mark a review finding id resolved (repeatable; needs `--pr`).
+    /// Only do this after verifying the finding is fixed on current HEAD.
+    #[arg(long = "resolve-finding")]
+    pub resolve_findings: Vec<String>,
+
     // ── Legacy bot-merge.sh compatibility flags (accepted cleanly) ───────────
     /// Compatibility flag from `bot-merge.sh`: skip local cargo test.
     #[arg(long, default_value_t = false)]
@@ -161,6 +170,30 @@ pub async fn execute_cli(args: ShipCliArgs) -> Result<u8, ShipError> {
         .filter(|s| !s.is_empty())
         .unwrap_or(&args.base)
         .to_string();
+
+    if !args.resolve_findings.is_empty() {
+        let Some(pr) = args.pr else {
+            eprintln!("[chump-ship] --resolve-finding requires --pr <N>");
+            return Ok(2);
+        };
+        let mut ledger = crate::findings::load(&repo_root, pr)
+            .map_err(|e| ShipError::Io(std::io::Error::new(std::io::ErrorKind::InvalidData, e)))?;
+        let head = std::process::Command::new("git")
+            .arg("-C")
+            .arg(&repo_root)
+            .args(["rev-parse", "HEAD"])
+            .output()
+            .ok()
+            .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
+            .unwrap_or_default();
+        let n = ledger.resolve(&args.resolve_findings, &head);
+        crate::findings::save(&repo_root, pr, &ledger)?;
+        println!(
+            "resolved {n} finding(s); {} still open",
+            ledger.unresolved().len()
+        );
+        return Ok(0);
+    }
 
     if args.gate_arm_check {
         return match check_gate_arm_refused(&repo_root, &base, args.auto_merge) {
@@ -274,5 +307,101 @@ fn resolve_head_subject(repo_root: &Path) -> Option<String> {
         None
     } else {
         Some(s)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tempfile::TempDir;
+
+    #[test]
+    fn resolve_finding_without_pr_exit_code_parsing() {
+        // CREDIBLE-1744: This test pins the CLI argument parsing for --resolve-finding.
+        let args = ShipCliArgs::parse_from(vec!["chump-ship", "--resolve-finding", "FINDING-001"]);
+        assert!(
+            !args.resolve_findings.is_empty(),
+            "resolve_findings should be populated from CLI"
+        );
+        assert!(args.pr.is_none(), "pr should be None when not specified");
+    }
+
+    #[tokio::test]
+    async fn resolve_finding_without_pr_returns_exit_code_2() {
+        // CREDIBLE-1744: This test pins the exit code behavior when --resolve-finding
+        // is used without --pr. The check at line 174-178 must return Ok(2).
+        let tmp = TempDir::new().unwrap();
+        let repo_root = tmp.path();
+
+        // Setup minimal git repo
+        let mut cmd = std::process::Command::new("git");
+        cmd.arg("-C")
+            .arg(repo_root)
+            .args(["init", "-b", "main"])
+            .output()
+            .unwrap();
+
+        let mut cmd = std::process::Command::new("git");
+        cmd.arg("-C")
+            .arg(repo_root)
+            .args(["config", "user.email", "t@test.local"])
+            .output()
+            .unwrap();
+
+        let mut cmd = std::process::Command::new("git");
+        cmd.arg("-C")
+            .arg(repo_root)
+            .args(["config", "user.name", "Test"])
+            .output()
+            .unwrap();
+
+        std::fs::write(repo_root.join("README.md"), "test\n").unwrap();
+
+        let mut cmd = std::process::Command::new("git");
+        cmd.arg("-C")
+            .arg(repo_root)
+            .args(["add", "."])
+            .output()
+            .unwrap();
+
+        let mut cmd = std::process::Command::new("git");
+        cmd.arg("-C")
+            .arg(repo_root)
+            .args(["commit", "-m", "init"])
+            .output()
+            .unwrap();
+
+        // Create args with --resolve-finding but without --pr
+        let args = ShipCliArgs {
+            gaps: vec!["INFRA-TEST".to_string()],
+            mode: ShipModeCliArg::Manual,
+            branch: None,
+            base: "main".to_string(),
+            stack_on: None,
+            commit_message: None,
+            session_id: None,
+            bot_session_id: None,
+            repo_root: Some(repo_root.to_path_buf()),
+            dry_run: false,
+            auto_merge: false,
+            gate_arm_check: false,
+            pr: None, // No PR specified
+            resolve_findings: vec!["FINDING-001".to_string()],
+            skip_tests: false,
+            fast: false,
+            no_local_build: false,
+            no_merge_driver: false,
+            lane: None,
+            branch_prefix: None,
+            pr_template: None,
+            required_checks: None,
+        };
+
+        // Execute CLI and verify it returns Ok(2)
+        let exit_code = execute_cli(args).await.expect("execute_cli");
+        assert_eq!(
+            exit_code, 2,
+            "should return exit code 2 when --resolve-finding is used without --pr"
+        );
     }
 }

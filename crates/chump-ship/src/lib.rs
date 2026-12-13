@@ -43,6 +43,7 @@
 pub mod arm_policy;
 pub mod bot_merge;
 pub mod cli;
+pub mod findings;
 pub mod gate_guard;
 pub mod landing;
 pub mod manual_ship;
