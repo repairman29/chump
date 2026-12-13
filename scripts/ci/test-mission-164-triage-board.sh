@@ -48,7 +48,13 @@ sed '/^Q4:/d' "$f" > "$TMP/bad1.txt"; bash "$BOARD" parse "$TMP/bad1.txt" >/dev/
 sed 's/^DECISION:.*/DECISION: MAYBE/' "$f" > "$TMP/bad2.txt"; bash "$BOARD" parse "$TMP/bad2.txt" >/dev/null 2>&1 && bad "accepted bad decision" || ok "rejects invalid decision"
 ls "$TMP"/triage/digest-*.jsonl >/dev/null 2>&1 && jq -e .decision "$TMP"/triage/digest-*.jsonl >/dev/null && ok "daily digest jsonl written" || bad "no digest"
 
-echo "[3] no-outcome gap is KILLed by triage and parked at intake"
+echo "[3] grandfathered gap without outcome is LAND (not KILL)"
+: >"$TMP/events.log"
+bash "$BOARD" route 79 --reason "repair exhausted" --gap G-OLD --attempts 3 >/dev/null
+grep -q "DECISION: LAND" "$TMP/triage/answers-79.txt" && ok "legacy gap without outcome -> LAND (not KILL)" || bad "legacy gap got wrong decision: $(cat "$TMP/triage/answers-79.txt" | grep DECISION)"
+grep -qx "gh pr close 79" "$TMP/events.log" && bad "legacy gap PR was closed (should stay LAND)" || ok "legacy gap PR not closed"
+
+echo "[4] no-outcome gap is KILLed by triage and parked at intake"
 : >"$TMP/events.log"
 bash "$BOARD" route 78 --reason t --gap G-NOOUT --attempts 3 | grep -q KILL && ok "no outcome => KILL" || bad "no outcome not KILL"
 grep -q "gh pr close 78" "$TMP/events.log" && ! grep -q "delete-branch" "$TMP/events.log" && ok "closed, branch kept" || bad "close wrong"
@@ -59,7 +65,19 @@ bash "$GATE" check G-OK >/dev/null && ! bash "$GATE" is-parked G-OK && ok "justi
 bash "$GATE" check G-OLD >/dev/null && ok "legacy gap grandfathered" || bad "legacy parked"
 grep -q 'intake-gate.sh" check' "$REPO_ROOT/scripts/dispatch/worker.sh" && ok "worker consults gate before dispatch" || bad "worker not wired"
 
-echo "[4] weekly report"
+echo "[5] worker skips parked gaps, dispatches valid ones"
+# Simulate a pick that should be skipped (gap is parked)
+bash "$GATE" is-parked G-NOOUT && {
+  if ! bash "$GATE" check G-NOOUT >/dev/null 2>&1; then
+    ok "parked gap check returns non-zero"
+  else
+    bad "parked gap check should fail"
+  fi
+} || bad "gap not parked but should be"
+# Valid gap should pass
+bash "$GATE" check G-OK >/dev/null 2>&1 && ok "valid gap passes check" || bad "valid gap failed check"
+
+echo "[6] weekly report"
 bash "$GATE" report | jq -e '.rejected_at_intake>=1 and .prs_killed_late>=1' >/dev/null && ok "weekly intake-vs-late-kill report" || bad "report wrong"
 
 echo "passed=$PASS failed=$FAIL"

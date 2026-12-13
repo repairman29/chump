@@ -37,15 +37,19 @@ cmd_parse() {
 
 # Deterministic fallback when no agent command is configured: conservative rules
 # over the same facts. LAND is the default (only reprioritizes repair).
-heuristic() { # outcome attempts recurring plumbing gap
-  local outcome="$1" attempts="$2" recurring="$3" plumbing="$4"
+heuristic() { # outcome attempts recurring plumbing gap created_at
+  local outcome="$1" attempts="$2" recurring="$3" plumbing="$4" created_at="${5:-0}"
+  local epoch="${CHUMP_INTAKE_EPOCH:-1796959715}"
+  local grandfathered=false
+  [[ "$created_at" =~ ^[0-9]+$ ]] && (( created_at < epoch )) && grandfathered=true
   echo "Q1: ${outcome:-none}"
   echo "Q2: $([[ -n "$outcome" ]] && echo "serves outcome $outcome; no standalone evidence collected by heuristic" || echo "no evidence of harm if unmerged")"
   echo "Q3: not checked by heuristic (no supersession evidence found)"
   echo "Q4: $attempts failed repair(s); recurring signature: $recurring"
   echo "Q5: $([[ "$attempts" -ge 3 ]] && echo "yes — narrow the scope" || echo "not needed yet")"
   echo "Q6: $([[ "$plumbing" == true ]] && echo "factory plumbing" || echo "user-facing")"
-  if [[ -z "$outcome" ]]; then echo "DECISION: KILL"
+  if [[ -z "$outcome" && "$grandfathered" == false ]]; then echo "DECISION: KILL"
+  elif [[ "$grandfathered" == true ]]; then echo "DECISION: LAND"
   elif [[ "$attempts" -ge 3 && "$plumbing" == true ]]; then echo "DECISION: DEFER"
   elif [[ "$attempts" -ge 3 ]]; then echo "DECISION: SHRINK"
   else echo "DECISION: LAND"; fi
@@ -59,11 +63,12 @@ cmd_route() {
     --attempts) attempts="$2"; shift 2 ;; --head) head="$2"; shift 2 ;; *) shift ;; esac; done
   mkdir -p "$DIR"
   emit "$(printf '{"ts":"%s","kind":"pr_routed_to_triage","pr":%s,"gap":"%s","reason":"%s","attempts":%s}' "$(ts)" "$pr" "$gap" "$reason" "$attempts")"
-  local outcome="" title="" recurring=no plumbing=false
+  local outcome="" title="" recurring=no plumbing=false created_at=0
   if [[ -n "$gap" ]] && command -v jq >/dev/null; then
     local j; j="$(chump gap show "$gap" --json 2>/dev/null || true)"
     outcome="$(jq -r '.outcome_id // ""' <<<"$j" 2>/dev/null)"; [[ "$outcome" == null ]] && outcome=""
     title="$(jq -r '.title // ""' <<<"$j" 2>/dev/null)"
+    created_at="$(jq -r '.created_at // 0' <<<"$j" 2>/dev/null)"
   fi
   [[ "$title" =~ ^(INFRA|RESILIENT|ZERO-WASTE|META)[-:] ]] && plumbing=true
   [[ "$attempts" -ge 2 ]] && recurring=yes
@@ -72,12 +77,12 @@ cmd_route() {
   if [[ -n "${CHUMP_TRIAGE_AGENT_CMD:-}" ]]; then
     printf '%s\n' "$prompt" | bash -c "$CHUMP_TRIAGE_AGENT_CMD" > "$out" 2>/dev/null || : > "$out"
   else
-    heuristic "$outcome" "$attempts" "$recurring" "$plumbing" > "$out"
+    heuristic "$outcome" "$attempts" "$recurring" "$plumbing" "$created_at" > "$out"
   fi
   local decision
   if ! decision="$(cmd_parse "$out" 2>/dev/null)"; then
     # Unparseable agent output never blocks: fall back to the deterministic form.
-    heuristic "$outcome" "$attempts" "$recurring" "$plumbing" > "$out"; decision="$(cmd_parse "$out")"
+    heuristic "$outcome" "$attempts" "$recurring" "$plumbing" "$created_at" > "$out"; decision="$(cmd_parse "$out")"
   fi
   local body="### Triage board decision (MISSION-164)"$'\n'"Trigger: $reason"$'\n\n'"$(cat "$out")"$'\n\n'"_Reversible: branch kept; reopen the PR to undo._"
   GH pr comment "$pr" "${REPO_FLAG[@]}" --body "$body" >/dev/null 2>&1 || true
