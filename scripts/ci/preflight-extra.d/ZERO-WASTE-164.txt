@@ -30,3 +30,5 @@ scripts/ci/test-fleet-doctor-config-drift-heal.sh
 # ZERO-WASTE-164: wired mechanically (census shrink-only, CREDIBLE-1514)
 scripts/ci/test-chump-chat-selector.sh
 scripts/ci/test-merge-union-drivers.sh
+# ZERO-WASTE-164: wired mechanically (census shrink-only, CREDIBLE-1514)
+scripts/ci/test-inbox-watcher-nag.sh
