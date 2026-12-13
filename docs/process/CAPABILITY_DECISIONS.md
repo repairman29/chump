@@ -144,3 +144,18 @@ gate was cautious is as load-bearing as the gate itself.
   decision function; no new flag, no new blast radius — a bullet that was
   already failing closed on an unverifiable claim now fails closed for the
   correct reason instead of the wrong one).
+
+## INFRA-3618 — `CHUMP_STORE_SHADOW` (tracked toggle, default OFF)
+
+Substrate S1: when `CHUMP_STORE_SHADOW=1`, chump-gap-store mutations
+(reserve / set / claim / ship / close) additionally upsert the row to
+`shared_gaps` on the self-hosted PostgREST. Best-effort: failures emit
+`kind=shadow_write_failed` and are swallowed; budget 250 ms; reads unchanged.
+
+- Env (CJ worker/CLI): `CHUMP_TEAM_URL=http://127.0.0.1:3000`,
+  `CHUMP_TEAM_API_KEY=<service key>`, `CHUMP_TEAM_ID=<team uuid>`,
+  optional `CHUMP_TEAM_USER_ID`.
+- Parity report (S2 gate): `scripts/coord/substrate-parity.sh`.
+- Rollback: unset or set `CHUMP_STORE_SHADOW=0` — no residue; existing
+  `shared_gaps` rows are inert.
+- Enablement on CJ is an operator action; not enabled by this PR.

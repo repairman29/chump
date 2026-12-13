@@ -16,6 +16,8 @@ pub mod reconcile;
 /// CREDIBLE-1700: replay the lost 2026-10-19..29 registry delta (approved
 /// scout proposals + PR-title scan) onto the hub.
 pub mod registry_replay;
+/// INFRA-3618 (S1): best-effort shadow dual-write to self-hosted shared_gaps.
+pub mod shadow;
 pub mod sync;
 /// INFRA-8190: the ONE gap-store path resolver, re-exported so every crate
 /// that already depends on chump-gap-store resolves `state.db` the same way.
@@ -1875,7 +1877,7 @@ impl GapStore {
     /// Update mutable fields on an existing gap row. Pass None to leave a
     /// field unchanged. Used by `chump gap set` so agents can author
     /// description / acceptance / notes without hand-editing YAML.
-    pub fn set_fields(&self, gap_id: &str, fields: GapFieldUpdate) -> Result<()> {
+    fn set_fields_impl(&self, gap_id: &str, fields: GapFieldUpdate) -> Result<()> {
         // INFRA-402: lift the INFRA-107 closed_pr-integrity guard out of
         // the pre-commit YAML-diff layer and into the canonical write
         // path. The pre-commit guard catches `status: done` without a
@@ -2441,7 +2443,7 @@ impl GapStore {
     /// numbers from sources outside the DB (open PRs, in-flight leases).
     /// Used by tests to inject collision scenarios deterministically without
     /// shelling out to `gh` or fabricating lease files.
-    pub fn reserve_with_external(
+    fn reserve_with_external_impl(
         &self,
         domain: &str,
         title: &str,
@@ -3205,7 +3207,7 @@ impl GapStore {
     }
 
     /// Claim a gap for a session (write lease row).
-    pub fn claim(
+    fn claim_impl(
         &self,
         gap_id: &str,
         session_id: &str,
@@ -3468,7 +3470,7 @@ impl GapStore {
     /// - When both match, verifies PR `N` is merged in `X` via
     ///   [`chump_ship::landing::landed_in_external_repo`] and records the external
     ///   merge SHA + repo on the [`chump_ship::LandingReceipt`].
-    pub fn ship_with_external_repo(
+    fn ship_with_external_repo_impl(
         &self,
         gap_id: &str,
         session_id: &str,
@@ -4096,7 +4098,7 @@ impl GapStore {
     /// CHUMP_BINARY_STALENESS_CHECK=0 chump gap edit --status superseded` —
     /// a band-aid that discarded local state as a side effect just to dodge
     /// guards that were never meant to apply.
-    pub fn close(&self, gap_id: &str, session_id: &str, reason: &str) -> Result<()> {
+    fn close_impl(&self, gap_id: &str, session_id: &str, reason: &str) -> Result<()> {
         const VALID_REASONS: &[&str] = &["superseded", "wontfix", "obsolete", "duplicate"];
         if !VALID_REASONS.contains(&reason) {
             bail!(
@@ -4146,7 +4148,7 @@ impl GapStore {
 
     /// ZERO-WASTE-150: close a gap as `closed_not_a_bug` through the store with
     /// no PR and no docs/<ID>-NOTES.md file. Emits `gap_closed_not_a_bug`.
-    pub fn close_not_a_bug(&self, gap_id: &str, session_id: &str, reason: &str) -> Result<()> {
+    fn close_not_a_bug_impl(&self, gap_id: &str, session_id: &str, reason: &str) -> Result<()> {
         if reason.trim().is_empty() {
             bail!("chump gap close --not-a-bug: --reason must be non-empty");
         }
