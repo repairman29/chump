@@ -67,6 +67,29 @@ if ! command -v jq >/dev/null 2>&1; then
 fi
 
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+
+# INFRA-1966: single-instance guard. Two concurrent queue-driver runs (cron +
+# push-to-main + laptop) race on update-branch / conflict resolution. Take a
+# non-blocking lock via the shared primitive; reap it if the owner PID is dead.
+if [[ "$DRY_RUN" -ne 1 ]]; then
+  export CHUMP_LOCK_DIR="${CHUMP_LOCK_DIR:-$REPO_ROOT/.chump-locks}"
+  # shellcheck source=lib/lock.sh
+  # shellcheck disable=SC1091
+  source "$(dirname "$0")/lib/lock.sh"
+  _qd_lock_pidfile="$CHUMP_LOCK_DIR/lock-queue-driver.d/pid"
+  if [[ -f "$_qd_lock_pidfile" ]]; then
+    _qd_owner="$(cat "$_qd_lock_pidfile" 2>/dev/null || true)"
+    if [[ -z "$_qd_owner" ]] || ! kill -0 "$_qd_owner" 2>/dev/null; then
+      release_lock "queue-driver"
+    fi
+  fi
+  if ! acquire_lock "queue-driver" 0; then
+    echo "queue-driver: another instance holds the lock — exiting"
+    exit 0
+  fi
+  trap 'rc=$?; release_lock "queue-driver"; orch_log_end "queue-driver.sh" "$rc"' EXIT
+fi
+
 RESOLVER="$REPO_ROOT/scripts/coord/resolve-gaps-conflict.py"
 export RESOLVER
 
