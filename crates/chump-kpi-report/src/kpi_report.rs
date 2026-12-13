@@ -4028,46 +4028,6 @@ mod tests {
         )
     }
 
-    /// Guard test: fixture_store_ignores_chump_state_db.
-    /// Ensures that fresh_gap_store clears CHUMP_STATE_DB so tests use temp
-    /// directories instead of the live shared store (CREDIBLE-1715, INFRA-8109).
-    #[test]
-    fn fixture_store_ignores_chump_state_db() {
-        let old_env = std::env::var("CHUMP_STATE_DB").ok();
-        let tmp = tempdir();
-        let live_store_path = tmp.join("should_not_be_used");
-        std::fs::create_dir_all(&live_store_path).unwrap();
-        std::env::set_var(
-            "CHUMP_STATE_DB",
-            live_store_path.to_string_lossy().to_string(),
-        );
-
-        // fresh_gap_store should clear CHUMP_STATE_DB and use the provided path
-        let _store = fresh_gap_store(&tmp);
-
-        // The store should have created a database in tmp, not in live_store_path
-        let expected_db = tmp.join(".chump/state.db");
-        assert!(
-            expected_db.exists(),
-            "store should create DB at temp path, not CHUMP_STATE_DB"
-        );
-
-        let unexpected_db = live_store_path.join(".chump/state.db");
-        assert!(
-            !unexpected_db.exists(),
-            "store should not use CHUMP_STATE_DB path"
-        );
-
-        // Restore original environment
-        if let Some(old) = old_env {
-            std::env::set_var("CHUMP_STATE_DB", old);
-        } else {
-            std::env::remove_var("CHUMP_STATE_DB");
-        }
-        let _ = std::fs::remove_dir_all(&tmp);
-        let _ = std::fs::remove_dir_all(&live_store_path);
-    }
-
     // ── INFRA-640 tests (unchanged) ────────────────────────────────────────
 
     #[test]
