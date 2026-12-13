@@ -4403,9 +4403,10 @@ fn list_open_prs(opts: &Opts) -> Vec<OpenPr> {
 /// - Legacy agent-domain email (backward compatibility)
 fn pr_authored_by_agent(opts: &Opts, pr_num: u64) -> bool {
     let domain = agent_email_domain();
+    let noreply = git_noreply_email();
 
-    // Fetch the latest commit's body and email
-    // Output raw lines: author email(s) first, then message body lines (split by \n)
+    // Fetch the latest commit's author emails and message body separately.
+    // Use a unique delimiter to distinguish authors from message lines (INFRA-8089 security fix).
     let out = Command::new(improve_gh_bin())
         .args([
             "pr",
@@ -4416,7 +4417,7 @@ fn pr_authored_by_agent(opts: &Opts, pr_num: u64) -> bool {
             "--json",
             "commits",
             "-q",
-            ".commits[-1] | (.authors[].email, (.messageBody | split(\"\\n\")[]))",
+            ".commits[-1] | (.authors[].email, \"---AUTHOR_BODY_DELIMITER---\", (.messageBody | split(\"\\n\")[]))",
         ])
         .output();
 
@@ -4425,18 +4426,27 @@ fn pr_authored_by_agent(opts: &Opts, pr_num: u64) -> bool {
             let output = String::from_utf8_lossy(&o.stdout).to_string();
             let lines: Vec<&str> = output.lines().collect();
 
-            // Check for Chump-Agent trailer (agent commits with noreply email, INFRA-8089).
-            // Accept if at least one email is noreply (GitHub noreply format).
-            if lines.iter().any(|l| l.starts_with("Chump-Agent:")) {
-                return lines.iter().any(|l| {
-                    l.trim()
-                        .to_ascii_lowercase()
-                        .ends_with("@users.noreply.github.com")
-                });
+            // Find the delimiter to separate author emails from message body
+            let delimiter_idx = lines
+                .iter()
+                .position(|l| l == &"---AUTHOR_BODY_DELIMITER---");
+            let (author_lines, body_lines): (&[&str], &[&str]) = match delimiter_idx {
+                Some(idx) => (&lines[..idx], &lines[idx + 1..]),
+                None => (&lines[..], &[]), // Safety: if no delimiter, treat all as authors
+            };
+
+            // Check for Chump-Agent trailer + noreply author (INFRA-8089).
+            // Both must be true: author email is exactly the configured noreply address,
+            // AND the trailer is present in the message body.
+            if author_lines.iter().any(|e| e == &noreply)
+                && body_lines.iter().any(|l| l.starts_with("Chump-Agent:"))
+            {
+                return true;
             }
 
-            // Fall back to email domain check (for older agent commits)
-            lines.iter().any(|l| email_is_agent(l, &domain))
+            // Fall back to legacy email domain check (for older agent commits).
+            // Only check author emails, never message body.
+            author_lines.iter().any(|l| email_is_agent(l, &domain))
         }
         _ => false,
     }
@@ -7774,7 +7784,7 @@ mod infra_8089_agent_ownership_detection {
         let fake_gh = tmp.path().join("gh");
         write_fake_gh_for_tests(
             &fake_gh,
-            "agent@users.noreply.github.com\nFix\nChump-Agent: x",
+            "204632470+repairman29@users.noreply.github.com\n---AUTHOR_BODY_DELIMITER---\nFix\nChump-Agent: x",
             0,
         );
         let old = std::env::var("CHUMP_IMPROVE_GH_BIN").ok();
@@ -7800,7 +7810,11 @@ mod infra_8089_agent_ownership_detection {
     fn pr_authored_by_agent_accepts_legacy_email() {
         let tmp = TempDir::new().unwrap();
         let fake_gh = tmp.path().join("gh");
-        write_fake_gh_for_tests(&fake_gh, "agent@node.chump.fleet\nFix", 0);
+        write_fake_gh_for_tests(
+            &fake_gh,
+            "agent@node.chump.fleet\n---AUTHOR_BODY_DELIMITER---\nFix",
+            0,
+        );
         let old = std::env::var("CHUMP_IMPROVE_GH_BIN").ok();
         std::env::set_var(
             "CHUMP_IMPROVE_GH_BIN",
@@ -7824,7 +7838,11 @@ mod infra_8089_agent_ownership_detection {
     fn pr_authored_by_agent_rejects_human() {
         let tmp = TempDir::new().unwrap();
         let fake_gh = tmp.path().join("gh");
-        write_fake_gh_for_tests(&fake_gh, "user@example.com\nAdd feature", 0);
+        write_fake_gh_for_tests(
+            &fake_gh,
+            "user@example.com\n---AUTHOR_BODY_DELIMITER---\nAdd feature",
+            0,
+        );
         let old = std::env::var("CHUMP_IMPROVE_GH_BIN").ok();
         std::env::set_var(
             "CHUMP_IMPROVE_GH_BIN",
@@ -7851,7 +7869,11 @@ mod infra_8089_agent_ownership_detection {
         // The gate requires BOTH a valid trailer AND an agent email.
         let tmp = TempDir::new().unwrap();
         let fake_gh = tmp.path().join("gh");
-        write_fake_gh_for_tests(&fake_gh, "user@example.com\nAdd feature\nChump-Agent: x", 0);
+        write_fake_gh_for_tests(
+            &fake_gh,
+            "user@example.com\n---AUTHOR_BODY_DELIMITER---\nAdd feature\nChump-Agent: x",
+            0,
+        );
         let old = std::env::var("CHUMP_IMPROVE_GH_BIN").ok();
         std::env::set_var(
             "CHUMP_IMPROVE_GH_BIN",
@@ -7868,6 +7890,70 @@ mod infra_8089_agent_ownership_detection {
             std::env::remove_var("CHUMP_IMPROVE_GH_BIN");
         }
         // Human should be rejected, even with forged trailer
+        assert!(!result);
+    }
+
+    #[test]
+    #[serial]
+    fn pr_authored_by_agent_rejects_forged_noreply_in_message() {
+        // Mutant M3: a human can forge a noreply-like email in a commit message.
+        // E.g., human writes "Chump-Agent: bot@users.noreply.github.com" in message body.
+        // This MUST be rejected because the author email is not the noreply address.
+        let tmp = TempDir::new().unwrap();
+        let fake_gh = tmp.path().join("gh");
+        write_fake_gh_for_tests(
+            &fake_gh,
+            "user@example.com\n---AUTHOR_BODY_DELIMITER---\nChump-Agent: bot@users.noreply.github.com",
+            0,
+        );
+        let old = std::env::var("CHUMP_IMPROVE_GH_BIN").ok();
+        std::env::set_var(
+            "CHUMP_IMPROVE_GH_BIN",
+            fake_gh.to_string_lossy().to_string(),
+        );
+        let opts = Opts {
+            owner_repo: "o/r".into(),
+            ..Default::default()
+        };
+        let result = pr_authored_by_agent(&opts, 6);
+        if let Some(o) = old {
+            std::env::set_var("CHUMP_IMPROVE_GH_BIN", o);
+        } else {
+            std::env::remove_var("CHUMP_IMPROVE_GH_BIN");
+        }
+        // Human should be rejected even with fake noreply in message
+        assert!(!result);
+    }
+
+    #[test]
+    #[serial]
+    fn pr_authored_by_agent_rejects_legacy_domain_in_message() {
+        // Mutant M4: a human can forge a legacy domain email in a commit message.
+        // E.g., human writes something ending in ".chump.fleet" in message body.
+        // This MUST be rejected because only the author email should be checked.
+        let tmp = TempDir::new().unwrap();
+        let fake_gh = tmp.path().join("gh");
+        write_fake_gh_for_tests(
+            &fake_gh,
+            "user@example.com\n---AUTHOR_BODY_DELIMITER---\nDeployed on node.chump.fleet",
+            0,
+        );
+        let old = std::env::var("CHUMP_IMPROVE_GH_BIN").ok();
+        std::env::set_var(
+            "CHUMP_IMPROVE_GH_BIN",
+            fake_gh.to_string_lossy().to_string(),
+        );
+        let opts = Opts {
+            owner_repo: "o/r".into(),
+            ..Default::default()
+        };
+        let result = pr_authored_by_agent(&opts, 7);
+        if let Some(o) = old {
+            std::env::set_var("CHUMP_IMPROVE_GH_BIN", o);
+        } else {
+            std::env::remove_var("CHUMP_IMPROVE_GH_BIN");
+        }
+        // Human should be rejected even with legacy domain in message
         assert!(!result);
     }
 
