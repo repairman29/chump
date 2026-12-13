@@ -119,6 +119,8 @@ _GIT_COMMON="$(git rev-parse --git-common-dir 2>/dev/null || echo ".git")"
 if [[ "$_GIT_COMMON" == ".git" ]]; then MAIN_REPO="$REPO_ROOT"; else MAIN_REPO="$(cd "$_GIT_COMMON/.." && pwd)"; fi
 LOCK_DIR="$MAIN_REPO/.chump-locks"
 AMBIENT="$LOCK_DIR/ambient.jsonl"
+# shellcheck source=lib/a2a_schema.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib/a2a_schema.sh"
 EMIT_SCRIPT="$REPO_ROOT/scripts/dev/ambient-emit.sh"
 
 # ── Resolve session ID ────────────────────────────────────────────────────────
@@ -209,6 +211,10 @@ emit_to_nats() {
 # to the current single-recipient behaviour (silent no-op for empty recipient).
 emit_to_inbox() {
     local recipient="$1" json="$2" fanout_event="${3:-0}"
+    # INFRA-1948: schema-validate before write (non-fanout, named recipient only).
+    if [[ -n "$recipient" && "$fanout_event" != "1" ]]; then
+        a2a_schema_validate "$json" "$recipient" "$AMBIENT" "broadcast" || return 0
+    fi
     # META-158: FEEDBACK fan-out path (feature-flagged, best-effort)
     if [[ -z "$recipient" && "$fanout_event" == "1" \
           && "${CHUMP_FLEET_RECV_SIDE_V0:-0}" == "1" \
@@ -303,6 +309,9 @@ emit_to_inbox() {
             # with one process per session rarely race here.
             printf '%s\n' "$json" >> "$inbox_file"
         fi
+        # INFRA-1948: observability — one a2a_msg_sent per inbox write.
+        printf '{"ts":"%s","kind":"a2a_msg_sent","to":"%s","sender":"%s","corr_id":"%s"}\n' \
+            "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$r" "${SESSION_ID:-}" "${CORR_ID:-}" >> "$AMBIENT" 2>/dev/null || true
     done
 }
 
@@ -859,6 +868,8 @@ if [[ "$AWAIT" -gt 0 && "${DRY_RUN:-0}" != "1" ]]; then
     TAIL_SCRIPT="$(dirname "${BASH_SOURCE[0]}")/a2a-delivery-tail.sh"
     if [[ -x "$TAIL_SCRIPT" ]]; then
         if "$TAIL_SCRIPT" --corr-id "$CORR_ID" --timeout "$AWAIT"; then
+            printf '{"ts":"%s","kind":"a2a_msg_acked","to":"%s","sender":"%s","corr_id":"%s"}\n' \
+                "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$AWAIT_TARGET" "$SESSION_ID" "$CORR_ID" >> "$AMBIENT" 2>/dev/null || true
             printf '[broadcast] AWAIT delivered corr_id=%s\n' "$CORR_ID"
             exit 0
         else
