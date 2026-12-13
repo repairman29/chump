@@ -422,7 +422,7 @@ run_claim_1636() {
             CHUMP_STATE_DB="$TMP/store-1636/state.db" \
             CHUMP_STATE_DIR="$CL_HOME/.chump" ANTHROPIC_API_KEY=test-fixture-not-a-key \
             "$@" \
-            "$BIN" claim CREDIBLE-1491 --role test --skip-doctor --skip-import
+            "$BIN" claim CREDIBLE-1491 --role fleet-test --skip-doctor --skip-import
     )
 }
 mkdir -p "$TMP/store-1636"
