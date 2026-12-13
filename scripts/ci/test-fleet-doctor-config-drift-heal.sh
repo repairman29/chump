@@ -75,12 +75,13 @@ grep -Eq '"kind": ?"tracked_config_drift_healed"' "$T/amb.jsonl" || fail "no hea
 grep -q "orig2" "$T/amb.jsonl" || fail "healed event lacks old values"
 pass "one backup per file holds all original values; healed event emitted"
 
-# 5. launcher + .env both drift: must re-scan and still FAIL (launcher blamed)
-printf 'CHUMP_MODEL_ESCALATION_LADDER=%s\n' "$CHEAP" > "$T/tracked/ladder.env"
+# 5. launcher drifts var X, .env drifts var Y: heal fixes Y, re-scan must still FAIL on X
+printf 'CHUMP_VAR_X=goodx\nCHUMP_VAR_Y=goody\n' > "$T/tracked/ladder.env"
 mkdir -p "$T/l5"
-printf 'CHUMP_MODEL_ESCALATION_LADDER=%s\n' "$REV" > "$T/l5/a.env"
-printf '#!/usr/bin/env bash\nexport CHUMP_MODEL_ESCALATION_LADDER=%s\n' "$REV" > "$T/l5/b-worker-run.sh"
+printf 'CHUMP_VAR_Y=bady\n' > "$T/l5/a.env"
+printf '#!/usr/bin/env bash\nexport CHUMP_VAR_X=badx\n' > "$T/l5/b-worker-run.sh"
 run_check "$T/l5/b-worker-run.sh $T/l5/a.env"
 [[ "$(last_status)" == "fail" ]] || fail "launcher+env drift must still fail after heal (re-scan)"
-grep -q "$REV" "$T/l5/b-worker-run.sh" || fail "launcher rewritten"
+grep -qx "CHUMP_VAR_Y=goody" "$T/l5/a.env" || fail "env var not healed"
+grep -q "badx" "$T/l5/b-worker-run.sh" || fail "launcher rewritten"
 pass "re-scan after heal keeps launcher drift failing"
