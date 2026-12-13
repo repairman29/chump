@@ -1773,7 +1773,111 @@ class ChumpHeartbeat extends HTMLElement {
 }
 customElements.define('chump-heartbeat', ChumpHeartbeat);
 
+// INFRA-1587: component CSS evacuated from index.html. These light-DOM
+// components inject their stylesheet once (id-deduped) instead of relying on
+// the shell's inline <style> block.
+function injectComponentStyle(id, css) {
+  if (document.getElementById(id)) return;
+  const st = document.createElement('style');
+  st.id = id;
+  st.textContent = css;
+  document.head.appendChild(st);
+}
+
 // ── <chump-doctor-banner> (INFRA-990) ───────────────────────────────────────
+/** INFRA-990: compact collapsible advisory bar. */
+injectComponentStyle('chump-doctor-banner-style', `
+    chump-doctor-banner {
+      display: none;
+      background: var(--tone-warn-bg);
+      color: var(--text);
+      border-bottom: 1px solid var(--tone-warn-border);
+      font-size: 12px;
+      padding: 6px 20px;
+      flex-shrink: 0;
+    }
+    chump-doctor-banner .doctor-banner-inner {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    chump-doctor-banner .doctor-banner-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    chump-doctor-banner .doctor-banner-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--bg-surface);
+      border: 1px solid var(--tone-warn-border);
+      color: var(--warn);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    chump-doctor-banner .doctor-banner-head {
+      font-size: 12px;
+      color: var(--text);
+      flex: 1;
+      min-width: 180px;
+    }
+    chump-doctor-banner .doctor-banner-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-left: auto;
+    }
+    chump-doctor-banner .doctor-details-toggle {
+      background: transparent;
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 3px 9px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+    chump-doctor-banner .doctor-details-toggle:hover {
+      background: var(--bg-surface);
+      color: var(--text);
+    }
+    chump-doctor-banner .doctor-configure {
+      background: var(--accent);
+      color: var(--on-accent);
+      border: 1px solid var(--accent);
+      border-radius: var(--radius-sm);
+      padding: 3px 10px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    chump-doctor-banner .doctor-banner-list {
+      margin: 2px 0 4px 0;
+      padding: 8px 12px;
+      list-style: none;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      max-height: 130px;
+      overflow-y: auto;
+    }
+    chump-doctor-banner .doctor-banner-list[hidden] { display: none; }
+    chump-doctor-banner .doctor-banner-list li { margin: 3px 0; line-height: 1.45; word-break: break-word; }
+    chump-doctor-banner .fix-hint { color: var(--text-secondary); }
+    chump-doctor-banner .doctor-banner-toast {
+      color: var(--success);
+      text-align: center;
+      font-weight: 600;
+    }
+`);
 class ChumpDoctorBanner extends HTMLElement {
   #timer = null;
   #lastOk = null;
@@ -1885,6 +1989,53 @@ customElements.define('chump-doctor-banner', ChumpDoctorBanner);
 //   3. De-dup ≤1 visible toast per 60s; counter shows "× N events in last 60s"
 //   4. Auto-dismiss 5 min after last related event; manually dismissable
 //   5. Test: synthetic line → toast visible within 2s (covered by SSE poll)
+/** INFRA-991: auth-fallback toast. */
+injectComponentStyle('chump-auth-toast-style', `
+    chump-auth-toast {
+      display: none;
+      position: fixed;
+      top: 62px;
+      right: 20px;
+      max-width: 380px;
+      background: var(--bg-surface);
+      color: var(--text);
+      border: 1px solid var(--tone-warn-border);
+      border-left: 3px solid var(--warn);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-elevated);
+      padding: 12px 14px;
+      font-size: 12.5px;
+      z-index: 9999;
+    }
+    chump-auth-toast .auth-toast-head { font-size: 13px; margin-bottom: 4px; }
+    chump-auth-toast .auth-toast-counter {
+      font-size: 11px;
+      font-weight: normal;
+      margin-left: 6px;
+      color: var(--text-secondary);
+    }
+    chump-auth-toast .auth-toast-body { margin: 4px 0 10px 0; line-height: 1.4; color: var(--text-secondary); }
+    chump-auth-toast .auth-toast-actions { display: flex; gap: 8px; }
+    chump-auth-toast .auth-toast-reenter {
+      background: var(--accent);
+      color: var(--on-accent);
+      border: 1px solid var(--accent);
+      border-radius: var(--radius-sm);
+      padding: 5px 11px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    chump-auth-toast .auth-toast-dismiss {
+      background: transparent;
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 5px 11px;
+      font-size: 11.5px;
+      cursor: pointer;
+    }
+`);
 class ChumpAuthToast extends HTMLElement {
   #es = null;
   #count = 0;
