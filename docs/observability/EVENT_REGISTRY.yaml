@@ -15047,7 +15047,7 @@ events:
     emitter: src/cli_dispatch/store_modes.rs (INFRA-2170)
     emitter_paths: [src/cli_dispatch/store_modes.rs]
     trigger: chump gap reserve --external-repo X was invoked without a Mode-D marker
-      (--mode-d or CHUMP_MODE_D=1) and was refused.
+      (--mode-d) and was refused.
     consumers: [ambient, audit-log]
     fields_required: [ts, kind, guard, external_repo]
 

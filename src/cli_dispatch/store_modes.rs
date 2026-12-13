@@ -638,8 +638,7 @@ pub(crate) fn collect_acceptance_criteria_flag_values(
 pub(crate) const OPEN_P0_BUDGET: usize = 5;
 
 /// INFRA-2170: picker safety guard. Reserving a gap tagged `external_repo:X`
-/// (via `--external-repo`) without a Mode-D marker (`--mode-d` flag or
-/// `CHUMP_MODE_D=1`) would let the internal picker claim external work.
+/// (via `--external-repo`) without a Mode-D marker (`--mode-d` flag) would let the internal picker claim external work.
 pub(crate) fn external_repo_mode_d_guard(
     external_repo: Option<&str>,
     mode_d_marker: bool,
@@ -647,7 +646,7 @@ pub(crate) fn external_repo_mode_d_guard(
     match external_repo {
         Some(repo) if !mode_d_marker => Err(format!(
             "chump gap reserve: --external-repo {repo} requires a Mode-D marker \
-             (--mode-d or CHUMP_MODE_D=1); refusing (INFRA-2170 picker safety guard)"
+             (--mode-d); refusing (INFRA-2170 picker safety guard)"
         )),
         _ => Ok(()),
     }

@@ -8,7 +8,7 @@ CHUMP="${CHUMP_BIN:-$(command -v chump || true)}"
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 cd "$TMP" && git init -q .
 set +e
-out="$(env -u CHUMP_MODE_D "$CHUMP" gap reserve --domain INFRA --title "t2170 guard" --priority P2 --external-repo acme/widget 2>&1)"
+out="$("$CHUMP" gap reserve --domain INFRA --title "t2170 guard" --priority P2 --external-repo acme/widget 2>&1)"
 rc=$?
 set -e
 if [[ $rc -eq 0 ]]; then echo "FAIL: reserve succeeded without Mode-D marker"; exit 1; fi
