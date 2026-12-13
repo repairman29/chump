@@ -8205,6 +8205,12 @@ mod tests {
             perms.set_mode(0o755);
             std::fs::set_permissions(path, perms).unwrap();
         }
+        // INFRA-1530: fsync the parent dir so the dirent is durable before exec.
+        if let Some(parent) = path.parent() {
+            if let Ok(d) = std::fs::File::open(parent) {
+                let _ = d.sync_all();
+            }
+        }
     }
 
     #[test]
