@@ -97,6 +97,13 @@ events:
     trigger: any Claude session begins; confirms the URGENT-INBOX polling hook registered and ran, independent of whether unread messages were found
     consumers: [ambient.jsonl audit trail]
 
+  - kind: urgent_inbox_pending_detected
+    effect_metric: self
+    emitter: scripts/coord/inbox-check-urgent.sh (INFRA-2342, urgent-inbox-poll-loop.sh background loop)
+    trigger: the background urgent inbox poll loop runs in peek mode and finds unread messages in the global urgent inbox; logged once per inbox size to signal to the session's PreToolUse hook that urgent messages are waiting
+    consumers: [ambient.jsonl audit trail]
+    fields_required: [ts, kind, source, unread, inbox_lines]
+
   - kind: electrician_reconciled
     effect_metric: self
     emitter: scripts/ops/electrician.sh (deterministic fleet-wiring daemon)

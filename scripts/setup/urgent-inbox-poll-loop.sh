@@ -77,7 +77,7 @@ while true; do
         break
     fi
     if [[ -x "$INNER" ]]; then
-        "$INNER" >/dev/null 2>/dev/null || log_ambient "urgent_inbox_poll_loop_error"
+        CHUMP_URGENT_INBOX_PEEK=1 "$INNER" >/dev/null 2>/dev/null || log_ambient "urgent_inbox_poll_loop_error"
     fi
     tick=$((tick + 1))
     if [[ "$MAX_TICKS" -gt 0 && "$tick" -ge "$MAX_TICKS" ]]; then
