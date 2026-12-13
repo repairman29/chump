@@ -1,7 +1,11 @@
 ---
 doc_tag: canonical
 owner_gap: PRODUCT-375
-last_audited: 2026-11-27
+last_audited: 2026-12-13
+audit_notes: |
+  Verified against recent codebase (commits through 7ca13b6a). All documented flags,
+  subcommands, and related links (CLI_EXIT_CODES.md, USER_GUIDE.md) confirmed present.
+  No breaking changes detected since 2026-11-27 audit.
 ---
 
 # CLI Flags & Subcommands Reference
