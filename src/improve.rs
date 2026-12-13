@@ -4399,7 +4399,8 @@ fn list_open_prs(opts: &Opts) -> Vec<OpenPr> {
 /// Chump-Agent trailer (for commits with noreply email, INFRA-8089).
 ///
 /// Accepts commits if:
-/// - Noreply email + Chump-Agent trailer (prevents human forgery: humans lack noreply)
+/// - Noreply email + Chump-Agent trailer (the global git config uses noreply for all commits,
+///   so the trailer is required to distinguish agent commits from operator-authored ones)
 /// - Legacy agent-domain email (backward compatibility)
 fn pr_authored_by_agent(opts: &Opts, pr_num: u64) -> bool {
     let domain = agent_email_domain();
@@ -7954,6 +7955,41 @@ mod infra_8089_agent_ownership_detection {
             std::env::remove_var("CHUMP_IMPROVE_GH_BIN");
         }
         // Human should be rejected even with legacy domain in message
+        assert!(!result);
+    }
+
+    #[test]
+    #[serial]
+    fn pr_authored_by_agent_rejects_noreply_without_trailer() {
+        // Critical negative test: operator's own PR (noreply author) without
+        // Chump-Agent trailer should be REJECTED. This catches Mutant M1
+        // (dropping the trailer conjunct). The operator's global git config
+        // uses noreply, so their own PRs (including those through the web UI)
+        // will have this author. Only the trailer prevents the shepherd from
+        // acting on them.
+        let tmp = TempDir::new().unwrap();
+        let fake_gh = tmp.path().join("gh");
+        write_fake_gh_for_tests(
+            &fake_gh,
+            "204632470+repairman29@users.noreply.github.com\n---AUTHOR_BODY_DELIMITER---\nFix something",
+            0,
+        );
+        let old = std::env::var("CHUMP_IMPROVE_GH_BIN").ok();
+        std::env::set_var(
+            "CHUMP_IMPROVE_GH_BIN",
+            fake_gh.to_string_lossy().to_string(),
+        );
+        let opts = Opts {
+            owner_repo: "o/r".into(),
+            ..Default::default()
+        };
+        let result = pr_authored_by_agent(&opts, 8);
+        if let Some(o) = old {
+            std::env::set_var("CHUMP_IMPROVE_GH_BIN", o);
+        } else {
+            std::env::remove_var("CHUMP_IMPROVE_GH_BIN");
+        }
+        // Noreply author WITHOUT trailer MUST be rejected
         assert!(!result);
     }
 
