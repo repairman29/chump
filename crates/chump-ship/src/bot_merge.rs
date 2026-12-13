@@ -865,7 +865,13 @@ pub fn record_gap_pr_at(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::sync::{Mutex, OnceLock};
     use tempfile::TempDir;
+
+    fn path_lock() -> &'static Mutex<()> {
+        static LOCK: OnceLock<Mutex<()>> = OnceLock::new();
+        LOCK.get_or_init(|| Mutex::new(()))
+    }
 
     fn unique_bot_id(label: &str) -> String {
         format!(
@@ -1358,14 +1364,15 @@ fi
             .with_auto_merge(true)
             .with_dry_run(false);
 
-        // Add fake gh to PATH
+        // Add fake gh to PATH - use lock to prevent concurrent test interference
         let mut new_path = vec![fake_gh_dir.to_string_lossy().to_string()];
         if let Ok(existing_path) = std::env::var("PATH") {
             new_path.push(existing_path);
         }
         let new_path_str = new_path.join(":");
 
-        // Temporarily modify PATH for this test
+        // Temporarily modify PATH for this test with lock protection
+        let _lock = path_lock().lock().unwrap();
         let old_path = std::env::var("PATH").ok();
         std::env::set_var("PATH", &new_path_str);
 
@@ -1377,6 +1384,7 @@ fi
         } else {
             std::env::remove_var("PATH");
         }
+        drop(_lock);
 
         let (armed, note) = result.expect("arm_auto_merge_guarded should return Ok");
 
@@ -1505,14 +1513,15 @@ fi
             .with_auto_merge(true)
             .with_dry_run(false);
 
-        // Add fake gh to PATH
+        // Add fake gh to PATH - use lock to prevent concurrent test interference
         let mut new_path = vec![fake_gh_dir.to_string_lossy().to_string()];
         if let Ok(existing_path) = std::env::var("PATH") {
             new_path.push(existing_path);
         }
         let new_path_str = new_path.join(":");
 
-        // Temporarily modify PATH for this test
+        // Temporarily modify PATH for this test with lock protection
+        let _lock = path_lock().lock().unwrap();
         let old_path = std::env::var("PATH").ok();
         std::env::set_var("PATH", &new_path_str);
 
@@ -1524,6 +1533,7 @@ fi
         } else {
             std::env::remove_var("PATH");
         }
+        drop(_lock);
 
         let (armed, note) = result.expect("arm_auto_merge_guarded should return Ok");
 
@@ -1549,6 +1559,176 @@ fi
             entirely. Got armed={}, note={:?}",
             armed,
             note
+        );
+    }
+
+    #[tokio::test]
+    async fn ship_with_unresolved_findings_disarms_armed_pr() {
+        // CREDIBLE-1744 Mutation M1 Pinning (blocker):
+        // This test properly pins the removal of the shortcut in ship():
+        //   if pr_snap.auto_merge_set && !self.dry_run { return (true, None) }
+        //
+        // This is the ONLY test that:
+        // 1. Calls ship() (not arm_auto_merge_guarded directly)
+        // 2. Uses dry_run=false (so query_existing_pr queries gh)
+        // 3. Has an armed PR returned by fake gh (autoMergeRequest set)
+        // 4. Has UNRESOLVED findings
+        // 5. Verifies receipt.auto_merge_armed=false and disarm was called
+        //
+        // With the shortcut restored, the code would:
+        //   if pr_snap.auto_merge_set (true) && !self.dry_run (true) { return (true, None) }
+        // This would return early without checking findings or calling disarm.
+        // The test would fail because auto_merge_armed would be true when it should be false.
+        //
+        // Without the shortcut, ship() calls arm_auto_merge_guarded() which:
+        // 1. Checks findings first (refuses)
+        // 2. Calls disarm (gh pr merge --disable-auto)
+        // 3. Returns (false, msg)
+        // The test passes because auto_merge_armed=false and disarm was called.
+        let tmp = TempDir::new().unwrap();
+        let (_origin, work) = seed_origin_and_worktree(&tmp);
+
+        let run_git = |args: &[&str]| {
+            let st = std::process::Command::new("git")
+                .arg("-C")
+                .arg(&work)
+                .args(args)
+                .status()
+                .unwrap();
+            assert!(st.success());
+        };
+
+        // Create feature branch with changes
+        run_git(&["checkout", "-b", "chump/ship-findings-test"]);
+        std::fs::create_dir_all(work.join("src")).unwrap();
+        std::fs::write(work.join("src/main.rs"), "fn main() {}\n").unwrap();
+        run_git(&["add", "src/main.rs"]);
+        run_git(&["commit", "-m", "feat(INFRA-TEST): ship findings test"]);
+
+        // Create UNRESOLVED findings for PR 7 (we'll make fake gh return this PR number)
+        let mut findings_ledger = crate::findings::Ledger::default();
+        findings_ledger.merge(crate::findings::parse_findings(
+            "- src/main.rs:1 blocking finding\n",
+        ));
+        crate::findings::save(&work, 7, &findings_ledger).unwrap();
+
+        // Create a fake gh script that:
+        // 1. Returns an armed PR on pr view
+        // 2. Tracks if disarm was called on pr merge --disable-auto
+        let fake_gh_dir = tmp.path().join("fake_bin");
+        std::fs::create_dir_all(&fake_gh_dir).unwrap();
+        let fake_gh_path = fake_gh_dir.join("gh");
+        let disarm_flag_path = tmp.path().join("ship_disarm_called.flag");
+
+        let disarm_flag_str = disarm_flag_path.to_string_lossy();
+        let fake_gh_script = format!(
+            r#"#!/bin/bash
+# Fake gh for CREDIBLE-1744 ship() test
+if [[ "$*" == *"pr view"* && "$*" == *"--json"* ]]; then
+  # Return an armed PR (autoMergeRequest is set)
+  cat <<'JSON'
+{{
+  "number": 7,
+  "url": "https://github.com/test/repo/pull/7",
+  "state": "OPEN",
+  "mergeable": true,
+  "mergeStateStatus": "CLEAN",
+  "autoMergeRequest": {{
+    "enabledBy": "https://api.github.com/users/test",
+    "mergeMethod": "SQUASH"
+  }},
+  "headRefOid": "abc123def456",
+  "baseRefOid": "def456abc123"
+}}
+JSON
+  exit 0
+elif [[ "$*" == *"pr merge"* && "$*" == *"--disable-auto"* ]]; then
+  # Track that disarm was called
+  touch "{disarm_flag}"
+  exit 0
+elif [[ "$*" == *"pr create"* ]]; then
+  # Pretend PR already exists, return a URL
+  echo "https://github.com/test/repo/pull/7"
+  exit 0
+elif [[ "$*" == *"pr merge"* && "$*" == *"--auto"* ]]; then
+  # Disarm call already fired, so this shouldn't be called
+  # But if it is, treat it as failure because findings should have blocked it
+  exit 1
+else
+  # For other calls, fail
+  exit 1
+fi
+"#,
+            disarm_flag = disarm_flag_str
+        );
+
+        std::fs::write(&fake_gh_path, fake_gh_script).unwrap();
+        std::process::Command::new("chmod")
+            .args(["+x"])
+            .arg(&fake_gh_path)
+            .output()
+            .unwrap();
+
+        let intent = ShipIntent::owned(
+            "INFRA-TEST",
+            "chump/ship-findings-test",
+            "main",
+            "feat(INFRA-TEST): ship findings test",
+            unique_bot_id("ship-findings-test"),
+        );
+
+        // Create bot with dry_run=false and auto_merge=true
+        // This will cause query_existing_pr to call fake gh and get armed PR
+        let bot = BotMergePath::new(intent, &work, unique_bot_id("ship-findings-guard"))
+            .unwrap()
+            .with_auto_merge(true)
+            .with_dry_run(false);
+
+        // Add fake gh to PATH - use lock to prevent concurrent test interference
+        let mut new_path = vec![fake_gh_dir.to_string_lossy().to_string()];
+        if let Ok(existing_path) = std::env::var("PATH") {
+            new_path.push(existing_path);
+        }
+        let new_path_str = new_path.join(":");
+
+        // Temporarily modify PATH for this test with lock protection
+        let _lock = path_lock().lock().unwrap();
+        let old_path = std::env::var("PATH").ok();
+        std::env::set_var("PATH", &new_path_str);
+
+        let receipt = bot.ship().await.expect("ship should succeed");
+
+        // Restore PATH
+        if let Some(path) = old_path {
+            std::env::set_var("PATH", path);
+        } else {
+            std::env::remove_var("PATH");
+        }
+        drop(_lock);
+
+        // CORE ASSERTION: The findings gate MUST have refused, so auto_merge_armed is false
+        // If the shortcut is restored, it would return (true, None) before checking findings,
+        // and this assertion would fail.
+        assert!(
+            !receipt.auto_merge_armed,
+            "With unresolved findings and an armed PR, ship() must refuse auto-merge. \
+            If the shortcut was restored, it would bypass the findings check. Receipt: {receipt:?}"
+        );
+
+        // CORE ASSERTION: The disarm call MUST have been executed
+        // The fact that disarm_flag exists proves findings gate fired before the shortcut could bypass it
+        assert!(
+            disarm_flag_path.exists(),
+            "Disarm call (gh pr merge --disable-auto) must be executed when findings gate refuses. \
+            If the shortcut was restored to bypass the findings check, disarm would not be called. \
+            This flag not existing indicates the shortcut is active."
+        );
+
+        // Verify the refusal note mentions findings
+        let note = receipt.auto_merge_note.as_deref().unwrap_or("");
+        assert!(
+            note.contains("CREDIBLE-1744") || note.contains("unresolved"),
+            "Expected findings refusal note in ship receipt, got: {note:?}"
         );
     }
 }
