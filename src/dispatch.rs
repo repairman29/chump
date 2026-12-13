@@ -2274,6 +2274,130 @@ struct HangConfig {
     /// RESILIENT-1494: returns true when the 1-minute load average exceeds
     /// `nproc`, pausing the budget clock while the host is CPU-saturated.
     load_paused_probe: Option<fn() -> bool>,
+    /// INFRA-2090: CHUMP_SUBAGENT_TOKEN_BUDGET — kill when the child's
+    /// cumulative billable tokens (input + output + cache-creation) exceed
+    /// this. 0 / unset disables (opt-in: real sessions legitimately use more
+    /// than the advisory [`CHOMP_SUBAGENT_TOKEN_BUDGET`] default).
+    token_budget: u64,
+    /// INFRA-2090: CHUMP_SUBAGENT_DOLLAR_BUDGET — kill when the per-model
+    /// rate-card cost of the child's usage exceeds this many USD. <= 0 /
+    /// unset disables.
+    dollar_budget: f64,
+    /// INFRA-2090: reads cumulative usage for the child (production: the
+    /// Claude Code transcript for the worktree). `None` disables both.
+    usage_probe: Option<UsageProbeFn>,
+}
+
+/// INFRA-2090: `(activity_root, spawned_at_unix_secs) -> cumulative usage`.
+type UsageProbeFn = fn(&Path, u64) -> Option<UsageSample>;
+
+/// INFRA-2090: cumulative token/cost usage observed for one subagent.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+struct UsageSample {
+    /// Billable tokens: input + output + cache-creation (cache reads excluded).
+    tokens: u64,
+    usd: f64,
+}
+
+/// INFRA-2090: which usage budget tripped.
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum UsageBudgetKind {
+    Tokens,
+    Dollars,
+}
+
+/// INFRA-2090: pure budget check. Returns the first exceeded budget with
+/// `(kind, observed, limit)`; a limit of 0 (tokens) or <= 0 (dollars) is off.
+fn usage_budget_exceeded(
+    sample: &UsageSample,
+    token_budget: u64,
+    dollar_budget: f64,
+) -> Option<(UsageBudgetKind, f64, f64)> {
+    if token_budget > 0 && sample.tokens > token_budget {
+        return Some((
+            UsageBudgetKind::Tokens,
+            sample.tokens as f64,
+            token_budget as f64,
+        ));
+    }
+    if dollar_budget > 0.0 && sample.usd > dollar_budget {
+        return Some((UsageBudgetKind::Dollars, sample.usd, dollar_budget));
+    }
+    None
+}
+
+/// INFRA-2090: Claude Code stores transcripts under
+/// `~/.claude/projects/<cwd with every non-alphanumeric char -> '-'>/`.
+fn claude_transcript_dir(worktree: &Path) -> Option<PathBuf> {
+    let home = std::env::var_os("HOME")?;
+    let mangled: String = worktree
+        .to_string_lossy()
+        .chars()
+        .map(|c| if c.is_ascii_alphanumeric() { c } else { '-' })
+        .collect();
+    Some(PathBuf::from(home).join(".claude/projects").join(mangled))
+}
+
+/// INFRA-2090: sum usage across `*.jsonl` transcripts in `dir` modified at or
+/// after `since_unix` (so earlier sessions in the same worktree don't count).
+/// Assistant messages repeat per content block, so dedupe by `message.id`.
+fn sum_transcript_usage(dir: &Path, since_unix: u64) -> Option<UsageSample> {
+    let rd = std::fs::read_dir(dir).ok()?;
+    let mut seen = std::collections::HashSet::new();
+    let mut sample = UsageSample::default();
+    for ent in rd.flatten() {
+        let path = ent.path();
+        if path.extension().and_then(|e| e.to_str()) != Some("jsonl") {
+            continue;
+        }
+        let modified = ent
+            .metadata()
+            .and_then(|m| m.modified())
+            .ok()
+            .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+            .map(|d| d.as_secs())
+            .unwrap_or(0);
+        if modified < since_unix {
+            continue;
+        }
+        let Ok(text) = std::fs::read_to_string(&path) else {
+            continue;
+        };
+        for line in text.lines() {
+            let Ok(v) = serde_json::from_str::<serde_json::Value>(line) else {
+                continue;
+            };
+            let msg = &v["message"];
+            let usage = &msg["usage"];
+            if !usage.is_object() {
+                continue;
+            }
+            if let Some(id) = msg["id"].as_str() {
+                if !seen.insert(id.to_string()) {
+                    continue;
+                }
+            }
+            let n = |k: &str| usage[k].as_u64().unwrap_or(0);
+            let (input, output) = (n("input_tokens"), n("output_tokens"));
+            let (cache_create, cache_read) = (
+                n("cache_creation_input_tokens"),
+                n("cache_read_input_tokens"),
+            );
+            sample.tokens += input + output + cache_create;
+            sample.usd += crate::session_ledger::cost_usd_from_tokens(
+                msg["model"].as_str().unwrap_or(""),
+                input + cache_create,
+                output,
+                cache_read,
+            );
+        }
+    }
+    Some(sample)
+}
+
+/// INFRA-2090: production [`UsageProbeFn`].
+fn transcript_usage_probe(worktree: &Path, since_unix: u64) -> Option<UsageSample> {
+    sum_transcript_usage(&claude_transcript_dir(worktree)?, since_unix)
 }
 
 impl HangConfig {
@@ -2299,6 +2423,16 @@ impl HangConfig {
             // synthetic 3s smoke tests don't block on busy CI runners.
             load_paused_probe: (budget_secs >= 60)
                 .then_some(host_load_exceeds_nproc as fn() -> bool),
+            // INFRA-2090: opt-in — only enforced when the env var is set.
+            token_budget: std::env::var("CHUMP_SUBAGENT_TOKEN_BUDGET")
+                .ok()
+                .and_then(|s| s.parse().ok())
+                .unwrap_or(0),
+            dollar_budget: std::env::var("CHUMP_SUBAGENT_DOLLAR_BUDGET")
+                .ok()
+                .and_then(|s| s.parse().ok())
+                .unwrap_or(0.0),
+            usage_probe: Some(transcript_usage_probe as UsageProbeFn),
         }
     }
 }
@@ -2312,6 +2446,13 @@ enum HangEvent {
     Blind { reason: String },
     /// Parent-enforced wall-clock budget exceeded (INFRA-1972).
     BudgetKill { pid: u32 },
+    /// INFRA-2090: token or dollar budget exceeded.
+    UsageBudgetKill {
+        pid: u32,
+        kind: UsageBudgetKind,
+        observed: f64,
+        limit: f64,
+    },
     /// No worktree activity for `idle_secs`. `committed` = the worktree's
     /// HEAD moved since spawn, in which case the child is stopped and the
     /// dispatch proceeds to its ship step instead of aborting.
@@ -2488,6 +2629,12 @@ fn wait_with_hang_detection(
         HangEvent::BudgetKill { pid } => {
             emit_subagent_killed_at_budget(process_name, gap_id, cfg.budget_secs, pid)
         }
+        HangEvent::UsageBudgetKill {
+            pid,
+            kind,
+            observed,
+            limit,
+        } => emit_subagent_usage_budget_kill(process_name, gap_id, pid, kind, observed, limit),
         HangEvent::HangKill {
             idle_secs,
             committed,
@@ -2528,7 +2675,10 @@ fn wait_with_hang_detection_cfg(
     // Either set to 0 disables that specific deadline.
     let no_budget = cfg.budget_secs == 0;
     let mut hang_enabled = cfg.hang_secs != 0;
-    if no_budget && !hang_enabled && cfg.tool_stall_secs == 0 {
+    let usage_enabled = cfg.usage_probe.is_some()
+        && activity_root.is_some()
+        && (cfg.token_budget > 0 || cfg.dollar_budget > 0.0);
+    if no_budget && !hang_enabled && cfg.tool_stall_secs == 0 && !usage_enabled {
         return child.wait().context("waiting for child process");
     }
 
@@ -2560,6 +2710,12 @@ fn wait_with_hang_detection_cfg(
     let mut last_activity = start;
     let mut last_poll = start;
     let mut last_tool_poll = start;
+    let mut last_usage_poll = start;
+    let spawned_unix = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    let mut kill_reason: Option<String> = None;
     let mut stalled_reported: Vec<u32> = Vec::new();
     let mut budget_elapsed = Duration::ZERO;
     let mut last_budget_tick = start;
@@ -2613,12 +2769,56 @@ fn wait_with_hang_detection_cfg(
                     budget_kill_in_flight = Some(std::time::Instant::now());
                 }
 
+                // INFRA-2090: token / dollar budgets, same graceful kill path.
+                if usage_enabled
+                    && budget_kill_in_flight.is_none()
+                    && last_usage_poll.elapsed() >= cfg.activity_poll
+                {
+                    last_usage_poll = std::time::Instant::now();
+                    let sample = cfg
+                        .usage_probe
+                        .zip(activity_root)
+                        .and_then(|(probe, root)| probe(root, spawned_unix));
+                    if let Some((kind, observed, limit)) = sample.and_then(|s| {
+                        usage_budget_exceeded(&s, cfg.token_budget, cfg.dollar_budget)
+                    }) {
+                        on_event(HangEvent::UsageBudgetKill {
+                            pid: child_pid,
+                            kind,
+                            observed,
+                            limit,
+                        });
+                        kill_reason = Some(format!(
+                            "subagent {} budget ({observed} > {limit})",
+                            match kind {
+                                UsageBudgetKind::Tokens => "token",
+                                UsageBudgetKind::Dollars => "dollar",
+                            }
+                        ));
+                        if let Some(root) = activity_root {
+                            let _ = salvage_wip_before_budget_kill(root, gap_id);
+                        }
+                        let _ = chump_pal::terminate_process_group(child_pid, false);
+                        budget_kill_in_flight = Some(std::time::Instant::now());
+                    }
+                }
+
                 // After SIGTERM, allow `grace_secs` for graceful shutdown
                 // before SIGKILL. INFRA-1972 AC: "at budget_secs + 30s: SIGKILL".
                 if let Some(term_at) = budget_kill_in_flight {
                     if term_at.elapsed().as_secs() > cfg.grace_secs {
                         let _ = chump_pal::terminate_process_group(child_pid, true);
                         let _ = child.wait();
+                        if let Some(reason) = &kill_reason {
+                            bail!(
+                                "{} exceeded {} for gap {}; SIGTERM at budget, \
+                                 SIGKILL after {}s grace",
+                                process_name,
+                                reason,
+                                gap_id,
+                                cfg.grace_secs
+                            );
+                        }
                         bail!(
                             "{} exceeded subagent budget ({} secs) for gap {}; SIGTERM at budget, \
                              SIGKILL after {}s grace",
@@ -2769,6 +2969,64 @@ fn emit_subagent_killed_at_budget(
             .arg(format!("gap={}", gap_id))
             .arg(format!("pid={}", child_pid))
             .arg(format!("budget_secs={}", budget_secs))
+            .status();
+    }
+}
+
+/// INFRA-2090: ambient `kind=subagent_killed_at_usage_budget`.
+fn emit_subagent_usage_budget_kill(
+    process_name: &str,
+    gap_id: &str,
+    child_pid: u32,
+    kind: UsageBudgetKind,
+    observed: f64,
+    limit: f64,
+) {
+    let repo_root = crate::repo_path::runtime_base();
+    let lock_dir = repo_root.join(".chump-locks");
+    let _ = std::fs::create_dir_all(&lock_dir);
+    let ambient_path = std::env::var("CHUMP_AMBIENT_LOG")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|_| lock_dir.join("ambient.jsonl"));
+
+    let session = crate::ambient_stream::env_session_id().unwrap_or_else(|| "unknown".to_string());
+
+    let worktree = repo_root
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or("unknown")
+        .to_string();
+
+    let kind_s = match kind {
+        UsageBudgetKind::Tokens => "tokens",
+        UsageBudgetKind::Dollars => "dollars",
+    };
+    let ts = chrono::Utc::now().format("%Y-%m-%dT%H:%M:%SZ").to_string();
+
+    let line = format!(
+        "{{\"ts\":\"{ts}\",\"session\":\"{session}\",\"worktree\":\"{worktree}\",\
+         \"event\":\"subagent_killed_at_usage_budget\",\"kind\":\"subagent_killed_at_usage_budget\",\
+         \"process\":\"{process_name}\",\"gap\":\"{gap_id}\",\"pid\":{child_pid},\
+         \"budget_kind\":\"{kind_s}\",\"observed\":{observed},\"limit\":{limit}}}"
+    );
+
+    use std::io::Write as _;
+    if let Ok(mut f) = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(&ambient_path)
+    {
+        let _ = writeln!(f, "{}", line);
+    }
+
+    if std::env::var("CHUMP_AMBIENT_NATS").as_deref() != Ok("0") {
+        let _ = std::process::Command::new("chump-coord")
+            .arg("emit")
+            .arg("subagent_killed_at_usage_budget")
+            .arg(format!("process={}", process_name))
+            .arg(format!("gap={}", gap_id))
+            .arg(format!("pid={}", child_pid))
+            .arg(format!("budget_kind={}", kind_s))
             .status();
     }
 }
@@ -5480,6 +5738,9 @@ mod tests {
             grace_secs: 1,
             tool_stall_secs: 0,
             load_paused_probe: None,
+            token_budget: 0,
+            dollar_budget: 0.0,
+            usage_probe: None,
         }
     }
 
@@ -5497,6 +5758,9 @@ mod tests {
             grace_secs: 1,
             tool_stall_secs: 1,
             load_paused_probe: None,
+            token_budget: 0,
+            dollar_budget: 0.0,
+            usage_probe: None,
         };
         let marker = td.path().join("continued");
         let script = format!(
@@ -5512,6 +5776,100 @@ mod tests {
             .filter(|e| matches!(e, HangEvent::ToolCallStalled { .. }))
             .collect();
         assert_eq!(stalled.len(), 1, "{events:?}");
+    }
+
+    // ── INFRA-2090: token / dollar budget enforcement ──────────────────────
+
+    #[test]
+    fn infra_2090_usage_budget_exceeded_pure() {
+        let s = UsageSample {
+            tokens: 500,
+            usd: 2.0,
+        };
+        assert_eq!(usage_budget_exceeded(&s, 0, 0.0), None);
+        assert_eq!(usage_budget_exceeded(&s, 500, 2.0), None);
+        assert_eq!(
+            usage_budget_exceeded(&s, 499, 0.0).map(|r| r.0),
+            Some(UsageBudgetKind::Tokens)
+        );
+        assert_eq!(
+            usage_budget_exceeded(&s, 0, 1.5).map(|r| r.0),
+            Some(UsageBudgetKind::Dollars)
+        );
+    }
+
+    #[test]
+    fn infra_2090_transcript_usage_dedupes_and_prices() {
+        let td = tempfile::tempdir().unwrap();
+        let line = r#"{"message":{"id":"m1","model":"claude-sonnet-5-5","usage":{"input_tokens":10,"output_tokens":20,"cache_creation_input_tokens":5,"cache_read_input_tokens":1000}}}"#;
+        std::fs::write(
+            td.path().join("s.jsonl"),
+            format!("{line}\n{line}\nnot json\n"),
+        )
+        .unwrap();
+        let s = sum_transcript_usage(td.path(), 0).unwrap();
+        assert_eq!(s.tokens, 35);
+        assert!(s.usd > 0.0);
+        // Transcripts older than the spawn time are ignored.
+        let s = sum_transcript_usage(td.path(), u64::MAX).unwrap();
+        assert_eq!(s.tokens, 0);
+    }
+
+    fn over_budget_probe(_: &Path, _: u64) -> Option<UsageSample> {
+        Some(UsageSample {
+            tokens: 1_000,
+            usd: 9.0,
+        })
+    }
+
+    #[test]
+    fn infra_2090_token_budget_kills_child() {
+        let td = tempfile::tempdir().unwrap();
+        let mut cfg = hang_test_cfg(0);
+        cfg.token_budget = 100;
+        cfg.usage_probe = Some(over_budget_probe);
+        let (res, events, took) = run_hang(Some(td.path()), td.path(), "sleep 60", &cfg);
+        assert!(
+            res.map(|st| !st.success()).unwrap_or(true),
+            "child should have been killed"
+        );
+        assert!(took < Duration::from_secs(30), "took {took:?}");
+        assert!(events.iter().any(|e| matches!(
+            e,
+            HangEvent::UsageBudgetKill {
+                kind: UsageBudgetKind::Tokens,
+                ..
+            }
+        )));
+    }
+
+    #[test]
+    fn infra_2090_dollar_budget_kills_child() {
+        let td = tempfile::tempdir().unwrap();
+        let mut cfg = hang_test_cfg(0);
+        cfg.dollar_budget = 1.0;
+        cfg.usage_probe = Some(over_budget_probe);
+        let (res, events, _) = run_hang(Some(td.path()), td.path(), "sleep 60", &cfg);
+        assert!(res.map(|st| !st.success()).unwrap_or(true));
+        assert!(events.iter().any(|e| matches!(
+            e,
+            HangEvent::UsageBudgetKill {
+                kind: UsageBudgetKind::Dollars,
+                ..
+            }
+        )));
+    }
+
+    #[test]
+    fn infra_2090_under_budget_child_survives() {
+        let td = tempfile::tempdir().unwrap();
+        let mut cfg = hang_test_cfg(0);
+        cfg.token_budget = 1_000_000;
+        cfg.dollar_budget = 100.0;
+        cfg.usage_probe = Some(over_budget_probe);
+        let (res, events, _) = run_hang(Some(td.path()), td.path(), "sleep 2", &cfg);
+        assert!(res.unwrap().success());
+        assert!(events.is_empty(), "{events:?}");
     }
 
     fn spawn_sh(dir: &Path, script: &str) -> Child {
@@ -6044,6 +6402,9 @@ mod tests {
             grace_secs: 1,
             tool_stall_secs: 0,
             load_paused_probe: Some(always_overloaded),
+            token_budget: 0,
+            dollar_budget: 0.0,
+            usage_probe: None,
         };
         let (res, events, elapsed) = run_hang(None, td.path(), "sleep 2", &cfg);
         let status = res.expect("child should survive when budget clock is paused by high load");
@@ -6092,6 +6453,9 @@ mod tests {
             grace_secs: 1,
             tool_stall_secs: 0,
             load_paused_probe: None,
+            token_budget: 0,
+            dollar_budget: 0.0,
+            usage_probe: None,
         };
         let script = "echo 'partial wip change' >> README.md; sleep 60";
         let (_res, events, _elapsed) = run_hang(Some(&worktree), &worktree, script, &cfg);
