@@ -1,9 +1,9 @@
 {
-  "_read_me_first": "GENERATED FILE \u2014 do not hand-edit. Regenerate with `bash scripts/dev/build-capabilities-registry.sh`. This snapshot is only trustworthy until 2027-01-12T21:57:41Z. If today is on or after that date, this catalog is STALE: re-run the generator before quoting anything in it as the current state of the repo. Verify freshness with `bash scripts/ci/check-capabilities-freshness.sh`.",
+  "_read_me_first": "GENERATED FILE \u2014 do not hand-edit. Regenerate with `bash scripts/dev/build-capabilities-registry.sh`. This snapshot is only trustworthy until 2027-01-12T23:23:03Z. If today is on or after that date, this catalog is STALE: re-run the generator before quoting anything in it as the current state of the repo. Verify freshness with `bash scripts/ci/check-capabilities-freshness.sh`.",
   "schema_version": 1,
   "repo": "repairman29/chump",
-  "generated_at": "2026-12-13T21:57:40Z",
-  "stale_after": "2027-01-12T21:57:41Z",
+  "generated_at": "2026-12-13T23:23:02Z",
+  "stale_after": "2027-01-12T23:23:03Z",
   "staleness_policy": {
     "max_age_days": 30,
     "regenerate_cmd": "bash scripts/dev/build-capabilities-registry.sh",
@@ -264,6 +264,20 @@
         "ambient.jsonl audit trail"
       ],
       "fields_required": []
+    },
+    {
+      "name": "urgent_inbox_pending_detected",
+      "emitter": "scripts/coord/inbox-check-urgent.sh (INFRA-2342, urgent-inbox-poll-loop.sh background loop)",
+      "consumers": [
+        "ambient.jsonl audit trail"
+      ],
+      "fields_required": [
+        "ts",
+        "kind",
+        "source",
+        "unread",
+        "inbox_lines"
+      ]
     },
     {
       "name": "electrician_reconciled",
@@ -25717,6 +25731,17 @@
       "version": "git-sha"
     },
     {
+      "primitive_id": "event-urgent-inbox-pending-detected",
+      "kind": "event",
+      "file_paths": [
+        "docs/observability/EVENT_REGISTRY.yaml"
+      ],
+      "purpose_one_line": "ambient event emitted by scripts/coord/inbox-check-urgent.sh (INFRA-2342, urgent-inbox-poll-loop.sh background loop)",
+      "when_to_use": "",
+      "example_invocation": "scripts/dev/ambient-emit.sh urgent_inbox_pending_detected key=value",
+      "version": "git-sha"
+    },
+    {
       "primitive_id": "event-electrician-reconciled",
       "kind": "event",
       "file_paths": [
@@ -42459,5 +42484,5 @@
       "version": "git-sha"
     }
   ],
-  "content_sha256": "235db50861cf4dac8cbea91c07a5929de0491113e2cc9cce0efa777fb65fe193"
+  "content_sha256": "9a9bc25e79c432066bc1fec77462dd7db43df53417b1a72e5182bc39df7fd0a6"
 }
