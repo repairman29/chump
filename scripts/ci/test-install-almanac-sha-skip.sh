@@ -9,6 +9,8 @@
 #   3. SHA matches but tree dirty -> build runs
 #   4. --dry-run never takes the skip path
 #   5. default install dir is ~/.cargo/bin (build output lands there)
+#   6-8. legacy dir probe (ALMANAC_LEGACY_INSTALL_DIR): --check/--wire-only fall
+#      back only when ALMANAC_INSTALL_DIR is unset; almanac-mcp required
 set -uo pipefail
 cd "$(git rev-parse --show-toplevel)"
 SCRIPT="$PWD/scripts/setup/install-almanac.sh"
@@ -89,5 +91,33 @@ run_install "$INST" --dry-run
 mkdir -p "$TMP/home/.cargo/bin"
 run_install ""
 [ -x "$TMP/home/.cargo/bin/almanac" ] && ok "default install dir is ~/.cargo/bin" || bad "default dir not ~/.cargo/bin"
+
+# 6. legacy probe: ALMANAC_INSTALL_DIR unset, binaries only in legacy dir -> --check passes
+LEG="$TMP/legacy"; mkdir -p "$LEG" "$TMP/home2"
+mk_fake "$LEG/almanac" "$SHA"; mk_fake "$LEG/almanac-mcp" "$SHA"
+run_check() {  # run_check <explicit-dir-or-empty> [args]
+  local dir="$1"; shift
+  local extra=(); [ -n "$dir" ] && extra=(ALMANAC_INSTALL_DIR="$dir")
+  env "${extra[@]}" HOME="$TMP/home2" ALMANAC_LEGACY_INSTALL_DIR="$LEG" \
+    CHUMP_REPO_ROOT="$TMP/chump" CHUMP_ALMANAC_REPO="$REPO" \
+    CHUMP_ENV_FILE="$TMP/env" CHUMP_MCP_CONFIG="$TMP/mcp.json" \
+    CHUMP_ALMANAC_RC_FILES="$TMP/rc" \
+    bash "$SCRIPT" "$@" >"$TMP/check.log" 2>&1
+}
+# wire first so --check has config to verify
+run_check "" --wire-only; wrc=$?
+[ "$wrc" = 0 ] && ok "--wire-only picks up legacy binaries" || { bad "--wire-only legacy rc=$wrc"; cat "$TMP/check.log"; }
+run_check "" --check; rc=$?
+[ "$rc" = 0 ] && ok "--check passes via legacy dir when INSTALL_DIR unset" || { bad "--check legacy fallback rc=$rc"; cat "$TMP/check.log"; }
+
+# 7. explicit empty dir must NOT fall back to legacy
+EMPTY="$TMP/empty"; mkdir -p "$EMPTY"
+run_check "$EMPTY" --check; rc=$?
+[ "$rc" != 0 ] && ok "--check fails for explicit empty dir (no legacy fallback)" || bad "explicit dir fell back to legacy"
+
+# 8. almanac present without almanac-mcp -> --check fails
+HALF="$TMP/half"; mkdir -p "$HALF"; mk_fake "$HALF/almanac" "$SHA"
+run_check "$HALF" --check; rc=$?
+[ "$rc" != 0 ] && ok "--check fails when almanac-mcp missing" || bad "--check passed without almanac-mcp"
 
 exit $FAIL

@@ -67,6 +67,7 @@ ALMANAC_REPO="${CHUMP_ALMANAC_REPO:-$HOME/Projects/almanac}"
 ALMANAC_CLONE_URL="${ALMANAC_CLONE_URL:-https://github.com/repairman29/almanac.git}"
 ALMANAC_BUILD_CMD="${ALMANAC_BUILD_CMD:-cargo build --release --manifest-path \"$ALMANAC_REPO/Cargo.toml\"}"
 ALMANAC_INSTALL_DIR_EXPLICIT="${ALMANAC_INSTALL_DIR:-}"
+ALMANAC_LEGACY_INSTALL_DIR="${ALMANAC_LEGACY_INSTALL_DIR:-/usr/local/bin}"
 ALMANAC_INSTALL_DIR="${ALMANAC_INSTALL_DIR:-$HOME/.cargo/bin}"
 CHUMP_ENV_FILE="${CHUMP_ENV_FILE:-$HOME/.chump/env}"
 CHUMP_MCP_CONFIG="${CHUMP_MCP_CONFIG:-$REPO_ROOT/chump-mcp.json}"
@@ -151,8 +152,8 @@ resolve_install_dir() {
 # back to a legacy /usr/local/bin install so existing nodes keep passing.
 installed_dir() {
   local d; d="$(resolve_install_dir)"
-  if [ -z "${ALMANAC_INSTALL_DIR_EXPLICIT:-}" ] && [ ! -x "$d/almanac" ] && [ -x /usr/local/bin/almanac ]; then
-    printf '%s' /usr/local/bin; return 0
+  if [ -z "${ALMANAC_INSTALL_DIR_EXPLICIT:-}" ] && [ ! -x "$d/almanac" ] && [ -x "$ALMANAC_LEGACY_INSTALL_DIR/almanac" ]; then
+    printf '%s' "$ALMANAC_LEGACY_INSTALL_DIR"; return 0
   fi
   printf '%s' "$d"
 }
@@ -305,6 +306,7 @@ do_install() {
     wire_config "$d/almanac-mcp"
     wire_mcp_json "$d/almanac-mcp" || emit almanac_mcp_wire_failed "\"config\":\"$CHUMP_MCP_CONFIG\""
     install_git_hooks "$d/almanac" || emit almanac_hook_install_failed "\"repo\":\"$REPO_ROOT\""
+    # scanner-anchor: "kind":"almanac_install_skipped"
     emit almanac_install_skipped "\"reason\":\"sha_current\""
     return 0
   fi
