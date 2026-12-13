@@ -3991,3 +3991,14 @@ CHUMP_QUOTA_PREEMPT_PCT
 # Replace the AUTO marker with a real description on the next commit.
 # detected in: (standard input)
 CHUMP_CONFIG_DRIFT_HEAL
+
+# AUTO (INFRA-1853): chump-commit.sh detected new CHUMP_* env refs.
+# Replace the AUTO marker with a real description on the next commit.
+# detected in: (standard input)
+CHUMP_INBOX_NAG_DEBOUNCE_S
+# detected in: (standard input)
+CHUMP_INBOX_NAG_DELAY_S
+# detected in: (standard input)
+CHUMP_INBOX_NAG_NO_BROADCAST
+# detected in: (standard input)
+CHUMP_INBOX_WATCHER_OPTOUT
