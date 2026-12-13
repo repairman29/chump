@@ -4,10 +4,10 @@
 <!--
   com.chump.false-done-sweep — CREDIBLE-1410 LaunchAgent.
 
-  Schedules `scripts/ops/false-done-sweep.py --strict --multi-close-only` daily so
+  Schedules `scripts/ops/false-done-sweep.py (strict, multi-close-only)` daily so
   BOOKKEEPING-closed gaps (closing PR shipped zero implementation files) surface
   as a non-zero exit instead of sitting unseen. The same BOOKKEEPING check also
-  blocks auto-close pre-ship in scripts/coord/bot-merge.sh (--check-files).
+  blocks auto-close pre-ship in scripts/coord/bot-merge.sh (check-files mode).
 
   INSTALL: chump node render-unit launchd/com.chump.false-done-sweep.plist --out ~/Library/LaunchAgents/com.chump.false-done-sweep.plist
            launchctl load ~/Library/LaunchAgents/com.chump.false-done-sweep.plist
