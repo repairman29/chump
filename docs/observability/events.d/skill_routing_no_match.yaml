@@ -1,0 +1,11 @@
+  - kind: skill_routing_no_match
+    effect_metric: effective
+    emitter: scripts/dispatch/_pick_and_claim_gap.py (INFRA-1829)
+    trigger: >-
+      Emitted by the picker when a candidate gap has non-empty skills_required
+      and no fresh CapabilityManifest (.chump-locks/capabilities/*.jsonl) has a
+      skills superset; the picker falls back to its normal ranking.
+    consumers: [fleet-brief]
+    fields_required: [ts, kind, gap_id, skills_required]
+    expected_volume: "low; only when no session advertises the required skills"
+    status: stable

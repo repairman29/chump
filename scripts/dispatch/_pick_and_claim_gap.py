@@ -1237,6 +1237,59 @@ def _effective_priorities(gaps: list) -> dict:
     return eff
 
 
+SKILL_ROUTING_PENALTY = 500  # INFRA-1829: below SOFT_SKILL_PENALTY; in-band only
+
+
+def _load_capability_manifests(lock_dir: Path, now: float | None = None) -> list[dict]:
+    """INFRA-1829: latest fresh manifest per session from
+    <lock_dir>/capabilities/*.jsonl (INFRA-1825 file-backed store).
+    Returns [{session, skills:set, hb:str}], expired (ttl) manifests dropped."""
+    from datetime import datetime, timezone
+
+    now = now if now is not None else time.time()
+    out: list[dict] = []
+    cap_dir = Path(lock_dir) / "capabilities"
+    if not cap_dir.is_dir():
+        return out
+    for f in sorted(cap_dir.glob("*.jsonl")):
+        last = None
+        try:
+            for line in f.read_text().splitlines():
+                line = line.strip()
+                if line:
+                    try:
+                        last = json.loads(line)
+                    except Exception:
+                        continue
+        except Exception:
+            continue
+        if not isinstance(last, dict):
+            continue
+        hb = str(last.get("heartbeat_at") or "")
+        try:
+            hb_ts = datetime.strptime(hb, "%Y-%m-%dT%H:%M:%SZ").replace(
+                tzinfo=timezone.utc).timestamp()
+        except Exception:
+            continue
+        ttl = last.get("ttl_seconds") or 300
+        if now - hb_ts > float(ttl):
+            continue
+        skills = {str(x).lower().strip() for x in (last.get("skills") or []) if str(x).strip()}
+        out.append({"session": str(last.get("session_id") or f.stem), "skills": skills, "hb": hb})
+    return out
+
+
+def _skill_routing_verdict(required: set, manifests: list[dict], my_session: str):
+    """INFRA-1829: returns 'no_match' | 'best' | 'other'. 'best' = this session
+    is the freshest-heartbeat manifest whose skills are a superset of required;
+    'other' = a different (or this, non-freshest) session is preferred."""
+    matches = [m for m in manifests if required.issubset(m["skills"])]
+    if not matches:
+        return "no_match"
+    best = max(matches, key=lambda m: m["hb"])
+    return "best" if best["session"] == my_session else "other"
+
+
 def _parse_skills_required(raw) -> list[str]:
     if not raw:
         return []
@@ -1452,6 +1505,19 @@ def main() -> int:
     # Specialized nodes opt back into hard filtering with WORKER_SKILLS_HARD=1.
     skills_hard = os.environ.get("WORKER_SKILLS_HARD", "0") == "1"
     soft_demoted: dict = {}
+    # INFRA-1829: skill routing via CapabilityManifest (bypass CHUMP_SKILL_ROUTING=0).
+    routing_demoted: set = set()
+    skill_routing_on = (not curator_mode) and os.environ.get("CHUMP_SKILL_ROUTING", "1") != "0"
+    cap_manifests: list = []
+    routing_session = ""
+    if skill_routing_on:
+        try:
+            cap_manifests = _load_capability_manifests(get_lock_dir())
+            routing_session = get_session_id()
+        except Exception:
+            skill_routing_on = False
+        if not cap_manifests:
+            skill_routing_on = False
 
     # FLEET-046: pillar/domain rebalancing.
     # INFRA-8224: rebalance (and its wedge_rank) is the claim-path tiebreaker;
@@ -1677,6 +1743,24 @@ def main() -> int:
             # Each matched skill adds 1 point (up to len(skills_required)).
             affinity_score += len(skills_required & worker_skills)
 
+        # INFRA-1829: manifest-aware skill routing (claim mode only). Bias to the
+        # freshest session whose CapabilityManifest.skills is a superset of the
+        # gap's skills_required; within-band penalty only (never crosses tiers).
+        # No matching session -> ambient skill_routing_no_match + fall back.
+        if skill_routing_on:
+            req = {
+                x.lower()
+                for x in _parse_skills_required(g.get("skills_required", ""))
+                if not _is_external_repo_skill(x)
+            }
+            if req:
+                verdict = _skill_routing_verdict(req, cap_manifests, routing_session)
+                if verdict == "no_match":
+                    _emit_ambient({"kind": "skill_routing_no_match", "gap_id": gid,
+                                   "skills_required": sorted(req)})
+                elif verdict == "other":
+                    routing_demoted.add(gid)
+
         # FLEET-046 + INFRA-720: rebalance boost. Gaps from underserved domains/pillars
         # get a sort-key bonus equivalent to bumping them up 2 priority
         # levels (e.g. P2 sorts like P0).
@@ -1745,6 +1829,8 @@ def main() -> int:
             # path's planner_rank is not a skill surface.
             if gid in soft_demoted:
                 wedge_rank += SOFT_SKILL_PENALTY
+            if gid in routing_demoted:
+                wedge_rank += SKILL_ROUTING_PENALTY
             # INFRA-8143: within equal (prio_rank, mission_rank, wedge_rank),
             # break ties by planner_rank before age so high-UNBLK gaps beat
             # older low-leverage gaps in claim mode too.
