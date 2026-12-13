@@ -1,64 +1,69 @@
 #!/usr/bin/env bash
-# INFRA-2046 AC5: test bootstrap script's cron health gate behavior.
-# Pins mutations:
-#   - Delete CRON_HEALTH_FAIL=1 → test fails
-#   - Drop CRON_HEALTH_FAIL from exit condition → test fails
-#   - Invert "unknown subcommand" grep → test fails
-
+# INFRA-2046 integration test: bootstrap script's CRON_HEALTH_FAIL gate.
+# Tests that:
+# 1. bootstrap --check exits 0 when chump cron health succeeds
+# 2. bootstrap --check exits 1 when chump cron health fails (excluding unknown-subcommand)
+# 3. bootstrap --check ignores "unknown subcommand" errors (backward compat)
 set -euo pipefail
+cd "$(dirname "$0")/../.."
 
-# Extracted logic from chump-fleet-bootstrap.sh's --check section.
-# Test 1: When chump cron health fails, CRON_HEALTH_FAIL must be set to 1.
-test_cron_health_failure() {
-    local CRON_HEALTH_FAIL=0
-    local CRON_OUT
-    CRON_OUT="$(mktemp)"
-    trap "rm -f $CRON_OUT" EXIT
+TEMP_DIR="$(mktemp -d)"
+trap "rm -rf '$TEMP_DIR'" EXIT
 
-    # Simulate chump cron health failing with output.
-    echo "chump cron health FAILED: unhealthy entry found" > "$CRON_OUT"
-
-    # Mimic the bootstrap logic from lines 338-344.
-    if ! grep -q "unknown subcommand" "$CRON_OUT"; then
-        CRON_HEALTH_FAIL=1
-    fi
-
-    # Mutation check: if CRON_HEALTH_FAIL=1 is deleted, this will be 0.
-    [[ $CRON_HEALTH_FAIL -eq 1 ]] && return 0 || return 1
-}
-
-# Test 2: When chump cron health returns "unknown subcommand", CRON_HEALTH_FAIL must stay 0.
-test_unknown_subcommand_exception() {
-    local CRON_HEALTH_FAIL=0
-    local CRON_OUT
-    CRON_OUT="$(mktemp)"
-    trap "rm -f $CRON_OUT" EXIT
-
-    # Simulate chump cron returning "unknown subcommand".
-    echo "chump cron: unknown subcommand 'health'" > "$CRON_OUT"
-
-    # Mimic the bootstrap logic.
-    if ! grep -q "unknown subcommand" "$CRON_OUT"; then
-        CRON_HEALTH_FAIL=1
-    fi
-
-    # Mutation check: if the grep is inverted, CRON_HEALTH_FAIL will be 1.
-    [[ $CRON_HEALTH_FAIL -eq 0 ]] && return 0 || return 1
-}
-
-# Run tests.
-if test_cron_health_failure; then
-    echo "ok: bootstrap correctly sets CRON_HEALTH_FAIL=1 on health failure"
-else
-    echo "FAIL: test_cron_health_failure — CRON_HEALTH_FAIL was not set to 1"
-    exit 1
+# Test 1: Mock chump command that returns success
+TEST_STUB="$TEMP_DIR/chump-success"
+cat > "$TEST_STUB" << 'EOF'
+#!/bin/bash
+if [[ "$*" == "cron health" ]]; then
+  echo "OK"
+  exit 0
 fi
+exit 1
+EOF
+chmod +x "$TEST_STUB"
 
-if test_unknown_subcommand_exception; then
-    echo "ok: bootstrap correctly ignores 'unknown subcommand' exception"
-else
-    echo "FAIL: test_unknown_subcommand_exception — CRON_HEALTH_FAIL was set when it shouldn't be"
-    exit 1
+echo "Test 1: bootstrap --check with healthy chump cron"
+PATH="$TEMP_DIR:$PATH" bash scripts/setup/chump-fleet-bootstrap.sh --check
+echo "✓ Test 1 passed: bootstrap --check exited 0 with healthy cron"
+
+# Test 2: Mock chump command that fails (simulating unhealthy cron)
+TEST_STUB2="$TEMP_DIR/chump-fail"
+cat > "$TEST_STUB2" << 'EOF'
+#!/bin/bash
+if [[ "$*" == "cron health" ]]; then
+  echo "FAIL: missing schedule"
+  exit 1
 fi
+exit 1
+EOF
+chmod +x "$TEST_STUB2"
 
-echo "ok: bootstrap cron health gate logic tests passed"
+echo "Test 2: bootstrap --check with unhealthy chump cron"
+rm "$TEST_STUB"
+mv "$TEST_STUB2" "$TEST_STUB"
+PATH="$TEMP_DIR:$PATH" bash scripts/setup/chump-fleet-bootstrap.sh --check 2>/dev/null && {
+  echo "✗ Test 2 failed: bootstrap --check should exit 1 on unhealthy cron"
+  exit 1
+} || true
+echo "✓ Test 2 passed: bootstrap --check exited 1 with unhealthy cron"
+
+# Test 3: Mock chump command that returns "unknown subcommand"
+TEST_STUB3="$TEMP_DIR/chump-unknown"
+cat > "$TEST_STUB3" << 'EOF'
+#!/bin/bash
+if [[ "$*" == "cron health" ]]; then
+  echo "unknown subcommand 'health'"
+  exit 1
+fi
+exit 1
+EOF
+chmod +x "$TEST_STUB3"
+
+echo "Test 3: bootstrap --check ignores 'unknown subcommand' error"
+rm "$TEST_STUB"
+mv "$TEST_STUB3" "$TEST_STUB"
+PATH="$TEMP_DIR:$PATH" bash scripts/setup/chump-fleet-bootstrap.sh --check
+echo "✓ Test 3 passed: bootstrap --check exited 0 ignoring unknown subcommand"
+
+echo ""
+echo "ok: bootstrap --check CRON_HEALTH_FAIL gate tests passed"

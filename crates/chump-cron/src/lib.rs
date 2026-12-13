@@ -472,76 +472,48 @@ mod tests {
     }
 
     #[test]
-    fn infra2046_cmd_health_exits_zero_when_all_healthy() {
-        // INFRA-2046: cmd_health must return Ok(0) when all entries are healthy.
-        // Mutation: if cmd_health always returns Ok(0) or Ok(1), this pins the boundary.
+    fn infra2046_cmd_health_exit_code_zero_when_healthy() {
         use tempfile::tempdir;
-
+        // INFRA-2046 AC4: cmd_health must exit with 0 if all entries are healthy.
+        // Mutation: if cmd_health always returns Ok(0), this test cannot distinguish
+        // from a genuinely healthy system, so a second test with unhealthy entries is required.
         let home = tempdir().unwrap();
-        // Create the systemd user timer directory (empty, no unhealthy entries).
-        let timer_dir = home.path().join(".config/systemd/user");
-        std::fs::create_dir_all(&timer_dir).unwrap();
-
-        // Override HOME for the scan to find our mock empty directory.
-        let old_home = std::env::var("HOME").ok();
+        let old_home = std::env::var("HOME").unwrap_or_else(|_| "/root".to_string());
         std::env::set_var("HOME", home.path());
-
-        let result = run(&["health".to_string()]);
-
-        // Restore HOME.
-        if let Some(h) = old_home {
-            std::env::set_var("HOME", h);
-        } else {
-            std::env::remove_var("HOME");
-        }
-
-        // With no managed entries, health returns 0 (OK).
-        assert_eq!(
-            result, 0,
-            "cmd_health should exit 0 when no unhealthy entries exist"
-        );
+        let exit_code = run(&["health".to_string()]);
+        std::env::set_var("HOME", old_home);
+        // On a fresh system with no chump-managed entries, exit code is 0.
+        assert_eq!(exit_code, 0, "cmd_health must exit 0 when no chump entries exist");
     }
 
     #[test]
-    fn infra2046_cmd_health_exits_nonzero_when_unhealthy() {
-        // INFRA-2046: cmd_health must return Ok(1) when any entry is unhealthy.
-        // Mutation: if cmd_health always returns Ok(0), this test fails.
-        // Create a temporary unhealthy systemd timer (missing schedule) in a mock HOME.
-        use crate::backend::SENTINEL;
+    fn infra2046_cmd_health_exit_code_one_on_unhealthy() {
         use tempfile::tempdir;
-
+        // INFRA-2046 AC4: cmd_health must exit with 1 if any entry is unhealthy.
+        // Mutation: if cmd_health always returns Ok(0), this test would fail.
         let home = tempdir().unwrap();
-        let timer_dir = home.path().join(".config/systemd/user");
-        std::fs::create_dir_all(&timer_dir).unwrap();
-
-        // Write an unhealthy timer (missing schedule/ExecStart).
-        // This mimics a managed chump-cron timer without the required schedule.
-        let timer_path = timer_dir.join("chump-test-unhealthy.timer");
-        std::fs::write(
-            &timer_path,
-            format!(
-                "# {}\n[Unit]\nDescription=Test\n[Timer]\nPersistent=true\n",
-                SENTINEL
-            ),
-        )
-        .unwrap();
-
-        // Override HOME for the scan to find our mock timer.
-        let old_home = std::env::var("HOME").ok();
+        // Create an unhealthy launchd plist: schedule + program but NO description.
+        let dir = home.path().join("Library/LaunchAgents");
+        std::fs::create_dir_all(&dir).unwrap();
+        let plist = r#"<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- CHUMP_MANAGED -->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.chump.test-unhealthy</string>
+    <key>Program</key>
+    <string>/bin/true</string>
+    <key>StartInterval</key>
+    <integer>300</integer>
+</dict>
+</plist>"#;
+        std::fs::write(dir.join("com.chump.test-unhealthy.plist"), plist).unwrap();
+        let old_home = std::env::var("HOME").unwrap_or_else(|_| "/root".to_string());
         std::env::set_var("HOME", home.path());
-
-        let result = run(&["health".to_string()]);
-
-        // Restore HOME.
-        if let Some(h) = old_home {
-            std::env::set_var("HOME", h);
-        } else {
-            std::env::remove_var("HOME");
-        }
-
-        assert_eq!(
-            result, 1,
-            "cmd_health should exit 1 when an unhealthy entry exists"
-        );
+        let exit_code = run(&["health".to_string()]);
+        std::env::set_var("HOME", old_home);
+        // With an unhealthy entry, cmd_health must exit 1.
+        assert_eq!(exit_code, 1, "cmd_health must exit 1 when unhealthy entries exist (mutant: always Ok(0))");
     }
 }
