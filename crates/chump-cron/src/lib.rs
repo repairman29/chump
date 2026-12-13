@@ -470,4 +470,78 @@ mod tests {
     fn unknown_subcommand_exits_nonzero() {
         assert_eq!(run(&["bogus".to_string()]), 1);
     }
+
+    #[test]
+    fn infra2046_cmd_health_exits_zero_when_all_healthy() {
+        // INFRA-2046: cmd_health must return Ok(0) when all entries are healthy.
+        // Mutation: if cmd_health always returns Ok(0) or Ok(1), this pins the boundary.
+        use tempfile::tempdir;
+
+        let home = tempdir().unwrap();
+        // Create the systemd user timer directory (empty, no unhealthy entries).
+        let timer_dir = home.path().join(".config/systemd/user");
+        std::fs::create_dir_all(&timer_dir).unwrap();
+
+        // Override HOME for the scan to find our mock empty directory.
+        let old_home = std::env::var("HOME").ok();
+        std::env::set_var("HOME", home.path());
+
+        let result = run(&["health".to_string()]);
+
+        // Restore HOME.
+        if let Some(h) = old_home {
+            std::env::set_var("HOME", h);
+        } else {
+            std::env::remove_var("HOME");
+        }
+
+        // With no managed entries, health returns 0 (OK).
+        assert_eq!(
+            result, 0,
+            "cmd_health should exit 0 when no unhealthy entries exist"
+        );
+    }
+
+    #[test]
+    fn infra2046_cmd_health_exits_nonzero_when_unhealthy() {
+        // INFRA-2046: cmd_health must return Ok(1) when any entry is unhealthy.
+        // Mutation: if cmd_health always returns Ok(0), this test fails.
+        // Create a temporary unhealthy systemd timer (missing schedule) in a mock HOME.
+        use crate::backend::SENTINEL;
+        use tempfile::tempdir;
+
+        let home = tempdir().unwrap();
+        let timer_dir = home.path().join(".config/systemd/user");
+        std::fs::create_dir_all(&timer_dir).unwrap();
+
+        // Write an unhealthy timer (missing schedule/ExecStart).
+        // This mimics a managed chump-cron timer without the required schedule.
+        let timer_path = timer_dir.join("chump-test-unhealthy.timer");
+        std::fs::write(
+            &timer_path,
+            format!(
+                "# {}\n[Unit]\nDescription=Test\n[Timer]\nPersistent=true\n",
+                SENTINEL
+            ),
+        )
+        .unwrap();
+
+        // Override HOME for the scan to find our mock timer.
+        let old_home = std::env::var("HOME").ok();
+        std::env::set_var("HOME", home.path());
+
+        let result = run(&["health".to_string()]);
+
+        // Restore HOME.
+        if let Some(h) = old_home {
+            std::env::set_var("HOME", h);
+        } else {
+            std::env::remove_var("HOME");
+        }
+
+        assert_eq!(
+            result, 1,
+            "cmd_health should exit 1 when an unhealthy entry exists"
+        );
+    }
 }
