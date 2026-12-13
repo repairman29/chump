@@ -72,6 +72,40 @@ pub(crate) async fn dispatch_gap_admin(
             }
             return Ok(());
         }
+        "migrate-decomposed" => {
+            // RESILIENT-1367: one-time idempotent migration of legacy
+            // decomposed umbrellas still in open/blocked -> decomposed.
+            let dry_run = args.iter().skip(3).any(|a| a == "--dry-run");
+            let json_out = args.iter().skip(3).any(|a| a == "--json");
+            if args
+                .iter()
+                .skip(3)
+                .any(|a| matches!(a.as_str(), "--help" | "-h"))
+            {
+                println!("Usage: chump gap migrate-decomposed [--dry-run] [--json]");
+                return Ok(());
+            }
+            let migrated = store.migrate_legacy_decomposed(dry_run)?;
+            if json_out {
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(
+                        &serde_json::json!({ "dry_run": dry_run, "migrated": migrated })
+                    )
+                    .unwrap_or_default()
+                );
+            } else if migrated.is_empty() {
+                println!("no legacy decomposed umbrellas to migrate.");
+            } else {
+                for id in &migrated {
+                    println!(
+                        "{} {id}: legacy decomposed umbrella -> decomposed",
+                        if dry_run { "would migrate" } else { "migrated" }
+                    );
+                }
+            }
+            return Ok(());
+        }
         "scaffold-holes" => {
             // EFFECTIVE-440: mechanical hole-finder for the
             // scaffold-and-holes pattern. A scaffold PR merges traits +
