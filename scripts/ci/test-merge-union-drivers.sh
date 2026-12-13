@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 # test-merge-union-drivers.sh — INFRA-1419
-# (1) Two divergent branches both append to docs/process/CLAUDE_GOTCHAS.md;
+# (1) .gitattributes covers CLAUDE_GOTCHAS.md with merge=union, and excludes
+#     KNOWN_FLAKES.yaml (multi-line dedup blocker).
+# (2) Two divergent branches both append to docs/process/CLAUDE_GOTCHAS.md;
 #     merging through the registered union driver must keep both sides.
-# (2) Multi-line YAML records (KNOWN_FLAKES.yaml) must preserve all fields
-#     across a merge even when both branches add entries with the same date.
-# (3) bootstrap-manifest.yaml's merge-drivers entry must be P0 (mutant catch:
-#     if removed or downgraded, the manifest validation test fails).
+# (3) KNOWN_FLAKES.yaml uses standard 3-way merge (not union) to prevent
+#     silent deduplication of multi-line YAML records.
+# (4) bootstrap-manifest.yaml's merge-drivers entry exists, is P0, and has
+#     a proper check command that verifies git config (not just 'true').
 set -uo pipefail
 REPO_ROOT="$(git rev-parse --show-toplevel)"
 PASS=0; FAIL=0
@@ -74,11 +76,20 @@ else
   fail "merge-drivers entry is not P0"
 fi
 # Verify check: is not just 'true' (mutant: changing to 'true' would skip verification)
+# Also anchor to prevent mutations like '... || true' or missing redirect
 if grep -A10 '^  - id: merge-drivers$' "$REPO_ROOT/scripts/setup/bootstrap-manifest.yaml" | \
-   grep -q '^    check: git config --get merge.union.driver'; then
-  ok "merge-drivers check verifies git config (not just 'true')"
+   grep -q '^    check: git config --get merge.union.driver >/dev/null 2>&1$'; then
+  ok "merge-drivers check verifies git config with proper redirect (not just 'true')"
 else
-  fail "merge-drivers check is missing or is not a real verification"
+  fail "merge-drivers check is missing or is not a real verification (missing redirect or corrupted)"
+fi
+# Verify install: is not just 'true' (mutant: changing to 'true' would skip installation)
+# Also anchor to prevent mutations like removing or replacing the script
+if grep -A10 '^  - id: merge-drivers$' "$REPO_ROOT/scripts/setup/bootstrap-manifest.yaml" | \
+   grep -q '^    install: bash scripts/setup/install-merge-drivers.sh$'; then
+  ok "merge-drivers install runs the actual installer (not just 'true')"
+else
+  fail "merge-drivers install is missing or is not a real installation (should call install-merge-drivers.sh)"
 fi
 
 echo "passed=$PASS failed=$FAIL"
