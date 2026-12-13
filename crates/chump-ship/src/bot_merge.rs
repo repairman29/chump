@@ -572,6 +572,14 @@ impl BotMergePath {
             let msg = refusal.to_string();
             eprintln!("{msg}");
             tracing::warn!(pr = pr_number, reason = %msg, "findings gate refused auto-merge");
+            // If auto-merge is already armed on GitHub, disarm it to ensure findings block the merge.
+            if !self.dry_run {
+                let _ = self
+                    .gh()
+                    .args(["pr", "merge", &pr_number.to_string(), "--disable-auto"])
+                    .output()
+                    .await;
+            }
             return Ok((false, Some(msg)));
         }
         if let Err(refusal) =
