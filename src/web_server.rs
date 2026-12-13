@@ -2659,6 +2659,91 @@ fn invoke_daemon_set(subcmd: &str) -> serde_json::Value {
     }
 }
 
+/// INFRA-1709: last-run timestamp per content bot, newest `content_bot_invoked`
+/// / `content_bot_output` ambient event wins. Tolerant of malformed lines.
+fn content_bot_last_runs(ambient: &str) -> std::collections::BTreeMap<String, String> {
+    let mut out = std::collections::BTreeMap::new();
+    for line in ambient.lines() {
+        let Ok(v) = serde_json::from_str::<serde_json::Value>(line) else {
+            continue;
+        };
+        let kind = v.get("kind").and_then(|k| k.as_str()).unwrap_or("");
+        if kind != "content_bot_invoked" && kind != "content_bot_output" {
+            continue;
+        }
+        if let (Some(id), Some(ts)) = (
+            v.get("bot_id").and_then(|x| x.as_str()),
+            v.get("ts").and_then(|x| x.as_str()),
+        ) {
+            let e = out.entry(id.to_string()).or_insert_with(String::new);
+            if ts > e.as_str() {
+                *e = ts.to_string();
+            }
+        }
+    }
+    out
+}
+
+/// INFRA-1709: GET /api/content-bots/status — enabled set + last-run timestamps.
+async fn handle_content_bots_status(
+    headers: HeaderMap,
+) -> Result<Json<serde_json::Value>, StatusCode> {
+    if !check_auth(&headers) {
+        return Err(StatusCode::UNAUTHORIZED);
+    }
+    let started = std::time::Instant::now();
+    let root = repo_path::repo_root();
+    let ambient_path = root.join(".chump-locks").join("ambient.jsonl");
+    let result = (|| -> Result<serde_json::Value, String> {
+        let enabled: Vec<String> = crate::content_bots::enabled_set(&root)
+            .into_iter()
+            .collect();
+        let raw = match std::fs::read_to_string(&ambient_path) {
+            Ok(s) => s,
+            Err(e) if e.kind() == ErrorKind::NotFound => String::new(),
+            Err(e) => return Err(format!("read ambient.jsonl: {e}")),
+        };
+        let last = content_bot_last_runs(&raw);
+        Ok(serde_json::json!({"enabledBots": enabled, "lastRunTimestamps": last}))
+    })();
+    let ms = started.elapsed().as_secs_f64() * 1000.0;
+    let (status, event) = if result.is_ok() {
+        ("success", "contentBotsStatusSuccess")
+    } else {
+        ("failure", "contentBotsStatusFailure")
+    };
+    tracing::info!(
+        metric = "api.contentBots.status.duration",
+        status,
+        duration_ms = ms,
+        "{event}"
+    );
+    if let Ok(mut f) = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(&ambient_path)
+    {
+        let _ = writeln!(
+            f,
+            "{}",
+            serde_json::json!({
+                "ts": chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Secs, true),
+                "kind": event,
+                "metric": "api.contentBots.status.duration",
+                "status": status,
+                "duration_ms": ms,
+            })
+        );
+    }
+    match result {
+        Ok(v) => Ok(Json(v)),
+        Err(e) => {
+            tracing::warn!("content-bots status failed: {e}");
+            Err(StatusCode::INTERNAL_SERVER_ERROR)
+        }
+    }
+}
+
 async fn handle_autopilot_status(
     headers: HeaderMap,
 ) -> Result<Json<serde_json::Value>, StatusCode> {
@@ -10230,6 +10315,7 @@ fn build_api_router() -> Router {
         .route("/api/briefing", get(handle_briefing))
         .route("/api/dashboard", get(handle_dashboard))
         .route("/api/dashboard/stream", get(handle_dashboard_stream))
+        .route("/api/content-bots/status", get(handle_content_bots_status))
         .route("/api/autopilot/status", get(handle_autopilot_status))
         .route("/api/autopilot/start", post(handle_autopilot_start))
         .route("/api/autopilot/stop", post(handle_autopilot_stop))
