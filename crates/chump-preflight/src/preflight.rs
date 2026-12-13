@@ -2049,6 +2049,10 @@ pub fn run(argv: &[String]) -> i32 {
                 &["bash", "scripts/ci/test-chump-subcommand-help.sh"],
                 GateKind::Rust,
             ));
+            // INFRA-2144: broadcast.sh --help exit-code pinning gate. Catches
+            // mutants where --help exit code changes (M1), or the help case is
+            // deleted (M2), or usage goes to stderr instead of stdout (M3), or
+            // early exit is removed (M4). Prevents regressions in core A2A machinery.
             steps.push(step(
                 "broadcast-help",
                 &["bash", "scripts/ci/test-broadcast-help.sh"],

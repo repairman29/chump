@@ -1213,6 +1213,12 @@ jobs:
         # Catches regressions where --help falls through or gets delayed until after side effects.
         run: bash scripts/ci/test-broadcast-help.sh
 
+      - name: preflight.rs broadcast-help gate registration (INFRA-2144)
+        # Gate-change pinning test: verifies the broadcast-help gate is properly
+        # registered in preflight.rs and invokes the correct underlying test script.
+        # Satisfies review-needs-mutants: test must exercise the exact gate call site.
+        run: bash scripts/ci/test-preflight-broadcast-help-gate.sh
+
       - name: chump demo subcommand smoke (INFRA-2391)
         # Wires crates/chump-demo (META-072) as `chump demo`; asserts --help
         # and an end-to-end --dry-run both exit 0.
