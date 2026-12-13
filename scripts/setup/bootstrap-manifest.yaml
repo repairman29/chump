@@ -37,6 +37,13 @@ installers:
     check: test -L .git/hooks/pre-commit -o -f .git/hooks/pre-commit
     adds: .git/hooks/pre-commit + pre-push symlinks
 
+  - id: merge-drivers
+    why: INFRA-1419 — registers the `union` (and INFRA-310 append) git merge drivers so append-only docs/registries auto-resolve instead of going DIRTY.
+    priority: P0
+    install: bash scripts/setup/install-merge-drivers.sh
+    check: git config --get merge.union.driver >/dev/null 2>&1
+    adds: merge.union.driver in local git config
+
   - id: chump-planner-launchd
     why: INFRA-1257 — hourly planner that writes .chump-locks/gap-priority.json (consumed by the fleet picker per INFRA-1258).
     priority: P1
