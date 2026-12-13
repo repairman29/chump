@@ -7808,6 +7808,58 @@ impl GapStore {
         Ok(closed)
     }
 
+    /// RESILIENT-1367: one-time, idempotent migration of LEGACY decomposed
+    /// umbrellas (decomposed before RESILIENT-1364) that still sit in
+    /// `open`/`blocked`. Any such gap whose notes carry a "Decomposed into"
+    /// marker AND that has >=1 existing child not `done` is moved to
+    /// `status=decomposed` (out of the pick pool; `auto_close_decomposed_parents`
+    /// closes it once every child is done). A per-gap log line is appended
+    /// to the parent's notes. Child gaps are never touched. Re-running is a
+    /// no-op: migrated parents are no longer `open`/`blocked`.
+    /// With `dry_run`, nothing is written; the would-be migrations are returned.
+    pub fn migrate_legacy_decomposed(&self, dry_run: bool) -> Result<Vec<String>> {
+        let mut candidates = self.list(Some("open"))?;
+        candidates.extend(self.list(Some("blocked"))?);
+        let ts = chrono::Utc::now().format("%Y-%m-%dT%H:%M:%SZ").to_string();
+        let mut migrated = Vec::new();
+        for parent in candidates {
+            let child_ids = parse_decomposed_children(&parent.notes);
+            if child_ids.is_empty() {
+                continue;
+            }
+            let mut total = 0usize;
+            let mut not_done = 0usize;
+            for cid in child_ids.iter().filter(|c| **c != parent.id) {
+                if let Some(child) = self.get(cid)? {
+                    total += 1;
+                    if child.status != "done" {
+                        not_done += 1;
+                    }
+                }
+            }
+            if not_done == 0 {
+                continue;
+            }
+            if !dry_run {
+                let notes = format!(
+                    "{}\n[{ts}] RESILIENT-1367 migrated legacy umbrella {}->decomposed ({not_done}/{total} children not done)",
+                    parent.notes.trim_end(),
+                    parent.status
+                );
+                self.set_fields(
+                    &parent.id,
+                    GapFieldUpdate {
+                        status: Some("decomposed".into()),
+                        notes: Some(notes),
+                        ..Default::default()
+                    },
+                )?;
+            }
+            migrated.push(parent.id);
+        }
+        Ok(migrated)
+    }
+
     /// INFRA-8067: count `parent_id`'s existing OPEN child slices — the
     /// root-cause fix for RESILIENT-1437 (the decompose reflex re-slicing
     /// the same parent repeatedly).
@@ -10487,6 +10539,76 @@ mod tests {
         // the terminal-status guard in the UPDATE).
         let closed_again = store.auto_close_decomposed_parents().unwrap();
         assert!(closed_again.is_empty());
+    }
+
+    // ── RESILIENT-1367: legacy decomposed-umbrella migration ────
+    #[test]
+    fn migrate_legacy_decomposed_moves_open_and_blocked_idempotently() {
+        let (store, _dir) = test_store();
+        let open_p = store
+            .reserve("RESILIENT", "legacy open", "P2", "m")
+            .unwrap();
+        let blocked_p = store
+            .reserve("RESILIENT", "legacy blocked", "P2", "m")
+            .unwrap();
+        let done_p = store
+            .reserve("RESILIENT", "all kids done", "P2", "m")
+            .unwrap();
+        let c1 = store.reserve("RESILIENT", "kid one", "P2", "s").unwrap();
+        let c2 = store.reserve("RESILIENT", "kid two", "P2", "s").unwrap();
+        let set = |id: &str, status: &str, notes: Option<String>, pr: Option<i64>| {
+            store
+                .set_fields(
+                    id,
+                    GapFieldUpdate {
+                        status: Some(status.into()),
+                        notes,
+                        closed_pr: pr,
+                        ..Default::default()
+                    },
+                )
+                .unwrap();
+        };
+        set(
+            &open_p,
+            "open",
+            Some(format!("Decomposed into 2 slices: {c1}, {c2}")),
+            None,
+        );
+        set(
+            &blocked_p,
+            "blocked",
+            Some(format!("Decomposed into 1 slices: {c1}")),
+            None,
+        );
+        set(&c2, "done", None, Some(7));
+        set(
+            &done_p,
+            "open",
+            Some(format!("Decomposed into 1 slices: {c2}")),
+            None,
+        );
+
+        // dry run writes nothing
+        let would = store.migrate_legacy_decomposed(true).unwrap();
+        assert_eq!(would.len(), 2);
+        assert_eq!(store.get(&open_p).unwrap().unwrap().status, "open");
+
+        let moved = store.migrate_legacy_decomposed(false).unwrap();
+        assert!(moved.contains(&open_p) && moved.contains(&blocked_p));
+        assert_eq!(store.get(&open_p).unwrap().unwrap().status, "decomposed");
+        assert_eq!(store.get(&blocked_p).unwrap().unwrap().status, "decomposed");
+        assert!(store
+            .get(&open_p)
+            .unwrap()
+            .unwrap()
+            .notes
+            .contains("RESILIENT-1367 migrated"));
+        // all-children-done parent left for the close timer; child untouched
+        assert_eq!(store.get(&done_p).unwrap().unwrap().status, "open");
+        assert_eq!(store.get(&c1).unwrap().unwrap().status, "open");
+        // idempotent
+        assert!(store.migrate_legacy_decomposed(false).unwrap().is_empty());
     }
 
     // ── INFRA-8067: re-slice guard (RESILIENT-1437 root-cause fix) ────
