@@ -1,0 +1,2 @@
+# INFRA-1966: wired mechanically (census shrink-only, CREDIBLE-1514)
+scripts/ci/test-queue-driver-single-instance.sh
