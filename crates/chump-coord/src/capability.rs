@@ -1,6 +1,6 @@
 // crates/chump-coord/src/capability.rs — INFRA-1120
 //
-// CapabilityManifest v1 schema + full Layer 2c publish/discovery layer:
+// CapabilityManifest v2 schema + full Layer 2c publish/discovery layer:
 //
 //   - CapabilityManifest struct + `current_manifest()` builder
 //   - `publish_manifest()` — NATS KV put to `chump_capabilities` with TTL 5min
@@ -14,9 +14,9 @@
 //     (operators opt-in to publishing hardware details; default off)
 //     Documented in .env.example (INFRA-1120).
 //
-// JSON wire shape (chump-capability-v1):
+// JSON wire shape (chump-capability-v2):
 //   {
-//     "schema_version": "chump-capability-v1",
+//     "schema_version": "chump-capability-v2",
 //     "session_id":     "curator-opus-ci-audit-2026-05-23",
 //     "harness":        "claude",
 //     "model_tier":     "opus",
@@ -26,8 +26,19 @@
 //     "ip":             null,    // unless CHUMP_PUBLISH_HARDWARE=1
 //     "started_at":     "2026-05-23T05:00:00Z",
 //     "heartbeat_at":   "2026-05-23T05:30:00Z",
-//     "ttl_seconds":    300
+//     "ttl_seconds":    300,
+//     // v2 additions (all optional on the wire; v1 manifests parse cleanly):
+//     "token_budget_remaining": null,  // Option<u64>
+//     "compute_available_pct":  null,  // Option<u8>, 0-100
+//     "bandwidth_kbps":         null,  // Option<u32>
+//     "healthy":                true   // default true when absent
 //   }
+//
+// v2 (INFRA-1805): patterns adapted from chump-proprietary `RobotState`
+// (battery + compute_available + bandwidth_bps + healthy) to LLM-agent
+// semantics: battery -> token_budget_remaining, compute -> compute_available_pct.
+// Attribution: chump-proprietary RobotState. v1 JSON deserializes into v2
+// with the new Option fields None and `healthy = true`.
 
 use anyhow::{Context, Result};
 use async_nats::jetstream::kv;
@@ -43,7 +54,7 @@ use std::time::Duration;
 /// Wire-version constant. Bump to `chump-capability-v2` when adding a new
 /// REQUIRED field; readers should tolerate forward-compat optional fields
 /// without a bump.
-pub const CAPABILITY_SCHEMA_VERSION: &str = "chump-capability-v1";
+pub const CAPABILITY_SCHEMA_VERSION: &str = "chump-capability-v2";
 
 /// Default heartbeat TTL when not overridden by the caller. Matches the
 /// 5-min stale-session window the picker uses to exclude dead manifests.
@@ -63,7 +74,7 @@ pub const HEARTBEAT_INTERVAL_SECS: u64 = 30;
 /// excluded from routing decisions.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CapabilityManifest {
-    /// Schema identifier; today `chump-capability-v1`.
+    /// Schema identifier; today `chump-capability-v2`.
     pub schema_version: String,
     /// Stable session identifier (e.g. `curator-opus-ci-audit-2026-05-23`
     /// or `claim-infra-1760-<pid>-<ts>`).
@@ -93,6 +104,22 @@ pub struct CapabilityManifest {
     /// gaps (`CHUMP_EXTERNAL_REPO_PICK_OK=1` or `true`). Defaults to `false`.
     #[serde(default)]
     pub external_repo_enabled: bool,
+    /// v2 (INFRA-1805): remaining token budget (analogue of RobotState battery).
+    #[serde(default)]
+    pub token_budget_remaining: Option<u64>,
+    /// v2: available compute headroom, 0-100 (analogue of RobotState compute).
+    #[serde(default)]
+    pub compute_available_pct: Option<u8>,
+    /// v2: available bandwidth in kbps (analogue of RobotState bandwidth_bps).
+    #[serde(default)]
+    pub bandwidth_kbps: Option<u32>,
+    /// v2: self-reported health. Defaults to `true` (also for v1 entries).
+    #[serde(default = "default_healthy")]
+    pub healthy: bool,
+}
+
+fn default_healthy() -> bool {
+    true
 }
 
 impl CapabilityManifest {
@@ -157,6 +184,10 @@ pub fn current_manifest(skills: Vec<String>) -> CapabilityManifest {
         heartbeat_at: now,
         ttl_seconds: DEFAULT_TTL_SECONDS,
         external_repo_enabled,
+        token_budget_remaining: None,
+        compute_available_pct: None,
+        bandwidth_kbps: None,
+        healthy: true,
     }
 }
 
@@ -403,8 +434,8 @@ mod tests {
     use super::*;
 
     #[test]
-    fn schema_version_is_v1() {
-        assert_eq!(CAPABILITY_SCHEMA_VERSION, "chump-capability-v1");
+    fn schema_version_is_v2() {
+        assert_eq!(CAPABILITY_SCHEMA_VERSION, "chump-capability-v2");
     }
 
     #[test]
@@ -422,6 +453,10 @@ mod tests {
             heartbeat_at: Utc::now(),
             ttl_seconds: DEFAULT_TTL_SECONDS,
             external_repo_enabled: false,
+            token_budget_remaining: None,
+            compute_available_pct: None,
+            bandwidth_kbps: None,
+            healthy: true,
         };
         let json = serde_json::to_string(&m).expect("serialize");
         let back: CapabilityManifest = serde_json::from_str(&json).expect("deserialize");
@@ -444,6 +479,10 @@ mod tests {
             heartbeat_at: now,
             ttl_seconds: 300,
             external_repo_enabled: false,
+            token_budget_remaining: None,
+            compute_available_pct: None,
+            bandwidth_kbps: None,
+            healthy: true,
         };
         assert!(m.is_alive(now));
         let later = now + chrono::Duration::seconds(200);
@@ -493,6 +532,10 @@ mod tests {
             heartbeat_at: now,
             ttl_seconds: 300,
             external_repo_enabled: false,
+            token_budget_remaining: None,
+            compute_available_pct: None,
+            bandwidth_kbps: None,
+            healthy: true,
         };
         let m1 = make("s1", vec!["shell", "docs"]);
         let m2 = make("s2", vec!["rust", "ci-mirror"]);
@@ -521,6 +564,10 @@ mod tests {
             heartbeat_at: Utc::now(),
             ttl_seconds: DEFAULT_TTL_SECONDS,
             external_repo_enabled: false,
+            token_budget_remaining: None,
+            compute_available_pct: None,
+            bandwidth_kbps: None,
+            healthy: true,
         };
         append_file_audit(&m).expect("write audit");
         append_file_audit(&m).expect("write audit second time");

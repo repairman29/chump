@@ -13,11 +13,11 @@ use chump_coord::capability::{
 };
 
 #[test]
-fn schema_version_pinned_at_v1() {
+fn schema_version_pinned_at_v2() {
     // If this fails, you're introducing a breaking schema change — bump
     // CAPABILITY_SCHEMA_VERSION to chump-capability-v2 and update readers
     // that need to support v1 fixtures.
-    assert_eq!(CAPABILITY_SCHEMA_VERSION, "chump-capability-v1");
+    assert_eq!(CAPABILITY_SCHEMA_VERSION, "chump-capability-v2");
 }
 
 #[test]
@@ -40,11 +40,15 @@ fn json_round_trip_full_fields() {
         heartbeat_at: now,
         ttl_seconds: DEFAULT_TTL_SECONDS,
         external_repo_enabled: false,
+        token_budget_remaining: None,
+        compute_available_pct: None,
+        bandwidth_kbps: None,
+        healthy: true,
     };
 
     let json = serde_json::to_string(&m).expect("serialize");
     // Sanity-check key fields are present in the wire form.
-    assert!(json.contains("\"schema_version\":\"chump-capability-v1\""));
+    assert!(json.contains("\"schema_version\":\"chump-capability-v2\""));
     assert!(json.contains("\"session_id\":\"curator-opus-ci-audit-2026-05-23\""));
     assert!(json.contains("\"harness\":\"claude\""));
     assert!(json.contains("\"ttl_seconds\":300"));
@@ -70,6 +74,10 @@ fn json_round_trip_minimal_fields() {
         heartbeat_at: now,
         ttl_seconds: 60,
         external_repo_enabled: false,
+        token_budget_remaining: None,
+        compute_available_pct: None,
+        bandwidth_kbps: None,
+        healthy: true,
     };
     let json = serde_json::to_string(&m).expect("serialize");
     let back: CapabilityManifest = serde_json::from_str(&json).expect("deserialize");
@@ -131,10 +139,39 @@ fn is_alive_respects_ttl() {
         heartbeat_at: t0,
         ttl_seconds: 300,
         external_repo_enabled: false,
+        token_budget_remaining: None,
+        compute_available_pct: None,
+        bandwidth_kbps: None,
+        healthy: true,
     };
     assert!(m.is_alive(t0));
     assert!(m.is_alive(t0 + Duration::seconds(299)));
     assert!(m.is_alive(t0 + Duration::seconds(300)));
     assert!(!m.is_alive(t0 + Duration::seconds(301)));
     assert!(!m.is_alive(t0 + Duration::hours(1)));
+}
+
+#[test]
+fn v1_json_parses_into_v2_with_defaults() {
+    // INFRA-1805: a v1 manifest (no v2 fields) must still deserialize.
+    let v1 = r#"{
+        "schema_version": "chump-capability-v1",
+        "session_id": "old-session",
+        "harness": "claude",
+        "model_tier": "opus",
+        "skills": ["rust"],
+        "machine": null,
+        "gpu": null,
+        "ip": null,
+        "started_at": "2026-05-23T05:00:00Z",
+        "heartbeat_at": "2026-05-23T05:30:00Z",
+        "ttl_seconds": 300
+    }"#;
+    let m: CapabilityManifest = serde_json::from_str(v1).expect("v1 parses");
+    assert_eq!(m.schema_version, "chump-capability-v1");
+    assert_eq!(m.token_budget_remaining, None);
+    assert_eq!(m.compute_available_pct, None);
+    assert_eq!(m.bandwidth_kbps, None);
+    assert!(m.healthy);
+    assert!(!m.external_repo_enabled);
 }
