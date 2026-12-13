@@ -66,6 +66,11 @@ pub fn enabled_set(repo_root: &Path) -> BTreeSet<String> {
     let Some(toml::Value::Table(section)) = parsed.get("content_bots").cloned() else {
         return BTreeSet::new();
     };
+    // INFRA-1710: `suite_enabled = false` is the suite-level kill switch
+    // flipped by POST /api/content-bots/toggle (absent/true = no effect).
+    if section.get("suite_enabled").and_then(|v| v.as_bool()) == Some(false) {
+        return BTreeSet::new();
+    }
     let Some(toml::Value::Array(list)) = section.get("enabled").cloned() else {
         return BTreeSet::new();
     };
@@ -104,6 +109,9 @@ impl ToggleError {
 /// (temp file + rename). With `bot_id`, flips that bot's membership in
 /// `[content_bots] enabled`; without it, flips `[content_bots] suite_enabled`.
 /// Returns the new state (true = enabled).
+///
+/// NOTE: rewriting via `toml::Table` drops comments and key order in
+/// `.chump-config.toml` on the first toggle (known limitation, INFRA-1710).
 pub fn toggle(repo_root: &Path, bot_id: Option<&str>) -> Result<bool, ToggleError> {
     let cfg_path = repo_root.join(".chump-config.toml");
     let mut doc: toml::Table = if cfg_path.exists() {
@@ -303,6 +311,25 @@ mod tests {
             toggle(dir.path(), Some("a b")),
             Err(ToggleError::Permanent(_))
         ));
+    }
+
+    #[test]
+    #[serial_test::serial]
+    fn suite_enabled_false_disables_all_bots() {
+        std::env::remove_var("CHUMP_CONTENT_BOTS");
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join(".chump-config.toml"),
+            "[content_bots]\nenabled = [\"pmm\"]\nsuite_enabled = false\n",
+        )
+        .unwrap();
+        assert!(enabled_set(dir.path()).is_empty());
+        std::fs::write(
+            dir.path().join(".chump-config.toml"),
+            "[content_bots]\nenabled = [\"pmm\"]\nsuite_enabled = true\n",
+        )
+        .unwrap();
+        assert_eq!(enabled_set(dir.path()).len(), 1);
     }
 
     #[test]
