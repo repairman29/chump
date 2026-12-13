@@ -13608,6 +13608,17 @@ events:
     consumers: [ambient, scripts/git-hooks/pre-push Guard 5]
     fields_required: [gap_id, current_branch, expected_branch]
 
+  - kind: claim_completed
+    effect_metric: self
+    emitter: crates/chump-atomic-claim/src/atomic_claim.rs `emit_claim_completed` (INFRA-1652)
+    trigger: >-
+      `run_claim` finishes (success or failure) — structured observability event
+      carrying outcome (success/failure/timeout), cost_ms (elapsed milliseconds),
+      and failure_class (transient/permanent for failures, none for success).
+      Emitted on all claim paths to provide audit trail and cost accounting.
+    consumers: [ambient.jsonl audit trail, kpi-report (future cost tracking)]
+    fields_required: [ts, kind, gap_id, outcome, cost_ms, failure_class]
+
   - kind: worktree_gitdir_corrupt
     effect_metric: self
     emitter: src/verify_claim_branch.rs (`chump verify-claim-branch`)
