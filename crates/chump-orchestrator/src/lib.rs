@@ -50,6 +50,10 @@ pub struct Gap {
     /// Used by the domain-bias logic (FLEET-045) to order recent ships.
     #[serde(default)]
     pub closed_date: Option<String>,
+    /// INFRA-1775: operator this gap prefers to be routed to (m-to-n routing
+    /// hint). Applied via [`routing::apply_routing_hint`] at dispatch time.
+    #[serde(default)]
+    pub preferred_operator: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -320,6 +324,7 @@ mod tests {
             kind: String::new(), // default: user gap
             depends_on: deps.map(|v| v.into_iter().map(String::from).collect()),
             closed_date: None,
+            preferred_operator: None,
         }
     }
 
@@ -333,6 +338,7 @@ mod tests {
             kind: String::new(),
             depends_on: None,
             closed_date: Some(closed.into()),
+            preferred_operator: None,
         }
     }
 
