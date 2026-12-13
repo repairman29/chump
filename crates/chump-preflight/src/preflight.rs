@@ -1347,6 +1347,19 @@ fn extra_test_entries(repo_root: &std::path::Path) -> Vec<String> {
 /// fast, broadly-useful tests; INFRA-1672 wires diff scoping above the gate
 /// itself rather than per-script.
 fn discover_test_scripts(repo_root: &std::path::Path) -> Vec<std::path::PathBuf> {
+    let found = discover_test_scripts_inner(repo_root);
+    // INFRA-1652: INFO-level audit trail of what preflight will execute.
+    eprintln!(
+        "[preflight] INFO discovered {} test script(s):",
+        found.len()
+    );
+    for p in &found {
+        eprintln!("[preflight] INFO   {}", p.display());
+    }
+    found
+}
+
+fn discover_test_scripts_inner(repo_root: &std::path::Path) -> Vec<std::path::PathBuf> {
     // Conservative whitelist — these are the ones that have most often
     // failed-on-CI-but-would-have-passed-locally in the last 48h.
     let candidates = [

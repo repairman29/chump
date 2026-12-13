@@ -980,7 +980,84 @@ fn run_claim_lease_only(args: ClaimArgs) -> Result<ClaimReport> {
     })
 }
 
-pub fn run_claim(mut args: ClaimArgs) -> Result<ClaimReport> {
+/// INFRA-1652: classify a claim failure as `transient` (retry may help) or `permanent`.
+fn classify_claim_failure(msg: &str) -> &'static str {
+    let m = msg.to_lowercase();
+    if [
+        "timed out",
+        "timeout",
+        "network",
+        "connection",
+        "unreachable",
+        "temporarily",
+        "lock",
+    ]
+    .iter()
+    .any(|k| m.contains(k))
+    {
+        "transient"
+    } else {
+        "permanent"
+    }
+}
+
+/// INFRA-1652: append a structured `ClaimCompleted` event to ambient.jsonl.
+fn emit_claim_completed(
+    repo_root: &Path,
+    gap_id: &str,
+    outcome: &str,
+    cost_ms: u128,
+    failure_class: &str,
+) {
+    let secs = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    let (y, mo, d, h, mi, s) = secs_to_ymdhms(secs);
+    let line = serde_json::json!({
+        "ts": format!("{y:04}-{mo:02}-{d:02}T{h:02}:{mi:02}:{s:02}Z"),
+        "kind": "claim_completed",
+        "event": "ClaimCompleted",
+        "gap_id": gap_id,
+        "outcome": outcome,
+        "cost_ms": cost_ms as u64,
+        "failure_class": failure_class,
+    });
+    let dir = repo_root.join(".chump-locks");
+    let _ = std::fs::create_dir_all(&dir);
+    let _ = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(dir.join("ambient.jsonl"))
+        .and_then(|mut f| {
+            use std::io::Write;
+            writeln!(f, "{line}")
+        });
+}
+
+pub fn run_claim(args: ClaimArgs) -> Result<ClaimReport> {
+    let start = std::time::Instant::now();
+    let gap_id = args.gap_id.clone();
+    let root = args.repo_root.clone();
+    let res = run_claim_inner(args);
+    let cost = start.elapsed().as_millis();
+    match &res {
+        Ok(_) => emit_claim_completed(&root, &gap_id, "success", cost, "none"),
+        Err(e) => {
+            let msg = format!("{e:#}");
+            let low = msg.to_lowercase();
+            let outcome = if low.contains("timed out") || low.contains("timeout") {
+                "timeout"
+            } else {
+                "failure"
+            };
+            emit_claim_completed(&root, &gap_id, outcome, cost, classify_claim_failure(&msg));
+        }
+    }
+    res
+}
+
+fn run_claim_inner(mut args: ClaimArgs) -> Result<ClaimReport> {
     if args.lease_only {
         return run_claim_lease_only(args);
     }
