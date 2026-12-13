@@ -391,6 +391,68 @@ grep -q '\[dry-run\] would run' <<<"$OUT" && ok "dry-run prints the work command
 WT_AFTER="$(cd "$FIX" && git worktree list | wc -l)"
 [[ "$WT_BEFORE" == "$WT_AFTER" ]] && ok "dry-run created no worktree" || fail "worktree count changed"
 
+# ── 10. INFRA-1636: `chump claim` aborts with typed ClaimError::OpenPullRequest
+# Drives the REAL claim path (run_claim's INFRA-1982 open-PR gate) with the
+# stubbed gh. Pins: non-zero exit, the "Open PR exists" refusal text naming the
+# PR/branch/override, NO worktree created (the `return Err` stops the claim),
+# and both ambient events in <repo>/.chump-locks/ambient.jsonl
+# (claim_open_pr_dup_blocked + claim_aborted_open_pr with cost:0).
+# Mutants killed: dropping the `return Err` (claim proceeds → worktree created,
+# no refusal), deleting the emit_claim_aborted_open_pr call (event absent),
+# altering the Display text (grep on "Open PR exists: #5473" fails).
+CL_HOME="$TMP/home-1636"
+mkdir -p "$CL_HOME/.chump"
+echo 5 > "$CL_HOME/.chump/AUTONOMY_LEVEL"
+CL_AMB="$FIX/.chump-locks/ambient.jsonl"
+run_claim_1636() {
+    # $1 = PR json fixture; rest = env assignments
+    local fixture="$1"; shift
+    (
+        cd "$FIX" || exit 99
+        env -u CHUMP_CLAIM_ALLOW_DUPLICATE_PR -u CHUMP_REPAIR_PR -u CHUMP_REPAIR_OF \
+            -u CHUMP_SESSION_ID -u CHUMP_NATS_URL \
+            HOME="$CL_HOME" PATH="$STUB:$PATH" STUB_PR_JSON="$fixture" \
+            CHUMP_AMBIENT_LOG="$AMB" CHUMP_AMBIENT_NATS=0 CHUMP_REPO="$FIX" \
+            CHUMP_CLAIM_NO_FUZZY=1 CHUMP_CLAIM_NO_NATS=1 \
+            CHUMP_STATE_DB="$TMP/store-1636/state.db" \
+            "$@" \
+            "$BIN" claim CREDIBLE-1491 --role test --skip-doctor --skip-import --skip-farmer-gate
+    )
+}
+mkdir -p "$TMP/store-1636"
+rm -f "$CL_AMB"
+WT_BEFORE="$(cd "$FIX" && git worktree list | wc -l)"
+OUT="$(run_claim_1636 "$PR_OPEN" 2>&1)"; RC=$?
+[[ $RC -ne 0 ]] && ok "INFRA-1636: claim with an open PR exits non-zero (rc=$RC)" \
+    || fail "INFRA-1636: claim should refuse on open PR, got rc=0: $OUT"
+grep -q 'Open PR exists: #5473 already covers CREDIBLE-1491' <<<"$OUT" \
+    && ok "INFRA-1636: refusal is the typed ClaimError::OpenPullRequest text" \
+    || fail "INFRA-1636: refusal text missing 'Open PR exists: #5473 ...': $OUT"
+grep -q 'claude/credible-1491' <<<"$OUT" && grep -q 'CHUMP_CLAIM_ALLOW_DUPLICATE_PR=1' <<<"$OUT" \
+    && ok "INFRA-1636: refusal names head branch and override" \
+    || fail "INFRA-1636: refusal missing branch/override: $OUT"
+WT_AFTER="$(cd "$FIX" && git worktree list | wc -l)"
+[[ "$WT_BEFORE" == "$WT_AFTER" ]] \
+    && ok "INFRA-1636: no worktree created (claim stopped at the gate)" \
+    || fail "INFRA-1636: claim created a worktree despite the open PR"
+grep -q '"kind":"claim_aborted_open_pr"' "$CL_AMB" 2>/dev/null \
+    && grep '"kind":"claim_aborted_open_pr"' "$CL_AMB" | grep -q '"gap":"CREDIBLE-1491","open_pr":5473,"cost":0' \
+    && ok "INFRA-1636: kind=claim_aborted_open_pr emitted with gap, open_pr=5473, cost:0" \
+    || fail "INFRA-1636: claim_aborted_open_pr missing/wrong in $CL_AMB: $(cat "$CL_AMB" 2>/dev/null)"
+grep -q '"kind":"claim_open_pr_dup_blocked"' "$CL_AMB" 2>/dev/null \
+    && ok "INFRA-1636: legacy claim_open_pr_dup_blocked still emitted" \
+    || fail "INFRA-1636: claim_open_pr_dup_blocked missing: $(cat "$CL_AMB" 2>/dev/null)"
+# Control: with no open PR the gate is silent (the refusal is PR-driven).
+rm -f "$CL_AMB"
+OUT="$(run_claim_1636 "$PR_NONE" 2>&1)"; RC=$?
+if grep -q 'Open PR exists' <<<"$OUT" || grep -q '"kind":"claim_aborted_open_pr"' "$CL_AMB" 2>/dev/null; then
+    fail "INFRA-1636: no-PR claim still hit the open-PR refusal: $OUT"
+else
+    ok "INFRA-1636: no open PR → no open-PR refusal and no abort event"
+fi
+(cd "$FIX" && git worktree list --porcelain | awk '/^worktree /{print $2}' | tail -n +2 \
+    | xargs -r -I{} git worktree remove --force {} ) >/dev/null 2>&1 || true
+
 echo
 echo "=== $PASS passed, $FAIL failed ==="
 [[ $FAIL -eq 0 ]]

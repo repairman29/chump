@@ -106,7 +106,9 @@ fn internal_relative_site_links_resolve_to_existing_targets() {
         for cap in href_re.captures_iter(&html) {
             let href = &cap[1];
             let candidate = page_dir.join(href);
-            let exists = candidate.is_file() || candidate.join("index.html").is_file();
+            let exists = candidate.is_file()
+                || candidate.join("index.html").is_file()
+                || mkdocs_reference_source_exists(&root, &candidate);
             assert!(
                 exists,
                 "{rel} links to broken relative target '{href}' (looked for {})",
@@ -114,6 +116,28 @@ fn internal_relative_site_links_resolve_to_existing_targets() {
             );
         }
     }
+}
+
+/// `web/site/reference/<PAGE>/` is generated at deploy time by
+/// `mkdocs build -d _pages/reference` (docs-pages.yml, `docs_dir: docs`), so
+/// only a redirect stub is committed there. A link into it is valid when the
+/// mkdocs source page `docs/<PAGE>.md` (or `docs/<PAGE>/index.md`) exists.
+fn mkdocs_reference_source_exists(root: &Path, candidate: &Path) -> bool {
+    let reference_root = root.join("web/site/reference");
+    let normalized: PathBuf = candidate
+        .components()
+        .filter(|c| !matches!(c, std::path::Component::CurDir))
+        .collect();
+    let Ok(rest) = normalized.strip_prefix(&reference_root) else {
+        return false;
+    };
+    let rest = rest.to_string_lossy();
+    let rest = rest.trim_end_matches('/');
+    if rest.is_empty() {
+        return false;
+    }
+    let docs = root.join("docs");
+    docs.join(format!("{rest}.md")).is_file() || docs.join(rest).join("index.md").is_file()
 }
 
 fn strip_root_blocks(text: &str) -> String {

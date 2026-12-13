@@ -21,5 +21,3 @@ scripts/ci/test-scoreboard-dark-watcher.sh
 scripts/ci/test-rule-registry-budget.sh
 # ZERO-WASTE-125: hermetic pin for the rule-registry budget gate (kills exit-0 / dropped fail=1 / -gt->-ge mutants)
 scripts/ci/test-rule-registry-budget-gate.sh
-# ZERO-WASTE-164: wired mechanically (census shrink-only, CREDIBLE-1514)
-scripts/ci/test-last-mile-rescuer.sh

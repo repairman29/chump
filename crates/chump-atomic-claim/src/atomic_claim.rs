@@ -9427,6 +9427,43 @@ mod open_pr_dup_tests {
         assert!(content.contains("\"ts\":"), "ts missing: {content}");
     }
 
+    // INFRA-1636: the typed-abort telemetry event carries gap, open_pr and
+    // a non-negative cost of exactly 0, as one parseable JSON line.
+    #[test]
+    fn infra_1636_aborted_open_pr_emit_shape() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let ambient = dir.path().join("ambient.jsonl");
+        emit_claim_aborted_open_pr(&ambient, "INFRA-9999", 42);
+        let content = std::fs::read_to_string(&ambient).expect("read ambient");
+        assert_eq!(content.lines().count(), 1, "one line: {content}");
+        let v: serde_json::Value = serde_json::from_str(content.trim()).expect("valid JSON line");
+        assert_eq!(v["kind"], "claim_aborted_open_pr", "{content}");
+        assert_eq!(v["gap"], "INFRA-9999", "{content}");
+        assert_eq!(v["open_pr"], 42, "{content}");
+        assert_eq!(v["cost"], 0, "{content}");
+        assert!(v["ts"].as_str().is_some_and(|s| s.ends_with('Z')));
+    }
+
+    // INFRA-1636: the refusal text keeps the contract callers/scripts rely on
+    // (PR number, branch, gap, override env var) and is downcastable.
+    #[test]
+    fn infra_1636_claim_error_display_and_downcast() {
+        let err = anyhow::Error::new(ClaimError::OpenPullRequest {
+            gap: "INFRA-9999".into(),
+            pr: 42,
+            branch: "chump/infra-9999-x".into(),
+        });
+        let msg = format!("{err}");
+        assert!(msg.contains("Open PR exists: #42"), "{msg}");
+        assert!(msg.contains("INFRA-9999"), "{msg}");
+        assert!(msg.contains("chump/infra-9999-x"), "{msg}");
+        assert!(msg.contains("CHUMP_CLAIM_ALLOW_DUPLICATE_PR=1"), "{msg}");
+        match err.downcast_ref::<ClaimError>() {
+            Some(ClaimError::OpenPullRequest { pr, .. }) => assert_eq!(*pr, 42),
+            None => panic!("ClaimError not downcastable from anyhow::Error"),
+        }
+    }
+
     #[test]
     fn open_pr_dup_emit_appends_not_overwrites() {
         let dir = tempfile::tempdir().expect("tempdir");
