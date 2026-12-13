@@ -1282,6 +1282,7 @@ mod tests {
     }
 
     #[tokio::test]
+    #[allow(clippy::await_holding_lock)]
     async fn disarm_call_fires_when_findings_gate_refuses() {
         // CREDIBLE-1744 Mutation M4 Pinning (blocker):
         // When the findings gate refuses, the code should call gh pr merge --disable-auto
@@ -1414,6 +1415,7 @@ fi
     }
 
     #[tokio::test]
+    #[allow(clippy::await_holding_lock)]
     async fn shortcut_removal_ensures_all_gates_fire_with_resolved_findings() {
         // CREDIBLE-1744 Mutation M1 Pinning (blocker):
         // The old code had a shortcut in ship():
@@ -1563,6 +1565,7 @@ fi
     }
 
     #[tokio::test]
+    #[allow(clippy::await_holding_lock)]
     async fn ship_with_unresolved_findings_disarms_armed_pr() {
         // CREDIBLE-1744 Mutation M1 Pinning (blocker):
         // This test properly pins the removal of the shortcut in ship():
