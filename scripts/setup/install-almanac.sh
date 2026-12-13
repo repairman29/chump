@@ -56,7 +56,7 @@
 #                          (default: http://localhost:11434)
 #
 # Emits ambient kinds: almanac_install_completed, almanac_install_failed,
-#   almanac_mcp_wire_failed, almanac_hook_install_failed
+#   almanac_mcp_wire_failed, almanac_hook_install_failed, almanac_install_skipped
 set -uo pipefail
 
 REPO_ROOT="${CHUMP_REPO_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
@@ -66,6 +66,7 @@ mkdir -p "$(dirname "$AMBIENT")" 2>/dev/null || true
 ALMANAC_REPO="${CHUMP_ALMANAC_REPO:-$HOME/Projects/almanac}"
 ALMANAC_CLONE_URL="${ALMANAC_CLONE_URL:-https://github.com/repairman29/almanac.git}"
 ALMANAC_BUILD_CMD="${ALMANAC_BUILD_CMD:-cargo build --release --manifest-path \"$ALMANAC_REPO/Cargo.toml\"}"
+ALMANAC_INSTALL_DIR_EXPLICIT="${ALMANAC_INSTALL_DIR:-}"
 ALMANAC_INSTALL_DIR="${ALMANAC_INSTALL_DIR:-$HOME/.cargo/bin}"
 CHUMP_ENV_FILE="${CHUMP_ENV_FILE:-$HOME/.chump/env}"
 CHUMP_MCP_CONFIG="${CHUMP_MCP_CONFIG:-$REPO_ROOT/chump-mcp.json}"
@@ -143,6 +144,17 @@ resolve_install_dir() {
     printf '%s' "$ALMANAC_INSTALL_DIR"; return 0
   fi
   printf '%s' "$HOME/.local/bin"
+}
+
+# INFRA-3635: the default moved from /usr/local/bin to ~/.cargo/bin. For
+# --check/--wire-only, when ALMANAC_INSTALL_DIR is not explicitly set, fall
+# back to a legacy /usr/local/bin install so existing nodes keep passing.
+installed_dir() {
+  local d; d="$(resolve_install_dir)"
+  if [ -z "${ALMANAC_INSTALL_DIR_EXPLICIT:-}" ] && [ ! -x "$d/almanac" ] && [ -x /usr/local/bin/almanac ]; then
+    printf '%s' /usr/local/bin; return 0
+  fi
+  printf '%s' "$d"
 }
 
 install_bin() {  # install_bin <name>
@@ -275,6 +287,8 @@ binary_is_current() {
   [ "$DRY" = 1 ] && return 1
   local dest_dir; dest_dir="$(resolve_install_dir)"
   [ -x "$dest_dir/almanac" ] && [ -x "$dest_dir/almanac-mcp" ] || return 1
+  # Dirty checkout: HEAD sha unchanged but local edits were never built.
+  [ -z "$(git -C "$ALMANAC_REPO" status --porcelain 2>/dev/null)" ] || return 1
   local head inst
   head="$(git -C "$ALMANAC_REPO" rev-parse --short=7 HEAD 2>/dev/null)" || return 1
   [ -n "$head" ] || return 1
@@ -318,7 +332,7 @@ do_check() {
   if [ -d "$ALMANAC_REPO/.git" ]; then ok "almanac checkout present: $ALMANAC_REPO"
   else no "almanac checkout missing: $ALMANAC_REPO"; fail=1; fi
 
-  local dest_dir; dest_dir="$(resolve_install_dir)"
+  local dest_dir; dest_dir="$(installed_dir)"
   if [ -x "$dest_dir/almanac" ]; then ok "almanac binary installed: $dest_dir/almanac"
   else no "almanac binary NOT installed at $dest_dir/almanac"; fail=1; fi
   if [ -x "$dest_dir/almanac-mcp" ]; then ok "almanac-mcp binary installed: $dest_dir/almanac-mcp"
@@ -355,7 +369,7 @@ do_check() {
 # Wire them from whatever binaries are already there; never clone or build.
 do_wire() {
   local dest_dir almanac_bin mcp_bin
-  dest_dir="$(resolve_install_dir)"
+  dest_dir="$(installed_dir)"
   if [ -x "$dest_dir/almanac" ] && [ -x "$dest_dir/almanac-mcp" ]; then
     almanac_bin="$dest_dir/almanac"; mcp_bin="$dest_dir/almanac-mcp"
   elif [ -x "$ALMANAC_REPO/target/release/almanac" ] && [ -x "$ALMANAC_REPO/target/release/almanac-mcp" ]; then
