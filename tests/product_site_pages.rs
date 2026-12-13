@@ -131,6 +131,14 @@ fn mkdocs_reference_source_exists(root: &Path, candidate: &Path) -> bool {
     let Ok(rest) = normalized.strip_prefix(&reference_root) else {
         return false;
     };
+    // Reject `..` (and any non-normal component) so the docs/ fallback can
+    // never resolve a source outside docs/.
+    if rest
+        .components()
+        .any(|c| !matches!(c, std::path::Component::Normal(_)))
+    {
+        return false;
+    }
     let rest = rest.to_string_lossy();
     let rest = rest.trim_end_matches('/');
     if rest.is_empty() {
@@ -138,6 +146,59 @@ fn mkdocs_reference_source_exists(root: &Path, candidate: &Path) -> bool {
     }
     let docs = root.join("docs");
     docs.join(format!("{rest}.md")).is_file() || docs.join(rest).join("index.md").is_file()
+}
+
+/// Pins both sides of the `mkdocs_reference_source_exists` loosening of the
+/// link-check gate. Kills the mutants "always return true" (every negative
+/// case fails), "always return false" (the positive control fails) and "drop
+/// the strip_prefix guard" (the non-reference path to a real docs page fails).
+#[test]
+fn mkdocs_reference_source_exists_rejects_unbacked_and_out_of_scope_paths() {
+    let root = repo_root();
+    let site = root.join("web/site");
+    assert!(
+        root.join("docs/TROUBLESHOOTING.md").is_file(),
+        "fixture precondition: docs/TROUBLESHOOTING.md must exist"
+    );
+
+    // Positive control: the real link in web/site/index.html.
+    assert!(mkdocs_reference_source_exists(
+        &root,
+        &site.join("./reference/TROUBLESHOOTING/")
+    ));
+
+    // A reference page with no mkdocs source.
+    assert!(!mkdocs_reference_source_exists(
+        &root,
+        &site.join("./reference/NO_SUCH_PAGE_INFRA_1636/")
+    ));
+    // A path outside web/site/reference/ whose leaf matches a real docs page.
+    assert!(!mkdocs_reference_source_exists(
+        &root,
+        &site.join("./TROUBLESHOOTING/")
+    ));
+    assert!(!mkdocs_reference_source_exists(
+        &root,
+        &root.join("docs/TROUBLESHOOTING/")
+    ));
+    // The bare reference/ root.
+    assert!(!mkdocs_reference_source_exists(
+        &root,
+        &site.join("./reference/")
+    ));
+    assert!(!mkdocs_reference_source_exists(
+        &root,
+        &site.join("reference")
+    ));
+    // `..` escaping docs/: rest=`../CLAUDE` would map to <root>/CLAUDE.md.
+    assert!(
+        root.join("CLAUDE.md").is_file(),
+        "fixture precondition: CLAUDE.md must exist"
+    );
+    assert!(!mkdocs_reference_source_exists(
+        &root,
+        &site.join("./reference/../CLAUDE/")
+    ));
 }
 
 fn strip_root_blocks(text: &str) -> String {

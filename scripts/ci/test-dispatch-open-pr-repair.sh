@@ -404,6 +404,11 @@ CL_HOME="$TMP/home-1636"
 mkdir -p "$CL_HOME/.chump"
 echo 5 > "$CL_HOME/.chump/AUTONOMY_LEVEL"
 CL_AMB="$FIX/.chump-locks/ambient.jsonl"
+# The farmer readiness gate runs for real (the bypass flag is banned in
+# scripts/ by RESILIENT-1636 AC6). It is hermetically GREEN here: the fixture
+# repo has no kill-switch sentinel and no farmer-heartbeat (vacuous pass), the
+# node state dir is the empty $CL_HOME/.chump (not paused), and a dummy
+# ANTHROPIC_API_KEY satisfies the oauth-fresh check (no network call is made).
 run_claim_1636() {
     # $1 = PR json fixture; rest = env assignments
     local fixture="$1"; shift
@@ -415,8 +420,9 @@ run_claim_1636() {
             CHUMP_AMBIENT_LOG="$AMB" CHUMP_AMBIENT_NATS=0 CHUMP_REPO="$FIX" \
             CHUMP_CLAIM_NO_FUZZY=1 CHUMP_CLAIM_NO_NATS=1 \
             CHUMP_STATE_DB="$TMP/store-1636/state.db" \
+            CHUMP_STATE_DIR="$CL_HOME/.chump" ANTHROPIC_API_KEY=test-fixture-not-a-key \
             "$@" \
-            "$BIN" claim CREDIBLE-1491 --role test --skip-doctor --skip-import --skip-farmer-gate
+            "$BIN" claim CREDIBLE-1491 --role test --skip-doctor --skip-import
     )
 }
 mkdir -p "$TMP/store-1636"
