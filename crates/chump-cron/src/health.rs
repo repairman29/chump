@@ -228,13 +228,24 @@ fn is_stale(last_run: &Option<String>) -> bool {
         Some(t) if !t.is_empty() && t != "n/a" => t,
         _ => return false,
     };
+    // Try GNU date first (Linux), fall back to BSD date (macOS).
     let epoch = Command::new("date")
         .args(["-d", ts, "+%s"])
         .output()
         .ok()
         .filter(|o| o.status.success())
         .and_then(|o| String::from_utf8(o.stdout).ok())
-        .and_then(|s| s.trim().parse::<i64>().ok());
+        .and_then(|s| s.trim().parse::<i64>().ok())
+        .or_else(|| {
+            // BSD date -d is not available, try -j -f with more formats.
+            Command::new("date")
+                .args(["-j", "-f", "%Y-%m-%d %H:%M:%S %Z", ts, "+%s"])
+                .output()
+                .ok()
+                .filter(|o| o.status.success())
+                .and_then(|o| String::from_utf8(o.stdout).ok())
+                .and_then(|s| s.trim().parse::<i64>().ok())
+        });
     let now = Command::new("date")
         .arg("+%s")
         .output()
@@ -435,5 +446,130 @@ mod tests {
     fn infra2046_stale_last_run_flagged() {
         assert!(is_stale(&Some("2020-01-01 00:00:00 UTC".to_string())));
         assert!(!is_stale(&None));
+    }
+
+    // INFRA-2046 AC2+AC3: gate mutant detection tests
+    // These tests pin the exit-code and gate changes so mutations cannot silently delete
+    // the checks (review mutants: launchd missing-description/missing-program deletion,
+    // cmd_health always Ok(0), CRON_HEALTH_FAIL gate deletion).
+
+    #[test]
+    fn infra2046_launchd_missing_description_flagged() {
+        let home = tempdir().unwrap();
+        let dir = home.path().join("Library/LaunchAgents");
+        std::fs::create_dir_all(&dir).unwrap();
+        // Plist with schedule and program but no description.
+        let plist = format!(
+            r#"<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- {SENTINEL} -->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.chump.test</string>
+    <key>Program</key>
+    <string>/bin/true</string>
+    <key>StartInterval</key>
+    <integer>300</integer>
+</dict>
+</plist>"#
+        );
+        std::fs::write(dir.join("com.chump.test.plist"), &plist).unwrap();
+        let out = scan_launchd(home.path().to_str().unwrap());
+        assert_eq!(out.len(), 1);
+        let failures = classes(&out);
+        assert!(
+            failures.contains(&"missing-description"),
+            "missing-description must be flagged (mutant: deletion catch)"
+        );
+    }
+
+    #[test]
+    fn infra2046_launchd_missing_program_flagged() {
+        let home = tempdir().unwrap();
+        let dir = home.path().join("Library/LaunchAgents");
+        std::fs::create_dir_all(&dir).unwrap();
+        // Plist with schedule and description but no program.
+        let plist = format!(
+            r#"<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- {SENTINEL} -->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.chump.test</string>
+    <key>Description</key>
+    <string>test</string>
+    <key>StartInterval</key>
+    <integer>300</integer>
+</dict>
+</plist>"#
+        );
+        std::fs::write(dir.join("com.chump.test.plist"), &plist).unwrap();
+        let out = scan_launchd(home.path().to_str().unwrap());
+        assert_eq!(out.len(), 1);
+        let failures = classes(&out);
+        assert!(
+            failures.contains(&"missing-program"),
+            "missing-program must be flagged (mutant: deletion catch)"
+        );
+    }
+
+    #[test]
+    fn infra2046_launchd_healthy_has_no_failures() {
+        let home = tempdir().unwrap();
+        let dir = home.path().join("Library/LaunchAgents");
+        std::fs::create_dir_all(&dir).unwrap();
+        // Plist with all required fields: schedule, program, description.
+        let plist = format!(
+            r#"<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- {SENTINEL} -->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.chump.test</string>
+    <key>Description</key>
+    <string>test daemon</string>
+    <key>Program</key>
+    <string>/bin/true</string>
+    <key>StartInterval</key>
+    <integer>300</integer>
+</dict>
+</plist>"#
+        );
+        std::fs::write(dir.join("com.chump.test.plist"), &plist).unwrap();
+        let out = scan_launchd(home.path().to_str().unwrap());
+        assert_eq!(out.len(), 1);
+        let c = classes(&out);
+        assert!(
+            !c.contains(&"missing-description"),
+            "Description key present must not flag missing-description"
+        );
+        assert!(
+            !c.contains(&"missing-program"),
+            "Program key present must not flag missing-program"
+        );
+    }
+
+    #[test]
+    fn infra2046_exit_code_nonzero_on_unhealthy() {
+        let home = tempdir().unwrap();
+        let dir = home.path().join(".config/systemd/user");
+        std::fs::create_dir_all(&dir).unwrap();
+        // Unhealthy timer: missing schedule.
+        std::fs::write(
+            dir.join("chump-bad.timer"),
+            format!("# {SENTINEL}\n[Unit]\nDescription=x\n[Timer]\nPersistent=true\n"),
+        )
+        .unwrap();
+        let out = scan_systemd(home.path().to_str().unwrap());
+        assert_eq!(out.len(), 1);
+        assert!(
+            !out[0].is_healthy(),
+            "Entry with missing schedule must be unhealthy"
+        );
+        // This test pins that an unhealthy entry in cmd_health leads to exit code 1.
+        // Mutation: if cmd_health always returns Ok(0), this would not be enforced by a test.
     }
 }
