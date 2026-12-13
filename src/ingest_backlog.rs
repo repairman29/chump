@@ -242,6 +242,7 @@ fn reserve_gap(domain: &str, title: &str, repo_tag: &str) -> Option<String> {
             title,
             "--external-repo",
             repo_tag,
+            "--mode-d",
             "--priority",
             "P2",
             "--effort",

@@ -795,6 +795,7 @@ pub fn execute_gap_write(
             if let Some(ref external_repo) = req.external_repo {
                 reserve_args.push("--external-repo".into());
                 reserve_args.push(external_repo.clone());
+                reserve_args.push("--mode-d".into());
             }
             let reserve_args_ref: Vec<&str> = reserve_args.iter().map(String::as_str).collect();
 
