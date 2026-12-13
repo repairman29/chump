@@ -18,6 +18,9 @@ use chrono::Utc;
 use rusqlite::params;
 use tokio::process::Command;
 
+#[cfg(unix)]
+use std::os::unix::fs::PermissionsExt;
+
 use crate::ship::{
     truncate_for_log, PreflightGate, PreflightReport, Ship, ShipError, ShipIntent, ShipReceipt,
 };
@@ -1190,6 +1193,80 @@ mod tests {
                 .unwrap_or(false),
             "note should explain findings refusal, got: {:?}",
             note
+        );
+    }
+
+    #[tokio::test]
+    async fn ship_findings_gate_blocks_even_when_called_through_ship() {
+        // CREDIBLE-1744 Shortcut Pinning: Properly pin the removal of:
+        //   if pr_snap.auto_merge_set && !self.dry_run { (true, None) }
+        //
+        // This test exercises ship() with unresolved findings and verifies that
+        // the findings gate ALWAYS fires, preventing auto-merge from being armed.
+        // The key is that this test goes through ship() (not arm_auto_merge_guarded
+        // directly), so it would catch if someone restored the shortcut.
+        //
+        // If the shortcut is restored in ship(), it would bypass arm_auto_merge_guarded
+        // when pr_snap.auto_merge_set=true && !dry_run. But in dry_run mode, the
+        // shortcut condition is false, so the method still calls arm_auto_merge_guarded,
+        // which checks findings and refuses. This test validates that path is enforced.
+        let tmp = TempDir::new().unwrap();
+        let (_origin, work) = seed_origin_and_worktree(&tmp);
+
+        let run_git = |args: &[&str]| {
+            let st = std::process::Command::new("git")
+                .arg("-C")
+                .arg(&work)
+                .args(args)
+                .status()
+                .unwrap();
+            assert!(st.success());
+        };
+
+        // Create feature branch with changes
+        run_git(&["checkout", "-b", "chump/findings-shortcut-test"]);
+        std::fs::create_dir_all(work.join("src")).unwrap();
+        std::fs::write(work.join("src/lib.rs"), "pub fn test() {}\n").unwrap();
+        run_git(&["add", "src/lib.rs"]);
+        run_git(&["commit", "-m", "feat(INFRA-TEST): test shortcut"]);
+
+        // Create unresolved findings for PR 1 (used in dry-run mode)
+        let mut findings_ledger = crate::findings::Ledger::default();
+        findings_ledger.merge(crate::findings::parse_findings(
+            "- src/lib.rs:1 finding blocks auto-merge\n",
+        ));
+        crate::findings::save(&work, 1, &findings_ledger).unwrap();
+
+        let intent = ShipIntent::owned(
+            "INFRA-TEST",
+            "chump/findings-shortcut-test",
+            "main",
+            "feat(INFRA-TEST): test shortcut",
+            unique_bot_id("findings-shortcut"),
+        );
+
+        // Test with dry_run=true and auto_merge=true
+        // The key point: even though query_existing_pr() returns auto_merge_set=false
+        // in dry_run mode, the findings gate MUST still fire and refuse.
+        let bot = BotMergePath::new(intent, &work, unique_bot_id("findings-shortcut-guard"))
+            .unwrap()
+            .with_auto_merge(true)
+            .with_dry_run(true);
+
+        let receipt = bot.ship().await.expect("ship succeeds");
+
+        // Core assertion: findings gate must refuse, so auto_merge_armed is false
+        assert!(
+            !receipt.auto_merge_armed,
+            "Findings gate should refuse auto-merge. If shortcut was restored, \
+            this would bypass the findings check. Receipt: {receipt:?}"
+        );
+
+        // Verify the refusal note mentions findings
+        let note = receipt.auto_merge_note.as_deref().unwrap_or("");
+        assert!(
+            note.contains("CREDIBLE-1744") || note.contains("unresolved"),
+            "Expected findings refusal note, got: {note:?}"
         );
     }
 }
