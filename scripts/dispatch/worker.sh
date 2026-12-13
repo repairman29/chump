@@ -1859,7 +1859,9 @@ except Exception:
     # claim/preflight, which ate the build cost on every dead pick.
     # INFRA-379: use direct `chump gap preflight` instead of gap-preflight.sh
     # which has a rare hanging issue (likely race condition in file I/O).
-    if ! timeout 3 chump gap preflight "$GAP_ID" >/dev/null 2>&1; then
+    # MISSION-164 (B): upstream work-worth gate — unjustified gaps are parked, not dispatched.
+    if { [[ -x "$REPO_ROOT/scripts/coord/intake-gate.sh" ]] && ! bash "$REPO_ROOT/scripts/coord/intake-gate.sh" check "$GAP_ID" >/dev/null 2>&1; } \
+        || ! timeout 3 chump gap preflight "$GAP_ID" >/dev/null 2>&1; then
         log "skipping $GAP_ID: failed pre-pick preflight (claimed/done/missing); cooling down + next cycle"
         # INFRA-544: picker wrote .gap-<ID>.lock; release it on pivot so siblings can pick.
         rm -f "${CHUMP_REPO:-$REPO_ROOT}/.chump-locks/.gap-${GAP_ID}.lock" 2>/dev/null || true

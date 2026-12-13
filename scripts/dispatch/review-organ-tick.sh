@@ -391,6 +391,17 @@ repair_close_exhausted() {
     local branch gap finding comment
     branch="$(CHUMP_GH_CALL_CRITICALITY=background GH pr view "$pr" ${REPO:+--repo "$REPO"} --json headRefName --jq '.headRefName' 2>/dev/null || true)"
     gap="$(derive_gap_for_pr "$pr" "$branch")"
+    # MISSION-164 (C): route to the triage board (agent decision) instead of
+    # closing/labelling by rule. needs-human is never applied. Falls back to the
+    # direct close below only when the board script is absent from the checkout.
+    if [[ -x "$CHECKOUT/scripts/coord/pr-triage-board.sh" ]]; then
+        if bash "$CHECKOUT/scripts/coord/pr-triage-board.sh" route "$pr" --reason "repair circuit breaker: ${count}/${REPAIR_MAX_ATTEMPTS} failed repairs (${kind})" \
+                --gap "$gap" --attempts "$count" --head "$head" >/dev/null 2>&1; then
+            log "PR #$pr: ${kind} repair failed ${count}/${REPAIR_MAX_ATTEMPTS} times — routed to triage board (MISSION-164)"
+            return 0
+        fi
+        log "WARN: PR #$pr: triage board failed — falling back to direct close"
+    fi
     finding="$([[ "$kind" == ci-red ]] && echo "CI checks failing" || echo "CHANGES REQUIRED repair failing")"
     comment="Repair circuit breaker (RESILIENT-2360): ${finding} ${count}/${REPAIR_MAX_ATTEMPTS} times on head ${head:0:12}. Closing — branch kept (not deleted)${gap:+; gap $gap reopened for a fresh claim}."
     GH pr close "$pr" ${REPO:+--repo "$REPO"} --comment "$comment" >/dev/null 2>&1 \

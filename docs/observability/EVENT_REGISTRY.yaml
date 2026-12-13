@@ -15387,6 +15387,33 @@ events:
     consumers: [ambient, fleet-brief, ops-audit]
     fields_required: [ts, kind, pr, head, repair_kind, attempts, gap]
 
+  - kind: pr_routed_to_triage
+    status: active
+    effect_metric: resilient
+    emitter: scripts/coord/pr-triage-board.sh (MISSION-164)
+    emitter_paths: [scripts/coord/pr-triage-board.sh]
+    trigger: a stuck PR (repair breaker, review-held 24h, dirty 48h) is routed to the triage board instead of needs-human
+    consumers: [ambient, fleet-brief]
+    fields_required: [ts, kind, pr, gap, reason, attempts]
+
+  - kind: pr_triage_decision
+    status: active
+    effect_metric: resilient
+    emitter: scripts/coord/pr-triage-board.sh (MISSION-164)
+    emitter_paths: [scripts/coord/pr-triage-board.sh]
+    trigger: triage board reached LAND/SHRINK/DEFER/KILL for a PR
+    consumers: [ambient, fleet-brief]
+    fields_required: [ts, kind, pr, decision]
+
+  - kind: gap_parked_unjustified
+    status: active
+    effect_metric: resilient
+    emitter: scripts/coord/intake-gate.sh (MISSION-164)
+    emitter_paths: [scripts/coord/intake-gate.sh]
+    trigger: intake gate parked a gap lacking outcome mapping or harm-if-skipped evidence
+    consumers: [ambient, fleet-brief]
+    fields_required: [ts, kind, gap]
+
   - kind: pr_repair_decision_record
     status: active
     effect_metric: resilient
