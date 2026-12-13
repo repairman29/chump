@@ -15503,3 +15503,15 @@ events:
     consumers: [audit-log, fleet-brief]
     fields_required: [ts, kind, gap_id, reason, session_id]
 
+  - kind: content_bot_toggle_success
+    effect_metric: self
+    emitter: src/web_server.rs (INFRA-1710, handle_content_bots_toggle)
+    trigger: POST /api/content-bots/toggle atomically rewrote .chump-config.toml
+    consumers: [ambient, ops-audit]
+    fields_required: [ts, kind, state, duration_ms]
+  - kind: content_bot_toggle_failure
+    effect_metric: self
+    emitter: src/web_server.rs (INFRA-1710, handle_content_bots_toggle)
+    trigger: POST /api/content-bots/toggle failed; error_class is transient (I/O) or permanent (malformed config / bad bot_id)
+    consumers: [ambient, ops-audit]
+    fields_required: [ts, kind, error_class, error, duration_ms]

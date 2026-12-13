@@ -2693,6 +2693,71 @@ async fn handle_autopilot_start(headers: HeaderMap) -> Result<Json<serde_json::V
     })))
 }
 
+// INFRA-1710 (INFRA-1699 slice 2/4): POST /api/content-bots/toggle
+//
+// Flips the content-bots toggle in .chump-config.toml (atomic write), emits
+// content_bot_toggle_success / content_bot_toggle_failure to ambient.jsonl
+// (failure carries error_class = transient|permanent) plus duration_ms.
+async fn handle_content_bots_toggle(
+    headers: HeaderMap,
+    body: Option<Json<serde_json::Value>>,
+) -> Result<Json<serde_json::Value>, (StatusCode, Json<serde_json::Value>)> {
+    if !check_auth(&headers) {
+        return Err((
+            StatusCode::UNAUTHORIZED,
+            Json(serde_json::json!({"status": "error", "error": "unauthorized"})),
+        ));
+    }
+    let bot_id = body
+        .as_ref()
+        .and_then(|b| b.get("bot_id"))
+        .and_then(|v| v.as_str())
+        .map(String::from);
+    let started = std::time::Instant::now();
+    let root = repo_path::repo_root();
+    let result = crate::content_bots::toggle(&root, bot_id.as_deref());
+    let duration_ms = started.elapsed().as_millis() as u64;
+    let ts = chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Secs, true);
+    let (event, status) = match &result {
+        Ok(state) => (
+            serde_json::json!({"ts": ts, "kind": "content_bot_toggle_success",
+                "bot_id": bot_id, "state": state, "duration_ms": duration_ms}),
+            None,
+        ),
+        Err(e) => (
+            serde_json::json!({"ts": ts, "kind": "content_bot_toggle_failure",
+                "bot_id": bot_id, "error_class": e.class(), "error": e.message(),
+                "duration_ms": duration_ms}),
+            Some(match e {
+                crate::content_bots::ToggleError::Transient(_) => StatusCode::SERVICE_UNAVAILABLE,
+                crate::content_bots::ToggleError::Permanent(_) => StatusCode::UNPROCESSABLE_ENTITY,
+            }),
+        ),
+    };
+    let ambient_path = repo_path::runtime_base()
+        .join(".chump-locks")
+        .join("ambient.jsonl");
+    if let Ok(mut f) = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(&ambient_path)
+    {
+        let _ = writeln!(f, "{}", event);
+    }
+    match (result, status) {
+        (Ok(state), _) => Ok(Json(
+            serde_json::json!({"status": "toggled", "state": state, "bot_id": bot_id}),
+        )),
+        (Err(e), Some(code)) => Err((
+            code,
+            Json(
+                serde_json::json!({"status": "error", "error_class": e.class(), "error": e.message()}),
+            ),
+        )),
+        (Err(_), None) => unreachable!(),
+    }
+}
+
 async fn handle_autopilot_stop(headers: HeaderMap) -> Result<Json<serde_json::Value>, StatusCode> {
     if !check_auth(&headers) {
         return Err(StatusCode::UNAUTHORIZED);
@@ -10233,6 +10298,7 @@ fn build_api_router() -> Router {
         .route("/api/autopilot/status", get(handle_autopilot_status))
         .route("/api/autopilot/start", post(handle_autopilot_start))
         .route("/api/autopilot/stop", post(handle_autopilot_stop))
+        .route("/api/content-bots/toggle", post(handle_content_bots_toggle))
         .route(
             "/api/autopilot/daemon-status",
             get(handle_autopilot_daemon_status),
@@ -12663,6 +12729,98 @@ mod repo_init_tests {
         match prev_tok {
             Some(v) => std::env::set_var("CHUMP_WEB_TOKEN", v),
             None => std::env::remove_var("CHUMP_WEB_TOKEN"),
+        }
+    }
+
+    /// INFRA-1710: handler-level coverage of POST /api/content-bots/toggle —
+    /// auth gate (401), Permanent→422, 200 success, and ambient events.
+    #[tokio::test]
+    #[serial_test::serial]
+    async fn content_bots_toggle_handler_auth_status_and_events() {
+        use axum::{
+            body::Body,
+            http::{Request, StatusCode},
+        };
+        use tower::Service;
+
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(dir.path().join(".chump-locks")).unwrap();
+        let prev: Vec<(&str, Option<String>)> = ["CHUMP_REPO", "CHUMP_HOME", "CHUMP_WEB_TOKEN"]
+            .iter()
+            .map(|k| (*k, std::env::var(k).ok()))
+            .collect();
+        std::env::set_var("CHUMP_REPO", dir.path());
+        std::env::set_var("CHUMP_HOME", dir.path());
+        std::env::set_var("CHUMP_WEB_TOKEN", "s3cret-token");
+
+        let mut app = super::build_api_router();
+        let post = |body: &'static str, auth: Option<&str>| {
+            let mut b = Request::builder()
+                .method("POST")
+                .uri("/api/content-bots/toggle")
+                .header("content-type", "application/json");
+            if let Some(a) = auth {
+                b = b.header("authorization", a);
+            }
+            b.body(Body::from(body)).unwrap()
+        };
+
+        // 401: token configured, none supplied — and the config must be untouched.
+        let res = Service::call(&mut app, post(r#"{"bot_id":"pmm"}"#, None))
+            .await
+            .unwrap();
+        assert_eq!(res.status(), StatusCode::UNAUTHORIZED);
+        assert!(!dir.path().join(".chump-config.toml").exists());
+
+        let bearer = Some("Bearer s3cret-token");
+        // 422: Permanent (invalid bot_id).
+        let res = Service::call(&mut app, post(r#"{"bot_id":"a b"}"#, bearer))
+            .await
+            .unwrap();
+        assert_eq!(res.status(), StatusCode::UNPROCESSABLE_ENTITY);
+
+        // 200: success.
+        let res = Service::call(&mut app, post(r#"{"bot_id":"pmm"}"#, bearer))
+            .await
+            .unwrap();
+        assert_eq!(res.status(), StatusCode::OK);
+        let bytes = axum::body::to_bytes(res.into_body(), 1 << 20)
+            .await
+            .unwrap();
+        let v: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+        assert_eq!(v["status"], "toggled");
+        assert_eq!(v["state"], true);
+
+        // 422: malformed config is Permanent.
+        std::fs::write(dir.path().join(".chump-config.toml"), "= = bad").unwrap();
+        let res = Service::call(&mut app, post(r#"{"bot_id":"pmm"}"#, bearer))
+            .await
+            .unwrap();
+        assert_eq!(res.status(), StatusCode::UNPROCESSABLE_ENTITY);
+
+        // 503: Transient (config path is a directory → read fails).
+        std::fs::remove_file(dir.path().join(".chump-config.toml")).unwrap();
+        std::fs::create_dir(dir.path().join(".chump-config.toml")).unwrap();
+        let res = Service::call(&mut app, post(r#"{"bot_id":"pmm"}"#, bearer))
+            .await
+            .unwrap();
+        assert_eq!(res.status(), StatusCode::SERVICE_UNAVAILABLE);
+
+        // Events landed in ambient.jsonl with the right classes.
+        let amb =
+            std::fs::read_to_string(dir.path().join(".chump-locks").join("ambient.jsonl")).unwrap();
+        assert!(
+            amb.contains(r#""kind":"content_bot_toggle_success""#),
+            "{amb}"
+        );
+        assert!(amb.contains(r#""error_class":"permanent""#), "{amb}");
+        assert!(amb.contains(r#""error_class":"transient""#), "{amb}");
+
+        for (k, v) in prev {
+            match v {
+                Some(v) => std::env::set_var(k, v),
+                None => std::env::remove_var(k),
+            }
         }
     }
 }

@@ -284,6 +284,20 @@ tail -n "+$((SNAP_DELTA2 + 1))" "$AMBIENT" \
     || fail "δ(b): liaison_cache_offline_read missing helper=cache_lookup_pr"
 ok "slice δ(b): cache_lookup_pr emits liaison_cache_offline_read when CHUMP_GITHUB_MODE=offline"
 
+# ── INFRA-1710: POST /api/content-bots/toggle smoke (INFRA-1699 slice 2/4) ──
+# Needs a running chump web server; opt-in via CHUMP_WEB_SMOKE_PORT so CI
+# without a server skips instead of failing. NOTE: flips the live toggle.
+if [[ -n "${CHUMP_WEB_SMOKE_PORT:-}" ]]; then
+    TOGGLE_OUT=$(curl -sS -X POST "http://localhost:${CHUMP_WEB_SMOKE_PORT}/api/content-bots/toggle" \
+        -H 'content-type: application/json' -d '{}') \
+        || fail "toggle: curl POST /api/content-bots/toggle failed"
+    echo "$TOGGLE_OUT" | grep -q '"status":"toggled"' \
+        || fail "toggle: response missing \"status\":\"toggled\": $TOGGLE_OUT"
+    ok "INFRA-1710: POST /api/content-bots/toggle returns status=toggled"
+else
+    echo "  - skip INFRA-1710 toggle smoke (set CHUMP_WEB_SMOKE_PORT to enable)"
+fi
+
 # ── Final: confirm all 5 slice signals present in ambient.jsonl ──────────────
 echo ""
 echo "Signal summary (all 5 must be present):"
