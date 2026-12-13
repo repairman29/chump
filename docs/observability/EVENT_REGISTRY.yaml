@@ -10124,6 +10124,16 @@ events:
     consumers: [ops-audit, fleet-brief]
     fields_required: [ts, kind, source, detail]
 
+  - kind: tracked_config_drift_healed
+    effect_metric: resilient
+    emitter: scripts/coord/fleet-doctor-strict.sh (EFFECTIVE-1891)
+    trigger: >
+      Emitted when check_tracked_config_drift self-heals a drifted machine-local
+      *.env override (providers.env / chumpd.env) back to the tracked value.
+      Carries the file, the .drift-bak path and each var's old/new value.
+    consumers: [ops-audit, fleet-brief]
+    fields_required: [ts, kind, source, detail]
+
   - kind: checkout_parked_off_main
     effect_metric: resilient
     emitter: scripts/coord/fleet-doctor-strict.sh (RESILIENT-1512)

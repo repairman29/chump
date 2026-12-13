@@ -1456,33 +1456,48 @@ print(last_reconcile)
 # rewritten (code, not config) and stay FAIL for a human. Only the drifted
 # line changes. Returns 0 iff at least one file was rewritten. $1 = drift JSON.
 _config_drift_heal() {
+    local amb="${CHUMP_AMBIENT_LOG:-$REPO_ROOT/.chump-locks/ambient.jsonl}"
     printf '%s' "$1" | python3 -c '
-import json, re, shutil, sys
-healed = 0
+import json, re, shutil, sys, time
+amb = sys.argv[1]
+by_file = {}
 for x in json.load(sys.stdin)["drifted"]:
-    p = x["live_file"]
-    if not p.endswith(".env"):
-        continue
-    var, new = x["var"], x["tracked_value"]
-    pat = re.compile(r"^(\s*(?:export\s+)?)" + re.escape(var) + r"=([^\s#]*)(.*)$")
+    if x["live_file"].endswith(".env"):
+        by_file.setdefault(x["live_file"], []).append(x)
+healed = 0
+for p, items in by_file.items():
     try:
         lines = open(p).read().split("\n")
     except OSError:
         continue
-    out, changed = [], False
-    for ln in lines:
-        if ":=" not in ln:
+    changed = []
+    for x in items:
+        var, new = x["var"], x["tracked_value"]
+        pat = re.compile(r"^(\s*(?:export\s+)?)" + re.escape(var) + r"=([^\s#]*)(.*)$")
+        for i, ln in enumerate(lines):
+            if ":=" in ln:
+                continue
             m = pat.match(ln)
             if m and m.group(2) != new:
-                ln = m.group(1) + var + "=" + new + m.group(3)
-                changed = True
-        out.append(ln)
+                changed.append({"var": var, "old": m.group(2), "new": new})
+                lines[i] = m.group(1) + var + "=" + new + m.group(3)
     if changed:
+        # One backup per file per heal, taken BEFORE any line is rewritten,
+        # so it always holds every original value.
         shutil.copy2(p, p + ".drift-bak")
-        open(p, "w").write("\n".join(out))
+        open(p, "w").write("\n".join(lines))
         healed += 1
+        try:
+            with open(amb, "a") as a:
+                a.write(json.dumps({"ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                    "kind": "tracked_config_drift_healed", "file": p,
+                    "backup": p + ".drift-bak", "changes": changed,
+                    "detail": "healed %d var(s) in %s" % (len(changed), p),
+                    "source": "fleet-doctor-strict.sh"}) + "\n")
+        except OSError:
+            pass
 sys.exit(0 if healed else 1)
-' 2>/dev/null
+' "$amb" 2>/dev/null
 }
 
 check_tracked_config_drift() {
