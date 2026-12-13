@@ -6020,6 +6020,21 @@ fn days_since_epoch(y: u64, mo: u64, d: u64) -> u64 {
     year_days + m_days + d.saturating_sub(1)
 }
 
+/// Row cap for `gh pr list`. MISSION-166: the old hard-coded 50/30 caps made
+/// the dashboard counts drift from GitHub once the fleet exceeded them.
+fn pr_list_limit(env_key: &str, default: usize) -> usize {
+    std::env::var(env_key)
+        .ok()
+        .and_then(|v| v.trim().parse::<usize>().ok())
+        .filter(|n| *n > 0)
+        .unwrap_or(default)
+}
+
+/// True when `gh` returned exactly `limit` rows, i.e. the list may be cut off.
+fn pr_list_truncated(fetched: usize, limit: usize) -> bool {
+    fetched >= limit
+}
+
 async fn fetch_pr_list() -> anyhow::Result<serde_json::Value> {
     let now_secs = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -6027,6 +6042,8 @@ async fn fetch_pr_list() -> anyhow::Result<serde_json::Value> {
         .unwrap_or(0);
     let merge_cutoff_secs: u64 = 24 * 3600;
     let stuck_cutoff_secs: u64 = 4 * 3600;
+    let open_limit = pr_list_limit("CHUMP_PR_LIST_OPEN_LIMIT", 500);
+    let merged_limit = pr_list_limit("CHUMP_PR_LIST_MERGED_LIMIT", 300);
 
     // ── Open PRs ────────────────────────────────────────────────────────────
     let open_out = std::process::Command::new("gh")
@@ -6036,7 +6053,7 @@ async fn fetch_pr_list() -> anyhow::Result<serde_json::Value> {
             "--state",
             "open",
             "--limit",
-            "50",
+            &open_limit.to_string(),
             "--json",
             "number,title,author,createdAt,mergeStateStatus,statusCheckRollup,url",
         ])
@@ -6082,7 +6099,7 @@ async fn fetch_pr_list() -> anyhow::Result<serde_json::Value> {
             "--state",
             "merged",
             "--limit",
-            "30",
+            &merged_limit.to_string(),
             "--json",
             "number,title,author,mergedAt,url",
         ])
@@ -6113,9 +6130,21 @@ async fn fetch_pr_list() -> anyhow::Result<serde_json::Value> {
         None
     };
 
+    let open_count = open_prs.len();
+    let open_fetched = open_raw.as_array().map(|a| a.len()).unwrap_or(0);
+    let merged_count = merged_prs.len();
+    let merged_fetched = serde_json::from_slice::<serde_json::Value>(&merged_out.stdout)
+        .ok()
+        .and_then(|v| v.as_array().map(|a| a.len()))
+        .unwrap_or(0);
+
     Ok(serde_json::json!({
         "open":           open_prs,
+        "open_count":     open_count,
+        "open_truncated": pr_list_truncated(open_fetched, open_limit),
         "just_merged":    merged_prs,
+        "merged_count":   merged_count,
+        "merged_truncated": pr_list_truncated(merged_fetched, merged_limit),
         "stuck":          stuck_prs,
         "last_ship_ago_s": last_ship_ago_s,
         "fetched_at_s":   now_secs,
@@ -13424,5 +13453,28 @@ mod infra_1709_content_bots_status {
         let body = to_bytes(res.into_body(), usize::MAX).await.unwrap();
         let v: serde_json::Value = serde_json::from_slice(&body).unwrap();
         assert_eq!(v["lastRunTimestamps"], serde_json::json!({}));
+    }
+}
+
+#[cfg(test)]
+mod pr_list_limit_tests {
+    use super::*;
+
+    #[test]
+    fn limit_defaults_above_old_caps_and_honours_env() {
+        let key = "CHUMP_TEST_PR_LIMIT_MISSION_166";
+        std::env::remove_var(key);
+        assert!(pr_list_limit(key, 500) > 50);
+        std::env::set_var(key, "123");
+        assert_eq!(pr_list_limit(key, 500), 123);
+        std::env::set_var(key, "0");
+        assert_eq!(pr_list_limit(key, 500), 500);
+        std::env::remove_var(key);
+    }
+
+    #[test]
+    fn truncation_flag_only_when_cap_hit() {
+        assert!(!pr_list_truncated(49, 50));
+        assert!(pr_list_truncated(50, 50));
     }
 }

@@ -59,7 +59,7 @@ class ChumpViewPrs extends HTMLElement {
     const stuck      = data.stuck       ?? [];
     const lastShipS  = data.last_ship_ago_s;
 
-    const openHtml   = this.#section('Open',          open,   true,  lastShipS);
+    const openHtml   = this.#section('Open' + (data.open_truncated ? ' (first ' + open.length + '+)' : ''), open, true, lastShipS);
     const mergedHtml = this.#section('Just shipped',  merged, false, lastShipS);
     const stuckHtml  = stuck.length
       ? this.#section('Stuck (>4 h DIRTY/BLOCKED)', stuck, true, null)
