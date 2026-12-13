@@ -1080,13 +1080,12 @@ pub fn run_claim(mut args: ClaimArgs) -> Result<ClaimReport> {
                 } else {
                     let ambient_log_dup = args.repo_root.join(".chump-locks/ambient.jsonl");
                     emit_claim_open_pr_dup_blocked(&ambient_log_dup, &args.gap_id, open_pr);
-                    bail!(
-                        "INFRA-1982: open PR #{} already covers {} (branch: {}).\n  \
-                         Resolve there or use CHUMP_CLAIM_ALLOW_DUPLICATE_PR=1 to override.",
-                        open_pr,
-                        args.gap_id,
-                        open_branch,
-                    );
+                    emit_claim_aborted_open_pr(&ambient_log_dup, &args.gap_id, open_pr);
+                    return Err(anyhow::Error::new(ClaimError::OpenPullRequest {
+                        gap: args.gap_id.clone(),
+                        pr: open_pr,
+                        branch: open_branch,
+                    }));
                 }
             }
         }
@@ -3186,6 +3185,60 @@ fn extract_gap_id_from_title(title: &str) -> Option<String> {
                 && suffix.chars().all(|c| c.is_ascii_digit());
             is_gap_id.then(|| token.to_string())
         })
+}
+
+/// Typed claim failure (INFRA-1636). Carried inside the `anyhow::Error`
+/// returned by [`run_claim`]; callers can `downcast_ref::<ClaimError>()`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ClaimError {
+    /// An open pull request already exists for the claim target.
+    OpenPullRequest {
+        gap: String,
+        pr: u64,
+        branch: String,
+    },
+}
+
+impl std::fmt::Display for ClaimError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            ClaimError::OpenPullRequest { gap, pr, branch } => write!(
+                f,
+                "INFRA-1982: Open PR exists: #{pr} already covers {gap} (branch: {branch}).\n  \
+                 Resolve there or use CHUMP_CLAIM_ALLOW_DUPLICATE_PR=1 to override."
+            ),
+        }
+    }
+}
+
+impl std::error::Error for ClaimError {}
+
+/// Emit kind=claim_aborted_open_pr (INFRA-1636) with a non-negative `cost`.
+// scanner-anchor: "kind":"claim_aborted_open_pr"
+fn emit_claim_aborted_open_pr(ambient_path: &Path, gap: &str, open_pr: u64) {
+    let secs = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    let (y, mo, d, h, mi, s) = secs_to_ymdhms(secs);
+    let ts = format!("{y:04}-{mo:02}-{d:02}T{h:02}:{mi:02}:{s:02}Z");
+    let line = format!(
+        "{{\"ts\":\"{ts}\",\"kind\":\"claim_aborted_open_pr\",\
+         \"gap\":\"{}\",\"open_pr\":{},\"cost\":0}}\n",
+        json_escape(gap),
+        open_pr,
+    );
+    if let Some(parent) = ambient_path.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    let _ = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(ambient_path)
+        .and_then(|mut f| {
+            use std::io::Write;
+            f.write_all(line.as_bytes())
+        });
 }
 
 /// Emit kind=claim_open_pr_dup_blocked to ambient.jsonl (INFRA-1982).
@@ -9372,6 +9425,43 @@ mod open_pr_dup_tests {
             "open_pr missing: {content}"
         );
         assert!(content.contains("\"ts\":"), "ts missing: {content}");
+    }
+
+    // INFRA-1636: the typed-abort telemetry event carries gap, open_pr and
+    // a non-negative cost of exactly 0, as one parseable JSON line.
+    #[test]
+    fn infra_1636_aborted_open_pr_emit_shape() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let ambient = dir.path().join("ambient.jsonl");
+        emit_claim_aborted_open_pr(&ambient, "INFRA-9999", 42);
+        let content = std::fs::read_to_string(&ambient).expect("read ambient");
+        assert_eq!(content.lines().count(), 1, "one line: {content}");
+        let v: serde_json::Value = serde_json::from_str(content.trim()).expect("valid JSON line");
+        assert_eq!(v["kind"], "claim_aborted_open_pr", "{content}");
+        assert_eq!(v["gap"], "INFRA-9999", "{content}");
+        assert_eq!(v["open_pr"], 42, "{content}");
+        assert_eq!(v["cost"], 0, "{content}");
+        assert!(v["ts"].as_str().is_some_and(|s| s.ends_with('Z')));
+    }
+
+    // INFRA-1636: the refusal text keeps the contract callers/scripts rely on
+    // (PR number, branch, gap, override env var) and is downcastable.
+    #[test]
+    fn infra_1636_claim_error_display_and_downcast() {
+        let err = anyhow::Error::new(ClaimError::OpenPullRequest {
+            gap: "INFRA-9999".into(),
+            pr: 42,
+            branch: "chump/infra-9999-x".into(),
+        });
+        let msg = format!("{err}");
+        assert!(msg.contains("Open PR exists: #42"), "{msg}");
+        assert!(msg.contains("INFRA-9999"), "{msg}");
+        assert!(msg.contains("chump/infra-9999-x"), "{msg}");
+        assert!(msg.contains("CHUMP_CLAIM_ALLOW_DUPLICATE_PR=1"), "{msg}");
+        match err.downcast_ref::<ClaimError>() {
+            Some(ClaimError::OpenPullRequest { pr, .. }) => assert_eq!(*pr, 42),
+            None => panic!("ClaimError not downcastable from anyhow::Error"),
+        }
     }
 
     #[test]
