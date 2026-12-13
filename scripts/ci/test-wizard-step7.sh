@@ -153,21 +153,24 @@ T6="$(mktemp -d)"; trap "trap - EXIT; rm -rf '$T' '$T2' '$T3' '$T4' '$T5' '$T6'"
 export CHUMP_AMBIENT_LOG="$T6/ambient.jsonl" CHUMP_WEDGE_AUTOFILE_DIR="$T6/state"
 export CHUMP_WIZARD_TEST_CHUMP="$T6/chump" CHUMP_WIZARD_DAEMON_DRY_RUN=1
 unset CHUMP_WEDGE_AUTOFILE_OUTCOME
-# Pre-seed a gap with the signature so dedup path is triggered
-echo "INFRA-6000 — auto-filed wedge: test6 sig abcd1234" > "$T6/gaps"
+# Pre-seed a gap with the full signature (16 chars) so dedup path is triggered
+# Hash abcd1234efgh5678 matches sig abcd1234efgh5678 (first 16 chars per line 70 of wizard-step7-wedge-autofile.sh)
+echo "INFRA-6000 — auto-filed wedge: test6 sig abcd1234efgh5678" > "$T6/gaps"
 ev6='{"ts":"2026-12-13T10:00:00Z","kind":"wedge_class_detected","signature_hash":"abcd1234efgh5678","failing_test_name":"test6","first_error_line":"err6","occurrence_count":1,"sample_pr_numbers":["6"]}'
 echo "$ev6" > "$T6/ambient.jsonl"
 cat > "$T6/chump" <<STUB6
 #!/usr/bin/env bash
 case "\$1 \$2" in
-  "gap list") cat "$T6/gaps" 2>/dev/null || true ;;
+  "gap list") echo "gap list called" >> "$T6/log"; cat "$T6/gaps" 2>/dev/null || true ;;
   "gap set") echo "gap set called in dry-run!" >> "$T6/log"; exit 1 ;;
 esac
 STUB6
 chmod +x "$T6/chump"
 bash "$ROOT/scripts/coord/wizard-step7-wedge-autofile.sh" || true
+# Verify that dedup path was actually reached by checking that gap list was called
+grep -q 'gap list called' "$T6/log" || { echo "FAIL: dedup dry-run test: gap list should be called to reach dedup path"; exit 1; }
 # In dry-run, gap set should NOT be called (the dedup dry guard must work)
-[ ! -s "$T6/log" ] || { echo "FAIL: dedup dry-run test: gap set should not be called in dry-run, got $(cat "$T6/log")"; exit 1; }
+grep -q 'gap set called in dry-run' "$T6/log" && { echo "FAIL: dedup dry-run test: gap set should not be called in dry-run"; exit 1; } || true
 # State file should NOT be written
 [ ! -f "$T6/state/state.json" ] || { echo "FAIL: dedup dry-run test: state.json should not be written"; exit 1; }
 
