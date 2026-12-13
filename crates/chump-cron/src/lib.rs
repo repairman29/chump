@@ -483,37 +483,32 @@ mod tests {
         let exit_code = run(&["health".to_string()]);
         std::env::set_var("HOME", old_home);
         // On a fresh system with no chump-managed entries, exit code is 0.
-        assert_eq!(exit_code, 0, "cmd_health must exit 0 when no chump entries exist");
+        assert_eq!(
+            exit_code, 0,
+            "cmd_health must exit 0 when no chump entries exist"
+        );
     }
 
     #[test]
     fn infra2046_cmd_health_exit_code_one_on_unhealthy() {
+        use crate::backend::SENTINEL;
         use tempfile::tempdir;
         // INFRA-2046 AC4: cmd_health must exit with 1 if any entry is unhealthy.
         // Mutation: if cmd_health always returns Ok(0), this test would fail.
         let home = tempdir().unwrap();
-        // Create an unhealthy launchd plist: schedule + program but NO description.
-        let dir = home.path().join("Library/LaunchAgents");
+        // Create an unhealthy systemd unit: has SENTINEL but missing schedule.
+        let dir = home.path().join(".config/systemd/user");
         std::fs::create_dir_all(&dir).unwrap();
-        let plist = r#"<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- CHUMP_MANAGED -->
-<plist version="1.0">
-<dict>
-    <key>Label</key>
-    <string>com.chump.test-unhealthy</string>
-    <key>Program</key>
-    <string>/bin/true</string>
-    <key>StartInterval</key>
-    <integer>300</integer>
-</dict>
-</plist>"#;
-        std::fs::write(dir.join("com.chump.test-unhealthy.plist"), plist).unwrap();
+        let unit = format!("# {SENTINEL}\n[Unit]\nDescription=test\n[Timer]\nPersistent=true\n");
+        std::fs::write(dir.join("chump-test-unhealthy.timer"), unit).unwrap();
         let old_home = std::env::var("HOME").unwrap_or_else(|_| "/root".to_string());
         std::env::set_var("HOME", home.path());
         let exit_code = run(&["health".to_string()]);
         std::env::set_var("HOME", old_home);
-        // With an unhealthy entry, cmd_health must exit 1.
-        assert_eq!(exit_code, 1, "cmd_health must exit 1 when unhealthy entries exist (mutant: always Ok(0))");
+        // With an unhealthy entry (missing schedule), cmd_health must exit 1.
+        assert_eq!(
+            exit_code, 1,
+            "cmd_health must exit 1 when unhealthy entries exist (mutant: always Ok(0))"
+        );
     }
 }

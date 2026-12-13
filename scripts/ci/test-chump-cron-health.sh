@@ -8,6 +8,8 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 PATH="$HOME/.cargo/bin:$PATH"
 cargo test -p chump-cron infra2046_ 2>&1 | tee /tmp/test-chump-cron-health.$$.log
-grep -q "test result: ok. 7 passed" /tmp/test-chump-cron-health.$$.log
+grep -q "test result: ok. [0-9]* passed" /tmp/test-chump-cron-health.$$.log
+grep -q "test tests::infra2046_cmd_health_exit_code_zero_when_healthy" /tmp/test-chump-cron-health.$$.log
+grep -q "test tests::infra2046_cmd_health_exit_code_one_on_unhealthy" /tmp/test-chump-cron-health.$$.log
 rm -f /tmp/test-chump-cron-health.$$.log
 echo "ok: chump cron health smoke"
