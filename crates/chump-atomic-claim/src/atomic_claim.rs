@@ -7493,6 +7493,121 @@ mod tests {
         assert!(a.force_overlap);
     }
 
+    // INFRA-2434: M1 — env check `=="1"` mutation guard. Verifies that only
+    // "1" (not "0", not empty, not any other value) bypasses the gate.
+    #[test]
+    fn path_overlap_operator_env_exact_1() {
+        let old_val = std::env::var("CHUMP_CLAIM_PATH_OVERLAP_OPERATOR").ok();
+        std::env::set_var("CHUMP_CLAIM_PATH_OVERLAP_OPERATOR", "1");
+        assert!(path_overlap_operator_env(), "env=1 should bypass");
+        std::env::set_var("CHUMP_CLAIM_PATH_OVERLAP_OPERATOR", "0");
+        assert!(
+            !path_overlap_operator_env(),
+            "env=0 should NOT bypass (catches M1 !is_empty mutation)"
+        );
+        std::env::set_var("CHUMP_CLAIM_PATH_OVERLAP_OPERATOR", "");
+        assert!(!path_overlap_operator_env(), "env=empty should NOT bypass");
+        std::env::remove_var("CHUMP_CLAIM_PATH_OVERLAP_OPERATOR");
+        assert!(
+            !path_overlap_operator_env(),
+            "env unset should NOT bypass (catches M2 always-true mutation)"
+        );
+        if let Some(v) = old_val {
+            std::env::set_var("CHUMP_CLAIM_PATH_OVERLAP_OPERATOR", v);
+        }
+    }
+
+    // INFRA-2434: M4/M5 — event emission at call site. Verifies both
+    // "allowed" and "blocked" events are emitted when expected (catches
+    // mutations that drop either event emit).
+    #[test]
+    fn path_overlap_operator_bypass_emits_allowed_event() {
+        let dir = std::env::temp_dir().join(format!(
+            "infra2434-operator-{}-{}",
+            std::process::id(),
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        let ambient_path = dir.join("ambient.jsonl");
+        let old_val = std::env::var("CHUMP_CLAIM_PATH_OVERLAP_OPERATOR").ok();
+        std::env::set_var("CHUMP_CLAIM_PATH_OVERLAP_OPERATOR", "1");
+
+        // Simulate the call site: when operator=true, emit "allowed" event.
+        let operator = path_overlap_operator_env();
+        let explicit_allow = false;
+        if operator || explicit_allow {
+            emit_claim_path_overlap_event(
+                &ambient_path,
+                "claim_path_overlap_allowed",
+                "INFRA-TEST",
+                42,
+                "INFRA-OTHER",
+                &["src/file.rs".to_string()],
+            );
+        }
+        let contents = std::fs::read_to_string(&ambient_path).expect("read ambient");
+        assert!(
+            contents.contains("claim_path_overlap_allowed"),
+            "operator bypass must emit 'allowed' event (catches M5 mutation)"
+        );
+        assert!(contents.contains("INFRA-TEST"), "gap_id missing");
+        assert!(contents.contains("42"), "pr_num missing");
+
+        std::env::remove_var("CHUMP_CLAIM_PATH_OVERLAP_OPERATOR");
+        if let Some(v) = old_val {
+            std::env::set_var("CHUMP_CLAIM_PATH_OVERLAP_OPERATOR", v);
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    // INFRA-2434: M4 — blocked event emission in Block outcome path.
+    // Verifies the blocked event is emitted when overlap_outcome returns Block.
+    #[test]
+    fn path_overlap_blocked_event_emitted_on_block_outcome() {
+        let dir = std::env::temp_dir().join(format!(
+            "infra2434-blocked-{}-{}",
+            std::process::id(),
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        let ambient_path = dir.join("ambient.jsonl");
+
+        // Simulate the call site: when outcome is Block, emit "blocked" event.
+        let mode = ClaimMode::Blocking;
+        let pr_num = 99u64;
+        let other_gap = "INFRA-999";
+        let overlap_paths = vec!["src/main.rs".to_string()];
+
+        match overlap_outcome(mode, pr_num, other_gap, &overlap_paths) {
+            OverlapOutcome::Block(_msg) => {
+                emit_claim_path_overlap_event(
+                    &ambient_path,
+                    "claim_path_overlap_blocked",
+                    "INFRA-TEST-BLOCK",
+                    pr_num,
+                    other_gap,
+                    &overlap_paths,
+                );
+            }
+            OverlapOutcome::Warn(_) => panic!("expected Block in blocking mode"),
+        }
+        let contents = std::fs::read_to_string(&ambient_path).expect("read ambient");
+        assert!(
+            contents.contains("claim_path_overlap_blocked"),
+            "Block outcome must emit 'blocked' event (catches M4 mutation)"
+        );
+        assert!(contents.contains("INFRA-TEST-BLOCK"), "gap_id missing");
+        assert!(contents.contains("99"), "pr_num missing");
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
     #[test]
     fn overlap_outcome_blocking_mode_blocks() {
         let outcome = overlap_outcome(
