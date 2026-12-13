@@ -481,6 +481,11 @@ class ChumpNav extends HTMLElement {
       || storedCadence
       || 'now';
     const initialView = viewFromUrl || 'cockpit';
+    // INFRA-1592: ?view=cockpit is a backward-compat alias for the NOW cadence
+    // (cockpit is the NOW default). Kept for one release, then dropped.
+    if (viewFromUrl === 'cockpit') {
+      console.warn('deprecated: use /v2/?cadence=now');
+    }
 
     this.#renderForMode(initialCadence, initialView);
     this.#wireShortcuts();
