@@ -920,6 +920,14 @@ jobs:
         if: matrix.shard == 3
         run: bash scripts/ci/test-pr-rescue-noci.sh
 
+      - name: MISSION-164 intake gates + triage routing (mutant coverage)
+        if: matrix.shard == 3
+        run: bash scripts/ci/test-mission-164-intake-gates.sh
+
+      - name: MISSION-164 triage board decisions (gap closure + PR decisions)
+        if: matrix.shard == 3
+        run: bash scripts/ci/test-mission-164-triage-board.sh
+
       # ── shard-4: security gates + remaining guards ────────────────────────────
       - name: cascade-cancel rollup classification fixture (INFRA-1002)
         if: matrix.shard == 4
