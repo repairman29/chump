@@ -3986,3 +3986,8 @@ CHUMP_AGY_USAGE_POLL
 # detected in: (standard input)
 # Pre-emptive failover threshold (percent). Default 80. RESILIENT-2438.
 CHUMP_QUOTA_PREEMPT_PCT
+
+# AUTO (INFRA-1853): chump-commit.sh detected new CHUMP_* env refs.
+# Replace the AUTO marker with a real description on the next commit.
+# detected in: (standard input)
+CHUMP_CONFIG_DRIFT_HEAL

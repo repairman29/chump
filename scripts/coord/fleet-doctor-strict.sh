@@ -1450,6 +1450,56 @@ print(last_reconcile)
 #      mode #4593 closed for the UNSET case, but not for the OVERRIDDEN case.
 #      This check diffs each tracked file's canonical value against any live
 #      untracked file's literal (non-`:=`) assignment of the same var.
+# EFFECTIVE-1891: self-heal. Rewrites each drifted HARD `VAR=value` line in a
+# machine-local override env file (providers.env / chumpd.env) to the tracked
+# value, keeping a .drift-bak copy. Hand-deployed *.sh launchers are never
+# rewritten (code, not config) and stay FAIL for a human. Only the drifted
+# line changes. Returns 0 iff at least one file was rewritten. $1 = drift JSON.
+_config_drift_heal() {
+    local amb="${CHUMP_AMBIENT_LOG:-$REPO_ROOT/.chump-locks/ambient.jsonl}"
+    printf '%s' "$1" | python3 -c '
+import json, re, shutil, sys, time
+amb = sys.argv[1]
+by_file = {}
+for x in json.load(sys.stdin)["drifted"]:
+    if x["live_file"].endswith(".env"):
+        by_file.setdefault(x["live_file"], []).append(x)
+healed = 0
+for p, items in by_file.items():
+    try:
+        lines = open(p).read().split("\n")
+    except OSError:
+        continue
+    changed = []
+    for x in items:
+        var, new = x["var"], x["tracked_value"]
+        pat = re.compile(r"^(\s*(?:export\s+)?)" + re.escape(var) + r"=([^\s#]*)(.*)$")
+        for i, ln in enumerate(lines):
+            if ":=" in ln:
+                continue
+            m = pat.match(ln)
+            if m and m.group(2) != new:
+                changed.append({"var": var, "old": m.group(2), "new": new})
+                lines[i] = m.group(1) + var + "=" + new + m.group(3)
+    if changed:
+        # One backup per file per heal, taken BEFORE any line is rewritten,
+        # so it always holds every original value.
+        shutil.copy2(p, p + ".drift-bak")
+        open(p, "w").write("\n".join(lines))
+        healed += 1
+        try:
+            with open(amb, "a") as a:
+                a.write(json.dumps({"ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                    "kind": "tracked_config_drift_healed", "file": p,
+                    "backup": p + ".drift-bak", "changes": changed,
+                    "detail": "healed %d var(s) in %s" % (len(changed), p),
+                    "source": "fleet-doctor-strict.sh"}) + "\n")
+        except OSError:
+            pass
+sys.exit(0 if healed else 1)
+' "$amb" 2>/dev/null
+}
+
 check_tracked_config_drift() {
     if ! command -v python3 &>/dev/null; then
         register_check "tracked-config-drift" "skip" "python3 unavailable — skipping config-drift scan" ""
@@ -1546,6 +1596,14 @@ print(json.dumps({"checked": len(canon), "drifted": drifted}))
     local checked_count drift_count
     checked_count="$(printf '%s' "$drift_out" | python3 -c 'import json,sys; print(json.load(sys.stdin)["checked"])' 2>/dev/null || echo 0)"
     drift_count="$(printf '%s' "$drift_out" | python3 -c 'import json,sys; print(len(json.load(sys.stdin)["drifted"]))' 2>/dev/null || echo 0)"
+
+    # EFFECTIVE-1891: self-heal once, then re-scan. Opt out: CHUMP_CONFIG_DRIFT_HEAL=0.
+    if [[ "$drift_count" -gt 0 && "${CHUMP_CONFIG_DRIFT_HEAL:-1}" != "0" && -z "${_CONFIG_DRIFT_HEALED:-}" ]]; then
+        if _config_drift_heal "$drift_out"; then
+            _CONFIG_DRIFT_HEALED=1 check_tracked_config_drift
+            return
+        fi
+    fi
 
     if [[ "$drift_count" -gt 0 ]]; then
         local detail
