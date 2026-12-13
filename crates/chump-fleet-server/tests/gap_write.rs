@@ -608,8 +608,7 @@ exit 0
         std::fs::read_to_string(mission_dir.join("fake-chump.log")).unwrap_or_default();
     let last_mission_reserve = m_log_after
         .lines()
-        .filter(|l| l.starts_with("gap reserve") && l.contains("INFRA-6278"))
-        .last()
+        .rfind(|l| l.starts_with("gap reserve") && l.contains("INFRA-6278"))
         .expect("expected mission reserve line with INFRA-6278");
     assert!(
         last_mission_reserve.contains("--force-duplicate"),
