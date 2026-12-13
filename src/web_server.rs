@@ -8103,34 +8103,258 @@ async fn handle_debt() -> Json<serde_json::Value> {
     }))
 }
 
-/// GET /api/dashboard-summary — INFRA-8179: honest landing/ci_qa health on the
-/// `chump --web` serve path (mirrors `chump-fleet-server::dashboard::build_summary`).
+#[derive(Clone)]
+struct WebLivePrSnapshot {
+    open_nums: std::collections::BTreeSet<u64>,
+    wedged_nums: std::collections::BTreeSet<u64>,
+    merges_24h: u64,
+}
+
+static WEB_LIVE_PR_CACHE: std::sync::OnceLock<
+    std::sync::Mutex<Option<(std::time::Instant, WebLivePrSnapshot)>>,
+> = std::sync::OnceLock::new();
+
+fn fetch_web_live_pr_snapshot() -> Option<WebLivePrSnapshot> {
+    let cell = WEB_LIVE_PR_CACHE.get_or_init(|| std::sync::Mutex::new(None));
+    if let Ok(guard) = cell.lock() {
+        if let Some((ts, ref snap)) = *guard {
+            if ts.elapsed() < std::time::Duration::from_secs(30) {
+                return Some(snap.clone());
+            }
+        }
+    }
+
+    const WEDGED_STATES: &[&str] = &[
+        "DIRTY",
+        "BLOCKED",
+        "BEHIND",
+        "UNSTABLE",
+        "WEDGED",
+        "STUCK",
+        "CONFLICTING",
+        "HAS_HOOKS",
+    ];
+
+    let mut open_nums = std::collections::BTreeSet::new();
+    let mut wedged_nums = std::collections::BTreeSet::new();
+    let mut got_open = false;
+
+    if let Ok(out) = std::process::Command::new("gh")
+        .args([
+            "pr",
+            "list",
+            "--repo",
+            "repairman29/chump",
+            "--state",
+            "open",
+            "--limit",
+            "100",
+            "--json",
+            "number,mergeable,mergeStateStatus,autoMergeRequest",
+        ])
+        .output()
+    {
+        if out.status.success() {
+            if let Ok(arr) = serde_json::from_slice::<Vec<serde_json::Value>>(&out.stdout) {
+                for item in arr {
+                    let Some(num) = item.get("number").and_then(|n| n.as_u64()) else {
+                        continue;
+                    };
+                    open_nums.insert(num);
+                    let m_up = item
+                        .get("mergeable")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("")
+                        .trim()
+                        .to_ascii_uppercase();
+                    let ms_up = item
+                        .get("mergeStateStatus")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("")
+                        .trim()
+                        .to_ascii_uppercase();
+                    let auto_on = item
+                        .get("autoMergeRequest")
+                        .map(|v| !v.is_null())
+                        .unwrap_or(false);
+                    let is_wedged = WEDGED_STATES.contains(&m_up.as_str())
+                        || WEDGED_STATES.contains(&ms_up.as_str())
+                        || (auto_on
+                            && ((!m_up.is_empty() && m_up != "CLEAN" && m_up != "MERGEABLE")
+                                || (!ms_up.is_empty() && ms_up != "CLEAN")));
+                    if is_wedged {
+                        wedged_nums.insert(num);
+                    }
+                }
+                got_open = true;
+            }
+        }
+    }
+
+    if !got_open {
+        if let Ok(out) = std::process::Command::new("gh")
+            .args([
+                "api",
+                "--paginate",
+                "--slurp",
+                "/repos/repairman29/chump/pulls?state=open&per_page=100",
+            ])
+            .output()
+        {
+            if out.status.success() {
+                if let Ok(pages) = serde_json::from_slice::<serde_json::Value>(&out.stdout) {
+                    if let Some(outer) = pages.as_array() {
+                        for page in outer {
+                            if let Some(items) = page.as_array() {
+                                for item in items {
+                                    if let Some(num) = item.get("number").and_then(|n| n.as_u64()) {
+                                        open_nums.insert(num);
+                                    }
+                                }
+                            } else if let Some(num) = page.get("number").and_then(|n| n.as_u64()) {
+                                open_nums.insert(num);
+                            }
+                        }
+                        got_open = true;
+                    }
+                }
+            }
+        }
+    }
+    if !got_open {
+        return None;
+    }
+
+    let cutoff = (chrono::Utc::now() - chrono::Duration::hours(24))
+        .to_rfc3339_opts(chrono::SecondsFormat::Secs, true);
+    let mut merges_24h: Option<u64> = None;
+    if let Ok(out) = std::process::Command::new("gh")
+        .args([
+            "pr",
+            "list",
+            "--repo",
+            "repairman29/chump",
+            "--state",
+            "merged",
+            "--limit",
+            "100",
+            "--json",
+            "number,mergedAt",
+        ])
+        .output()
+    {
+        if out.status.success() {
+            if let Ok(arr) = serde_json::from_slice::<Vec<serde_json::Value>>(&out.stdout) {
+                let count = arr
+                    .iter()
+                    .filter(|pr| {
+                        pr.get("mergedAt")
+                            .and_then(|v| v.as_str())
+                            .map(|t| t >= cutoff.as_str())
+                            .unwrap_or(false)
+                    })
+                    .count() as u64;
+                merges_24h = Some(count);
+            }
+        }
+    }
+    if merges_24h.is_none() {
+        if let Ok(out) = std::process::Command::new("gh")
+            .args([
+                "api",
+                "/repos/repairman29/chump/pulls?state=closed&sort=updated&direction=desc&per_page=100",
+            ])
+            .output()
+        {
+            if out.status.success() {
+                if let Ok(arr) = serde_json::from_slice::<Vec<serde_json::Value>>(&out.stdout) {
+                    let count = arr
+                        .iter()
+                        .filter(|pr| {
+                            pr.get("merged_at")
+                                .and_then(|v| v.as_str())
+                                .map(|t| !t.is_empty() && t >= cutoff.as_str())
+                                .unwrap_or(false)
+                        })
+                        .count() as u64;
+                    merges_24h = Some(count);
+                }
+            }
+        }
+    }
+    let merges_24h = merges_24h?;
+    let snap = WebLivePrSnapshot {
+        open_nums,
+        wedged_nums,
+        merges_24h,
+    };
+    if let Ok(mut guard) = cell.lock() {
+        *guard = Some((std::time::Instant::now(), snap.clone()));
+    }
+    Some(snap)
+}
+
+/// GET /api/dashboard-summary — INFRA-8179 / wo-77914: live GitHub PR counts
+/// on real checkouts with `.chump/github_cache.db` fallback (mirrors
+/// `chump-fleet-server::dashboard::build_summary`).
 async fn handle_dashboard_summary() -> Json<serde_json::Value> {
     let repo_root = active_cockpit_repo_root();
+    let checkout = repo_path::repo_root();
+    let is_real_checkout = std::fs::canonicalize(&repo_root).ok()
+        == std::fs::canonicalize(&checkout).ok()
+        || repo_root == checkout;
+
+    let live_snapshot = if is_real_checkout {
+        tokio::task::spawn_blocking(fetch_web_live_pr_snapshot)
+            .await
+            .ok()
+            .flatten()
+    } else {
+        None
+    };
 
     let mut stuck_prs = 0u64;
     let mut today_ships = 0u64;
-    let cache_db = repo_root.join(".chump").join("github_cache.db");
-    if let Ok(conn) =
-        rusqlite::Connection::open_with_flags(&cache_db, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)
-    {
-        let cutoff = (chrono::Utc::now() - chrono::Duration::hours(24))
-            .to_rfc3339_opts(chrono::SecondsFormat::Secs, true);
-        if let Ok(c) = conn.query_row(
-            "SELECT COUNT(*) FROM pr_state WHERE merged_at IS NOT NULL AND merged_at >= ?1",
-            rusqlite::params![cutoff],
-            |r| r.get::<_, i64>(0),
+    let mut open_prs = 0u64;
+    let pr_counts_source;
+
+    if let Some(ref snap) = live_snapshot {
+        pr_counts_source = "github_live";
+        today_ships = snap.merges_24h;
+        open_prs = snap.open_nums.len() as u64;
+        stuck_prs = snap.wedged_nums.len() as u64;
+    } else {
+        pr_counts_source = "github_cache_fallback";
+        let cache_db = repo_root.join(".chump").join("github_cache.db");
+        if let Ok(conn) = rusqlite::Connection::open_with_flags(
+            &cache_db,
+            rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
         ) {
-            today_ships = c.max(0) as u64;
-        }
-        if let Ok(c) = conn.query_row(
-            "SELECT COUNT(*) FROM pr_state \
-             WHERE (merged_at IS NULL OR merged_at = '') \
-               AND UPPER(COALESCE(mergeable_state, '')) IN ('DIRTY', 'BLOCKED', 'BEHIND', 'UNSTABLE', 'WEDGED', 'STUCK')",
-            [],
-            |r| r.get::<_, i64>(0),
-        ) {
-            stuck_prs += c.max(0) as u64;
+            let cutoff = (chrono::Utc::now() - chrono::Duration::hours(24))
+                .to_rfc3339_opts(chrono::SecondsFormat::Secs, true);
+            if let Ok(c) = conn.query_row(
+                "SELECT COUNT(*) FROM pr_state WHERE merged_at IS NOT NULL AND merged_at >= ?1",
+                rusqlite::params![cutoff],
+                |r| r.get::<_, i64>(0),
+            ) {
+                today_ships = c.max(0) as u64;
+            }
+            if let Ok(c) = conn.query_row(
+                "SELECT COUNT(*) FROM pr_state WHERE (merged_at IS NULL OR merged_at = '')",
+                [],
+                |r| r.get::<_, i64>(0),
+            ) {
+                open_prs = c.max(0) as u64;
+            }
+            if let Ok(c) = conn.query_row(
+                "SELECT COUNT(*) FROM pr_state \
+                 WHERE (merged_at IS NULL OR merged_at = '') \
+                   AND UPPER(COALESCE(mergeable_state, '')) IN ('DIRTY', 'BLOCKED', 'BEHIND', 'UNSTABLE', 'WEDGED', 'STUCK')",
+                [],
+                |r| r.get::<_, i64>(0),
+            ) {
+                stuck_prs += c.max(0) as u64;
+            }
         }
     }
 
@@ -8138,6 +8362,10 @@ async fn handle_dashboard_summary() -> Json<serde_json::Value> {
     let mut raw_pct: Option<f64> = None;
     let mut raw_sample: u64 = 0;
     let mut raw_status = "unknown".to_string();
+    let mut live_wedged_from_ambient = live_snapshot
+        .as_ref()
+        .map(|s| s.wedged_nums.clone())
+        .unwrap_or_default();
     if let Ok(content) = std::fs::read_to_string(&ambient_path) {
         for line in content.lines() {
             if let Ok(v) = serde_json::from_str::<serde_json::Value>(line) {
@@ -8157,13 +8385,29 @@ async fn handle_dashboard_summary() -> Json<serde_json::Value> {
                         "pr_wedged" | "pr_stuck" | "pr_stuck_announced" | "pr_stuck_cluster"
                         | "landing_wedged",
                     ) => {
-                        let c = v.get("count").and_then(|x| x.as_u64()).unwrap_or(1);
-                        stuck_prs += c;
+                        if let Some(ref snap) = live_snapshot {
+                            if let Some(n) = v
+                                .get("pr")
+                                .or_else(|| v.get("pr_number"))
+                                .or_else(|| v.get("number"))
+                                .and_then(|x| x.as_u64())
+                            {
+                                if snap.open_nums.contains(&n) {
+                                    live_wedged_from_ambient.insert(n);
+                                }
+                            }
+                        } else {
+                            let c = v.get("count").and_then(|x| x.as_u64()).unwrap_or(1);
+                            stuck_prs += c;
+                        }
                     }
                     _ => {}
                 }
             }
         }
+    }
+    if live_snapshot.is_some() {
+        stuck_prs = live_wedged_from_ambient.len() as u64;
     }
 
     let (ci_qa_score, landing_pct, landing_status) = if stuck_prs > 0 {
@@ -8217,6 +8461,8 @@ async fn handle_dashboard_summary() -> Json<serde_json::Value> {
     Json(serde_json::json!({
         "today_ships": today_ships,
         "merges_24h": today_ships,
+        "open_prs": open_prs,
+        "pr_counts_source": pr_counts_source,
         "ci_qa_score": ci_qa_score,
         "stuck_prs": stuck_prs,
         "landing_wedged_prs": stuck_prs,

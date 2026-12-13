@@ -62,6 +62,27 @@ pub struct DashboardSummary {
     /// ever self-reported. Board-visible "did the last node self-test pass"
     /// instead of needing an operator to SSH in and eyeball `systemctl`.
     pub ribbon_acceptance: Vec<NodeInstallVerified>,
+    /// wo-77914: total open PRs (live GitHub API on real checkouts, or
+    /// `.chump/github_cache.db` fallback).
+    pub open_prs: u64,
+    /// wo-77914: `"github_live"` | `"github_cache_fallback"`.
+    pub pr_counts_source: String,
+}
+
+/// Live open-PR metadata returned by GitHub API/CLI or a unit-test mock.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LiveOpenPr {
+    pub number: u64,
+    pub mergeable: String,
+    pub merge_state_status: String,
+    pub auto_merge_enabled: bool,
+}
+
+/// Live GitHub PR snapshot used by `/api/dashboard-summary`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LivePrSnapshot {
+    pub open_prs: Vec<LiveOpenPr>,
+    pub merges_24h: u64,
 }
 
 /// Payload surfaced from the most-recent `kind=ci_qa_score` ambient event,
@@ -1206,15 +1227,323 @@ fn read_debt_index_from_ambient(repo_root: &Path) -> Option<DebtIndexResponse> {
 
 // ── entrypoint called from routes ─────────────────────────────────────────────
 
+const LIVE_PR_CACHE_TTL_SECS: u64 = 30;
+static LIVE_PR_CACHE: std::sync::OnceLock<
+    std::sync::Mutex<Option<(std::time::Instant, u32, LivePrSnapshot)>>,
+> = std::sync::OnceLock::new();
+
+fn is_real_checkout(data_root: &Path) -> bool {
+    let checkout = repo_root();
+    std::fs::canonicalize(data_root).ok() == std::fs::canonicalize(&checkout).ok()
+        || data_root == checkout
+}
+
+fn is_live_open_pr_wedged(pr: &LiveOpenPr) -> bool {
+    const WEDGED_STATES: &[&str] = &[
+        "DIRTY",
+        "BLOCKED",
+        "BEHIND",
+        "UNSTABLE",
+        "WEDGED",
+        "STUCK",
+        "CONFLICTING",
+        "HAS_HOOKS",
+    ];
+    let m_up = pr.mergeable.trim().to_ascii_uppercase();
+    let ms_up = pr.merge_state_status.trim().to_ascii_uppercase();
+    WEDGED_STATES.contains(&m_up.as_str())
+        || WEDGED_STATES.contains(&ms_up.as_str())
+        || (pr.auto_merge_enabled
+            && ((!m_up.is_empty() && m_up != "CLEAN" && m_up != "MERGEABLE")
+                || (!ms_up.is_empty() && ms_up != "CLEAN")))
+}
+
+fn fetch_live_open_prs_uncached() -> Option<Vec<LiveOpenPr>> {
+    // 1. Primary: `gh pr list` returns mergeable + mergeStateStatus + autoMergeRequest.
+    if let Ok(out) = std::process::Command::new("gh")
+        .args([
+            "pr",
+            "list",
+            "--repo",
+            "repairman29/chump",
+            "--state",
+            "open",
+            "--limit",
+            "100",
+            "--json",
+            "number,mergeable,mergeStateStatus,autoMergeRequest",
+        ])
+        .output()
+    {
+        if out.status.success() {
+            if let Ok(arr) = serde_json::from_slice::<Vec<serde_json::Value>>(&out.stdout) {
+                let mut prs = Vec::with_capacity(arr.len());
+                for item in arr {
+                    let Some(number) = item.get("number").and_then(|n| n.as_u64()) else {
+                        continue;
+                    };
+                    let mergeable = item
+                        .get("mergeable")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("")
+                        .to_string();
+                    let merge_state_status = item
+                        .get("mergeStateStatus")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("")
+                        .to_string();
+                    let auto_merge_enabled = item
+                        .get("autoMergeRequest")
+                        .map(|v| !v.is_null())
+                        .unwrap_or(false);
+                    prs.push(LiveOpenPr {
+                        number,
+                        mergeable,
+                        merge_state_status,
+                        auto_merge_enabled,
+                    });
+                }
+                return Some(prs);
+            }
+        }
+    }
+
+    // 2. REST fallback: `gh api --paginate --slurp /repos/repairman29/chump/pulls?state=open&per_page=100`.
+    let out = std::process::Command::new("gh")
+        .args([
+            "api",
+            "--paginate",
+            "--slurp",
+            "/repos/repairman29/chump/pulls?state=open&per_page=100",
+        ])
+        .output()
+        .ok()?;
+    if !out.status.success() {
+        return None;
+    }
+    let pages: serde_json::Value = serde_json::from_slice(&out.stdout).ok()?;
+    let mut prs = Vec::new();
+    if let Some(outer) = pages.as_array() {
+        for page in outer {
+            if let Some(items) = page.as_array() {
+                for item in items {
+                    if let Some(number) = item.get("number").and_then(|n| n.as_u64()) {
+                        prs.push(LiveOpenPr {
+                            number,
+                            mergeable: String::new(),
+                            merge_state_status: String::new(),
+                            auto_merge_enabled: item
+                                .get("auto_merge")
+                                .map(|v| !v.is_null())
+                                .unwrap_or(false),
+                        });
+                    }
+                }
+            } else if let Some(number) = page.get("number").and_then(|n| n.as_u64()) {
+                prs.push(LiveOpenPr {
+                    number,
+                    mergeable: String::new(),
+                    merge_state_status: String::new(),
+                    auto_merge_enabled: page
+                        .get("auto_merge")
+                        .map(|v| !v.is_null())
+                        .unwrap_or(false),
+                });
+            }
+        }
+    }
+    Some(prs)
+}
+
+fn fetch_live_merges_24h_uncached(window_hours: u32) -> Option<u64> {
+    let cutoff = cutoff_rfc3339(window_hours);
+    if let Ok(out) = std::process::Command::new("gh")
+        .args([
+            "pr",
+            "list",
+            "--repo",
+            "repairman29/chump",
+            "--state",
+            "merged",
+            "--limit",
+            "100",
+            "--json",
+            "number,mergedAt",
+        ])
+        .output()
+    {
+        if out.status.success() {
+            if let Ok(arr) = serde_json::from_slice::<Vec<serde_json::Value>>(&out.stdout) {
+                let count = arr
+                    .iter()
+                    .filter(|pr| {
+                        pr.get("mergedAt")
+                            .and_then(|v| v.as_str())
+                            .map(|t| t >= cutoff.as_str())
+                            .unwrap_or(false)
+                    })
+                    .count() as u64;
+                return Some(count);
+            }
+        }
+    }
+
+    let out = std::process::Command::new("gh")
+        .args([
+            "api",
+            "/repos/repairman29/chump/pulls?state=closed&sort=updated&direction=desc&per_page=100",
+        ])
+        .output()
+        .ok()?;
+    if !out.status.success() {
+        return None;
+    }
+    let arr: Vec<serde_json::Value> = serde_json::from_slice(&out.stdout).ok()?;
+    let count = arr
+        .iter()
+        .filter(|pr| {
+            pr.get("merged_at")
+                .and_then(|v| v.as_str())
+                .map(|t| !t.is_empty() && t >= cutoff.as_str())
+                .unwrap_or(false)
+        })
+        .count() as u64;
+    Some(count)
+}
+
+fn fetch_live_pr_snapshot_cached(window_hours: u32) -> Option<LivePrSnapshot> {
+    let cell = LIVE_PR_CACHE.get_or_init(|| std::sync::Mutex::new(None));
+    if let Ok(guard) = cell.lock() {
+        if let Some((ts, cached_win, ref snap)) = *guard {
+            if cached_win == window_hours
+                && ts.elapsed() < std::time::Duration::from_secs(LIVE_PR_CACHE_TTL_SECS)
+            {
+                return Some(snap.clone());
+            }
+        }
+    }
+
+    let open_prs = fetch_live_open_prs_uncached()?;
+    let merges_24h = fetch_live_merges_24h_uncached(window_hours)?;
+    let snap = LivePrSnapshot {
+        open_prs,
+        merges_24h,
+    };
+    if let Ok(mut guard) = cell.lock() {
+        *guard = Some((std::time::Instant::now(), window_hours, snap.clone()));
+    }
+    Some(snap)
+}
+
+fn count_open_prs_from_cache(repo_root: &Path) -> u64 {
+    let db_path = repo_root.join(".chump").join("github_cache.db");
+    let Ok(conn) = Connection::open_with_flags(&db_path, OpenFlags::SQLITE_OPEN_READ_ONLY) else {
+        return 0;
+    };
+    let Ok(mut col_stmt) = conn.prepare("PRAGMA table_info(pr_state)") else {
+        return 0;
+    };
+    let Ok(col_rows) = col_stmt.query_map([], |r| r.get::<_, String>(1)) else {
+        return 0;
+    };
+    let cols: std::collections::BTreeSet<String> = col_rows
+        .filter_map(|r| r.ok())
+        .map(|s| s.to_ascii_lowercase())
+        .collect();
+    let open_filter = if cols.contains("raw_payload_json") {
+        "AND (CASE WHEN raw_payload_json IS NOT NULL AND json_valid(raw_payload_json) \
+         THEN LOWER(COALESCE(json_extract(raw_payload_json, '$.state'), \
+         json_extract(raw_payload_json, '$.pull_request.state'), 'open')) \
+         ELSE 'open' END) != 'closed'"
+    } else if cols.contains("state") {
+        "AND UPPER(COALESCE(state, 'OPEN')) = 'OPEN'"
+    } else {
+        ""
+    };
+    let sql = format!(
+        "SELECT COUNT(*) FROM pr_state WHERE (merged_at IS NULL OR merged_at = '') {open_filter}"
+    );
+    conn.query_row(&sql, [], |r| r.get::<_, i64>(0))
+        .map(|c| c.max(0) as u64)
+        .unwrap_or(0)
+}
+
 /// Build the full `DashboardSummary` for a given repo root.
 /// All errors are absorbed into reasonable defaults.
 pub fn build_summary(repo_root: &Path) -> DashboardSummary {
+    build_summary_with_fetcher(repo_root, None::<&fn(u32) -> Option<LivePrSnapshot>>)
+}
+
+/// Build `DashboardSummary` with an optional injectable live GitHub PR
+/// fetcher (used by deterministic unit tests).
+pub fn build_summary_with_fetcher<F>(repo_root: &Path, fetcher: Option<&F>) -> DashboardSummary
+where
+    F: Fn(u32) -> Option<LivePrSnapshot> + ?Sized,
+{
     const WINDOW_HOURS: u32 = 24;
 
-    let today_ships = count_today_ships(repo_root, WINDOW_HOURS);
+    let real_checkout = is_real_checkout(repo_root);
+    let live_snapshot = match fetcher {
+        Some(f) => f(WINDOW_HOURS),
+        None if real_checkout => fetch_live_pr_snapshot_cached(WINDOW_HOURS),
+        None => None,
+    };
+
+    let (today_ships, open_prs, stuck_prs, pr_counts_source) = match live_snapshot {
+        Some(snap) => {
+            let live_open_nums: std::collections::BTreeSet<u64> =
+                snap.open_prs.iter().map(|p| p.number).collect();
+            let mut wedged_nums: std::collections::BTreeSet<u64> = snap
+                .open_prs
+                .iter()
+                .filter(|p| is_live_open_pr_wedged(p))
+                .map(|p| p.number)
+                .collect();
+
+            // Reconcile any numbered ambient/signaled events ONLY if the PR is
+            // still open on GitHub — never let un-reconciled historical
+            // ambient events inflate stuck_prs above live open PRs.
+            let mut ambient_nums = std::collections::BTreeSet::new();
+            let mut unused_unnumbered = 0u64;
+            let mut unused_cluster = 0u64;
+            collect_wedged_prs_from_ambient(
+                repo_root,
+                WINDOW_HOURS,
+                &mut ambient_nums,
+                &mut unused_unnumbered,
+                &mut unused_cluster,
+            );
+            collect_wedged_prs_from_signaled_file(repo_root, &mut ambient_nums);
+            for n in ambient_nums {
+                if live_open_nums.contains(&n) {
+                    wedged_nums.insert(n);
+                }
+            }
+
+            (
+                snap.merges_24h,
+                snap.open_prs.len() as u64,
+                wedged_nums.len() as u64,
+                "github_live".to_string(),
+            )
+        }
+        None => {
+            let ships = if fetcher.is_some() || real_checkout {
+                count_today_ships_from_cache(repo_root, WINDOW_HOURS).unwrap_or(0)
+            } else {
+                count_today_ships(repo_root, WINDOW_HOURS)
+            };
+            (
+                ships,
+                count_open_prs_from_cache(repo_root),
+                count_stuck_or_wedged_prs(repo_root, WINDOW_HOURS),
+                "github_cache_fallback".to_string(),
+            )
+        }
+    };
+
     let raw_ci_qa =
         read_ci_qa_score(repo_root, WINDOW_HOURS).or_else(|| compute_ci_qa_score_live(repo_root));
-    let stuck_prs = count_stuck_or_wedged_prs(repo_root, WINDOW_HOURS);
 
     let ci_qa_score = match (raw_ci_qa, stuck_prs) {
         (Some(mut score), n) if n > 0 => {
@@ -1308,6 +1637,8 @@ pub fn build_summary(repo_root: &Path) -> DashboardSummary {
         active_leases,
         window_hours: WINDOW_HOURS,
         ribbon_acceptance,
+        open_prs,
+        pr_counts_source,
     }
 }
 
@@ -1434,6 +1765,8 @@ mod tests {
             active_leases: Vec::new(),
             window_hours: 24,
             ribbon_acceptance: Vec::new(),
+            open_prs: 0,
+            pr_counts_source: "github_cache_fallback".to_string(),
         };
 
         let v: serde_json::Value = serde_json::to_value(&summary).unwrap();
@@ -1731,5 +2064,89 @@ mod tests {
             None,
             "read must return None after delete"
         );
+    }
+
+    #[test]
+    fn build_summary_with_live_fetcher_reconciles_ambient_against_open_prs() {
+        let tmp = tempfile::tempdir().unwrap();
+        let now_ms = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_millis() as i64;
+        // Write 92 stale ambient wedged events for closed/merged PRs plus 1 for still-open PR 6293.
+        let mut lines: Vec<String> = (5000..5091)
+            .map(|n| format!(r#"{{"kind":"pr_wedged","ts_ms":{now_ms},"pr":{n}}}"#))
+            .collect();
+        lines.push(format!(
+            r#"{{"kind":"pr_stuck_cluster","ts_ms":{now_ms},"count":92}}"#
+        ));
+        lines.push(format!(
+            r#"{{"kind":"pr_wedged","ts_ms":{now_ms},"pr":6293}}"#
+        ));
+        write_ambient(tmp.path(), &lines);
+
+        let fetcher = |_win: u32| -> Option<LivePrSnapshot> {
+            Some(LivePrSnapshot {
+                open_prs: vec![
+                    LiveOpenPr {
+                        number: 6291,
+                        mergeable: "CONFLICTING".into(),
+                        merge_state_status: "DIRTY".into(),
+                        auto_merge_enabled: false,
+                    },
+                    LiveOpenPr {
+                        number: 6293,
+                        mergeable: "MERGEABLE".into(),
+                        merge_state_status: "CLEAN".into(),
+                        auto_merge_enabled: false,
+                    },
+                    LiveOpenPr {
+                        number: 6298,
+                        mergeable: "MERGEABLE".into(),
+                        merge_state_status: "CLEAN".into(),
+                        auto_merge_enabled: true,
+                    },
+                ],
+                merges_24h: 24,
+            })
+        };
+
+        let summary = build_summary_with_fetcher(tmp.path(), Some(&fetcher));
+        assert_eq!(summary.pr_counts_source, "github_live");
+        assert_eq!(summary.today_ships, 24);
+        assert_eq!(summary.merges_24h, 24);
+        assert_eq!(summary.open_prs, 3);
+        // 6291 (DIRTY/CONFLICTING) + 6293 (open + signaled in ambient) = 2; stale 5000..5090 & count=92 ignored!
+        assert_eq!(summary.stuck_prs, 2);
+        assert!(summary.stuck_prs <= summary.open_prs);
+    }
+
+    #[test]
+    fn build_summary_with_unavailable_live_fetcher_falls_back_to_cache() {
+        let tmp = tempfile::tempdir().unwrap();
+        let chump_dir = tmp.path().join(".chump");
+        std::fs::create_dir_all(&chump_dir).unwrap();
+        let conn = Connection::open(chump_dir.join("github_cache.db")).unwrap();
+        conn.execute_batch(
+            "CREATE TABLE pr_state (
+                number INTEGER PRIMARY KEY,
+                merged_at TEXT,
+                mergeable_state TEXT,
+                raw_payload_json TEXT,
+                updated_at_api TEXT NOT NULL DEFAULT '',
+                fetched_at_local TEXT NOT NULL DEFAULT ''
+            );
+            INSERT INTO pr_state (number, merged_at, mergeable_state, raw_payload_json) VALUES
+                (101, NULL, 'DIRTY', '{\"state\":\"open\"}'),
+                (102, NULL, 'CLEAN', '{\"state\":\"open\"}');",
+        )
+        .unwrap();
+        drop(conn);
+
+        let fetcher = |_win: u32| -> Option<LivePrSnapshot> { None };
+        let summary = build_summary_with_fetcher(tmp.path(), Some(&fetcher));
+        assert_eq!(summary.pr_counts_source, "github_cache_fallback");
+        assert_eq!(summary.open_prs, 2);
+        assert_eq!(summary.stuck_prs, 1);
     }
 }

@@ -25,6 +25,15 @@ grep -q '^scripts/ci/test-new-thing.sh$' "$fx/scripts/ci/preflight-extra.d/ZERO-
 git -C "$fx" log -1 --format=%s | grep -q '^ZERO-WASTE-164:' && ok "commit carries gap id" || bad "commit subject"
 bash "$fx/wire.sh" --dir "$fx" >/dev/null 2>&1 && rc=0 || rc=$?
 [[ $rc == 3 ]] && ok "second run is a no-op (exit 3)" || bad "second run rc=$rc"
+# wo-77914: non-empty NEW without --gap on main must fail exit 2 (never default
+# silently to ZERO-WASTE-164), while a gap-named branch auto-infers --gap.
+printf '#!/usr/bin/env bash\nexit 0\n' > "$fx/scripts/ci/test-unflagged-thing.sh"
+git -C "$fx" add -A; git -C "$fx" -c user.name=t -c user.email=t@t commit -qm "add unflagged test"
+bash "$fx/wire.sh" --dir "$fx" >/dev/null 2>"$T/nogap.err" && rc=0 || rc=$?
+[[ $rc == 2 ]] && grep -q "ZERO-WASTE-164" "$T/nogap.err" && ok "non-empty NEW without --gap on main exits 2 (kills default-to-ZERO-WASTE-164 mutant)" || bad "missing --gap refusal rc=$rc"
+git -C "$fx" checkout -qb chump/infra-9999-infer-test
+bash "$fx/wire.sh" --dir "$fx" >/dev/null && grep -q '^scripts/ci/test-unflagged-thing.sh$' "$fx/scripts/ci/preflight-extra.d/INFRA-9999.txt" && ok "gap-named branch auto-infers INFRA-9999.txt" || bad "branch gap inference"
+git -C "$fx" checkout -q main
 # A census failure AFTER the edit must not commit (review organ defect on #6056):
 # add another unwired test, then make the fixture's census fail on its second call.
 # The real census is copied with its lib so the first call still classifies.

@@ -766,3 +766,82 @@ fn node_resume_dry_run_leaves_pause_untouched() {
         "--dry-run must NOT remove the node pause sentinel"
     );
 }
+
+#[test]
+fn gap_reserve_refuses_duplicate_open_pr_unless_forced() {
+    let dir = tempfile::tempdir().unwrap();
+    setup_isolated_repo(dir.path());
+
+    let gap_id = reserve_gap(dir.path(), "INFRA", "Fix cockpit dashboard live PR counts");
+    let link_out = run(
+        dir.path(),
+        &["gap", "link-pr", &gap_id, "6278", "--sha", "deadbeef"],
+    );
+    assert!(
+        link_out.status.success(),
+        "gap link-pr failed: {}",
+        stderr(&link_out)
+    );
+
+    // Duplicate title against open PR in gap_prs must exit non-zero (kills M1 exit->warn).
+    let dup_out = run(
+        dir.path(),
+        &[
+            "gap",
+            "reserve",
+            "--domain",
+            "INFRA",
+            "--title",
+            "[GH#12] Fix cockpit dashboard live PR counts!",
+        ],
+    );
+    assert!(
+        !dup_out.status.success(),
+        "duplicate reserve must exit non-zero, stdout={} stderr={}",
+        stdout(&dup_out),
+        stderr(&dup_out)
+    );
+    let err = stderr(&dup_out);
+    assert!(
+        err.contains("refusing duplicate of open PR #6278") && err.contains(&gap_id),
+        "stderr must cite open PR #6278 and {gap_id}, got: {err}"
+    );
+
+    // --force-duplicate bypasses the open-PR dedup refusal (kills M2).
+    let bypass_dup = run(
+        dir.path(),
+        &[
+            "gap",
+            "reserve",
+            "--domain",
+            "INFRA",
+            "--title",
+            "Fix cockpit dashboard live PR counts",
+            "--force-duplicate",
+        ],
+    );
+    assert!(
+        bypass_dup.status.success(),
+        "--force-duplicate must bypass open-PR dedup, stderr={}",
+        stderr(&bypass_dup)
+    );
+
+    // --force also bypasses the open-PR dedup refusal (kills M2).
+    let bypass_force = run(
+        dir.path(),
+        &[
+            "gap",
+            "reserve",
+            "--domain",
+            "INFRA",
+            "--title",
+            "Fix cockpit dashboard live PR counts",
+            "--force",
+        ],
+    );
+    assert!(
+        bypass_force.status.success(),
+        "--force must bypass open-PR dedup, stderr={}",
+        stderr(&bypass_force)
+    );
+}

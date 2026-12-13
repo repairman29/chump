@@ -1414,6 +1414,35 @@ pub(crate) async fn dispatch_gap_or_tail(args: Vec<String>) -> Result<()> {
                     }
                 }
 
+                // ── Strict open-PR deduplication (wo-77914) ──────────────────────
+                // Unlike INFRA-1982's general state.db gap-table similarity check
+                // (which stays advisory WARN below), this gate fires ONLY when an
+                // actual open PR already exists in `gap_prs` or GitHub, preventing
+                // duplicate PR spam before claim time. Bypass with --force-duplicate
+                // (or --force); CHUMP_RESERVE_SCAN_OPEN_PRS=0 skips the GitHub call.
+                let force_duplicate = args.iter().any(|a| a == "--force-duplicate");
+                if !force && !force_duplicate {
+                    match store.find_duplicate_open_pr_gap(
+                        &title,
+                        reserve_external_repo.as_deref(),
+                        None,
+                    ) {
+                        Ok(Some(dup)) => {
+                            eprintln!(
+                                "chump gap reserve: refusing duplicate of open PR #{} (gap {}): {:?} [match={}, score={:.2}]. Pass --force-duplicate to override.",
+                                dup.pr_number, dup.gap_id, dup.pr_title, dup.match_kind, dup.score
+                            );
+                            std::process::exit(1);
+                        }
+                        Ok(None) => {}
+                        Err(e) => {
+                            if !quiet {
+                                eprintln!("[reserve] open-PR dedup check skipped: {e}");
+                            }
+                        }
+                    }
+                }
+
                 // ── INFRA-1149: reserve-time title similarity check ───────────────
                 // INFRA-1982: Demoted from BLOCK to WARN-only at >= 0.85.
                 //
@@ -1428,7 +1457,6 @@ pub(crate) async fn dispatch_gap_or_tail(args: Vec<String>) -> Result<()> {
                 //
                 // Bypass env kept for backward compat: CHUMP_GAP_RESERVE_NO_SIMILARITY=1
                 // still suppresses the check entirely (useful in bulk imports).
-                let force_duplicate = args.iter().any(|a| a == "--force-duplicate");
                 let similarity_enabled =
                     std::env::var("CHUMP_GAP_RESERVE_NO_SIMILARITY").as_deref() != Ok("1");
                 // ZERO-WASTE-045: near-matches surfaced by either the state.db
