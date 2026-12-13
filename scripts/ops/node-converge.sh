@@ -382,11 +382,23 @@ _converge_git_noreply_identity() {
         done
     fi
 
-    local dir local_email
+    # External-repo clones (~/.chump/external/<owner>/<repo>/clone) publish to
+    # third-party GitHub/Vercel: a fleet-host author (*.chump.fleet) has no
+    # GitHub login and blocks previews, so they must be strictly noreply.
+    local ext_root="${CHUMP_EXTERNAL_ROOT:-${HOME:-/nonexistent}/.chump/external}" ext
+    local -a ext_checkouts=()
+    for ext in "$ext_root"/*/*/clone; do
+        [[ -e "$ext/.git" ]] && ext_checkouts+=("$ext")
+    done
+    checkouts+=("${ext_checkouts[@]}")
+
+    local dir local_email strict
     for dir in "${checkouts[@]}"; do
         [[ -d "$dir" && -e "$dir/.git" ]] || continue
         local_email="$(git -C "$dir" config --local user.email 2>/dev/null || true)"
-        if [[ -n "$local_email" && "$local_email" != *@users.noreply.github.com && "$local_email" != *.chump.fleet ]]; then
+        strict=0
+        case " ${ext_checkouts[*]:-} " in *" $dir "*) strict=1 ;; esac
+        if [[ -n "$local_email" && "$local_email" != *@users.noreply.github.com && ( "$strict" = 1 || "$local_email" != *.chump.fleet ) ]]; then
             git -C "$dir" config --local user.email "$noreply" 2>/dev/null || true
             log "INFRA-8089: reset non-noreply local user.email '$local_email' -> '$noreply' in $dir"
             emit identity_residue_swept "\"repo\":\"$dir\",\"removed_email\":\"$local_email\",\"new_email\":\"$noreply\""
