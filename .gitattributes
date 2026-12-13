@@ -132,8 +132,13 @@ scripts/ci/event-registry-reserved.txt merge=union
 scripts/ops/organ-manifest.txt merge=union
 
 # INFRA-1419: extend the union driver to the remaining append-heavy docs.
-# CLAUDE_GOTCHAS.md and KNOWN_FLAKES.yaml are appended to by many PRs at the same
-# site. Registered by scripts/setup/install-merge-drivers.sh (called from
+# CLAUDE_GOTCHAS.md is appended to by many PRs at the same site.
+# Registered by scripts/setup/install-merge-drivers.sh (called from
 # chump-fleet-bootstrap.sh and install-hooks.sh). See docs/process/MERGE_DRIVERS.md.
+#
+# NOTE: KNOWN_FLAKES.yaml is NOT included because its multi-line YAML entries
+# (with shared date fields like added: and last_observed:) are silently deduplicated
+# by the line-based union driver. The proper behavior is to let it conflict and
+# require entry-aware handling (similar to EVENT_REGISTRY.yaml's Python logic) or
+# manual resolution. See INFRA-8223 for details.
 docs/process/CLAUDE_GOTCHAS.md merge=union
-docs/process/KNOWN_FLAKES.yaml merge=union
