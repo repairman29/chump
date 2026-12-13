@@ -815,9 +815,13 @@ case "$EVENT" in
         # record is sandboxable in tests (matches deliberator/consensus-tally,
         # which already respect it) and the e2e path can be verified end-to-end.
         emit_to_file "$JSON"
-        _fb_log="${CHUMP_FEEDBACK_LOG:-$LOCK_DIR/feedback.jsonl}"
-        mkdir -p "$(dirname "$_fb_log")" 2>/dev/null || true
-        printf '%s\n' "$JSON" >> "$_fb_log"
+        if [[ "${DRY_RUN:-0}" == "1" ]]; then
+            printf '[broadcast --dry-run] would write FEEDBACK to %s\n' "${CHUMP_FEEDBACK_LOG:-$LOCK_DIR/feedback.jsonl}"
+        else
+            _fb_log="${CHUMP_FEEDBACK_LOG:-$LOCK_DIR/feedback.jsonl}"
+            mkdir -p "$(dirname "$_fb_log")" 2>/dev/null || true
+            printf '%s\n' "$JSON" >> "$_fb_log"
+        fi
         # META-158: fan-out FEEDBACK kinds to all live curator inboxes.
         # When --to is set, behave as before (single-recipient inbox write).
         # When --to is unset and CHUMP_FLEET_RECV_SIDE_V0=1 and --no-fanout is not set,
@@ -845,7 +849,8 @@ esac
 # INFRA-1944: --await <seconds> — block waiting for the recipient's
 # chump-inbox.sh read to consume this message (kind=a2a_msg_delivered).
 # Default 0 = fire-and-forget, unchanged legacy behavior (exit 0 immediately).
-if [[ "$AWAIT" -gt 0 ]]; then
+# INFRA-2149: skip --await in dry-run mode (no actual send, so no delivery to wait for).
+if [[ "$AWAIT" -gt 0 && "${DRY_RUN:-0}" != "1" ]]; then
     AWAIT_TARGET="${TO:-${EFFECTIVE_TO:-}}"
     if [[ -z "$AWAIT_TARGET" ]]; then
         printf '[broadcast] --await ignored: no --to recipient specified\n' >&2
