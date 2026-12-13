@@ -34,8 +34,16 @@ class FakeElement {
 // Stub HTMLElement so the class definition `class X extends HTMLElement` works.
 globalThis.HTMLElement = FakeElement;
 globalThis.customElements = { define() {} };
-globalThis.document = { dispatchEvent() {} };
+globalThis.document = {
+  dispatchEvent() {},
+  getElementById() { return null; },
+  createElement() { return new FakeElement(); },
+  head: { appendChild() {} },
+};
 globalThis.EventSource = class { constructor() {} addEventListener() {} close() {} };
+
+// Stub injectComponentStyle (called at module level before ChumpAuthToast class def)
+globalThis.injectComponentStyle = (_id, _css) => {};
 
 // ── Load the component source ──────────────────────────────────────────────
 const fs = require('node:fs');
