@@ -15,10 +15,8 @@
 #    the same shell + emitting an audit event with timestamp proof of
 #    pairing.
 #
-# scripts/ops/rotate-sccache-r2-token.sh (INFRA-2237) is the BACKUP path —
-# also automates the CF dashboard step via the CF API, but requires a
-# Cloudflare API token with `User API Tokens: Edit` scope (a privileged
-# scope an operator might not want to keep around for everyday use).
+# NOTE: CF has no public R2 token API, so the former CF-API script
+# (INFRA-2237) was deleted (INFRA-2293). This script is the canonical path.
 #
 # Usage:
 #   bash scripts/ops/rotate-sccache-r2-gh-only.sh                # dry-run
