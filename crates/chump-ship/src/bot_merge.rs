@@ -1547,7 +1547,8 @@ fi
             "With resolved findings and dry_run=false, arm_auto_merge_guarded should return \
             a note or be armed. If shortcut was restored, it would skip arm_auto_merge_guarded \
             entirely. Got armed={}, note={:?}",
-            armed, note
+            armed,
+            note
         );
     }
 }
