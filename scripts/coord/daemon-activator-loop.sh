@@ -236,6 +236,19 @@ while IFS= read -r install_script; do
     # Ensure local copy matches origin/main (robust to dirty worktree)
     if git -C "$REPO_ROOT" show "origin/main:$install_script" > "$LOCAL_PATH" 2>/dev/null; then
         chmod +x "$LOCAL_PATH"
+        # INFRA-2313: extract referenced BOT_SCRIPT from origin/main if missing locally,
+        # so the installer's own "BOT_SCRIPT not found" preflight does not exit 2.
+        bot_rel="$(grep -m1 -E '^BOT_SCRIPT=' "$LOCAL_PATH" | sed -E 's#^BOT_SCRIPT="?\$(\{ROOT\}|ROOT)/([^"]+)"?.*#\2#' || true)"
+        if [[ -n "$bot_rel" && "$bot_rel" != BOT_SCRIPT=* && ! -f "$REPO_ROOT/$bot_rel" ]]; then
+            mkdir -p "$(dirname "$REPO_ROOT/$bot_rel")"
+            if git -C "$REPO_ROOT" show "origin/main:$bot_rel" > "$REPO_ROOT/$bot_rel" 2>/dev/null; then
+                chmod +x "$REPO_ROOT/$bot_rel"
+                log "  extracted missing bot script $bot_rel from origin/main"
+            else
+                rm -f "$REPO_ROOT/$bot_rel"
+                log "  WARN: bot script $bot_rel missing locally and on origin/main"
+            fi
+        fi
         if bash "$LOCAL_PATH" 2>&1; then
             install_ok=1
         else
