@@ -737,16 +737,12 @@ impl Ship for BotMergePath {
             }
         }
 
-        // 9. Arm auto-merge ONLY when explicitly requested, gated by CREDIBLE-1576 + arm_policy.
+        // 9. Arm auto-merge ONLY when explicitly requested, gated by CREDIBLE-1576 + arm_policy + CREDIBLE-1744.
+        // CREDIBLE-1744: Always use arm_auto_merge_guarded to ensure consistent gate enforcement
+        // (findings check, gate_guard, arm_policy). This simplifies testing and prevents gaps
+        // where gates are bypassed.
         let (auto_merge_armed, auto_merge_note) = if self.auto_merge {
-            if pr_snap.auto_merge_set
-                && !self.dry_run
-                && crate::findings::check_findings_resolved(&self.repo_root, pr_number).is_ok()
-            {
-                (true, None)
-            } else {
-                self.arm_auto_merge_guarded(pr_number).await?
-            }
+            self.arm_auto_merge_guarded(pr_number).await?
         } else {
             (false, None)
         };
