@@ -707,6 +707,22 @@ if _inbox_file:
     except Exception:
         pass
 
+# INFRA-2018: mandatory-doc ack nag. One line per MANDATORY_ACK_DOCS entry that
+# this session has not acked via `chump ack-rca DATE`. Ack files live in
+# .chump-locks/acks/<session>_<date>.json. Bypass: CHUMP_ACK_NAG=0.
+if hook == "SessionStart" and os.environ.get("CHUMP_ACK_NAG", "1") != "0":
+    try:
+        MANDATORY_ACK_DOCS = {"2026-05-24": "docs/process/COLLISION_RCA_2026-05-24.md"}
+        _ack_sid = os.environ.get("SESSION_ID", "") or "unknown-session"
+        _ack_safe = "".join(c if (c.isalnum() or c in "-.") else "_" for c in _ack_sid)
+        _ack_dir = os.path.join(os.environ.get("CHUMP_LOCKS_DIR") or os.environ.get("LOCK_DIR", ".chump-locks"), "acks")
+        for _d, _doc in MANDATORY_ACK_DOCS.items():
+            if not os.path.exists(os.path.join(_ack_dir, f"{_ack_safe}_{_d}.json")):
+                lines_out.append(f"[ack-rca] unread mandatory doc {_doc} — read it, then run: chump ack-rca {_d}")
+                lines_out.append("")
+    except Exception:
+        pass
+
 # INFRA-1797: surface opus-message inbox (INFRA-1796 CLI) — unread count + 3
 # latest previews so cross-Opus DMs aren't missed. Read-only here; explicit
 # mark-read remains the operator's responsibility (so a restart mid-read

@@ -1208,6 +1208,13 @@ pub async fn run() -> Result<()> {
         std::process::exit(systematizer::run(&sub_args));
     }
 
+    // `chump ack-rca DATE [--note STR]` (INFRA-2018) — record that this session
+    // read a mandatory session-start doc; silences the SessionStart nag.
+    if args.get(1).map(String::as_str) == Some("ack-rca") {
+        let sub_args: Vec<String> = args.iter().skip(2).cloned().collect();
+        std::process::exit(commands::ack_rca::run(&sub_args));
+    }
+
     // `chump vote <corr_id> <+1|-1|0> --reason <text>` (META-159) —
     // emit a FEEDBACK kind=vote event via the broadcast.sh FEEDBACK pathway.
     // Enabled by default (CREDIBLE-179); CHUMP_FLEET_RECV_SIDE_V0=0 opts out,
