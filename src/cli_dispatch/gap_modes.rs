@@ -1414,25 +1414,8 @@ pub(crate) async fn dispatch_gap_or_tail(args: Vec<String>) -> Result<()> {
                     }
                 }
 
-                // ── INFRA-1149: reserve-time title similarity check ───────────────
-                // INFRA-1982: Demoted from BLOCK to WARN-only at >= 0.85.
-                //
-                // Rationale: title-similarity is a poor proxy for the real
-                // failure (duplicate PRs). Authors learned to bypass
-                // CHUMP_GAP_RESERVE_NO_SIMILARITY=1 reflexively, defeating the
-                // audit value. The real guard is the open-PR check at claim
-                // time (INFRA-1982). This gate is now pure telemetry — it
-                // emits gap_reserve_similarity_warn for both thresholds so the
-                // operator can see the pattern in ambient.jsonl, but it never
-                // blocks or prompts for stdin.
-                //
-                // Bypass env kept for backward compat: CHUMP_GAP_RESERVE_NO_SIMILARITY=1
-                // still suppresses the check entirely (useful in bulk imports).
+                // ── Strict open-PR deduplication (wo-77914) ──────────────────────
                 let force_duplicate = args.iter().any(|a| a == "--force-duplicate");
-                // Strict open-PR deduplication (wo-77914): refuse reserve when an
-                // open PR (in gap_prs or GitHub) already tracks the same gap ID
-                // or normalized title (>= 0.85 Jaccard), unless --force /
-                // --force-duplicate is explicitly passed.
                 if !force && !force_duplicate {
                     match store.find_duplicate_open_pr_gap(
                         &title,
@@ -1454,6 +1437,21 @@ pub(crate) async fn dispatch_gap_or_tail(args: Vec<String>) -> Result<()> {
                         }
                     }
                 }
+
+                // ── INFRA-1149: reserve-time title similarity check ───────────────
+                // INFRA-1982: Demoted from BLOCK to WARN-only at >= 0.85.
+                //
+                // Rationale: title-similarity is a poor proxy for the real
+                // failure (duplicate PRs). Authors learned to bypass
+                // CHUMP_GAP_RESERVE_NO_SIMILARITY=1 reflexively, defeating the
+                // audit value. The real guard is the open-PR check at claim
+                // time (INFRA-1982). This gate is now pure telemetry — it
+                // emits gap_reserve_similarity_warn for both thresholds so the
+                // operator can see the pattern in ambient.jsonl, but it never
+                // blocks or prompts for stdin.
+                //
+                // Bypass env kept for backward compat: CHUMP_GAP_RESERVE_NO_SIMILARITY=1
+                // still suppresses the check entirely (useful in bulk imports).
                 let similarity_enabled =
                     std::env::var("CHUMP_GAP_RESERVE_NO_SIMILARITY").as_deref() != Ok("1");
                 // ZERO-WASTE-045: near-matches surfaced by either the state.db
