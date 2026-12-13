@@ -709,6 +709,38 @@ pub(crate) fn append_ship_args(ship_args: &mut Vec<String>, req: &GapWriteReques
     }
 }
 
+fn append_reserve_args(reserve_args: &mut Vec<String>, req: &GapWriteRequest) {
+    if let Some(ref outcome) = req.outcome {
+        let oid = outcome.trim();
+        if !oid.is_empty() {
+            reserve_args.push("--outcome".into());
+            reserve_args.push(oid.to_string());
+        }
+    }
+    if req.force == Some(true) {
+        reserve_args.push("--force".into());
+    }
+    if req.skip_obs_acs == Some(true) {
+        reserve_args.push("--skip-obs-acs".into());
+    }
+    if let Some(ref ac_list) = req.acceptance_criteria {
+        let ac: Vec<&str> = ac_list
+            .iter()
+            .map(String::as_str)
+            .filter(|item| !item.trim().is_empty())
+            .collect();
+        if !ac.is_empty() {
+            reserve_args.push("--acceptance-criteria".into());
+            reserve_args.push(ac.join("|"));
+        }
+    }
+    if let Some(ref external_repo) = req.external_repo {
+        reserve_args.push("--external-repo".into());
+        reserve_args.push(external_repo.clone());
+        reserve_args.push("--mode-d".into());
+    }
+}
+
 pub fn execute_gap_write(
     repo_root: &Path,
     req: GapWriteRequest,
@@ -768,35 +800,7 @@ pub fn execute_gap_write(
             // with an outcome but no `--outcome` on this first call 500s on
             // that gate, so the follow-up `set` (which would have applied it)
             // never runs.
-            if let Some(ref outcome) = req.outcome {
-                let oid = outcome.trim();
-                if !oid.is_empty() {
-                    reserve_args.push("--outcome".into());
-                    reserve_args.push(oid.to_string());
-                }
-            }
-            if req.force == Some(true) {
-                reserve_args.push("--force".into());
-            }
-            if req.skip_obs_acs == Some(true) {
-                reserve_args.push("--skip-obs-acs".into());
-            }
-            if let Some(ref ac_list) = req.acceptance_criteria {
-                let ac: Vec<&str> = ac_list
-                    .iter()
-                    .map(String::as_str)
-                    .filter(|item| !item.trim().is_empty())
-                    .collect();
-                if !ac.is_empty() {
-                    reserve_args.push("--acceptance-criteria".into());
-                    reserve_args.push(ac.join("|"));
-                }
-            }
-            if let Some(ref external_repo) = req.external_repo {
-                reserve_args.push("--external-repo".into());
-                reserve_args.push(external_repo.clone());
-                reserve_args.push("--mode-d".into());
-            }
+            append_reserve_args(&mut reserve_args, &req);
             let reserve_args_ref: Vec<&str> = reserve_args.iter().map(String::as_str).collect();
 
             let stdout = run_chump(&chump, repo_root, &reserve_args_ref)?;
@@ -1622,6 +1626,44 @@ mod tests {
         let mut args_none = vec!["gap".into(), "ship".into(), "INFRA-9616".into()];
         append_ship_args(&mut args_none, &without_ext);
         assert_eq!(args_none, vec!["gap", "ship", "INFRA-9616"]);
+    }
+
+    #[test]
+    fn append_reserve_args_includes_mode_d_when_external_repo_set() {
+        let with_ext: GapWriteRequest = serde_json::from_str(
+            r#"{"op":"reserve","domain":"INFRA","title":"test","external_repo":"repairman29/froogle"}"#,
+        )
+        .unwrap();
+        let mut args = vec!["gap".into(), "reserve".into()];
+        append_reserve_args(&mut args, &with_ext);
+        assert!(
+            args.contains(&"--external-repo".to_string()),
+            "missing --external-repo"
+        );
+        assert!(
+            args.contains(&"repairman29/froogle".to_string()),
+            "missing repo value"
+        );
+        assert!(
+            args.contains(&"--mode-d".to_string()),
+            "missing --mode-d flag (INFRA-2170)"
+        );
+    }
+
+    #[test]
+    fn append_reserve_args_omits_mode_d_when_no_external_repo() {
+        let no_ext: GapWriteRequest =
+            serde_json::from_str(r#"{"op":"reserve","domain":"INFRA","title":"test"}"#).unwrap();
+        let mut args = vec!["gap".into(), "reserve".into()];
+        append_reserve_args(&mut args, &no_ext);
+        assert!(
+            !args.contains(&"--external-repo".to_string()),
+            "should not have --external-repo"
+        );
+        assert!(
+            !args.contains(&"--mode-d".to_string()),
+            "should not have --mode-d without external_repo"
+        );
     }
 
     #[test]
