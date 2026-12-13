@@ -30,36 +30,40 @@ use chump_coord::work_board::{Requirement, Subtask, SubtaskStatus, TransitionMis
 use chump_coord::{CoordClient, CoordEvent};
 use std::env;
 
-fn print_transition_miss(verb: &str, id: &str, miss: &TransitionMiss) {
+fn format_transition_miss(cmd: &str, verb: &str, id: &str, miss: &TransitionMiss) -> String {
     match miss {
         TransitionMiss::NotFound => {
-            eprintln!("[chump-coord] cannot {} {}: not found", verb, id);
+            format!("[chump-coord] cannot {} {}: not found", verb, id)
         }
         TransitionMiss::StaleRevision => {
-            eprintln!(
+            format!(
                 "[chump-coord] cannot {} {}: another agent updated it first (stale revision)",
                 verb, id
-            );
+            )
         }
         TransitionMiss::WrongState(s) => {
             if verb == "complete" && matches!(s, SubtaskStatus::Open) {
-                eprintln!(
-                    "[chump-coord] cannot complete {id} from state Open: run `chump-coord work-board claim {id}` first"
-                );
+                format!(
+                    "[chump-coord] cannot complete {id} from state Open: run `chump-coord {cmd} claim {id}` first"
+                )
             } else {
-                eprintln!(
+                format!(
                     "[chump-coord] cannot {} {}: subtask is in state {:?}, not the expected state",
                     verb, id, s
-                );
+                )
             }
         }
         TransitionMiss::NotClaimHolder { holder, caller } => {
-            eprintln!(
+            format!(
                 "[chump-coord] cannot {} {}: claim is held by {} but caller is {}",
                 verb, id, holder, caller
-            );
+            )
         }
     }
+}
+
+fn print_transition_miss(cmd: &str, verb: &str, id: &str, miss: &TransitionMiss) {
+    eprintln!("{}", format_transition_miss(cmd, verb, id, miss));
 }
 
 fn session_id() -> String {
@@ -725,7 +729,7 @@ async fn main() -> Result<()> {
                             );
                         }
                         Err(miss) => {
-                            print_transition_miss("claim", &id, &miss);
+                            print_transition_miss("work-board", "claim", &id, &miss);
                             std::process::exit(1);
                         }
                     }
@@ -756,7 +760,7 @@ async fn main() -> Result<()> {
                             s.subtask_id, s.parent_gap
                         ),
                         Err(miss) => {
-                            print_transition_miss("complete", &id, &miss);
+                            print_transition_miss("work-board", "complete", &id, &miss);
                             std::process::exit(1);
                         }
                     }
@@ -787,7 +791,7 @@ async fn main() -> Result<()> {
                             println!("[chump-coord] FAILED {} (reason={})", s.subtask_id, reason)
                         }
                         Err(miss) => {
-                            print_transition_miss("fail", &id, &miss);
+                            print_transition_miss("work-board", "fail", &id, &miss);
                             std::process::exit(1);
                         }
                     }
@@ -969,7 +973,7 @@ async fn main() -> Result<()> {
                             r.help_id, r.blocker_type, r.description
                         ),
                         Err(miss) => {
-                            print_transition_miss("claim", &id, &miss);
+                            print_transition_miss("help-request", "claim", &id, &miss);
                             std::process::exit(1);
                         }
                     }
@@ -999,7 +1003,7 @@ async fn main() -> Result<()> {
                             r.resolution.as_deref().unwrap_or("—")
                         ),
                         Err(miss) => {
-                            print_transition_miss("complete", &id, &miss);
+                            print_transition_miss("help-request", "complete", &id, &miss);
                             std::process::exit(1);
                         }
                     }
@@ -1026,7 +1030,7 @@ async fn main() -> Result<()> {
                     match client.fail_help_request(&id, &sess, &reason).await? {
                         Ok(r) => println!("[chump-coord] FAILED {} (reason={})", r.help_id, reason),
                         Err(miss) => {
-                            print_transition_miss("fail", &id, &miss);
+                            print_transition_miss("help-request", "fail", &id, &miss);
                             std::process::exit(1);
                         }
                     }
@@ -1527,4 +1531,96 @@ INTEGRATION
     }
 
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_complete_open_subtask_work_board_hint() {
+        let miss = TransitionMiss::WrongState(SubtaskStatus::Open);
+        let msg = format_transition_miss("work-board", "complete", "SUBTASK-123", &miss);
+        assert!(
+            msg.contains("chump-coord work-board claim"),
+            "Message should contain 'chump-coord work-board claim' for work-board complete on Open, got: {}",
+            msg
+        );
+    }
+
+    #[test]
+    fn test_complete_open_help_request_hint() {
+        let miss = TransitionMiss::WrongState(SubtaskStatus::Open);
+        let msg = format_transition_miss("help-request", "complete", "HELP-456", &miss);
+        assert!(
+            msg.contains("chump-coord help-request claim"),
+            "Message should contain 'chump-coord help-request claim' for help-request complete on Open, got: {}",
+            msg
+        );
+    }
+
+    #[test]
+    fn test_complete_open_includes_id() {
+        let miss = TransitionMiss::WrongState(SubtaskStatus::Open);
+        let msg = format_transition_miss("work-board", "complete", "TEST-789", &miss);
+        assert!(
+            msg.contains("TEST-789"),
+            "Message should include the ID, got: {}",
+            msg
+        );
+    }
+
+    #[test]
+    fn test_non_open_state_uses_generic_message() {
+        let miss = TransitionMiss::WrongState(SubtaskStatus::Claimed);
+        let msg = format_transition_miss("work-board", "complete", "SUBTASK-123", &miss);
+        assert!(
+            msg.contains("not the expected state"),
+            "Message for Claimed state should use generic message, got: {}",
+            msg
+        );
+        assert!(
+            !msg.contains("claim SUBTASK-123"),
+            "Generic message should not suggest claim, got: {}",
+            msg
+        );
+    }
+
+    #[test]
+    fn test_complete_verb_required_for_hint() {
+        let miss = TransitionMiss::WrongState(SubtaskStatus::Open);
+        let msg = format_transition_miss("work-board", "fail", "SUBTASK-123", &miss);
+        assert!(
+            msg.contains("not the expected state"),
+            "Message for 'fail' on Open should use generic message, got: {}",
+            msg
+        );
+        assert!(
+            !msg.contains("claim SUBTASK-123"),
+            "Generic message should not suggest claim, got: {}",
+            msg
+        );
+    }
+
+    #[test]
+    fn test_not_found_error() {
+        let miss = TransitionMiss::NotFound;
+        let msg = format_transition_miss("work-board", "complete", "SUBTASK-123", &miss);
+        assert!(
+            msg.contains("not found"),
+            "NotFound should contain 'not found', got: {}",
+            msg
+        );
+    }
+
+    #[test]
+    fn test_stale_revision_error() {
+        let miss = TransitionMiss::StaleRevision;
+        let msg = format_transition_miss("work-board", "complete", "SUBTASK-123", &miss);
+        assert!(
+            msg.contains("stale revision"),
+            "StaleRevision should contain 'stale revision', got: {}",
+            msg
+        );
+    }
 }
