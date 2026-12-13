@@ -263,7 +263,7 @@ async fn file_audit_trail_written_on_publish() {
         let parsed: serde_json::Value =
             serde_json::from_str(line).expect("audit line is valid JSON");
         assert_eq!(parsed["session_id"], sid.as_str());
-        assert_eq!(parsed["schema_version"], "chump-capability-v1");
+        assert_eq!(parsed["schema_version"], "chump-capability-v2");
     }
 
     std::env::remove_var("CHUMP_LOCKS_DIR");
