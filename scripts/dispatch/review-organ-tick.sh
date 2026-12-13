@@ -359,6 +359,7 @@ REPAIR_MAX_ATTEMPTS="${CHUMP_REPAIR_MAX_ATTEMPTS:-3}"
 # PARK. needs-human became a trigger for OTHER robots (agy-closer, chief's
 # remove_needs_human), not a signal for a person — see
 # docs/process/A2A_BUS_HANDOFF_PROTOCOL.md "Label stripping" collision.
+TRIAGE_BOARD="${CHUMP_TRIAGE_BOARD:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../coord" 2>/dev/null && pwd)/pr-triage-board.sh}"
 REPAIR_EXHAUSTED_DIR="${CHUMP_REPAIR_EXHAUSTED_DIR:-$CHECKOUT/.chump-locks/repair-exhausted}"
 # repair_exhausted_active <kind> <pr> <head> — rc 0 once this exact head's
 # repair attempts have been exhausted (marker written by repair_close_exhausted).
@@ -392,6 +393,15 @@ repair_close_exhausted() {
     branch="$(CHUMP_GH_CALL_CRITICALITY=background GH pr view "$pr" ${REPO:+--repo "$REPO"} --json headRefName --jq '.headRefName' 2>/dev/null || true)"
     gap="$(derive_gap_for_pr "$pr" "$branch")"
     finding="$([[ "$kind" == ci-red ]] && echo "CI checks failing" || echo "CHANGES REQUIRED repair failing")"
+    # MISSION-164 (C): breaker trip routes to the PR triage board (a different
+    # agent decides LAND/SHRINK/DEFER/KILL) — never needs-human. If the board
+    # has no agent configured (rc!=0) fall through to the RESILIENT-2360 close.
+    if [[ -x "$TRIAGE_BOARD" ]] \
+        && CHUMP_AMBIENT_LOG="${CHUMP_AMBIENT_LOG:-}" "$TRIAGE_BOARD" route --pr "$pr" ${gap:+--gap "$gap"} \
+            --failed-repairs "$count" --reason "repair circuit breaker: ${finding} ${count}/${REPAIR_MAX_ATTEMPTS}" >/dev/null 2>&1; then
+        log "PR #$pr: repair breaker tripped ${count}/${REPAIR_MAX_ATTEMPTS} — routed to triage board, decision applied (MISSION-164)"
+        return 0
+    fi
     comment="Repair circuit breaker (RESILIENT-2360): ${finding} ${count}/${REPAIR_MAX_ATTEMPTS} times on head ${head:0:12}. Closing — branch kept (not deleted)${gap:+; gap $gap reopened for a fresh claim}."
     GH pr close "$pr" ${REPO:+--repo "$REPO"} --comment "$comment" >/dev/null 2>&1 \
         || log "WARN: PR #$pr: close after repair exhaustion failed — staying open, needs operator attention"
