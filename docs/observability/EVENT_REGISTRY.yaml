@@ -15536,3 +15536,12 @@ events:
     trigger: POST /api/content-bots/toggle failed; error_class is transient (I/O) or permanent (malformed config / bad bot_id)
     consumers: [ambient, ops-audit]
     fields_required: [ts, kind, error_class, error, duration_ms]
+
+  - kind: wedge_auto_filed
+    status: active
+    effect_metric: resilient
+    emitter: scripts/coord/wizard-step7-wedge-autofile.sh (INFRA-2068)
+    emitter_paths: [scripts/coord/wizard-step7-wedge-autofile.sh]
+    trigger: wizard-daemon Step 7 auto-filed a P1/xs gap for a kind=wedge_class_detected event (max 5/hour)
+    consumers: [wedge-fixer-dispatch, ops-audit]
+    fields_required: [ts, kind, gap_id, signature_hash, sample_pr_numbers]

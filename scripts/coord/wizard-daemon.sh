@@ -77,6 +77,7 @@
 # scanner-anchor: "kind":"wizard_cascade_rebase_triggered"
 # scanner-anchor: "kind":"wizard_dispatch_cooldown"
 # scanner-anchor: "kind":"wizard_dispatch_giveup"
+# scanner-anchor: "kind":"wedge_auto_filed"  (emitted by wizard-step7-wedge-autofile.sh, INFRA-2068)
 
 set -uo pipefail
 
@@ -1347,6 +1348,14 @@ step1_classify_prs
 step4_dispatch_pickable_gaps
 step5_cascade_rebase
 step6_broadcast_on_stall
+
+# ── Step 7: auto-file gaps for kind=wedge_class_detected (INFRA-2068) ─────────
+step7_autofile_wedges() {
+    local script="$REPO_ROOT/scripts/coord/wizard-step7-wedge-autofile.sh"
+    [[ -x "$script" ]] || { log "Step 7: script missing — skipping"; return 0; }
+    CHUMP_AMBIENT_LOG="$AMBIENT" CHUMP_WIZARD_TEST_CHUMP="$CHUMP_BIN" bash "$script" >&2 || true
+}
+step7_autofile_wedges
 
 log "wizard-daemon: Phase 1+2 cycle complete (recovery_emits=$_RECOVERY_EMITS_THIS_RUN cascade_rebases=$_CASCADE_REBASES_THIS_RUN)"
 emit_ambient "wizard_daemon_action" \
