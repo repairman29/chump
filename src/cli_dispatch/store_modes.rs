@@ -265,7 +265,7 @@ pub(crate) const GAP_LINK_PR_USAGE: &str =
 pub(crate) const GAP_UNLINK_PR_USAGE: &str =
     "Usage: chump gap unlink-pr <GAP-ID> <PR-NUMBER> --reason <text>";
 
-pub(crate) const GAP_RESERVE_USAGE: &str = "Usage: chump gap reserve --domain D --title T [--description D] [--priority P] [--effort E]\n                         [--acceptance-criteria \"a|b\"] [--outcome ID] [--evidence TEXT]\n                         [--external-repo owner/name] [--force] [--quiet] [--json]\n   or: chump gap reserve <DOMAIN> <title words...>";
+pub(crate) const GAP_RESERVE_USAGE: &str = "Usage: chump gap reserve --domain D --title T [--description D] [--priority P] [--effort E]\n                         [--acceptance-criteria \"a|b\"] [--outcome ID] [--evidence TEXT]\n                         [--external-repo owner/name --mode-d] [--force] [--quiet] [--json]\n   or: chump gap reserve <DOMAIN> <title words...>";
 
 /// CREDIBLE-1565: strict flag/argument validation for all state-changing
 /// `chump gap` verbs (`set`/`update`/`modify`/`edit`/`change`, `ship`,
