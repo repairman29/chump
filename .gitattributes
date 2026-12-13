@@ -130,3 +130,10 @@ scripts/ci/preflight-extra.d/*.txt merge=union
 # longer go DIRTY. (env-vars-internal.txt + EVENT_REGISTRY.yaml are set above.)
 scripts/ci/event-registry-reserved.txt merge=union
 scripts/ops/organ-manifest.txt merge=union
+
+# INFRA-1419: extend the union driver to the remaining append-heavy docs.
+# CLAUDE_GOTCHAS.md and KNOWN_FLAKES.yaml are appended to by many PRs at the same
+# site. Registered by scripts/setup/install-merge-drivers.sh (called from
+# chump-fleet-bootstrap.sh and install-hooks.sh). See docs/process/MERGE_DRIVERS.md.
+docs/process/CLAUDE_GOTCHAS.md merge=union
+docs/process/KNOWN_FLAKES.yaml merge=union

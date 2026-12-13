@@ -93,6 +93,8 @@ git merge test-union-b   # expect: clean merge, both entry-a and entry-b present
 | `scripts/ops/organ-manifest.txt` | Append-only registry; textual conflicts here were reaping green, already-reviewed PRs on rebase. | INFRA-1688 |
 | `scripts/setup/optional-installers-allowlist.txt` | Same append-only, reap-on-rebase pattern as `organ-manifest.txt`. | INFRA-1688 |
 | `scripts/ci/preflight-ci-parity-exceptions.txt` | Same append-only, reap-on-rebase pattern as `organ-manifest.txt`. | INFRA-1688 |
+| `docs/process/CLAUDE_GOTCHAS.md` | Append-heavy operational-gotcha log; concurrent PRs add entries at the same site. Covered by `scripts/ci/test-merge-union-drivers.sh`. | INFRA-1419 |
+| `docs/process/KNOWN_FLAKES.yaml` | Append-heavy flake registry; same pattern. | INFRA-1419 |
 
 This list is derived from `.gitattributes` — that file remains the source of
 truth; re-grep it (`grep 'merge=union' .gitattributes`) if this table drifts.
@@ -167,3 +169,9 @@ git config --get-regexp '^merge\.' | grep -E 'driver|name'
 `scripts/ci/test-merge-driver-coverage.sh` runs as part of the CI `test` job.
 It asserts every hot file has a driver registered and simulates synthetic
 append-only conflicts on each file to verify auto-resolution.
+
+### Installation (INFRA-1419)
+
+`scripts/setup/install-merge-drivers.sh` registers the `union` driver in local
+git config. It runs from `install-hooks.sh` and from `chump-fleet-bootstrap.sh`
+(manifest id `merge-drivers`). Smoke test: `scripts/ci/test-merge-union-drivers.sh`.
