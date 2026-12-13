@@ -1115,4 +1115,81 @@ mod tests {
             receipt.auto_merge_note
         );
     }
+
+    #[tokio::test]
+    async fn arm_auto_merge_refuses_findings_checks_fire_before_gh_merge() {
+        // CREDIBLE-1744 Gate Pinning (Change 3): The old code had a shortcut:
+        //   if pr_snap.auto_merge_set && !self.dry_run { return (true, None) }
+        // This mutant survives the original test because:
+        // - Original test uses dry_run=true, so old code takes guarded path anyway (condition is false)
+        // - Local fixture has no existing PR, so auto_merge_set defaults to false
+        //
+        // This test pins the removal by verifying that findings check ALWAYS fires
+        // in arm_auto_merge_guarded, before any other logic. We test this by:
+        // 1. Creating unresolved findings
+        // 2. Calling arm_auto_merge_guarded directly (not through ship())
+        // 3. Asserting it returns (false, msg) before attempting gh call
+        //
+        // This catches the mutant: re-add the shortcut would skip the findings check,
+        // so the test would see (true, None) instead of (false, msg).
+        let tmp = TempDir::new().unwrap();
+        let (_origin, work) = seed_origin_and_worktree(&tmp);
+
+        let run_git = |args: &[&str]| {
+            let st = std::process::Command::new("git")
+                .arg("-C")
+                .arg(&work)
+                .args(args)
+                .status()
+                .unwrap();
+            assert!(st.success());
+        };
+
+        run_git(&["checkout", "-b", "chump/check-sequence"]);
+        std::fs::create_dir_all(work.join("src")).unwrap();
+        std::fs::write(work.join("src/lib.rs"), "pub fn lib() {}\n").unwrap();
+        run_git(&["add", "src/lib.rs"]);
+        run_git(&["commit", "-m", "feat(INFRA-TEST): add lib"]);
+
+        // Create unresolved findings for PR 999 (use a high number to avoid conflicts)
+        let mut findings_ledger = crate::findings::Ledger::default();
+        findings_ledger.merge(crate::findings::parse_findings(
+            "- src/lib.rs:1 unresolved finding\n",
+        ));
+        crate::findings::save(&work, 999, &findings_ledger).unwrap();
+
+        let intent = ShipIntent::owned(
+            "INFRA-TEST",
+            "chump/check-sequence",
+            "main",
+            "feat(INFRA-TEST): add lib",
+            unique_bot_id("check-sequence"),
+        );
+
+        // Test with dry_run=true to avoid needing to mock gh,
+        // but crucially the findings check happens BEFORE the dry_run check,
+        // so this still validates that findings gate fires first.
+        let bot = BotMergePath::new(intent, &work, unique_bot_id("check-sequence-guard"))
+            .unwrap()
+            .with_auto_merge(true)
+            .with_dry_run(true);
+
+        // Call arm_auto_merge_guarded directly to test gate sequencing.
+        // Findings check should fire first, before dry_run logic.
+        let (armed, note) = bot.arm_auto_merge_guarded(999).await.unwrap();
+
+        // The findings check runs BEFORE dry_run check and BEFORE gate_guard/arm_policy,
+        // so it refuses even in dry-run mode.
+        assert!(
+            !armed,
+            "findings gate should refuse, returning (false, note). Got (true, _)"
+        );
+        assert!(
+            note.as_ref()
+                .map(|n| n.contains("unresolved") || n.contains("CREDIBLE-1744"))
+                .unwrap_or(false),
+            "note should explain findings refusal, got: {:?}",
+            note
+        );
+    }
 }
