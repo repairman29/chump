@@ -5242,6 +5242,15 @@ events:
     consumers: [waste-tally, fleet-brief]
     fields_required: [ts, kind, branch, behind, threshold, phase]
 
+  # ── INFRA-2038: metadata-only gap ship skips stale gate ───────────────────
+  - kind: gap_ship_metadata_only
+    effect_metric: self
+    emitter: src/cli_dispatch/gap_modes.rs chump gap ship (INFRA-2038)
+    trigger: chump gap ship with --closed-pr equal to the row's existing closed_pr and no
+      --update-yaml; the INFRA-1007 stale-branch gate is skipped.
+    consumers: []
+    fields_required: [ts, kind, gap_id, closed_pr]
+
   # ── INFRA-3689: gap-mutation routed to fleet-server (Mac-independence) ─────
   - kind: gap_mutation_routed_to_server
     effect_metric: self
