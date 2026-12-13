@@ -1,9 +1,9 @@
 {
-  "_read_me_first": "GENERATED FILE \u2014 do not hand-edit. Regenerate with `bash scripts/dev/build-capabilities-registry.sh`. This snapshot is only trustworthy until 2027-01-12T16:41:13Z. If today is on or after that date, this catalog is STALE: re-run the generator before quoting anything in it as the current state of the repo. Verify freshness with `bash scripts/ci/check-capabilities-freshness.sh`.",
+  "_read_me_first": "GENERATED FILE \u2014 do not hand-edit. Regenerate with `bash scripts/dev/build-capabilities-registry.sh`. This snapshot is only trustworthy until 2027-01-12T17:26:33Z. If today is on or after that date, this catalog is STALE: re-run the generator before quoting anything in it as the current state of the repo. Verify freshness with `bash scripts/ci/check-capabilities-freshness.sh`.",
   "schema_version": 1,
   "repo": "repairman29/chump",
-  "generated_at": "2026-12-13T16:41:12Z",
-  "stale_after": "2027-01-12T16:41:13Z",
+  "generated_at": "2026-12-13T17:26:32Z",
+  "stale_after": "2027-01-12T17:26:33Z",
   "staleness_policy": {
     "max_age_days": 30,
     "regenerate_cmd": "bash scripts/dev/build-capabilities-registry.sh",
@@ -12648,33 +12648,6 @@
         "remote",
         "base",
         "reason"
-      ]
-    },
-    {
-      "name": "gh_token_rotate_noop",
-      "emitter": "src/gh_token.rs chump gh-token rotate (INFRA-1361)",
-      "consumers": [
-        "fleet-brief",
-        "ops-audit"
-      ],
-      "fields_required": [
-        "ts",
-        "kind",
-        "reason"
-      ]
-    },
-    {
-      "name": "gh_token_rotated",
-      "emitter": "src/gh_token.rs chump gh-token rotate (INFRA-1361)",
-      "consumers": [
-        "fleet-brief",
-        "ops-audit"
-      ],
-      "fields_required": [
-        "ts",
-        "kind",
-        "lane",
-        "expires_at"
       ]
     },
     {
@@ -35426,28 +35399,6 @@
       "version": "git-sha"
     },
     {
-      "primitive_id": "event-gh-token-rotate-noop",
-      "kind": "event",
-      "file_paths": [
-        "docs/observability/EVENT_REGISTRY.yaml"
-      ],
-      "purpose_one_line": "ambient event emitted by src/gh_token.rs chump gh-token rotate (INFRA-1361)",
-      "when_to_use": "",
-      "example_invocation": "scripts/dev/ambient-emit.sh gh_token_rotate_noop key=value",
-      "version": "git-sha"
-    },
-    {
-      "primitive_id": "event-gh-token-rotated",
-      "kind": "event",
-      "file_paths": [
-        "docs/observability/EVENT_REGISTRY.yaml"
-      ],
-      "purpose_one_line": "ambient event emitted by src/gh_token.rs chump gh-token rotate (INFRA-1361)",
-      "when_to_use": "",
-      "example_invocation": "scripts/dev/ambient-emit.sh gh_token_rotated key=value",
-      "version": "git-sha"
-    },
-    {
       "primitive_id": "event-ci-regression-guard-blocked",
       "kind": "event",
       "file_paths": [
@@ -42411,5 +42362,5 @@
       "version": "git-sha"
     }
   ],
-  "content_sha256": "b9083959967aeac52e31fb146f7adc10d9af2eecab342685ce67698b9848c76d"
+  "content_sha256": "0f762e792aa77e17ef9eb3600a0a83d3abc833b224548b940a0a865588104ec2"
 }
