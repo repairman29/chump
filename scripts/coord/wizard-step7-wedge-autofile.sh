@@ -120,6 +120,7 @@ for line in data.decode("utf-8", "replace").splitlines():
           "sample_pr_numbers": ev.get("sample_pr_numbers", [])})
     print(f"[wizard step7] filed {gid} sig={h}")
 
-json.dump(st, open(state_path, "w"))
+if not dry:
+    json.dump(st, open(state_path, "w"))
 PY
 exit 0

@@ -58,7 +58,7 @@ bash "$ROOT/scripts/coord/wizard-step7-wedge-autofile.sh"
 [ "$(grep -c '"kind":"wedge_auto_filed"' "$T2/ambient.jsonl")" = 1 ] || { echo "FAIL: rate-limit test: expected 1 emit, got $(grep -c '"kind":"wedge_auto_filed"' "$T2/ambient.jsonl")"; exit 1; }
 
 # Test 3: dry-run refusal — CHUMP_WIZARD_DAEMON_DRY_RUN=1
-# No gaps should be filed, no emit, and reserve/set should NOT be called
+# No gaps should be filed, no emit, no state write, and reserve/set should NOT be called
 T3="$(mktemp -d)"; trap "trap - EXIT; rm -rf '$T' '$T2' '$T3'" EXIT
 : > "$T3/gaps"; : > "$T3/log" "$T3/ambient.jsonl" "$T3/calls"
 export CHUMP_AMBIENT_LOG="$T3/ambient.jsonl" CHUMP_WEDGE_AUTOFILE_DIR="$T3/state"
@@ -81,9 +81,12 @@ bash "$ROOT/scripts/coord/wizard-step7-wedge-autofile.sh" || true
 [ "$(grep -c '"kind":"wedge_auto_filed"' "$T3/ambient.jsonl")" = 0 ] || { echo "FAIL: dry-run test: should have no emit"; exit 1; }
 # Most importantly: reserve and set should NOT have been called at all (guard must work)
 [ ! -s "$T3/calls" ] || { echo "FAIL: dry-run test: reserve/set should not be called in dry-run mode, got $(cat "$T3/calls")"; exit 1; }
+# State file should NOT be written in dry-run mode (cursor must not advance)
+[ ! -f "$T3/state/state.json" ] || { echo "FAIL: dry-run test: state.json should not be written, found: $(cat "$T3/state/state.json")"; exit 1; }
 
 # Test 4: outcome gate used when CHUMP_WEDGE_AUTOFILE_OUTCOME is set
 # The script should pass --outcome to gap reserve when the env var is set
+# and NOT set CHUMP_GAP_RESERVE_NO_OUTCOME
 T4="$(mktemp -d)"; trap "trap - EXIT; rm -rf '$T' '$T2' '$T3' '$T4'" EXIT
 : > "$T4/gaps"; : > "$T4/log" "$T4/ambient.jsonl"
 export CHUMP_AMBIENT_LOG="$T4/ambient.jsonl" CHUMP_WEDGE_AUTOFILE_DIR="$T4/state"
@@ -95,7 +98,13 @@ cat > "$T4/chump" <<STUB4
 #!/usr/bin/env bash
 case "\$1 \$2" in
   "gap list") cat "$T4/gaps" 2>/dev/null || true ;;
-  "gap reserve") gid="INFRA-4001"; echo "INFRA-4001 — test4 (P1/xs)" >> "$T4/gaps"; echo "\$*" >> "$T4/log"; echo "\$gid" ;;
+  "gap reserve")
+     if [ -n "\${CHUMP_GAP_RESERVE_NO_OUTCOME:-}" ]; then
+       echo "ERROR: CHUMP_GAP_RESERVE_NO_OUTCOME should NOT be set when outcome is set!" >&2
+       exit 1
+     fi
+     gid="INFRA-4001"; echo "INFRA-4001 — test4 (P1/xs)" >> "$T4/gaps"; echo "\$*" >> "$T4/log"; echo "\$gid"
+     ;;
   "gap set") echo "\$*" >> "$T4/log" ;;
 esac
 STUB4
@@ -103,8 +112,8 @@ chmod +x "$T4/chump"
 bash "$ROOT/scripts/coord/wizard-step7-wedge-autofile.sh"
 # Verify --outcome OUT-123 was passed to gap reserve
 grep -q 'gap reserve.*--outcome OUT-123' "$T4/log" || { echo "FAIL: outcome gate test: --outcome should be passed when CHUMP_WEDGE_AUTOFILE_OUTCOME is set"; exit 1; }
-# CHUMP_GAP_RESERVE_NO_OUTCOME should NOT be in env (or should be unset)
-grep -q 'CHUMP_GAP_RESERVE_NO_OUTCOME' "$T4/log" || true  # We only test what was passed to gap reserve
+# Verify the gap was filed (confirms the env check passed)
+grep -q 'INFRA-4001' "$T4/gaps" || { echo "FAIL: outcome gate test: gap should be filed"; exit 1; }
 
 # Test 5: outcome gate bypass when CHUMP_WEDGE_AUTOFILE_OUTCOME is unset
 # The script should use CHUMP_GAP_RESERVE_NO_OUTCOME=1 bypass when outcome is unset
@@ -137,5 +146,29 @@ chmod +x "$T5/chump"
 bash "$ROOT/scripts/coord/wizard-step7-wedge-autofile.sh"
 # Verify the gap was filed (the stub passed and the bypass env var was set)
 grep -q 'INFRA-5001' "$T5/gaps" || { echo "FAIL: outcome bypass test: gap should be filed"; cat "$T5/gaps" 2>&1; exit 1; }
+
+# Test 6: dry-run guard on duplicate path — dedup should NOT add a note in dry-run
+T6="$(mktemp -d)"; trap "trap - EXIT; rm -rf '$T' '$T2' '$T3' '$T4' '$T5' '$T6'" EXIT
+: > "$T6/gaps"; : > "$T6/log" "$T6/ambient.jsonl"
+export CHUMP_AMBIENT_LOG="$T6/ambient.jsonl" CHUMP_WEDGE_AUTOFILE_DIR="$T6/state"
+export CHUMP_WIZARD_TEST_CHUMP="$T6/chump" CHUMP_WIZARD_DAEMON_DRY_RUN=1
+unset CHUMP_WEDGE_AUTOFILE_OUTCOME
+# Pre-seed a gap with the signature so dedup path is triggered
+echo "INFRA-6000 — auto-filed wedge: test6 sig abcd1234" > "$T6/gaps"
+ev6='{"ts":"2026-12-13T10:00:00Z","kind":"wedge_class_detected","signature_hash":"abcd1234efgh5678","failing_test_name":"test6","first_error_line":"err6","occurrence_count":1,"sample_pr_numbers":["6"]}'
+echo "$ev6" > "$T6/ambient.jsonl"
+cat > "$T6/chump" <<STUB6
+#!/usr/bin/env bash
+case "\$1 \$2" in
+  "gap list") cat "$T6/gaps" 2>/dev/null || true ;;
+  "gap set") echo "gap set called in dry-run!" >> "$T6/log"; exit 1 ;;
+esac
+STUB6
+chmod +x "$T6/chump"
+bash "$ROOT/scripts/coord/wizard-step7-wedge-autofile.sh" || true
+# In dry-run, gap set should NOT be called (the dedup dry guard must work)
+[ ! -s "$T6/log" ] || { echo "FAIL: dedup dry-run test: gap set should not be called in dry-run, got $(cat "$T6/log")"; exit 1; }
+# State file should NOT be written
+[ ! -f "$T6/state/state.json" ] || { echo "FAIL: dedup dry-run test: state.json should not be written"; exit 1; }
 
 echo "PASS: wizard step7 smoke"
