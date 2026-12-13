@@ -24,3 +24,5 @@ scripts/ci/test-rule-registry-budget-gate.sh
 scripts/ci/test-zero-waste-150-not-a-bug-close.sh
 # ZERO-WASTE-164: wired mechanically (census shrink-only, CREDIBLE-1514)
 scripts/ci/test-node-converge-noreply-identity.sh
+# ZERO-WASTE-164: wired mechanically (census shrink-only, CREDIBLE-1514)
+scripts/ci/test-bot-merge-ac-gate-blocking.sh
