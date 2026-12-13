@@ -1080,13 +1080,12 @@ pub fn run_claim(mut args: ClaimArgs) -> Result<ClaimReport> {
                 } else {
                     let ambient_log_dup = args.repo_root.join(".chump-locks/ambient.jsonl");
                     emit_claim_open_pr_dup_blocked(&ambient_log_dup, &args.gap_id, open_pr);
-                    bail!(
-                        "INFRA-1982: open PR #{} already covers {} (branch: {}).\n  \
-                         Resolve there or use CHUMP_CLAIM_ALLOW_DUPLICATE_PR=1 to override.",
-                        open_pr,
-                        args.gap_id,
-                        open_branch,
-                    );
+                    emit_claim_aborted_open_pr(&ambient_log_dup, &args.gap_id, open_pr);
+                    return Err(anyhow::Error::new(ClaimError::OpenPullRequest {
+                        gap: args.gap_id.clone(),
+                        pr: open_pr,
+                        branch: open_branch,
+                    }));
                 }
             }
         }
@@ -3186,6 +3185,60 @@ fn extract_gap_id_from_title(title: &str) -> Option<String> {
                 && suffix.chars().all(|c| c.is_ascii_digit());
             is_gap_id.then(|| token.to_string())
         })
+}
+
+/// Typed claim failure (INFRA-1636). Carried inside the `anyhow::Error`
+/// returned by [`run_claim`]; callers can `downcast_ref::<ClaimError>()`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ClaimError {
+    /// An open pull request already exists for the claim target.
+    OpenPullRequest {
+        gap: String,
+        pr: u64,
+        branch: String,
+    },
+}
+
+impl std::fmt::Display for ClaimError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            ClaimError::OpenPullRequest { gap, pr, branch } => write!(
+                f,
+                "INFRA-1982: Open PR exists: #{pr} already covers {gap} (branch: {branch}).\n  \
+                 Resolve there or use CHUMP_CLAIM_ALLOW_DUPLICATE_PR=1 to override."
+            ),
+        }
+    }
+}
+
+impl std::error::Error for ClaimError {}
+
+/// Emit kind=claim_aborted_open_pr (INFRA-1636) with a non-negative `cost`.
+// scanner-anchor: "kind":"claim_aborted_open_pr"
+fn emit_claim_aborted_open_pr(ambient_path: &Path, gap: &str, open_pr: u64) {
+    let secs = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    let (y, mo, d, h, mi, s) = secs_to_ymdhms(secs);
+    let ts = format!("{y:04}-{mo:02}-{d:02}T{h:02}:{mi:02}:{s:02}Z");
+    let line = format!(
+        "{{\"ts\":\"{ts}\",\"kind\":\"claim_aborted_open_pr\",\
+         \"gap\":\"{}\",\"open_pr\":{},\"cost\":0}}\n",
+        json_escape(gap),
+        open_pr,
+    );
+    if let Some(parent) = ambient_path.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    let _ = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(ambient_path)
+        .and_then(|mut f| {
+            use std::io::Write;
+            f.write_all(line.as_bytes())
+        });
 }
 
 /// Emit kind=claim_open_pr_dup_blocked to ambient.jsonl (INFRA-1982).
