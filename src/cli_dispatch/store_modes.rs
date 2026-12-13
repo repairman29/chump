@@ -569,6 +569,7 @@ pub(crate) fn validate_gap_mutation_args(
                 "--force-duplicate",
                 "--force-pillar",
                 "--json",
+                "--mode-d",
                 "--no-ac-required",
                 "--no-evidence-required",
                 "--no-outcome-required",
@@ -635,6 +636,34 @@ pub(crate) fn collect_acceptance_criteria_flag_values(
 }
 
 pub(crate) const OPEN_P0_BUDGET: usize = 5;
+
+/// INFRA-2170: picker safety guard. Reserving a gap tagged `external_repo:X`
+/// (via `--external-repo`) without a Mode-D marker (`--mode-d` flag or
+/// `CHUMP_MODE_D=1`) would let the internal picker claim external work.
+pub(crate) fn external_repo_mode_d_guard(
+    external_repo: Option<&str>,
+    mode_d_marker: bool,
+) -> Result<(), String> {
+    match external_repo {
+        Some(repo) if !mode_d_marker => Err(format!(
+            "chump gap reserve: --external-repo {repo} requires a Mode-D marker \
+             (--mode-d or CHUMP_MODE_D=1); refusing (INFRA-2170 picker safety guard)"
+        )),
+        _ => Ok(()),
+    }
+}
+
+pub(crate) fn emit_picker_safety_guard_tripped(external_repo: &str) {
+    let _ = crate::ambient_emit::emit(&crate::ambient_emit::EmitArgs {
+        kind: "picker_safety_guard_tripped".to_string(),
+        source: Some("chump_gap".to_string()),
+        fields: vec![
+            ("guard".to_string(), "external_repo_no_mode_d".to_string()),
+            ("external_repo".to_string(), external_repo.to_string()),
+        ],
+        ..Default::default()
+    });
+}
 
 pub(crate) fn count_open_manual_p0s(gaps: &[gap_store::GapRow], exclude_id: Option<&str>) -> usize {
     gaps.iter()
@@ -1347,5 +1376,12 @@ mod tests {
         assert_eq!(items[0]["gap_id"], "INFRA-UNBLK");
         assert_eq!(items[0]["rank"], 1);
         assert_eq!(items[0]["unblocks"], 3);
+    }
+
+    #[test]
+    fn infra_2170_external_repo_without_mode_d_is_rejected() {
+        assert!(crate::external_repo_mode_d_guard(Some("acme/widget"), false).is_err());
+        assert!(crate::external_repo_mode_d_guard(Some("acme/widget"), true).is_ok());
+        assert!(crate::external_repo_mode_d_guard(None, false).is_ok());
     }
 }
