@@ -950,3 +950,5 @@ cloud_agent_status  # reason: RESILIENT-1466 — payload kind published to NATS 
 cloud_status_decay  # reason: RESILIENT-1466 — emitted by scripts/coord/cloud-status-audit.sh (JetStream off / CLOUD stream missing / fleet-recorder dark).
 node_reachable  # reason: RESILIENT-1901 — emitted by scripts/ops/chump-peer-deadman.sh via ambient_emit helper (recovery announcement); reserved so emit-without-register passes.
 peer_deadman_self_unreachable  # reason: RESILIENT-1901 — emitted by scripts/ops/chump-peer-deadman.sh when the watcher's own link is down (observational, no page); reserved so emit-without-register passes.
+stale_closed_pr_ref  # reason: INFRA-1911 emitted by scripts/dev/audit-stale-closed-pr-refs.sh via printf helper; not grep-scannable
+stale_closed_pr_audit_disabled  # reason: INFRA-1911 audit-stale-closed-pr-refs.sh CHUMP_AUDIT_STALE_CLOSED_PR=0 skip-emit
