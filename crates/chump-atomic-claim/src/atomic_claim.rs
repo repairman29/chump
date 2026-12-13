@@ -350,6 +350,9 @@ impl ClaimArgs {
             bail!("--region and --no-region are mutually exclusive");
         }
 
+        // INFRA-1863 AC2: append-only metadata files are never leased.
+        let paths = paths.and_then(|p| strip_append_only_paths(&p));
+
         let worktree_base = std::env::var("CHUMP_WORKTREE_BASE")
             .ok()
             .filter(|s| !s.trim().is_empty())
@@ -398,6 +401,33 @@ impl ClaimArgs {
             (None, Some(r)) => Some(r.clone()),
             (Some(p), Some(r)) => Some(format!("{p},{r}")),
         }
+    }
+}
+
+/// INFRA-1863 AC2: append-only metadata files handled by the append-only merge
+/// driver; leasing them double-counts, so `chump claim` ignores them in `--paths`.
+pub const APPEND_ONLY_EXEMPT_PATHS: &[&str] = &[
+    "scripts/ci/event-registry-reserved.txt",
+    "scripts/ci/env-vars-internal.txt",
+    "docs/observability/EVENT_REGISTRY.yaml",
+];
+
+/// Drop append-only exempt entries from a `--paths` CSV. Returns `None` when
+/// nothing remains (so the claim is path-less, i.e. advisory-only).
+pub fn strip_append_only_paths(csv: &str) -> Option<String> {
+    let kept: Vec<&str> = csv
+        .split(',')
+        .map(str::trim)
+        .filter(|p| !p.is_empty())
+        .filter(|p| {
+            let norm = p.trim_start_matches("./");
+            !APPEND_ONLY_EXEMPT_PATHS.contains(&norm)
+        })
+        .collect();
+    if kept.is_empty() {
+        None
+    } else {
+        Some(kept.join(","))
     }
 }
 
@@ -10220,5 +10250,26 @@ mod resilient_2247_repair_target_tests {
             6048,
             "chump/doc-180-claim"
         ));
+    }
+}
+
+#[cfg(test)]
+mod append_only_exempt_tests {
+    use super::strip_append_only_paths;
+
+    #[test]
+    fn strips_exempt_files_keeps_rest() {
+        assert_eq!(
+            strip_append_only_paths("src/a.rs, scripts/ci/event-registry-reserved.txt,./docs/observability/EVENT_REGISTRY.yaml"),
+            Some("src/a.rs".to_string())
+        );
+    }
+
+    #[test]
+    fn all_exempt_yields_none() {
+        assert_eq!(
+            strip_append_only_paths("scripts/ci/env-vars-internal.txt"),
+            None
+        );
     }
 }
