@@ -1,9 +1,9 @@
 {
-  "_read_me_first": "GENERATED FILE \u2014 do not hand-edit. Regenerate with `bash scripts/dev/build-capabilities-registry.sh`. This snapshot is only trustworthy until 2027-01-12T08:01:13Z. If today is on or after that date, this catalog is STALE: re-run the generator before quoting anything in it as the current state of the repo. Verify freshness with `bash scripts/ci/check-capabilities-freshness.sh`.",
+  "_read_me_first": "GENERATED FILE \u2014 do not hand-edit. Regenerate with `bash scripts/dev/build-capabilities-registry.sh`. This snapshot is only trustworthy until 2027-01-12T08:23:42Z. If today is on or after that date, this catalog is STALE: re-run the generator before quoting anything in it as the current state of the repo. Verify freshness with `bash scripts/ci/check-capabilities-freshness.sh`.",
   "schema_version": 1,
   "repo": "repairman29/chump",
-  "generated_at": "2026-12-13T08:01:11Z",
-  "stale_after": "2027-01-12T08:01:13Z",
+  "generated_at": "2026-12-13T08:23:40Z",
+  "stale_after": "2027-01-12T08:23:42Z",
   "staleness_policy": {
     "max_age_days": 30,
     "regenerate_cmd": "bash scripts/dev/build-capabilities-registry.sh",
@@ -18446,6 +18446,22 @@
       ]
     },
     {
+      "name": "claim_completed",
+      "emitter": "crates/chump-atomic-claim/src/atomic_claim.rs `emit_claim_completed` (INFRA-1652)",
+      "consumers": [
+        "ambient.jsonl audit trail",
+        "kpi-report (future cost tracking)"
+      ],
+      "fields_required": [
+        "ts",
+        "kind",
+        "gap_id",
+        "outcome",
+        "cost_ms",
+        "failure_class"
+      ]
+    },
+    {
       "name": "worktree_gitdir_corrupt",
       "emitter": "src/verify_claim_branch.rs (`chump verify-claim-branch`)",
       "consumers": [
@@ -22969,6 +22985,11 @@
           "name": "routing_scoreboard",
           "kind": "fn",
           "line": 8385
+        },
+        {
+          "name": "last_claim_completed_summary",
+          "kind": "fn",
+          "line": 16049
         }
       ],
       "ecosystem": "rust"
@@ -39569,6 +39590,17 @@
       "version": "git-sha"
     },
     {
+      "primitive_id": "event-claim-completed",
+      "kind": "event",
+      "file_paths": [
+        "docs/observability/EVENT_REGISTRY.yaml"
+      ],
+      "purpose_one_line": "ambient event emitted by crates/chump-atomic-claim/src/atomic_claim.rs `emit_claim_completed` (INFRA-1652)",
+      "when_to_use": "",
+      "example_invocation": "scripts/dev/ambient-emit.sh claim_completed key=value",
+      "version": "git-sha"
+    },
+    {
       "primitive_id": "event-worktree-gitdir-corrupt",
       "kind": "event",
       "file_paths": [
@@ -41719,7 +41751,7 @@
       "file_paths": [
         "crates/chump-gap-store/src/lib.rs"
       ],
-      "purpose_one_line": "lib rust package, 146 public items",
+      "purpose_one_line": "lib rust package, 147 public items",
       "when_to_use": "",
       "example_invocation": "use chump_gap_store;",
       "version": "0.1.0"
@@ -42297,5 +42329,5 @@
       "version": "git-sha"
     }
   ],
-  "content_sha256": "f02c733285bd09b4aebde84992d59e289b1afdc2c3f66e9dc723f137457dbcb2"
+  "content_sha256": "788e3ebc22abb37b702258658d6d80631be813b258515e1872347291ff8450b9"
 }
