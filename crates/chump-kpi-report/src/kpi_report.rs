@@ -3937,13 +3937,16 @@ mod tests {
 
     /// Create a minimal git repo + .chump/state.db with synthetic done gaps.
     /// `entries`: (title, closed_unix_ts). IDs are auto-generated (INFRA-NNN).
+    /// Test helper: open a fresh GapStore ignoring CHUMP_STATE_DB.
+    /// CREDIBLE-1715: when tests use GapStore as a dependency (not cfg(test)),
+    /// CHUMP_STATE_DB is honoured and would point to the live store. Clear it.
+    fn fresh_gap_store(repo_root: &Path) -> chump_gap_store::GapStore {
+        std::env::remove_var("CHUMP_STATE_DB");
+        chump_gap_store::GapStore::open(repo_root).unwrap()
+    }
+
     /// Uses raw SQL because set_fields doesn't update the `closed_at` column
     /// (only `closed_date`), but the gap store's `list()` method reads `closed_at`.
-    ///
-    /// INFRA-8109: Tests share a nextest database when CHUMP_STATE_DB is set.
-    /// This helper clears the entire store before seeding to prevent interference
-    /// from prior tests. This is safe with sequential test execution; for concurrent
-    /// tests, use gap ID prefixes or test-specific database paths.
     fn seed_gap_store(dir: &Path, entries: &[(&str, i64)]) {
         let chump_dir = dir.join(".chump");
         std::fs::create_dir_all(&chump_dir).unwrap();
@@ -3953,11 +3956,7 @@ mod tests {
             .current_dir(dir)
             .output();
 
-        let store = chump_gap_store::GapStore::open(dir).unwrap();
-        // Clear shared database to prevent interference from prior tests
-        let _ = store.conn_for_test().execute("DELETE FROM gap_prs", []);
-        let _ = store.conn_for_test().execute("DELETE FROM gaps", []);
-
+        let store = fresh_gap_store(dir);
         for (title, closed_ts) in entries {
             let reserved = store.reserve("INFRA", title, "P1", "s").unwrap();
             store
@@ -3975,11 +3974,7 @@ mod tests {
             .current_dir(dir)
             .output();
 
-        let store = chump_gap_store::GapStore::open(dir).unwrap();
-        // Clear shared database to prevent interference from prior tests
-        let _ = store.conn_for_test().execute("DELETE FROM gap_prs", []);
-        let _ = store.conn_for_test().execute("DELETE FROM gaps", []);
-
+        let store = fresh_gap_store(dir);
         for (domain, title, closed_ts) in entries {
             let reserved = store.reserve(domain, title, "P1", "s").unwrap();
             store
@@ -4031,6 +4026,46 @@ mod tests {
             "{:04}-{:02}-{:02}T{:02}:{:02}:{:02}Z",
             year, month, day, hh, mm, ss
         )
+    }
+
+    /// Guard test: fixture_store_ignores_chump_state_db.
+    /// Ensures that fresh_gap_store clears CHUMP_STATE_DB so tests use temp
+    /// directories instead of the live shared store (CREDIBLE-1715, INFRA-8109).
+    #[test]
+    fn fixture_store_ignores_chump_state_db() {
+        let old_env = std::env::var("CHUMP_STATE_DB").ok();
+        let tmp = tempdir();
+        let live_store_path = tmp.join("should_not_be_used");
+        std::fs::create_dir_all(&live_store_path).unwrap();
+        std::env::set_var(
+            "CHUMP_STATE_DB",
+            live_store_path.to_string_lossy().to_string(),
+        );
+
+        // fresh_gap_store should clear CHUMP_STATE_DB and use the provided path
+        let _store = fresh_gap_store(&tmp);
+
+        // The store should have created a database in tmp, not in live_store_path
+        let expected_db = tmp.join(".chump/state.db");
+        assert!(
+            expected_db.exists(),
+            "store should create DB at temp path, not CHUMP_STATE_DB"
+        );
+
+        let unexpected_db = live_store_path.join(".chump/state.db");
+        assert!(
+            !unexpected_db.exists(),
+            "store should not use CHUMP_STATE_DB path"
+        );
+
+        // Restore original environment
+        if let Some(old) = old_env {
+            std::env::set_var("CHUMP_STATE_DB", old);
+        } else {
+            std::env::remove_var("CHUMP_STATE_DB");
+        }
+        let _ = std::fs::remove_dir_all(&tmp);
+        let _ = std::fs::remove_dir_all(&live_store_path);
     }
 
     // ── INFRA-640 tests (unchanged) ────────────────────────────────────────
@@ -4241,7 +4276,7 @@ mod tests {
             .current_dir(&tmp)
             .output();
         let reserved = {
-            let store = chump_gap_store::GapStore::open(&tmp).unwrap();
+            let store = fresh_gap_store(&tmp);
             let id = store
                 .reserve("INFRA", "closed_date only", "P1", "s")
                 .unwrap();
@@ -4531,11 +4566,9 @@ mod tests {
         // Top 10 should be the gaps with counts 15 down to 6
         for (i, expected_count) in (6..=15).rev().enumerate() {
             assert_eq!(
-                section.entries[i].depended_by_count,
-                expected_count,
+                section.entries[i].depended_by_count, expected_count,
                 "entry {} should have count {}",
-                i,
-                expected_count
+                i, expected_count
             );
         }
     }
@@ -4979,6 +5012,7 @@ mod tests {
 
     #[test]
     fn credible1112_green_first_try_pct_computed_correctly() {
+        std::env::remove_var("CHUMP_STATE_DB");
         let tmp = tempdir();
         write_ambient(
             &tmp,
@@ -5009,6 +5043,7 @@ mod tests {
 
     #[test]
     fn credible1112_green_first_try_zero_when_no_ships() {
+        std::env::remove_var("CHUMP_STATE_DB");
         let tmp = tempdir();
         let section = build_green_first_try_section(&tmp);
         assert_eq!(section.total_ships, 0);
@@ -5383,14 +5418,7 @@ mod tests {
 
         // Seed state.db with gaps.status='done' + gap_prs links (NO gap_shipped
         // event needed for CREDIBLE-1582-B — exercises the DB + pr_merged/gap_done path).
-        let store = chump_gap_store::GapStore::open(&tmp).unwrap();
-        // Clear any existing data (gap store resolver shared-database issue)
-        let _ = store
-            .conn_for_test()
-            .execute("DELETE FROM gaps WHERE id LIKE 'CREDIBLE-1582%'", []);
-        let _ = store
-            .conn_for_test()
-            .execute("DELETE FROM gap_prs WHERE gap_id LIKE 'CREDIBLE-1582%'", []);
+        let store = fresh_gap_store(&tmp);
 
         let t_open_a = parse_iso8601_to_unix("2026-10-23T08:00:00Z").unwrap() as i64;
         let t_close_a = parse_iso8601_to_unix("2026-10-23T10:00:00Z").unwrap() as i64; // 2h total
@@ -5538,15 +5566,7 @@ mod tests {
             .output();
 
         let now = current_unix() as i64;
-        let store = chump_gap_store::GapStore::open(&tmp).unwrap();
-        // Clear scoped test data (helpers already clear all data to prevent interference
-        // from prior tests when tests share a nextest database)
-        let _ = store
-            .conn_for_test()
-            .execute("DELETE FROM gaps WHERE id LIKE 'INFRA-8108%'", []);
-        let _ = store
-            .conn_for_test()
-            .execute("DELETE FROM gap_prs WHERE gap_id LIKE 'INFRA-8108%'", []);
+        let store = fresh_gap_store(&tmp);
 
         store
             .conn_for_test()
