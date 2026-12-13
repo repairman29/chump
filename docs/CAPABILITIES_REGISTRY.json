@@ -1,9 +1,9 @@
 {
-  "_read_me_first": "GENERATED FILE \u2014 do not hand-edit. Regenerate with `bash scripts/dev/build-capabilities-registry.sh`. This snapshot is only trustworthy until 2027-01-11T22:49:04Z. If today is on or after that date, this catalog is STALE: re-run the generator before quoting anything in it as the current state of the repo. Verify freshness with `bash scripts/ci/check-capabilities-freshness.sh`.",
+  "_read_me_first": "GENERATED FILE \u2014 do not hand-edit. Regenerate with `bash scripts/dev/build-capabilities-registry.sh`. This snapshot is only trustworthy until 2027-01-12T03:41:58Z. If today is on or after that date, this catalog is STALE: re-run the generator before quoting anything in it as the current state of the repo. Verify freshness with `bash scripts/ci/check-capabilities-freshness.sh`.",
   "schema_version": 1,
   "repo": "repairman29/chump",
-  "generated_at": "2026-12-12T22:49:02Z",
-  "stale_after": "2027-01-11T22:49:04Z",
+  "generated_at": "2026-12-13T03:41:55Z",
+  "stale_after": "2027-01-12T03:41:58Z",
   "staleness_policy": {
     "max_age_days": 30,
     "regenerate_cmd": "bash scripts/dev/build-capabilities-registry.sh",
@@ -1306,6 +1306,21 @@
         "kind",
         "gap",
         "open_pr"
+      ]
+    },
+    {
+      "name": "claim_aborted_open_pr",
+      "emitter": "crates/chump-atomic-claim/src/atomic_claim.rs emit_claim_aborted_open_pr (INFRA-1636)",
+      "consumers": [
+        "fleet-brief",
+        "audit-log"
+      ],
+      "fields_required": [
+        "ts",
+        "kind",
+        "gap",
+        "open_pr",
+        "cost"
       ]
     },
     {
@@ -13306,14 +13321,15 @@
       "name": "content_bot_pipeline_aborted",
       "emitter": "scripts/content-bots/orchestrate-pipeline.sh (INFRA-1698 \u2014 abort_pipeline helper)",
       "consumers": [
+        "content-bots-pipeline-orchestrator",
         "fleet-brief",
         "ops-audit"
       ],
       "fields_required": [
         "ts",
         "kind",
-        "pr_number",
-        "mode"
+        "run_id",
+        "reason"
       ]
     },
     {
@@ -20937,6 +20953,21 @@
         "main_commits",
         "last_gap_shipped"
       ]
+    },
+    {
+      "name": "gap_closed_not_a_bug",
+      "emitter": "crates/chump-gap-store/src/lib.rs (ZERO-WASTE-150, GapStore::close_not_a_bug)",
+      "consumers": [
+        "audit-log",
+        "fleet-brief"
+      ],
+      "fields_required": [
+        "ts",
+        "kind",
+        "gap_id",
+        "reason",
+        "session_id"
+      ]
     }
   ],
   "crate_apis": [
@@ -22494,384 +22525,389 @@
           "line": 3931
         },
         {
+          "name": "close_not_a_bug",
+          "kind": "fn",
+          "line": 3981
+        },
+        {
           "name": "set_shipped_in",
           "kind": "fn",
-          "line": 3987
+          "line": 4036
         },
         {
           "name": "close_orphan_prs",
           "kind": "fn",
-          "line": 4032
+          "line": 4081
         },
         {
           "name": "append_notes_for_gap",
           "kind": "fn",
-          "line": 4178
+          "line": 4227
         },
         {
           "name": "count_bisect_quarantined",
           "kind": "fn",
-          "line": 4207
+          "line": 4256
         },
         {
           "name": "requeue_gap",
           "kind": "fn",
-          "line": 4224
+          "line": 4273
         },
         {
           "name": "dump_yaml",
           "kind": "fn",
-          "line": 4264
+          "line": 4313
         },
         {
           "name": "dump_yaml_with_meta",
           "kind": "fn",
-          "line": 4302
+          "line": 4351
         },
         {
           "name": "dump_per_file",
           "kind": "fn",
-          "line": 4356
+          "line": 4405
         },
         {
           "name": "dump_per_file_single",
           "kind": "fn",
-          "line": 4402
+          "line": 4451
         },
         {
           "name": "sync_yaml_for_ship",
           "kind": "fn",
-          "line": 4438
+          "line": 4487
         },
         {
           "name": "reconcile_merged_pr_links",
           "kind": "fn",
-          "line": 4459
+          "line": 4508
         },
         {
           "name": "should_sync_yaml_on_ship",
           "kind": "fn",
-          "line": 4526
+          "line": 4575
         },
         {
           "name": "priority_without_outcome",
           "kind": "fn",
-          "line": 4537
+          "line": 4586
         },
         {
           "name": "effective_filing_priority",
           "kind": "fn",
-          "line": 4545
+          "line": 4594
         },
         {
           "name": "GapFieldUpdate",
           "kind": "struct",
-          "line": 4556
+          "line": 4605
         },
         {
           "name": "backfill_closed_pr_from_yaml",
           "kind": "fn",
-          "line": 5109
+          "line": 5158
         },
         {
           "name": "import_from_yaml_with_similarity",
           "kind": "fn",
-          "line": 5145
+          "line": 5194
         },
         {
           "name": "import_from_yaml",
           "kind": "fn",
-          "line": 5304
+          "line": 5353
         },
         {
           "name": "restore_from_state_sql",
           "kind": "fn",
-          "line": 5474
+          "line": 5523
         },
         {
           "name": "import_from_yaml_path_with_similarity",
           "kind": "fn",
-          "line": 5679
+          "line": 5728
         },
         {
           "name": "backfill_status_done_from_yaml",
           "kind": "fn",
-          "line": 6047
+          "line": 6096
         },
         {
           "name": "PreflightResult",
           "kind": "enum",
-          "line": 6136
+          "line": 6185
         },
         {
           "name": "session_pid",
           "kind": "fn",
-          "line": 6146
+          "line": 6195
         },
         {
           "name": "pid_is_alive",
           "kind": "fn",
-          "line": 6158
+          "line": 6207
         },
         {
           "name": "unix_now_pub",
           "kind": "fn",
-          "line": 6179
+          "line": 6228
         },
         {
           "name": "verify_proof_of_merge",
           "kind": "fn",
-          "line": 6209
+          "line": 6258
         },
         {
           "name": "proof_of_merge_sha",
           "kind": "fn",
-          "line": 6315
+          "line": 6364
         },
         {
           "name": "verify_running_and_effective",
           "kind": "fn",
-          "line": 6341
+          "line": 6390
         },
         {
           "name": "parse_json_ac_list",
           "kind": "fn",
-          "line": 6805
+          "line": 6854
         },
         {
           "name": "DropRecord",
           "kind": "struct",
-          "line": 6814
+          "line": 6863
         },
         {
           "name": "drops_path",
           "kind": "fn",
-          "line": 6825
+          "line": 6874
         },
         {
           "name": "add_drop",
           "kind": "fn",
-          "line": 6860
+          "line": 6909
         },
         {
           "name": "extract_verify_commands",
           "kind": "fn",
-          "line": 6911
+          "line": 6960
         },
         {
           "name": "EffectVerdict",
           "kind": "enum",
-          "line": 6934
+          "line": 6983
         },
         {
           "name": "load_gap_from_yaml",
           "kind": "fn",
-          "line": 6994
+          "line": 7043
         },
         {
           "name": "shipped_gap_dedupe_candidates",
           "kind": "fn",
-          "line": 7113
+          "line": 7162
         },
         {
           "name": "recently_merged_pr_dedupe_candidates",
           "kind": "fn",
-          "line": 7149
+          "line": 7198
         },
         {
           "name": "pr_references_gap",
           "kind": "fn",
-          "line": 7210
+          "line": 7259
         },
         {
           "name": "merged_pr_for_branch",
           "kind": "fn",
-          "line": 7232
+          "line": 7281
         },
         {
           "name": "acceptance_criteria_is_vague",
           "kind": "fn",
-          "line": 7246
+          "line": 7295
         },
         {
           "name": "OutcomeStatusRollup",
           "kind": "struct",
-          "line": 7410
+          "line": 7459
         },
         {
           "name": "create_outcome",
           "kind": "fn",
-          "line": 7421
+          "line": 7470
         },
         {
           "name": "set_outcome_jtbd",
           "kind": "fn",
-          "line": 7441
+          "line": 7490
         },
         {
           "name": "get_outcome",
           "kind": "fn",
-          "line": 7457
+          "line": 7506
         },
         {
           "name": "list_outcomes",
           "kind": "fn",
-          "line": 7483
+          "line": 7532
         },
         {
           "name": "park_outcome",
           "kind": "fn",
-          "line": 7510
+          "line": 7559
         },
         {
           "name": "unpark_outcome",
           "kind": "fn",
-          "line": 7522
+          "line": 7571
         },
         {
           "name": "outcome_status",
           "kind": "fn",
-          "line": 7535
+          "line": 7584
         },
         {
           "name": "list_p0_outcomes",
           "kind": "fn",
-          "line": 7564
+          "line": 7613
         },
         {
           "name": "stale_outcomes",
           "kind": "fn",
-          "line": 7592
+          "line": 7641
         },
         {
           "name": "gaps_for_outcome",
           "kind": "fn",
-          "line": 7625
+          "line": 7674
         },
         {
           "name": "parse_decomposed_children",
           "kind": "fn",
-          "line": 7642
+          "line": 7691
         },
         {
           "name": "DecomposedParentRollup",
           "kind": "struct",
-          "line": 7666
+          "line": 7715
         },
         {
           "name": "decomposed_parent_rollup",
           "kind": "fn",
-          "line": 7679
+          "line": 7728
         },
         {
           "name": "auto_close_decomposed_parents",
           "kind": "fn",
-          "line": 7731
+          "line": 7780
         },
         {
           "name": "count_open_slices",
           "kind": "fn",
-          "line": 7780
+          "line": 7829
         },
         {
           "name": "link_pr",
           "kind": "fn",
-          "line": 7818
+          "line": 7867
         },
         {
           "name": "link_pr_opts",
           "kind": "fn",
-          "line": 7833
+          "line": 7882
         },
         {
           "name": "unlink_pr",
           "kind": "fn",
-          "line": 7884
+          "line": 7933
         },
         {
           "name": "list_prs_for_gap",
           "kind": "fn",
-          "line": 7954
+          "line": 8003
         },
         {
           "name": "list_links_for_pr",
           "kind": "fn",
-          "line": 7967
+          "line": 8016
         },
         {
           "name": "get_pr_link",
           "kind": "fn",
-          "line": 7992
+          "line": 8041
         },
         {
           "name": "gaps_for_pr",
           "kind": "fn",
-          "line": 8009
+          "line": 8058
         },
         {
           "name": "mark_pr_merged",
           "kind": "fn",
-          "line": 8029
+          "line": 8078
         },
         {
           "name": "mark_pr_closed",
           "kind": "fn",
-          "line": 8040
+          "line": 8089
         },
         {
           "name": "upsert_repos_from_skills",
           "kind": "fn",
-          "line": 8092
+          "line": 8141
         },
         {
           "name": "list_repos",
           "kind": "fn",
-          "line": 8143
+          "line": 8192
         },
         {
           "name": "get_repo",
           "kind": "fn",
-          "line": 8163
+          "line": 8212
         },
         {
           "name": "add_repo",
           "kind": "fn",
-          "line": 8175
+          "line": 8224
         },
         {
           "name": "remove_repo",
           "kind": "fn",
-          "line": 8193
+          "line": 8242
         },
         {
           "name": "set_repo_fields",
           "kind": "fn",
-          "line": 8203
+          "line": 8252
         },
         {
           "name": "repo_gap_count",
           "kind": "fn",
-          "line": 8232
+          "line": 8281
         },
         {
           "name": "RoutingOutcomeRow",
           "kind": "struct",
-          "line": 8253
+          "line": 8302
         },
         {
           "name": "ScoreboardEntry",
           "kind": "struct",
-          "line": 8279
+          "line": 8328
         },
         {
           "name": "record_routing_outcome",
           "kind": "fn",
-          "line": 8306
+          "line": 8355
         },
         {
           "name": "routing_scoreboard",
           "kind": "fn",
-          "line": 8336
+          "line": 8385
         }
       ],
       "ecosystem": "rust"
@@ -26346,6 +26382,17 @@
       "purpose_one_line": "ambient event emitted by src/atomic_claim.rs emit_claim_open_pr_dup_blocked (INFRA-1982)",
       "when_to_use": "",
       "example_invocation": "scripts/dev/ambient-emit.sh claim_open_pr_dup_blocked key=value",
+      "version": "git-sha"
+    },
+    {
+      "primitive_id": "event-claim-aborted-open-pr",
+      "kind": "event",
+      "file_paths": [
+        "docs/observability/EVENT_REGISTRY.yaml"
+      ],
+      "purpose_one_line": "ambient event emitted by crates/chump-atomic-claim/src/atomic_claim.rs emit_claim_aborted_open_pr (INFRA-1636)",
+      "when_to_use": "",
+      "example_invocation": "scripts/dev/ambient-emit.sh claim_aborted_open_pr key=value",
       "version": "git-sha"
     },
     {
@@ -41331,6 +41378,17 @@
       "version": "git-sha"
     },
     {
+      "primitive_id": "event-gap-closed-not-a-bug",
+      "kind": "event",
+      "file_paths": [
+        "docs/observability/EVENT_REGISTRY.yaml"
+      ],
+      "purpose_one_line": "ambient event emitted by crates/chump-gap-store/src/lib.rs (ZERO-WASTE-150, GapStore::close_not_a_bug)",
+      "when_to_use": "",
+      "example_invocation": "scripts/dev/ambient-emit.sh gap_closed_not_a_bug key=value",
+      "version": "git-sha"
+    },
+    {
       "primitive_id": "crate-chump",
       "kind": "crate",
       "file_paths": [
@@ -41556,7 +41614,7 @@
       "file_paths": [
         "crates/chump-gap-store/src/lib.rs"
       ],
-      "purpose_one_line": "lib rust package, 145 public items",
+      "purpose_one_line": "lib rust package, 146 public items",
       "when_to_use": "",
       "example_invocation": "use chump_gap_store;",
       "version": "0.1.0"
@@ -42134,5 +42192,5 @@
       "version": "git-sha"
     }
   ],
-  "content_sha256": "75e6407d219bdb0e526ff9118c7bb0c96d4dcfeb0e41ca436bfcec686edc1c14"
+  "content_sha256": "72c453a7640f11539fe866fec2c85b0ae4bd1b3c0aa3ccf5c31dd1ff30f311cc"
 }
