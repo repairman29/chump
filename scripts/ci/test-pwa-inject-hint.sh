@@ -118,13 +118,13 @@ else
   fail "routing_hint unit tests FAILED"
   printf '%s\n' "$_hint_out" | tail -40
 fi
-if printf '%s\n' "$_hint_out" | grep -qx 'RoutingHintApplied operator=jeff'; then
+if printf '%s\n' "$_hint_out" | grep -Eq '(^|[.])RoutingHintApplied operator=jeff$'; then
   ok "RoutingHintApplied emitted with operator name"
   echo "RoutingHintApplied"
 else
   fail "RoutingHintApplied operator=jeff NOT emitted by apply_routing_hint"
 fi
-printf '%s\n' "$_hint_out" | grep -qx 'routing_hint_cost operator=jeff extra_candidates=0' \
+printf '%s\n' "$_hint_out" | grep -Eq '(^|[.])routing_hint_cost operator=jeff extra_candidates=0$' \
   && ok "routing_hint_cost log line emitted" || fail "routing_hint_cost NOT emitted"
 # Guard against the filter matching zero tests (a vacuous pass).
 printf '%s\n' "$_hint_out" | grep -Eq 'test result: ok\. [3-9][0-9]* passed|test result: ok\. [1-9][0-9]+ passed' \
