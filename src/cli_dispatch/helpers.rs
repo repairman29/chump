@@ -765,6 +765,7 @@ pub(crate) fn print_help() {
     println!("  external verify-merge --pr <N> --repo <owner/repo> --gap <ID> [--clone-dir <path>] [--apply]");
     println!("                              autonomous PR merge judge — 3-gate anti-cosmetic bar (CREDIBLE-096)");
     println!("  gen <task>         AI-driven single-shot coding task (offline-LLM)");
+    println!("  ast-shape <repo-path> [--json] [--include-vendor]  per-language symbol/file rollup (INFRA-1819)");
     println!();
     println!("FLEET");
     println!("  fleet <sub>  (alias: f)  worker control — up/status/down/doctor …");
