@@ -14,6 +14,7 @@
 pub mod add_env_var;
 pub mod add_path_filter;
 pub mod add_raw_gh_allowlist;
+pub mod ast_shape;
 pub mod bootstrap;
 pub mod calibrate;
 pub mod claim_lint;
