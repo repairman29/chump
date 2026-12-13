@@ -59,6 +59,7 @@ impl Fixture {
 
         run_git(&["config", "user.email", "infra-8198@test.invalid"]);
         run_git(&["config", "user.name", "infra-8198-test"]);
+        run_git(&["config", "core.hooksPath", ""]);
         fs::write(repo.join("README.md"), "infra-8198 fixture\n").expect("write README");
         run_git(&["add", "README.md"]);
         run_git(&["commit", "-q", "-m", "init"]);
@@ -83,6 +84,7 @@ impl Fixture {
             .env("CHUMP_REPO", &self.repo)
             .env("CHUMP_HOME", &self.repo)
             .env("CHUMP_WORKTREE_ROOT", &self.repo)
+            .env("CHUMP_STATE_DB", self.repo.join(".chump").join("state.db"))
             .env("CHUMP_GAP_RESERVE_NO_SIMILARITY", "1");
         cmd
     }

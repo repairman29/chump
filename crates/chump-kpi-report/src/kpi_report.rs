@@ -1194,7 +1194,7 @@ fn extract_pr_from_line(line: &str) -> Option<u64> {
 }
 
 fn collect_db_ship_facts(repo_root: &Path) -> DbShipFacts {
-    let db_path = repo_root.join(".chump/state.db");
+    let db_path = chump_store_path::state_db_path(repo_root);
     if !db_path.is_file() {
         return DbShipFacts::default();
     }
@@ -2821,15 +2821,18 @@ fn build_leverage_section(repo_root: &Path) -> LeverageSection {
         Err(_) => return LeverageSection::default(),
     };
 
+    leverage_from_depends_on(all_gaps.iter().map(|g| g.depends_on.as_str()))
+}
+
+/// INFRA-8109: pure aggregation of raw `depends_on` column values into the
+/// top-10 leverage ranking (clean gap IDs only; empty buckets never ranked).
+fn leverage_from_depends_on<'a>(raw_values: impl Iterator<Item = &'a str>) -> LeverageSection {
     let mut dep_count: BTreeMap<String, usize> = BTreeMap::new();
-    for g in &all_gaps {
-        for dep in parse_depends_on_gap_ids(&g.depends_on) {
+    for raw in raw_values {
+        for dep in parse_depends_on_gap_ids(raw) {
             *dep_count.entry(dep).or_insert(0) += 1;
         }
     }
-
-    // Also count how many gaps have a `depends_on` referencing another gap.
-    // We already counted above. Now sort by count descending, then gap_id ascending.
     let mut entries: Vec<LeverageEntry> = dep_count
         .into_iter()
         .map(|(gap_id, count)| LeverageEntry {
@@ -2843,7 +2846,6 @@ fn build_leverage_section(repo_root: &Path) -> LeverageSection {
             .then_with(|| a.gap_id.cmp(&b.gap_id))
     });
     entries.truncate(10);
-
     LeverageSection { entries }
 }
 
@@ -3935,6 +3937,14 @@ mod tests {
 
     /// Create a minimal git repo + .chump/state.db with synthetic done gaps.
     /// `entries`: (title, closed_unix_ts). IDs are auto-generated (INFRA-NNN).
+    /// Test helper: open a fresh GapStore ignoring CHUMP_STATE_DB.
+    /// CREDIBLE-1715: when tests use GapStore as a dependency (not cfg(test)),
+    /// CHUMP_STATE_DB is honoured and would point to the live store. Clear it.
+    fn fresh_gap_store(repo_root: &Path) -> chump_gap_store::GapStore {
+        std::env::remove_var("CHUMP_STATE_DB");
+        chump_gap_store::GapStore::open(repo_root).unwrap()
+    }
+
     /// Uses raw SQL because set_fields doesn't update the `closed_at` column
     /// (only `closed_date`), but the gap store's `list()` method reads `closed_at`.
     fn seed_gap_store(dir: &Path, entries: &[(&str, i64)]) {
@@ -3946,7 +3956,7 @@ mod tests {
             .current_dir(dir)
             .output();
 
-        let store = chump_gap_store::GapStore::open(dir).unwrap();
+        let store = fresh_gap_store(dir);
         for (title, closed_ts) in entries {
             let reserved = store.reserve("INFRA", title, "P1", "s").unwrap();
             store
@@ -3964,7 +3974,7 @@ mod tests {
             .current_dir(dir)
             .output();
 
-        let store = chump_gap_store::GapStore::open(dir).unwrap();
+        let store = fresh_gap_store(dir);
         for (domain, title, closed_ts) in entries {
             let reserved = store.reserve(domain, title, "P1", "s").unwrap();
             store
@@ -4226,7 +4236,7 @@ mod tests {
             .current_dir(&tmp)
             .output();
         let reserved = {
-            let store = chump_gap_store::GapStore::open(&tmp).unwrap();
+            let store = fresh_gap_store(&tmp);
             let id = store
                 .reserve("INFRA", "closed_date only", "P1", "s")
                 .unwrap();
@@ -4458,97 +4468,69 @@ mod tests {
 
     #[test]
     fn infra617_leverage_counts_depends_on() {
-        let tmp = tempdir();
-        let chump_dir = tmp.join(".chump");
-        std::fs::create_dir_all(&chump_dir).unwrap();
-        let _ = std::process::Command::new("git")
-            .args(["init", "-b", "main"])
-            .current_dir(&tmp)
-            .output();
-
-        let now = current_unix() as i64;
-        let store = chump_gap_store::GapStore::open(&tmp).unwrap();
-
-        // Reserve 3 gaps, capture auto-generated IDs.
-        let id_x = store
-            .reserve("INFRA", "EFFECTIVE: infra core", "P1", "s")
-            .unwrap();
-        let id_y = store
-            .reserve("INFRA", "CREDIBLE: depends on X", "P1", "s")
-            .unwrap();
-        let id_z = store
-            .reserve("INFRA", "RESILIENT: also depends on X", "P1", "s")
-            .unwrap();
-
-        // Mark all three done
-        for id in &[&id_x, &id_y, &id_z] {
-            store
-                .ship_for_test_with_opts(id, Some(now), Some(999))
-                .unwrap();
-        }
-
-        // Set depends_on: Y→X, Z→X
-        store
-            .set_fields(
-                &id_y,
-                chump_gap_store::GapFieldUpdate {
-                    depends_on: Some(id_x.clone()),
-                    status: None,
-                    closed_date: None,
-                    closed_pr: None,
-                    title: None,
-                    description: None,
-                    acceptance_criteria: None,
-                    notes: None,
-                    source_doc: None,
-                    priority: None,
-                    effort: None,
-                    opened_date: None,
-                    skills_required: None,
-                    preferred_backend: None,
-                    preferred_machine: None,
-                    estimated_minutes: None,
-                    required_model: None,
-                    outcome_id: None,
-                    evidence: None,
-                    artifact_type: None,
-                },
-            )
-            .unwrap();
-        store
-            .set_fields(
-                &id_z,
-                chump_gap_store::GapFieldUpdate {
-                    depends_on: Some(id_x.clone()),
-                    status: None,
-                    closed_date: None,
-                    closed_pr: None,
-                    title: None,
-                    description: None,
-                    acceptance_criteria: None,
-                    notes: None,
-                    source_doc: None,
-                    priority: None,
-                    effort: None,
-                    opened_date: None,
-                    skills_required: None,
-                    preferred_backend: None,
-                    preferred_machine: None,
-                    estimated_minutes: None,
-                    required_model: None,
-                    outcome_id: None,
-                    evidence: None,
-                    artifact_type: None,
-                },
-            )
-            .unwrap();
-
-        let section = build_leverage_section(&tmp);
+        // Test real dependency relationships with sorting and tie-breaking:
+        // - X (count=3) should rank first
+        // - Y (count=2) should rank second
+        // - W and Z (count=1 each) should rank third and fourth by gap_id ascending
+        let raw = [
+            "INFRA-X", // X depended on 3 times
+            "INFRA-Y", // Y depended on 2 times
+            "INFRA-X", // X (count becomes 2)
+            "INFRA-Z", // Z depended on 1 time
+            "INFRA-W", // W depended on 1 time
+            "INFRA-X", // X (count becomes 3)
+            "INFRA-Y", // Y (count becomes 2)
+        ];
+        let section = leverage_from_depends_on(raw.iter().copied());
         assert!(!section.entries.is_empty(), "should have leverage entries");
-        let top = &section.entries[0];
-        assert_eq!(top.gap_id, id_x);
-        assert_eq!(top.depended_by_count, 2);
-        let _ = std::fs::remove_dir_all(&tmp);
+
+        // Verify count: 4 unique gaps
+        assert_eq!(section.entries.len(), 4);
+
+        // Verify ranking: by count descending, then by gap_id ascending for ties
+        assert_eq!(section.entries[0].gap_id, "INFRA-X");
+        assert_eq!(section.entries[0].depended_by_count, 3);
+
+        assert_eq!(section.entries[1].gap_id, "INFRA-Y");
+        assert_eq!(section.entries[1].depended_by_count, 2);
+
+        // W and Z both have count=1; W sorts before Z alphabetically
+        assert_eq!(section.entries[2].gap_id, "INFRA-W");
+        assert_eq!(section.entries[2].depended_by_count, 1);
+
+        assert_eq!(section.entries[3].gap_id, "INFRA-Z");
+        assert_eq!(section.entries[3].depended_by_count, 1);
+    }
+
+    #[test]
+    fn infra617_leverage_truncates_to_10() {
+        // Mutant check: ensure truncate(10) is not removed.
+        // Create 15 unique gaps with decreasing counts, verify only top 10 are kept.
+        let mut raw = Vec::new();
+        // Create gaps with counts 15, 14, 13, ..., 1 (by repeating each ID n times)
+        for count in (1..=15).rev() {
+            for _ in 0..count {
+                raw.push(format!("INFRA-DEP-{:02}", count));
+            }
+        }
+        let raw_strs: Vec<&str> = raw.iter().map(|s| s.as_str()).collect();
+        let section = leverage_from_depends_on(raw_strs.iter().copied());
+
+        // Should have exactly 10 entries (truncated)
+        assert_eq!(
+            section.entries.len(),
+            10,
+            "leverage section should contain exactly 10 entries after truncate(10)"
+        );
+
+        // Top 10 should be the gaps with counts 15 down to 6
+        for (i, expected_count) in (6..=15).rev().enumerate() {
+            assert_eq!(
+                section.entries[i].depended_by_count, expected_count,
+                "entry {} should have count {}",
+                i, expected_count
+            );
+        }
     }
 
     #[test]
@@ -4990,6 +4972,7 @@ mod tests {
 
     #[test]
     fn credible1112_green_first_try_pct_computed_correctly() {
+        std::env::remove_var("CHUMP_STATE_DB");
         let tmp = tempdir();
         write_ambient(
             &tmp,
@@ -5020,6 +5003,7 @@ mod tests {
 
     #[test]
     fn credible1112_green_first_try_zero_when_no_ships() {
+        std::env::remove_var("CHUMP_STATE_DB");
         let tmp = tempdir();
         let section = build_green_first_try_section(&tmp);
         assert_eq!(section.total_ships, 0);
@@ -5394,7 +5378,8 @@ mod tests {
 
         // Seed state.db with gaps.status='done' + gap_prs links (NO gap_shipped
         // event needed for CREDIBLE-1582-B — exercises the DB + pr_merged/gap_done path).
-        let store = chump_gap_store::GapStore::open(&tmp).unwrap();
+        let store = fresh_gap_store(&tmp);
+
         let t_open_a = parse_iso8601_to_unix("2026-10-23T08:00:00Z").unwrap() as i64;
         let t_close_a = parse_iso8601_to_unix("2026-10-23T10:00:00Z").unwrap() as i64; // 2h total
         let t_open_b = parse_iso8601_to_unix("2026-10-23T12:00:00Z").unwrap() as i64;
@@ -5479,28 +5464,15 @@ mod tests {
 
     #[test]
     fn infra8109_leverage_decodes_json_arrays_and_strips_brackets_and_ignores_empty() {
-        let tmp = tempdir();
-        std::fs::create_dir_all(tmp.join(".chump")).unwrap();
-        let store = chump_gap_store::GapStore::open(&tmp).unwrap();
-
-        for (id, deps) in [
-            ("INFRA-8109-1", r#"["EFFECTIVE-449"]"#),
-            ("INFRA-8109-2", r#"["META-229", "META-230"]"#),
-            ("INFRA-8109-3", r#"["EFFECTIVE-449"]"#),
-            ("INFRA-8109-4", "[]"),
-            ("INFRA-8109-5", ""),
-        ] {
-            store
-                .conn_for_test()
-                .execute(
-                    "INSERT INTO gaps (id, domain, title, priority, status, depends_on)
-                     VALUES (?1, 'INFRA', 'dep test', 'P1', 'open', ?2)",
-                    rusqlite::params![id, deps],
-                )
-                .unwrap();
-        }
-
-        let section = build_leverage_section(&tmp);
+        // Test leverage_from_depends_on directly (hermetic unit test)
+        let raw = [
+            r#"["EFFECTIVE-449"]"#,
+            r#"["META-229", "META-230"]"#,
+            r#"["EFFECTIVE-449"]"#,
+            "[]",
+            "",
+        ];
+        let section = leverage_from_depends_on(raw.iter().copied());
         let ids: Vec<&str> = section.entries.iter().map(|e| e.gap_id.as_str()).collect();
         assert_eq!(
             ids,
@@ -5520,8 +5492,6 @@ mod tests {
         assert!(!text.contains('['));
         assert!(!text.contains(']'));
         assert!(!text.contains('"'));
-
-        let _ = std::fs::remove_dir_all(&tmp);
     }
 
     #[test]
@@ -5556,7 +5526,8 @@ mod tests {
             .output();
 
         let now = current_unix() as i64;
-        let store = chump_gap_store::GapStore::open(&tmp).unwrap();
+        let store = fresh_gap_store(&tmp);
+
         store
             .conn_for_test()
             .execute(
