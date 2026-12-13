@@ -10255,7 +10255,31 @@ mod resilient_2247_repair_target_tests {
 
 #[cfg(test)]
 mod append_only_exempt_tests {
-    use super::strip_append_only_paths;
+    use super::{strip_append_only_paths, ClaimArgs};
+    use std::path::PathBuf;
+
+    fn parse_paths(csv: &str) -> ClaimArgs {
+        let argv: Vec<String> = ["claim", "INFRA-1863", "--role", "shepherd", "--paths", csv]
+            .iter()
+            .map(|s| s.to_string())
+            .collect();
+        ClaimArgs::from_argv(&argv, PathBuf::from(".")).unwrap()
+    }
+
+    #[test]
+    fn parse_applies_exemption_keeping_non_exempt() {
+        let args = parse_paths("src/a.rs,scripts/ci/env-vars-internal.txt");
+        assert_eq!(args.paths.as_deref(), Some("src/a.rs"));
+        let args = parse_paths("src/a.rs,scripts/ci/event-registry-reserved.txt");
+        assert_eq!(args.paths.as_deref(), Some("src/a.rs"));
+    }
+
+    #[test]
+    fn parse_all_exempt_paths_is_none() {
+        let args =
+            parse_paths("scripts/ci/env-vars-internal.txt,docs/observability/EVENT_REGISTRY.yaml");
+        assert!(args.paths.is_none());
+    }
 
     #[test]
     fn strips_exempt_files_keeps_rest() {
