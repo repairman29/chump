@@ -1,0 +1,2 @@
+# INFRA-2170: wired mechanically (census shrink-only, CREDIBLE-1514)
+scripts/ci/test-infra-2170.sh
