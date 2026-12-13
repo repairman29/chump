@@ -22,6 +22,14 @@
 #   scripts/coord/broadcast.sh [--to <recipient>] [--reply-to <parent-corr-id>] [--urgency INFO|WARN|CRIT|EMERGENCY] ALERT   kind=<kind> "<message>"
 #   scripts/coord/broadcast.sh --reply-to <proposal-corr-id> FEEDBACK preference <subject> "<rationale>" +1|-1
 #
+# FEEDBACK kind enum (INFRA-2145): defect/proposal/preference/retro
+#   defect      — bug or pain-point the agent observed
+#   proposal    — suggested change; opens a vote (deliberator tallies by corr_id)
+#   preference  — vote on a proposal (+1|-1|0, use --reply-to <proposal-corr-id>)
+#   retro       — post-ship reflection on what fit / didn't
+#   (vote-request is also accepted by the parser.)
+#   Full semantics: docs/process/OPUS_MESSAGE_PROTOCOL.md
+#
 # INFRA-1945 (A2A slice B): role-typed routing. --to role:<name> (e.g.
 # --to role:shepherd) resolves against the most-recent fresh (<=30min)
 # entry in .chump-locks/fleet-registry.jsonl whose role==<name>, and
