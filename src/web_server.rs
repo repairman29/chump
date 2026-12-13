@@ -12821,7 +12821,8 @@ mod repo_init_tests {
     #[test]
     fn daemon_log_tail_resolves_and_rejects() {
         let dir = tempfile::tempdir().unwrap();
-        let logs = dir.path().join(".chump-locks").join("autopilot-logs");
+        let locks = dir.path().join(".chump-locks");
+        let logs = locks.join("autopilot-logs");
         std::fs::create_dir_all(&logs).unwrap();
         let body: String = (1..=30).map(|i| format!("line{i}\n")).collect();
         std::fs::write(logs.join("com.chump.test.log"), body).unwrap();
@@ -12832,13 +12833,26 @@ mod repo_init_tests {
         assert_eq!(lines[19], "line30");
         assert!(truncated);
         // fallback path
-        std::fs::write(dir.path().join(".chump-locks/other.log"), "a\n").unwrap();
+        std::fs::write(locks.join("other.log"), "a\n").unwrap();
         let (_, l, t) = super::tail_daemon_log(dir.path(), "other", 20).unwrap();
         assert_eq!(l, vec!["a"]);
         assert!(!t);
-        // bogus / traversal
-        assert!(super::tail_daemon_log(dir.path(), "bogus", 20).is_err());
+        // ── Gate validation: M1-M3 catch ──────────────────────────────────────
+        // Create files reachable by traversal to ensure path-safety gate is load-bearing
+        std::fs::write(dir.path().join("secret.log"), "secret data\n").unwrap();
+        std::fs::write(locks.join("sibling.log"), "sibling data\n").unwrap();
+        // M1: delete label_ok guard — "../secret" would reach dir/secret.log
+        assert!(super::tail_daemon_log(dir.path(), "../../secret", 20).is_err());
+        // M2: allow '/' — absolute paths should be rejected
+        assert!(super::tail_daemon_log(dir.path(), "/etc/passwd", 20).is_err());
+        // M3: drop starts_with('.') — leading dots should be rejected
+        assert!(super::tail_daemon_log(dir.path(), ".hidden", 20).is_err());
+        // Additional cases: empty string and overlong label
+        assert!(super::tail_daemon_log(dir.path(), "", 20).is_err());
+        assert!(super::tail_daemon_log(dir.path(), &"x".repeat(201), 20).is_err());
+        // Simple traversal still rejected
         assert!(super::tail_daemon_log(dir.path(), "../x", 20).is_err());
+        assert!(super::tail_daemon_log(dir.path(), "bogus", 20).is_err());
     }
 
     #[test]
