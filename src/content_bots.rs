@@ -163,7 +163,7 @@ pub fn toggle(repo_root: &Path, bot_id: Option<&str>) -> Result<bool, ToggleErro
             let on = !section
                 .get("suite_enabled")
                 .and_then(|v| v.as_bool())
-                .unwrap_or(false);
+                .unwrap_or(true); // missing key == on, matching enabled_set
             section.insert("suite_enabled".into(), toml::Value::Boolean(on));
             on
         }
@@ -303,9 +303,13 @@ mod tests {
     #[test]
     fn toggle_suite_and_bot_roundtrip() {
         let dir = tempfile::tempdir().unwrap();
-        assert_eq!(toggle(dir.path(), None), Ok(true));
-        assert_eq!(toggle(dir.path(), None), Ok(false));
+        // First press on a config with no `suite_enabled` key must DISABLE
+        // (missing key means on), and enabled_set must reflect it.
         assert_eq!(toggle(dir.path(), Some("pmm")), Ok(true));
+        assert_eq!(toggle(dir.path(), None), Ok(false));
+        assert!(with_env(None, || enabled_set(dir.path())).is_empty());
+        assert_eq!(toggle(dir.path(), None), Ok(true));
+        assert_eq!(with_env(None, || enabled_set(dir.path())).len(), 1);
         assert_eq!(toggle(dir.path(), Some("pmm")), Ok(false));
         assert!(matches!(
             toggle(dir.path(), Some("a b")),
@@ -314,22 +318,20 @@ mod tests {
     }
 
     #[test]
-    #[serial_test::serial]
     fn suite_enabled_false_disables_all_bots() {
-        std::env::remove_var("CHUMP_CONTENT_BOTS");
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join(".chump-config.toml"),
             "[content_bots]\nenabled = [\"pmm\"]\nsuite_enabled = false\n",
         )
         .unwrap();
-        assert!(enabled_set(dir.path()).is_empty());
+        assert!(with_env(None, || enabled_set(dir.path())).is_empty());
         std::fs::write(
             dir.path().join(".chump-config.toml"),
             "[content_bots]\nenabled = [\"pmm\"]\nsuite_enabled = true\n",
         )
         .unwrap();
-        assert_eq!(enabled_set(dir.path()).len(), 1);
+        assert_eq!(with_env(None, || enabled_set(dir.path())).len(), 1);
     }
 
     #[test]
