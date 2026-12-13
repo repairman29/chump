@@ -5823,6 +5823,40 @@ mod tests {
     }
 
     #[test]
+    #[serial_test::serial]
+    fn infra_2090_from_env_defaults_to_opt_in_off() {
+        // Save original env var values in case they were set.
+        let orig_token = std::env::var("CHUMP_SUBAGENT_TOKEN_BUDGET").ok();
+        let orig_dollar = std::env::var("CHUMP_SUBAGENT_DOLLAR_BUDGET").ok();
+
+        // Clear both env vars to test the default (opt-in off).
+        std::env::remove_var("CHUMP_SUBAGENT_TOKEN_BUDGET");
+        std::env::remove_var("CHUMP_SUBAGENT_DOLLAR_BUDGET");
+
+        let cfg = HangConfig::from_env();
+
+        // Restore original values.
+        if let Some(val) = orig_token {
+            std::env::set_var("CHUMP_SUBAGENT_TOKEN_BUDGET", val);
+        }
+        if let Some(val) = orig_dollar {
+            std::env::set_var("CHUMP_SUBAGENT_DOLLAR_BUDGET", val);
+        }
+
+        // Assert both budgets are off (0 and 0.0) — opt-in default is a
+        // critical safety property. This test must fail if someone mutates
+        // unwrap_or(0) → unwrap_or(CHOMP_SUBAGENT_TOKEN_BUDGET) or similar.
+        assert_eq!(
+            cfg.token_budget, 0,
+            "token_budget should default to 0 (off)"
+        );
+        assert_eq!(
+            cfg.dollar_budget, 0.0,
+            "dollar_budget should default to 0.0 (off)"
+        );
+    }
+
+    #[test]
     fn infra_2090_token_budget_kills_child() {
         let td = tempfile::tempdir().unwrap();
         let mut cfg = hang_test_cfg(0);
