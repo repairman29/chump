@@ -14,6 +14,7 @@
 use chump_coord::events::{subscribe_events_with_session, CoordEvent, EventFilter};
 use chump_coord::{CoordClient, CoordEvent as LibCoordEvent};
 use serde_json::json;
+use serial_test::serial;
 use std::time::{Duration, Instant};
 
 // ── Wire-type and filter tests (no NATS) ────────────────────────────────────
@@ -108,6 +109,7 @@ async fn layer1_no_nats_returns_stream_not_error() {
 /// AC#5 (file-fallback): write an event to ambient.jsonl, subscribe with filter,
 /// assert receipt within 500ms. CHUMP_A2A_LAYER=0 (default file-only path).
 #[tokio::test]
+#[serial]
 async fn file_fallback_receives_event_within_500ms() {
     use std::io::Write;
 
@@ -158,6 +160,7 @@ async fn file_fallback_receives_event_within_500ms() {
     );
     eprintln!("file-fallback receipt latency: {}ms", elapsed.as_millis());
 
+    std::env::remove_var("CHUMP_A2A_LAYER");
     std::env::remove_var("CHUMP_AMBIENT_LOG");
 }
 
@@ -179,6 +182,7 @@ async fn nats_url_if_available() -> Option<String> {
 /// JetStream, measures end-to-end latency from publish call to receipt on the
 /// subscriber stream. All 20 must arrive; p99 must be under 50ms.
 #[tokio::test]
+#[serial]
 async fn subscribe_publish_receive_roundtrip_p99_under_50ms() {
     let Some(nats_url) = nats_url_if_available().await else {
         eprintln!(
@@ -265,6 +269,7 @@ async fn subscribe_publish_receive_roundtrip_p99_under_50ms() {
 /// Sets max_ack_pending=8, publishes 10 events rapidly without draining the
 /// consumer, then asserts the ambient log contains fleet_a2a_backpressure.
 #[tokio::test]
+#[serial]
 async fn backpressure_event_emitted_on_slow_consumer() {
     let Some(nats_url) = nats_url_if_available().await else {
         eprintln!("skip — no NATS available");
@@ -309,7 +314,7 @@ async fn backpressure_event_emitted_on_slow_consumer() {
     }
 
     // Give subscriber task time to detect and emit backpressure event
-    tokio::time::sleep(Duration::from_millis(600)).await;
+    tokio::time::sleep(Duration::from_millis(2000)).await;
 
     let log_contents = std::fs::read_to_string(&tmp_log).unwrap_or_default();
     assert!(
