@@ -37,3 +37,5 @@ scripts/ci/test-chump-ast-shape.sh
 scripts/ci/test-rca-ack.sh
 # ZERO-WASTE-164: wired mechanically (census shrink-only, CREDIBLE-1514)
 scripts/ci/test-gap-ship-metadata-only-no-stale.sh
+scripts/ci/test-schema-truth.sh
+scripts/ci/test-schema-truth-gate.sh

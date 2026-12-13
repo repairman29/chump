@@ -1,6 +1,6 @@
 //! SQLite-backed gap store — INFRA-023.
 //!
-//! Wraps `gaps`, `leases`, and `intents` tables in `.chump/state.db`.
+//! Wraps `gaps` and `leases` tables in `.chump/state.db`.
 //! All mutations are single-transaction so concurrent agents get atomic IDs.
 //!
 //! DATABASE: `<repo_root>/.chump/state.db`
@@ -595,12 +595,10 @@ impl GapStore {
                 expires_at  INTEGER NOT NULL
             );
 
-            CREATE TABLE IF NOT EXISTS intents (
-                ts          INTEGER NOT NULL,
-                session_id  TEXT NOT NULL,
-                gap_id      TEXT NOT NULL,
-                files       TEXT NOT NULL DEFAULT ''
-            );
+            -- INFRA-1551: `intents` was never written; live intents are read from
+            -- `intent_announced` events in ambient.jsonl (atomic_claim.rs).
+            -- Reversal: see schema_migration.sql (INFRA-1551 block).
+            DROP TABLE IF EXISTS intents;
 
             CREATE INDEX IF NOT EXISTS leases_gap ON leases(gap_id);
             CREATE INDEX IF NOT EXISTS gaps_status ON gaps(status);
