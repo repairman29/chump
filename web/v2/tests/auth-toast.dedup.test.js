@@ -57,8 +57,11 @@ const classSrc = source.slice(startIdx, endIdx + endMarker.length);
 
 // Evaluate the class definition; this attaches ChumpAuthToast to the
 // surrounding scope. We then grab the constructor by re-running with a
-// returning expression.
+// returning expression. Inject injectComponentStyle as a no-op for style extraction.
 const ChumpAuthToast = (new Function(`
+  function injectComponentStyle(id, css) {
+    // no-op for testing
+  }
   ${classSrc}
   return ChumpAuthToast;
 `))();
