@@ -16,7 +16,7 @@ use backend::{Backend, Schedule};
 use cron_expr::{parse_interval_seconds, CronSchedule};
 use spec::{split_argv, CronSpec, Scope};
 
-const USAGE: &str = r#"Usage: chump cron <install|uninstall|status> [options]
+const USAGE: &str = r#"Usage: chump cron <install|uninstall|status|list|health> [options]
 
   chump cron install --name NAME (--schedule CRON_EXPR | --interval Ns) --exec COMMAND
                       [--description TEXT] [--working-dir PATH] [--env KEY=VAL]...
@@ -25,6 +25,8 @@ const USAGE: &str = r#"Usage: chump cron <install|uninstall|status> [options]
   chump cron uninstall --name NAME [--scope user|system]
 
   chump cron status --name NAME [--scope user|system]
+
+  chump cron list [--json]
 
   chump cron health [--json]
 
@@ -60,6 +62,7 @@ fn run_inner(args: &[String]) -> Result<i32> {
         "install" => cmd_install(&args[1..]),
         "uninstall" => cmd_uninstall(&args[1..]),
         "status" => cmd_status(&args[1..]),
+        "list" => cmd_list(&args[1..]),
         "health" => cmd_health(&args[1..]),
         other => {
             eprintln!("chump cron: unknown subcommand '{other}'\n\n{USAGE}");
@@ -281,6 +284,59 @@ fn cmd_status(args: &[String]) -> Result<i32> {
     Ok(0)
 }
 
+// `chump cron list` (INFRA-2046 AC1): table of every chump-managed schedule.
+fn cmd_list(args: &[String]) -> Result<i32> {
+    let json = args.iter().any(|a| a == "--json");
+    let found = discovery::discover();
+    let health = health::scan();
+    let rows: Vec<serde_json::Value> = found
+        .iter()
+        .map(|d| {
+            let h = health.iter().find(|h| {
+                h.label == d.label
+                    || h.label.trim_end_matches(".service")
+                        == d.label
+                            .trim_end_matches(".timer")
+                            .trim_end_matches(".service")
+            });
+            let schedule = match (d.start_interval_secs, d.has_start_calendar_interval) {
+                (Some(s), _) => format!("every {s}s"),
+                (None, true) => "calendar".to_string(),
+                _ => "none".to_string(),
+            };
+            let last = h.and_then(|h| h.last_run.clone());
+            serde_json::json!({
+                "name": d.label,
+                "schedule": schedule,
+                "last_fire_ts": last,
+                "next_fire_eta": serde_json::Value::Null,
+                "status": d.status,
+                "backend": d.backend,
+            })
+        })
+        .collect();
+    if json {
+        println!("{}", serde_json::to_string_pretty(&rows)?);
+    } else {
+        println!(
+            "{:<44} {:<14} {:<26} {:<10} {:<9} BACKEND",
+            "NAME", "SCHEDULE", "LAST-FIRE", "NEXT-FIRE", "STATUS"
+        );
+        for r in &rows {
+            println!(
+                "{:<44} {:<14} {:<26} {:<10} {:<9} {}",
+                r["name"].as_str().unwrap_or(""),
+                r["schedule"].as_str().unwrap_or(""),
+                r["last_fire_ts"].as_str().unwrap_or("n/a"),
+                "n/a",
+                r["status"].as_str().unwrap_or(""),
+                r["backend"].as_str().unwrap_or("")
+            );
+        }
+    }
+    Ok(0)
+}
+
 // `chump cron health` (INFRA-2046/META-110): audit every chump-managed
 // plist/timer-unit for missing schedules (INFRA-1929 class), unloaded
 // units, and stale last-run timestamps. Emits one ambient
@@ -310,6 +366,23 @@ fn cmd_health(args: &[String]) -> Result<i32> {
         });
     }
 
+    // INFRA-2046 AC4: per-failure breach event (scanner-anchor: "kind":"chump_cron_health_breach").
+    for entry in &entries {
+        for f in &entry.failures {
+            let _ =
+                chump_ambient_cli::ambient_emit::emit(&chump_ambient_cli::ambient_emit::EmitArgs {
+                    kind: "chump_cron_health_breach".to_string(),
+                    source: Some("chump-cron".to_string()),
+                    fields: vec![
+                        ("name".to_string(), entry.name.clone()),
+                        ("failure_class".to_string(), f.failure_class.to_string()),
+                        ("severity".to_string(), f.severity.to_string()),
+                    ],
+                    ..Default::default()
+                });
+        }
+    }
+
     if json {
         println!("{}", serde_json::to_string_pretty(&entries)?);
     } else if entries.is_empty() {
@@ -323,6 +396,12 @@ fn cmd_health(args: &[String]) -> Result<i32> {
             );
             for w in &entry.warnings {
                 println!("    - {w}");
+            }
+            for f in &entry.failures {
+                println!(
+                    "    * name={} failure-class={} severity={} remediation: {}",
+                    entry.name, f.failure_class, f.severity, f.remediation
+                );
             }
         }
     }

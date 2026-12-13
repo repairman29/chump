@@ -24,6 +24,30 @@ pub struct CronHealthEntry {
     pub last_run: Option<String>,
     pub last_exit_status: Option<String>,
     pub warnings: Vec<String>,
+    pub failures: Vec<HealthFailure>,
+}
+
+/// A classified health failure (INFRA-2046 AC3): class, severity and the
+/// suggested remediation command.
+#[derive(Debug, Clone, Serialize)]
+pub struct HealthFailure {
+    pub failure_class: &'static str,
+    pub severity: &'static str,
+    pub remediation: String,
+}
+
+fn failure(class: &'static str, severity: &'static str, name: &str) -> HealthFailure {
+    let remediation = match class {
+        "not-loaded" | "stale" => format!("chump cron install --name {name} ... (reinstall/reload)"),
+        _ => format!(
+            "chump cron uninstall --name {name} && chump cron install --name {name} --schedule ... --exec ... --description ..."
+        ),
+    };
+    HealthFailure {
+        failure_class: class,
+        severity,
+        remediation,
+    }
 }
 
 impl CronHealthEntry {
@@ -106,6 +130,7 @@ fn health_from_launchd_plist(
         .map(|l| l.trim().to_string());
 
     let mut warnings = Vec::new();
+    let mut failures = Vec::new();
     if !path.exists() {
         warnings.push("plist missing from disk".to_string());
     }
@@ -114,9 +139,19 @@ fn health_from_launchd_plist(
             "missing StartInterval/StartCalendarInterval — will only fire once (INFRA-1929 class)"
                 .to_string(),
         );
+        failures.push(failure("missing-startinterval", "critical", name));
+    }
+    if !content.contains("<key>ProgramArguments</key>") && !content.contains("<key>Program</key>") {
+        warnings.push("missing Program/ProgramArguments".to_string());
+        failures.push(failure("missing-program", "critical", name));
+    }
+    if !content.contains("<key>Description</key>") {
+        warnings.push("missing Description key (gap-id / daemon purpose)".to_string());
+        failures.push(failure("missing-description", "warn", name));
     }
     if !loaded {
         warnings.push("not loaded in launchd (launchctl print failed)".to_string());
+        failures.push(failure("not-loaded", "critical", name));
     }
 
     CronHealthEntry {
@@ -130,6 +165,7 @@ fn health_from_launchd_plist(
         last_run: None,
         last_exit_status,
         warnings,
+        failures,
     }
 }
 
@@ -225,6 +261,7 @@ fn health_from_systemd_timer(
     let last_exit_status = systemctl_show(service_unit, "ExecMainStatus");
 
     let mut warnings = Vec::new();
+    let mut failures = Vec::new();
     if !path.exists() {
         warnings.push("timer unit missing from disk".to_string());
     }
@@ -233,12 +270,24 @@ fn health_from_systemd_timer(
             "missing OnCalendar/OnUnitActiveSec — will only fire once (INFRA-1929 class)"
                 .to_string(),
         );
+        failures.push(failure("missing-startinterval", "critical", name));
+    }
+    let service_path = path.with_file_name(service_unit);
+    let service_content = std::fs::read_to_string(&service_path).unwrap_or_default();
+    if !service_content.contains("ExecStart=") {
+        warnings.push("service unit missing ExecStart (no program)".to_string());
+        failures.push(failure("missing-program", "critical", name));
+    }
+    if !content.contains("Description=") {
+        warnings.push("missing Description".to_string());
+        failures.push(failure("missing-description", "warn", name));
     }
     if !loaded {
         warnings.push(format!(
             "timer not active (ActiveState={})",
             active.as_deref().unwrap_or("unknown")
         ));
+        failures.push(failure("not-loaded", "critical", name));
     }
     if let Some(status) = &last_exit_status {
         if status != "0" {
@@ -252,6 +301,7 @@ fn health_from_systemd_timer(
             "stale: no run in >24h (last_run={})",
             last_run.as_deref().unwrap_or("unknown")
         ));
+        failures.push(failure("stale", "warn", name));
     }
 
     CronHealthEntry {
@@ -265,6 +315,7 @@ fn health_from_systemd_timer(
         last_run,
         last_exit_status,
         warnings,
+        failures,
     }
 }
 
@@ -338,5 +389,51 @@ mod tests {
         assert!(out.is_empty());
         let out2 = scan_launchd(home.path().to_str().unwrap());
         assert!(out2.is_empty());
+    }
+
+    // INFRA-2046 AC6 smoke tests (wrapped by scripts/ci/test-chump-cron-health.sh).
+    fn classes(out: &[CronHealthEntry]) -> Vec<&'static str> {
+        out[0].failures.iter().map(|f| f.failure_class).collect()
+    }
+
+    #[test]
+    fn infra2046_missing_startinterval_is_named() {
+        let home = tempdir().unwrap();
+        let dir = home.path().join(".config/systemd/user");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(
+            dir.join("chump-nosched.timer"),
+            format!("# {SENTINEL}\n[Unit]\nDescription=x\n[Timer]\nPersistent=true\n"),
+        )
+        .unwrap();
+        let out = scan_systemd(home.path().to_str().unwrap());
+        assert!(classes(&out).contains(&"missing-startinterval"));
+        assert!(classes(&out).contains(&"missing-program"));
+        let f = &out[0].failures[0];
+        assert!(f.remediation.contains("chump cron"));
+    }
+
+    #[test]
+    fn infra2046_healthy_unit_has_no_schedule_program_description_failures() {
+        let home = tempdir().unwrap();
+        let dir = home.path().join(".config/systemd/user");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("chump-ok.timer"), managed_timer_content()).unwrap();
+        std::fs::write(
+            dir.join("chump-ok.service"),
+            "[Service]\nExecStart=/bin/true\n",
+        )
+        .unwrap();
+        let out = scan_systemd(home.path().to_str().unwrap());
+        let c = classes(&out);
+        assert!(!c.contains(&"missing-startinterval"));
+        assert!(!c.contains(&"missing-program"));
+        assert!(!c.contains(&"missing-description"));
+    }
+
+    #[test]
+    fn infra2046_stale_last_run_flagged() {
+        assert!(is_stale(&Some("2020-01-01 00:00:00 UTC".to_string())));
+        assert!(!is_stale(&None));
     }
 }

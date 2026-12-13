@@ -572,4 +572,4 @@ session loop alive overnight — that's the inverse failure of this section.
 - **`docs/architecture/AGENT_LOOP.md`** — canonical ScheduleWakeup usage
   pattern for autonomous queue workers.
 - **INFRA-2057** — `chump cron install` subcommand (in-flight).
-- **INFRA-2046** — `chump cron health` subcommand (in-flight).
+- **INFRA-2046** — `chump cron list` / `chump cron health` — the visibility surface (shipped); `chump-fleet-bootstrap.sh --check` runs `chump cron health`.
