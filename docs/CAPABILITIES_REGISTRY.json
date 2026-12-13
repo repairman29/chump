@@ -1,9 +1,9 @@
 {
-  "_read_me_first": "GENERATED FILE \u2014 do not hand-edit. Regenerate with `bash scripts/dev/build-capabilities-registry.sh`. This snapshot is only trustworthy until 2027-01-12T06:35:56Z. If today is on or after that date, this catalog is STALE: re-run the generator before quoting anything in it as the current state of the repo. Verify freshness with `bash scripts/ci/check-capabilities-freshness.sh`.",
+  "_read_me_first": "GENERATED FILE \u2014 do not hand-edit. Regenerate with `bash scripts/dev/build-capabilities-registry.sh`. This snapshot is only trustworthy until 2027-01-12T08:01:13Z. If today is on or after that date, this catalog is STALE: re-run the generator before quoting anything in it as the current state of the repo. Verify freshness with `bash scripts/ci/check-capabilities-freshness.sh`.",
   "schema_version": 1,
   "repo": "repairman29/chump",
-  "generated_at": "2026-12-13T06:35:54Z",
-  "stale_after": "2027-01-12T06:35:56Z",
+  "generated_at": "2026-12-13T08:01:11Z",
+  "stale_after": "2027-01-12T08:01:13Z",
   "staleness_policy": {
     "max_age_days": 30,
     "regenerate_cmd": "bash scripts/dev/build-capabilities-registry.sh",
@@ -14533,6 +14533,20 @@
     {
       "name": "tracked_config_drift",
       "emitter": "scripts/coord/fleet-doctor-strict.sh (RESILIENT-1106)",
+      "consumers": [
+        "ops-audit",
+        "fleet-brief"
+      ],
+      "fields_required": [
+        "ts",
+        "kind",
+        "source",
+        "detail"
+      ]
+    },
+    {
+      "name": "tracked_config_drift_healed",
+      "emitter": "scripts/coord/fleet-doctor-strict.sh (EFFECTIVE-1891)",
       "consumers": [
         "ops-audit",
         "fleet-brief"
@@ -36717,6 +36731,17 @@
       "version": "git-sha"
     },
     {
+      "primitive_id": "event-tracked-config-drift-healed",
+      "kind": "event",
+      "file_paths": [
+        "docs/observability/EVENT_REGISTRY.yaml"
+      ],
+      "purpose_one_line": "ambient event emitted by scripts/coord/fleet-doctor-strict.sh (EFFECTIVE-1891)",
+      "when_to_use": "",
+      "example_invocation": "scripts/dev/ambient-emit.sh tracked_config_drift_healed key=value",
+      "version": "git-sha"
+    },
+    {
       "primitive_id": "event-checkout-parked-off-main",
       "kind": "event",
       "file_paths": [
@@ -42272,5 +42297,5 @@
       "version": "git-sha"
     }
   ],
-  "content_sha256": "589508362ae856568ad309118c1967c014e7a35574c9725e980fd12e1609e283"
+  "content_sha256": "f02c733285bd09b4aebde84992d59e289b1afdc2c3f66e9dc723f137457dbcb2"
 }
