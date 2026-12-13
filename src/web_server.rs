@@ -2909,6 +2909,69 @@ async fn handle_autopilot_daemon_status(
     Ok(Json(status))
 }
 
+/// INFRA-2213: resolve + tail a daemon log under `<base>/.chump-locks/`.
+/// Tries `autopilot-logs/<label>.log` then `<label>.log`. `Err(())` = no log
+/// (or unsafe label). Returns (path, lines, truncated).
+fn tail_daemon_log(
+    base: &std::path::Path,
+    label: &str,
+    want: usize,
+) -> Result<(String, Vec<String>, bool), ()> {
+    let label_ok = !label.is_empty()
+        && label.len() <= 200
+        && label
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-'))
+        && !label.starts_with('.');
+    if !label_ok {
+        return Err(());
+    }
+    let locks = base.join(".chump-locks");
+    let candidates = [
+        locks.join("autopilot-logs").join(format!("{label}.log")),
+        locks.join(format!("{label}.log")),
+    ];
+    for p in candidates {
+        if let Ok(text) = std::fs::read_to_string(&p) {
+            let all: Vec<&str> = text.lines().collect();
+            let truncated = all.len() > want;
+            let lines = all[all.len().saturating_sub(want)..]
+                .iter()
+                .map(|s| s.to_string())
+                .collect();
+            return Ok((p.display().to_string(), lines, truncated));
+        }
+    }
+    Err(())
+}
+
+// INFRA-2213: GET /api/autopilot/daemon-log?name=<label>[&lines=N]
+async fn handle_autopilot_daemon_log(
+    headers: HeaderMap,
+    Query(params): Query<std::collections::HashMap<String, String>>,
+) -> Result<Response, StatusCode> {
+    if !check_auth(&headers) {
+        return Err(StatusCode::UNAUTHORIZED);
+    }
+    let label = params.get("name").map(|s| s.trim()).unwrap_or("");
+    let want = params
+        .get("lines")
+        .and_then(|s| s.parse::<usize>().ok())
+        .unwrap_or(20)
+        .clamp(1, 200);
+    match tail_daemon_log(&repo_path::runtime_base(), label, want) {
+        Ok((path, lines, truncated)) => Ok(Json(
+            serde_json::json!({"lines": lines, "path": path, "truncated": truncated}),
+        )
+        .into_response()),
+        Err(()) => Ok((
+            StatusCode::NOT_FOUND,
+            Json(serde_json::json!({"error": format!("no log for daemon {label}")})),
+        )
+            .into_response()),
+    }
+}
+
 #[derive(serde::Deserialize)]
 struct WorkingRepoBody {
     #[serde(default)]
@@ -10404,6 +10467,10 @@ fn build_api_router() -> Router {
             "/api/autopilot/daemon-status",
             get(handle_autopilot_daemon_status),
         )
+        .route(
+            "/api/autopilot/daemon-log",
+            get(handle_autopilot_daemon_log),
+        )
         .route("/api/repo/context", get(handle_repo_context))
         .route("/api/repo/working", post(handle_repo_working))
         .route("/api/repo/init", post(handle_repo_init))
@@ -12749,6 +12816,29 @@ mod repo_init_tests {
             resolve_web_bind_ip(Some("0.0.0.0"), Some("secret-token")).unwrap(),
             std::net::IpAddr::V4(std::net::Ipv4Addr::UNSPECIFIED)
         );
+    }
+
+    #[test]
+    fn daemon_log_tail_resolves_and_rejects() {
+        let dir = tempfile::tempdir().unwrap();
+        let logs = dir.path().join(".chump-locks").join("autopilot-logs");
+        std::fs::create_dir_all(&logs).unwrap();
+        let body: String = (1..=30).map(|i| format!("line{i}\n")).collect();
+        std::fs::write(logs.join("com.chump.test.log"), body).unwrap();
+        let (path, lines, truncated) =
+            super::tail_daemon_log(dir.path(), "com.chump.test", 20).unwrap();
+        assert!(path.ends_with("com.chump.test.log"));
+        assert_eq!(lines.len(), 20);
+        assert_eq!(lines[19], "line30");
+        assert!(truncated);
+        // fallback path
+        std::fs::write(dir.path().join(".chump-locks/other.log"), "a\n").unwrap();
+        let (_, l, t) = super::tail_daemon_log(dir.path(), "other", 20).unwrap();
+        assert_eq!(l, vec!["a"]);
+        assert!(!t);
+        // bogus / traversal
+        assert!(super::tail_daemon_log(dir.path(), "bogus", 20).is_err());
+        assert!(super::tail_daemon_log(dir.path(), "../x", 20).is_err());
     }
 
     #[test]
