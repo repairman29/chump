@@ -1676,7 +1676,7 @@ pub(crate) async fn dispatch_pr_roadmap(args: Vec<String>) -> Result<()> {
                     eprintln!("[dispatch] auto-prompt kind={kind:?}");
                     built
                 } else {
-                    prompt.clone()
+                    dispatch::anchor_prompt_to_gap(&prompt, &gap_id)
                 };
                 if print_prompt {
                     println!("[dispatch] mode={mode:?}\n{work_prompt}");
