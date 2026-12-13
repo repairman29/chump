@@ -1,9 +1,9 @@
 {
-  "_read_me_first": "GENERATED FILE \u2014 do not hand-edit. Regenerate with `bash scripts/dev/build-capabilities-registry.sh`. This snapshot is only trustworthy until 2027-01-12T03:41:58Z. If today is on or after that date, this catalog is STALE: re-run the generator before quoting anything in it as the current state of the repo. Verify freshness with `bash scripts/ci/check-capabilities-freshness.sh`.",
+  "_read_me_first": "GENERATED FILE \u2014 do not hand-edit. Regenerate with `bash scripts/dev/build-capabilities-registry.sh`. This snapshot is only trustworthy until 2027-01-12T06:35:56Z. If today is on or after that date, this catalog is STALE: re-run the generator before quoting anything in it as the current state of the repo. Verify freshness with `bash scripts/ci/check-capabilities-freshness.sh`.",
   "schema_version": 1,
   "repo": "repairman29/chump",
-  "generated_at": "2026-12-13T03:41:55Z",
-  "stale_after": "2027-01-12T03:41:58Z",
+  "generated_at": "2026-12-13T06:35:54Z",
+  "stale_after": "2027-01-12T06:35:56Z",
   "staleness_policy": {
     "max_age_days": 30,
     "regenerate_cmd": "bash scripts/dev/build-capabilities-registry.sh",
@@ -11930,6 +11930,19 @@
       ]
     },
     {
+      "name": "almanac_install_skipped",
+      "emitter": "scripts/setup/install-almanac.sh (INFRA-3635)",
+      "consumers": [
+        "fleet-brief",
+        "ops-audit"
+      ],
+      "fields_required": [
+        "ts",
+        "kind",
+        "reason"
+      ]
+    },
+    {
       "name": "almanac_install_failed",
       "emitter": "scripts/setup/install-almanac.sh (RESILIENT-403)",
       "consumers": [
@@ -20968,6 +20981,35 @@
         "reason",
         "session_id"
       ]
+    },
+    {
+      "name": "content_bot_toggle_success",
+      "emitter": "src/web_server.rs (INFRA-1710, handle_content_bots_toggle)",
+      "consumers": [
+        "ambient",
+        "ops-audit"
+      ],
+      "fields_required": [
+        "ts",
+        "kind",
+        "state",
+        "duration_ms"
+      ]
+    },
+    {
+      "name": "content_bot_toggle_failure",
+      "emitter": "src/web_server.rs (INFRA-1710, handle_content_bots_toggle)",
+      "consumers": [
+        "ambient",
+        "ops-audit"
+      ],
+      "fields_required": [
+        "ts",
+        "kind",
+        "error_class",
+        "error",
+        "duration_ms"
+      ]
     }
   ],
   "crate_apis": [
@@ -21261,6 +21303,11 @@
           "name": "role_registry",
           "kind": "mod",
           "line": 8
+        },
+        {
+          "name": "worktree_pool",
+          "kind": "mod",
+          "line": 9
         }
       ],
       "ecosystem": "rust"
@@ -23645,37 +23692,37 @@
         {
           "name": "load_gaps",
           "kind": "fn",
-          "line": 62
+          "line": 66
         },
         {
           "name": "done_ids",
           "kind": "fn",
-          "line": 71
+          "line": 75
         },
         {
           "name": "pickable_gaps",
           "kind": "fn",
-          "line": 96
+          "line": 100
         },
         {
           "name": "domain_concentration",
           "kind": "fn",
-          "line": 154
+          "line": 158
         },
         {
           "name": "dispatch_capacity",
           "kind": "fn",
-          "line": 175
+          "line": 179
         },
         {
           "name": "pick_gap_with_kind",
           "kind": "fn",
-          "line": 207
+          "line": 211
         },
         {
           "name": "pick_gap",
           "kind": "fn",
-          "line": 298
+          "line": 302
         }
       ],
       "ecosystem": "rust"
@@ -34778,6 +34825,17 @@
       "version": "git-sha"
     },
     {
+      "primitive_id": "event-almanac-install-skipped",
+      "kind": "event",
+      "file_paths": [
+        "docs/observability/EVENT_REGISTRY.yaml"
+      ],
+      "purpose_one_line": "ambient event emitted by scripts/setup/install-almanac.sh (INFRA-3635)",
+      "when_to_use": "",
+      "example_invocation": "scripts/dev/ambient-emit.sh almanac_install_skipped key=value",
+      "version": "git-sha"
+    },
+    {
       "primitive_id": "event-almanac-install-failed",
       "kind": "event",
       "file_paths": [
@@ -41389,6 +41447,28 @@
       "version": "git-sha"
     },
     {
+      "primitive_id": "event-content-bot-toggle-success",
+      "kind": "event",
+      "file_paths": [
+        "docs/observability/EVENT_REGISTRY.yaml"
+      ],
+      "purpose_one_line": "ambient event emitted by src/web_server.rs (INFRA-1710, handle_content_bots_toggle)",
+      "when_to_use": "",
+      "example_invocation": "scripts/dev/ambient-emit.sh content_bot_toggle_success key=value",
+      "version": "git-sha"
+    },
+    {
+      "primitive_id": "event-content-bot-toggle-failure",
+      "kind": "event",
+      "file_paths": [
+        "docs/observability/EVENT_REGISTRY.yaml"
+      ],
+      "purpose_one_line": "ambient event emitted by src/web_server.rs (INFRA-1710, handle_content_bots_toggle)",
+      "when_to_use": "",
+      "example_invocation": "scripts/dev/ambient-emit.sh content_bot_toggle_failure key=value",
+      "version": "git-sha"
+    },
+    {
       "primitive_id": "crate-chump",
       "kind": "crate",
       "file_paths": [
@@ -41449,7 +41529,7 @@
       "file_paths": [
         "crates/chump-atomic-claim/src/lib.rs"
       ],
-      "purpose_one_line": "lib rust package, 3 public items",
+      "purpose_one_line": "lib rust package, 4 public items",
       "when_to_use": "",
       "example_invocation": "use chump_atomic_claim;",
       "version": "0.1.0"
@@ -42192,5 +42272,5 @@
       "version": "git-sha"
     }
   ],
-  "content_sha256": "72c453a7640f11539fe866fec2c85b0ae4bd1b3c0aa3ccf5c31dd1ff30f311cc"
+  "content_sha256": "589508362ae856568ad309118c1967c014e7a35574c9725e980fd12e1609e283"
 }
