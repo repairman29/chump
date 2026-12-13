@@ -3984,4 +3984,5 @@ CHUMP_EXTERNAL_ROOT
 CHUMP_GIT_NOREPLY_EMAIL
 CHUMP_AGY_USAGE_POLL
 # detected in: (standard input)
+# Pre-emptive failover threshold (percent). Default 80. RESILIENT-2438.
 CHUMP_QUOTA_PREEMPT_PCT

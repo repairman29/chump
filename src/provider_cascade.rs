@@ -771,30 +771,6 @@ pub(crate) fn parse_usage_pct(out: &str) -> Option<f32> {
     best
 }
 
-/// Opt-in (`CHUMP_AGY_USAGE_POLL=1`) probe of `agy -p /usage`. Any failure
-/// (missing binary, timeout, unparsable output) degrades silently to "no
-/// data" and never blocks dispatch (CREDIBLE-1721).
-pub async fn poll_agy_usage() {
-    if std::env::var("CHUMP_AGY_USAGE_POLL").ok().as_deref() != Some("1") {
-        return;
-    }
-    let fut = tokio::process::Command::new("agy")
-        .args(["-p", "/usage"])
-        .kill_on_drop(true)
-        .output();
-    let Ok(Ok(out)) = tokio::time::timeout(Duration::from_secs(10), fut).await else {
-        return;
-    };
-    if !out.status.success() {
-        return;
-    }
-    if let Some(pct) = parse_usage_pct(&String::from_utf8_lossy(&out.stdout)) {
-        // /usage reports the active window; apply to both agy groups.
-        set_group_utilization_pct("gemini", pct);
-        set_group_utilization_pct("3p", pct);
-    }
-}
-
 fn is_cooling_down(slot: &ProviderSlot) -> bool {
     if let Some(g) = slot_quota_group(slot) {
         // Group-scoped: a cooldown on the other group never applies.
@@ -3589,7 +3565,7 @@ mod tests {
     }
 
     #[test]
-    #[serial_test::serial]
+    #[serial_test::serial(quota_key)]
     fn quota_group_split_3p_vs_gemini() {
         assert_eq!(
             quota_group_for("agy-1", "http://agy", "gemini-4-neon"),
@@ -3606,7 +3582,7 @@ mod tests {
     }
 
     #[test]
-    #[serial_test::serial]
+    #[serial_test::serial(quota_key)]
     fn quota_group_cooldown_isolated() {
         let g = agy_slot("agy-g", "gemini-4-neon");
         let t = agy_slot("agy-t", "claude-sonnet-5-5");
@@ -3622,7 +3598,25 @@ mod tests {
     }
 
     #[test]
-    #[serial_test::serial(openai_env)]
+    #[serial_test::serial(quota_key)]
+    fn quota_group_cooldown_shared_within_group() {
+        // M1 mutant catch: cooldown one slot in a group, verify the other slot in
+        // the same group also shows as cooling. This catches attempts to revert the
+        // group-scoped cooldown back to per-slot.
+        let a1 = agy_slot("agy-1", "gemini-4-neon");
+        let a2 = agy_slot("agy-2", "gemini-4-neon");
+        group_cooldowns().lock().unwrap().clear();
+        set_cooldown(&a1, Duration::from_secs(60));
+        assert!(is_cooling_down(&a1));
+        assert!(
+            is_cooling_down(&a2),
+            "both slots in gemini group should cool when one cools"
+        );
+        group_cooldowns().lock().unwrap().clear();
+    }
+
+    #[test]
+    #[serial_test::serial(quota_key)]
     fn preempt_at_80pct_spills_but_never_blocks() {
         let a = agy_slot("agy-a", "gemini-4-neon");
         let b = test_slot(
@@ -3635,6 +3629,8 @@ mod tests {
             0,
             0,
         );
+        group_utilization().lock().unwrap().clear();
+        group_cooldowns().lock().unwrap().clear();
         set_group_utilization_pct("gemini", 85.0);
         assert!(quota_preempted(&a));
         assert!(!quota_preempted(&b));
@@ -3644,11 +3640,12 @@ mod tests {
         let a2 = c.slots.remove(0);
         c.slots = vec![a2];
         assert_eq!(c.first_available_slot(None, 0), Some(0));
-        set_group_utilization_pct("gemini", 10.0);
+        group_utilization().lock().unwrap().clear();
+        group_cooldowns().lock().unwrap().clear();
     }
 
     #[test]
-    #[serial_test::serial]
+    #[serial_test::serial(quota_key)]
     fn parse_usage_degrades_cleanly() {
         assert_eq!(
             parse_usage_pct("window 5h: 83% used, weekly 12%"),
