@@ -1,0 +1,27 @@
+# CREDIBLE-1410 — Linux/systemd port of com.chump.false-done-sweep LaunchAgent.
+#
+# Schedules `scripts/ops/false-done-sweep.py --strict --multi-close-only` daily
+# so BOOKKEEPING-closed gaps (closing PR shipped zero implementation files)
+# surface as a non-zero exit instead of sitting unseen. The same BOOKKEEPING
+# check also blocks auto-close pre-ship in scripts/coord/bot-merge.sh
+# (check-files mode).
+#
+# Paired with chump-false-done-sweep.timer (runs once per day). Enable with:
+#   systemctl enable --now chump-false-done-sweep.timer
+#
+# Logs: /tmp/chump-false-done-sweep.out.log (stdout)
+#       /tmp/chump-false-done-sweep.err.log (stderr)
+#
+[Unit]
+Description=Chump false-done-sweep — daily BOOKKEEPING gap audit (CREDIBLE-1410)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+Environment=HOME=__HOME__
+WorkingDirectory=__REPO_ROOT__
+ExecStart=/bin/bash -c 'exec /usr/bin/python3 __REPO_ROOT__/scripts/ops/false-done-sweep.py --strict --multi-close-only'
+TimeoutStartSec=300
+StandardOutput=append:/tmp/chump-false-done-sweep.out.log
+StandardError=append:/tmp/chump-false-done-sweep.err.log
