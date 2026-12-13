@@ -104,6 +104,16 @@ commands with side-effects.
 future iteration could add `git stash + pull` for the sub-50 clean case, but
 that requires human-readable state verification first.
 
+### Note: the git-show fallback is recursive (INFRA-2313)
+
+The first live META-225 cascade showed installers fail their own
+`BOT_SCRIPT not found` preflight before the activator's installer extraction
+helps. `daemon-activator-loop.sh` now parses `BOT_SCRIPT=` from the installer
+and, if the referenced bot script is missing locally, extracts it from
+`origin/main` (`git show` + `chmod +x`) before running the installer — so the
+dirty-worktree fallback covers installer **and** bot script.
+Covered by `scripts/ci/test-quartermaster-auto-fixers.sh`.
+
 ## Anti-patterns (when to STILL ask)
 
 These situations look like they match the approved patterns but have
