@@ -1,0 +1,2 @@
+# INFRA-1775: wired mechanically (census shrink-only, CREDIBLE-1514)
+scripts/ci/test-pwa-inject-hint.sh
