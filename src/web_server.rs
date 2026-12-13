@@ -6068,6 +6068,7 @@ async fn fetch_pr_list() -> anyhow::Result<serde_json::Value> {
     };
 
     let open_count = open_prs.len();
+    let open_fetched = open_raw.as_array().map(|a| a.len()).unwrap_or(0);
     let merged_count = merged_prs.len();
     let merged_fetched = serde_json::from_slice::<serde_json::Value>(&merged_out.stdout)
         .ok()
@@ -6077,7 +6078,7 @@ async fn fetch_pr_list() -> anyhow::Result<serde_json::Value> {
     Ok(serde_json::json!({
         "open":           open_prs,
         "open_count":     open_count,
-        "open_truncated": pr_list_truncated(open_count, open_limit),
+        "open_truncated": pr_list_truncated(open_fetched, open_limit),
         "just_merged":    merged_prs,
         "merged_count":   merged_count,
         "merged_truncated": pr_list_truncated(merged_fetched, merged_limit),
