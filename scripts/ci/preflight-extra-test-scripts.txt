@@ -76,3 +76,4 @@ scripts/ci/test-resilient-2333-dependabot-action-pins.sh
 scripts/ci/test-resilient-2332-diff-line-mutants.sh
 # INFRA-1652: preflight discovery logging pins the discover_test_scripts_inner refactoring
 scripts/ci/test-preflight-discovery-logging.sh
+scripts/ci/test-install-curator-supervisor-exits.sh

@@ -91,9 +91,10 @@ mkdir -p "$LOG_DIR"
 mkdir -p "$HOME/Library/LaunchAgents"
 
 if [[ ! -f "$PLIST_TEMPLATE" ]]; then
-    # INFRA-2312: ONLY the missing-template case is a skip (exit 0 + WARN).
-    log "WARN: plist template not found at $PLIST_TEMPLATE — skipping install"
-    exit 0
+    # INFRA-2312: stays a hard failure. bootstrap counts exit 0 as INSTALLED,
+    # so skipping here would report a daemon installed that was never written.
+    log "ERROR: plist template not found at $PLIST_TEMPLATE"
+    exit 1
 fi
 
 # ── RESILIENT-246: the binary MUST live at a stable path ───────────────────

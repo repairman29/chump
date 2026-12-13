@@ -1881,6 +1881,9 @@ jobs:
           CHUMP_CENSUS_ALLOW_GROWTH: ${{ startsWith(github.head_ref, 'census/') && '1' || '0' }}
         run: bash scripts/ci/test-census-shrink-only.sh
 
+      - name: install-curator-supervisor exit codes (INFRA-2312)
+        run: bash scripts/ci/test-install-curator-supervisor-exits.sh
+
       - name: node attribution — host field, trailer rewrites, node-output query (INFRA-8059)
         run: bash scripts/ci/test-node-attribution.sh
 
