@@ -167,6 +167,15 @@ build_json() {
     python3 -c "import json,sys; print(json.dumps(dict(zip(sys.argv[1::2],sys.argv[2::2]))))" "$@"
 }
 
+# Escape string for safe JSON value
+_json_escape() {
+    local s="$1"
+    # Escape backslash and quote for JSON
+    s="${s//\\/\\\\}"
+    s="${s//\"/\\\"}"
+    printf '%s' "$s"
+}
+
 # ── Write to ambient.jsonl (always — file-based fallback) ────────────────────
 emit_to_file() {
     local json="$1"
@@ -311,7 +320,7 @@ emit_to_inbox() {
         fi
         # INFRA-1948: observability — one a2a_msg_sent per inbox write.
         printf '{"ts":"%s","kind":"a2a_msg_sent","to":"%s","sender":"%s","corr_id":"%s"}\n' \
-            "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$r" "${SESSION_ID:-}" "${CORR_ID:-}" >> "$AMBIENT" 2>/dev/null || true
+            "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$(_json_escape "$r")" "$(_json_escape "${SESSION_ID:-}")" "$(_json_escape "${CORR_ID:-}")" >> "$AMBIENT" 2>/dev/null || true
     done
 }
 
@@ -869,7 +878,7 @@ if [[ "$AWAIT" -gt 0 && "${DRY_RUN:-0}" != "1" ]]; then
     if [[ -x "$TAIL_SCRIPT" ]]; then
         if "$TAIL_SCRIPT" --corr-id "$CORR_ID" --timeout "$AWAIT"; then
             printf '{"ts":"%s","kind":"a2a_msg_acked","to":"%s","sender":"%s","corr_id":"%s"}\n' \
-                "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$AWAIT_TARGET" "$SESSION_ID" "$CORR_ID" >> "$AMBIENT" 2>/dev/null || true
+                "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$(_json_escape "$AWAIT_TARGET")" "$(_json_escape "$SESSION_ID")" "$(_json_escape "$CORR_ID")" >> "$AMBIENT" 2>/dev/null || true
             printf '[broadcast] AWAIT delivered corr_id=%s\n' "$CORR_ID"
             exit 0
         else

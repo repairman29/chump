@@ -3,6 +3,15 @@
 # a2a_schema_validate <json> <to> <ambient-file> <endpoint>
 #   Required: ts, kind|event, to (arg fallback), sender|session, corr_id.
 #   Returns 0 if valid; returns 1 and emits kind=a2a_msg_schema_violation if not.
+
+_json_escape() {
+    local s="$1"
+    # Escape backslash and quote for JSON
+    s="${s//\\/\\\\}"
+    s="${s//\"/\\\"}"
+    printf '%s' "$s"
+}
+
 a2a_schema_validate() {
     local json="$1" to="${2:-}" ambient="${3:-}" endpoint="${4:-unknown}" missing
     missing="$(printf '%s' "$json" | python3 -c '
@@ -25,7 +34,7 @@ print(",".join(miss))
     [[ -z "$missing" ]] && return 0
     if [[ -n "$ambient" ]]; then
         printf '{"ts":"%s","kind":"a2a_msg_schema_violation","missing":"%s","to":"%s","endpoint":"%s"}\n' \
-            "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$missing" "$to" "$endpoint" >> "$ambient" 2>/dev/null || true
+            "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$(_json_escape "$missing")" "$(_json_escape "$to")" "$(_json_escape "$endpoint")" >> "$ambient" 2>/dev/null || true
     fi
     printf '[a2a_schema] rejected message to=%s missing=%s\n' "$to" "$missing" >&2
     return 1
