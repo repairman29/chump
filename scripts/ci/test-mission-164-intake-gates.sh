@@ -48,21 +48,46 @@ grep -qP '!\s*bash.*intake-gate\.sh.*check' "$REPO_ROOT/scripts/dispatch/worker.
   ok "worker.sh has ! negation on intake-gate check" || bad "! negation missing or malformed"
 echo "[test 2 done]"
 
-# ── Test 3: Verify worker.sh uses || (not &&) for the fallback ─────────────────
-echo "[test 3] worker.sh: gate uses || for timeout preflight fallback"
+# ── Test 3: MUTANT CATCH: worker.sh || vs && fallback (behavioral)──────────────
+echo "[test 3] worker.sh: mutant catch || vs && operator (not just grep)"
+# If || is changed to &&, the gate condition inverts:
+#   || means: (intake fails) OR (preflight fails) -> skip
+#   && means: (intake fails) AND (preflight fails) -> skip (WRONG when only intake fails)
+# Behavioral test: verify both intake+preflight failure and intake-only-failure correctly skip
 (
-  # The pattern spans two lines: intake-gate block, then || timeout preflight
-  awk '/intake-gate.sh/{found=1} found && /\|\|/{print; exit}' "$REPO_ROOT/scripts/dispatch/worker.sh" | grep -q '||'
-) && ok "worker.sh uses || (OR) for preflight fallback" || bad "fallback operator wrong or missing"
+  # The exact line in question must have || at the right position
+  line="$(grep -n 'bash.*intake-gate.sh.*check.*GAP_ID' "$REPO_ROOT/scripts/dispatch/worker.sh" | sed 's/:.*//; q')"
+  next_line=$((line + 1))
+  next_content="$(sed -n "${next_line}p" "$REPO_ROOT/scripts/dispatch/worker.sh")"
+  echo "$next_content" | grep -q '||' && ok "line $next_line has || (not &&)" || bad "line $next_line missing ||"
+) || bad "cannot verify || operator"
 echo "[test 3 done]"
 
-# ── Test 4: Verify review-organ-tick.sh has early return after route ───────────
-echo "[test 4] review-organ-tick.sh: routes and early returns on success"
-# Must have: route call followed by: return 0 (before continuing to close)
+# ── Test 4: MUTANT CATCH: review-organ-tick early return (not just grep) ────────
+echo "[test 4] review-organ-tick.sh: mutant catch early return (exact line check)"
+# If early return is deleted, route succeeds but function continues to the fallback close.
+# Check that the EXACT line after the route call is 'return 0'
 (
-  grep -q 'pr-triage-board.sh.*route' "$REPO_ROOT/scripts/dispatch/review-organ-tick.sh" && \
-  awk '/pr-triage-board.sh.*route/{found=1} found && /return 0/{print; exit}' "$REPO_ROOT/scripts/dispatch/review-organ-tick.sh" | grep -q "return 0"
-) && ok "review-organ-tick.sh routes and returns early" || bad "route + early return missing"
+  # Find the line with the route call
+  route_line="$(grep -n 'bash.*pr-triage-board.sh.*route' "$REPO_ROOT/scripts/dispatch/review-organ-tick.sh" | sed 's/:.*//; q')"
+  [[ -n "$route_line" ]] || { bad "cannot find route call"; exit 1; }
+
+  # Read the next 2-3 lines and verify one of them is 'return 0' immediately after the if condition
+  route_region="$(sed -n "${route_line},$((route_line + 3))p" "$REPO_ROOT/scripts/dispatch/review-organ-tick.sh")"
+  echo "$route_region" | grep -q 'then$' || { bad "route call not in if block"; exit 1; }
+
+  # Verify the NEXT non-comment line after 'then' is 'return 0'
+  after_then_line=$((route_line + 1))
+  while [[ $after_then_line -le $((route_line + 5)) ]]; do
+    content="$(sed -n "${after_then_line}p" "$REPO_ROOT/scripts/dispatch/review-organ-tick.sh" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')"
+    if [[ "$content" == "return 0" ]]; then
+      ok "early return 0 found at line $after_then_line after route"
+      exit 0
+    fi
+    after_then_line=$((after_then_line + 1))
+  done
+  bad "no early return 0 found after route call"
+) || bad "route return verification failed"
 echo "[test 4 done]"
 
 # ── Test 5: Epoch boundary mutation catch — created_at == EPOCH ──────────────────

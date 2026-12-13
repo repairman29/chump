@@ -58,6 +58,8 @@ echo "[4] no-outcome gap is KILLed by triage and parked at intake"
 : >"$TMP/events.log"
 bash "$BOARD" route 78 --reason t --gap G-NOOUT --attempts 3 | grep -q KILL && ok "no outcome => KILL" || bad "no outcome not KILL"
 grep -q "gh pr close 78" "$TMP/events.log" && ! grep -q "delete-branch" "$TMP/events.log" && ok "closed, branch kept" || bad "close wrong"
+# MUTANT: drop --not-a-bug from chump gap close in KILL branch
+grep -q "chump gap close.*--not-a-bug" "$TMP/events.log" && ok "gap closed with --not-a-bug (KILL mutant check)" || bad "KILL did not close gap with --not-a-bug"
 bash "$GATE" check G-NOOUT >/dev/null; rc=$?
 [[ $rc == 3 ]] && ok "gap without outcome parked (rc 3)" || bad "rc=$rc"
 bash "$GATE" is-parked G-NOOUT && ok "is-parked => not dispatched" || bad "not parked"
