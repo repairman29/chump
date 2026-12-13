@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<!--
+  com.chump.false-done-sweep — CREDIBLE-1410 LaunchAgent.
+
+  Schedules `scripts/ops/false-done-sweep.py --strict --multi-close-only` daily so
+  BOOKKEEPING-closed gaps (closing PR shipped zero implementation files) surface
+  as a non-zero exit instead of sitting unseen. The same BOOKKEEPING check also
+  blocks auto-close pre-ship in scripts/coord/bot-merge.sh (--check-files).
+
+  INSTALL: chump node render-unit launchd/com.chump.false-done-sweep.plist --out ~/Library/LaunchAgents/com.chump.false-done-sweep.plist
+           launchctl load ~/Library/LaunchAgents/com.chump.false-done-sweep.plist
+  Logs: /tmp/chump-false-done-sweep.out.log
+-->
+<dict>
+  <key>Label</key>
+  <string>com.chump.false-done-sweep</string>
+
+  <key>ProgramArguments</key>
+  <array>
+    <string>/usr/bin/python3</string>
+    <string>__REPO_ROOT__/scripts/ops/false-done-sweep.py</string>
+    <string>--strict</string>
+    <string>--multi-close-only</string>
+  </array>
+
+  <key>WorkingDirectory</key>
+  <string>__REPO_ROOT__</string>
+
+  <!-- Once a day (86400 seconds). Sleep-aware (skipped while laptop sleeping). -->
+  <key>StartInterval</key>
+  <integer>86400</integer>
+
+  <!-- Don't start at load — wait for the first tick. -->
+  <key>RunAtLoad</key>
+  <false/>
+
+  <key>StandardOutPath</key>
+  <string>/tmp/chump-false-done-sweep.out.log</string>
+
+  <key>StandardErrorPath</key>
+  <string>/tmp/chump-false-done-sweep.err.log</string>
+
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>HOME</key>
+    <string>__HOME__</string>
+    <key>PATH</key>
+    <string>/usr/local/bin:/usr/bin:/bin:__BREW_PREFIX__/bin:__BREW_PREFIX__/sbin</string>
+    <!-- chump, gh, git must be on PATH. -->
+  </dict>
+
+  <key>ThrottleInterval</key>
+  <integer>60</integer>
+</dict>
+</plist>
