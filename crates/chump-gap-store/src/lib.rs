@@ -16640,5 +16640,32 @@ mod open_pr_dedup_tests {
             )
             .unwrap();
         assert!(unrelated.is_none());
+
+        // Threshold boundary checks (OPEN_PR_DEDUP_THRESHOLD = 0.85, M6 mutant kills):
+        let boundary_prs = vec![OpenPrInfo {
+            number: 6300,
+            title: "alpha bravo charlie delta echo foxtrot".to_string(),
+            head_ref: "chump/infra-6300-fleet-1".to_string(),
+        }];
+        // 6/7 = 0.857 >= 0.85 (non-exact) must match (kills 0.85 -> 0.999 mutant).
+        let near_hit = store
+            .find_duplicate_open_pr_gap(
+                "alpha bravo charlie delta echo foxtrot golf",
+                None,
+                Some(&boundary_prs),
+            )
+            .unwrap()
+            .expect("6/7=0.857 must exceed 0.85 threshold");
+        assert_eq!(near_hit.pr_number, 6300);
+        assert!(near_hit.score >= 0.85 && near_hit.score < 0.999);
+
+        // 3/6 = 0.50 < 0.85 must NOT match (kills 0.85 -> 0.30 mutant).
+        let moderate_miss = store
+            .find_duplicate_open_pr_gap("alpha bravo charlie", None, Some(&boundary_prs))
+            .unwrap();
+        assert!(
+            moderate_miss.is_none(),
+            "3/6=0.50 must stay below 0.85 threshold"
+        );
     }
 }

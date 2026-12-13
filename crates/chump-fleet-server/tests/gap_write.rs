@@ -522,6 +522,10 @@ exit 0
         m_res_line.contains("--no-evidence-required"),
         "{m_res_line}"
     );
+    assert!(
+        !m_res_line.contains("--force"),
+        "POST /api/mission without force=true must not pass --force/--force-duplicate: {m_res_line}"
+    );
     let m_set_line = m_log.lines().find(|l| l.starts_with("gap set")).unwrap();
     assert!(
         m_set_line.contains("Tile renders live metrics in cockpit"),
@@ -580,6 +584,41 @@ exit 0
     )
     .await;
     assert_eq!(status, StatusCode::ACCEPTED, "{forced_body:?}");
+
+    // (5) force=true on POST /api/mission bypasses duplicate refusal and forwards
+    //     only `--force-duplicate` (not blanket `--force`).
+    let m_force_req = Request::builder()
+        .method("POST")
+        .uri("/api/mission")
+        .header("content-type", "application/json")
+        .header("authorization", "Bearer s3cret-token")
+        .body(Body::from(
+            json!({
+                "title": "INFRA-6278: Fix cockpit dashboard live PR counts",
+                "priority": "P1",
+                "outcome": "FLEET-BUS",
+                "force": true
+            })
+            .to_string(),
+        ))
+        .unwrap();
+    let m_force_resp = build_app(&mission_dir).oneshot(m_force_req).await.unwrap();
+    assert_eq!(m_force_resp.status(), StatusCode::ACCEPTED);
+    let m_log_after =
+        std::fs::read_to_string(mission_dir.join("fake-chump.log")).unwrap_or_default();
+    let last_mission_reserve = m_log_after
+        .lines()
+        .filter(|l| l.starts_with("gap reserve") && l.contains("INFRA-6278"))
+        .last()
+        .expect("expected mission reserve line with INFRA-6278");
+    assert!(
+        last_mission_reserve.contains("--force-duplicate"),
+        "{last_mission_reserve}"
+    );
+    assert!(
+        !last_mission_reserve.ends_with("--force") && !last_mission_reserve.contains("--force "),
+        "must not forward blanket --force: {last_mission_reserve}"
+    );
 
     std::env::remove_var(BATPHONE_TOKEN_ENV);
     std::env::remove_var("CHUMP_BIN");

@@ -285,7 +285,7 @@ pub fn create_mission_gap(repo_root: &Path, req: MissionRequest) -> anyhow::Resu
         req.evidence.as_deref(),
     ));
     if req.force == Some(true) {
-        reserve_args.push("--force".into());
+        reserve_args.push("--force-duplicate".into());
     }
     let reserve_args_ref: Vec<&str> = reserve_args.iter().map(String::as_str).collect();
     let reserve = Command::new(&chump)

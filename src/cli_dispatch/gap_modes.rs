@@ -1415,6 +1415,11 @@ pub(crate) async fn dispatch_gap_or_tail(args: Vec<String>) -> Result<()> {
                 }
 
                 // ── Strict open-PR deduplication (wo-77914) ──────────────────────
+                // Unlike INFRA-1982's general state.db gap-table similarity check
+                // (which stays advisory WARN below), this gate fires ONLY when an
+                // actual open PR already exists in `gap_prs` or GitHub, preventing
+                // duplicate PR spam before claim time. Bypass with --force-duplicate
+                // (or --force); CHUMP_RESERVE_SCAN_OPEN_PRS=0 skips the GitHub call.
                 let force_duplicate = args.iter().any(|a| a == "--force-duplicate");
                 if !force && !force_duplicate {
                     match store.find_duplicate_open_pr_gap(
@@ -1424,7 +1429,7 @@ pub(crate) async fn dispatch_gap_or_tail(args: Vec<String>) -> Result<()> {
                     ) {
                         Ok(Some(dup)) => {
                             eprintln!(
-                                "chump gap reserve: refusing duplicate of open PR #{} (gap {}): {:?} [match={}, score={:.2}]. Pass --force to override.",
+                                "chump gap reserve: refusing duplicate of open PR #{} (gap {}): {:?} [match={}, score={:.2}]. Pass --force-duplicate to override.",
                                 dup.pr_number, dup.gap_id, dup.pr_title, dup.match_kind, dup.score
                             );
                             std::process::exit(1);
