@@ -999,14 +999,23 @@ mod tests {
 
     #[tokio::test]
     async fn manual_ship_with_findings_refuses_auto_merge() {
-        // CREDIBLE-1744 M2: This test exercises arm_auto_merge_with_note with open findings
-        // to verify it returns (false, msg) and doesn't arm auto-merge.
+        // CREDIBLE-1744 M2: This test pins the findings gate in arm_auto_merge_with_note
+        // by calling the method directly with an open ledger.
         let tmp = TempDir::new().unwrap();
         let repo_root = tmp.path();
 
         // Setup minimal git repo
         let run_git = |dir: &Path, args: &[&str]| {
             let mut c = std::process::Command::new("git");
+            for v in &[
+                "GIT_DIR",
+                "GIT_WORK_TREE",
+                "GITHUB_WORKSPACE",
+                "GIT_COMMON_DIR",
+                "GIT_INDEX_FILE",
+            ] {
+                c.env_remove(v);
+            }
             c.arg("-C")
                 .arg(dir)
                 .args(args)
@@ -1023,31 +1032,41 @@ mod tests {
         run_git(repo_root, &["add", "README.md"]);
         run_git(repo_root, &["commit", "-m", "init"]);
 
-        // Setup unresolved findings for PR 203
+        // Setup: create unresolved findings for PR 55
         let mut findings_ledger = crate::findings::Ledger::default();
         findings_ledger.merge(crate::findings::parse_findings(
-            "- src/file.rs:100 unresolved\n",
+            "- src/file.rs:100 unresolved finding\n",
         ));
-        crate::findings::save(repo_root, 203, &findings_ledger).unwrap();
+        crate::findings::save(repo_root, 55, &findings_ledger).unwrap();
 
         let session = unique_session_id("manual-findings");
         let intent = ShipIntent::owned(
             "INFRA-TEST",
-            "chump/manual-findings",
+            "chump/m2-findings",
             "main",
-            "feat(INFRA-TEST): test",
-            session.clone(),
+            "feat(INFRA-TEST): m2",
+            session,
         );
 
-        // Create ManualShipPath with dry_run=true so we don't need gh or real git operations
-        let _shipper = ManualShipPath::new(intent, repo_root, true).expect("bind");
+        // Create ManualShipPath with dry_run=true so arm_auto_merge_with_note doesn't call gh
+        let shipper = ManualShipPath::new(intent, repo_root, true).expect("bind");
 
-        // Check that with open findings, auto_merge_with_note would refuse.
-        // We verify this by checking that check_findings_resolved fails for PR 203.
-        let findings_check = crate::findings::check_findings_resolved(repo_root, 203);
+        // Call arm_auto_merge_with_note directly and verify it refuses with findings open
+        let (armed, note) = shipper
+            .arm_auto_merge_with_note(55)
+            .await
+            .expect("arm_auto_merge_with_note succeeds");
+
         assert!(
-            findings_check.is_err(),
-            "findings gate should refuse with unresolved findings"
+            !armed,
+            "auto_merge should not be armed with unresolved findings"
+        );
+        assert!(
+            note.as_ref()
+                .map(|msg| msg.contains("CREDIBLE-1744") || msg.contains("unresolved"))
+                .unwrap_or(false),
+            "note should explain findings refusal, got: {:?}",
+            note
         );
     }
 }
