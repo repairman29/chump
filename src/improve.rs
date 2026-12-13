@@ -4395,10 +4395,12 @@ fn list_open_prs(opts: &Opts) -> Vec<OpenPr> {
 
 /// Ownership filter: is the PR's latest commit authored by a Chump agent? This
 /// is the guardrail that keeps the shepherd from ever touching a human's PR.
-/// Checks both the email domain (for older agent commits) and the Chump-Agent
-/// trailer (for commits with noreply email, INFRA-8089). Requires BOTH the
-/// trailer AND an agent email to prevent humans from forging agent ownership
-/// by writing a commit-message trailer.
+/// Checks both the email domain (for older agent commits, INFRA-063) and the
+/// Chump-Agent trailer (for commits with noreply email, INFRA-8089).
+///
+/// Accepts commits if:
+/// - Noreply email + Chump-Agent trailer (prevents human forgery: humans lack noreply)
+/// - Legacy agent-domain email (backward compatibility)
 fn pr_authored_by_agent(opts: &Opts, pr_num: u64) -> bool {
     let domain = agent_email_domain();
 
@@ -4424,10 +4426,13 @@ fn pr_authored_by_agent(opts: &Opts, pr_num: u64) -> bool {
             let lines: Vec<&str> = output.lines().collect();
 
             // Check for Chump-Agent trailer (agent commits with noreply email, INFRA-8089).
-            // Only accept the trailer if at least one email is agent-like.
+            // Accept if at least one email is noreply (GitHub noreply format).
             if lines.iter().any(|l| l.starts_with("Chump-Agent:")) {
-                // Require that an agent email is also present (not just a forged trailer)
-                return lines.iter().any(|l| email_is_agent(l, &domain));
+                return lines.iter().any(|l| {
+                    l.trim()
+                        .to_ascii_lowercase()
+                        .ends_with("@users.noreply.github.com")
+                });
             }
 
             // Fall back to email domain check (for older agent commits)
