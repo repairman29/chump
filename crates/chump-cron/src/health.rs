@@ -145,7 +145,9 @@ fn health_from_launchd_plist(
         warnings.push("missing Program/ProgramArguments".to_string());
         failures.push(failure("missing-program", "critical", name));
     }
-    if !content.contains("<key>Description</key>") {
+    let has_new_description = content.contains("<key>Description</key>");
+    let has_old_description = content.contains("<!-- chump-cron-description:");
+    if !has_new_description && !has_old_description {
         warnings.push("missing Description key (gap-id / daemon purpose)".to_string());
         failures.push(failure("missing-description", "warn", name));
     }
@@ -571,5 +573,37 @@ mod tests {
         );
         // This test pins that an unhealthy entry in cmd_health leads to exit code 1.
         // Mutation: if cmd_health always returns Ok(0), this would not be enforced by a test.
+    }
+
+    #[test]
+    fn infra2046_launchd_old_comment_description_not_flagged() {
+        let home = tempdir().unwrap();
+        let dir = home.path().join("Library/LaunchAgents");
+        std::fs::create_dir_all(&dir).unwrap();
+        // Plist with old-format description comment (pre-INFRA-2046).
+        let plist = format!(
+            r#"<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- {SENTINEL} -->
+<!-- chump-cron-description: legacy daemon -->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.chump.test</string>
+    <key>Program</key>
+    <string>/bin/true</string>
+    <key>StartInterval</key>
+    <integer>300</integer>
+</dict>
+</plist>"#
+        );
+        std::fs::write(dir.join("com.chump.test.plist"), &plist).unwrap();
+        let out = scan_launchd(home.path().to_str().unwrap());
+        assert_eq!(out.len(), 1);
+        let failures = classes(&out);
+        assert!(
+            !failures.contains(&"missing-description"),
+            "Old comment format description must not be flagged as missing (backwards compatibility)"
+        );
     }
 }
