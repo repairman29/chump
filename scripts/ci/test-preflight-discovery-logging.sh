@@ -21,13 +21,13 @@ PASS=0; FAIL=0
 ok()  { PASS=$((PASS + 1)); echo "  ok   $*"; }
 bad() { FAIL=$((FAIL + 1)); echo "  FAIL $*"; }
 
-# Unit test: verify the discovery logging code is present and compiles
-# by running the chump-preflight tests. This checks that discover_test_scripts_inner
-# and the eprintln! calls are present in the source.
-if (cd "$REPO_ROOT" && cargo test -p chump-preflight >/dev/null 2>&1); then
-    ok "chump-preflight crate compiles and passes tests (logging code present)"
+# Unit test: run the INFRA-1652 pinning tests that exercise the exact gate
+# call site (discover_test_scripts -> discover_test_scripts_inner ->
+# discovery_log_lines). Kills `-> vec![]` mutants on all three functions.
+if (cd "$REPO_ROOT" && cargo test -p chump-preflight --lib infra1652_ >/dev/null 2>&1); then
+    ok "chump-preflight infra1652_* tests pass (discovery result + log lines pinned)"
 else
-    bad "chump-preflight crate test failed"
+    bad "chump-preflight infra1652_* tests failed"
 fi
 
 # Source-level sanity check: verify the logging code exists in the preflight.rs file
