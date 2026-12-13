@@ -2693,6 +2693,71 @@ async fn handle_autopilot_start(headers: HeaderMap) -> Result<Json<serde_json::V
     })))
 }
 
+// INFRA-1710 (INFRA-1699 slice 2/4): POST /api/content-bots/toggle
+//
+// Flips the content-bots toggle in .chump-config.toml (atomic write), emits
+// content_bot.toggle.success / content_bot.toggle.failure to ambient.jsonl
+// (failure carries error_class = transient|permanent) plus duration_ms.
+async fn handle_content_bots_toggle(
+    headers: HeaderMap,
+    body: Option<Json<serde_json::Value>>,
+) -> Result<Json<serde_json::Value>, (StatusCode, Json<serde_json::Value>)> {
+    if !check_auth(&headers) {
+        return Err((
+            StatusCode::UNAUTHORIZED,
+            Json(serde_json::json!({"status": "error", "error": "unauthorized"})),
+        ));
+    }
+    let bot_id = body
+        .as_ref()
+        .and_then(|b| b.get("bot_id"))
+        .and_then(|v| v.as_str())
+        .map(String::from);
+    let started = std::time::Instant::now();
+    let root = repo_path::repo_root();
+    let result = crate::content_bots::toggle(&root, bot_id.as_deref());
+    let duration_ms = started.elapsed().as_millis() as u64;
+    let ts = chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Secs, true);
+    let (event, status) = match &result {
+        Ok(state) => (
+            serde_json::json!({"ts": ts, "kind": "content_bot.toggle.success",
+                "bot_id": bot_id, "state": state, "duration_ms": duration_ms}),
+            None,
+        ),
+        Err(e) => (
+            serde_json::json!({"ts": ts, "kind": "content_bot.toggle.failure",
+                "bot_id": bot_id, "error_class": e.class(), "error": e.message(),
+                "duration_ms": duration_ms}),
+            Some(match e {
+                crate::content_bots::ToggleError::Transient(_) => StatusCode::SERVICE_UNAVAILABLE,
+                crate::content_bots::ToggleError::Permanent(_) => StatusCode::UNPROCESSABLE_ENTITY,
+            }),
+        ),
+    };
+    let ambient_path = repo_path::runtime_base()
+        .join(".chump-locks")
+        .join("ambient.jsonl");
+    if let Ok(mut f) = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(&ambient_path)
+    {
+        let _ = writeln!(f, "{}", event);
+    }
+    match (result, status) {
+        (Ok(state), _) => Ok(Json(
+            serde_json::json!({"status": "toggled", "state": state, "bot_id": bot_id}),
+        )),
+        (Err(e), Some(code)) => Err((
+            code,
+            Json(
+                serde_json::json!({"status": "error", "error_class": e.class(), "error": e.message()}),
+            ),
+        )),
+        (Err(_), None) => unreachable!(),
+    }
+}
+
 async fn handle_autopilot_stop(headers: HeaderMap) -> Result<Json<serde_json::Value>, StatusCode> {
     if !check_auth(&headers) {
         return Err(StatusCode::UNAUTHORIZED);
@@ -10233,6 +10298,7 @@ fn build_api_router() -> Router {
         .route("/api/autopilot/status", get(handle_autopilot_status))
         .route("/api/autopilot/start", post(handle_autopilot_start))
         .route("/api/autopilot/stop", post(handle_autopilot_stop))
+        .route("/api/content-bots/toggle", post(handle_content_bots_toggle))
         .route(
             "/api/autopilot/daemon-status",
             get(handle_autopilot_daemon_status),

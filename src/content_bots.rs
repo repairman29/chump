@@ -77,6 +77,100 @@ pub fn enabled_set(repo_root: &Path) -> BTreeSet<String> {
         .collect()
 }
 
+/// Error classification for toggle failures (INFRA-1710).
+#[derive(Debug, PartialEq, Eq)]
+pub enum ToggleError {
+    /// Retry may succeed (I/O hiccup, rename race).
+    Transient(String),
+    /// Retry will not help (malformed TOML, invalid input).
+    Permanent(String),
+}
+
+impl ToggleError {
+    pub fn class(&self) -> &'static str {
+        match self {
+            ToggleError::Transient(_) => "transient",
+            ToggleError::Permanent(_) => "permanent",
+        }
+    }
+    pub fn message(&self) -> &str {
+        match self {
+            ToggleError::Transient(m) | ToggleError::Permanent(m) => m,
+        }
+    }
+}
+
+/// INFRA-1710: flip a toggle in `<repo_root>/.chump-config.toml`, atomically
+/// (temp file + rename). With `bot_id`, flips that bot's membership in
+/// `[content_bots] enabled`; without it, flips `[content_bots] suite_enabled`.
+/// Returns the new state (true = enabled).
+pub fn toggle(repo_root: &Path, bot_id: Option<&str>) -> Result<bool, ToggleError> {
+    let cfg_path = repo_root.join(".chump-config.toml");
+    let mut doc: toml::Table = if cfg_path.exists() {
+        let raw = std::fs::read_to_string(&cfg_path)
+            .map_err(|e| ToggleError::Transient(format!("read config: {e}")))?;
+        toml::from_str(&raw)
+            .map_err(|e| ToggleError::Permanent(format!("malformed config: {e}")))?
+    } else {
+        toml::Table::new()
+    };
+    let section = doc
+        .entry("content_bots".to_string())
+        .or_insert_with(|| toml::Value::Table(toml::Table::new()))
+        .as_table_mut()
+        .ok_or_else(|| ToggleError::Permanent("[content_bots] is not a table".into()))?;
+    let new_state = match bot_id {
+        Some(id) => {
+            let id = id.trim();
+            if id.is_empty()
+                || !id
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+            {
+                return Err(ToggleError::Permanent("invalid bot_id".into()));
+            }
+            let mut list: Vec<String> = section
+                .get("enabled")
+                .and_then(|v| v.as_array())
+                .map(|a| {
+                    a.iter()
+                        .filter_map(|v| v.as_str().map(String::from))
+                        .collect()
+                })
+                .unwrap_or_default();
+            let on = if let Some(pos) = list.iter().position(|b| b == id) {
+                list.remove(pos);
+                false
+            } else {
+                list.push(id.to_string());
+                true
+            };
+            section.insert(
+                "enabled".into(),
+                toml::Value::Array(list.into_iter().map(toml::Value::String).collect()),
+            );
+            on
+        }
+        None => {
+            let on = !section
+                .get("suite_enabled")
+                .and_then(|v| v.as_bool())
+                .unwrap_or(false);
+            section.insert("suite_enabled".into(), toml::Value::Boolean(on));
+            on
+        }
+    };
+    let out = toml::to_string_pretty(&doc)
+        .map_err(|e| ToggleError::Permanent(format!("serialize config: {e}")))?;
+    let tmp = repo_root.join(format!(".chump-config.toml.tmp.{}", std::process::id()));
+    std::fs::write(&tmp, out).map_err(|e| ToggleError::Transient(format!("write tmp: {e}")))?;
+    std::fs::rename(&tmp, &cfg_path).map_err(|e| {
+        let _ = std::fs::remove_file(&tmp);
+        ToggleError::Transient(format!("rename: {e}"))
+    })?;
+    Ok(new_state)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -196,5 +290,28 @@ mod tests {
             .map(|s| s.to_string())
             .collect();
         assert_eq!(got, want);
+    }
+
+    #[test]
+    fn toggle_suite_and_bot_roundtrip() {
+        let dir = tempfile::tempdir().unwrap();
+        assert_eq!(toggle(dir.path(), None), Ok(true));
+        assert_eq!(toggle(dir.path(), None), Ok(false));
+        assert_eq!(toggle(dir.path(), Some("pmm")), Ok(true));
+        assert_eq!(toggle(dir.path(), Some("pmm")), Ok(false));
+        assert!(matches!(
+            toggle(dir.path(), Some("a b")),
+            Err(ToggleError::Permanent(_))
+        ));
+    }
+
+    #[test]
+    fn toggle_malformed_is_permanent() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join(".chump-config.toml"), "= = bad").unwrap();
+        assert!(matches!(
+            toggle(dir.path(), None),
+            Err(ToggleError::Permanent(_))
+        ));
     }
 }
