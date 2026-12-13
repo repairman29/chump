@@ -2707,33 +2707,54 @@ async fn handle_content_bots_status(
         Ok(serde_json::json!({"enabledBots": enabled, "lastRunTimestamps": last}))
     })();
     let ms = started.elapsed().as_secs_f64() * 1000.0;
-    let (status, event) = if result.is_ok() {
-        ("success", "contentBotsStatusSuccess")
-    } else {
-        ("failure", "contentBotsStatusFailure")
-    };
-    tracing::info!(
-        metric = "api.contentBots.status.duration",
-        status,
-        duration_ms = ms,
-        "{event}"
-    );
-    if let Ok(mut f) = std::fs::OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(&ambient_path)
-    {
-        let _ = writeln!(
-            f,
-            "{}",
-            serde_json::json!({
-                "ts": chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Secs, true),
-                "kind": event,
-                "metric": "api.contentBots.status.duration",
-                "status": status,
-                "duration_ms": ms,
-            })
+    if result.is_ok() {
+        tracing::info!(
+            metric = "api.contentBots.status.duration",
+            status = "success",
+            duration_ms = ms,
+            "contentBotsStatusSuccess"
         );
+        if let Ok(mut f) = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(&ambient_path)
+        {
+            let _ = writeln!(
+                f,
+                "{}",
+                serde_json::json!({
+                    "ts": chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Secs, true),
+                    "kind": "contentBotsStatusSuccess",
+                    "metric": "api.contentBots.status.duration",
+                    "status": "success",
+                    "duration_ms": ms,
+                })
+            );
+        }
+    } else {
+        tracing::info!(
+            metric = "api.contentBots.status.duration",
+            status = "failure",
+            duration_ms = ms,
+            "contentBotsStatusFailure"
+        );
+        if let Ok(mut f) = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(&ambient_path)
+        {
+            let _ = writeln!(
+                f,
+                "{}",
+                serde_json::json!({
+                    "ts": chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Secs, true),
+                    "kind": "contentBotsStatusFailure",
+                    "metric": "api.contentBots.status.duration",
+                    "status": "failure",
+                    "duration_ms": ms,
+                })
+            );
+        }
     }
     match result {
         Ok(v) => Ok(Json(v)),
