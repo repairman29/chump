@@ -6,3 +6,4 @@
 pub mod atomic_claim;
 pub mod autonomy_level;
 pub mod role_registry;
+pub mod worktree_pool;
