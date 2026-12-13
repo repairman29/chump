@@ -1,0 +1,16 @@
+# CREDIBLE-1410 — fires the false-done-sweep daily to surface BOOKKEEPING-closed
+# gaps that shipped zero implementation files. The plist (launchd/com.chump.false-done-sweep.plist)
+# runs once per day; this timer mirrors that cadence on Linux/systemd.
+# Enable with:
+#   systemctl enable --now chump-false-done-sweep.timer
+#
+[Unit]
+Description=Chump false-done-sweep — daily BOOKKEEPING gap audit (CREDIBLE-1410)
+
+[Timer]
+OnCalendar=*-*-* 04:00:00
+OnBootSec=5min
+Persistent=true
+
+[Install]
+WantedBy=timers.target
