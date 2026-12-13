@@ -74,3 +74,5 @@ scripts/ci/test-resilient-2322-scope-pid.sh
 scripts/ci/test-resilient-2333-dependabot-action-pins.sh
 # RESILIENT-2332: mutants-organ diff-line mutant runner for non-Rust & 0-mutant gates
 scripts/ci/test-resilient-2332-diff-line-mutants.sh
+# INFRA-1652: preflight discovery logging pins the discover_test_scripts_inner refactoring
+scripts/ci/test-preflight-discovery-logging.sh

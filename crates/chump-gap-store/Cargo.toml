@@ -60,6 +60,10 @@ tempfile = "3"
 # feature flag in the four sibling scripts/coord/gap-*.py shims; Python
 # bodies stay inline for 1-week parallel-run discipline.
 [[bin]]
+name = "chump-debug-helper"
+path = "src/bin/chump-debug-helper.rs"
+
+[[bin]]
 name = "chump-gap-doctor"
 path = "src/bin/chump-gap-doctor.rs"
 

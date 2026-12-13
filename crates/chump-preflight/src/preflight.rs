@@ -1347,6 +1347,29 @@ fn extra_test_entries(repo_root: &std::path::Path) -> Vec<String> {
 /// fast, broadly-useful tests; INFRA-1672 wires diff scoping above the gate
 /// itself rather than per-script.
 fn discover_test_scripts(repo_root: &std::path::Path) -> Vec<std::path::PathBuf> {
+    let found = discover_test_scripts_inner(repo_root);
+    // INFRA-1652: INFO-level audit trail of what preflight will execute.
+    for line in discovery_log_lines(&found) {
+        eprintln!("{line}");
+    }
+    found
+}
+
+/// INFRA-1652: the INFO lines `discover_test_scripts` emits — a header with the
+/// count, then one line per discovered script. Pure so tests can pin it.
+fn discovery_log_lines(found: &[std::path::PathBuf]) -> Vec<String> {
+    let mut lines = Vec::with_capacity(found.len() + 1);
+    lines.push(format!(
+        "[preflight] INFO discovered {} test script(s):",
+        found.len()
+    ));
+    for p in found {
+        lines.push(format!("[preflight] INFO   {}", p.display()));
+    }
+    lines
+}
+
+fn discover_test_scripts_inner(repo_root: &std::path::Path) -> Vec<std::path::PathBuf> {
     // Conservative whitelist — these are the ones that have most often
     // failed-on-CI-but-would-have-passed-locally in the last 48h.
     let candidates = [
@@ -4668,6 +4691,47 @@ mod tests {
     }
 
     use super::*;
+
+    // INFRA-1652: pin the discovery gate call site. Catches the mutants
+    // `discover_test_scripts -> vec![]`, `discover_test_scripts_inner -> vec![]`
+    // and `discovery_log_lines -> vec![]` / `vec![String::new()]` / `vec!["xyzzy".into()]`.
+    #[test]
+    fn infra1652_discover_test_scripts_returns_inner_set_and_logs_it() {
+        let repo_root = find_repo_root().expect("repo root");
+        let inner = discover_test_scripts_inner(&repo_root);
+        assert!(
+            inner
+                .iter()
+                .any(|p| p.ends_with("scripts/ci/test-event-registry-coverage.sh")),
+            "discover_test_scripts_inner must find the whitelisted scripts present in the repo"
+        );
+        let outer = discover_test_scripts(&repo_root);
+        assert_eq!(
+            outer, inner,
+            "discover_test_scripts must return exactly what discover_test_scripts_inner found"
+        );
+
+        let lines = discovery_log_lines(&outer);
+        assert_eq!(lines.len(), outer.len() + 1, "header + one line per script");
+        assert_eq!(
+            lines[0],
+            format!(
+                "[preflight] INFO discovered {} test script(s):",
+                outer.len()
+            )
+        );
+        for (line, p) in lines[1..].iter().zip(&outer) {
+            assert_eq!(line, &format!("[preflight] INFO   {}", p.display()));
+        }
+    }
+
+    #[test]
+    fn infra1652_discovery_log_lines_empty_still_emits_header() {
+        assert_eq!(
+            discovery_log_lines(&[]),
+            vec!["[preflight] INFO discovered 0 test script(s):".to_string()]
+        );
+    }
 
     // INFRA-3352: test-pr-stuck-cluster-detection.sh existed since INFRA-1133
     // but was never in the discover_test_scripts allowlist, so a regression

@@ -16044,3 +16044,42 @@ mod zw150_not_a_bug_tests {
         assert!(store.close_not_a_bug("ZW-NAB-MISSING", "s", "why").is_err());
     }
 }
+
+/// INFRA-1652: summarize the last `ClaimCompleted` event in an ambient.jsonl.
+pub fn last_claim_completed_summary(ambient: &std::path::Path) -> Option<String> {
+    let text = std::fs::read_to_string(ambient).ok()?;
+    let v = text
+        .lines()
+        .rev()
+        .filter_map(|l| serde_json::from_str::<serde_json::Value>(l).ok())
+        .find(|v| v["event"] == "ClaimCompleted")?;
+    Some(format!(
+        "last claim: gap={} outcome={} cost_ms={} failure_class={}",
+        v["gap_id"].as_str().unwrap_or("?"),
+        v["outcome"].as_str().unwrap_or("?"),
+        v["cost_ms"],
+        v["failure_class"].as_str().unwrap_or("?"),
+    ))
+}
+
+#[cfg(test)]
+mod infra1652_observability_tests {
+    use super::*;
+
+    #[test]
+    fn smoke_debug_chump_observability() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let p = dir.path().join("ambient.jsonl");
+        std::fs::write(
+            &p,
+            "{\"kind\":\"gap_claimed\"}\n{\"kind\":\"claim_completed\",\"event\":\"ClaimCompleted\",\"gap_id\":\"X-1\",\"outcome\":\"success\",\"cost_ms\":42,\"failure_class\":\"none\"}\n",
+        )
+        .unwrap();
+        let s = last_claim_completed_summary(&p).unwrap();
+        assert!(
+            s.contains("outcome=success")
+                && s.contains("cost_ms=42")
+                && s.contains("failure_class=none")
+        );
+    }
+}
