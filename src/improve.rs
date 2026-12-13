@@ -4396,7 +4396,9 @@ fn list_open_prs(opts: &Opts) -> Vec<OpenPr> {
 /// Ownership filter: is the PR's latest commit authored by a Chump agent? This
 /// is the guardrail that keeps the shepherd from ever touching a human's PR.
 /// Checks both the email domain (for older agent commits) and the Chump-Agent
-/// trailer (for commits with noreply email, INFRA-8089).
+/// trailer (for commits with noreply email, INFRA-8089). Requires BOTH the
+/// trailer AND an agent email to prevent humans from forging agent ownership
+/// by writing a commit-message trailer.
 fn pr_authored_by_agent(opts: &Opts, pr_num: u64) -> bool {
     let domain = agent_email_domain();
 
@@ -4419,14 +4421,17 @@ fn pr_authored_by_agent(opts: &Opts, pr_num: u64) -> bool {
     match out {
         Ok(o) if o.status.success() => {
             let output = String::from_utf8_lossy(&o.stdout).to_string();
+            let lines: Vec<&str> = output.lines().collect();
 
-            // Check for Chump-Agent trailer (agent commits with noreply email, INFRA-8089)
-            if output.lines().any(|l| l.starts_with("Chump-Agent:")) {
-                return true;
+            // Check for Chump-Agent trailer (agent commits with noreply email, INFRA-8089).
+            // Only accept the trailer if at least one email is agent-like.
+            if lines.iter().any(|l| l.starts_with("Chump-Agent:")) {
+                // Require that an agent email is also present (not just a forged trailer)
+                return lines.iter().any(|l| email_is_agent(l, &domain));
             }
 
             // Fall back to email domain check (for older agent commits)
-            output.lines().any(|l| email_is_agent(l, &domain))
+            lines.iter().any(|l| email_is_agent(l, &domain))
         }
         _ => false,
     }
@@ -7694,6 +7699,7 @@ mod resilient_2356_verify_merge_bin_tests {
 #[cfg(test)]
 mod infra_8089_agent_ownership_detection {
     use super::*;
+    use serial_test::serial;
     use std::fs;
     use tempfile::TempDir;
 
@@ -7757,6 +7763,7 @@ mod infra_8089_agent_ownership_detection {
     }
 
     #[test]
+    #[serial]
     fn pr_authored_by_agent_accepts_trailer() {
         let tmp = TempDir::new().unwrap();
         let fake_gh = tmp.path().join("gh");
@@ -7784,6 +7791,7 @@ mod infra_8089_agent_ownership_detection {
     }
 
     #[test]
+    #[serial]
     fn pr_authored_by_agent_accepts_legacy_email() {
         let tmp = TempDir::new().unwrap();
         let fake_gh = tmp.path().join("gh");
@@ -7807,6 +7815,7 @@ mod infra_8089_agent_ownership_detection {
     }
 
     #[test]
+    #[serial]
     fn pr_authored_by_agent_rejects_human() {
         let tmp = TempDir::new().unwrap();
         let fake_gh = tmp.path().join("gh");
@@ -7830,6 +7839,35 @@ mod infra_8089_agent_ownership_detection {
     }
 
     #[test]
+    #[serial]
+    fn pr_authored_by_agent_rejects_forged_trailer_from_human() {
+        // Critical negative test: a human with user@example.com who writes
+        // "Chump-Agent: x" in their commit message should be REJECTED.
+        // The gate requires BOTH a valid trailer AND an agent email.
+        let tmp = TempDir::new().unwrap();
+        let fake_gh = tmp.path().join("gh");
+        write_fake_gh_for_tests(&fake_gh, "user@example.com\nAdd feature\nChump-Agent: x", 0);
+        let old = std::env::var("CHUMP_IMPROVE_GH_BIN").ok();
+        std::env::set_var(
+            "CHUMP_IMPROVE_GH_BIN",
+            fake_gh.to_string_lossy().to_string(),
+        );
+        let opts = Opts {
+            owner_repo: "o/r".into(),
+            ..Default::default()
+        };
+        let result = pr_authored_by_agent(&opts, 5);
+        if let Some(o) = old {
+            std::env::set_var("CHUMP_IMPROVE_GH_BIN", o);
+        } else {
+            std::env::remove_var("CHUMP_IMPROVE_GH_BIN");
+        }
+        // Human should be rejected, even with forged trailer
+        assert!(!result);
+    }
+
+    #[test]
+    #[serial]
     fn pr_authored_by_agent_handles_error() {
         let tmp = TempDir::new().unwrap();
         let fake_gh = tmp.path().join("gh");
