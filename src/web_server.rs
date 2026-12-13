@@ -2659,6 +2659,106 @@ fn invoke_daemon_set(subcmd: &str) -> serde_json::Value {
     }
 }
 
+/// INFRA-1709: last-run timestamp per content bot, newest `content_bot_invoked`
+/// / `content_bot_output` ambient event wins. Tolerant of malformed lines.
+fn content_bot_last_runs(ambient: &str) -> std::collections::BTreeMap<String, String> {
+    let mut out = std::collections::BTreeMap::new();
+    for line in ambient.lines() {
+        let Ok(v) = serde_json::from_str::<serde_json::Value>(line) else {
+            continue;
+        };
+        let kind = v.get("kind").and_then(|k| k.as_str()).unwrap_or("");
+        if kind != "content_bot_invoked" && kind != "content_bot_output" {
+            continue;
+        }
+        if let (Some(id), Some(ts)) = (
+            v.get("bot_id").and_then(|x| x.as_str()),
+            v.get("ts").and_then(|x| x.as_str()),
+        ) {
+            let e = out.entry(id.to_string()).or_insert_with(String::new);
+            if ts > e.as_str() {
+                *e = ts.to_string();
+            }
+        }
+    }
+    out
+}
+
+/// INFRA-1709: log + append one `contentBotsStatus{Success,Failure}` event
+/// carrying the `api.contentBots.status.duration` metric.
+fn emit_content_bots_status_event(
+    ambient_path: &std::path::Path,
+    kind: &str,
+    ok: bool,
+    duration_ms: f64,
+) {
+    let status = if ok { "success" } else { "failure" };
+    tracing::info!(
+        metric = "api.contentBots.status.duration",
+        status,
+        duration_ms,
+        kind
+    );
+    if let Ok(mut f) = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(ambient_path)
+    {
+        let _ = writeln!(
+            f,
+            "{}",
+            serde_json::json!({
+                "ts": chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Secs, true),
+                "kind": kind,
+                "metric": "api.contentBots.status.duration",
+                "status": status,
+                "duration_ms": duration_ms,
+            })
+        );
+    }
+}
+
+/// INFRA-1709: GET /api/content-bots/status — enabled set + last-run timestamps.
+async fn handle_content_bots_status(
+    headers: HeaderMap,
+) -> Result<Json<serde_json::Value>, StatusCode> {
+    if !check_auth(&headers) {
+        return Err(StatusCode::UNAUTHORIZED);
+    }
+    let started = std::time::Instant::now();
+    let root = repo_path::repo_root();
+    let ambient_path = root.join(".chump-locks").join("ambient.jsonl");
+    let result = (|| -> Result<serde_json::Value, String> {
+        let enabled: Vec<String> = crate::content_bots::enabled_set(&root)
+            .into_iter()
+            .collect();
+        let raw = match std::fs::read_to_string(&ambient_path) {
+            Ok(s) => s,
+            Err(e) if e.kind() == ErrorKind::NotFound => String::new(),
+            Err(e) => return Err(format!("read ambient.jsonl: {e}")),
+        };
+        let last = content_bot_last_runs(&raw);
+        Ok(serde_json::json!({"enabledBots": enabled, "lastRunTimestamps": last}))
+    })();
+    let ms = started.elapsed().as_secs_f64() * 1000.0;
+    // Event-registry emit scanner anchors:
+    //   "kind":"contentBotsStatusSuccess"
+    //   "kind":"contentBotsStatusFailure"
+    let kind = if result.is_ok() {
+        "contentBotsStatusSuccess"
+    } else {
+        "contentBotsStatusFailure"
+    };
+    emit_content_bots_status_event(&ambient_path, kind, result.is_ok(), ms);
+    match result {
+        Ok(v) => Ok(Json(v)),
+        Err(e) => {
+            tracing::warn!("content-bots status failed: {e}");
+            Err(StatusCode::INTERNAL_SERVER_ERROR)
+        }
+    }
+}
+
 async fn handle_autopilot_status(
     headers: HeaderMap,
 ) -> Result<Json<serde_json::Value>, StatusCode> {
@@ -10295,6 +10395,7 @@ fn build_api_router() -> Router {
         .route("/api/briefing", get(handle_briefing))
         .route("/api/dashboard", get(handle_dashboard))
         .route("/api/dashboard/stream", get(handle_dashboard_stream))
+        .route("/api/content-bots/status", get(handle_content_bots_status))
         .route("/api/autopilot/status", get(handle_autopilot_status))
         .route("/api/autopilot/start", post(handle_autopilot_start))
         .route("/api/autopilot/stop", post(handle_autopilot_stop))
@@ -12822,5 +12923,146 @@ mod repo_init_tests {
                 None => std::env::remove_var(k),
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod infra_1709_content_bots_status {
+    //! INFRA-1709: pins GET /api/content-bots/status — auth refusal (401),
+    //! read-error refusal (500), happy-path JSON shape, and the newest-wins
+    //! logic in `content_bot_last_runs`.
+
+    use super::{build_api_router, content_bot_last_runs};
+    use axum::body::{to_bytes, Body};
+    use axum::http::{Request, StatusCode};
+    use serial_test::serial;
+    use tower::Service;
+
+    #[test]
+    fn last_runs_newest_wins_both_kinds_and_skips_noise() {
+        let ambient = [
+            r#"{"ts":"2026-12-01T00:00:00Z","kind":"content_bot_invoked","bot_id":"a"}"#,
+            r#"{"ts":"2026-12-03T00:00:00Z","kind":"content_bot_output","bot_id":"a"}"#,
+            r#"{"ts":"2026-12-02T00:00:00Z","kind":"content_bot_invoked","bot_id":"a"}"#,
+            "not json at all {",
+            r#"{"ts":"2026-12-09T00:00:00Z","kind":"something_else","bot_id":"a"}"#,
+            r#"{"ts":"2026-12-05T00:00:00Z","kind":"content_bot_output","bot_id":"b"}"#,
+            r#"{"kind":"content_bot_invoked","bot_id":"c"}"#,
+        ]
+        .join("\n");
+        let m = content_bot_last_runs(&ambient);
+        // newest wins (catches `>` -> `<`), other kinds ignored.
+        assert_eq!(m.get("a").map(String::as_str), Some("2026-12-03T00:00:00Z"));
+        // output-only bot is counted (catches dropping content_bot_output).
+        assert_eq!(m.get("b").map(String::as_str), Some("2026-12-05T00:00:00Z"));
+        // missing ts -> no entry.
+        assert!(!m.contains_key("c"));
+        assert_eq!(m.len(), 2);
+    }
+
+    struct Env {
+        dir: tempfile::TempDir,
+        prev: Vec<(&'static str, Option<String>)>,
+    }
+    impl Drop for Env {
+        fn drop(&mut self) {
+            for (k, v) in self.prev.drain(..) {
+                match v {
+                    Some(v) => std::env::set_var(k, v),
+                    None => std::env::remove_var(k),
+                }
+            }
+        }
+    }
+    fn env(token: Option<&str>) -> Env {
+        let keys = ["CHUMP_REPO", "CHUMP_WEB_TOKEN", "CHUMP_CONTENT_BOTS"];
+        let prev = keys.iter().map(|k| (*k, std::env::var(k).ok())).collect();
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(dir.path().join(".chump-locks")).unwrap();
+        std::env::set_var("CHUMP_REPO", dir.path());
+        std::env::set_var("CHUMP_CONTENT_BOTS", "alpha,beta");
+        match token {
+            Some(t) => std::env::set_var("CHUMP_WEB_TOKEN", t),
+            None => std::env::remove_var("CHUMP_WEB_TOKEN"),
+        }
+        Env { dir, prev }
+    }
+    fn get(auth: Option<&str>) -> Request<Body> {
+        let mut b = Request::builder().uri("/api/content-bots/status");
+        if let Some(a) = auth {
+            b = b.header("authorization", format!("Bearer {a}"));
+        }
+        b.body(Body::empty()).unwrap()
+    }
+
+    #[tokio::test]
+    #[serial]
+    async fn status_requires_auth() {
+        let e = env(Some("sekrit"));
+        let mut app = build_api_router();
+        let res = Service::call(&mut app, get(None)).await.unwrap();
+        assert_eq!(res.status(), StatusCode::UNAUTHORIZED);
+        let res = Service::call(&mut app, get(Some("wrong"))).await.unwrap();
+        assert_eq!(res.status(), StatusCode::UNAUTHORIZED);
+        // A refused request must not touch the ambient log.
+        assert!(!e.dir.path().join(".chump-locks/ambient.jsonl").exists());
+        let res = Service::call(&mut app, get(Some("sekrit"))).await.unwrap();
+        assert_eq!(res.status(), StatusCode::OK);
+    }
+
+    #[tokio::test]
+    #[serial]
+    async fn status_happy_path_shape_and_success_event() {
+        let e = env(Some("sekrit"));
+        let ambient = e.dir.path().join(".chump-locks/ambient.jsonl");
+        std::fs::write(
+            &ambient,
+            concat!(
+                r#"{"ts":"2026-12-01T00:00:00Z","kind":"content_bot_invoked","bot_id":"alpha"}"#,
+                "\n",
+                r#"{"ts":"2026-12-04T00:00:00Z","kind":"content_bot_output","bot_id":"alpha"}"#,
+                "\n"
+            ),
+        )
+        .unwrap();
+        let mut app = build_api_router();
+        let res = Service::call(&mut app, get(Some("sekrit"))).await.unwrap();
+        assert_eq!(res.status(), StatusCode::OK);
+        let body = to_bytes(res.into_body(), usize::MAX).await.unwrap();
+        let v: serde_json::Value = serde_json::from_slice(&body).unwrap();
+        assert_eq!(v["enabledBots"], serde_json::json!(["alpha", "beta"]));
+        assert_eq!(
+            v["lastRunTimestamps"],
+            serde_json::json!({"alpha": "2026-12-04T00:00:00Z"})
+        );
+        let log = std::fs::read_to_string(&ambient).unwrap();
+        assert!(
+            log.contains(r#""kind":"contentBotsStatusSuccess""#),
+            "{log}"
+        );
+    }
+
+    #[tokio::test]
+    #[serial]
+    async fn status_read_error_is_500() {
+        let e = env(None);
+        // A directory where the file should be: read fails with a
+        // non-NotFound error, which must surface as 500 (not 200/empty).
+        std::fs::create_dir_all(e.dir.path().join(".chump-locks/ambient.jsonl")).unwrap();
+        let mut app = build_api_router();
+        let res = Service::call(&mut app, get(None)).await.unwrap();
+        assert_eq!(res.status(), StatusCode::INTERNAL_SERVER_ERROR);
+    }
+
+    #[tokio::test]
+    #[serial]
+    async fn status_missing_ambient_is_ok_empty() {
+        let _e = env(None);
+        let mut app = build_api_router();
+        let res = Service::call(&mut app, get(None)).await.unwrap();
+        assert_eq!(res.status(), StatusCode::OK);
+        let body = to_bytes(res.into_body(), usize::MAX).await.unwrap();
+        let v: serde_json::Value = serde_json::from_slice(&body).unwrap();
+        assert_eq!(v["lastRunTimestamps"], serde_json::json!({}));
     }
 }
