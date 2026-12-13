@@ -91,7 +91,7 @@ mkdir -p "$LOG_DIR"
 mkdir -p "$HOME/Library/LaunchAgents"
 
 if [[ ! -f "$PLIST_TEMPLATE" ]]; then
-    # INFRA-2312: exit 0 with WARN so daemon-activator does not log FAIL.
+    # INFRA-2312: ONLY the missing-template case is a skip (exit 0 + WARN).
     log "WARN: plist template not found at $PLIST_TEMPLATE — skipping install"
     exit 0
 fi
@@ -115,10 +115,11 @@ BUILT_BIN="$REPO_ROOT/target/release/chump-curator-supervisor"
 
 if [[ ! -x "$BUILT_BIN" && ! -x "$STABLE_BIN" ]]; then
     log "Binary not found — building chump-curator-supervisor (release)..."
-    # INFRA-2312: a failed build is a skip (WARN, exit 0), not a FAIL.
+    # A failed build is a hard failure (exit 1): bootstrap/activator treat
+    # exit 0 as INSTALLED, so a skip here would hide a missing supervisor.
     if ! (cd "$REPO_ROOT" && PATH="$HOME/.cargo/bin:$PATH" cargo build --release -p chump-curator-supervisor); then
-        log "WARN: cargo build failed — skipping install"
-        exit 0
+        log "ERROR: cargo build failed — cannot install"
+        exit 1
     fi
 fi
 
@@ -139,8 +140,8 @@ elif [[ -x "$BUILT_BIN" ]]; then
     log "WARNING: only a disposable build path is available ($BUILT_BIN)."
     log "WARNING: this is the RESILIENT-246 fragility — install into ~/.cargo/bin when you can."
 else
-    log "WARN: no chump-curator-supervisor binary could be found or built — skipping install"
-    exit 0
+    log "ERROR: no chump-curator-supervisor binary could be found or built"
+    exit 1
 fi
 log "supervisor binary: $BIN_PATH"
 
