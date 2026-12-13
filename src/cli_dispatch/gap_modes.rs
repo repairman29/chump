@@ -2898,7 +2898,31 @@ pub(crate) async fn dispatch_gap_or_tail(args: Vec<String>) -> Result<()> {
                     .ok()
                     .and_then(|s| s.trim().parse().ok())
                     .unwrap_or(15);
-                if std::env::var("CHUMP_GAP_SHIP_SKIP_STALE_CHECK").as_deref() != Ok("1") {
+                // INFRA-2038: idempotent metadata-only flip (closed_pr already set and
+                // matches, no YAML mirror) changes no code/yaml — skip the stale gate.
+                let metadata_only = !update_yaml
+                    && closed_pr.is_some()
+                    && matches!(store.get(&gap_id), Ok(Some(g)) if g.closed_pr == closed_pr);
+                if metadata_only {
+                    let ts = chrono::Utc::now().format("%Y-%m-%dT%H:%M:%SZ").to_string();
+                    let amb = repo_root.join(".chump-locks").join("ambient.jsonl");
+                    let _ = std::fs::create_dir_all(amb.parent().unwrap_or(&repo_root));
+                    if let Ok(mut f) = std::fs::OpenOptions::new()
+                        .create(true)
+                        .append(true)
+                        .open(&amb)
+                    {
+                        use std::io::Write as _;
+                        let _ = writeln!(
+                            f,
+                            r#"{{"ts":"{ts}","kind":"gap_ship_metadata_only","gap_id":"{gap_id}","closed_pr":{}}}"#,
+                            closed_pr.unwrap_or(0)
+                        );
+                    }
+                }
+                if !metadata_only
+                    && std::env::var("CHUMP_GAP_SHIP_SKIP_STALE_CHECK").as_deref() != Ok("1")
+                {
                     let _ = std::process::Command::new("git")
                         .args(["fetch", "origin", "main", "--quiet"])
                         .current_dir(&worktree_root)
