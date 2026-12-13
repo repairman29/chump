@@ -9,7 +9,7 @@
   as a non-zero exit instead of sitting unseen. The same BOOKKEEPING check also
   blocks auto-close pre-ship in scripts/coord/bot-merge.sh (check-files mode).
 
-  INSTALL: chump node render-unit launchd/com.chump.false-done-sweep.plist --out ~/Library/LaunchAgents/com.chump.false-done-sweep.plist
+  INSTALL: render with chump node render-unit (same flags as com.chump.audit-done-sweep.plist): launchd/com.chump.false-done-sweep.plist ~/Library/LaunchAgents/com.chump.false-done-sweep.plist
            launchctl load ~/Library/LaunchAgents/com.chump.false-done-sweep.plist
   Logs: /tmp/chump-false-done-sweep.out.log
 -->
