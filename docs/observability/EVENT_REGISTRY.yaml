@@ -8190,6 +8190,15 @@ events:
     consumers: [fleet-brief, ops-audit]
     fields_required: [ts, kind, repo, almanac_bin, almanac_mcp_bin]
 
+  - kind: almanac_install_skipped
+    effect_metric: self
+    emitter: scripts/setup/install-almanac.sh (INFRA-3635)
+    trigger: install-almanac.sh found the installed almanac binary's build
+      SHA already equal to the checkout HEAD and skipped cargo build +
+      install (config/MCP/hook wiring still re-applied idempotently).
+    consumers: [fleet-brief, ops-audit]
+    fields_required: [ts, kind, reason]
+
   - kind: almanac_install_failed
     effect_metric: self
     emitter: scripts/setup/install-almanac.sh (RESILIENT-403)
