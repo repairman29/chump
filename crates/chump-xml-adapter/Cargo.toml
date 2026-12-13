@@ -2,7 +2,7 @@
 name = "chump-xml-adapter"
 version = "0.1.0"
 edition = "2021"
-description = "XML-to-native tool-call adapter for models that emit <tool_call> tags"
+description = "XML-to-tool-call adapter for models that emit <tool_call> tags"
 license = "AGPL-3.0-only"
 
 [dependencies]

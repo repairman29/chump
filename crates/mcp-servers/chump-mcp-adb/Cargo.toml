@@ -2,7 +2,7 @@
 name = "chump-mcp-adb"
 version = "0.1.0"
 edition = "2021"
-description = "MCP server: Android Debug Bridge (ADB) operations via JSON-RPC over stdio"
+description = "MCP server: ADB operations via JSON-RPC over stdio"
 repository = "https://github.com/repairman29/chump"
 homepage = "https://github.com/repairman29/chump/tree/main/crates/mcp-servers/chump-mcp-adb"
 license = "AGPL-3.0-only"

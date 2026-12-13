@@ -20,6 +20,9 @@ pr-run-mode = "plan"
 # Result: `brew install chump` pulls a bottle in ~30s instead of compiling
 # from source for ~20 minutes.
 installers = ["shell", "powershell", "homebrew"]
+# cargo-dist 0.31.0 auto-includes LICENSE files; brew audit validates placement.
+# If brew audit fails on license paths, adjust the generated Formula/chump.rb
+# in the homebrew-chump tap to use 'doc' (not 'share') for license installation.
 # PRODUCT-141: WHICH binaries ship in the `chump` app (only `chump`; internal
 # research/test bins excluded) and its Homebrew `depends_on` the chumpd formula
 # live in the root Cargo.toml [package.metadata.dist] — NOT here. A workspace-
