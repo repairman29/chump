@@ -420,6 +420,31 @@ AWAIT=0
 STRICT=0
 while :; do
     case "${1:-}" in
+        --help|-h)
+            cat <<'USAGE'
+Usage: broadcast.sh [flags] <EVENT> [args...]
+
+Events:
+  INTENT   <gap-id> [file1,file2,...]
+  HANDOFF  <gap-id> <to-session>
+  STUCK    <gap-id> "<reason>"
+  DONE     <gap-id> [commit-sha]
+  WARN     "<message>"
+  ALERT    kind=<kind> "<message>"
+  FEEDBACK <kind> <subject> "<rationale>" [+1|-1|0]
+           kinds: defect | proposal | preference | retro
+
+Flags (before the event type):
+  --to <recipient>       Also write to that session's inbox (glob / role:<name> ok)
+  --reply-to <corr-id>   Thread under a parent broadcast's corr_id
+  --urgency <level>      INFO (default) | WARN | CRIT | EMERGENCY
+  --no-fanout            Suppress FEEDBACK fan-out to curator inboxes
+  --strict               Reject missing/defaulted required fields
+  --await <seconds>      Wait for replies
+  -h, --help             Print this help and exit 0
+USAGE
+            exit 0
+            ;;
         --strict)
             STRICT=1
             shift
