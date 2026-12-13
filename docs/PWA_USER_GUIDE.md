@@ -23,7 +23,13 @@ To require bearer authentication on mutating and workspace routes, set `CHUMP_WE
 
 ---
 
+The **Cockpit** is the landing screen: `/v2/` opens the NOW cadence, whose default view is the Cockpit (fleet KPIs, situation read, live gap queue, leases, advisor). The older `/v2/?view=cockpit` URL still works as an alias but logs `deprecated: use /v2/?cadence=now` and will be removed after one release.
+
+---
+
 ## 2. Cockpit Views (`/v2/`)
+
+The Cockpit (NOW cadence) is the default view. The **Task Queue (Gaps)** below is also embedded in the Cockpit's center zone and is available as a standalone sub-tab under the **LIBRARY** cadence.
 
 | View | Underlying Endpoint | What It Shows |
 |------|---------------------|---------------|
