@@ -84,29 +84,42 @@ pub struct RoutingHint {
 /// Event kind emitted when a `preferred_operator` hint is applied.
 pub const ROUTING_HINT_APPLIED: &str = "RoutingHintApplied";
 
-/// Emit a named routing event via the tracing event system.
-pub fn emit_event(kind: &str, operator_name: &str) {
-    tracing::info!(
-        event = kind,
-        operator = operator_name,
-        "{kind} operator={operator_name}"
-    );
+/// Log-line tag emitted alongside every applied hint (cost accounting).
+pub const ROUTING_HINT_COST: &str = "routing_hint_cost";
+
+/// Emit a named routing event through `sink`. The rendered line is
+/// `"<kind> operator=<operator_name>"`.
+pub fn emit_event(sink: &mut dyn FnMut(&str), kind: &str, operator_name: &str) {
+    sink(&format!("{kind} operator={operator_name}"));
 }
 
-/// Apply a routing hint. When `preferred_operator` is set, emits
-/// `RoutingHintApplied` (with the operator name) plus a `routing_hint_cost`
-/// log line, and returns the operator. Returns `None` when no hint is set.
-pub fn apply_routing_hint(hint: &RoutingHint) -> Option<String> {
+/// Apply a routing hint, sending every emitted log line to `sink`.
+///
+/// When `preferred_operator` is set (non-blank after trimming), emits
+/// `RoutingHintApplied operator=<op>` followed by a `routing_hint_cost` line
+/// and returns the trimmed operator. Emits nothing and returns `None`
+/// otherwise. Split out from [`apply_routing_hint`] so tests can observe the
+/// exact lines without installing a tracing subscriber.
+pub fn apply_routing_hint_with(hint: &RoutingHint, sink: &mut dyn FnMut(&str)) -> Option<String> {
     let op = hint.preferred_operator.as_deref()?.trim();
     if op.is_empty() {
         return None;
     }
-    emit_event(ROUTING_HINT_APPLIED, op);
-    tracing::info!(
-        operator = op,
-        "routing_hint_cost operator={op} extra_candidates=0"
-    );
+    emit_event(sink, ROUTING_HINT_APPLIED, op);
+    sink(&format!(
+        "{ROUTING_HINT_COST} operator={op} extra_candidates=0"
+    ));
     Some(op.to_string())
+}
+
+/// Production entry point: [`apply_routing_hint_with`] with every line routed
+/// to `tracing::info!` and stderr (the orchestrator's dispatch log). Called
+/// from [`crate::dispatch::dispatch_gap_with`] for every dispatched gap.
+pub fn apply_routing_hint(hint: &RoutingHint) -> Option<String> {
+    apply_routing_hint_with(hint, &mut |line: &str| {
+        tracing::info!("{line}");
+        eprintln!("[dispatch] {line}");
+    })
 }
 
 fn de_backend<'de, D>(d: D) -> std::result::Result<DispatchBackend, D::Error>
@@ -327,20 +340,64 @@ impl RoutingTable {
 
 #[cfg(test)]
 mod tests {
+    use super::*;
+    use std::io::Write;
+
+    /// INFRA-1775: run `apply_routing_hint_with` and capture every emitted line.
+    fn capture_hint(op: Option<&str>) -> (Option<String>, Vec<String>) {
+        let hint = RoutingHint {
+            preferred_operator: op.map(String::from),
+        };
+        let mut lines: Vec<String> = Vec::new();
+        let ret = apply_routing_hint_with(&hint, &mut |l: &str| lines.push(l.to_string()));
+        // Printed so scripts/ci/test-pwa-inject-hint.sh can assert on a real run.
+        for l in &lines {
+            println!("{l}");
+        }
+        (ret, lines)
+    }
+
     #[test]
-    fn routing_hint_roundtrip_and_apply() {
+    fn routing_hint_serde_roundtrip() {
         let h = RoutingHint {
             preferred_operator: Some("jeff".into()),
         };
         let y = serde_yaml::to_string(&h).unwrap();
         let back: RoutingHint = serde_yaml::from_str(&y).unwrap();
         assert_eq!(back, h);
-        assert_eq!(super::apply_routing_hint(&h).as_deref(), Some("jeff"));
-        assert_eq!(super::apply_routing_hint(&RoutingHint::default()), None);
+        let empty: RoutingHint = serde_yaml::from_str("{}").unwrap();
+        assert_eq!(empty.preferred_operator, None);
     }
 
-    use super::*;
-    use std::io::Write;
+    /// Catches: deleting/commenting out the emit_event call (M1/M2), moving the
+    /// routing_hint_cost line into dead code (M3), always returning None (M4).
+    #[test]
+    fn routing_hint_applied_emits_event_and_cost_line() {
+        let (ret, lines) = capture_hint(Some("jeff"));
+        assert_eq!(ret.as_deref(), Some("jeff"));
+        assert_eq!(
+            lines,
+            vec![
+                "RoutingHintApplied operator=jeff".to_string(),
+                "routing_hint_cost operator=jeff extra_candidates=0".to_string(),
+            ]
+        );
+        // Surrounding whitespace is trimmed before emission.
+        let (ret, lines) = capture_hint(Some("  ana \t"));
+        assert_eq!(ret.as_deref(), Some("ana"));
+        assert_eq!(lines[0], "RoutingHintApplied operator=ana");
+    }
+
+    /// Catches: dropping the trim/is_empty guard (M5) — a blank hint must emit
+    /// nothing and return None, same as no hint at all.
+    #[test]
+    fn routing_hint_absent_or_blank_emits_nothing() {
+        for op in [None, Some(""), Some("   "), Some("\t\n")] {
+            let (ret, lines) = capture_hint(op);
+            assert_eq!(ret, None, "hint {op:?} must not apply");
+            assert!(lines.is_empty(), "hint {op:?} emitted {lines:?}");
+        }
+    }
 
     fn write_yaml(dir: &Path, body: &str) -> std::path::PathBuf {
         let docs = dir.join("docs").join("dispatch");

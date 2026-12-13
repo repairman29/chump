@@ -43,7 +43,7 @@ use std::process::{Child, Command, Stdio};
 use std::sync::{Arc, Mutex};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use crate::routing::{Candidate, RoutingTable};
+use crate::routing::{Candidate, RoutingHint, RoutingTable};
 use crate::thompson::{rank_by_thompson, ArmStats};
 use crate::Gap;
 use std::collections::HashMap;
@@ -1234,6 +1234,11 @@ pub fn dispatch_gap_with<S: Spawner>(
         provider_pfx.as_deref().unwrap_or("-"),
         why,
     );
+    // INFRA-1775: apply the gap's m-to-n routing hint (emits
+    // RoutingHintApplied + routing_hint_cost when preferred_operator is set).
+    let _preferred_operator = crate::routing::apply_routing_hint(&RoutingHint {
+        preferred_operator: gap.preferred_operator.clone(),
+    });
 
     let prompt = build_prompt_grounded(gap, repo_root);
     let (child, stderr_tail) = spawner
@@ -1468,6 +1473,7 @@ mod tests {
             kind: String::new(),
             depends_on: None,
             closed_date: None,
+            preferred_operator: None,
         }
     }
 

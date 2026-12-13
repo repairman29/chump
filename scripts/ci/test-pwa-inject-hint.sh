@@ -102,15 +102,33 @@ else
 fi
 
 # ── INFRA-1775: preferred_operator routing hint ──────────────────────────────
+# Behavioural, not textual: run the routing-hint unit tests and assert the
+# event + cost lines appear in the output of a REAL apply_routing_hint run.
+# (A grep of routing.rs is defeated by moving the call into a comment.)
 echo "--- INFRA-1775: preferred_operator routing hint ---"
 ROUTING="$REPO_ROOT/crates/chump-orchestrator/src/routing.rs"
 grep -q 'preferred_operator: Option<String>' "$ROUTING" \
   && ok "RoutingHint.preferred_operator field present" || fail "preferred_operator field missing"
-grep -q 'emit_event(ROUTING_HINT_APPLIED' "$ROUTING" \
-  && ok "RoutingHintApplied emitted" || fail "RoutingHintApplied emit missing"
-grep -q 'routing_hint_cost' "$ROUTING" \
-  && ok "routing_hint_cost log line present" || fail "routing_hint_cost missing"
-echo "RoutingHintApplied"
+
+_hint_out=""
+if _hint_out=$(cd "$REPO_ROOT" && timeout 900 cargo test -q -p chump-orchestrator --lib \
+      routing::tests::routing_hint -- --nocapture --test-threads=1 2>&1); then
+  ok "routing_hint unit tests pass"
+else
+  fail "routing_hint unit tests FAILED"
+  printf '%s\n' "$_hint_out" | tail -40
+fi
+if printf '%s\n' "$_hint_out" | grep -qx 'RoutingHintApplied operator=jeff'; then
+  ok "RoutingHintApplied emitted with operator name"
+  echo "RoutingHintApplied"
+else
+  fail "RoutingHintApplied operator=jeff NOT emitted by apply_routing_hint"
+fi
+printf '%s\n' "$_hint_out" | grep -qx 'routing_hint_cost operator=jeff extra_candidates=0' \
+  && ok "routing_hint_cost log line emitted" || fail "routing_hint_cost NOT emitted"
+# Guard against the filter matching zero tests (a vacuous pass).
+printf '%s\n' "$_hint_out" | grep -Eq 'test result: ok\. [3-9][0-9]* passed|test result: ok\. [1-9][0-9]+ passed' \
+  && ok "routing_hint tests actually ran" || fail "routing_hint test filter matched too few tests"
 
 # ── Summary ───────────────────────────────────────────────────────────────────
 echo
