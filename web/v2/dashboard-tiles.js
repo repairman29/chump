@@ -228,13 +228,17 @@ class ChumpDashboardTiles extends HTMLElement {
         `).join('')
       : `<li class="lease-empty">No active leases</li>`;
 
+    const shipsMeta = Number.isFinite(data.open_prs)
+      ? `last ${data.window_hours ?? 24}h window · ${data.open_prs} open PR${data.open_prs === 1 ? '' : 's'}`
+      : `last ${data.window_hours ?? 24}h window`;
+
     this.#shadow.innerHTML = `
       <style>${CSS}</style>
       <div class="tiles" aria-label="Dashboard summary">
         <div class="tile" aria-label="Ships today">
           <div class="tile-label">Ships today</div>
           <div class="tile-value">${shipsToday}</div>
-          <div class="tile-meta">last ${data.window_hours ?? 24}h window</div>
+          <div class="tile-meta">${shipsMeta}</div>
         </div>
 
         <div class="tile" aria-label="CI/QA score">

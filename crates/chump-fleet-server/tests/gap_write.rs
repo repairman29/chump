@@ -336,6 +336,8 @@ exit 0
             acceptance_criteria: None,
             platform: Some("twitter".to_string()),
             user_id: Some("jeff".to_string()),
+            evidence: None,
+            force: None,
         },
     )
     .expect("create_mission_gap should succeed with the fake chump binary");
@@ -473,6 +475,111 @@ exit 0
     )
     .await;
     assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR, "{body:?}");
+
+    // ── wo-77914: POST /api/mission forwards --outcome (mapped/fallback) and
+    // --no-evidence-required (preserving free-text outcome in --acceptance-criteria),
+    // and strict open-PR dedup returns 409 Conflict with `duplicate_of` unless force=true.
+    let mission_dir = dir.join("mission-dedup");
+    std::fs::create_dir_all(mission_dir.join(".chump")).unwrap();
+    let mission_fake = write_fake_chump_bin(&mission_dir, "MISSION-901");
+    let state_conn = rusqlite::Connection::open(mission_dir.join(".chump/state.db")).unwrap();
+    state_conn
+        .execute_batch(
+            "CREATE TABLE gaps (id TEXT PRIMARY KEY, title TEXT, skills_required TEXT DEFAULT '');
+             CREATE TABLE gap_prs (gap_id TEXT NOT NULL, pr_number INTEGER NOT NULL, head_sha TEXT NOT NULL DEFAULT '', opened_at INTEGER NOT NULL DEFAULT 0, state TEXT NOT NULL DEFAULT 'open', multi_ok INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(gap_id, pr_number));
+             INSERT INTO gaps (id, title) VALUES ('INFRA-6278', 'Fix cockpit dashboard live PR counts');
+             INSERT INTO gap_prs (gap_id, pr_number, state) VALUES ('INFRA-6278', 6278, 'open');",
+        )
+        .unwrap();
+    drop(state_conn);
+
+    std::env::set_var("CHUMP_BIN", &mission_fake);
+    // (1) POST /api/mission with free-text outcome maps --outcome NODE-SHIPS,
+    //     passes --no-evidence-required, and preserves free-text in --acceptance-criteria.
+    let mut mission_req = Request::builder()
+        .method("POST")
+        .uri("/api/mission")
+        .header("content-type", "application/json")
+        .header("authorization", "Bearer s3cret-token")
+        .body(Body::from(
+            json!({
+                "title": "Build brand new telemetry tile",
+                "priority": "P0",
+                "outcome": "Tile renders live metrics in cockpit"
+            })
+            .to_string(),
+        ))
+        .unwrap();
+    let m_resp = build_app(&mission_dir).oneshot(mission_req).await.unwrap();
+    assert_eq!(m_resp.status(), StatusCode::ACCEPTED);
+    let m_log = std::fs::read_to_string(mission_dir.join("fake-chump.log")).unwrap_or_default();
+    let m_res_line = m_log
+        .lines()
+        .find(|l| l.starts_with("gap reserve"))
+        .unwrap();
+    assert!(m_res_line.contains("--outcome NODE-SHIPS"), "{m_res_line}");
+    assert!(
+        m_res_line.contains("--no-evidence-required"),
+        "{m_res_line}"
+    );
+    let m_set_line = m_log.lines().find(|l| l.starts_with("gap set")).unwrap();
+    assert!(
+        m_set_line.contains("Tile renders live metrics in cockpit"),
+        "{m_set_line}"
+    );
+
+    // (2) POST /api/gap duplicate open-PR title returns 409 Conflict with duplicate_of.
+    let (status, dup_body) = post_gap(
+        build_app(&mission_dir),
+        Some("Bearer s3cret-token"),
+        json!({
+            "op": "reserve",
+            "domain": "INFRA",
+            "title": "[GH#12] Fix cockpit dashboard live PR counts!"
+        }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CONFLICT, "{dup_body:?}");
+    assert_eq!(dup_body["duplicate_of"]["gap_id"], "INFRA-6278");
+    assert_eq!(dup_body["duplicate_of"]["pr_number"], 6278);
+
+    // (3) POST /api/mission duplicate gap-ID reference also returns 409 Conflict.
+    mission_req = Request::builder()
+        .method("POST")
+        .uri("/api/mission")
+        .header("content-type", "application/json")
+        .header("authorization", "Bearer s3cret-token")
+        .body(Body::from(
+            json!({
+                "title": "INFRA-6278: Fix cockpit dashboard live PR counts",
+                "priority": "P1",
+                "outcome": "FLEET-BUS"
+            })
+            .to_string(),
+        ))
+        .unwrap();
+    let m_dup_resp = build_app(&mission_dir).oneshot(mission_req).await.unwrap();
+    assert_eq!(m_dup_resp.status(), StatusCode::CONFLICT);
+    let m_dup_bytes = axum::body::to_bytes(m_dup_resp.into_body(), usize::MAX)
+        .await
+        .unwrap();
+    let m_dup_json: Value = serde_json::from_slice(&m_dup_bytes).unwrap();
+    assert_eq!(m_dup_json["duplicate_of"]["gap_id"], "INFRA-6278");
+    assert_eq!(m_dup_json["duplicate_of"]["pr_number"], 6278);
+
+    // (4) force=true bypasses duplicate refusal on POST /api/gap.
+    let (status, forced_body) = post_gap(
+        build_app(&mission_dir),
+        Some("Bearer s3cret-token"),
+        json!({
+            "op": "reserve",
+            "domain": "INFRA",
+            "title": "Fix cockpit dashboard live PR counts",
+            "force": true
+        }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::ACCEPTED, "{forced_body:?}");
 
     std::env::remove_var(BATPHONE_TOKEN_ENV);
     std::env::remove_var("CHUMP_BIN");

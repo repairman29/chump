@@ -44,12 +44,16 @@ cleanup() {
 }
 trap cleanup EXIT
 
+infer_gap_from_branch() {
+    grep -oiE '(zero-waste|infra|resilient|credible|effective|meta|doc|fleet|mission|product)-[0-9]+' <<<"$1" | head -1 | tr a-z A-Z || true
+}
+
 PUSH_REF="HEAD"
 if [[ -n "$PR" ]]; then
     command -v gh >/dev/null || { echo "wire-unwired-tests: gh required for --pr" >&2; exit 2; }
     branch="$(gh pr view "$PR" ${REPO:+--repo "$REPO"} --json headRefName --jq .headRefName)"
     [[ -n "$branch" ]] || { echo "wire-unwired-tests: no head branch for PR #$PR" >&2; exit 2; }
-    [[ -n "$GAP" ]] || GAP="$(grep -oiE '(zero-waste|infra|resilient|credible|effective|meta|doc|fleet|mission|product)-[0-9]+' <<<"$branch" | head -1 | tr a-z A-Z || true)"
+    [[ -n "$GAP" ]] || GAP="$(infer_gap_from_branch "$branch")"
     git -C "$SELF_ROOT" fetch origin "$branch" "${BASE_REF#origin/}" --quiet
     CLEAN_WT="$(mktemp -d "${TMPDIR:-/tmp}/wire-unwired.XXXXXX")"
     git -C "$SELF_ROOT" worktree add --detach "$CLEAN_WT" "origin/$branch" --quiet
@@ -58,11 +62,12 @@ fi
 DIR="${DIR:-$SELF_ROOT}"
 [[ -d "$DIR/scripts/ci" ]] || { echo "wire-unwired-tests: $DIR is not a chump checkout" >&2; exit 2; }
 command -v python3 >/dev/null || { echo "wire-unwired-tests: python3 required" >&2; exit 2; }
-GAP="${GAP:-ZERO-WASTE-164}"
-# RESILIENT-2334: one drop-in file per gap (conflict-free), not the shared legacy file.
-EXTRA="scripts/ci/preflight-extra.d/$GAP.txt"
-mkdir -p "$DIR/scripts/ci/preflight-extra.d"
-restore_extra() { git -C "$DIR" checkout -- "$EXTRA" 2>/dev/null || rm -f "$DIR/$EXTRA"; }
+if [[ -z "$GAP" ]]; then
+    head_branch="$(git -C "$DIR" rev-parse --abbrev-ref HEAD 2>/dev/null || true)"
+    [[ -n "$head_branch" && "$head_branch" != "HEAD" ]] && GAP="$(infer_gap_from_branch "$head_branch")"
+fi
+EXTRA=""
+restore_extra() { [[ -n "$EXTRA" ]] && { git -C "$DIR" checkout -- "$EXTRA" 2>/dev/null || rm -f "$DIR/$EXTRA"; }; }
 
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/wire-base.XXXXXX")"
 base_json="$TMP/base.json"
@@ -93,6 +98,13 @@ if [[ ${#NEW[@]} -eq 0 ]]; then
     echo "wire-unwired-tests: no newly-unwired scripts/ci tests — nothing to wire"
     exit 3
 fi
+if [[ -z "$GAP" ]]; then
+    echo "wire-unwired-tests: cannot wire ${#NEW[@]} newly-unwired test(s) without --gap <ID> or a gap-named branch (refusing to default to ZERO-WASTE-164)" >&2
+    exit 2
+fi
+# RESILIENT-2334: one drop-in file per gap (conflict-free), not the shared legacy file.
+EXTRA="scripts/ci/preflight-extra.d/$GAP.txt"
+mkdir -p "$DIR/scripts/ci/preflight-extra.d"
 
 echo "wire-unwired-tests: wiring ${#NEW[@]} test(s): ${NEW[*]}"
 (( DRY )) && exit 0

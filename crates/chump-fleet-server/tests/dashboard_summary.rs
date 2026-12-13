@@ -193,6 +193,12 @@ async fn test_dashboard_summary_empty_fixtures() {
     assert!(v.get("ci_qa_score").is_some(), "missing ci_qa_score key");
     assert!(v.get("active_leases").is_some(), "missing active_leases");
     assert!(v.get("window_hours").is_some(), "missing window_hours");
+    assert!(v.get("open_prs").is_some(), "missing open_prs");
+    assert_eq!(
+        v["pr_counts_source"].as_str(),
+        Some("github_cache_fallback"),
+        "fixture dirs must use github_cache_fallback, not live GitHub"
+    );
 
     // today_ships: no local cache — falls back to `gh pr list`, which may
     // return real values in CI. Assert it is a non-negative integer (shape),
@@ -391,6 +397,11 @@ async fn test_dashboard_summary_with_landing_wedged_prs() {
 
     assert_eq!(v["stuck_prs"].as_u64(), Some(14));
     assert_eq!(v["landing_wedged_prs"].as_u64(), Some(14));
+    assert_eq!(v["open_prs"].as_u64(), Some(14));
+    assert_eq!(
+        v["pr_counts_source"].as_str(),
+        Some("github_cache_fallback")
+    );
     assert!(
         v["landing_pct"].as_f64().unwrap() < 100.0,
         "landing_pct must not be 100% while 14 PRs are wedged: {v}"

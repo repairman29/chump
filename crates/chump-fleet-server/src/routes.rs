@@ -686,6 +686,22 @@ async fn post_mission(
     match result {
         Ok(Ok(outcome)) => (axum::http::StatusCode::ACCEPTED, Json(outcome)).into_response(),
         Ok(Err(e)) => {
+            if let Some(dup) = e.downcast_ref::<gap_write::DuplicateOpenPrError>() {
+                return (
+                    axum::http::StatusCode::CONFLICT,
+                    Json(serde_json::json!({
+                        "error": dup.to_string(),
+                        "duplicate_of": {
+                            "gap_id": dup.0.gap_id,
+                            "pr_number": dup.0.pr_number,
+                            "pr_title": dup.0.pr_title,
+                            "match_kind": dup.0.match_kind,
+                            "score": dup.0.score,
+                        }
+                    })),
+                )
+                    .into_response();
+            }
             tracing::error!("POST /api/mission failed: {e}");
             (
                 axum::http::StatusCode::INTERNAL_SERVER_ERROR,
@@ -767,6 +783,22 @@ async fn post_gap(
                 return (
                     axum::http::StatusCode::BAD_REQUEST,
                     Json(serde_json::json!({"error": e.to_string()})),
+                )
+                    .into_response();
+            }
+            if let Some(dup) = e.downcast_ref::<gap_write::DuplicateOpenPrError>() {
+                return (
+                    axum::http::StatusCode::CONFLICT,
+                    Json(serde_json::json!({
+                        "error": dup.to_string(),
+                        "duplicate_of": {
+                            "gap_id": dup.0.gap_id,
+                            "pr_number": dup.0.pr_number,
+                            "pr_title": dup.0.pr_title,
+                            "match_kind": dup.0.match_kind,
+                            "score": dup.0.score,
+                        }
+                    })),
                 )
                     .into_response();
             }

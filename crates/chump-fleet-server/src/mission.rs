@@ -92,6 +92,12 @@ pub struct MissionRequest {
     /// Caller's user id, for the launch-log audit trail (EFFECTIVE-1519).
     #[serde(default)]
     pub user_id: Option<String>,
+    /// Optional evidence text for CREDIBLE-107 P0/P1 intake.
+    #[serde(default)]
+    pub evidence: Option<String>,
+    /// Override open-PR duplicate refusal when explicitly requested.
+    #[serde(default)]
+    pub force: Option<bool>,
 }
 
 /// Result of a successful intake, serialized back to the caller.
@@ -216,6 +222,27 @@ pub(crate) fn sanitize_effort(e: Option<&str>) -> String {
     }
 }
 
+/// Registered Chump outcomes accepted by the MISSION-045 anti-bloat gate.
+pub const VALID_CHUMP_OUTCOMES: &[&str] = &["FLEET-BUS", "MOP-BUCKET", "NODE-SHIPS", "PHASE-R"];
+
+/// Normalize/map a mission `outcome` string into one of the registered Chump
+/// outcome IDs (`FLEET-BUS`, `MOP-BUCKET`, `NODE-SHIPS`, `PHASE-R`), falling
+/// back to `NODE-SHIPS` for free-text or missing outcomes.
+pub fn resolve_mission_outcome_id(raw: Option<&str>) -> String {
+    let Some(trimmed) = raw.map(str::trim).filter(|s| !s.is_empty()) else {
+        return "NODE-SHIPS".to_string();
+    };
+    let upper = trimmed.to_ascii_uppercase();
+    if VALID_CHUMP_OUTCOMES.contains(&upper.as_str()) {
+        return upper;
+    }
+    match upper.as_str() {
+        "CHUMP-FACTORY-SHIPPING" | "OFFICE-AND-HOME-DEVICES" => "NODE-SHIPS".to_string(),
+        "SECURITY-HARDENING" | "PRODUCT-AND-REVENUE-SHIPPING" => "PHASE-R".to_string(),
+        _ => "NODE-SHIPS".to_string(),
+    }
+}
+
 /// Reserve a gap from the mission, attach description + AC, and spawn a
 /// detached decompose. Blocking (shells out to `chump`); call from
 /// `spawn_blocking`.
@@ -224,26 +251,46 @@ pub fn create_mission_gap(repo_root: &Path, req: MissionRequest) -> anyhow::Resu
     if title.is_empty() {
         anyhow::bail!("title is required");
     }
+    if req.force != Some(true) {
+        if let Some(dup) =
+            crate::gap_write::check_duplicate_open_pr_with_prs(repo_root, &title, None, None)?
+        {
+            return Err(crate::gap_write::DuplicateOpenPrError(dup).into());
+        }
+    }
     let chump = resolve_chump_bin(repo_root);
     let domain = sanitize_domain(req.domain.as_deref().unwrap_or(DEFAULT_DOMAIN));
     let priority = sanitize_priority(req.priority.as_deref());
     let effort = sanitize_effort(req.effort.as_deref());
+    let outcome_id = resolve_mission_outcome_id(req.outcome.as_deref());
 
-    // 1. Reserve — mints the gap id.
+    // 1. Reserve — mints the gap id. Forward `--outcome <id>` (MISSION-045)
+    //    and `--evidence` / `--no-evidence-required` (CREDIBLE-106/107) on the
+    //    initial reserve call so P0/P1 MISSION gaps do not fail the gates.
+    let mut reserve_args: Vec<String> = vec![
+        "gap".into(),
+        "reserve".into(),
+        "--domain".into(),
+        domain.clone(),
+        "--title".into(),
+        title.clone(),
+        "--priority".into(),
+        priority.clone(),
+        "--effort".into(),
+        effort.clone(),
+        "--outcome".into(),
+        outcome_id.clone(),
+    ];
+    reserve_args.extend(crate::gap_write::evidence_gate_args(
+        req.evidence.as_deref(),
+    ));
+    if req.force == Some(true) {
+        reserve_args.push("--force".into());
+    }
+    let reserve_args_ref: Vec<&str> = reserve_args.iter().map(String::as_str).collect();
     let reserve = Command::new(&chump)
         .current_dir(repo_root)
-        .args([
-            "gap",
-            "reserve",
-            "--domain",
-            &domain,
-            "--title",
-            &title,
-            "--priority",
-            &priority,
-            "--effort",
-            &effort,
-        ])
+        .args(&reserve_args_ref)
         .output()
         .map_err(|e| anyhow::anyhow!("failed to spawn `chump gap reserve`: {e}"))?;
     if !reserve.status.success() {
@@ -260,8 +307,9 @@ pub fn create_mission_gap(repo_root: &Path, req: MissionRequest) -> anyhow::Resu
         )
     })?;
 
-    // 2. Set description + seed AC. Best-effort: the gap already exists, so a
-    //    set failure is logged, not fatal.
+    // 2. Set description + outcome + seed AC (preserving free-text `req.outcome`
+    //    when `acceptance_criteria` is absent). Best-effort: the gap already
+    //    exists, so a set failure is logged, not fatal.
     let description = req
         .intent
         .as_deref()
@@ -284,6 +332,8 @@ pub fn create_mission_gap(repo_root: &Path, req: MissionRequest) -> anyhow::Resu
         gap_id.clone(),
         "--description".into(),
         description,
+        "--outcome".into(),
+        outcome_id,
     ];
     if let Some(ac) = ac.as_ref() {
         set_args.push("--acceptance-criteria".into());
@@ -608,5 +658,26 @@ mod tests {
         assert_eq!(remaining.lines().count(), 1, "stale entry should be pruned");
 
         let _ = std::fs::remove_dir_all(&repo_root);
+    }
+
+    #[test]
+    fn resolve_mission_outcome_id_maps_known_and_falls_back_for_free_text() {
+        assert_eq!(resolve_mission_outcome_id(Some("fleet-bus")), "FLEET-BUS");
+        assert_eq!(resolve_mission_outcome_id(Some("MOP-BUCKET")), "MOP-BUCKET");
+        assert_eq!(resolve_mission_outcome_id(Some("NODE-SHIPS")), "NODE-SHIPS");
+        assert_eq!(resolve_mission_outcome_id(Some("PHASE-R")), "PHASE-R");
+        assert_eq!(
+            resolve_mission_outcome_id(Some("CHUMP-FACTORY-SHIPPING")),
+            "NODE-SHIPS"
+        );
+        assert_eq!(
+            resolve_mission_outcome_id(Some("SECURITY-HARDENING")),
+            "PHASE-R"
+        );
+        assert_eq!(
+            resolve_mission_outcome_id(Some("Ship cockpit live PR counts")),
+            "NODE-SHIPS"
+        );
+        assert_eq!(resolve_mission_outcome_id(None), "NODE-SHIPS");
     }
 }

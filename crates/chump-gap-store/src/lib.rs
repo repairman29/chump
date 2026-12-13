@@ -51,6 +51,28 @@ impl ShipQueueHygieneReport {
     }
 }
 
+/// Minimal metadata for an open GitHub PR used by strict open-PR deduplication.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct OpenPrInfo {
+    pub number: i64,
+    pub title: String,
+    #[serde(rename = "headRefName", default)]
+    pub head_ref: String,
+}
+
+/// Result returned when a proposed gap duplicates an existing open PR.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct OpenPrDuplicateMatch {
+    pub gap_id: String,
+    pub pr_number: i64,
+    pub pr_title: String,
+    pub match_kind: String,
+    pub score: f64,
+}
+
+/// Minimum Jaccard token overlap for open-PR title deduplication.
+pub const OPEN_PR_DEDUP_THRESHOLD: f64 = 0.85;
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct GapRow {
     pub id: String,
@@ -1501,6 +1523,154 @@ impl GapStore {
         scored.sort_by(|a, b| b.3.partial_cmp(&a.3).unwrap_or(std::cmp::Ordering::Equal));
         scored.truncate(top_n);
         Ok(scored)
+    }
+
+    /// Strict open-PR deduplication for gap intake (`reserve` / `/api/gap` / `/api/mission`).
+    ///
+    /// Checks:
+    /// 1. Local `gap_prs WHERE state = 'open'` joined with `gaps` (filtered by
+    ///    `external_repo` when cross-repo).
+    /// 2. Live/injected open GitHub PRs (`open_prs`, or queried via
+    ///    `gh pr list --state open --json number,title,headRefName` when `None`
+    ///    and a non-local remote is configured, with graceful fallback offline).
+    ///
+    /// Matches either an exact gap-ID reference or high normalized title
+    /// similarity (`>= OPEN_PR_DEDUP_THRESHOLD` = 0.85, stripping `[GH#...]`,
+    /// gap ID prefixes, punctuation, and case).
+    pub fn find_duplicate_open_pr_gap(
+        &self,
+        title: &str,
+        external_repo: Option<&str>,
+        open_prs: Option<&[OpenPrInfo]>,
+    ) -> Result<Option<OpenPrDuplicateMatch>> {
+        let ext_repo_trimmed = external_repo.map(str::trim).filter(|s| !s.is_empty());
+        let proposed_ids = extract_gap_ids(title);
+
+        let mut pr_to_gap: std::collections::HashMap<i64, String> =
+            std::collections::HashMap::new();
+
+        // 1. Local `gap_prs WHERE state = 'open'` joined with `gaps`.
+        if let Ok(mut stmt) = self.conn.prepare(
+            "SELECT gp.gap_id, COALESCE(g.title, ''), gp.pr_number, COALESCE(g.skills_required, '') \
+             FROM gap_prs gp \
+             LEFT JOIN gaps g ON g.id = gp.gap_id \
+             WHERE gp.state = 'open' \
+             ORDER BY gp.pr_number DESC",
+        ) {
+            if let Ok(rows) = stmt.query_map([], |r| {
+                Ok((
+                    r.get::<_, String>(0)?,
+                    r.get::<_, String>(1)?,
+                    r.get::<_, i64>(2)?,
+                    r.get::<_, String>(3)?,
+                ))
+            }) {
+                for row in rows.flatten() {
+                    let (gap_id, gap_title, pr_number, skills_required) = row;
+                    pr_to_gap.entry(pr_number).or_insert_with(|| gap_id.clone());
+
+                    let matches_scope = match ext_repo_trimmed {
+                        Some(er) => skills_required.contains(&format!("external_repo:{er}")),
+                        None => !skills_required.contains("external_repo:"),
+                    };
+                    if !matches_scope {
+                        continue;
+                    }
+
+                    if proposed_ids
+                        .iter()
+                        .any(|pid| pid.eq_ignore_ascii_case(&gap_id))
+                    {
+                        return Ok(Some(OpenPrDuplicateMatch {
+                            gap_id,
+                            pr_number,
+                            pr_title: gap_title,
+                            match_kind: "exact_gap_id".to_string(),
+                            score: 1.0,
+                        }));
+                    }
+
+                    if !gap_title.trim().is_empty() {
+                        let score = normalized_title_jaccard(title, &gap_title);
+                        if score >= OPEN_PR_DEDUP_THRESHOLD {
+                            return Ok(Some(OpenPrDuplicateMatch {
+                                gap_id,
+                                pr_number,
+                                pr_title: gap_title,
+                                match_kind: if score >= 0.999 {
+                                    "local_gap_pr_exact".to_string()
+                                } else {
+                                    "local_gap_pr".to_string()
+                                },
+                                score,
+                            }));
+                        }
+                    }
+                }
+            }
+        }
+
+        // 2. Open GitHub PRs (injected slice or live `gh pr list` with graceful fallback).
+        let fetched: Vec<OpenPrInfo> = match open_prs {
+            Some(list) => list.to_vec(),
+            None => {
+                if std::env::var("CHUMP_RESERVE_SCAN_OPEN_PRS").as_deref() != Ok("0")
+                    && (ext_repo_trimmed.is_some() || has_non_local_git_remote(&self.repo_root))
+                {
+                    fetch_open_prs_for_dedup(&self.repo_root, ext_repo_trimmed).unwrap_or_default()
+                } else {
+                    Vec::new()
+                }
+            }
+        };
+
+        for pr in fetched {
+            let mut pr_ids = extract_gap_ids(&pr.title);
+            for bid in extract_gap_ids(&pr.head_ref) {
+                if !pr_ids.iter().any(|x| x.eq_ignore_ascii_case(&bid)) {
+                    pr_ids.push(bid);
+                }
+            }
+            if let Some(mapped) = pr_to_gap.get(&pr.number) {
+                if !pr_ids.iter().any(|x| x.eq_ignore_ascii_case(mapped)) {
+                    pr_ids.push(mapped.clone());
+                }
+            }
+            let resolved_gap_id = pr_ids
+                .first()
+                .cloned()
+                .unwrap_or_else(|| format!("PR#{}", pr.number));
+
+            if proposed_ids
+                .iter()
+                .any(|pid| pr_ids.iter().any(|rid| rid.eq_ignore_ascii_case(pid)))
+            {
+                return Ok(Some(OpenPrDuplicateMatch {
+                    gap_id: resolved_gap_id,
+                    pr_number: pr.number,
+                    pr_title: pr.title,
+                    match_kind: "exact_gap_id".to_string(),
+                    score: 1.0,
+                }));
+            }
+
+            let score = normalized_title_jaccard(title, &pr.title);
+            if score >= OPEN_PR_DEDUP_THRESHOLD {
+                return Ok(Some(OpenPrDuplicateMatch {
+                    gap_id: resolved_gap_id,
+                    pr_number: pr.number,
+                    pr_title: pr.title,
+                    match_kind: if score >= 0.999 {
+                        "exact_title".to_string()
+                    } else {
+                        "title_similarity".to_string()
+                    },
+                    score,
+                }));
+            }
+        }
+
+        Ok(None)
     }
 
     /// ZERO-WASTE-059: run the dedup-check + AC-hygiene scan inline with
@@ -6625,6 +6795,261 @@ fn list_open_pr_titles(repo_root: &Path) -> Result<Vec<String>> {
         .filter(|l| !l.trim().is_empty())
         .map(|l| l.to_string())
         .collect())
+}
+
+const KNOWN_GAP_DOMAINS: &[&str] = &[
+    "ZERO-WASTE",
+    "ZERO_WASTE",
+    "INFRA",
+    "RESILIENT",
+    "CREDIBLE",
+    "EFFECTIVE",
+    "MISSION",
+    "DOC",
+    "FLEET",
+    "PRODUCT",
+    "META",
+    "EVAL",
+    "SCALE",
+    "CHUMP",
+    "ZW",
+];
+
+/// Extract canonical uppercase gap IDs (e.g. `INFRA-1234`, `ZERO-WASTE-164`)
+/// from a title or branch name.
+pub fn extract_gap_ids(text: &str) -> Vec<String> {
+    let bytes = text.as_bytes();
+    let upper = text.to_ascii_uppercase();
+    let ubytes = upper.as_bytes();
+    let mut out = Vec::new();
+    let mut i = 0usize;
+    while i < ubytes.len() {
+        let left_ok = i == 0 || !bytes[i - 1].is_ascii_alphanumeric();
+        if left_ok {
+            let mut matched = false;
+            for &dom in KNOWN_GAP_DOMAINS {
+                let dlen = dom.len();
+                if ubytes[i..].starts_with(dom.as_bytes())
+                    && i + dlen < ubytes.len()
+                    && ubytes[i + dlen] == b'-'
+                {
+                    let mut j = i + dlen + 1;
+                    let digit_start = j;
+                    while j < ubytes.len() && ubytes[j].is_ascii_digit() {
+                        j += 1;
+                    }
+                    let right_ok =
+                        j > digit_start && (j == ubytes.len() || !bytes[j].is_ascii_alphanumeric());
+                    let is_worker_fleet_slot = dom == "FLEET"
+                        && i >= 1
+                        && bytes[i - 1] == b'-'
+                        && (j - digit_start <= 2)
+                        && j < ubytes.len()
+                        && ubytes[j] == b'-';
+                    if right_ok && !is_worker_fleet_slot {
+                        let norm_dom = if dom == "ZERO_WASTE" {
+                            "ZERO-WASTE"
+                        } else {
+                            dom
+                        };
+                        let id = format!("{norm_dom}-{}", &upper[digit_start..j]);
+                        if !out.contains(&id) {
+                            out.push(id);
+                        }
+                        i = j;
+                        matched = true;
+                        break;
+                    }
+                }
+            }
+            if matched {
+                continue;
+            }
+        }
+        i += 1;
+    }
+    out
+}
+
+/// Strip `[GH#...]` tags, gap IDs (`INFRA-1234`, `ZERO-WASTE-164`, ...), and
+/// punctuation, returning lowercase single-space-separated text for dedup.
+pub fn normalize_title_for_dedup(title: &str) -> String {
+    // 1. Strip `[GH#123]` / `(GH#123)` / `GH#123` (case-insensitive).
+    let mut s = String::with_capacity(title.len());
+    let chars: Vec<char> = title.chars().collect();
+    let mut i = 0usize;
+    while i < chars.len() {
+        let ch = chars[i];
+        if ch == '[' || ch == '(' {
+            let close = if ch == '[' { ']' } else { ')' };
+            if let Some(rel_end) = chars[i + 1..].iter().position(|&c| c == close) {
+                let inner: String = chars[i + 1..i + 1 + rel_end].iter().collect();
+                let inner_low = inner.trim().to_ascii_lowercase();
+                if inner_low.starts_with("gh#")
+                    || inner_low.starts_with("gh #")
+                    || !extract_gap_ids(&inner).is_empty()
+                {
+                    s.push(' ');
+                    i += rel_end + 2;
+                    continue;
+                }
+            }
+        }
+        s.push(ch);
+        i += 1;
+    }
+
+    // 2. Strip bare `gh#123` and extracted gap IDs.
+    let mut cleaned = s;
+    for gid in extract_gap_ids(&cleaned) {
+        // Case-insensitive replace for each gap ID (and underscore variant).
+        for variant in [gid.clone(), gid.replace('-', "_")] {
+            let low_clean = cleaned.to_ascii_lowercase();
+            let low_var = variant.to_ascii_lowercase();
+            let mut rebuilt = String::with_capacity(cleaned.len());
+            let mut pos = 0usize;
+            while let Some(found) = low_clean[pos..].find(&low_var) {
+                let abs = pos + found;
+                let left_ok = abs == 0 || !cleaned.as_bytes()[abs - 1].is_ascii_alphanumeric();
+                let end = abs + low_var.len();
+                let right_ok =
+                    end == cleaned.len() || !cleaned.as_bytes()[end].is_ascii_alphanumeric();
+                rebuilt.push_str(&cleaned[pos..abs]);
+                if left_ok && right_ok {
+                    rebuilt.push(' ');
+                } else {
+                    rebuilt.push_str(&cleaned[abs..end]);
+                }
+                pos = end;
+            }
+            rebuilt.push_str(&cleaned[pos..]);
+            cleaned = rebuilt;
+        }
+    }
+
+    // Strip standalone `gh#123` tokens, punctuation, and lowercase.
+    let mut tokens: Vec<String> = Vec::new();
+    for raw in cleaned.split(|c: char| !c.is_alphanumeric() && c != '#') {
+        let low = raw.to_ascii_lowercase();
+        if low.is_empty() {
+            continue;
+        }
+        if let Some(rest) = low.strip_prefix("gh#") {
+            if !rest.is_empty() && rest.chars().all(|c| c.is_ascii_digit()) {
+                continue;
+            }
+        }
+        for sub in low.split('#').filter(|t| !t.is_empty()) {
+            tokens.push(sub.to_string());
+        }
+    }
+    tokens.join(" ")
+}
+
+/// Token Jaccard similarity over normalized titles (`[GH#...]`, gap IDs, and
+/// punctuation stripped). Returns `1.0` on exact non-empty normalized match.
+pub fn normalized_title_jaccard(a: &str, b: &str) -> f64 {
+    const STOPWORDS: &[&str] = &[
+        "a",
+        "an",
+        "the",
+        "to",
+        "for",
+        "in",
+        "of",
+        "on",
+        "at",
+        "with",
+        "by",
+        "and",
+        "or",
+        "is",
+        "are",
+        "be",
+        "from",
+        "into",
+        "as",
+        "via",
+        "per",
+        "when",
+        "if",
+        "so",
+        "that",
+        "this",
+        "it",
+        "effective",
+        "credible",
+        "resilient",
+        "zero",
+        "waste",
+        "mission",
+    ];
+    let na = normalize_title_for_dedup(a);
+    let nb = normalize_title_for_dedup(b);
+    if na.is_empty() || nb.is_empty() {
+        return 0.0;
+    }
+    if na == nb {
+        return 1.0;
+    }
+    let tokenize = |norm: &str| -> std::collections::HashSet<String> {
+        let filtered: std::collections::HashSet<String> = norm
+            .split_whitespace()
+            .filter(|t| t.len() > 1 && !STOPWORDS.contains(t))
+            .map(str::to_string)
+            .collect();
+        if filtered.is_empty() {
+            norm.split_whitespace().map(str::to_string).collect()
+        } else {
+            filtered
+        }
+    };
+    let ta = tokenize(&na);
+    let tb = tokenize(&nb);
+    if ta.is_empty() || tb.is_empty() {
+        return 0.0;
+    }
+    let intersection = ta.intersection(&tb).count();
+    let union = ta.union(&tb).count();
+    if union == 0 {
+        0.0
+    } else {
+        intersection as f64 / union as f64
+    }
+}
+
+/// Query open GitHub PRs via `gh pr list --state open --json number,title,headRefName`.
+/// Returns `Ok(vec)` or `Err` on failure (callers gracefully fall back offline).
+pub fn fetch_open_prs_for_dedup(
+    repo_root: &Path,
+    external_repo: Option<&str>,
+) -> Result<Vec<OpenPrInfo>> {
+    let mut cmd = std::process::Command::new("gh");
+    cmd.current_dir(repo_root).args([
+        "pr",
+        "list",
+        "--state",
+        "open",
+        "--limit",
+        "200",
+        "--json",
+        "number,title,headRefName",
+    ]);
+    if let Some(repo) = external_repo.map(str::trim).filter(|s| !s.is_empty()) {
+        cmd.args(["--repo", repo]);
+    }
+    let out = cmd
+        .output()
+        .with_context(|| "spawning gh pr list for open-PR dedup")?;
+    if !out.status.success() {
+        bail!(
+            "gh pr list failed: {}",
+            String::from_utf8_lossy(&out.stderr).trim()
+        );
+    }
+    let parsed: Vec<OpenPrInfo> =
+        serde_json::from_slice(&out.stdout).with_context(|| "parsing gh pr list open-PR JSON")?;
+    Ok(parsed)
 }
 
 /// INFRA-1954: has `id` (e.g. `"INFRA-1953"`) ever been referenced in a
@@ -16081,5 +16506,139 @@ mod infra1652_observability_tests {
                 && s.contains("cost_ms=42")
                 && s.contains("failure_class=none")
         );
+    }
+}
+
+#[cfg(test)]
+mod open_pr_dedup_tests {
+    use super::*;
+
+    fn temp_store() -> (GapStore, tempfile::TempDir) {
+        let dir = tempfile::TempDir::new().unwrap();
+        let store = GapStore::open(dir.path()).unwrap();
+        (store, dir)
+    }
+
+    #[test]
+    fn normalize_strips_gh_tags_gap_ids_and_punctuation() {
+        assert_eq!(
+            normalize_title_for_dedup("[GH#170] INFRA-1234: Fix cockpit, live-PR counts!"),
+            "fix cockpit live pr counts"
+        );
+        assert_eq!(
+            normalize_title_for_dedup("ZERO-WASTE-164: wire 1 unwired scripts/ci test(s)"),
+            "wire 1 unwired scripts ci test s"
+        );
+        assert_eq!(
+            extract_gap_ids("chump/infra-1941-fleet-1-20261213"),
+            vec!["INFRA-1941".to_string()]
+        );
+    }
+
+    #[test]
+    fn find_duplicate_open_pr_gap_catches_local_open_gap_prs() {
+        let (store, _dir) = temp_store();
+        store
+            .conn
+            .execute(
+                "INSERT INTO gaps(id,domain,title,priority,effort,status,created_at,opened_date) \
+                 VALUES('INFRA-501','INFRA','Fix cockpit dashboard live PR counts','P1','m','open',1,'2026-12-13')",
+                [],
+            )
+            .unwrap();
+        store
+            .conn
+            .execute(
+                "INSERT INTO gap_prs(gap_id,pr_number,head_sha,opened_at,state,multi_ok) \
+                 VALUES('INFRA-501',6201,'deadbeef',1,'open',0)",
+                [],
+            )
+            .unwrap();
+
+        // Exact normalized title match.
+        let hit = store
+            .find_duplicate_open_pr_gap(
+                "[GH#42] Fix cockpit dashboard live PR counts!",
+                None,
+                Some(&[]),
+            )
+            .unwrap()
+            .expect("expected duplicate match");
+        assert_eq!(hit.gap_id, "INFRA-501");
+        assert_eq!(hit.pr_number, 6201);
+
+        // Exact gap ID reference match.
+        let hit_id = store
+            .find_duplicate_open_pr_gap("Follow-up on INFRA-501", None, Some(&[]))
+            .unwrap()
+            .expect("expected gap ID match");
+        assert_eq!(hit_id.gap_id, "INFRA-501");
+        assert_eq!(hit_id.pr_number, 6201);
+        assert_eq!(hit_id.match_kind, "exact_gap_id");
+
+        // Closed PR in gap_prs must NOT block.
+        store
+            .conn
+            .execute(
+                "UPDATE gap_prs SET state='closed' WHERE gap_id='INFRA-501'",
+                [],
+            )
+            .unwrap();
+        let none_after_close = store
+            .find_duplicate_open_pr_gap("Fix cockpit dashboard live PR counts", None, Some(&[]))
+            .unwrap();
+        assert!(none_after_close.is_none(), "closed PR must not block");
+    }
+
+    #[test]
+    fn find_duplicate_open_pr_gap_catches_injected_github_open_prs() {
+        let (store, _dir) = temp_store();
+        let open_prs = vec![
+            OpenPrInfo {
+                number: 6278,
+                title:
+                    "ZERO-WASTE-164: wire 1 unwired scripts/ci test(s) (census shrink-only fixer)"
+                        .to_string(),
+                head_ref: "chump/credible-237-fleet-1-20261213-070726".to_string(),
+            },
+            OpenPrInfo {
+                number: 6291,
+                title: "INFRA-2018: fix collision RCA".to_string(),
+                head_ref: "chump/infra-2018-fleet-1-20261213-094453".to_string(),
+            },
+        ];
+
+        // High token overlap (>= 0.85) against open PR title.
+        let hit = store
+            .find_duplicate_open_pr_gap(
+                "wire 1 unwired scripts/ci test(s) (census shrink-only fixer)",
+                None,
+                Some(&open_prs),
+            )
+            .unwrap()
+            .expect("expected open PR match");
+        assert_eq!(hit.pr_number, 6278);
+        assert_eq!(hit.gap_id, "ZERO-WASTE-164");
+
+        // Match via gap ID in branch name (CREDIBLE-237).
+        let hit_branch = store
+            .find_duplicate_open_pr_gap(
+                "CREDIBLE-237: audit path-pinned gates",
+                None,
+                Some(&open_prs),
+            )
+            .unwrap()
+            .expect("expected branch gap-ID match");
+        assert_eq!(hit_branch.pr_number, 6278);
+
+        // Unrelated title must not match.
+        let unrelated = store
+            .find_duplicate_open_pr_gap(
+                "Add completely unrelated telemetry histogram",
+                None,
+                Some(&open_prs),
+            )
+            .unwrap();
+        assert!(unrelated.is_none());
     }
 }

@@ -1429,6 +1429,31 @@ pub(crate) async fn dispatch_gap_or_tail(args: Vec<String>) -> Result<()> {
                 // Bypass env kept for backward compat: CHUMP_GAP_RESERVE_NO_SIMILARITY=1
                 // still suppresses the check entirely (useful in bulk imports).
                 let force_duplicate = args.iter().any(|a| a == "--force-duplicate");
+                // Strict open-PR deduplication (wo-77914): refuse reserve when an
+                // open PR (in gap_prs or GitHub) already tracks the same gap ID
+                // or normalized title (>= 0.85 Jaccard), unless --force /
+                // --force-duplicate is explicitly passed.
+                if !force && !force_duplicate {
+                    match store.find_duplicate_open_pr_gap(
+                        &title,
+                        reserve_external_repo.as_deref(),
+                        None,
+                    ) {
+                        Ok(Some(dup)) => {
+                            eprintln!(
+                                "chump gap reserve: refusing duplicate of open PR #{} (gap {}): {:?} [match={}, score={:.2}]. Pass --force to override.",
+                                dup.pr_number, dup.gap_id, dup.pr_title, dup.match_kind, dup.score
+                            );
+                            std::process::exit(1);
+                        }
+                        Ok(None) => {}
+                        Err(e) => {
+                            if !quiet {
+                                eprintln!("[reserve] open-PR dedup check skipped: {e}");
+                            }
+                        }
+                    }
+                }
                 let similarity_enabled =
                     std::env::var("CHUMP_GAP_RESERVE_NO_SIMILARITY").as_deref() != Ok("1");
                 // ZERO-WASTE-045: near-matches surfaced by either the state.db
