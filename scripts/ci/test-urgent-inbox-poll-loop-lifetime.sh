@@ -114,5 +114,26 @@ else
     echo "skip AC2 cwd introspection: /proc not readable on this host"
 fi
 
+# ---- INFRA-2342: mid-session fix_trunk signal pickup, no restart ----------
+# The loop must DETECT a signal published mid-session without consuming it, so
+# the session's next PreToolUse hook call still delivers it.
+HARNESS="$REPO_ROOT/scripts/dev/fix-trunk-signal-harness.sh"
+R4="$WORK/wt4"; mkdir -p "$R4/.chump-locks" "$R4/scripts/coord"
+cp "$REPO_ROOT/scripts/coord/inbox-check-urgent.sh" "$R4/scripts/coord/"
+CHUMP_REPO="$R4" CHUMP_AMBIENT_LOG="$R4/.chump-locks/ambient.jsonl" bash "$LOOP" & LOOP_PID=$!
+sleep 1
+CHUMP_REPO="$R4" bash "$HARNESS" --gap-id INFRA-2342-TEST >/dev/null || fail "INFRA-2342: harness publish failed"
+seen=0
+for _ in $(seq 1 8); do
+    grep -q '"kind":"urgent_inbox_pending_detected"' "$R4/.chump-locks/ambient.jsonl" 2>/dev/null && { seen=1; break; }
+    sleep 1
+done
+[[ $seen -eq 1 ]] || fail "INFRA-2342: loop did not detect mid-session signal within bound"
+[[ ! -s "$R4/.chump-locks/URGENT-INBOX.cursor" ]] || fail "INFRA-2342: poll loop consumed the signal (cursor advanced)"
+OUT="$(CHUMP_REPO="$R4" CHUMP_AMBIENT_LOG="$R4/.chump-locks/ambient.jsonl" bash "$R4/scripts/coord/inbox-check-urgent.sh")"
+grep -q "INFRA-2342-TEST" <<<"$OUT" || fail "INFRA-2342: PreToolUse hook did not surface signal"
+kill "$LOOP_PID" 2>/dev/null; LOOP_PID=""
+echo "ok INFRA-2342: mid-session signal detected by loop and delivered in-session"
+
 echo "PASS: test-urgent-inbox-poll-loop-lifetime.sh"
 exit 0

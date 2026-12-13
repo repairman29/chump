@@ -62,6 +62,24 @@ LAST="${LAST:-0}"
 SIZE="$(wc -l < "$URGENT_INBOX" | xargs)"
 [[ "$SIZE" -le "$LAST" ]] && exit 0  # no new urgent messages
 
+# INFRA-2342: peek mode for the background poll loop. The loop runs outside
+# the session's tool-call path, so anything it printed would be discarded —
+# and advancing the cursor would CONSUME the signal before the session's
+# PreToolUse hook could surface it. In peek mode we only record that unread
+# urgent messages are pending (once per inbox size) and leave the cursor alone;
+# the next tool call's hook delivers the message in-session, no restart needed.
+if [[ "${CHUMP_URGENT_INBOX_PEEK:-0}" == "1" ]]; then
+    _AMB="${CHUMP_AMBIENT_LOG:-$REPO_ROOT/.chump-locks/ambient.jsonl}"
+    _PEEKED="${CURSOR}.peeked"
+    if [[ "$(cat "$_PEEKED" 2>/dev/null | head -1 | xargs)" != "$SIZE" ]]; then
+        # scanner-anchor: "kind":"urgent_inbox_pending_detected"
+        printf '{"ts":"%s","kind":"urgent_inbox_pending_detected","source":"inbox_check_urgent","unread":%d,"inbox_lines":%d}\n' \
+            "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$((SIZE - LAST))" "$SIZE" >> "$_AMB" 2>/dev/null || true
+        echo "$SIZE" > "$_PEEKED" 2>/dev/null || true
+    fi
+    exit 0
+fi
+
 # Read new messages
 NEW="$(tail -n +"$((LAST + 1))" "$URGENT_INBOX" 2>/dev/null)"
 [[ -z "$NEW" ]] && exit 0
