@@ -15883,6 +15883,7 @@ mod credible_1715_env_isolation {
     /// CREDIBLE-1715: a fixture store must resolve inside its tempdir even
     /// when CHUMP_STATE_DB points at a production store.
     #[test]
+    #[serial_test::serial(chump_state_db_env)]
     fn fixture_store_ignores_chump_state_db() {
         let live = tempfile::tempdir().unwrap();
         let fixture = tempfile::tempdir().unwrap();
