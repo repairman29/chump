@@ -91,6 +91,8 @@ mkdir -p "$LOG_DIR"
 mkdir -p "$HOME/Library/LaunchAgents"
 
 if [[ ! -f "$PLIST_TEMPLATE" ]]; then
+    # INFRA-2312: stays a hard failure. bootstrap counts exit 0 as INSTALLED,
+    # so skipping here would report a daemon installed that was never written.
     log "ERROR: plist template not found at $PLIST_TEMPLATE"
     exit 1
 fi
@@ -114,7 +116,12 @@ BUILT_BIN="$REPO_ROOT/target/release/chump-curator-supervisor"
 
 if [[ ! -x "$BUILT_BIN" && ! -x "$STABLE_BIN" ]]; then
     log "Binary not found — building chump-curator-supervisor (release)..."
-    (cd "$REPO_ROOT" && PATH="$HOME/.cargo/bin:$PATH" cargo build --release -p chump-curator-supervisor)
+    # A failed build is a hard failure (exit 1): bootstrap/activator treat
+    # exit 0 as INSTALLED, so a skip here would hide a missing supervisor.
+    if ! (cd "$REPO_ROOT" && PATH="$HOME/.cargo/bin:$PATH" cargo build --release -p chump-curator-supervisor); then
+        log "ERROR: cargo build failed — cannot install"
+        exit 1
+    fi
 fi
 
 # Copy the freshest build into the stable path. `install` is atomic enough for
