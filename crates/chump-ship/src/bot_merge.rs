@@ -1274,4 +1274,134 @@ mod tests {
             "Expected findings refusal note, got: {note:?}"
         );
     }
+
+    #[tokio::test]
+    async fn disarm_call_fires_when_findings_gate_refuses() {
+        // CREDIBLE-1744 Mutation M4 Pinning (blocker):
+        // When the findings gate refuses, the code should call gh pr merge --disable-auto
+        // to disarm any existing auto-merge on GitHub. This line:
+        //   let _ = self.gh().args(["pr", "merge", ..., "--disable-auto"]).output().await
+        // was added but has no test, and it ignores the result with `let _`.
+        //
+        // This test verifies:
+        // 1. With dry_run=false and unresolved findings
+        // 2. The findings gate refuses (returns false)
+        // 3. The disarm call (gh pr merge --disable-auto) is executed
+        //
+        // This catches the mutant: delete the disarm block would skip the gh call.
+        let tmp = TempDir::new().unwrap();
+        let (_origin, work) = seed_origin_and_worktree(&tmp);
+
+        let run_git = |args: &[&str]| {
+            let st = std::process::Command::new("git")
+                .arg("-C")
+                .arg(&work)
+                .args(args)
+                .status()
+                .unwrap();
+            assert!(st.success());
+        };
+
+        run_git(&["checkout", "-b", "chump/disarm-test"]);
+        std::fs::create_dir_all(work.join("src")).unwrap();
+        std::fs::write(work.join("src/lib.rs"), "pub fn lib() {}\n").unwrap();
+        run_git(&["add", "src/lib.rs"]);
+        run_git(&["commit", "-m", "feat(INFRA-TEST): disarm test"]);
+
+        // Create UNRESOLVED findings for PR 8
+        let mut findings_ledger = crate::findings::Ledger::default();
+        findings_ledger.merge(crate::findings::parse_findings(
+            "- src/lib.rs:1 blocking finding\n",
+        ));
+        crate::findings::save(&work, 8, &findings_ledger).unwrap();
+
+        // Create a fake gh script that tracks if disarm was called
+        let fake_gh_dir = tmp.path().join("fake_bin");
+        std::fs::create_dir_all(&fake_gh_dir).unwrap();
+        let fake_gh_path = fake_gh_dir.join("gh");
+        let disarm_flag_path = tmp.path().join("disarm_called.flag");
+
+        let disarm_flag_str = disarm_flag_path.to_string_lossy();
+        let fake_gh_script = format!(
+            r#"#!/bin/bash
+# Fake gh for CREDIBLE-1744 test: track disarm calls
+if [[ "$*" == *"pr merge"* && "$*" == *"--disable-auto"* ]]; then
+  # Mark that disarm was called
+  touch "{disarm_flag}"
+  exit 0
+else
+  # For other calls, fail (we don't expect them in this test)
+  exit 1
+fi
+"#,
+            disarm_flag = disarm_flag_str
+        );
+
+        std::fs::write(&fake_gh_path, fake_gh_script).unwrap();
+        std::process::Command::new("chmod")
+            .args(["+x"])
+            .arg(&fake_gh_path)
+            .output()
+            .unwrap();
+
+        let intent = ShipIntent::owned(
+            "INFRA-TEST",
+            "chump/disarm-test",
+            "main",
+            "feat(INFRA-TEST): disarm test",
+            unique_bot_id("disarm-test"),
+        );
+
+        // Create bot with dry_run=false and auto_merge=true
+        let bot = BotMergePath::new(intent, &work, unique_bot_id("disarm-guard"))
+            .unwrap()
+            .with_auto_merge(true)
+            .with_dry_run(false);
+
+        // Add fake gh to PATH
+        let mut new_path = vec![fake_gh_dir.to_string_lossy().to_string()];
+        if let Ok(existing_path) = std::env::var("PATH") {
+            new_path.push(existing_path);
+        }
+        let new_path_str = new_path.join(":");
+
+        // Temporarily modify PATH for this test
+        let old_path = std::env::var("PATH").ok();
+        std::env::set_var("PATH", &new_path_str);
+
+        let result = bot.arm_auto_merge_guarded(8).await;
+
+        // Restore PATH
+        if let Some(path) = old_path {
+            std::env::set_var("PATH", path);
+        } else {
+            std::env::remove_var("PATH");
+        }
+
+        let (armed, note) = result.expect("arm_auto_merge_guarded should return Ok");
+
+        // With unresolved findings, auto_merge should not be armed
+        assert!(
+            !armed,
+            "findings gate should refuse auto-merge, got armed={}",
+            armed
+        );
+
+        // Verify the refusal note mentions findings
+        assert!(
+            note.as_ref()
+                .map(|n| n.contains("unresolved") || n.contains("CREDIBLE-1744"))
+                .unwrap_or(false),
+            "note should explain findings refusal, got: {:?}",
+            note
+        );
+
+        // Core assertion: the disarm call MUST have been executed
+        // This catches the mutant: delete the disarm block would prevent the flag from being created
+        assert!(
+            disarm_flag_path.exists(),
+            "disarm call (gh pr merge --disable-auto) must be executed when findings gate refuses. \
+            If the disarm block was deleted (M4 mutant), this flag would not exist."
+        );
+    }
 }
