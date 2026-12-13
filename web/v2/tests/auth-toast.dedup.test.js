@@ -34,8 +34,9 @@ class FakeElement {
 // Stub HTMLElement so the class definition `class X extends HTMLElement` works.
 globalThis.HTMLElement = FakeElement;
 globalThis.customElements = { define() {} };
-globalThis.document = { dispatchEvent() {}, head: {} };
+globalThis.document = { dispatchEvent() {}, head: { appendChild() {} }, getElementById() { return null; }, createElement() { return new FakeElement(); } };
 globalThis.EventSource = class { constructor() {} addEventListener() {} close() {} };
+globalThis.injectComponentStyle = () => {}; // Stub for CSS injection calls
 
 // Stub injectComponentStyle (called when evaluating component CSS)
 globalThis.injectComponentStyle = (_id, _css) => {};
