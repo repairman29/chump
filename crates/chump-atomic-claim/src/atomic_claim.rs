@@ -243,7 +243,7 @@ impl ClaimArgs {
                     force_recover = true;
                     i += 1;
                 }
-                "--force-overlap" => {
+                "--force-overlap" | "--allow-overlap" => {
                     force_overlap = true;
                     i += 1;
                 }
@@ -1268,9 +1268,37 @@ fn run_claim_inner(mut args: ClaimArgs) -> Result<ClaimReport> {
         if let Some((pr_num, other_gap, overlap_paths)) =
             check_paths_overlap_open_prs(&args.repo_root, paths_csv)
         {
-            let mode = effective_claim_mode(args.force_overlap, claim_mode_from_env());
+            let ambient_path = args.repo_root.join(".chump-locks/ambient.jsonl");
+            // INFRA-2434: operator-mode env skips the gate entirely (audited).
+            let operator = path_overlap_operator_env();
+            let explicit_allow = args.force_overlap;
+            let mode = effective_claim_mode(explicit_allow || operator, claim_mode_from_env());
+            if operator || explicit_allow {
+                emit_claim_path_overlap_event(
+                    &ambient_path,
+                    "claim_path_overlap_allowed",
+                    &args.gap_id,
+                    pr_num,
+                    &other_gap,
+                    &overlap_paths,
+                );
+            }
             match overlap_outcome(mode, pr_num, &other_gap, &overlap_paths) {
-                OverlapOutcome::Block(msg) => bail!(msg),
+                OverlapOutcome::Block(msg) => {
+                    emit_claim_path_overlap_event(
+                        &ambient_path,
+                        "claim_path_overlap_blocked",
+                        &args.gap_id,
+                        pr_num,
+                        &other_gap,
+                        &overlap_paths,
+                    );
+                    bail!(
+                        "{msg}\n  Options: (a) coordinate with #{pr_num}'s author and merge into that PR, \
+                         (b) wait for #{pr_num} to land then rebase, \
+                         (c) --allow-overlap to proceed anyway (audit-logged via kind=claim_path_overlap_allowed)."
+                    )
+                }
                 OverlapOutcome::Warn(msg) => {
                     eprintln!("[claim] WARN: {msg}");
                     let ambient_path = args.repo_root.join(".chump-locks/ambient.jsonl");
@@ -3144,6 +3172,52 @@ pub fn effective_claim_mode(force_overlap: bool, env_mode: ClaimMode) -> ClaimMo
     } else {
         env_mode
     }
+}
+
+/// INFRA-2434: operator-only env (`CHUMP_CLAIM_PATH_OVERLAP_OPERATOR=1`)
+/// lets a claim proceed past the open-PR path-overlap gate.
+pub fn path_overlap_operator_env() -> bool {
+    std::env::var("CHUMP_CLAIM_PATH_OVERLAP_OPERATOR")
+        .map(|v| v.trim() == "1")
+        .unwrap_or(false)
+}
+
+/// INFRA-2434: emit `claim_path_overlap_blocked` / `claim_path_overlap_allowed`.
+// scanner-anchor: "kind":"claim_path_overlap_blocked"
+// scanner-anchor: "kind":"claim_path_overlap_allowed"
+fn emit_claim_path_overlap_event(
+    ambient_path: &Path,
+    kind: &str,
+    gap_id: &str,
+    pr_num: u64,
+    other_gap: &str,
+    overlap_paths: &[String],
+) {
+    let secs = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    let (y, mo, d, h, mi, s) = secs_to_ymdhms(secs);
+    let ts = format!("{y:04}-{mo:02}-{d:02}T{h:02}:{mi:02}:{s:02}Z");
+    let line = format!(
+        "{{\"ts\":\"{ts}\",\"kind\":\"{kind}\",\"claimed_gap\":\"{}\",\
+         \"blocking_pr\":{},\"blocking_gap\":\"{}\",\"overlapping_paths\":\"{}\"}}\n",
+        json_escape(gap_id),
+        pr_num,
+        json_escape(other_gap),
+        json_escape(&overlap_paths.join(", ")),
+    );
+    if let Some(parent) = ambient_path.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    let _ = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(ambient_path)
+        .and_then(|mut f| {
+            use std::io::Write;
+            f.write_all(line.as_bytes())
+        });
 }
 
 /// INFRA-3765 (INFRA-1688 slice): decision outcome for a detected
@@ -7376,6 +7450,49 @@ mod tests {
     }
 
     // AC2: blocking semantics unchanged — overlap produces a Block outcome.
+    #[test]
+    fn path_overlap_event_has_required_fields() {
+        let dir = std::env::temp_dir().join(format!("infra2434-{}", std::process::id()));
+        let p = dir.join("ambient.jsonl");
+        emit_claim_path_overlap_event(
+            &p,
+            "claim_path_overlap_blocked",
+            "INFRA-X",
+            7,
+            "INFRA-Y",
+            &["a.sh".to_string()],
+        );
+        let body = std::fs::read_to_string(&p).unwrap();
+        for k in [
+            "claim_path_overlap_blocked",
+            "claimed_gap",
+            "blocking_pr",
+            "blocking_gap",
+            "overlapping_paths",
+        ] {
+            assert!(body.contains(k), "{k} missing: {body}");
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn path_overlap_allow_overlap_flag_parses() {
+        let argv: Vec<String> = [
+            "claim",
+            "INFRA-1",
+            "--role",
+            "w",
+            "--paths",
+            "a.sh",
+            "--allow-overlap",
+        ]
+        .iter()
+        .map(|s| s.to_string())
+        .collect();
+        let a = ClaimArgs::from_argv(&argv, PathBuf::from(".")).unwrap();
+        assert!(a.force_overlap);
+    }
+
     #[test]
     fn overlap_outcome_blocking_mode_blocks() {
         let outcome = overlap_outcome(
