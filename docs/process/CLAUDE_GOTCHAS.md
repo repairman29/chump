@@ -1807,6 +1807,33 @@ attribution. Acceptable because PRs squash-merge anyway, but be deliberate
 about the single commit message. Don't lose meaningful context in the
 rollup.
 
+### Stacked branches: tangled-stack soft-reset onto an updated base
+
+Scenario: your PR sits on top of a stack of dependent branches (A → B → yours),
+and the base (`origin/main`, or the parent branch) has moved since — often
+because the lower PRs squash-merged, so your branch still carries their
+pre-squash commits and a plain rebase replays them as phantom conflicts.
+Collapse your branch to one commit on a fresh copy of the updated base.
+See [the recipe above](#tangled-stack-rebase-recipe-infra-1660-2026-05-21) for
+the in-place variant.
+
+```bash
+git fetch origin main --quiet
+git branch backup/<branch>-pre-reset            # safety net; delete after merge
+git checkout -b <branch>-fresh origin/main      # fresh branch from target base
+git checkout <branch> -- .                      # your tree state onto the new base
+git diff --staged --stat                        # must show ONLY your PR's intent
+git commit -m "feat(GAP-ID): <concise single-line intent>"
+# Or, in place on the feature branch:
+#   git reset --soft origin/main && git commit -m "feat(GAP-ID): <intent>"
+git push --force-with-lease origin <branch>-fresh:<branch>
+```
+
+**Caution — rewriting shared history:** `--force-with-lease` still overwrites
+the remote branch. Only do this on a branch you own; if anyone else (or a
+stacked child PR) is based on it, tell them first so they rebase onto the new
+commit. Never force-push `main`.
+
 Discovered during 2026-05-20 Marcus cron-loop session, used 4× in one
 afternoon to unblock #2296/#2297/#2298/#2303/#2304 after the sibling-PR
 merge cascade.
