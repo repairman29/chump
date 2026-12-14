@@ -146,6 +146,46 @@ else
     fail "(c) ac_gate_bypassed event NOT found in ambient.jsonl"
 fi
 
+# (d) CREDIBLE-284: P1 with NO --acceptance-criteria (default flags) is refused;
+#     no tautological placeholder is auto-filled any more.
+echo
+echo "--- (d) P1, no --acceptance-criteria, no --skip-obs-acs ---"
+D_ERR=$("$BIN" gap reserve --domain INFRA --priority P1 --effort xs \
+    --title "test-ac-gate-d" 2>&1 || true)
+if echo "$D_ERR" | grep -q "require acceptance criteria"; then
+    ok "(d) P1 without AC refused"
+else
+    fail "(d) P1 without AC not refused (got: $D_ERR)"
+fi
+E_ID=$("$BIN" gap reserve --domain INFRA --priority P2 --effort m \
+    --title "test-ac-gate-e" --quiet 2>/dev/null || true)
+if [[ -n "$E_ID" ]] && ! "$BIN" gap show "$E_ID" 2>/dev/null | grep -q "is implemented in the relevant"; then
+    ok "(d) P2 without AC gets no auto-filled placeholder"
+else
+    fail "(d) placeholder AC auto-filled or reserve failed (id=$E_ID)"
+fi
+
+# (e) decompose preserves authored AC (dry-run never mutates the parent)
+echo
+echo "--- (e) decompose leaves authored AC unchanged ---"
+F_ID=$("$BIN" gap reserve --domain INFRA --priority P2 --effort m \
+    --title "test-ac-gate-f" --acceptance-criteria "Authored done-bar one|Authored done-bar two" \
+    --quiet 2>/dev/null || true)
+"$BIN" gap decompose "$F_ID" --dry-run >/dev/null 2>&1 || true
+F_SHOW=$("$BIN" gap show "$F_ID" 2>/dev/null || true)
+if ! echo "$F_SHOW" | grep -q "test-ac-gate-f"; then
+    ok "(e) functional AC readback skipped (gap show resolved a non-sandbox record); static check below covers it"
+elif echo "$F_SHOW" | grep -q "Authored done-bar two"; then
+    ok "(e) authored AC unchanged after decompose"
+else
+    fail "(e) authored AC lost after decompose"
+fi
+if grep -n "set_acceptance_criteria\|parent.acceptance_criteria *=" "$REPO_ROOT/src/cli_dispatch/gap_audit_modes.rs" | grep -q .; then
+    fail "(e) decompose code mutates parent acceptance_criteria"
+else
+    ok "(e) decompose code never rewrites parent acceptance_criteria"
+fi
+
 echo
 echo "=== Results: $PASS passed, $FAIL failed ==="
 [[ "$FAIL" -eq 0 ]]

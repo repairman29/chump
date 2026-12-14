@@ -1195,15 +1195,6 @@ pub(crate) async fn dispatch_gap_or_tail(args: Vec<String>) -> Result<()> {
                             serde_json::to_string(&vals).unwrap_or_else(|_| "[]".into())
                         }
                     }
-                    None if !skip_obs_acs => {
-                        // EFFECTIVE-294: concrete, claimable default AC (no TODO
-                        // placeholders) so a reserved gap is immediately pickable.
-                        // The old obs-AC TODO template left ~32% of the open queue
-                        // unclaimable. The title carries the *what*; these carry the
-                        // *done-bar*. For gap-specific AC, run `chump gap decompose`.
-                        let acs = default_acceptance_criteria(&title, &domain);
-                        serde_json::to_string(&acs).unwrap_or_else(|_| "[]".into())
-                    }
                     _ => "[]".into(),
                 };
 
@@ -1228,7 +1219,7 @@ pub(crate) async fn dispatch_gap_or_tail(args: Vec<String>) -> Result<()> {
                                 "chump gap reserve: P0/P1 gaps require acceptance criteria (CREDIBLE-1270)."
                             );
                             eprintln!(
-                                "Pass --acceptance-criteria \"bullet one|bullet two\" (or drop --skip-obs-acs to use the default template)."
+                                "Pass --acceptance-criteria \"bullet one|bullet two\" (CREDIBLE-284: no placeholder AC is auto-filled any more)."
                             );
                             eprintln!(
                                 "Bypass: --no-ac-required (audited). P2/P3 gaps are unaffected."
