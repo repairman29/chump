@@ -145,8 +145,8 @@ fn health_from_launchd_plist(
         warnings.push("missing Program/ProgramArguments".to_string());
         failures.push(failure("missing-program", "critical", name));
     }
-    let has_new_description = content.contains("<key>Description</key>");
-    let has_old_description = content.contains("<!-- chump-cron-description:");
+    let _has_new_description = content.contains("<key>Description</key>");
+    let _has_old_description = content.contains("<!-- chump-cron-description:");
     // Note: missing Description is advisory (severity: warn) and does not cause health failure.
     // The service runs without it; it's just undocumented. INFRA-2046 AC3 pins this decision.
     if !loaded {
