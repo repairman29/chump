@@ -603,10 +603,20 @@ pub struct GapWriteOutcome {
     pub detail: String,
 }
 
+/// INFRA-9685: a `gap ship` run by the server is a canonical-store write; the
+/// server checkout's own branch freshness is irrelevant (and is often stale),
+/// so the "N commits behind origin/main" gate must not block it.
+pub(crate) fn is_gap_ship_invocation(args: &[&str]) -> bool {
+    args.len() >= 2 && args[0] == "gap" && args[1] == "ship"
+}
+
 fn run_chump(chump: &Path, repo_root: &Path, args: &[&str]) -> anyhow::Result<String> {
-    let out = Command::new(chump)
-        .current_dir(repo_root)
-        .args(args)
+    let mut command = Command::new(chump);
+    command.current_dir(repo_root).args(args);
+    if is_gap_ship_invocation(args) {
+        command.env("CHUMP_GAP_SHIP_SKIP_STALE_CHECK", "1");
+    }
+    let out = command
         .output()
         .map_err(|e| anyhow::anyhow!("failed to spawn `chump {}`: {e}", args.join(" ")))?;
     if !out.status.success() {
@@ -1619,6 +1629,13 @@ mod tests {
                 std::env::remove_var(self.key);
             }
         }
+    }
+
+    #[test]
+    fn gap_ship_invocation_detected_infra_9685() {
+        assert!(is_gap_ship_invocation(&["gap", "ship", "X-1"]));
+        assert!(!is_gap_ship_invocation(&["gap", "set", "X-1"]));
+        assert!(!is_gap_ship_invocation(&["gap"]));
     }
 
     #[test]
