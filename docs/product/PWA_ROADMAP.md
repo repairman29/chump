@@ -462,11 +462,14 @@ chump gap list --status open --json | jq '[.[] | select(.title | test("PWA"; "i"
 
 Three layers, all required-checks once stable (per `ROADMAP_WAVES.md`):
 
-1. **Parse gate** (`node --check web/v2/app.js`) — INFRA-1621.
+1. **Parse gate** (`node --check web/v2/app.js`) — INFRA-1621;
+   smoke: [`scripts/ci/test-pwa-parse-gate.sh`](../../scripts/ci/test-pwa-parse-gate.sh).
    Catches the c64ddd676 truncation class of bug in 1 PR.
-2. **AC coverage gate** — INFRA-1541.
+2. **AC coverage gate** — INFRA-1541;
+   smoke: [`scripts/ci/test-pr-ac-coverage.sh`](../../scripts/ci/test-pr-ac-coverage.sh).
    Blocks merge when PR diff doesn't cover the gap's AC bullets.
-3. **Broad canary** — INFRA-1568.
+3. **Broad canary** — INFRA-1568;
+   smoke: [`scripts/ci/test-broad-canary-coverage.sh`](../../scripts/ci/test-broad-canary-coverage.sh).
    Only fires when a PWA change touches a new runner lane.
 
 ### Ownership rule
@@ -478,6 +481,13 @@ Until the PWA team is more than 1-2 workers, PRs touching `web/v2/*` need:
 
 This prevents the "non-PWA worker picks a PWA gap, ships broken JS, gates
 don't catch a subtle bug" mode.
+
+### Done test (reader checklist)
+
+A newcomer reading this section can: (a) file a correctly named gap using the
+prefix table plus `--skills-required`; (b) predict decomposition into
+frontend/backend/test/infra sub-gaps via `chump gap decompose` at claim time;
+(c) know which gates run (parse, AC coverage, broad canary on new runner lanes).
 
 ### Related gaps (live "team backlog")
 
