@@ -75,3 +75,10 @@ scripts/coord/merge-sla-scorecard.sh   # migration gap: INFRA-3591 (board SLA sc
 # no git-refs API, so raw gh is the only path. Same class as required-check-monitor.sh
 # (branch-protection API) and chump-post-integration-prune.sh (gh api -X DELETE mutations).
 scripts/dispatch/architect-lease.sh    # RESILIENT-1634: git-refs REST API for custom lease ref namespace; not covered by cache wrapper
+
+# INFRA-9728: pr-hygiene-unhold.sh auto-removes stale review-held labels
+# Needs: gh pr list with custom JSON fields (labels, mergeStateStatus, mergeable, reviewDecision, updatedAt, headRefOid)
+# that the cache wrapper doesn't expose; write-op gh pr edit for label removal.
+# Cache wrapper (cache_query_open_prs) only returns number/title/head_ref.
+# Migration gap: INFRA-9729 (file wrapper extension or migrate to new API)
+scripts/coord/pr-hygiene-unhold.sh     # INFRA-9729: needs cache wrapper extension for CLEAN-state detection

@@ -1,0 +1,11 @@
+  - kind: pr_hygiene_unheld
+    effect_metric: zero_waste
+    emitter: scripts/coord/pr-hygiene-unhold.sh (INFRA-9728)
+    trigger: >-
+      A CLEAN + MERGEABLE open PR with no review decision sat >30 min carrying
+      the review-held label; the hygiene sweep removed the label. Arming stays
+      gated by review_hold_allows (needs a current-head APPROVE).
+    consumers: [fleet-brief]
+    fields_required: [ts, kind, pr]
+    expected_volume: "0-N per sweep"
+    status: stable
