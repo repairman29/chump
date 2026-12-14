@@ -63,9 +63,20 @@ chump_render_template() {
   fi
   local home="${HOME%/}" brew
   brew="$(chump_brew_prefix)"
-  sed -e "s#__REPO_ROOT__#${repo_root%/}#g" \
-      -e "s#__BIN_DIR__#${home}/.cargo/bin#g" \
-      -e "s#__NODE_ENV__#${home}/.chump/node.env#g" \
-      -e "s#__BREW_PREFIX__#${brew}#g" \
-      -e "s#__HOME__#${home}#g" "$src" > "$dest"
+  # INFRA-9751: escape the sed delimiter (#), & and backslash in replacement
+  # values so such a path cannot produce "unknown option to `s'".
+  local e_rr e_bin e_nenv e_brew e_home
+  e_rr="$(_chump_sed_esc "${repo_root%/}")"
+  e_bin="$(_chump_sed_esc "${home}/.cargo/bin")"
+  e_nenv="$(_chump_sed_esc "${home}/.chump/node.env")"
+  e_brew="$(_chump_sed_esc "${brew}")"
+  e_home="$(_chump_sed_esc "${home}")"
+  sed -e "s#__REPO_ROOT__#${e_rr}#g" \
+      -e "s#__BIN_DIR__#${e_bin}#g" \
+      -e "s#__NODE_ENV__#${e_nenv}#g" \
+      -e "s#__BREW_PREFIX__#${e_brew}#g" \
+      -e "s#__HOME__#${e_home}#g" "$src" > "$dest"
 }
+
+# Escape a value for use as a sed s### replacement (delimiter '#', '&', '\').
+_chump_sed_esc() { printf '%s' "$1" | sed -e 's/[\\&#]/\\&/g'; }
