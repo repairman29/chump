@@ -2050,15 +2050,6 @@ pub fn run(argv: &[String]) -> i32 {
                 GateKind::Rust,
             ));
         }
-        // INFRA-2144: broadcast.sh --help exit-code pinning gate. Catches
-        // mutants where --help exit code changes (M1), or the help case is
-        // deleted (M2), or usage goes to stderr instead of stdout (M3), or
-        // early exit is removed (M4). Prevents regressions in core A2A machinery.
-        steps.push(step(
-            "broadcast-help",
-            &["bash", "scripts/ci/test-broadcast-help.sh"],
-            GateKind::Scripts,
-        ));
         // INFRA-2144: gate-change pinning test. Verifies the broadcast-help
         // gate is properly registered and invokes the correct test script.
         // Satisfies review-needs-mutants: exercises the exact gate call site.
@@ -2354,6 +2345,16 @@ pub fn run(argv: &[String]) -> i32 {
                 GateKind::Scripts,
             ));
         }
+
+        // INFRA-2144: broadcast.sh --help exit-code pinning gate. Catches
+        // mutants where --help exit code changes (M1), or the help case is
+        // deleted (M2), or usage goes to stderr instead of stdout (M3), or
+        // early exit is removed (M4). Prevents regressions in core A2A machinery.
+        steps.push(step(
+            "broadcast-help",
+            &["bash", "scripts/ci/test-broadcast-help.sh"],
+            GateKind::Scripts,
+        ));
 
         // INFRA-8221 (slice 2): every Rust and Python armer / merger / rebaser
         // calls the one arm policy; the gardener's hold detection is exercised

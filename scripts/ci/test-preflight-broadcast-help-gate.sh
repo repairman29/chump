@@ -9,6 +9,7 @@
 # This test pins mutants that grep-only pinning can miss:
 # - Comment-out: verifies the gate registration is not commented with //
 # - Wrong GateKind: verifies broadcast-help uses GateKind::Scripts
+# - Wrong scope block: verifies the gate is in Scripts-scope, not Rust-scope
 # - Nesting under skip-env: verifies the gate is NOT inside the
 #   CHUMP_PREFLIGHT_SKIP_SUBCMDHELP conditional block
 
@@ -52,9 +53,29 @@ if grep -E '^\s+"broadcast-help"' "$PREFLIGHT" | grep -q 'GateKind::Rust'; then
     failures=$((failures + 1))
 fi
 
-# M4: Verify gate is NOT nested under CHUMP_PREFLIGHT_SKIP_SUBCMDHELP
-# by checking that it appears after the closing brace of that conditional
+# M4: Verify gate is in Scripts-scope block, not Rust-scope block
+# This catches the mutant where the step is placed inside the wrong if block
 broadcast_help_line=$(grep -n '"broadcast-help"' "$PREFLIGHT" | head -1 | cut -d: -f1 || echo "0")
+rust_scope_start=$(grep -n 'if scope.includes(GateKind::Rust)' "$PREFLIGHT" | cut -d: -f1 || echo "0")
+scripts_scope_start=$(grep -n 'if scope.includes(GateKind::Scripts)' "$PREFLIGHT" | head -1 | cut -d: -f1 || echo "0")
+
+if [[ "$broadcast_help_line" != "0" && "$rust_scope_start" != "0" && "$scripts_scope_start" != "0" ]]; then
+    # Find the closing brace of the Rust-scope block
+    rust_scope_end=$(awk "NR>$rust_scope_start && /^[[:space:]]*\}[[:space:]]*$/ {print NR; exit}" "$PREFLIGHT")
+    if [[ -n "$rust_scope_end" ]]; then
+        # broadcast-help should be AFTER the Rust-scope block closes
+        if (( broadcast_help_line < rust_scope_end )); then
+            echo "FAIL: broadcast-help gate is inside the Rust-scope block instead of Scripts-scope"
+            echo "       Rust-scope block: lines $rust_scope_start-$rust_scope_end"
+            echo "       broadcast-help defined at line $broadcast_help_line"
+            echo "       broadcast-help must be in Scripts-scope block (starts at line $scripts_scope_start)"
+            failures=$((failures + 1))
+        fi
+    fi
+fi
+
+# M5: Verify gate is NOT nested under CHUMP_PREFLIGHT_SKIP_SUBCMDHELP
+# by checking that it appears after the closing brace of that conditional
 skip_subcmd_last_ref=$(grep -n 'CHUMP_PREFLIGHT_SKIP_SUBCMDHELP' "$PREFLIGHT" | tail -1 | cut -d: -f1 || echo "0")
 
 if [[ "$broadcast_help_line" != "0" && "$skip_subcmd_last_ref" != "0" ]]; then
