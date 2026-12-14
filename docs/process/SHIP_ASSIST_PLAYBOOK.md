@@ -32,7 +32,7 @@ Each class names the failure mode, the symptom you'll see, and the surgical fix 
 1. `gh secret list -R repairman29/chump | grep R2_` — confirm timestamps of `R2_ACCESS_KEY_ID`, `R2_ACCOUNT_ID`, `R2_SECRET_ACCESS_KEY`. If they don't all share a recent timestamp (within minutes), the key+secret pair was half-rotated.
 2. If timestamps look fine, the Cloudflare-side token may have been revoked OR the pasted value has a typo. Cloudflare R2 access key IDs are 32-char hex; secret access keys are 64-char hex. Length-mismatch = invalid value.
 **Fix (primary, daily-driver).** `bash scripts/ops/rotate-sccache-r2-gh-only.sh --execute` after dropping new pair values into `~/.chump/r2-new-token.txt`. Atomic GH-secret update; INFRA-2240, shipped today.
-**Fix (advanced backup).** `bash scripts/ops/rotate-sccache-r2-token.sh --execute` — also automates the CF dashboard regen via the CF API. Requires `CHUMP_CF_API_TOKEN` with `User API Tokens: Edit` scope. INFRA-2237, shipped today.
+**Note.** The CF-API automation script (INFRA-2237) was deleted (INFRA-2293): Cloudflare has no public R2 token API; regen is dashboard-only.
 **Operator note.** R2 tokens are issued as a PAIR. If you regenerate, both halves get new strings — update BOTH in GH Secrets in one sitting. Half-rotation = 90 min queue wedge (today's incident).
 **Prevention.** None at the GH layer today; CI step that verifies sccache health post-install before any cargo invocation would catch this — see INFRA-2184-class pattern.
 
@@ -97,7 +97,6 @@ Today's evidence: 3 occurrences (cycle 5, 6, 13 of today's loop). Trailer `Bot-M
 |---|---|---|
 | `scripts/ops/break-trunk-cascade.sh --pr N --reason "..."` (INFRA-2087) | Trunk-RED cascade — operator-button for the drop-rulesets + admin-merge + restore dance | Rate-limited 1/hr |
 | `scripts/ops/rotate-sccache-r2-gh-only.sh --execute` (INFRA-2240) | Class 3 sccache R2 pair-mismatch (PRIMARY rotation path) | Shipped today, PR #2795 |
-| `scripts/ops/rotate-sccache-r2-token.sh --execute` (INFRA-2237) | Class 3 sccache R2 (CF-API automation backup) | Shipped today, PR #2793 |
 | `bash scripts/ci/check-required-checks-non-empty.sh` (INFRA-2201) | Empty `required_status_checks` (silent open gates) | Shipped INFRA-2201 today |
 | Manual sed-scrub + `chump gap set --acceptance-criteria` with `CHUMP_ALLOW_GAP_REWRITE=1` | Gap registry hygiene drift | Used today on INFRA-2246-cluster scrub |
 
@@ -147,7 +146,7 @@ raw-gh-allowlist queue-wide
 sccache R2 unauthorized cross-PR
   → check `gh secret list -R repairman29/chump | grep R2_`
   → if pair-mismatch: rotate-sccache-r2-gh-only.sh (primary, INFRA-2240)
-  → if pair was rotated recently but still failing: rotate-sccache-r2-token.sh (CF-API, INFRA-2237) OR re-rotate
+  → if pair was rotated recently but still failing: re-rotate via the CF dashboard + rotate-sccache-r2-gh-only.sh
   → operator action; cannot agent-fix without CF API token
 
 trunk-RED + queue-blocked >20m
@@ -209,7 +208,6 @@ This section is the audit trail. Future shepherds reading the wedge-class table 
 | INFRA-2216 (fmt sweep on chump-integrator) | ✅ merged → main | #2782 | Class 1 fmt-drift |
 | INFRA-2218 (allowlist add for backfill-shipped-gaps.sh) | ✅ merged → main | #2784 | Class 2 raw-gh allowlist miss |
 | INFRA-1758 (chump-coord subscribe_events stub) | ✅ merged → main | #2787 | A2A Layer 1a foundation |
-| INFRA-2237 (rotate-sccache-r2-token.sh CF-API automation) | ✅ merged → main | #2793 | Class 3 sccache R2 (backup path) |
 | INFRA-2240 (rotate-sccache-r2-gh-only.sh primary) | ARMED | #2795 | Class 3 sccache R2 (primary path) |
 | INFRA-2246 (offline-first roadmap consolidation) | ARMED | #2796 | Strategic; offline-first scope boundary doc |
 | INFRA-1797 (opus-message SessionStart hook) | ARMED | #2769 | Inbox surface |

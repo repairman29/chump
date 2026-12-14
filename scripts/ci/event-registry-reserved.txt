@@ -530,10 +530,7 @@ operator_escalation_unjustified  # reason: META-207 codifies no-escalation doctr
 # path (docs-only) or admin-merged via INFRA-1813 HITL — the sweep is the
 # durable fix so non-docs PRs can flow through again.
 
-# sccache R2 token rotation (INFRA-2237 — rotate-sccache-r2-token.sh + rotate-sccache-r2-gh-only.sh)
-sccache_r2_token_rotated          # reason: INFRA-2237 emitted by scripts/ops/rotate-sccache-r2-token.sh on successful CF API + GH secret rotation. Scanner-anchor: scripts/ops/rotate-sccache-r2-token.sh.
-sccache_r2_token_rotation_failed  # reason: INFRA-2237 emitted by scripts/ops/rotate-sccache-r2-token.sh on rotation failure. Carries step (create|parse_response|gh_set). Scanner-anchor: scripts/ops/rotate-sccache-r2-token.sh.
-sccache_r2_token_rotation_partial # reason: INFRA-2237 emitted by scripts/ops/rotate-sccache-r2-token.sh when CF token created but GH secret push failed (leaves orphan CF token). Scanner-anchor: scripts/ops/rotate-sccache-r2-token.sh.
+# sccache R2 token rotation (INFRA-2237 — rotate-sccache-r2-gh-only.sh; token.sh deleted by INFRA-2293)
 sccache_r2_gh_rotated             # reason: INFRA-2237 emitted by scripts/ops/rotate-sccache-r2-gh-only.sh when pushing existing R2 cred to GH secret (no CF API call). Scanner-anchor: scripts/ops/rotate-sccache-r2-gh-only.sh.
 sccache_r2_gh_rotation_failed     # reason: INFRA-2237 emitted by scripts/ops/rotate-sccache-r2-gh-only.sh per-secret on gh set failure. Carries step (set_access_key_id|set_secret_access_key). Scanner-anchor: scripts/ops/rotate-sccache-r2-gh-only.sh.
 sccache_r2_gh_rotation_partial    # reason: INFRA-2237 emitted by scripts/ops/rotate-sccache-r2-gh-only.sh when one of two secrets pushed but the other failed (leaves R2 in mismatched state). Scanner-anchor: scripts/ops/rotate-sccache-r2-gh-only.sh.

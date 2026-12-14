@@ -1,7 +1,7 @@
 # Rotate sccache R2 Token — Operator Procedure
 
 **Filed under:** `docs/process/PROCEDURES/` — META-205 (Quartermaster seed procedure)
-**Source scripts:** `scripts/ops/rotate-sccache-r2-gh-only.sh` (INFRA-2240) and `scripts/ops/rotate-sccache-r2-token.sh` (INFRA-2237)
+**Source scripts:** `scripts/ops/rotate-sccache-r2-gh-only.sh` (INFRA-2240)
 
 ---
 
@@ -20,7 +20,6 @@ Root cause: the R2 token pair (`R2_ACCESS_KEY_ID` + `R2_SECRET_ACCESS_KEY` in Gi
 | Situation | Use |
 |---|---|
 | You have both new key values from CF dashboard | `rotate-sccache-r2-gh-only.sh` (**primary path**) |
-| You want to automate the CF token regen step too | `rotate-sccache-r2-token.sh` (**backup path**, requires CF API token) |
 
 The GH-only path is the primary path because the CF dashboard token regen is already a one-click flow, and having a long-lived `CHUMP_CF_API_TOKEN` env var with privileged scope is a security trade-off most operators don't want for routine use.
 
@@ -104,58 +103,6 @@ grep sccache_r2_gh_rotated .chump-locks/ambient.jsonl | tail -1
 
 ---
 
-## Path B: CF-API-Automated — `rotate-sccache-r2-token.sh`
-
-Use this when you want to automate the CF dashboard step (step 1 above) via the CF API. Requires a Cloudflare API token with **Account → Workers R2 Storage → Edit** scope — a different, more privileged token than the R2-S3-compat token being rotated.
-
-### Prerequisites
-
-- All prerequisites from Path A, plus:
-- A CF API token with `Account → Workers R2 Storage → Edit` scope:
-  - Create at `https://dash.cloudflare.com/profile/api-tokens` → **Create Token** → **Custom token**
-  - Permissions: **Account → Workers R2 Storage → Edit**
-- Your 32-char hex Cloudflare Account ID (visible in CF dashboard URL after `/`)
-
-### Steps
-
-**1. Set required env vars**
-
-```bash
-export CHUMP_CF_API_TOKEN="<your CF API token>"
-export CHUMP_R2_ACCOUNT_ID="<32-char hex account ID>"
-```
-
-**2. Dry-run**
-
-```bash
-bash scripts/ops/rotate-sccache-r2-token.sh
-# Expected: [DRY-RUN] lines showing what would happen
-```
-
-**3. Execute**
-
-```bash
-bash scripts/ops/rotate-sccache-r2-token.sh --execute
-```
-
-Expected output walks through: CF API ping → list existing token → create new token → update GH secrets → delete old token → emit `kind=sccache_r2_token_rotated`.
-
-### Verification
-
-Same as Path A — trigger a CI run and watch for `sccache stats` with cache hits.
-
-### Recovery if half-failed
-
-The script sets a `trap` on EXIT: if it fails after creating the new CF token but before persisting it (i.e., before the GH secret update succeeds), it attempts to **delete the orphan new token** so it doesn't leak. The script emits `kind=sccache_r2_token_rotation_partial` with the failure step.
-
-Check ambient: `grep sccache_r2_token_rotation_partial .chump-locks/ambient.jsonl | tail -1`
-
-If the GH secrets were half-updated (one written, one failed):
-- The input values are NOT in a file (unlike Path A). They were in the CF API response.
-- Operator must **re-run the script** from scratch — it will create a new CF token, which is fine (the old one may be orphaned; clean it up in the CF dashboard if needed).
-
----
-
 ## Ambient events emitted
 
 | Kind | When |
@@ -163,6 +110,3 @@ If the GH secrets were half-updated (one written, one failed):
 | `sccache_r2_gh_rotated` | Path A success |
 | `sccache_r2_gh_rotation_partial` | Path A partial failure |
 | `sccache_r2_gh_rotation_failed` | Path A hard failure |
-| `sccache_r2_token_rotated` | Path B success |
-| `sccache_r2_token_rotation_partial` | Path B partial failure (orphan CF token) |
-| `sccache_r2_token_rotation_failed` | Path B hard failure |

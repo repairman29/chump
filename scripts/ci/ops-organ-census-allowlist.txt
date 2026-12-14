@@ -149,7 +149,6 @@ restart-actions-runners.sh
 rollback-gap.sh
 rot-reaper.sh
 rotate-sccache-r2-gh-only.sh
-rotate-sccache-r2-token.sh
 self-model.sh
 stale-auditor-finding-reaper.sh
 stale-bot-merge-reaper.sh
