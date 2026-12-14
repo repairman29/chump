@@ -517,6 +517,10 @@ mod tests {
             failures.contains(&"missing-program"),
             "missing-program must be flagged (mutant: deletion catch)"
         );
+        assert!(
+            !out[0].is_healthy(),
+            "missing-program warning must make entry unhealthy (mutant: delete warnings.push catch)"
+        );
     }
 
     #[test]
