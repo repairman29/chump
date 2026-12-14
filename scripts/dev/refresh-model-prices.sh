@@ -290,7 +290,7 @@ if [[ "$DRIFT_FOUND" -gt 0 ]]; then
     if [[ "$MODE" == "refresh" ]] && command -v chump >/dev/null 2>&1; then
         chump gap reserve --domain INFRA \
             --title "CREDIBLE: refresh model_rates.yaml — $DRIFT_FOUND rate(s) drifted >$DRIFT_PCT% from LiteLLM upstream (auto-filed by INFRA-731)" \
-            --priority P0 --effort xs 2>&1 | tail -1
+            --priority P0 --effort xs --no-ac-required 2>&1 | tail -1
     fi
 fi
 

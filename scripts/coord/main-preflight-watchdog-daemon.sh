@@ -334,7 +334,8 @@ This is a fleet-halt-class wedge: the next PR opened against main will inherit t
         --priority P0 \
         --effort s \
         --title "$title" \
-        --force-duplicate 2>&1)" || exit_code=$?
+        --force-duplicate \
+        --no-ac-required 2>&1)" || exit_code=$?
 
     gap_id="$(printf '%s' "$out" | grep -oE 'INFRA-[0-9]+' | head -1)"
     if [[ -n "$gap_id" ]]; then
