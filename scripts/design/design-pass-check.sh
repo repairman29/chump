@@ -18,6 +18,6 @@ for st in idle loading success error; do
     grep -qi "$st" "$f" || { echo "FAIL: interaction state not defined: $st"; fail=1; }
 done
 grep -qiE 'empty|error|loading' "$f" || { echo "FAIL: no non-happy-path state"; fail=1; }
-grep -q -- '--[a-z-]*' "$f" || { echo "FAIL: no canonical tokens referenced"; fail=1; }
+grep -qE -- '--[a-z][a-z-]*' "$f" || { echo "FAIL: no canonical tokens referenced"; fail=1; }
 [[ $fail -eq 0 ]] && echo "design-pass-check: OK ($f)"
 exit $fail
