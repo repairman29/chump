@@ -56,6 +56,9 @@
 #   CHUMP_REPO_ROOT        chump checkout whose ambient.jsonl to emit to
 #   ALMANAC_CLONE_MARKER   "last full org sweep" marker (default: $ALMANAC_HOME/fleet-clone-index.last)
 #   ALMANAC_CLONE_LOG      human-readable run log (default: $ALMANAC_HOME/fleet-clone-index.log)
+#   ALMANAC_EXCLUDE_FILE   optional newline-delimited repo/slug denylist (default: $ALMANAC_HOME/exclude-repos.txt).
+#                          Missing or unreadable files are treated as an empty denylist (optional).
+#                          Blank lines and `# ...` comments (full-line or inline) are ignored.
 #
 # Exit codes:
 #   0  sweep ran to completion OR stopped cleanly at the disk floor (partial).
@@ -78,6 +81,7 @@ ALMANAC_DISK_FLOOR_GB="${ALMANAC_DISK_FLOOR_GB:-5}"
 ALMANAC_MAX_REPOS="${ALMANAC_MAX_REPOS:-300}"
 ALMANAC_CLONE_MARKER="${ALMANAC_CLONE_MARKER:-$ALMANAC_HOME/fleet-clone-index.last}"
 ALMANAC_CLONE_LOG="${ALMANAC_CLONE_LOG:-$ALMANAC_HOME/fleet-clone-index.log}"
+ALMANAC_EXCLUDE_FILE="${ALMANAC_EXCLUDE_FILE:-$ALMANAC_HOME/exclude-repos.txt}"
 
 DRY_RUN=0
 DO_REFRESH=1
@@ -155,17 +159,39 @@ registered="$($LOW "$ALMANAC_BIN" repos 2>/dev/null | awk 'NR>1{print $1}')"
 
 slugify() { echo "$1" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9_-]+/-/g; s/-+/-/g; s/^-|-$//g'; }
 
+# Optional operator denylist of private/non-fleet repos that must never be cloned or indexed.
+# Missing or unreadable files are treated cleanly as empty (optional by design).
+excluded=""
+if [ -n "$ALMANAC_EXCLUDE_FILE" ] && [ -r "$ALMANAC_EXCLUDE_FILE" ]; then
+    excluded="$(sed -E 's/#.*//; s/^[[:space:]]+|[[:space:]]+$//g' "$ALMANAC_EXCLUDE_FILE" | grep -v '^$' | tr '[:upper:]' '[:lower:]' || true)"
+fi
+
 START_FREE="$(free_gb)"
 log "org '$CHUMP_FLEET_ORG': $ORG_COUNT repo(s); cache=$ALMANAC_REPO_CACHE; free=${START_FREE}GB; floor=${ALMANAC_DISK_FLOOR_GB}GB; dry_run=$DRY_RUN; limit=$LIMIT"
 # scanner-anchor: "kind":"almanac_fleet_clone_started"  (RESILIENT-1351)
 emit almanac_fleet_clone_started "\"org\":\"$CHUMP_FLEET_ORG\",\"repo_count\":$ORG_COUNT,\"free_gb\":${START_FREE:-0},\"floor_gb\":$ALMANAC_DISK_FLOOR_GB,\"dry_run\":$DRY_RUN"
 
-OK=0; SKIP=0; FAIL=0; NEW=0
+OK=0; SKIP=0; EXCL=0; EXCL_REGISTERED=0; FAIL=0; NEW=0
 DISK_STOP=0; DISK_STOP_REPO=""
+lorg="$(echo "$CHUMP_FLEET_ORG" | tr '[:upper:]' '[:lower:]')"
 
 for name in "${ORG_REPOS[@]}"; do
     [ -z "$name" ] && continue
     slug="$(slugify "$name")"
+    lname="$(echo "$name" | tr '[:upper:]' '[:lower:]')"
+    lfull="$lorg/$lname"
+
+    # explicitly excluded by operator denylist -> never clone or index.
+    # Evaluated BEFORE the already-registered skip so excluded repos are never
+    # counted as already_registered and trigger a refresh guard if still indexed.
+    if [ -n "$excluded" ] && { echo "$excluded" | grep -qxF "$lname" || echo "$excluded" | grep -qxF "$slug" || echo "$excluded" | grep -qxF "$lfull"; }; then
+        EXCL=$((EXCL + 1))
+        if echo "$registered" | grep -qx "$slug"; then
+            EXCL_REGISTERED=$((EXCL_REGISTERED + 1))
+            log "WARN: excluded repo '$name' (slug=$slug) is ALREADY registered in almanac — purge it from registry.json; trailing refresh will be skipped to prevent re-cloning"
+        fi
+        continue
+    fi
 
     # already indexed → skip clone; refresh handles freshness.
     if echo "$registered" | grep -qx "$slug"; then
@@ -230,31 +256,35 @@ done
 
 # ---------- trailing freshness sweep (the disk-safe per-cycle refresh) ----------
 if [ "$DRY_RUN" = 0 ] && [ "$DO_REFRESH" = 1 ] && [ "$DISK_STOP" = 0 ]; then
-    log "refresh: ls-remote-probing all registered repos (re-materialize only on sha move)"
-    $LOW "$ALMANAC_BIN" refresh >>"$ALMANAC_CLONE_LOG" 2>&1 || log "WARN: almanac refresh reported non-zero (see log)"
+    if [ "$EXCL_REGISTERED" -gt 0 ]; then
+        log "WARN: skipping trailing 'almanac refresh' because $EXCL_REGISTERED excluded repo(s) are still registered in almanac"
+    else
+        log "refresh: ls-remote-probing all registered repos (re-materialize only on sha move)"
+        $LOW "$ALMANAC_BIN" refresh >>"$ALMANAC_CLONE_LOG" 2>&1 || log "WARN: almanac refresh reported non-zero (see log)"
+    fi
 fi
 
 END_FREE="$(free_gb)"; [ -z "$END_FREE" ] && END_FREE=0
 TOTAL_REGISTERED="$($LOW "$ALMANAC_BIN" repos 2>/dev/null | head -1 | grep -oE '[0-9]+' | head -1)"
 
 if [ "$DRY_RUN" = 1 ]; then
-    log "dry-run complete: $NEW repo(s) would be newly cloned/indexed, $SKIP already-registered"
+    log "dry-run complete: $NEW repo(s) would be newly cloned/indexed, $SKIP already-registered, $EXCL excluded"
     exit 0
 fi
 
 date -u +%Y-%m-%dT%H:%M:%SZ > "$ALMANAC_CLONE_MARKER" 2>/dev/null || true
 
 if [ "$DISK_STOP" = 1 ]; then
-    log "⚠️ PARTIAL: stopped at disk floor. newly-indexed=$OK, failed=$FAIL, already-registered=$SKIP, org=$ORG_COUNT, free=${END_FREE}GB (floor ${ALMANAC_DISK_FLOOR_GB}GB), stopped-before='$DISK_STOP_REPO'"
+    log "⚠️ PARTIAL: stopped at disk floor. newly-indexed=$OK, failed=$FAIL, already-registered=$SKIP, excluded=$EXCL, org=$ORG_COUNT, free=${END_FREE}GB (floor ${ALMANAC_DISK_FLOOR_GB}GB), stopped-before='$DISK_STOP_REPO'"
     # scanner-anchor: "kind":"almanac_fleet_clone_disk_floor"  (RESILIENT-1351;
     # ESCALATION — the coordinator's disk cannot hold the full org index; this
     # is the "needs a dedicated indexer box" signal feeding the Oracle rethink)
-    emit almanac_fleet_clone_disk_floor "\"org\":\"$CHUMP_FLEET_ORG\",\"org_count\":$ORG_COUNT,\"newly_indexed\":$OK,\"already_registered\":$SKIP,\"free_gb\":$END_FREE,\"floor_gb\":$ALMANAC_DISK_FLOOR_GB,\"stopped_before\":\"$DISK_STOP_REPO\""
+    emit almanac_fleet_clone_disk_floor "\"org\":\"$CHUMP_FLEET_ORG\",\"org_count\":$ORG_COUNT,\"newly_indexed\":$OK,\"already_registered\":$SKIP,\"excluded\":$EXCL,\"free_gb\":$END_FREE,\"floor_gb\":$ALMANAC_DISK_FLOOR_GB,\"stopped_before\":\"$DISK_STOP_REPO\""
 else
-    log "sweep complete: newly-indexed=$OK, failed=$FAIL, already-registered=$SKIP, org=$ORG_COUNT, total-registered=${TOTAL_REGISTERED:-?}, free=${START_FREE}GB→${END_FREE}GB"
+    log "sweep complete: newly-indexed=$OK, failed=$FAIL, already-registered=$SKIP, excluded=$EXCL, org=$ORG_COUNT, total-registered=${TOTAL_REGISTERED:-?}, free=${START_FREE}GB→${END_FREE}GB"
 fi
 
 # scanner-anchor: "kind":"almanac_fleet_clone_completed"  (RESILIENT-1351)
-emit almanac_fleet_clone_completed "\"org\":\"$CHUMP_FLEET_ORG\",\"org_count\":$ORG_COUNT,\"newly_indexed\":$OK,\"failed\":$FAIL,\"already_registered\":$SKIP,\"total_registered\":${TOTAL_REGISTERED:-0},\"free_gb\":$END_FREE,\"disk_stop\":$DISK_STOP"
+emit almanac_fleet_clone_completed "\"org\":\"$CHUMP_FLEET_ORG\",\"org_count\":$ORG_COUNT,\"newly_indexed\":$OK,\"failed\":$FAIL,\"already_registered\":$SKIP,\"excluded\":$EXCL,\"excluded_registered\":$EXCL_REGISTERED,\"total_registered\":${TOTAL_REGISTERED:-0},\"free_gb\":$END_FREE,\"disk_stop\":$DISK_STOP"
 
 exit 0

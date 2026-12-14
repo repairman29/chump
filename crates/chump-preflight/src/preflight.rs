@@ -1598,6 +1598,9 @@ fn discover_test_scripts_inner(repo_root: &std::path::Path) -> Vec<std::path::Pa
         // onboard-scout-scheduler fast-checks parity mirrors (<3s each, pure local).
         "scripts/ci/test-external-scan-reaper.sh",
         "scripts/ci/test-onboard-scout-scheduler.sh",
+        // RESILIENT-1351: hermetic fake-gh/almanac fleet-clone-index denylist & disk-floor
+        // pinning test (<1s, pure local). Added here so INFRA-1867 ci-parity resolves it.
+        "scripts/ci/test-fleet-clone-index.sh",
         // RESILIENT-1544: do NOT append new test scripts to this array — it is a
         // hot file that collides when parallel PRs each add a gate (the 2026-10-06
         // burst DIRTY-treadmill). Add new scripts to the union-merged overflow file
