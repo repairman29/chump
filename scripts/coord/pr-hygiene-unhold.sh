@@ -5,10 +5,11 @@
 # CLEAN + MERGEABLE, have no review decision, and have sat untouched for more
 # than CHUMP_UNHOLD_MIN_AGE_MIN (default 30) minutes.
 #
-# Safe by construction: removing the label does NOT arm anything. Arming is
-# still gated fail-closed by review_hold_allows (needs a current-head organ
-# APPROVE), so this only clears stale label noise. PRs carrying a deliberate
-# hold (no-auto-merge, needs-human, review-needs-mutants) are never touched.
+# Safety: before removing the label, verify the PR has a current-head APPROVE
+# from the review organ (review_hold_allows). This fails closed: an unreviewed
+# PR, or one with an outstanding organ verdict, is never unheld. PRs carrying
+# a deliberate hold (no-auto-merge, needs-human, review-needs-mutants) are
+# never touched.
 #
 # Usage: pr-hygiene-unhold.sh [--apply] [--repo owner/repo]   (default: dry-run)
 # Test hook: CHUMP_UNHOLD_NOW_EPOCH overrides "now".
@@ -29,8 +30,13 @@ NOW="${CHUMP_UNHOLD_NOW_EPOCH:-$(date -u +%s)}"
 repo_arg=(); [[ -n "$REPO" ]] && repo_arg=(--repo "$REPO")
 AMB="${CHUMP_AMBIENT_LOG:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)/.chump-locks/ambient.jsonl}"
 
+# shellcheck source=scripts/coord/lib/review-hold.sh
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/review-hold.sh" 2>/dev/null || {
+    echo "[pr-hygiene] review-hold.sh not found" >&2; exit 1
+}
+
 list="$(gh pr list "${repo_arg[@]}" --state open --limit 200 \
-    --json number,labels,mergeStateStatus,mergeable,reviewDecision,updatedAt 2>/dev/null)" \
+    --json number,labels,mergeStateStatus,mergeable,reviewDecision,updatedAt,headRefOid 2>/dev/null)" \
     || { echo "[pr-hygiene] gh pr list failed" >&2; exit 1; }
 
 targets="$(NOW="$NOW" MIN_AGE="$MIN_AGE" python3 -c '
@@ -47,17 +53,30 @@ for p in json.loads(sys.argv[1] or "[]"):
         continue
     t = datetime.datetime.strptime(p["updatedAt"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=datetime.timezone.utc)
     if now - int(t.timestamp()) > min_age:
-        print(p["number"])
+        print(json.dumps({"number": p["number"], "headRefOid": p.get("headRefOid", "")}))
 ' "$list")"
 
-for pr in $targets; do
+while IFS= read -r line; do
+    [[ -z "$line" ]] && continue
+    pr_data="$(echo "$line" | python3 -c 'import sys, json; d = json.load(sys.stdin); print(d["number"], d.get("headRefOid", ""))')"
+    pr="$(echo "$pr_data" | awk '{print $1}')"
+    head="$(echo "$pr_data" | awk '{print $2}')"
+
     if [[ "$APPLY" == 1 ]]; then
-        gh pr edit "$pr" "${repo_arg[@]}" --remove-label review-held >/dev/null 2>&1 || { echo "[pr-hygiene] PR #$pr: unhold failed" >&2; continue; }
+        # Fail-closed: only unhold if review_hold_allows passes (has current-head APPROVE).
+        if ! review_hold_allows "$pr" "$head" "${REPO:-}" "pr-hygiene-unhold"; then
+            echo "[pr-hygiene] PR #$pr: cannot verify APPROVE for head $head — holding" >&2
+            continue
+        fi
+        gh pr edit "$pr" "${repo_arg[@]}" --remove-label review-held >/dev/null 2>&1 || {
+            echo "[pr-hygiene] PR #$pr: unhold failed" >&2
+            continue
+        }
         mkdir -p "$(dirname "$AMB")" 2>/dev/null
         printf '{"ts":"%s","kind":"pr_hygiene_unheld","pr":%s}\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$pr" >> "$AMB" 2>/dev/null || true
         echo "[pr-hygiene] PR #$pr: removed review-held"
     else
         echo "[pr-hygiene] PR #$pr: would remove review-held (dry-run)"
     fi
-done
+done <<< "$targets"
 exit 0
