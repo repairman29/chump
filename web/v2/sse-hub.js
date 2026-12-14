@@ -42,7 +42,6 @@
     '/api/dashboard',
     '/api/telemetry/cost',
     '/api/slots',
-    '/api/daemons',
   ]);
   const isAdvancedMode = () =>
     typeof document !== 'undefined' &&
