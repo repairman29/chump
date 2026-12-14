@@ -1,0 +1,2 @@
+# INFRA-9728: wired mechanically (census shrink-only, CREDIBLE-1514)
+scripts/ci/test-infra-9728-pr-hygiene-unhold.sh

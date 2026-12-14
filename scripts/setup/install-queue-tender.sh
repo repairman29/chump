@@ -42,7 +42,9 @@ case "${1:-}" in
         mkdir -p "$AGENTS_DIR" "$HOME/.chump/logs"
         # Re-render, then (re)load so a second install converges instead of erroring.
         _loaded && _lctl bootout "$DOMAIN/$LABEL" >/dev/null 2>&1
-        sed -e "s#__REPO_ROOT__#$REPO_ROOT#g" -e "s#__HOME__#$HOME#g" "$TEMPLATE" > "$INSTALLED"
+        _qt_rr="$(printf '%s' "$REPO_ROOT" | sed -e 's/[\\&#]/\\&/g')"   # INFRA-9751
+        _qt_hm="$(printf '%s' "$HOME" | sed -e 's/[\\&#]/\\&/g')"
+        sed -e "s#__REPO_ROOT__#${_qt_rr}#g" -e "s#__HOME__#${_qt_hm}#g" "$TEMPLATE" > "$INSTALLED"
         _lctl bootstrap "$DOMAIN" "$INSTALLED" >/dev/null 2>&1
         _lctl enable "$DOMAIN/$LABEL" >/dev/null 2>&1
         echo "[install-queue-tender] installed $INSTALLED"

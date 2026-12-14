@@ -8951,7 +8951,7 @@ events:
       ref = failure_class permanent). Never blocks the claim.
     consumers: [fleet-brief, ops-audit]
     fields_required: [ts, kind, gap_id, sibling_gap, sibling_session, failure_class, reason]
-  # ── INFRA-1437: disk_critical auto-action ─────────────────────────────────
+  # ── INFRA-2434: claim-time path-overlap-with-open-PR detection ────────────
   - kind: disk_critical_auto_remediated
     effect_metric: self
     emitter: scripts/ops/disk-health-monitor.sh (INFRA-1437)
@@ -11093,7 +11093,7 @@ events:
     expected_volume: "0-N; non-zero is advisory, not actionable unless persistent"
     # payload: {inbox_file: string, message_count: int, ts: string}
 
-  # INFRA-1946: A2A dead-letter reaper (INFRA-1862 slice C)
+  # INFRA-1948: A2A observability + schema validation (INFRA-1862 slice E)
   - kind: a2a_msg_dead_lettered
     effect_metric: resilient
     emitter: scripts/coord/a2a-dead-letter-reaper.sh
@@ -15588,3 +15588,66 @@ events:
     trigger: a wrapped bot-merge step exceeded its gtimeout budget (exit 124); bot-merge exits non-zero
     consumers: [ambient, ship-assist-playbook]
     fields_required: [ts, kind, gap_id, step_name, elapsed_seconds, timeout_s]
+  - kind: a2a_msg_sent
+    effect_metric: resilient
+    emitter: scripts/coord/broadcast.sh
+    trigger: >
+      Emitted by broadcast.sh for every message written to a recipient inbox (dual-write).
+    consumers: [ops-audit, fleet-doctor]
+    fields_required: [ts, kind, to, sender, corr_id]
+    expected_volume: "proportional to A2A traffic"
+
+  - kind: a2a_msg_delivered
+    effect_metric: resilient
+    emitter: scripts/coord/chump-inbox.sh
+    trigger: >
+      Emitted by chump-inbox.sh read when a message with a corr_id is consumed (cursor advance).
+    consumers: [ops-audit, fleet-doctor]
+    fields_required: [ts, kind, corr_id, recipient, read_at]
+    expected_volume: "proportional to A2A traffic"
+
+  - kind: a2a_msg_acked
+    effect_metric: resilient
+    emitter: scripts/coord/broadcast.sh
+    trigger: >
+      Emitted by broadcast.sh --await when the delivery receipt for the sent corr_id is observed.
+    consumers: [ops-audit, fleet-doctor]
+    fields_required: [ts, kind, to, sender, corr_id]
+    expected_volume: "proportional to A2A traffic"
+
+  - kind: a2a_msg_schema_violation
+    effect_metric: resilient
+    emitter: scripts/coord/lib/a2a_schema.sh
+    trigger: >
+      Emitted when an A2A message fails schema validation (missing ts, kind/event, to, sender/session, or corr_id, or not a JSON object); the message is rejected before write.
+    consumers: [ops-audit, fleet-doctor]
+    fields_required: [ts, kind, missing, endpoint]
+    expected_volume: "0 expected; non-zero signals a malformed emitter"
+
+  # INFRA-1946: A2A dead-letter reaper (INFRA-1862 slice C)
+  - kind: claim_path_overlap_blocked
+    effect_metric: waste_prevented
+    emitter: crates/chump-atomic-claim/src/atomic_claim.rs emit_claim_path_overlap_event (INFRA-2434)
+    trigger: >-
+      chump claim detected that one or more files in the gap's declared --paths
+      collide with files touched by an open PR on GitHub. The gate defaults to
+      BLOCKING mode (stops the claim) unless operator sets CHUMP_CLAIM_PATH_OVERLAP_OPERATOR=1
+      or the gap was claimed with --allow-overlap. When blocked, this event is
+      emitted and the claim exits non-zero. Complements lease_path_collision
+      (INFRA-1604) which checks against sibling leases; this check scans open PRs
+      directly to catch different gap IDs touching the same file on main before merge.
+    consumers: [fleet-brief, waste-tally, ops-audit]
+    fields_required: [ts, kind, claimed_gap, blocking_pr, blocking_gap, overlapping_paths]
+  - kind: claim_path_overlap_allowed
+    effect_metric: self
+    emitter: crates/chump-atomic-claim/src/atomic_claim.rs emit_claim_path_overlap_event (INFRA-2434)
+    trigger: >-
+      chump claim detected a path-overlap with an open PR (same condition as
+      claim_path_overlap_blocked) but the gate was bypassed — either via
+      --allow-overlap flag or CHUMP_CLAIM_PATH_OVERLAP_OPERATOR=1 operator env.
+      The claim proceeds with an advisory-mode warning. Pairs with
+      claim_path_overlap_blocked to track both blocked and allowed overlaps for
+      collision audit + operator intent signals.
+    consumers: [fleet-brief, ops-audit]
+    fields_required: [ts, kind, claimed_gap, blocking_pr, blocking_gap, overlapping_paths]
+  # ── INFRA-1437: disk_critical auto-action ─────────────────────────────────

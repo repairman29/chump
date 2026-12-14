@@ -1652,6 +1652,29 @@ mod tests {
         std::fs::write(locks.join("ambient.jsonl"), lines.join("\n") + "\n").unwrap();
     }
 
+    struct EnvGuard {
+        key: &'static str,
+        old_value: Option<String>,
+    }
+
+    impl EnvGuard {
+        fn new(key: &'static str) -> Self {
+            let old_value = std::env::var(key).ok();
+            std::env::remove_var(key);
+            EnvGuard { key, old_value }
+        }
+    }
+
+    impl Drop for EnvGuard {
+        fn drop(&mut self) {
+            if let Some(value) = &self.old_value {
+                std::env::set_var(self.key, value);
+            } else {
+                std::env::remove_var(self.key);
+            }
+        }
+    }
+
     /// RESILIENT-1012: no ambient.jsonl at all → empty gauge, not a panic.
     #[test]
     fn ribbon_acceptance_empty_without_ambient_file() {
@@ -1907,6 +1930,8 @@ mod tests {
 
     #[test]
     fn build_debt_index_computes_crown_metrics_from_state_db() {
+        let _guard = EnvGuard::new("CHUMP_STATE_DB");
+
         use std::time::{Duration, SystemTime, UNIX_EPOCH};
         let tmp = std::env::temp_dir().join(format!(
             "infra-8179-debt-{}",

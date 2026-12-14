@@ -102,27 +102,10 @@ After rotation, the next CI run on any Rust PR uses the new pair. Trigger
 with a push (any PR) or `gh workflow run ci.yml --ref main`. Watch for
 `sccache` log to switch from `S3Error Unauthorized` to cache hit/miss stats.
 
-### Advanced backup — full CF-API automation (INFRA-2237)
+> The former CF-API automation script (INFRA-2237) was deleted by INFRA-2293:
+> Cloudflare has no public R2 token API. `rotate-sccache-r2-gh-only.sh` is the canonical path.
 
-For operators who want zero manual dashboard interaction (CI/CD-style
-rotation), `scripts/ops/rotate-sccache-r2-token.sh` automates the CF token
-regen via API too. **Requires a Cloudflare API token with
-`User API Tokens: Edit` scope** — a privileged scope an operator may not
-want to keep around for everyday rotations.
-
-```bash
-export CHUMP_CF_API_TOKEN='cf-api-token-with-user-api-tokens-edit-scope'
-export CHUMP_R2_ACCOUNT_ID='32-char-cf-account-hex'
-bash scripts/ops/rotate-sccache-r2-token.sh           # dry-run
-bash scripts/ops/rotate-sccache-r2-token.sh --execute # full rotation
-```
-
-This path creates a NEW R2 token via CF API, updates both GH secrets,
-deletes the old CF token, emits `kind=sccache_r2_token_rotated`. Trap
-EXIT/INT/TERM cleans up orphan new tokens on partial failure.
-
-Both paths emit `kind=sccache_r2_gh_rotation_partial` (GH-only) or
-`kind=sccache_r2_token_rotation_partial` (CF-API) if the second GH-secret
+The rotation script emits `kind=sccache_r2_gh_rotation_partial` if the second GH-secret
 write fails after the first succeeds, with an explicit operator-recovery
 message naming the half-rotated state.
 

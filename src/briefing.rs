@@ -2305,6 +2305,9 @@ gaps:
     /// name. Never reuse `INFRA-760-A` for an actual gap.
     #[test]
     fn build_briefing_at_reads_from_state_db_when_no_yaml() {
+        // INFRA-9748: a worker-exported CHUMP_STATE_DB would redirect this
+        // fixture into the live shared store (UNIQUE collisions on rerun).
+        let _db_isolation = crate::test_env::isolate_state_db();
         let dir = tempfile::tempdir().unwrap();
 
         // Seed state.db via GapStore::open (creates schema), then INSERT
@@ -2353,6 +2356,9 @@ gaps:
     /// the real current row (e.g. after `chump gap update`).
     #[test]
     fn build_briefing_at_prefers_state_db_over_yaml() {
+        // INFRA-9748: a worker-exported CHUMP_STATE_DB would redirect this
+        // fixture into the live shared store (UNIQUE collisions on rerun).
+        let _db_isolation = crate::test_env::isolate_state_db();
         let dir = tempfile::tempdir().unwrap();
 
         // Seed state.db with one title.
@@ -2385,6 +2391,9 @@ gaps:
     /// YAML (preserves existing INFRA-331 behavior for any edge case).
     #[test]
     fn build_briefing_at_falls_back_to_yaml_when_db_lacks_row() {
+        // INFRA-9748: a worker-exported CHUMP_STATE_DB would redirect this
+        // fixture into the live shared store (UNIQUE collisions on rerun).
+        let _db_isolation = crate::test_env::isolate_state_db();
         let dir = tempfile::tempdir().unwrap();
 
         // Initialise state.db schema but DON'T seed the gap.
@@ -2568,6 +2577,9 @@ gaps:
     /// AC longer than 80 lines is truncated with ac_truncated=true.
     #[test]
     fn build_umbrella_context_truncates_ac_beyond_80_lines() {
+        // INFRA-9748: a worker-exported CHUMP_STATE_DB would redirect this
+        // fixture into the live shared store (UNIQUE collisions on rerun).
+        let _db_isolation = crate::test_env::isolate_state_db();
         let dir = tempfile::tempdir().unwrap();
         let gaps_dir = dir.path().join("docs").join("gaps");
         fs::create_dir_all(&gaps_dir).unwrap();
@@ -2624,6 +2636,49 @@ gaps:
     }
 
     /// filter_cycle_events only returns integration-cycle kinds, ignores others.
+    /// INFRA-9748 pin: the four state.db fixture tests above must stay
+    /// isolated from a worker-exported `CHUMP_STATE_DB`. Re-run each one in a
+    /// child test process with `CHUMP_STATE_DB` pointed at a decoy path and
+    /// assert the decoy store is never created. Mutant caught: deleting the
+    /// `isolate_state_db()` guard from any of those tests makes `GapStore::open`
+    /// seed the decoy (in production: the live fleet store), so the decoy
+    /// file appears and this test fails, even in a clean CI env.
+    #[test]
+    fn state_db_fixture_tests_ignore_exported_chump_state_db() {
+        const FIXTURE_TESTS: [&str; 4] = [
+            "briefing::tests::build_briefing_at_reads_from_state_db_when_no_yaml",
+            "briefing::tests::build_briefing_at_prefers_state_db_over_yaml",
+            "briefing::tests::build_briefing_at_falls_back_to_yaml_when_db_lacks_row",
+            "briefing::tests::build_umbrella_context_truncates_ac_beyond_80_lines",
+        ];
+        let exe = std::env::current_exe().unwrap();
+        for name in FIXTURE_TESTS {
+            let decoy = tempfile::tempdir().unwrap();
+            let decoy_db = decoy.path().join("live-fleet-state.db");
+            let out = std::process::Command::new(&exe)
+                .args([name, "--exact", "--test-threads=1"])
+                .env("CHUMP_STATE_DB", &decoy_db)
+                .output()
+                .unwrap();
+            let stdout = String::from_utf8_lossy(&out.stdout);
+            assert!(
+                out.status.success(),
+                "{name} failed under exported CHUMP_STATE_DB:\n{stdout}\n{}",
+                String::from_utf8_lossy(&out.stderr)
+            );
+            assert!(
+                stdout.contains("1 passed"),
+                "{name} did not run in child (filter matched nothing?):\n{stdout}"
+            );
+            assert!(
+                !decoy_db.exists(),
+                "{name} wrote its fixture into the exported CHUMP_STATE_DB \
+                 ({}) instead of its temp dir: isolate_state_db() guard missing",
+                decoy_db.display()
+            );
+        }
+    }
+
     #[test]
     fn filter_cycle_events_returns_only_cycle_kinds() {
         let dir = tempfile::tempdir().unwrap();

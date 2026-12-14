@@ -98,6 +98,7 @@ INFRA-1866 — audit-flake-catalog.sh CHUMP_AUDIT_FLAKE_CATALOG=0 opt-out
 INFRA-1872 — emitted by scripts/ops/ci-qa-score.sh daily; rollup telemetry kind
 a2a_rpc_stub_called  # reason: INFRA-1759 stub diagnostic emitted from crates/chump-coord/src/rpc.rs::call_rpc + serve_rpc while real impl (NATS subject routing) is unwired; allowlist until INFRA-1119 slice 2/4 lands
 a2a_subscribe_stub_invoked  # reason: INFRA-1758 stub diagnostic emitted from crates/chump-coord/src/events.rs::subscribe_events while real impl (NATS push consumer) is unwired; allowlist until INFRA-1118 slice 2/4 lands
+a2a_msg_delivered  # reason: INFRA-1948 emitted from scripts/coord/chump-inbox.sh via Python dict construction (rec = {'kind': 'a2a_msg_delivered', ...}) not grep-scannable as "kind":"X" JSON literal in PROD_PATHS
 ac_coverage_disabled    # reason: INFRA-1541 operator-override audit emit from same gate; outside PROD_PATHS
 ac_coverage_miss        # reason: INFRA-1541 pre-merge AC coverage gate; emitter scripts/ci/test-pr-ac-coverage.sh runs only in pr-hygiene job, outside PROD_PATHS grep scan
 ac_coverage_no_ac       # reason: INFRA-1541 pass-through marker when gap has no AC bullets; outside PROD_PATHS
@@ -529,10 +530,7 @@ operator_escalation_unjustified  # reason: META-207 codifies no-escalation doctr
 # path (docs-only) or admin-merged via INFRA-1813 HITL — the sweep is the
 # durable fix so non-docs PRs can flow through again.
 
-# sccache R2 token rotation (INFRA-2237 — rotate-sccache-r2-token.sh + rotate-sccache-r2-gh-only.sh)
-sccache_r2_token_rotated          # reason: INFRA-2237 emitted by scripts/ops/rotate-sccache-r2-token.sh on successful CF API + GH secret rotation. Scanner-anchor: scripts/ops/rotate-sccache-r2-token.sh.
-sccache_r2_token_rotation_failed  # reason: INFRA-2237 emitted by scripts/ops/rotate-sccache-r2-token.sh on rotation failure. Carries step (create|parse_response|gh_set). Scanner-anchor: scripts/ops/rotate-sccache-r2-token.sh.
-sccache_r2_token_rotation_partial # reason: INFRA-2237 emitted by scripts/ops/rotate-sccache-r2-token.sh when CF token created but GH secret push failed (leaves orphan CF token). Scanner-anchor: scripts/ops/rotate-sccache-r2-token.sh.
+# sccache R2 token rotation (INFRA-2237 — rotate-sccache-r2-gh-only.sh; token.sh deleted by INFRA-2293)
 sccache_r2_gh_rotated             # reason: INFRA-2237 emitted by scripts/ops/rotate-sccache-r2-gh-only.sh when pushing existing R2 cred to GH secret (no CF API call). Scanner-anchor: scripts/ops/rotate-sccache-r2-gh-only.sh.
 sccache_r2_gh_rotation_failed     # reason: INFRA-2237 emitted by scripts/ops/rotate-sccache-r2-gh-only.sh per-secret on gh set failure. Carries step (set_access_key_id|set_secret_access_key). Scanner-anchor: scripts/ops/rotate-sccache-r2-gh-only.sh.
 sccache_r2_gh_rotation_partial    # reason: INFRA-2237 emitted by scripts/ops/rotate-sccache-r2-gh-only.sh when one of two secrets pushed but the other failed (leaves R2 in mismatched state). Scanner-anchor: scripts/ops/rotate-sccache-r2-gh-only.sh.
@@ -942,3 +940,4 @@ node_reachable  # reason: RESILIENT-1901 — emitted by scripts/ops/chump-peer-d
 peer_deadman_self_unreachable  # reason: RESILIENT-1901 — emitted by scripts/ops/chump-peer-deadman.sh when the watcher's own link is down (observational, no page); reserved so emit-without-register passes.
 stale_closed_pr_ref  # reason: INFRA-1911 emitted by scripts/dev/audit-stale-closed-pr-refs.sh via printf helper; not grep-scannable
 stale_closed_pr_audit_disabled  # reason: INFRA-1911 audit-stale-closed-pr-refs.sh CHUMP_AUDIT_STALE_CLOSED_PR=0 skip-emit
+chump_cron_health_breach      # reason: INFRA-2046 chump cron health audit, emitted by crates/chump-cron health subcommand

@@ -564,7 +564,12 @@ _check_no_out_of_repo_organs() {
                     tmpl="$repo_root/scripts/ops/$ubase"
                 fi
                 if [[ -n "$tmpl" ]]; then
-                    sed -e "s|__REPO_ROOT__|$repo_root|g" -e "s|__HOME__|$home_dir|g" "$tmpl" > "$uf"
+                    # INFRA-9738: escape \ & and the delimiter in the replacement so a
+                    # path/URL value can never end the s||| expression early
+                    # ("sed: unknown option to `s'").
+                    _nc_rr="$(printf '%s' "$repo_root" | sed -e 's/[\\&|]/\\&/g')"
+                    _nc_hd="$(printf '%s' "$home_dir" | sed -e 's/[\\&|]/\\&/g')"
+                    sed -e "s|__REPO_ROOT__|${_nc_rr}|g" -e "s|__HOME__|${_nc_hd}|g" "$tmpl" > "$uf"
                     log "RESILIENT-1655: re-rendered $uf from tracked template $tmpl"
                 else
                     rm -f "$uf"

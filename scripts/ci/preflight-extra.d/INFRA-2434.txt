@@ -1,0 +1,2 @@
+# INFRA-2434: wired mechanically (census shrink-only, CREDIBLE-1514)
+scripts/ci/test-claim-path-overlap.sh

@@ -121,16 +121,22 @@ pub fn render_launchd_plist(spec: &CronSpec) -> String {
         })
         .unwrap_or_default();
 
+    let label = spec.label();
+    let desc = spec.description.as_deref().unwrap_or(&label);
+    let desc_xml = format!(
+        "    <key>Description</key>\n    <string>{}</string>\n",
+        xml_escape(desc)
+    );
+
     format!(
         r#"<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!-- {sentinel} -->
-<!-- chump-cron-description: {description} -->
 <plist version="1.0">
 <dict>
     <key>Label</key>
     <string>{label}</string>
-    <key>ProgramArguments</key>
+{desc_xml}    <key>ProgramArguments</key>
     <array>
 {argv_xml}    </array>
 {workdir_xml}{envs_xml}{schedule_xml}{stdout_xml}{stderr_xml}    <key>RunAtLoad</key>
@@ -139,7 +145,6 @@ pub fn render_launchd_plist(spec: &CronSpec) -> String {
 </plist>
 "#,
         sentinel = SENTINEL,
-        description = xml_escape(spec.description.as_deref().unwrap_or("")),
         label = xml_escape(&spec.label()),
     )
 }
