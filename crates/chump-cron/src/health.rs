@@ -519,6 +519,42 @@ mod tests {
     }
 
     #[test]
+    fn infra2046_launchd_missing_program_warning_text() {
+        let home = tempdir().unwrap();
+        let dir = home.path().join("Library/LaunchAgents");
+        std::fs::create_dir_all(&dir).unwrap();
+        // Plist with schedule and description but no program.
+        let plist = format!(
+            r#"<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- {SENTINEL} -->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.chump.test</string>
+    <key>Description</key>
+    <string>test</string>
+    <key>StartInterval</key>
+    <integer>300</integer>
+</dict>
+</plist>"#
+        );
+        std::fs::write(dir.join("com.chump.test.plist"), &plist).unwrap();
+        let out = scan_launchd(home.path().to_str().unwrap());
+        assert_eq!(out.len(), 1);
+        // Verify the specific warning text is present.
+        // This catches the mutant: delete the warnings.push("missing Program/ProgramArguments") line.
+        let has_missing_program_warning = out[0]
+            .warnings
+            .iter()
+            .any(|w| w.contains("missing Program/ProgramArguments"));
+        assert!(
+            has_missing_program_warning,
+            "missing Program/ProgramArguments warning must be in warnings (mutant: delete warnings.push catch)"
+        );
+    }
+
+    #[test]
     fn infra2046_launchd_healthy_has_no_failures() {
         let home = tempdir().unwrap();
         let dir = home.path().join("Library/LaunchAgents");
@@ -631,6 +667,33 @@ mod tests {
         assert!(
             !failures.contains(&"missing-description"),
             "Old comment format description must not be flagged as missing (backwards compatibility)"
+        );
+    }
+
+    #[test]
+    fn infra2046_systemd_missing_execstart_warning_text() {
+        let home = tempdir().unwrap();
+        let dir = home.path().join(".config/systemd/user");
+        std::fs::create_dir_all(&dir).unwrap();
+        // Timer with schedule but service without ExecStart.
+        std::fs::write(
+            dir.join("chump-no-exec.timer"),
+            format!("# {SENTINEL}\n[Unit]\nDescription=test timer\n\n[Timer]\nOnUnitActiveSec=300s\n\n[Install]\nWantedBy=timers.target\n"),
+        )
+        .unwrap();
+        std::fs::write(
+            dir.join("chump-no-exec.service"),
+            format!("# {SENTINEL}\n[Unit]\nDescription=test service\n\n[Service]\n"),
+        )
+        .unwrap();
+        let out = scan_systemd(home.path().to_str().unwrap());
+        assert_eq!(out.len(), 1);
+        // Verify the specific warning text is present.
+        // This catches the mutant: delete the warnings.push("service unit missing ExecStart") line.
+        let has_missing_execstart_warning = out[0].warnings.iter().any(|w| w.contains("ExecStart"));
+        assert!(
+            has_missing_execstart_warning,
+            "ExecStart warning must be in warnings (mutant: delete warnings.push catch)"
         );
     }
 }
