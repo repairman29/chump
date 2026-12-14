@@ -647,6 +647,12 @@ jobs:
       - name: Gap status single-source enforcement (CREDIBLE-1499)
         run: bash scripts/ci/test-gap-ship-single-source.sh
 
+      # INFRA-2427 (EFFECTIVE-1970): pipefail-race-sweep gate cannot be bypassed.
+      # Verifies the CHUMP_PREFLIGHT_SKIP_PIPEFAIL bypass is gone and the step
+      # runs unconditionally when Scripts scope is active.
+      - name: INFRA-2427 pipefail-race-sweep unconditional gate
+        run: bash scripts/ci/test-infra-2427-pipefail-race-unconditional.sh
+
       # INFRA-1541: pre-merge AC coverage gate.
       # ADVISORY-ONLY by default — `CHUMP_AC_GATE_BLOCKING=false` makes the
       # script always exit 0 after emitting `kind=ac_coverage_miss` events

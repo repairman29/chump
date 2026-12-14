@@ -35,7 +35,7 @@ fi
 # Test 1: Verify pipefail-race-sweep appears in --json output for Scripts scope
 echo "  Test 1: pipefail-race-sweep included in Scripts scope"
 output=$("$CHUMP" preflight --scope scripts --json --keep-going 2>&1 || true)
-if echo "$output" | grep -q '"name":"pipefail-race-sweep"'; then
+if echo "$output" | grep -q '"step":"pipefail-race-sweep"'; then
     echo "    PASS: pipefail-race-sweep step found in scripts scope"
 else
     echo "    FAIL: pipefail-race-sweep step not found in scripts scope output"
@@ -46,7 +46,7 @@ fi
 # Test 2: Verify CHUMP_PREFLIGHT_SKIP_PIPEFAIL env var does NOT skip the step
 echo "  Test 2: CHUMP_PREFLIGHT_SKIP_PIPEFAIL is now ignored"
 output2=$(CHUMP_PREFLIGHT_SKIP_PIPEFAIL=1 "$CHUMP" preflight --scope scripts --json --keep-going 2>&1 || true)
-if echo "$output2" | grep -q '"name":"pipefail-race-sweep"'; then
+if echo "$output2" | grep -q '"step":"pipefail-race-sweep"'; then
     echo "    PASS: pipefail-race-sweep still runs even with CHUMP_PREFLIGHT_SKIP_PIPEFAIL=1"
 else
     echo "    FAIL: pipefail-race-sweep was skipped despite being unconditional"
