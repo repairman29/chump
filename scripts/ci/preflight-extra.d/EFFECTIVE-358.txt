@@ -1,0 +1,2 @@
+# EFFECTIVE-358: wired mechanically (census shrink-only, CREDIBLE-1514)
+scripts/ci/test-design-pass-check.sh
