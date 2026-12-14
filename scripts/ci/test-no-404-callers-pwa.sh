@@ -4,7 +4,7 @@
 # must match a route registered via .route("...") in src/web_server.rs or
 # src/routes/. Prevents silent-404 PWA console errors.
 set -euo pipefail
-ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+ROOT="${ROOT:-$(cd "$(dirname "$0")/../.." && pwd)}"
 cd "$ROOT"
 python3 -I - <<'PY'
 import re, glob, sys
