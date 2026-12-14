@@ -1598,6 +1598,29 @@ pub fn preflight_gap(repo_root: &Path, gap_id: &str) -> anyhow::Result<serde_jso
 mod tests {
     use super::*;
 
+    struct EnvGuard {
+        key: &'static str,
+        old_value: Option<String>,
+    }
+
+    impl EnvGuard {
+        fn new(key: &'static str) -> Self {
+            let old_value = std::env::var(key).ok();
+            std::env::remove_var(key);
+            EnvGuard { key, old_value }
+        }
+    }
+
+    impl Drop for EnvGuard {
+        fn drop(&mut self) {
+            if let Some(value) = &self.old_value {
+                std::env::set_var(self.key, value);
+            } else {
+                std::env::remove_var(self.key);
+            }
+        }
+    }
+
     #[test]
     fn append_ship_args_forwards_external_repo_and_omits_when_none() {
         let with_ext: GapWriteRequest = serde_json::from_str(
@@ -1879,6 +1902,8 @@ mod tests {
 
     #[test]
     fn query_store_gaps_and_by_id_match_canonical_sqlite_rows_resilient_1700() {
+        let _guard = EnvGuard::new("CHUMP_STATE_DB");
+
         let tmp = tempfile::tempdir().expect("tempdir");
         let chump_dir = tmp.path().join(".chump");
         std::fs::create_dir_all(&chump_dir).expect("create .chump");
@@ -1955,6 +1980,8 @@ mod tests {
 
     #[test]
     fn pick_and_claim_write_lease_row_resilient_2254() {
+        let _guard = EnvGuard::new("CHUMP_STATE_DB");
+
         let tmp = tempfile::tempdir().expect("tempdir");
         let chump_dir = tmp.path().join(".chump");
         std::fs::create_dir_all(&chump_dir).unwrap();

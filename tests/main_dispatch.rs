@@ -536,7 +536,7 @@ fn unknown_subcommand_single_token_exits_nonzero_no_prose() {
 }
 
 /// CREDIBLE-110 regression: a *multi-word* unknown invocation (e.g. `chump
-/// cron list`, mirroring the reported `chump farmer status` hallucination
+/// nonexistent cmd`, mirroring the reported `chump farmer status` hallucination
 /// before `farmer status` was wired up) must also error — previously only
 /// the exact two-argv-element case (`args.len() == 2`) was caught, so any
 /// unknown subcommand with trailing args silently dropped those args and
@@ -545,7 +545,7 @@ fn unknown_subcommand_single_token_exits_nonzero_no_prose() {
 fn unknown_subcommand_with_trailing_args_exits_nonzero_no_prose() {
     let dir = tempfile::tempdir().unwrap();
     setup_isolated_repo(dir.path());
-    let out = run(dir.path(), &["cron", "list"]);
+    let out = run(dir.path(), &["nonexistent", "cmd"]);
     assert_ne!(
         out.status.code(),
         Some(0),

@@ -330,7 +330,21 @@ if [[ "$MODE" == "check" ]]; then
             echo "  bash $installer   # registers $label"
         done
     fi
-    if (( ${#MISSING_AT_CHECK[@]} > 0 || ${#MISSING_DAEMONS[@]} > 0 )); then
+    # INFRA-2046 AC5: audit every chump-managed scheduler (catches the
+    # INFRA-1929 missing-StartInterval class at session start).
+    CRON_HEALTH_FAIL=0
+    if command -v chump >/dev/null 2>&1; then
+        CRON_OUT="$(mktemp)"
+        if ! chump cron health >"$CRON_OUT" 2>&1; then
+            if ! grep -q "unknown subcommand" "$CRON_OUT"; then
+                CRON_HEALTH_FAIL=1
+                echo "chump cron health FAILED:"
+                sed 's/^/  /' "$CRON_OUT"
+            fi
+        fi
+        rm -f "$CRON_OUT"
+    fi
+    if (( ${#MISSING_AT_CHECK[@]} > 0 || ${#MISSING_DAEMONS[@]} > 0 || CRON_HEALTH_FAIL > 0 )); then
         echo "Run: bash scripts/setup/chump-fleet-bootstrap.sh"
         exit 1
     fi

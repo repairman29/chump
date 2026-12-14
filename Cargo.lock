@@ -1581,6 +1581,7 @@ dependencies = [
  "chump-ambient-cli",
  "serde",
  "serde_json",
+ "serial_test",
  "tempfile",
 ]
 

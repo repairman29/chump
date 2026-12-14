@@ -943,3 +943,4 @@ node_reachable  # reason: RESILIENT-1901 — emitted by scripts/ops/chump-peer-d
 peer_deadman_self_unreachable  # reason: RESILIENT-1901 — emitted by scripts/ops/chump-peer-deadman.sh when the watcher's own link is down (observational, no page); reserved so emit-without-register passes.
 stale_closed_pr_ref  # reason: INFRA-1911 emitted by scripts/dev/audit-stale-closed-pr-refs.sh via printf helper; not grep-scannable
 stale_closed_pr_audit_disabled  # reason: INFRA-1911 audit-stale-closed-pr-refs.sh CHUMP_AUDIT_STALE_CLOSED_PR=0 skip-emit
+chump_cron_health_breach      # reason: INFRA-2046 chump cron health audit, emitted by crates/chump-cron health subcommand

@@ -1,0 +1,3 @@
+# INFRA-2046: wired mechanically (census shrink-only, CREDIBLE-1514)
+scripts/ci/test-chump-cron-health.sh
+scripts/ci/test-bootstrap-cron-health-gate.sh
