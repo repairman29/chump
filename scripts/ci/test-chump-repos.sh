@@ -101,7 +101,7 @@ DB="$TMP/.chump/state.db"
 # failing step instead of exiting 1 silently.
 SEED_ERR="$TMP/seed-reserve.err"
 SEED_ID=$("$BIN" gap reserve --domain INFRA --priority P1 --effort xs \
-    --title "repos-migration-test-seed" --force --quiet 2>"$SEED_ERR")
+    --title "repos-migration-test-seed" --force --no-ac-required --no-outcome-required --quiet 2>"$SEED_ERR")
 if [[ -n "$SEED_ID" ]]; then
     ok "seed gap reserved ($SEED_ID) — DB opened and migration ran"
 else

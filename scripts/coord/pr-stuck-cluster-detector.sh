@@ -232,7 +232,8 @@ CHRONIC_EOF
 
         if [ "$APPLY" -eq 1 ]; then
             _PSCD_GAP_RESERVE_CALLS=$(( _PSCD_GAP_RESERVE_CALLS + 1 ))
-            chronic_result="$(chump gap reserve --domain INFRA --priority P1 --title "$chronic_title" --description "$chronic_desc" 2>&1)"
+            chronic_ac="PR #$pr_num unblocked and merged OR PR closed with reasoning OR root cause identified and fix gap filed"
+            chronic_result="$(chump gap reserve --domain INFRA --priority P1 --title "$chronic_title" --description "$chronic_desc" --acceptance-criteria "$chronic_ac" 2>&1)"
             chronic_exit=$?
             if [ $chronic_exit -eq 0 ]; then
                 chronic_gap_id="$(echo "$chronic_result" | grep -oE 'INFRA-[0-9]+' | head -1)"
@@ -355,7 +356,8 @@ except Exception:
 
     # Use chump gap reserve to file.
     _PSCD_GAP_RESERVE_CALLS=$(( _PSCD_GAP_RESERVE_CALLS + 1 ))
-    result="$(chump gap reserve --domain INFRA --priority P0 --title "$title" --description "$description" 2>&1)"
+    cluster_ac="All $stuck_pr_count stuck PRs unblocked and merged OR root cause identified and fix gap filed OR fleet scale-down executed"
+    result="$(chump gap reserve --domain INFRA --priority P0 --title "$title" --description "$description" --acceptance-criteria "$cluster_ac" 2>&1)"
     exit_code=$?
 
     if [ $exit_code -eq 0 ]; then
