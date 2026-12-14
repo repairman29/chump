@@ -129,11 +129,14 @@ organ_unit_host_rewrite() {
   # refused above. __REPO_ROOT__ gets the realpath-resolved checkout so a
   # bootstrap symlink is never baked in (RESILIENT-1102); it resolves exactly as
   # the typed renderer does (`chump node render-unit`; same tokens, same values).
-  sed -e "s#__REPO_ROOT__#${repo_on_host}#g" \
-      -e "s#__BIN_DIR__#${run_home%/}/.cargo/bin#g" \
-      -e "s#__NODE_ENV__#${run_home%/}/.chump/node.env#g" \
-      -e "s#__BREW_PREFIX__#${brew_prefix}#g" \
-      -e "s#__HOME__#${run_home%/}#g" "$src" > "$dest"
+  # INFRA-9738: escape \ & and the `#` delimiter in every replacement value so a
+  # path containing them cannot break the expression ("unknown option to `s'").
+  _ou_esc() { printf '%s' "$1" | sed -e 's/[\\&#]/\\&/g'; }
+  sed -e "s#__REPO_ROOT__#$(_ou_esc "${repo_on_host}")#g" \
+      -e "s#__BIN_DIR__#$(_ou_esc "${run_home%/}/.cargo/bin")#g" \
+      -e "s#__NODE_ENV__#$(_ou_esc "${run_home%/}/.chump/node.env")#g" \
+      -e "s#__BREW_PREFIX__#$(_ou_esc "${brew_prefix}")#g" \
+      -e "s#__HOME__#$(_ou_esc "${run_home%/}")#g" "$src" > "$dest"
 
   # Uniform host-agnostic runtime context for EVERY generated organ (one
   # pattern, not per-service): run as the repo-owning user (git/ssh/cargo), that
