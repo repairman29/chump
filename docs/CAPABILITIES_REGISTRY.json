@@ -1,9 +1,9 @@
 {
-  "_read_me_first": "GENERATED FILE \u2014 do not hand-edit. Regenerate with `bash scripts/dev/build-capabilities-registry.sh`. This snapshot is only trustworthy until 2027-01-13T06:46:06Z. If today is on or after that date, this catalog is STALE: re-run the generator before quoting anything in it as the current state of the repo. Verify freshness with `bash scripts/ci/check-capabilities-freshness.sh`.",
+  "_read_me_first": "GENERATED FILE \u2014 do not hand-edit. Regenerate with `bash scripts/dev/build-capabilities-registry.sh`. This snapshot is only trustworthy until 2027-01-13T10:42:51Z. If today is on or after that date, this catalog is STALE: re-run the generator before quoting anything in it as the current state of the repo. Verify freshness with `bash scripts/ci/check-capabilities-freshness.sh`.",
   "schema_version": 1,
   "repo": "repairman29/chump",
-  "generated_at": "2026-12-14T06:46:06Z",
-  "stale_after": "2027-01-13T06:46:06Z",
+  "generated_at": "2026-12-14T10:42:49Z",
+  "stale_after": "2027-01-13T10:42:51Z",
   "staleness_policy": {
     "max_age_days": 30,
     "regenerate_cmd": "bash scripts/dev/build-capabilities-registry.sh",
@@ -21189,6 +21189,39 @@
         "missing",
         "endpoint"
       ]
+    },
+    {
+      "name": "claim_path_overlap_blocked",
+      "emitter": "crates/chump-atomic-claim/src/atomic_claim.rs emit_claim_path_overlap_event (INFRA-2434)",
+      "consumers": [
+        "fleet-brief",
+        "waste-tally",
+        "ops-audit"
+      ],
+      "fields_required": [
+        "ts",
+        "kind",
+        "claimed_gap",
+        "blocking_pr",
+        "blocking_gap",
+        "overlapping_paths"
+      ]
+    },
+    {
+      "name": "claim_path_overlap_allowed",
+      "emitter": "crates/chump-atomic-claim/src/atomic_claim.rs emit_claim_path_overlap_event (INFRA-2434)",
+      "consumers": [
+        "fleet-brief",
+        "ops-audit"
+      ],
+      "fields_required": [
+        "ts",
+        "kind",
+        "claimed_gap",
+        "blocking_pr",
+        "blocking_gap",
+        "overlapping_paths"
+      ]
     }
   ],
   "crate_apis": [
@@ -41810,6 +41843,28 @@
       "version": "git-sha"
     },
     {
+      "primitive_id": "event-claim-path-overlap-blocked",
+      "kind": "event",
+      "file_paths": [
+        "docs/observability/EVENT_REGISTRY.yaml"
+      ],
+      "purpose_one_line": "ambient event emitted by crates/chump-atomic-claim/src/atomic_claim.rs emit_claim_path_overlap_event (INFRA-2434)",
+      "when_to_use": "",
+      "example_invocation": "scripts/dev/ambient-emit.sh claim_path_overlap_blocked key=value",
+      "version": "git-sha"
+    },
+    {
+      "primitive_id": "event-claim-path-overlap-allowed",
+      "kind": "event",
+      "file_paths": [
+        "docs/observability/EVENT_REGISTRY.yaml"
+      ],
+      "purpose_one_line": "ambient event emitted by crates/chump-atomic-claim/src/atomic_claim.rs emit_claim_path_overlap_event (INFRA-2434)",
+      "when_to_use": "",
+      "example_invocation": "scripts/dev/ambient-emit.sh claim_path_overlap_allowed key=value",
+      "version": "git-sha"
+    },
+    {
       "primitive_id": "crate-chump",
       "kind": "crate",
       "file_paths": [
@@ -42613,5 +42668,5 @@
       "version": "git-sha"
     }
   ],
-  "content_sha256": "b22c5eb7b858f36713bc8c2c956ffc1e4043d141b522c32d8b159de834d7d80a"
+  "content_sha256": "d92fed18e7829dc7001aa17220db5ea1a8d65218a72c51d22acdd6c0692df812"
 }
