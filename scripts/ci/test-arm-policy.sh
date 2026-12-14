@@ -2569,14 +2569,16 @@ grep -q '"kind":"pr_merge_group_enqueued","pr":102' "$CHUMP_AMBIENT_LOG" \
 echo "[i] Wave 19 Part B: fleet-wire-leaderboard,farmer-heartbeat-watchdog,core-organ-neutered"
 W19_AMB="$TMP/w19-ambient.jsonl"
 : >"$W19_AMB"
-for _i in $(seq 1 12); do
-    printf '{"ts":"%s","kind":"fleet_wire_orphan_test"}\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$W19_AMB"
+NOW="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+# 5 consecutive WARN broadcasts from sess-a with no acks = streak of 5 (at threshold)
+for _i in $(seq 1 5); do
+    printf '{"ts":"%s","event":"WARN","session":"sess-a","corr_id":"w%d"}\n' "$NOW" "$_i" >> "$W19_AMB"
 done
 CHUMP_AMBIENT_LOG="$W19_AMB" CHUMP_FLEET_WIRE_ALERT_EMIT=1 \
     bash "$REPO_ROOT/scripts/dev/fleet-wire-leaderboard.sh" --window 24h --json > "$TMP/w19-wire.json"
 grep -q '"status": "ZERO_CONSUMER"' "$TMP/w19-wire.json" \
     && grep -q '"kind": "fleet_wire_zero_consumer"' "$W19_AMB" \
-    && ok "CREDIBLE-081: fleet-wire-leaderboard flags ZERO_CONSUMER (>10 published, 0 consumers) and emits fleet_wire_zero_consumer" \
+    && ok "CREDIBLE-081: fleet-wire-leaderboard flags ZERO_CONSUMER (streak >= threshold) and emits fleet_wire_zero_consumer" \
     || bad "CREDIBLE-081: fleet-wire-leaderboard failed to flag ZERO_CONSUMER or emit event"
 
 # RESILIENT-071: farmer-heartbeat-watchdog stale -> exit 1 + operator_recall; fresh -> exit 0
