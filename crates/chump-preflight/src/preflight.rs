@@ -5737,7 +5737,7 @@ mod tests {
         // This test verifies the help text reflects the unconditional nature by:
         //   1. Confirming CHUMP_PREFLIGHT_SKIP_PIPEFAIL is NOT listed in BYPASS section
         //   2. Confirming pipefail-race-sweep is part of the Scripts scope gates
-        let help_text = include_str!("../../tests/help-golden.txt");
+        let help_text = include_str!("../tests/help-golden.txt");
 
         // The BYPASS section must NOT mention CHUMP_PREFLIGHT_SKIP_PIPEFAIL
         // (it did before INFRA-2427, but was removed as part of this change).
