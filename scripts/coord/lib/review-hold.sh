@@ -235,3 +235,117 @@ print("")  # clear: a current-head APPROVE with no blockers
     fi
     return 0
 }
+
+# review_hold_check_organ_approval <pr> <head-sha> [owner/repo] [trusted-author]
+# (INFRA-9728) Lightweight check for organ APPROVE without label gate.
+# Like review_hold_allows but:
+#   * does NOT check for review-held label (safe for use on PRs that HAVE it)
+#   * still rejects review-needs-mutants label (protected hold)
+#   * returns 0 (approval) only on current-head APPROVE from trusted author
+#   * fails closed otherwise
+review_hold_check_organ_approval() {
+    local pr="${1:-}" head="${2:-}" repo="${3:-}" trusted="${4:-}"
+    if [[ ! "$pr" =~ ^[0-9]+$ ]]; then
+        echo "[review-hold] WARN: check_organ_approval needs a PR number ('$pr') — HELD" >&2
+        return 1
+    fi
+    if [[ ! "$head" =~ ^[0-9a-fA-F]{7,40}$ ]]; then
+        echo "[review-hold] WARN: check_organ_approval needs a head sha ('$head') — HELD" >&2
+        return 1
+    fi
+
+    local -a repo_arg=()
+    [[ -n "$repo" ]] && repo_arg=(--repo "$repo")
+    local payload
+    payload="$(CHUMP_GH_CALL_CRITICALITY=background _review_hold_gh pr view "$pr" \
+        ${repo_arg[@]+"${repo_arg[@]}"} --json labels,comments 2>/dev/null || true)"
+    if [[ -z "$payload" ]]; then
+        echo "[review-hold] PR #${pr}: labels/comments unreadable — HELD (fail closed)" >&2
+        return 1
+    fi
+
+    # Check for protected labels (review-needs-mutants, needs-human, no-auto-merge)
+    # These are deliberate holds and should block unheld.
+    local protect_check
+    protect_check="$(python3 -c '
+import json, sys
+try:
+    d = json.loads(sys.argv[1])
+except Exception:
+    sys.exit(1)
+protect = {"review-needs-mutants", "needs-human", "no-auto-merge"}
+for l in d.get("labels") or []:
+    name = l.get("name", "") if isinstance(l, dict) else str(l)
+    if name.lower() in protect:
+        print("protected:" + name); sys.exit(0)
+print("")
+' "$payload")" || return 1
+
+    if [[ -n "$protect_check" ]]; then
+        echo "[review-hold] PR #${pr}: has protected label (${protect_check}) — HELD" >&2
+        return 1
+    fi
+
+    # Now check for organ APPROVE without checking for review-held label presence.
+    # This is the inverse of review_hold_allows: we only care if approved, not if held.
+    local reason
+    reason="$(HEAD_SHA="$head" TRUSTED_AUTHOR="$trusted" python3 -c '
+import json, os, re, sys
+try:
+    d = json.loads(sys.argv[1])
+except Exception:
+    print("unparseable"); sys.exit(0)
+head = os.environ.get("HEAD_SHA", "").lower()
+trusted = (os.environ.get("TRUSTED_AUTHOR", "") or "").strip().lower()
+verd = re.compile(r"^[ \t]*VERDICT:[ \t]*(APPROVE|CHANGES[ \t]+REQUIRED)[ \t]*$", re.I | re.M)
+headmark = re.compile(r"^[ \t]*head:[ \t]*([0-9a-fA-F]{7,40})", re.I | re.M)
+blocker = re.compile(r"^[ \t]*blockers?:[ \t]*(.*)$", re.I | re.M)
+cands = []
+head = head.lower()
+for c in d.get("comments") or []:
+    b = c.get("body", "") if isinstance(c, dict) else str(c)
+    hm = headmark.search(b or "")
+    if not hm:
+        continue
+    marked = hm.group(1).lower()
+    if not head.startswith(marked):
+        continue
+    author = ""
+    if isinstance(c, dict):
+        a = c.get("author") or {}
+        if isinstance(a, dict):
+            author = (a.get("login") or "")
+    if not trusted or author.strip().lower() != trusted:
+        continue
+    cands.append((c.get("createdAt", "") if isinstance(c, dict) else "", b))
+if not cands:
+    print("no-verdict-for-head"); sys.exit(0)
+cands.sort(key=lambda t: t[0])
+body = cands[-1][1]
+hits = [("APPROVE" if m.group(1).upper().startswith("APPROVE") else "CHANGES_REQUIRED")
+        for m in verd.finditer(body)]
+if not hits:
+    print("no-verdict-for-head"); sys.exit(0)
+if len(set(hits)) > 1:
+    print("changes-required"); sys.exit(0)
+if hits[-1] != "APPROVE":
+    print("changes-required"); sys.exit(0)
+def _blockers_none(raw):
+    v = raw.strip().lower()
+    while len(v) >= 2 and v[0] == v[-1] and v[0] in "\x27\x22\x60":
+        v = v[1:-1].strip()
+    v = v.strip(".").strip()
+    return v in ("", "none", "<none>", "<none, or a one-line list>",
+                 "(none)", "n/a", "na", "-")
+for m in blocker.finditer(body):
+    if not _blockers_none(m.group(1)):
+        print("changes-required-blockers"); sys.exit(0)
+print("")  # approved
+' "$payload")"
+
+    if [[ -n "$reason" ]]; then
+        echo "[review-hold] PR #${pr}: no current-head APPROVE from organ (${reason})" >&2
+        return 1
+    fi
+    return 0
+}

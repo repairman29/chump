@@ -35,7 +35,13 @@ source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/review-hold.sh" 2>/dev
     echo "[pr-hygiene] review-hold.sh not found" >&2; exit 1
 }
 
-list="$(gh pr list "${repo_arg[@]}" --state open --limit 200 \
+# Determine the review organ's login (the account whose APPROVE comments we trust)
+ORGAN_LOGIN="$(CHUMP_GH_CALL_CRITICALITY=background gh api user --jq '.login' 2>/dev/null || true)"
+if [[ -z "$ORGAN_LOGIN" ]]; then
+    echo "[pr-hygiene] WARN: cannot determine organ login — will not verify APPROVE; PRs will not be unheld" >&2
+fi
+
+list="$(CHUMP_GH_CALL_CRITICALITY=background gh pr list "${repo_arg[@]}" --state open --limit 200 \
     --json number,labels,mergeStateStatus,mergeable,reviewDecision,updatedAt,headRefOid 2>/dev/null)" \
     || { echo "[pr-hygiene] gh pr list failed" >&2; exit 1; }
 
@@ -63,12 +69,12 @@ while IFS= read -r line; do
     head="$(echo "$pr_data" | awk '{print $2}')"
 
     if [[ "$APPLY" == 1 ]]; then
-        # Fail-closed: only unhold if review_hold_allows passes (has current-head APPROVE).
-        if ! review_hold_allows "$pr" "$head" "${REPO:-}" "pr-hygiene-unhold"; then
-            echo "[pr-hygiene] PR #$pr: cannot verify APPROVE for head $head — holding" >&2
+        # Fail-closed: only unhold if organ approved (independent check that ignores review-held label).
+        if ! review_hold_check_organ_approval "$pr" "$head" "${REPO:-}" "$ORGAN_LOGIN"; then
+            echo "[pr-hygiene] PR #$pr: cannot verify organ APPROVE for head $head — holding" >&2
             continue
         fi
-        gh pr edit "$pr" "${repo_arg[@]}" --remove-label review-held >/dev/null 2>&1 || {
+        CHUMP_GH_CALL_CRITICALITY=background gh pr edit "$pr" "${repo_arg[@]}" --remove-label review-held >/dev/null 2>&1 || {
             echo "[pr-hygiene] PR #$pr: unhold failed" >&2
             continue
         }

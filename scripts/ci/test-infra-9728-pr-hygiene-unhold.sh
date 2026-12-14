@@ -6,14 +6,14 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 mkdir -p "$T/bin" "$T/lib"
 
-# Mock gh pr list and gh pr edit, and track which labels are removed.
+# Mock gh pr list, gh pr edit, gh pr view, and gh api calls
 cat > "$T/bin/gh" <<'GH'
 #!/usr/bin/env bash
-if [[ "$1 $2" == "pr list" ]]; then
+if [[ "$1" == "pr" && "$2" == "list" ]]; then
     cat "$GH_FIXTURE"
     exit 0
 fi
-if [[ "$1 $2" == "pr edit" ]]; then
+if [[ "$1" == "pr" && "$2" == "edit" ]]; then
     # Record the PR number and which label was removed
     # Format: "pr:<number> label:<label-removed>"
     pr="$3"
@@ -24,29 +24,52 @@ if [[ "$1 $2" == "pr edit" ]]; then
     fi
     exit 0
 fi
+if [[ "$1" == "pr" && "$2" == "view" ]]; then
+    pr="$3"
+    if [[ "$pr" == "6" ]]; then
+        # PR #6: has organ APPROVE for this head
+        cat <<'JSON'
+{"comments":[{"author":{"login":"review-organ"},"body":"head: 1234567\nVERDICT: APPROVE\nblockers: none","createdAt":"2026-12-14T00:30:00Z"}],"labels":[{"name":"review-held"}]}
+JSON
+    elif [[ "$pr" == "1" ]]; then
+        # PR #1: unreviewed (no comments)
+        cat <<'JSON'
+{"comments":[],"labels":[{"name":"review-held"}]}
+JSON
+    elif [[ "$pr" == "5" ]]; then
+        # PR #5: has stale APPROVE (from before head changed)
+        cat <<'JSON'
+{"comments":[{"author":{"login":"review-organ"},"body":"head: abc\nVERDICT: APPROVE\nblockers: none","createdAt":"2026-12-14T01:40:00Z"}],"labels":[{"name":"review-held"}]}
+JSON
+    else
+        # PRs 2-4: have review-needs-mutants or needs-human (not checked for APPROVE)
+        cat <<'JSON'
+{"comments":[],"labels":[{"name":"review-held"}]}
+JSON
+    fi
+    exit 0
+fi
+if [[ "$1" == "api" && "$2" == "user" ]]; then
+    # Mock gh api user response with --jq flag support
+    if [[ "${3:-}" == "--jq" && "${4:-}" == ".login" ]]; then
+        # Apply jq filter: extract .login
+        echo 'review-organ'
+    else
+        # Return full JSON
+        echo '{"login":"review-organ"}'
+    fi
+    exit 0
+fi
 exit 1
 GH
 chmod +x "$T/bin/gh"
 
-# Create a wrapper that sources the real review-hold.sh but overrides review_hold_allows
+# Now use the real review-hold.sh
 cat > "$T/lib/review-hold-wrapper.sh" <<'WRAPPER'
 # Source the real review-hold.sh
 _review_hold_lib_dir="$ROOT/scripts/coord/lib"
 # shellcheck source=/dev/null
 source "$_review_hold_lib_dir/review-hold.sh"
-
-# Override review_hold_allows for testing: only PR #6 has an APPROVE
-review_hold_allows() {
-    local pr="$1" head="$2"
-    # Validate the head SHA like the real function does
-    if [[ ! "$head" =~ ^[0-9a-fA-F]{7,40}$ ]]; then
-        echo "[review-hold] WARN: review_hold_allows needs a head sha ('$head') — HELD" >&2
-        return 1
-    fi
-    # Only PR #6 passes (has APPROVE); others fail (no APPROVE for unreviewed/protected).
-    [[ "$pr" == "6" ]] && return 0
-    return 1
-}
 WRAPPER
 
 
@@ -73,6 +96,8 @@ export GH_EDITS="$T/edits"
 export CHUMP_AMBIENT_LOG="$T/amb.jsonl"
 export CHUMP_UNHOLD_NOW_EPOCH="$(date -u -d 2026-12-14T02:00:00Z +%s)"
 export ROOT
+# The organ login that review_hold_allows trusts for APPROVE comments
+export CHUMP_TEST_ORGAN_LOGIN="review-organ"
 
 # Create a modified copy of pr-hygiene-unhold.sh that sources our wrapper
 sed "s|source \"\$(cd.*lib/review-hold.sh|source \"$T/lib/review-hold-wrapper.sh|" \
@@ -85,14 +110,14 @@ chmod +x "$T/pr-hygiene-unhold.sh"
 out="$(bash "$T/pr-hygiene-unhold.sh" 2>&1 | head -50)"
 [[ -z "$(cat "$T/edits")" ]] || { echo "FAIL: dry-run edited"; exit 1; }
 # Dry-run lists PRs 1 and 6 (old enough, CLEAN, MERGEABLE, review-held only).
-grep -q "#1:" <<<"$out" || { echo "FAIL: PR1 not in dry-run"; exit 1; }
-grep -q "#6:" <<<"$out" || { echo "FAIL: PR6 not in dry-run"; exit 1; }
+grep -q "PR #1:" <<<"$out" || { echo "FAIL: PR1 not in dry-run"; exit 1; }
+grep -q "PR #6:" <<<"$out" || { echo "FAIL: PR6 not in dry-run"; exit 1; }
 # Should NOT list PR 2, 3, 4 (have protected labels).
-grep -q "#2:" <<<"$out" && { echo "FAIL: PR2 (needs-human) should not be listed"; exit 1; }
-grep -q "#3:" <<<"$out" && { echo "FAIL: PR3 (no-auto-merge) should not be listed"; exit 1; }
-grep -q "#4:" <<<"$out" && { echo "FAIL: PR4 (review-needs-mutants) should not be listed"; exit 1; }
+grep -q "PR #2:" <<<"$out" && { echo "FAIL: PR2 (needs-human) should not be listed"; exit 1; }
+grep -q "PR #3:" <<<"$out" && { echo "FAIL: PR3 (no-auto-merge) should not be listed"; exit 1; }
+grep -q "PR #4:" <<<"$out" && { echo "FAIL: PR4 (review-needs-mutants) should not be listed"; exit 1; }
 # Should NOT list PR 5 (too young: 10 min < 30 min).
-grep -q "#5:" <<<"$out" && { echo "FAIL: PR5 (too young, age boundary) should not be listed"; exit 1; }
+grep -q "PR #5:" <<<"$out" && { echo "FAIL: PR5 (too young, age boundary) should not be listed"; exit 1; }
 
 # Apply and verify only PR #6 gets unheld (review_hold_allows passes).
 : > "$T/edits"
