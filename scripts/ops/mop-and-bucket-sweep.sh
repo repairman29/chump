@@ -7,7 +7,7 @@
 # MOP_ONLY=<project> not on the allowlist exits 3 before touching anything.
 # Usage: scripts/ops/mop-and-bucket-sweep.sh [--dry-run] [--min-stars N]
 # Env: POSSE_DIR (default ~/Projects/posse), MOP_ALLOWLIST, MOP_LEDGER, MOP_BRIDGE_CMD, MOP_ONLY
-set -uo pipefail
+set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 POSSE_DIR="${POSSE_DIR:-$HOME/Projects/posse}"
 ALLOW="${MOP_ALLOWLIST:-$ROOT/scripts/ops/mop-and-bucket-allowlist.txt}"
