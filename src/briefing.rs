@@ -2304,7 +2304,11 @@ gaps:
     /// ID in the shared fleet `state.db`, colliding with this fixture's
     /// name. Never reuse `INFRA-760-A` for an actual gap.
     #[test]
+    #[serial_test::serial(chump_state_db)]
     fn build_briefing_at_reads_from_state_db_when_no_yaml() {
+        // INFRA-9748: a worker-exported CHUMP_STATE_DB would redirect this
+        // fixture into the live shared store (UNIQUE collisions on rerun).
+        std::env::remove_var("CHUMP_STATE_DB");
         let dir = tempfile::tempdir().unwrap();
 
         // Seed state.db via GapStore::open (creates schema), then INSERT
@@ -2352,7 +2356,11 @@ gaps:
     /// against a stale YAML lying around with old data while state.db has
     /// the real current row (e.g. after `chump gap update`).
     #[test]
+    #[serial_test::serial(chump_state_db)]
     fn build_briefing_at_prefers_state_db_over_yaml() {
+        // INFRA-9748: a worker-exported CHUMP_STATE_DB would redirect this
+        // fixture into the live shared store (UNIQUE collisions on rerun).
+        std::env::remove_var("CHUMP_STATE_DB");
         let dir = tempfile::tempdir().unwrap();
 
         // Seed state.db with one title.
@@ -2384,7 +2392,11 @@ gaps:
     /// INFRA-760: when state.db lacks a row but YAML has it, fall back to
     /// YAML (preserves existing INFRA-331 behavior for any edge case).
     #[test]
+    #[serial_test::serial(chump_state_db)]
     fn build_briefing_at_falls_back_to_yaml_when_db_lacks_row() {
+        // INFRA-9748: a worker-exported CHUMP_STATE_DB would redirect this
+        // fixture into the live shared store (UNIQUE collisions on rerun).
+        std::env::remove_var("CHUMP_STATE_DB");
         let dir = tempfile::tempdir().unwrap();
 
         // Initialise state.db schema but DON'T seed the gap.
