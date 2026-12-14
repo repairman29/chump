@@ -89,6 +89,26 @@ JSON
         cat <<'JSON'
 {"comments":[{"author":{"login":"review-organ"},"body":"head: dd44556677ee\nVERDICT: APPROVE\nblockers: none","createdAt":"2026-12-13T23:00:00Z"}],"labels":[{"name":"review-held"}]}
 JSON
+    elif [[ "$pr" == "16" ]]; then
+        # PR #16: has organ CHANGES_REQUIRED verdict for current head (mutant 8 BLOCKER)
+        # Must NOT unhold when verdict is CHANGES_REQUIRED
+        cat <<'JSON'
+{"comments":[{"author":{"login":"review-organ"},"body":"head: ff55667788aa\nVERDICT: CHANGES_REQUIRED\nblockers: none","createdAt":"2026-12-14T00:30:00Z"}],"labels":[{"name":"review-held"}]}
+JSON
+    elif [[ "$pr" == "17" ]]; then
+        # PR #17: has TWO comments from organ: older APPROVE, newer CHANGES_REQUIRED
+        # Latest-comment-wins logic means newer verdict takes precedence (mutant 9 BLOCKER)
+        # Must NOT unhold because latest comment is CHANGES_REQUIRED
+        cat <<'JSON'
+{"comments":[{"author":{"login":"review-organ"},"body":"head: aa66778899bb\nVERDICT: APPROVE\nblockers: none","createdAt":"2026-12-14T00:00:00Z"},{"author":{"login":"review-organ"},"body":"head: aa66778899bb\nVERDICT: CHANGES_REQUIRED\nblockers: found issues","createdAt":"2026-12-14T01:00:00Z"}],"labels":[{"name":"review-held"}]}
+JSON
+    elif [[ "$pr" == "18" ]]; then
+        # PR #18: has one comment with two DISAGREEING VERDICT blocks (mutant 10 BLOCKER)
+        # When verdicts disagree, treat whole comment as CHANGES_REQUIRED
+        # Must NOT unhold when verdicts disagree
+        cat <<'JSON'
+{"comments":[{"author":{"login":"review-organ"},"body":"head: bb77889900cc\nVERDICT: APPROVE\nblockers: none\nAfter review, found issues.\nVERDICT: CHANGES REQUIRED","createdAt":"2026-12-14T00:30:00Z"}],"labels":[{"name":"review-held"}]}
+JSON
     else
         # PRs 2-4: have protected labels (not checked for APPROVE)
         cat <<'JSON'
@@ -130,7 +150,7 @@ source "$_review_hold_lib_dir/review-hold.sh"
 WRAPPER
 
 
-# Fixture with 15 PRs (using valid hex head SHAs):
+# Fixture with 18 PRs (using valid hex head SHAs):
 # 1: stale CLEAN MERGEABLE review-held, unreviewed → should NOT unhold (no APPROVE)
 # 2: stale CLEAN MERGEABLE review-held + needs-human (protected label) → should NOT unhold
 # 3: stale CLEAN MERGEABLE review-held + no-auto-merge (protected label) → should NOT unhold
@@ -146,6 +166,9 @@ WRAPPER
 # 13: stale CLEAN MERGEABLE review-held with CHANGES_REQUESTED decision, has APPROVE → should NOT unhold (reviewDecision gate BLOCKER)
 # 14: stale CLEAN MERGEABLE review-held, has APPROVE, but organ login unknown → should NOT unhold (empty-login gate BLOCKER)
 # 15: Duplicate PR case: stale CLEAN MERGEABLE review-held (held by dup-detector), has stale APPROVE → should NOT unhold
+# 16: stale CLEAN MERGEABLE review-held, has organ CHANGES_REQUIRED verdict → should NOT unhold (mutant 8 BLOCKER)
+# 17: stale CLEAN MERGEABLE review-held, has two organ comments: older APPROVE, newer CHANGES_REQUIRED → should NOT unhold (mutant 9 BLOCKER)
+# 18: stale CLEAN MERGEABLE review-held, has one comment with disagreeing verdicts → should NOT unhold (mutant 10 BLOCKER)
 L='[{"name":"review-held"}]'
 cat > "$T/fx.json" <<JSON
 [{"number":1,"labels":$L,"mergeStateStatus":"CLEAN","mergeable":"MERGEABLE","reviewDecision":"","updatedAt":"2026-12-14T00:00:00Z","headRefOid":"abc123def456"},
@@ -162,7 +185,10 @@ cat > "$T/fx.json" <<JSON
  {"number":12,"labels":$L,"mergeStateStatus":"CLEAN","mergeable":"CONFLICTING","reviewDecision":"","updatedAt":"2026-12-14T00:00:00Z","headRefOid":"aa11223344bb"},
  {"number":13,"labels":$L,"mergeStateStatus":"CLEAN","mergeable":"MERGEABLE","reviewDecision":"CHANGES_REQUESTED","updatedAt":"2026-12-14T00:00:00Z","headRefOid":"bb22334455cc"},
  {"number":14,"labels":$L,"mergeStateStatus":"CLEAN","mergeable":"MERGEABLE","reviewDecision":"","updatedAt":"2026-12-14T00:00:00Z","headRefOid":"cc33445566dd"},
- {"number":15,"labels":$L,"mergeStateStatus":"CLEAN","mergeable":"MERGEABLE","reviewDecision":"","updatedAt":"2026-12-14T00:00:00Z","headRefOid":"dd44556677ee"}]
+ {"number":15,"labels":$L,"mergeStateStatus":"CLEAN","mergeable":"MERGEABLE","reviewDecision":"","updatedAt":"2026-12-14T00:00:00Z","headRefOid":"dd44556677ee"},
+ {"number":16,"labels":$L,"mergeStateStatus":"CLEAN","mergeable":"MERGEABLE","reviewDecision":"","updatedAt":"2026-12-14T00:00:00Z","headRefOid":"ff55667788aa"},
+ {"number":17,"labels":$L,"mergeStateStatus":"CLEAN","mergeable":"MERGEABLE","reviewDecision":"","updatedAt":"2026-12-14T00:00:00Z","headRefOid":"aa66778899bb"},
+ {"number":18,"labels":$L,"mergeStateStatus":"CLEAN","mergeable":"MERGEABLE","reviewDecision":"","updatedAt":"2026-12-14T00:00:00Z","headRefOid":"bb77889900cc"}]
 JSON
 
 export PATH="$T/bin:$PATH"
@@ -183,14 +209,14 @@ chmod +x "$T/pr-hygiene-unhold.sh"
 
 # TEST 1: Normal flow with known organ login
 # Dry-run should list only PRs that pass initial filters (not review_hold_allows check yet).
-# PRs 1, 6, 7, 8, 9, 14, 15 should be listed (old enough >30min, CLEAN, MERGEABLE, review-held only, no protected labels)
+# PRs 1, 6, 7, 8, 9, 14, 15, 16, 17, 18 should be listed (old enough >30min, CLEAN, MERGEABLE, review-held only, no protected labels)
 # but NOT 2,3,4 (have protected labels), NOT 5 (too young: 10 min < 30 min), NOT 10 (DIRTY),
 # NOT 11 (exactly 30 min, boundary: > not >=), NOT 12 (CONFLICTING not MERGEABLE - mergeable gate BLOCKER),
 # NOT 13 (reviewDecision != empty - reviewDecision gate BLOCKER)
 out="$(bash "$T/pr-hygiene-unhold.sh" 2>&1)"
 [[ -z "$(cat "$T/edits")" ]] || { echo "FAIL: dry-run edited"; exit 1; }
 
-# Dry-run should list PR 1, 6, 7, 8, 9, 14, 15 (all >30 min old, CLEAN/MERGEABLE, no protected labels, empty reviewDecision)
+# Dry-run should list PR 1, 6, 7, 8, 9, 14, 15, 16, 17, 18 (all >30 min old, CLEAN/MERGEABLE, no protected labels, empty reviewDecision)
 grep -q "PR #1:" <<<"$out" || { echo "FAIL: PR1 not in dry-run"; exit 1; }
 grep -q "PR #6:" <<<"$out" || { echo "FAIL: PR6 not in dry-run"; exit 1; }
 grep -q "PR #7:" <<<"$out" || { echo "FAIL: PR7 not in dry-run (security test fixture)"; exit 1; }
@@ -198,6 +224,9 @@ grep -q "PR #8:" <<<"$out" || { echo "FAIL: PR8 not in dry-run (head-prefix test
 grep -q "PR #9:" <<<"$out" || { echo "FAIL: PR9 not in dry-run (blockers test)"; exit 1; }
 grep -q "PR #14:" <<<"$out" || { echo "FAIL: PR14 not in dry-run (empty-login gate test)"; exit 1; }
 grep -q "PR #15:" <<<"$out" || { echo "FAIL: PR15 not in dry-run (duplicate-detector scenario)"; exit 1; }
+grep -q "PR #16:" <<<"$out" || { echo "FAIL: PR16 not in dry-run (mutant 8 BLOCKER: CHANGES_REQUIRED verdict)"; exit 1; }
+grep -q "PR #17:" <<<"$out" || { echo "FAIL: PR17 not in dry-run (mutant 9 BLOCKER: latest-comment-wins)"; exit 1; }
+grep -q "PR #18:" <<<"$out" || { echo "FAIL: PR18 not in dry-run (mutant 10 BLOCKER: disagreeing verdicts)"; exit 1; }
 
 # Should NOT list PR 2, 3, 4 (have protected labels).
 grep -q "PR #2:" <<<"$out" && { echo "FAIL: PR2 (needs-human) should not be listed"; exit 1; }
@@ -215,13 +244,16 @@ grep -q "PR #12:" <<<"$out" && { echo "FAIL: PR12 (CONFLICTING mergeable — gat
 grep -q "PR #13:" <<<"$out" && { echo "FAIL: PR13 (reviewDecision CHANGES_REQUESTED — gate mutation detector) should not be listed"; exit 1; }
 
 # Apply and verify only PR #6 gets unheld.
-# PRs 1, 7, 8, 9, 14, 15 are listed and should be blocked by review_hold_check_organ_approval for different reasons:
+# PRs 1, 7, 8, 9, 14, 15, 16, 17, 18 are listed and should be blocked by review_hold_check_organ_approval for different reasons:
 # - PR #1: no APPROVE comment at all
 # - PR #7: APPROVE from untrusted (non-organ) author (security mutant BLOCKER)
 # - PR #8: APPROVE for wrong head (head-prefix check mutant BLOCKER)
 # - PR #9: APPROVE with non-empty blockers (blockers downgrade mutant BLOCKER)
 # - PR #14: organ login known, has APPROVE — should unhold (normal case)
 # - PR #15: dup-detector hold (no protected label), has stale APPROVE — should unhold
+# - PR #16: has VERDICT: CHANGES_REQUIRED (mutant 8 BLOCKER)
+# - PR #17: has two comments: older APPROVE, newer CHANGES_REQUIRED (mutant 9 BLOCKER)
+# - PR #18: has one comment with disagreeing verdicts (mutant 10 BLOCKER)
 # PR #11 is NOT listed (filtered by age boundary: exactly 30 min, need > not >=)
 # PR #12 and #13 are NOT listed (gate filters)
 : > "$T/edits"
@@ -252,6 +284,9 @@ grep -q "pr:7 " <<<"$edits" && { echo "FAIL: PR #7 should not be edited (untrust
 grep -q "pr:8 " <<<"$edits" && { echo "FAIL: PR #8 should not be edited (wrong head - BLOCKER mutant)"; exit 1; }
 grep -q "pr:9 " <<<"$edits" && { echo "FAIL: PR #9 should not be edited (has blockers - BLOCKER mutant)"; exit 1; }
 grep -q "pr:11 " <<<"$edits" && { echo "FAIL: PR #11 should not be edited (age boundary filter)"; exit 1; }
+grep -q "pr:16 " <<<"$edits" && { echo "FAIL: PR #16 should not be edited (VERDICT: CHANGES_REQUIRED - mutant 8 BLOCKER)"; exit 1; }
+grep -q "pr:17 " <<<"$edits" && { echo "FAIL: PR #17 should not be edited (latest comment wins CHANGES_REQUIRED - mutant 9 BLOCKER)"; exit 1; }
+grep -q "pr:18 " <<<"$edits" && { echo "FAIL: PR #18 should not be edited (disagreeing verdicts - mutant 10 BLOCKER)"; exit 1; }
 
 # Verify ambient events were emitted for PR #6, #14, #15 only.
 for pr in 6 14 15; do
@@ -263,7 +298,7 @@ for pr in 6 14 15; do
         exit 1
     fi
 done
-for pr in 1 7 8 9 11; do
+for pr in 1 7 8 9 11 16 17 18; do
     if grep -q "\"kind\":\"pr_hygiene_unheld\",\"pr\":$pr}" "$T/amb.jsonl"; then
         echo "FAIL: unexpected ambient event for PR #$pr"
         echo "Ambient contents: $(cat "$T/amb.jsonl")"
