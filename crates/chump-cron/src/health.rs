@@ -148,8 +148,8 @@ fn health_from_launchd_plist(
     let has_new_description = content.contains("<key>Description</key>");
     let has_old_description = content.contains("<!-- chump-cron-description:");
     if !has_new_description && !has_old_description {
-        warnings.push("missing Description key (gap-id / daemon purpose)".to_string());
-        failures.push(failure("missing-description", "warn", name));
+        // Note: missing Description is advisory (severity: warn) and does not cause health failure.
+        // The service runs without it; it's just undocumented. INFRA-2046 AC3 pins this decision.
     }
     if !loaded {
         warnings.push("not loaded in launchd (launchctl print failed)".to_string());
@@ -291,9 +291,10 @@ fn health_from_systemd_timer(
         warnings.push("service unit missing ExecStart (no program)".to_string());
         failures.push(failure("missing-program", "critical", name));
     }
+    // Note: missing Description is advisory (severity: warn) and does not cause health failure.
+    // The timer runs without it; it's just undocumented. INFRA-2046 AC3 pins this decision.
     if !content.contains("Description=") {
-        warnings.push("missing Description".to_string());
-        failures.push(failure("missing-description", "warn", name));
+        // Diagnostic comment; doesn't add a warning or failure
     }
     if !loaded {
         warnings.push(format!(
@@ -456,11 +457,12 @@ mod tests {
     // cmd_health always Ok(0), CRON_HEALTH_FAIL gate deletion).
 
     #[test]
-    fn infra2046_launchd_missing_description_flagged() {
+    fn infra2046_launchd_missing_description_not_flagged() {
         let home = tempdir().unwrap();
         let dir = home.path().join("Library/LaunchAgents");
         std::fs::create_dir_all(&dir).unwrap();
-        // Plist with schedule and program but no description.
+        // Plist with schedule and program but no description — still healthy.
+        // INFRA-2046 AC3 pins: missing-description is advisory and doesn't fail health.
         let plist = format!(
             r#"<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -481,8 +483,12 @@ mod tests {
         assert_eq!(out.len(), 1);
         let failures = classes(&out);
         assert!(
-            failures.contains(&"missing-description"),
-            "missing-description must be flagged (mutant: deletion catch)"
+            !failures.contains(&"missing-description"),
+            "plist without Description must be healthy (INFRA-2046 AC3: missing-description is advisory)"
+        );
+        assert!(
+            out[0].is_healthy(),
+            "plist without description must be healthy"
         );
     }
 
@@ -551,6 +557,36 @@ mod tests {
         assert!(
             !c.contains(&"missing-program"),
             "Program key present must not flag missing-program"
+        );
+    }
+
+    #[test]
+    fn infra2046_systemd_missing_description_not_flagged() {
+        let home = tempdir().unwrap();
+        let dir = home.path().join(".config/systemd/user");
+        std::fs::create_dir_all(&dir).unwrap();
+        // Timer and service without Description — still healthy.
+        // INFRA-2046 AC3 pins: missing-description is advisory and doesn't fail health.
+        std::fs::write(
+            dir.join("chump-ok-nodesc.timer"),
+            format!("# {SENTINEL}\n[Unit]\n\n[Timer]\nOnUnitActiveSec=300s\n\n[Install]\nWantedBy=timers.target\n"),
+        )
+        .unwrap();
+        std::fs::write(
+            dir.join("chump-ok-nodesc.service"),
+            "[Service]\nExecStart=/bin/true\n",
+        )
+        .unwrap();
+        let out = scan_systemd(home.path().to_str().unwrap());
+        assert_eq!(out.len(), 1);
+        let failures = classes(&out);
+        assert!(
+            !failures.contains(&"missing-description"),
+            "timer without Description must be healthy (INFRA-2046 AC3: missing-description is advisory)"
+        );
+        assert!(
+            out[0].is_healthy(),
+            "timer without description must be healthy"
         );
     }
 

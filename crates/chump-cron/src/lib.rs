@@ -413,6 +413,7 @@ fn cmd_health(args: &[String]) -> Result<i32> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serial_test::serial;
 
     #[test]
     fn parses_install_flags() {
@@ -472,6 +473,7 @@ mod tests {
     }
 
     #[test]
+    #[serial]
     fn infra2046_cmd_health_exit_code_zero_when_healthy() {
         use tempfile::tempdir;
         // INFRA-2046 AC4: cmd_health must exit with 0 if all entries are healthy.
@@ -479,9 +481,16 @@ mod tests {
         // from a genuinely healthy system, so a second test with unhealthy entries is required.
         let home = tempdir().unwrap();
         let old_home = std::env::var("HOME").unwrap_or_else(|_| "/root".to_string());
+        let old_backend = std::env::var("CHUMP_CRON_BACKEND").ok();
         std::env::set_var("HOME", home.path());
+        std::env::set_var("CHUMP_CRON_BACKEND", "systemd");
         let exit_code = run(&["health".to_string()]);
         std::env::set_var("HOME", old_home);
+        if let Some(b) = old_backend {
+            std::env::set_var("CHUMP_CRON_BACKEND", b);
+        } else {
+            std::env::remove_var("CHUMP_CRON_BACKEND");
+        }
         // On a fresh system with no chump-managed entries, exit code is 0.
         assert_eq!(
             exit_code, 0,
@@ -490,6 +499,7 @@ mod tests {
     }
 
     #[test]
+    #[serial]
     fn infra2046_cmd_health_exit_code_one_on_unhealthy() {
         use crate::backend::SENTINEL;
         use tempfile::tempdir;
@@ -502,9 +512,16 @@ mod tests {
         let unit = format!("# {SENTINEL}\n[Unit]\nDescription=test\n[Timer]\nPersistent=true\n");
         std::fs::write(dir.join("chump-test-unhealthy.timer"), unit).unwrap();
         let old_home = std::env::var("HOME").unwrap_or_else(|_| "/root".to_string());
+        let old_backend = std::env::var("CHUMP_CRON_BACKEND").ok();
         std::env::set_var("HOME", home.path());
+        std::env::set_var("CHUMP_CRON_BACKEND", "systemd");
         let exit_code = run(&["health".to_string()]);
         std::env::set_var("HOME", old_home);
+        if let Some(b) = old_backend {
+            std::env::set_var("CHUMP_CRON_BACKEND", b);
+        } else {
+            std::env::remove_var("CHUMP_CRON_BACKEND");
+        }
         // With an unhealthy entry (missing schedule), cmd_health must exit 1.
         assert_eq!(
             exit_code, 1,
