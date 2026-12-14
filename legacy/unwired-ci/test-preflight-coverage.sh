@@ -21,8 +21,8 @@ fi
 
 # Expected gates added by INFRA-2350.
 # format: gate_name|bypass_env_var|underlying_script
+# INFRA-2427: pipefail-race-sweep bypass removed (gate is mandatory now)
 EXPECTED_GATES=(
-  "pipefail-race-sweep|CHUMP_PREFLIGHT_SKIP_PIPEFAIL|scripts/ci/test-pipefail-race-sweep.sh"
   "path-filter-coverage|CHUMP_PREFLIGHT_SKIP_PATHFILTER|scripts/ci/check-path-filter-coverage.sh"
   "install-manifest|CHUMP_PREFLIGHT_SKIP_INSTALLMAP|scripts/ci/test-install-script-manifest.sh"
 )
