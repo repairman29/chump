@@ -1,9 +1,9 @@
 {
-  "_read_me_first": "GENERATED FILE \u2014 do not hand-edit. Regenerate with `bash scripts/dev/build-capabilities-registry.sh`. This snapshot is only trustworthy until 2027-01-13T03:58:03Z. If today is on or after that date, this catalog is STALE: re-run the generator before quoting anything in it as the current state of the repo. Verify freshness with `bash scripts/ci/check-capabilities-freshness.sh`.",
+  "_read_me_first": "GENERATED FILE \u2014 do not hand-edit. Regenerate with `bash scripts/dev/build-capabilities-registry.sh`. This snapshot is only trustworthy until 2027-01-13T06:46:06Z. If today is on or after that date, this catalog is STALE: re-run the generator before quoting anything in it as the current state of the repo. Verify freshness with `bash scripts/ci/check-capabilities-freshness.sh`.",
   "schema_version": 1,
   "repo": "repairman29/chump",
-  "generated_at": "2026-12-14T03:58:00Z",
-  "stale_after": "2027-01-13T03:58:03Z",
+  "generated_at": "2026-12-14T06:46:06Z",
+  "stale_after": "2027-01-13T06:46:06Z",
   "staleness_policy": {
     "max_age_days": 30,
     "regenerate_cmd": "bash scripts/dev/build-capabilities-registry.sh",
@@ -22179,7 +22179,7 @@
         {
           "name": "run",
           "kind": "fn",
-          "line": 42
+          "line": 44
         }
       ],
       "ecosystem": "rust"
@@ -42613,5 +42613,5 @@
       "version": "git-sha"
     }
   ],
-  "content_sha256": "e1a6251260cf9f710ce3bc70477e02bae6be514efa929f7c290af528697e75fd"
+  "content_sha256": "b22c5eb7b858f36713bc8c2c956ffc1e4043d141b522c32d8b159de834d7d80a"
 }
