@@ -168,6 +168,10 @@ build_json() {
 # ── Write to ambient.jsonl (always — file-based fallback) ────────────────────
 emit_to_file() {
     local json="$1"
+    if [[ "${DRY_RUN:-0}" == "1" ]]; then
+        printf '[broadcast --dry-run] would append to %s:\n  %s\n' "$AMBIENT" "$json"
+        return 0
+    fi
     mkdir -p "$LOCK_DIR"
     if [[ -x "$EMIT_SCRIPT" ]]; then
         echo "$json" | "$EMIT_SCRIPT" 2>/dev/null && return
@@ -183,6 +187,7 @@ emit_to_file() {
 emit_to_nats() {
     local event_type="$1"
     shift
+    [[ "${DRY_RUN:-0}" == "1" ]] && return 0
     local coord_bin
     coord_bin="$(command -v chump-coord 2>/dev/null || true)"
     [[ -n "$coord_bin" ]] || return 0
@@ -224,8 +229,13 @@ emit_to_inbox() {
         if [[ ${#curator_recipients[@]} -eq 0 ]]; then
             printf '[broadcast] WARN: FEEDBACK fan-out found 0 .curator-opus-*.lock files — inbox write skipped (ambient retained)\n' >&2
             # Emit observable event so watchdogs can detect zero-curator condition.
+            [[ "${DRY_RUN:-0}" == "1" ]] && return 0
             printf '{"ts":"%s","kind":"feedback_fanout_skipped","reason":"no_curator_locks","session":"%s"}\n' \
                 "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$SESSION_ID" >> "$AMBIENT" 2>/dev/null || true
+            return 0
+        fi
+        if [[ "${DRY_RUN:-0}" == "1" ]]; then
+            printf '[broadcast --dry-run] would fan out to %d inbox(es): %s\n' "${#curator_recipients[@]}" "${curator_recipients[*]}"
             return 0
         fi
         local cr
@@ -267,6 +277,13 @@ emit_to_inbox() {
     else
         recipients=("$recipient")
     fi
+    if [[ "${DRY_RUN:-0}" == "1" ]]; then
+        local _d
+        for _d in "${recipients[@]}"; do
+            printf '[broadcast --dry-run] would write to inbox %s/%s.jsonl\n' "$inbox_dir" "$_d"
+        done
+        return 0
+    fi
     local r lock_file
     for r in "${recipients[@]}"; do
         local inbox_file="$inbox_dir/$r.jsonl"
@@ -295,6 +312,7 @@ emit_to_inbox() {
 # tracking per-recipient receipts for those is out of scope for slice A).
 record_sent_pending() {
     local to="$1" corr_id="$2"
+    [[ "${DRY_RUN:-0}" == "1" ]] && return 0
     [[ -n "$to" ]] || return 0
     [[ "$to" == *[*?[]* ]] && return 0
     local timeout="${CHUMP_A2A_DELIVERY_TIMEOUT:-300}"
@@ -330,6 +348,7 @@ place() {
 #
 # scanner-anchor: "kind":"urgent_broadcast"
 route_by_urgency() {
+    [[ "${DRY_RUN:-0}" == "1" ]] && return 0
     local urgency="$1" json="$2" msg_body="$3"
     case "$urgency" in
         INFO|"") return 0 ;;  # no extra routing; default / legacy path
@@ -418,6 +437,8 @@ fi
 # META-158: optional --no-fanout suppresses FEEDBACK fan-out-to-inbox expansion;
 #   when set, emit_to_inbox falls back to single-recipient (silent no-op for empty --to).
 #   CHUMP_NO_FANOUT=1 env var has the same effect.
+# INFRA-2149: --dry-run prints the target expansion + event payload and exits 0
+#   with no side effects (no ambient/inbox/NATS/urgent-inbox/sent-pending writes).
 # All flags can appear in any order before the event-type positional.
 TO=""
 CORR_FLAG=""
@@ -426,8 +447,14 @@ URGENCY="INFO"
 NO_FANOUT="${CHUMP_NO_FANOUT:-0}"
 AWAIT=0
 STRICT=0
+DRY_RUN=0
 while :; do
     case "${1:-}" in
+        --dry-run)
+            # INFRA-2149: preview target expansion + payload; no side effects.
+            DRY_RUN=1
+            shift
+            ;;
         --strict)
             STRICT=1
             shift
@@ -534,7 +561,7 @@ if [[ "$TO" == role:* ]]; then
     RESOLVED_SESSION="$(_resolve_role_to_session "$ROLE_NAME" 2>/dev/null || true)"
     if [[ -n "$RESOLVED_SESSION" ]]; then
         TO="$RESOLVED_SESSION"
-        printf '{"ts":"%s","kind":"a2a_role_resolved","role":"%s","resolved_session":"%s","session":"%s"}\n' \
+        [[ "$DRY_RUN" == "1" ]] || printf '{"ts":"%s","kind":"a2a_role_resolved","role":"%s","resolved_session":"%s","session":"%s"}\n' \
             "$TS" "$ROLE_NAME" "$TO" "$SESSION_ID" >> "$AMBIENT" 2>/dev/null || true
     elif [[ "$STRICT" == "1" ]]; then
         echo "[broadcast --strict] no alive session for role:$ROLE_NAME (checked $LOCK_DIR/fleet-registry.jsonl, ${CHUMP_A2A_ROLE_FRESHNESS_MIN:-30}min freshness window)" >&2
@@ -543,6 +570,10 @@ if [[ "$TO" == role:* ]]; then
         # No --strict: fall back to the slice-C dead-letter queue (same
         # shape a2a-dead-letter-reaper.sh writes) rather than silently
         # dropping the message or guessing a recipient.
+        if [[ "$DRY_RUN" == "1" ]]; then
+            printf '[broadcast --dry-run] role:%s unresolved; would dead-letter\n' "$ROLE_NAME"
+            TO=""
+        else
         mkdir -p "$LOCK_DIR/inbox" 2>/dev/null || true
         python3 -c "
 import json, sys
@@ -562,6 +593,7 @@ with open(sys.argv[5], 'a') as f:
         printf '{"ts":"%s","kind":"a2a_role_resolve_failed","role":"%s","session":"%s"}\n' \
             "$TS" "$ROLE_NAME" "$SESSION_ID" >> "$AMBIENT" 2>/dev/null || true
         TO=""
+        fi
     fi
 fi
 
@@ -783,9 +815,13 @@ case "$EVENT" in
         # record is sandboxable in tests (matches deliberator/consensus-tally,
         # which already respect it) and the e2e path can be verified end-to-end.
         emit_to_file "$JSON"
-        _fb_log="${CHUMP_FEEDBACK_LOG:-$LOCK_DIR/feedback.jsonl}"
-        mkdir -p "$(dirname "$_fb_log")" 2>/dev/null || true
-        printf '%s\n' "$JSON" >> "$_fb_log"
+        if [[ "${DRY_RUN:-0}" == "1" ]]; then
+            printf '[broadcast --dry-run] would write FEEDBACK to %s\n' "${CHUMP_FEEDBACK_LOG:-$LOCK_DIR/feedback.jsonl}"
+        else
+            _fb_log="${CHUMP_FEEDBACK_LOG:-$LOCK_DIR/feedback.jsonl}"
+            mkdir -p "$(dirname "$_fb_log")" 2>/dev/null || true
+            printf '%s\n' "$JSON" >> "$_fb_log"
+        fi
         # META-158: fan-out FEEDBACK kinds to all live curator inboxes.
         # When --to is set, behave as before (single-recipient inbox write).
         # When --to is unset and CHUMP_FLEET_RECV_SIDE_V0=1 and --no-fanout is not set,
@@ -813,7 +849,8 @@ esac
 # INFRA-1944: --await <seconds> — block waiting for the recipient's
 # chump-inbox.sh read to consume this message (kind=a2a_msg_delivered).
 # Default 0 = fire-and-forget, unchanged legacy behavior (exit 0 immediately).
-if [[ "$AWAIT" -gt 0 ]]; then
+# INFRA-2149: skip --await in dry-run mode (no actual send, so no delivery to wait for).
+if [[ "$AWAIT" -gt 0 && "${DRY_RUN:-0}" != "1" ]]; then
     AWAIT_TARGET="${TO:-${EFFECTIVE_TO:-}}"
     if [[ -z "$AWAIT_TARGET" ]]; then
         printf '[broadcast] --await ignored: no --to recipient specified\n' >&2
