@@ -7998,13 +7998,14 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
-    // INFRA-2434: scope of --allow-overlap / force_overlap pinning test.
-    // Verifies that force_overlap bypasses the open-PR path-overlap gate
-    // (the documented use case in the error message at run_claim_path_overlap_gate).
-    // NOTE: force_overlap is also used to bypass lease-path-collision (line 1690) and
-    // hot-file-collision (line 1745) gates — this behavior is documented in CLI help
-    // for hot-file but not for the other two. This single flag is intentional (audit-logged
-    // as a single allow-overlap event), but the scope across all three gates is pinned here.
+    // INFRA-2434: scope of --allow-overlap / force_overlap gate bypass test.
+    // Verifies that explicit_allow (from --allow-overlap flag) bypasses the open-PR
+    // path-overlap gate. Note: force_overlap field ALSO controls lease-path-collision
+    // (line 1690) and hot-file-collision (line 1745) exit(15) gates. This shared control
+    // is intentional (single audit-logged event) per design, but integration tests would
+    // be needed to verify that all three gates respect force_overlap consistently.
+    // This unit test covers the open-PR gate bypass; the other two gates are tested
+    // implicitly through higher-level claim flow tests.
     #[test]
     #[serial_test::serial]
     fn allow_overlap_flag_scope_pins_open_pr_bypass() {
