@@ -610,13 +610,19 @@ pub(crate) fn is_gap_ship_invocation(args: &[&str]) -> bool {
     args.len() >= 2 && args[0] == "gap" && args[1] == "ship"
 }
 
-fn run_chump(chump: &Path, repo_root: &Path, args: &[&str]) -> anyhow::Result<String> {
+/// Build the `chump` child command. Split out of `run_chump` so the
+/// INFRA-9685 stale-check bypass env is unit-testable without spawning.
+pub(crate) fn build_chump_command(chump: &Path, repo_root: &Path, args: &[&str]) -> Command {
     let mut command = Command::new(chump);
     command.current_dir(repo_root).args(args);
     if is_gap_ship_invocation(args) {
         command.env("CHUMP_GAP_SHIP_SKIP_STALE_CHECK", "1");
     }
-    let out = command
+    command
+}
+
+fn run_chump(chump: &Path, repo_root: &Path, args: &[&str]) -> anyhow::Result<String> {
+    let out = build_chump_command(chump, repo_root, args)
         .output()
         .map_err(|e| anyhow::anyhow!("failed to spawn `chump {}`: {e}", args.join(" ")))?;
     if !out.status.success() {
@@ -1636,6 +1642,27 @@ mod tests {
         assert!(is_gap_ship_invocation(&["gap", "ship", "X-1"]));
         assert!(!is_gap_ship_invocation(&["gap", "set", "X-1"]));
         assert!(!is_gap_ship_invocation(&["gap"]));
+        // Mutant: dropping the args[0]=="gap" check would match this.
+        assert!(!is_gap_ship_invocation(&["foo", "ship", "X-1"]));
+    }
+
+    fn stale_skip_env(cmd: &Command) -> Option<Option<String>> {
+        cmd.get_envs()
+            .find(|(k, _)| *k == std::ffi::OsStr::new("CHUMP_GAP_SHIP_SKIP_STALE_CHECK"))
+            .map(|(_, v)| v.map(|v| v.to_string_lossy().into_owned()))
+    }
+
+    #[test]
+    fn build_chump_command_sets_stale_skip_env_only_for_gap_ship_infra_9685() {
+        let chump = Path::new("/nonexistent/chump");
+        let root = Path::new("/tmp");
+        // The CLI checks for exactly "1"; any other value silently re-arms the gate.
+        let ship = build_chump_command(chump, root, &["gap", "ship", "X-1", "--closed-pr", "7"]);
+        assert_eq!(stale_skip_env(&ship), Some(Some("1".to_string())));
+        let set = build_chump_command(chump, root, &["gap", "set", "X-1"]);
+        assert_eq!(stale_skip_env(&set), None);
+        let other = build_chump_command(chump, root, &["foo", "ship", "X-1"]);
+        assert_eq!(stale_skip_env(&other), None);
     }
 
     #[test]
