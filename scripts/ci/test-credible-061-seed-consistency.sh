@@ -80,6 +80,7 @@ for domain in "${DOMAINS[@]}"; do
                     --effort xs \
                     --title "$title" \
                     --force-duplicate \
+                    --acceptance-criteria "Test fixture for seed consistency validation" \
                     $evidence_arg \
                     --quiet 2>&1)"; then
             seeded=1
