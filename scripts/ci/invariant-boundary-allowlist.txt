@@ -53,6 +53,7 @@ organ-binary-freshness-selftest.sh
 pr-shepherd-daemon.sh
 pre-commit-rust-first.sh
 prereg-enforce.sh
+pr-hygiene-unhold.sh
 rescue-stale-pr.sh
 run-cache.sh
 run-local-ci.sh
