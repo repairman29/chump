@@ -602,6 +602,53 @@ mod tests {
     }
 
     #[test]
+    fn infra2046_launchd_no_description_renders_with_fallback_label() {
+        use crate::backend::render_launchd_plist;
+        use crate::backend::Schedule;
+        use crate::spec::{CronSpec, Scope};
+
+        let home = tempdir().unwrap();
+        let dir = home.path().join("Library/LaunchAgents");
+        std::fs::create_dir_all(&dir).unwrap();
+
+        // Create a CronSpec with no description (None).
+        let spec = CronSpec {
+            name: "test-no-desc".to_string(),
+            schedule: Schedule::Interval(300),
+            exec_argv: vec!["/bin/true".to_string()],
+            description: None, // This is the key: no description provided
+            working_dir: None,
+            env: vec![],
+            stdout_log: None,
+            stderr_log: None,
+            scope: Scope::User,
+        };
+
+        let plist_content = render_launchd_plist(&spec);
+        std::fs::write(dir.join("com.chump.test-no-desc.plist"), &plist_content).unwrap();
+
+        // Scan and verify no missing-description failure.
+        let out = scan_launchd(home.path().to_str().unwrap());
+        assert_eq!(out.len(), 1);
+        let failures = classes(&out);
+
+        assert!(
+            !failures.contains(&"missing-description"),
+            "Renderer must write Description key with fallback label when description is None (mutant: renderer leaves out Description when description is None)"
+        );
+
+        // Also verify the description contains the label as fallback.
+        assert!(
+            plist_content.contains("<key>Description</key>"),
+            "Plist must contain Description key"
+        );
+        assert!(
+            plist_content.contains("<string>com.chump.test-no-desc</string>"),
+            "Description value should fall back to label when description is None"
+        );
+    }
+
+    #[test]
     fn infra2046_systemd_missing_description_flagged() {
         let home = tempdir().unwrap();
         let dir = home.path().join(".config/systemd/user");

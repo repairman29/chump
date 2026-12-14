@@ -121,15 +121,12 @@ pub fn render_launchd_plist(spec: &CronSpec) -> String {
         })
         .unwrap_or_default();
 
-    let desc = spec.description.as_deref().unwrap_or("");
-    let desc_xml = if !desc.is_empty() {
-        format!(
-            "    <key>Description</key>\n    <string>{}</string>\n",
-            xml_escape(desc)
-        )
-    } else {
-        String::new()
-    };
+    let label = spec.label();
+    let desc = spec.description.as_deref().unwrap_or(&label);
+    let desc_xml = format!(
+        "    <key>Description</key>\n    <string>{}</string>\n",
+        xml_escape(desc)
+    );
 
     format!(
         r#"<?xml version="1.0" encoding="UTF-8"?>
