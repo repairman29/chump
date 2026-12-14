@@ -38,4 +38,23 @@ grep -q '^user --user is-active chump-foo' "$t/log" || { echo FAIL nonroot-call;
 chk 0 inactive active up root-uses-system-manager
 chk 0 active inactive down root-ignores-user-manager
 grep -q '^sys is-active chump-foo' "$t/log" || { echo FAIL root-call; exit 1; }
+
+# _KEEP_ROOT gate in place_role_unit_files: non-root must skip BOTH deploy units, still place others.
+sed -n '/^      if \[ -n "\${_KEEP_ROOT\[\$f\]:-}" \]; then/,/^      fi$/p' "$f" > "$t/keep.sh"
+grep -q 'id -u' "$t/keep.sh" || { echo FAIL keep-extract; exit 1; }
+keepchk() { # uid expected-placed
+  got="$(PATH="$t/bin:$PATH" STUB_UID="$1" bash -c '
+    info() { :; }
+    declare -A _KEEP_ROOT=( [chump-organ-deploy.service]=1 [chump-organ-deploy.timer]=1 )
+    placed=()
+    for f in chump-organ-deploy.service chump-organ-deploy.timer chump-other.service; do
+      keep=0
+      . "$1"
+      placed+=("$f:$keep")
+    done
+    echo "${placed[*]}"' _ "$t/keep.sh")"
+  [ "$got" = "$2" ] || { echo "FAIL keep-root uid=$1: got=$got"; exit 1; }
+}
+keepchk 1000 "chump-other.service:0"
+keepchk 0 "chump-organ-deploy.service:1 chump-organ-deploy.timer:1 chump-other.service:0"
 echo PASS
