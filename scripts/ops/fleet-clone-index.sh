@@ -56,6 +56,7 @@
 #   CHUMP_REPO_ROOT        chump checkout whose ambient.jsonl to emit to
 #   ALMANAC_CLONE_MARKER   "last full org sweep" marker (default: $ALMANAC_HOME/fleet-clone-index.last)
 #   ALMANAC_CLONE_LOG      human-readable run log (default: $ALMANAC_HOME/fleet-clone-index.log)
+#   ALMANAC_EXCLUDE_FILE   optional newline-delimited repo/slug denylist (default: $ALMANAC_HOME/exclude-repos.txt)
 #
 # Exit codes:
 #   0  sweep ran to completion OR stopped cleanly at the disk floor (partial).
@@ -78,6 +79,7 @@ ALMANAC_DISK_FLOOR_GB="${ALMANAC_DISK_FLOOR_GB:-5}"
 ALMANAC_MAX_REPOS="${ALMANAC_MAX_REPOS:-300}"
 ALMANAC_CLONE_MARKER="${ALMANAC_CLONE_MARKER:-$ALMANAC_HOME/fleet-clone-index.last}"
 ALMANAC_CLONE_LOG="${ALMANAC_CLONE_LOG:-$ALMANAC_HOME/fleet-clone-index.log}"
+ALMANAC_EXCLUDE_FILE="${ALMANAC_EXCLUDE_FILE:-$ALMANAC_HOME/exclude-repos.txt}"
 
 DRY_RUN=0
 DO_REFRESH=1
@@ -155,6 +157,12 @@ registered="$($LOW "$ALMANAC_BIN" repos 2>/dev/null | awk 'NR>1{print $1}')"
 
 slugify() { echo "$1" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9_-]+/-/g; s/-+/-/g; s/^-|-$//g'; }
 
+# Optional operator denylist of private/non-fleet repos that must never be cloned or indexed.
+excluded=""
+if [ -n "$ALMANAC_EXCLUDE_FILE" ] && [ -f "$ALMANAC_EXCLUDE_FILE" ]; then
+    excluded="$(grep -v '^[[:space:]]*#' "$ALMANAC_EXCLUDE_FILE" | sed -E 's/^[[:space:]]+|[[:space:]]+$//g' | grep -v '^$' | tr '[:upper:]' '[:lower:]' || true)"
+fi
+
 START_FREE="$(free_gb)"
 log "org '$CHUMP_FLEET_ORG': $ORG_COUNT repo(s); cache=$ALMANAC_REPO_CACHE; free=${START_FREE}GB; floor=${ALMANAC_DISK_FLOOR_GB}GB; dry_run=$DRY_RUN; limit=$LIMIT"
 # scanner-anchor: "kind":"almanac_fleet_clone_started"  (RESILIENT-1351)
@@ -166,6 +174,13 @@ DISK_STOP=0; DISK_STOP_REPO=""
 for name in "${ORG_REPOS[@]}"; do
     [ -z "$name" ] && continue
     slug="$(slugify "$name")"
+    lname="$(echo "$name" | tr '[:upper:]' '[:lower:]')"
+
+    # explicitly excluded by operator denylist -> never clone or index.
+    if [ -n "$excluded" ] && { echo "$excluded" | grep -qxF "$lname" || echo "$excluded" | grep -qxF "$slug"; }; then
+        SKIP=$((SKIP + 1))
+        continue
+    fi
 
     # already indexed → skip clone; refresh handles freshness.
     if echo "$registered" | grep -qx "$slug"; then
