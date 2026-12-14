@@ -282,8 +282,8 @@ if [[ "${1:-}" == "--self-test" ]]; then
     0
 
   # Case 7: + line as block-comment body → NOT flagged (exit 0)
-  run_case "block-comment body line mentioning bypass var → exit 0" \
-    '+ * CHUMP_PREFLIGHT_SKIP_PIPEFAIL removed per INFRA-2427.' \
+  run_case "block-comment body line mentioning removed bypass var → exit 0" \
+    '+ * CHUMP_PREFLIGHT_SKIP removed per INFRA-2422.' \
     0
 
   # Case 8: + line as actual shell dereference → IS flagged (exit 1, unless allowlisted)
