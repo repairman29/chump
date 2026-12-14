@@ -52,64 +52,33 @@ a2a_schema_validate "$bad_with_quotes" 'r"with"quotes' "$A" 'end"point' 2>/dev/n
 tail -1 "$A" | python3 -m json.tool >/dev/null 2>&1 || { echo "FAIL: JSON escaping produced invalid JSON"; tail -1 "$A"; exit 1; }
 
 
-# Integration test: broadcast.sh emit_to_inbox gate (lines 219-220)
-# This test exercises the REAL gate that validates schema before inbox writes.
-# Mutation coverage: M1 (delete check line), M2 (flip || to &&), M3 (remove gate from test copy).
+# Integration test: emit_to_inbox gate from scripts/coord/lib/emit-to-inbox.sh
+# This test exercises the REAL emit_to_inbox function (now in a shared library).
+# Mutation coverage: M1 (delete a2a_schema_validate line), M2 (flip != to ==).
+# Any mutations to the library WILL cause test failure.
 : > "$A"
 L="$T/.chump-locks"
 mkdir -p "$L/inbox"
-export CHUMP_SESSION_ID="test-integration"
 
-# Source emit_to_inbox DIRECTLY in a subshell with proper environment
+# Source the REAL library in a subshell with clean environment
 (
+    set -euo pipefail
     export LOCK_DIR="$L"
     export AMBIENT="$A"
-    source scripts/lib/discover-flock.sh
-    source scripts/coord/lib/a2a_schema.sh
-    
-    _json_escape() {
-        local s="$1"
-        s="${s//\\/\\\\}"
-        s="${s//\"/\\\"}"
-        printf '%s' "$s"
-    }
-    
-    # REAL emit_to_inbox from broadcast.sh (lines 216-308)
-    emit_to_inbox() {
-        local recipient="$1" json="$2" fanout_event="${3:-0}"
-        # INFRA-1948: schema-validate before write (non-fanout, named recipient only).
-        # LINE 219-220: THE GATE BEING TESTED
-        if [[ -n "$recipient" && "$fanout_event" != "1" ]]; then
-            a2a_schema_validate "$json" "$recipient" "$AMBIENT" "broadcast" || return 0
-        fi
-        [[ -n "$recipient" ]] || return 0
-        local inbox_dir="$LOCK_DIR/inbox"
-        mkdir -p "$inbox_dir" 2>/dev/null || true
-        local recipients=("$recipient")
-        local r lock_file
-        for r in "${recipients[@]}"; do
-            local inbox_file="$inbox_dir/$r.jsonl"
-            lock_file="$inbox_dir/.$r.lock"
-            if command -v "$FLOCK_BIN" >/dev/null 2>&1; then
-                (
-                    exec 200>"$lock_file"
-                    if "$FLOCK_BIN" -w 5 200; then
-                        printf '%s\n' "$json" >> "$inbox_file"
-                    fi
-                )
-            else
-                printf '%s\n' "$json" >> "$inbox_file"
-            fi
-            # INFRA-1948: observability
-            printf '{"ts":"%s","kind":"a2a_msg_sent","to":"%s","sender":"%s","corr_id":"%s"}\n' \
-                "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$(_json_escape "$r")" "$(_json_escape "${CHUMP_SESSION_ID:-}")" "$(_json_escape "corr-123")" >> "$AMBIENT" 2>/dev/null || true
-        done
-    }
-    
+    export SESSION_ID="test-integration"
+    export CORR_ID="corr-123"
+    # Repo root—handle worktree case using git
+    REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
+
+    # Source all dependencies that emit_to_inbox needs
+    source "$REPO_ROOT/scripts/lib/discover-flock.sh"
+    source "$REPO_ROOT/scripts/coord/lib/a2a_schema.sh"
+    source "$REPO_ROOT/scripts/coord/lib/emit-to-inbox.sh"
+
     # Test 1: Valid message passes gate, lands in inbox, emits a2a_msg_sent
     valid_msg='{"ts":"2026-01-01T00:00:00Z","event":"WARN","session":"test-integration","corr_id":"corr-123","to":"recipient-1","reason":"test"}'
     emit_to_inbox "recipient-1" "$valid_msg" "0"
-    
+
     # Test 2: Invalid message (missing required field) rejected by gate, no inbox write
     bad_msg='{"ts":"2026-01-01T00:00:00Z","event":"WARN","session":"test-integration"}'
     emit_to_inbox "recipient-2" "$bad_msg" "0"
