@@ -1,0 +1,2 @@
+# CREDIBLE-081: wired mechanically (census shrink-only, CREDIBLE-1514)
+scripts/ci/test-fleet-wire-leaderboard.sh
