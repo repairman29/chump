@@ -2093,6 +2093,9 @@ jobs:
       - name: code-reviewer unavailable exit 5 smoke (CREDIBLE-1529)
         run: bash scripts/ci/test-code-reviewer-authskip.sh
 
+      - name: fleet-clone-index denylist and disk floor (RESILIENT-1351)
+        run: bash scripts/ci/test-fleet-clone-index.sh
+
       - name: Emit self-hosted runner stats (CREDIBLE-069)
         if: always() && runner.os != 'Linux'
         uses: ./.github/actions/emit-self-hosted-run-stats
