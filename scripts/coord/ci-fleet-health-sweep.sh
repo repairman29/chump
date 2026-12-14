@@ -203,6 +203,7 @@ print('1' if d.get(sys.argv[2],{}).get('filed') else '0')
                 chump gap reserve --domain "$domain" \
                     --title "$title" \
                     --external-repo "$owner_repo" \
+                    --mode-d \
                     --priority P2 --effort xs \
                     2>&1 | tail -5 || echo "[ci-fleet-health-sweep] WARN: gap reserve failed for $owner_repo" >&2
                 # scanner-anchor: "kind":"ci_fleet_health_red"

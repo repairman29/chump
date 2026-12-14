@@ -2053,7 +2053,7 @@ pub(crate) async fn dispatch_gap_admin(
         _ => {
             eprintln!("chump gap <subcommand> [options]");
             eprintln!("  list             [--status open|done] [--json]");
-            eprintln!("  reserve          --domain D --title T [--priority P1] [--effort s] [--external-repo owner/repo]");
+            eprintln!("  reserve          --domain D --title T [--priority P1] [--effort s] [--external-repo owner/repo --mode-d]");
             eprintln!("                     (positional) D title…  — same as --domain / --title");
             eprintln!("  claim            <GAP-ID> [--session ID] [--worktree PATH] [--ttl 3600]");
             eprintln!("  preflight        <GAP-ID> [--repair-pr N] [--repair-of BRANCH]");

@@ -187,6 +187,21 @@ pub(crate) async fn dispatch_gap_or_tail(args: Vec<String>) -> Result<()> {
                     } else {
                         Some(ac_vals)
                     };
+                    let reserve_external_repo = flag("--external-repo");
+                    // INFRA-2170: picker safety guard — external_repo needs a Mode-D marker.
+                    {
+                        let mode_d = args.iter().any(|a| a == "--mode-d");
+                        if let Err(e) = crate::external_repo_mode_d_guard(
+                            reserve_external_repo.as_deref(),
+                            mode_d,
+                        ) {
+                            crate::emit_picker_safety_guard_tripped(
+                                reserve_external_repo.as_deref().unwrap_or(""),
+                            );
+                            eprintln!("{e}");
+                            std::process::exit(2);
+                        }
+                    }
                     let body = gap_route::GapMutationBody {
                         op: "reserve".into(),
                         domain: Some(domain),
@@ -196,7 +211,7 @@ pub(crate) async fn dispatch_gap_or_tail(args: Vec<String>) -> Result<()> {
                         outcome: flag("--outcome"),
                         evidence: flag("--evidence"),
                         acceptance_criteria,
-                        external_repo: flag("--external-repo"),
+                        external_repo: reserve_external_repo,
                         force: Some(args.iter().any(|arg| arg == "--force")),
                         skip_obs_acs: Some(args.iter().any(|arg| arg == "--skip-obs-acs")),
                         ..Default::default()
@@ -1140,6 +1155,19 @@ pub(crate) async fn dispatch_gap_or_tail(args: Vec<String>) -> Result<()> {
                 // with external_repo:<owner/repo> in skills_required at reserve time.
                 // Prevents recurrence of the data gap that caused BEAST routing to fail.
                 let reserve_external_repo = flag("--external-repo");
+                // INFRA-2170: picker safety guard — external_repo needs a Mode-D marker.
+                {
+                    let mode_d = args.iter().any(|a| a == "--mode-d");
+                    if let Err(e) =
+                        crate::external_repo_mode_d_guard(reserve_external_repo.as_deref(), mode_d)
+                    {
+                        crate::emit_picker_safety_guard_tripped(
+                            reserve_external_repo.as_deref().unwrap_or(""),
+                        );
+                        eprintln!("{e}");
+                        std::process::exit(2);
+                    }
+                }
                 let force = args.iter().any(|a| a == "--force");
                 // INFRA-592: --quiet suppresses progress; default emits one-line
                 // per phase to stderr so --json piping of stdout is unaffected.
