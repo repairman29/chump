@@ -7447,32 +7447,49 @@ mod tests {
 
     // INFRA-3765 (INFRA-1688 slice): CHUMP_CLAIM_MODE default + parsing.
     #[test]
+    #[serial_test::serial]
     fn claim_mode_defaults_to_blocking_when_unset() {
+        let old_val = std::env::var("CHUMP_CLAIM_MODE").ok();
         unsafe {
             std::env::remove_var("CHUMP_CLAIM_MODE");
         }
         assert_eq!(claim_mode_from_env(), ClaimMode::Blocking);
+        if let Some(v) = old_val {
+            std::env::set_var("CHUMP_CLAIM_MODE", v);
+        }
     }
 
     #[test]
+    #[serial_test::serial]
     fn claim_mode_advisory_is_case_insensitive() {
+        let old_val = std::env::var("CHUMP_CLAIM_MODE").ok();
         unsafe {
             std::env::set_var("CHUMP_CLAIM_MODE", "Advisory");
         }
         assert_eq!(claim_mode_from_env(), ClaimMode::Advisory);
-        unsafe {
-            std::env::remove_var("CHUMP_CLAIM_MODE");
+        if let Some(v) = old_val {
+            std::env::set_var("CHUMP_CLAIM_MODE", v);
+        } else {
+            unsafe {
+                std::env::remove_var("CHUMP_CLAIM_MODE");
+            }
         }
     }
 
     #[test]
+    #[serial_test::serial]
     fn claim_mode_unrecognized_value_fails_closed_to_blocking() {
+        let old_val = std::env::var("CHUMP_CLAIM_MODE").ok();
         unsafe {
             std::env::set_var("CHUMP_CLAIM_MODE", "bogus");
         }
         assert_eq!(claim_mode_from_env(), ClaimMode::Blocking);
-        unsafe {
-            std::env::remove_var("CHUMP_CLAIM_MODE");
+        if let Some(v) = old_val {
+            std::env::set_var("CHUMP_CLAIM_MODE", v);
+        } else {
+            unsafe {
+                std::env::remove_var("CHUMP_CLAIM_MODE");
+            }
         }
     }
 
@@ -7657,7 +7674,8 @@ mod tests {
         ));
         std::fs::create_dir_all(&dir).unwrap();
         let ambient_path = dir.join("ambient.jsonl");
-        let old_val = std::env::var("CHUMP_CLAIM_PATH_OVERLAP_OPERATOR").ok();
+        let old_operator = std::env::var("CHUMP_CLAIM_PATH_OVERLAP_OPERATOR").ok();
+        let old_mode = std::env::var("CHUMP_CLAIM_MODE").ok();
 
         std::env::remove_var("CHUMP_CLAIM_PATH_OVERLAP_OPERATOR");
         std::env::set_var("CHUMP_CLAIM_MODE", "blocking");
@@ -7679,8 +7697,13 @@ mod tests {
         assert!(result.unwrap_err().contains("Options:"));
 
         std::env::remove_var("CHUMP_CLAIM_PATH_OVERLAP_OPERATOR");
-        if let Some(v) = old_val {
+        if let Some(v) = old_operator {
             std::env::set_var("CHUMP_CLAIM_PATH_OVERLAP_OPERATOR", v);
+        }
+        if let Some(v) = old_mode {
+            std::env::set_var("CHUMP_CLAIM_MODE", v);
+        } else {
+            std::env::remove_var("CHUMP_CLAIM_MODE");
         }
         let _ = std::fs::remove_dir_all(&dir);
     }
@@ -7699,7 +7722,8 @@ mod tests {
         ));
         std::fs::create_dir_all(&dir).unwrap();
         let ambient_path = dir.join("ambient.jsonl");
-        let old_val = std::env::var("CHUMP_CLAIM_PATH_OVERLAP_OPERATOR").ok();
+        let old_operator = std::env::var("CHUMP_CLAIM_PATH_OVERLAP_OPERATOR").ok();
+        let old_mode = std::env::var("CHUMP_CLAIM_MODE").ok();
 
         std::env::set_var("CHUMP_CLAIM_PATH_OVERLAP_OPERATOR", "1");
         std::env::set_var("CHUMP_CLAIM_MODE", "blocking");
@@ -7726,8 +7750,13 @@ mod tests {
         );
 
         std::env::remove_var("CHUMP_CLAIM_PATH_OVERLAP_OPERATOR");
-        if let Some(v) = old_val {
+        if let Some(v) = old_operator {
             std::env::set_var("CHUMP_CLAIM_PATH_OVERLAP_OPERATOR", v);
+        }
+        if let Some(v) = old_mode {
+            std::env::set_var("CHUMP_CLAIM_MODE", v);
+        } else {
+            std::env::remove_var("CHUMP_CLAIM_MODE");
         }
         let _ = std::fs::remove_dir_all(&dir);
     }
@@ -7746,7 +7775,8 @@ mod tests {
         ));
         std::fs::create_dir_all(&dir).unwrap();
         let ambient_path = dir.join("ambient.jsonl");
-        let old_val = std::env::var("CHUMP_CLAIM_PATH_OVERLAP_OPERATOR").ok();
+        let old_operator = std::env::var("CHUMP_CLAIM_PATH_OVERLAP_OPERATOR").ok();
+        let old_mode = std::env::var("CHUMP_CLAIM_MODE").ok();
 
         std::env::remove_var("CHUMP_CLAIM_PATH_OVERLAP_OPERATOR");
         std::env::set_var("CHUMP_CLAIM_MODE", "blocking");
@@ -7772,8 +7802,68 @@ mod tests {
         assert!(contents.contains("99"), "pr_num missing");
 
         std::env::remove_var("CHUMP_CLAIM_PATH_OVERLAP_OPERATOR");
-        if let Some(v) = old_val {
+        if let Some(v) = old_operator {
             std::env::set_var("CHUMP_CLAIM_PATH_OVERLAP_OPERATOR", v);
+        }
+        if let Some(v) = old_mode {
+            std::env::set_var("CHUMP_CLAIM_MODE", v);
+        } else {
+            std::env::remove_var("CHUMP_CLAIM_MODE");
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    // INFRA-2434: Mutants A/B — explicit_allow flag bypass alone must work
+    // (catches mutations that drop explicit_allow from the bypass condition).
+    // This tests the --allow-overlap CLI flag path.
+    #[test]
+    #[serial_test::serial]
+    fn path_overlap_gate_call_site_explicit_allow_bypasses_to_advisory() {
+        let dir = std::env::temp_dir().join(format!(
+            "infra2434-explicit-{}-{}",
+            std::process::id(),
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        let ambient_path = dir.join("ambient.jsonl");
+        let old_operator = std::env::var("CHUMP_CLAIM_PATH_OVERLAP_OPERATOR").ok();
+        let old_mode = std::env::var("CHUMP_CLAIM_MODE").ok();
+
+        std::env::remove_var("CHUMP_CLAIM_PATH_OVERLAP_OPERATOR");
+        std::env::set_var("CHUMP_CLAIM_MODE", "blocking");
+
+        let result = run_claim_path_overlap_gate(
+            false, // operator
+            true,  // explicit_allow (from --allow-overlap flag)
+            &ambient_path,
+            "INFRA-TEST-EXPLICIT",
+            43,
+            "INFRA-OTHER",
+            &["src/file.rs".to_string()],
+        );
+
+        assert!(
+            result.is_ok(),
+            "explicit_allow=true should bypass and return Ok (catches Mutant A: would become true; Mutant B: would drop explicit_allow)"
+        );
+
+        let contents = std::fs::read_to_string(&ambient_path).expect("read ambient");
+        assert!(
+            contents.contains("claim_path_overlap_allowed"),
+            "explicit_allow bypass must emit allowed event"
+        );
+
+        std::env::remove_var("CHUMP_CLAIM_PATH_OVERLAP_OPERATOR");
+        if let Some(v) = old_operator {
+            std::env::set_var("CHUMP_CLAIM_PATH_OVERLAP_OPERATOR", v);
+        }
+        if let Some(v) = old_mode {
+            std::env::set_var("CHUMP_CLAIM_MODE", v);
+        } else {
+            std::env::remove_var("CHUMP_CLAIM_MODE");
         }
         let _ = std::fs::remove_dir_all(&dir);
     }
