@@ -1,0 +1,2 @@
+# INFRA-2146: wired mechanically (census shrink-only, CREDIBLE-1514)
+scripts/ci/test-broadcast-dollar-warn.sh
