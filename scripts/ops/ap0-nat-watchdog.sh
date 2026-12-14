@@ -12,7 +12,7 @@
 #   AP0_IFACE (ap0)  AP0_SUBNET (192.168.12.0/24)  AP0_UPLINK (auto: default route dev)
 #   AP0_DNS_PORT (5354)  AP0_IPTABLES (iptables)  AP0_SKIP_IFACE_CHECK (unset)
 #   AP0_AMBIENT (.chump-locks/ambient.jsonl)
-set -uo pipefail
+set -euo pipefail
 
 IFACE="${AP0_IFACE:-ap0}"
 SUBNET="${AP0_SUBNET:-192.168.12.0/24}"
