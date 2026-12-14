@@ -1,0 +1,2 @@
+# INFRA-9750: wired mechanically (census shrink-only, CREDIBLE-1514)
+scripts/ci/test-ap0-nat-watchdog.sh
