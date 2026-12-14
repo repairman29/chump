@@ -18,7 +18,8 @@ cd "$TMP" && git init -q .
 # INFRA-2170: Isolate test from any fleet server env vars (e.g., CHUMP_GAP_SERVER_MODE,
 # CHUMP_GAP_SERVER, CHUMP_STORE_API_URL) to prevent leaking test gaps into the canonical
 # store when TEST 2 creates a real gap with --mode-d.
-unset CHUMP_GAP_SERVER_MODE CHUMP_GAP_SERVER CHUMP_STORE_API_URL 2>/dev/null || true
+unset CHUMP_GAP_SERVER_MODE CHUMP_GAP_SERVER CHUMP_STORE_API_URL CHUMP_GAP_API_URL 2>/dev/null || true
+export CHUMP_REPO="$TMP" CHUMP_HOME="$TMP"
 
 # TEST 1: refuse without Mode-D marker
 set +e
