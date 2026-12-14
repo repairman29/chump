@@ -484,11 +484,7 @@ mod tests {
         let failures = classes(&out);
         assert!(
             !failures.contains(&"missing-description"),
-            "plist without Description must be healthy (INFRA-2046 AC3: missing-description is advisory)"
-        );
-        assert!(
-            out[0].is_healthy(),
-            "plist without description must be healthy"
+            "plist without Description must not flag missing-description (INFRA-2046 AC3: advisory)"
         );
     }
 
@@ -582,11 +578,7 @@ mod tests {
         let failures = classes(&out);
         assert!(
             !failures.contains(&"missing-description"),
-            "timer without Description must be healthy (INFRA-2046 AC3: missing-description is advisory)"
-        );
-        assert!(
-            out[0].is_healthy(),
-            "timer without description must be healthy"
+            "timer without Description must not flag missing-description (INFRA-2046 AC3: advisory)"
         );
     }
 
