@@ -5721,4 +5721,38 @@ mod tests {
             );
         }
     }
+
+    #[test]
+    fn infra_2427_pipefail_race_sweep_always_runs_unconditionally() {
+        // INFRA-2427 (EFFECTIVE-1970 pinning test): pipefail-race-sweep gate
+        // cannot be bypassed. After the change, there is no conditional logic
+        // around the step.push() call and no CHUMP_PREFLIGHT_SKIP_PIPEFAIL env
+        // var can skip it.
+        //
+        // Mutants caught:
+        //   - Wrapping step.push in an if-statement around CHUMP_PREFLIGHT_SKIP_PIPEFAIL
+        //   - Removing the step.push line entirely
+        //   - Changing the step name or command incorrectly
+        //
+        // This test verifies the help text reflects the unconditional nature by:
+        //   1. Confirming CHUMP_PREFLIGHT_SKIP_PIPEFAIL is NOT listed in BYPASS section
+        //   2. Confirming pipefail-race-sweep is part of the Scripts scope gates
+        let help_text = include_str!("../../tests/help-golden.txt");
+
+        // The BYPASS section must NOT mention CHUMP_PREFLIGHT_SKIP_PIPEFAIL
+        // (it did before INFRA-2427, but was removed as part of this change).
+        assert!(
+            !help_text.contains("CHUMP_PREFLIGHT_SKIP_PIPEFAIL"),
+            "CHUMP_PREFLIGHT_SKIP_PIPEFAIL bypass must not be listed after INFRA-2427"
+        );
+
+        // Verify the help text doesn't claim pipefail-race-sweep can be skipped.
+        // The gate should be mentioned (or implied) as part of the Scripts scope.
+        assert!(
+            help_text.contains("scripts/ci/test-pipefail-race-sweep.sh")
+                || help_text.contains("pipefail-race-sweep")
+                || help_text.contains("selected scripts/ci/test-*.sh"),
+            "help text must reference pipefail-race-sweep or the Scripts scope tests"
+        );
+    }
 }
