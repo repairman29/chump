@@ -26,14 +26,11 @@ class ContentBotsView extends HTMLElement {
     this.#loading = true;
     this.#render();
     try {
-      const r = await fetch('/api/content-bots');
+      const r = await fetch('/api/content-bots/status');
       if (r.ok) {
         const body = await r.json();
-        const byId = new Map((body.bots || []).map((b) => [b.bot_id, b]));
-        this.#bots = this.#bots.map((b) => ({
-          ...b,
-          enabled: byId.has(b.bot_id) ? !!byId.get(b.bot_id).enabled : b.enabled,
-        }));
+        const on = new Set(body.enabledBots || []);
+        this.#bots = this.#bots.map((b) => ({ ...b, enabled: on.has(b.bot_id) }));
       }
     } catch (_e) {
       // Best-effort — leave defaults (all disabled) if the endpoint isn't reachable.
@@ -50,18 +47,14 @@ class ContentBotsView extends HTMLElement {
     bot.enabled = checked;
     this.#render();
 
-    fetch('/api/content-bots/' + botId, {
-      method: 'PUT',
+    fetch('/api/content-bots/toggle', {
+      method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ enabled: checked }),
+      body: JSON.stringify({ bot_id: botId }),
     })
       .then((r) => {
         if (!r.ok) throw r;
-        return r.json();
-      })
-      .then((body) => {
-        bot.enabled = typeof body.enabled === 'boolean' ? body.enabled : checked;
-        this.#render();
+        return this.#load();
       })
       .catch(() => {
         bot.enabled = previous;
