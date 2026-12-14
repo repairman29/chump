@@ -286,6 +286,28 @@ print("")
         return 1
     fi
 
+    # Check for holds placed by other mechanisms (duplicate-pr-detector, DIRTY-Rust holds).
+    # These uses review-held without a protected label, so we need to detect them via comments.
+    # If a comment body contains [dup-pr-detector], this PR is a duplicate loser and should stay held.
+    local dup_check
+    dup_check="$(python3 -c '
+import json, sys
+try:
+    d = json.loads(sys.argv[1])
+except Exception:
+    sys.exit(1)
+for c in d.get("comments") or []:
+    b = c.get("body", "") if isinstance(c, dict) else str(c)
+    if "[dup-pr-detector]" in (b or ""):
+        print("dup-detector"); sys.exit(0)
+print("")
+' "$payload")"
+
+    if [[ -n "$dup_check" ]]; then
+        echo "[review-hold] PR #${pr}: held by duplicate-pr-detector — HELD" >&2
+        return 1
+    fi
+
     # Now check for organ APPROVE without checking for review-held label presence.
     # This is the inverse of review_hold_allows: we only care if approved, not if held.
     local reason
