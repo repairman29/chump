@@ -377,6 +377,7 @@ print(json.dumps(s))
         gap_id="$(CHUMP_ALLOW_STALE_DESTRUCTIVE=1 \
             chump gap reserve --domain META \
                 --title "$title" --priority P1 --effort s \
+                --acceptance-criteria "Investigate and identify the root cause of the shared blocker|Apply fix and verify all blocked PRs can proceed|Close gap when resolved" \
                 --force-duplicate 2>/dev/null | tail -1)"
         gap_id="${gap_id:-UNFILED}"
     fi

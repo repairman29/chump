@@ -126,7 +126,8 @@ file_lint_gap() {
 
     local reserved
     reserved=$(chump gap reserve --domain INFRA --title "$title" \
-        --priority P0 --effort xs 2>&1 | tail -1)
+        --priority P0 --effort xs \
+        --acceptance-criteria "Fix or suppress clippy::$lint across the codebase|Verify no warnings remain with cargo clippy" 2>&1 | tail -1)
     if [[ ! "$reserved" =~ ^INFRA-[0-9]+$ ]]; then
         warn "chump gap reserve failed for clippy::$lint: $reserved"
         return

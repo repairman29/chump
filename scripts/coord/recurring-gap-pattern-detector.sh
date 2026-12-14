@@ -336,6 +336,7 @@ if k:
             chump gap reserve --domain META \
                 --title "$title" --priority P1 --effort s \
                 --description "$evidence" --evidence "$evidence" \
+                --acceptance-criteria "Investigate why pattern \"$keyword\" appears repeatedly|Implement fix or preventive measure|Verify pattern has stopped recurring|Close gap when pattern ceases" \
                 --force-duplicate 2>/dev/null | tail -1)"
         gap_id="${gap_id:-UNFILED}"
         if [ "$QUIET" -eq 0 ]; then

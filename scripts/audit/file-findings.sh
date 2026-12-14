@@ -121,7 +121,7 @@ print(str(e["count"]) + "\t" + existing_id)
         continue
     fi
 
-    new_id="$(chump gap reserve --domain "$domain" --title "$title" --priority "$prio" --effort "$effort" 2>/dev/null | tail -1)"
+    new_id="$(chump gap reserve --domain "$domain" --title "$title" --priority "$prio" --effort "$effort" --acceptance-criteria "Address the finding: $title|Verify the finding is resolved|Close gap when complete" 2>/dev/null | tail -1)"
     if [ -z "$new_id" ] || [ "${new_id#*-}" = "$new_id" ]; then
         echo "[file-findings] WARN: gap reserve failed for key=$key" >&2
         skipped=$((skipped + 1))

@@ -289,6 +289,7 @@ DESC
         --priority P0 \
         --effort s \
         --title "$title" \
+        --acceptance-criteria "Identify root cause of trunk-red state|Fix or revert the offending commit|Re-run CI on a clean change to verify resolution" \
         --force-duplicate 2>&1)" || exit_code=$?
     exit_code="${exit_code:-0}"
 

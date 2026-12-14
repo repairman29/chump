@@ -180,7 +180,7 @@ try_file_gap() {
     fi
 
     local reserve_out gap_id
-    reserve_out="$("$_chump" gap reserve --domain INFRA --title "$title" --priority "$priority" --effort "$effort" 2>&1)"
+    reserve_out="$("$_chump" gap reserve --domain INFRA --title "$title" --priority "$priority" --effort "$effort" --acceptance-criteria "Investigate escalation signal and determine if intervention is needed|Take corrective action if warranted|Close gap when escalation is resolved or determined not actionable" 2>&1)"
     gap_id="$(printf '%s\n' "$reserve_out" | grep -oE '[A-Z]+-[0-9]+' | head -1)"
     if [[ -z "$gap_id" ]]; then
         echo "[escalation-tier] WARN: gap reserve for rule=$rule_id did not return a gap id: $reserve_out" >&2

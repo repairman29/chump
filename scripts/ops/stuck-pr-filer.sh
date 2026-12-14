@@ -404,7 +404,8 @@ file_stuck_gap() {
 
     local reserved
     reserved=$(chump gap reserve --domain INFRA --title "$title" \
-        --priority P1 --effort xs 2>&1 | tail -1)
+        --priority P1 --effort xs \
+        --acceptance-criteria "Identify and fix the blocker holding PR #${pr_num}|Re-run checks to verify resolution|Close this gap with the fix PR" 2>&1 | tail -1)
     if [[ ! "$reserved" =~ ^INFRA-[0-9]+$ ]]; then
         warn "chump gap reserve failed for PR #${pr_num}: $reserved"
         return
@@ -584,7 +585,8 @@ $(git diff "${_last_commit}^" "$_last_commit" -- "$_script_path" 2>/dev/null | h
 
                 local _reserved
                 _reserved=$(chump gap reserve --domain INFRA --title "$_title" \
-                    --priority P1 --effort s 2>&1 | tail -1)
+                    --priority P1 --effort s \
+                    --acceptance-criteria "Identify and fix the shared blocker affecting multiple PRs on $_check_name|Verify check passes on a clean PR|Close gap when fix is merged" 2>&1 | tail -1)
                 if [[ ! "$_reserved" =~ ^INFRA-[0-9]+$ ]]; then
                     warn "chump gap reserve failed for shared-blocker '$_check_name': $_reserved"
                     continue
