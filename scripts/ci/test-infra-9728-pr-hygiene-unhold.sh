@@ -27,9 +27,9 @@ fi
 if [[ "$1" == "pr" && "$2" == "view" ]]; then
     pr="$3"
     if [[ "$pr" == "6" ]]; then
-        # PR #6: has organ APPROVE for this head
+        # PR #6: has organ APPROVE for this head (should PASS)
         cat <<'JSON'
-{"comments":[{"author":{"login":"review-organ"},"body":"head: 1234567\nVERDICT: APPROVE\nblockers: none","createdAt":"2026-12-14T00:30:00Z"}],"labels":[{"name":"review-held"}]}
+{"comments":[{"author":{"login":"review-organ"},"body":"head: 1234567890ab\nVERDICT: APPROVE\nblockers: none","createdAt":"2026-12-14T00:30:00Z"}],"labels":[{"name":"review-held"}]}
 JSON
     elif [[ "$pr" == "1" ]]; then
         # PR #1: unreviewed (no comments)
@@ -37,12 +37,38 @@ JSON
 {"comments":[],"labels":[{"name":"review-held"}]}
 JSON
     elif [[ "$pr" == "5" ]]; then
-        # PR #5: has stale APPROVE (from before head changed)
+        # PR #5: has APPROVE for wrong head (should NOT be unheld)
         cat <<'JSON'
-{"comments":[{"author":{"login":"review-organ"},"body":"head: abc\nVERDICT: APPROVE\nblockers: none","createdAt":"2026-12-14T01:40:00Z"}],"labels":[{"name":"review-held"}]}
+{"comments":[{"author":{"login":"review-organ"},"body":"head: oldhead00abc\nVERDICT: APPROVE\nblockers: none","createdAt":"2026-12-14T01:40:00Z"}],"labels":[{"name":"review-held"}]}
+JSON
+    elif [[ "$pr" == "7" ]]; then
+        # PR #7: has APPROVE from UNTRUSTED author (security test - must NOT unhold)
+        cat <<'JSON'
+{"comments":[{"author":{"login":"untrusted-user"},"body":"head: aabbccddee11\nVERDICT: APPROVE\nblockers: none","createdAt":"2026-12-14T00:30:00Z"}],"labels":[{"name":"review-held"}]}
+JSON
+    elif [[ "$pr" == "8" ]]; then
+        # PR #8: has APPROVE for wrong head (head-prefix check - must NOT unhold)
+        # PR head is 1111111111ff, but comment says 2222222222ff (different head, same length)
+        cat <<'JSON'
+{"comments":[{"author":{"login":"review-organ"},"body":"head: 2222222222ff\nVERDICT: APPROVE\nblockers: none","createdAt":"2026-12-14T00:30:00Z"}],"labels":[{"name":"review-held"}]}
+JSON
+    elif [[ "$pr" == "9" ]]; then
+        # PR #9: has APPROVE with blockers (must NOT unhold)
+        cat <<'JSON'
+{"comments":[{"author":{"login":"review-organ"},"body":"head: ccddeeaabb33\nVERDICT: APPROVE\nblockers: missing-test-coverage","createdAt":"2026-12-14T00:30:00Z"}],"labels":[{"name":"review-held"}]}
+JSON
+    elif [[ "$pr" == "10" ]]; then
+        # PR #10: DIRTY state with APPROVE (should NOT unhold - filtered in list step)
+        cat <<'JSON'
+{"comments":[{"author":{"login":"review-organ"},"body":"head: ddeeaabbcc44\nVERDICT: APPROVE\nblockers: none","createdAt":"2026-12-14T00:30:00Z"}],"labels":[{"name":"review-held"}]}
+JSON
+    elif [[ "$pr" == "11" ]]; then
+        # PR #11: age exactly 30 min (boundary test - must NOT unhold with > check)
+        cat <<'JSON'
+{"comments":[{"author":{"login":"review-organ"},"body":"head: eeaabbccdd55\nVERDICT: APPROVE\nblockers: none","createdAt":"2026-12-14T00:30:00Z"}],"labels":[{"name":"review-held"}]}
 JSON
     else
-        # PRs 2-4: have review-needs-mutants or needs-human (not checked for APPROVE)
+        # PRs 2-4: have protected labels (not checked for APPROVE)
         cat <<'JSON'
 {"comments":[],"labels":[{"name":"review-held"}]}
 JSON
@@ -73,21 +99,31 @@ source "$_review_hold_lib_dir/review-hold.sh"
 WRAPPER
 
 
-# Fixture with 6 PRs (using valid hex head SHAs):
+# Fixture with 11 PRs (using valid hex head SHAs):
 # 1: stale CLEAN MERGEABLE review-held, unreviewed → should NOT unhold (no APPROVE)
 # 2: stale CLEAN MERGEABLE review-held + needs-human (protected label) → should NOT unhold
 # 3: stale CLEAN MERGEABLE review-held + no-auto-merge (protected label) → should NOT unhold
 # 4: stale CLEAN MERGEABLE review-held + review-needs-mutants (protected label) → should NOT unhold
 # 5: young (10 min old) CLEAN MERGEABLE review-held → should NOT unhold (age boundary: > 30 not >=)
-# 6: stale CLEAN MERGEABLE review-held, has APPROVE → should unhold
+# 6: stale CLEAN MERGEABLE review-held, has APPROVE from organ → should unhold
+# 7: stale CLEAN MERGEABLE review-held, has APPROVE from untrusted author → should NOT unhold (security: author-trust)
+# 8: stale CLEAN MERGEABLE review-held, has APPROVE for wrong head → should NOT unhold (head-prefix check)
+# 9: stale CLEAN MERGEABLE review-held, has APPROVE with blockers → should NOT unhold (blockers downgrade)
+# 10: stale DIRTY review-held, has APPROVE → should NOT unhold (CLEAN check)
+# 11: stale CLEAN review-held, age exactly 30 min, has APPROVE → should NOT unhold (age > 30 not >=)
 L='[{"name":"review-held"}]'
 cat > "$T/fx.json" <<JSON
-[{"number":1,"labels":$L,"mergeStateStatus":"CLEAN","mergeable":"MERGEABLE","reviewDecision":"","updatedAt":"2026-12-14T00:00:00Z","headRefOid":"abc123def45"},
+[{"number":1,"labels":$L,"mergeStateStatus":"CLEAN","mergeable":"MERGEABLE","reviewDecision":"","updatedAt":"2026-12-14T00:00:00Z","headRefOid":"abc123def456"},
  {"number":2,"labels":[{"name":"review-held"},{"name":"needs-human"}],"mergeStateStatus":"CLEAN","mergeable":"MERGEABLE","reviewDecision":"","updatedAt":"2026-12-14T00:00:00Z","headRefOid":"def456789abc"},
- {"number":3,"labels":[{"name":"review-held"},{"name":"no-auto-merge"}],"mergeStateStatus":"CLEAN","mergeable":"MERGEABLE","reviewDecision":"","updatedAt":"2026-12-14T00:00:00Z","headRefOid":"ghi789012def"},
- {"number":4,"labels":[{"name":"review-held"},{"name":"review-needs-mutants"}],"mergeStateStatus":"CLEAN","mergeable":"MERGEABLE","reviewDecision":"","updatedAt":"2026-12-14T00:00:00Z","headRefOid":"jkl012345ghi"},
- {"number":5,"labels":$L,"mergeStateStatus":"CLEAN","mergeable":"MERGEABLE","reviewDecision":"","updatedAt":"2026-12-14T01:50:00Z","headRefOid":"mno345678jkl"},
- {"number":6,"labels":$L,"mergeStateStatus":"CLEAN","mergeable":"MERGEABLE","reviewDecision":"","updatedAt":"2026-12-14T00:00:00Z","headRefOid":"1234567890ab"}]
+ {"number":3,"labels":[{"name":"review-held"},{"name":"no-auto-merge"}],"mergeStateStatus":"CLEAN","mergeable":"MERGEABLE","reviewDecision":"","updatedAt":"2026-12-14T00:00:00Z","headRefOid":"edcba987654"},
+ {"number":4,"labels":[{"name":"review-held"},{"name":"review-needs-mutants"}],"mergeStateStatus":"CLEAN","mergeable":"MERGEABLE","reviewDecision":"","updatedAt":"2026-12-14T00:00:00Z","headRefOid":"fedcba98765"},
+ {"number":5,"labels":$L,"mergeStateStatus":"CLEAN","mergeable":"MERGEABLE","reviewDecision":"","updatedAt":"2026-12-14T01:50:00Z","headRefOid":"aabbccddee00"},
+ {"number":6,"labels":$L,"mergeStateStatus":"CLEAN","mergeable":"MERGEABLE","reviewDecision":"","updatedAt":"2026-12-14T00:00:00Z","headRefOid":"1234567890ab"},
+ {"number":7,"labels":$L,"mergeStateStatus":"CLEAN","mergeable":"MERGEABLE","reviewDecision":"","updatedAt":"2026-12-14T00:00:00Z","headRefOid":"aabbccddee11"},
+ {"number":8,"labels":$L,"mergeStateStatus":"CLEAN","mergeable":"MERGEABLE","reviewDecision":"","updatedAt":"2026-12-14T00:00:00Z","headRefOid":"1111111111ff"},
+ {"number":9,"labels":$L,"mergeStateStatus":"CLEAN","mergeable":"MERGEABLE","reviewDecision":"","updatedAt":"2026-12-14T00:00:00Z","headRefOid":"ccddeeaabb33"},
+ {"number":10,"labels":$L,"mergeStateStatus":"DIRTY","mergeable":"MERGEABLE","reviewDecision":"","updatedAt":"2026-12-14T00:00:00Z","headRefOid":"ddeeaabbcc44"},
+ {"number":11,"labels":$L,"mergeStateStatus":"CLEAN","mergeable":"MERGEABLE","reviewDecision":"","updatedAt":"2026-12-14T01:30:00Z","headRefOid":"eeaabbccdd55"}]
 JSON
 
 export PATH="$T/bin:$PATH"
@@ -106,37 +142,65 @@ chmod +x "$T/pr-hygiene-unhold.sh"
 
 : > "$T/edits"
 
-# Dry-run should list PRs 1 & 6 as candidates (before review_hold_allows check).
-out="$(bash "$T/pr-hygiene-unhold.sh" 2>&1 | head -50)"
+# Dry-run should list only PRs that pass initial filters (not review_hold_allows check yet).
+# PRs 1, 6, 7, 8, 9 should be listed (old enough >30min, CLEAN, MERGEABLE, review-held only, no protected labels)
+# but NOT 2,3,4 (have protected labels), NOT 5 (too young: 10 min < 30 min), NOT 10 (DIRTY), NOT 11 (exactly 30 min, boundary: > not >=)
+out="$(bash "$T/pr-hygiene-unhold.sh" 2>&1)"
 [[ -z "$(cat "$T/edits")" ]] || { echo "FAIL: dry-run edited"; exit 1; }
-# Dry-run lists PRs 1 and 6 (old enough, CLEAN, MERGEABLE, review-held only).
+
+# Dry-run should list PR 1, 6, 7, 8, 9 (all >30 min old, CLEAN/MERGEABLE, no protected labels)
 grep -q "PR #1:" <<<"$out" || { echo "FAIL: PR1 not in dry-run"; exit 1; }
 grep -q "PR #6:" <<<"$out" || { echo "FAIL: PR6 not in dry-run"; exit 1; }
+grep -q "PR #7:" <<<"$out" || { echo "FAIL: PR7 not in dry-run (security test fixture)"; exit 1; }
+grep -q "PR #8:" <<<"$out" || { echo "FAIL: PR8 not in dry-run (head-prefix test)"; exit 1; }
+grep -q "PR #9:" <<<"$out" || { echo "FAIL: PR9 not in dry-run (blockers test)"; exit 1; }
+
 # Should NOT list PR 2, 3, 4 (have protected labels).
 grep -q "PR #2:" <<<"$out" && { echo "FAIL: PR2 (needs-human) should not be listed"; exit 1; }
 grep -q "PR #3:" <<<"$out" && { echo "FAIL: PR3 (no-auto-merge) should not be listed"; exit 1; }
 grep -q "PR #4:" <<<"$out" && { echo "FAIL: PR4 (review-needs-mutants) should not be listed"; exit 1; }
 # Should NOT list PR 5 (too young: 10 min < 30 min).
 grep -q "PR #5:" <<<"$out" && { echo "FAIL: PR5 (too young, age boundary) should not be listed"; exit 1; }
+# Should NOT list PR 10 (DIRTY, not CLEAN)
+grep -q "PR #10:" <<<"$out" && { echo "FAIL: PR10 (DIRTY) should not be listed"; exit 1; }
+# Should NOT list PR 11 (exactly 30 min old — boundary: > not >=)
+grep -q "PR #11:" <<<"$out" && { echo "FAIL: PR11 (age boundary: exactly 30 min, should use >) should not be listed"; exit 1; }
 
-# Apply and verify only PR #6 gets unheld (review_hold_allows passes).
+# Apply and verify only PR #6 gets unheld.
+# PRs 1, 7, 8, 9 are listed and should be blocked by review_hold_allows for different reasons:
+# - PR #1: no APPROVE comment at all
+# - PR #7: APPROVE from untrusted (non-organ) author (security mutant BLOCKER)
+# - PR #8: APPROVE for wrong head (head-prefix check mutant BLOCKER)
+# - PR #9: APPROVE with non-empty blockers (blockers downgrade mutant BLOCKER)
+# PR #11 is NOT listed (filtered by age boundary: exactly 30 min, need > not >=)
 : > "$T/edits"
 bash "$T/pr-hygiene-unhold.sh" --apply >/dev/null 2>&1
 edits="$(cat "$T/edits")"
 
 # Should have exactly 1 edit: PR #6's review-held label removed.
-edit_count="$(echo "$edits" | wc -l)"
-[[ "$edit_count" -eq 1 ]] || { echo "FAIL: expected 1 edit, got $edit_count"; exit 1; }
+edit_count="$(grep -c 'label:review-held' <<<"$edits" || true)"
+[[ "$edit_count" -eq 1 ]] || { echo "FAIL: expected 1 --remove-label edit, got $edit_count edits: $edits"; exit 1; }
 
-# Verify it's pr:6 label:review-held (not pr:1, and not an --add-label mutation).
+# Verify it's pr:6 label:review-held (not pr:1, 7, 8, 9).
 grep -q "pr:6 label:review-held" <<<"$edits" || {
     echo "FAIL: expected 'pr:6 label:review-held', got '$edits'"
     exit 1
 }
 
-# Verify ambient event was emitted.
+# Ensure no other PRs were edited - these should be blocked by review_hold_allows.
+grep -q "pr:1 " <<<"$edits" && { echo "FAIL: PR #1 should not be edited (no approve comment)"; exit 1; }
+grep -q "pr:7 " <<<"$edits" && { echo "FAIL: PR #7 should not be edited (untrusted author - BLOCKER mutant)"; exit 1; }
+grep -q "pr:8 " <<<"$edits" && { echo "FAIL: PR #8 should not be edited (wrong head - BLOCKER mutant)"; exit 1; }
+grep -q "pr:9 " <<<"$edits" && { echo "FAIL: PR #9 should not be edited (has blockers - BLOCKER mutant)"; exit 1; }
+grep -q "pr:11 " <<<"$edits" && { echo "FAIL: PR #11 should not be edited (age boundary filter)"; exit 1; }
+
+# Verify ambient event was emitted for PR #6 only.
 grep -q '"kind":"pr_hygiene_unheld","pr":6' "$T/amb.jsonl" || {
     echo "FAIL: no ambient event for PR #6"
+    exit 1
+}
+grep -q '"kind":"pr_hygiene_unheld","pr":1' "$T/amb.jsonl" && {
+    echo "FAIL: unexpected ambient event for PR #1"
     exit 1
 }
 
