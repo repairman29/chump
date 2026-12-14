@@ -2049,24 +2049,24 @@ pub fn run(argv: &[String]) -> i32 {
                 &["bash", "scripts/ci/test-chump-subcommand-help.sh"],
                 GateKind::Rust,
             ));
-            // INFRA-2144: broadcast.sh --help exit-code pinning gate. Catches
-            // mutants where --help exit code changes (M1), or the help case is
-            // deleted (M2), or usage goes to stderr instead of stdout (M3), or
-            // early exit is removed (M4). Prevents regressions in core A2A machinery.
-            steps.push(step(
-                "broadcast-help",
-                &["bash", "scripts/ci/test-broadcast-help.sh"],
-                GateKind::Rust,
-            ));
-            // INFRA-2144: gate-change pinning test. Verifies the broadcast-help
-            // gate is properly registered and invokes the correct test script.
-            // Satisfies review-needs-mutants: exercises the exact gate call site.
-            steps.push(step(
-                "broadcast-help gate registration (INFRA-2144)",
-                &["bash", "scripts/ci/test-preflight-broadcast-help-gate.sh"],
-                GateKind::Rust,
-            ));
         }
+        // INFRA-2144: broadcast.sh --help exit-code pinning gate. Catches
+        // mutants where --help exit code changes (M1), or the help case is
+        // deleted (M2), or usage goes to stderr instead of stdout (M3), or
+        // early exit is removed (M4). Prevents regressions in core A2A machinery.
+        steps.push(step(
+            "broadcast-help",
+            &["bash", "scripts/ci/test-broadcast-help.sh"],
+            GateKind::Scripts,
+        ));
+        // INFRA-2144: gate-change pinning test. Verifies the broadcast-help
+        // gate is properly registered and invokes the correct test script.
+        // Satisfies review-needs-mutants: exercises the exact gate call site.
+        steps.push(step(
+            "broadcast-help gate registration (INFRA-2144)",
+            &["bash", "scripts/ci/test-preflight-broadcast-help-gate.sh"],
+            GateKind::Rust,
+        ));
         // MISSION-033: repos table migration + CLI + auto-import gate.
         // Verifies the repos table schema, all 3 indexes, upsert_repos_from_skills
         // auto-population, and the full chump repos list/show/add/set/rm CLI.

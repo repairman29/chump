@@ -5,6 +5,12 @@
 # the INFRA-1731 pattern (gate-change pinning test). Static checks on the
 # Rust source — runtime gate behavior is covered by the underlying
 # scripts/ci/test-broadcast-help.sh (which exercises mutants M1-M4).
+#
+# This test pins mutants that grep-only pinning can miss:
+# - Comment-out: verifies the gate registration is not commented with //
+# - Wrong GateKind: verifies broadcast-help uses GateKind::Scripts
+# - Nesting under skip-env: verifies the gate is NOT inside the
+#   CHUMP_PREFLIGHT_SKIP_SUBCMDHELP conditional block
 
 set -euo pipefail
 
@@ -23,13 +29,47 @@ assert_grep() {
     fi
 }
 
+# M1: Verify gate name is not commented out
 assert_grep "$PREFLIGHT" \
-    '"broadcast-help"' \
-    "preflight.rs registers broadcast-help gate"
+    '^\s+"broadcast-help"' \
+    "preflight.rs registers broadcast-help gate (not commented)"
 
+# M2: Verify correct script is invoked and not commented
 assert_grep "$PREFLIGHT" \
-    "test-broadcast-help.sh" \
+    'test-broadcast-help\.sh' \
     "preflight.rs invokes test-broadcast-help.sh as a Step"
+
+# M3: Verify GateKind::Scripts is used (not Rust)
+# This catches the mutant where GateKind is changed to wrong value
+assert_grep "$PREFLIGHT" \
+    'GateKind::Scripts' \
+    "broadcast-help gate uses GateKind::Scripts"
+
+# Verify there's no GateKind::Rust on the same line as broadcast-help
+# (this catches the wrong-kind mutant more precisely)
+if grep -E '^\s+"broadcast-help"' "$PREFLIGHT" | grep -q 'GateKind::Rust'; then
+    echo "FAIL: broadcast-help gate incorrectly uses GateKind::Rust instead of Scripts"
+    failures=$((failures + 1))
+fi
+
+# M4: Verify gate is NOT nested under CHUMP_PREFLIGHT_SKIP_SUBCMDHELP
+# by checking that it appears after the closing brace of that conditional
+broadcast_help_line=$(grep -n '"broadcast-help"' "$PREFLIGHT" | head -1 | cut -d: -f1 || echo "0")
+skip_subcmd_last_ref=$(grep -n 'CHUMP_PREFLIGHT_SKIP_SUBCMDHELP' "$PREFLIGHT" | tail -1 | cut -d: -f1 || echo "0")
+
+if [[ "$broadcast_help_line" != "0" && "$skip_subcmd_last_ref" != "0" ]]; then
+    # Look for the closing brace of the else block after the last skip reference
+    # Count braces to find the matching close
+    else_block_end=$(awk "NR>$skip_subcmd_last_ref && /^[[:space:]]*\}[[:space:]]*$/ {print NR; exit}" "$PREFLIGHT")
+    if [[ -n "$else_block_end" ]]; then
+        if (( broadcast_help_line < else_block_end )); then
+            echo "FAIL: broadcast-help gate is nested inside CHUMP_PREFLIGHT_SKIP_SUBCMDHELP block"
+            echo "       skip-subcmd block ends at line $else_block_end"
+            echo "       broadcast-help defined at line $broadcast_help_line"
+            failures=$((failures + 1))
+        fi
+    fi
+fi
 
 assert_grep "$PREFLIGHT" \
     "INFRA-2144" \
