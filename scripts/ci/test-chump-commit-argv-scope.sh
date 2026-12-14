@@ -6,35 +6,86 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 S="$ROOT/scripts/coord/chump-commit.sh"
 fail=0
+
+# Text checks on the script
 sed -n '/INFRA-1833: auto-fmt-on-commit/,/INFRA-1853/p' "$S" | grep -q 'git add -A' \
   && { echo "FAIL: bare git add -A still in auto-fmt block"; fail=1; }
 grep -q 'OUTSIDE the declared argv' "$S" || { echo "FAIL: no loud outside-argv diagnostic"; fail=1; }
 
-# Behavioral: extract the re-stage logic and run it in a scratch repo.
+# Behavioral: run the REAL chump-commit.sh in a scratch repo with a stub cargo.
 d="$(mktemp -d)"; trap 'rm -rf "$d"' EXIT
-cd "$d"; git init -q .; git config user.email t@t; git config user.name t
-echo base > foo.rs; echo base > other.rs; git add . ; git commit -qm init
-echo "" > .chump-no-reap   # untracked marker
-run_logic() { # $1 = fmt-touched files (space sep); FILES from $2...
-  local touched="$1"; shift; local FILES=("$@")
-  local _fmt_before _fmt_after _fmt_new _f _in _d _dn
-  _fmt_before="$(git diff --name-only || true)"
-  for t in $touched; do echo fmt >> "$t"; done
-  _fmt_after="$(git diff --name-only || true)"
-  _fmt_new="$(comm -13 <(printf '%s\n' "$_fmt_before" | sort -u) <(printf '%s\n' "$_fmt_after" | sort -u))"
-  _fmt_stage=(); _fmt_outside=()
-  while IFS= read -r _f; do
-    [[ -z "$_f" ]] && continue; _in=0
-    for _d in "${FILES[@]}"; do _dn="${_d%/}"; [[ "$_f" == "$_dn" || "$_f" == "$_dn"/* ]] && { _in=1; break; }; done
-    if [[ $_in -eq 1 ]]; then _fmt_stage+=("$_f"); else _fmt_outside+=("$_f"); fi
-  done <<< "$_fmt_new"
-  [[ ${#_fmt_outside[@]} -gt 0 ]] && return 1
-  [[ ${#_fmt_stage[@]} -gt 0 ]] && git add -- "${_fmt_stage[@]}"
-  return 0
-}
-run_logic "foo.rs" foo.rs || { echo "FAIL: in-argv fmt rejected"; fail=1; }
-[[ "$(git diff --cached --name-only)" == "foo.rs" ]] || { echo "FAIL: staged set != foo.rs only"; fail=1; }
-git reset -q --hard
-echo "" > .chump-no-reap
-if run_logic "foo.rs other.rs" foo.rs; then echo "FAIL: outside-argv fmt not rejected"; fail=1; fi
+cd "$d"
+git init -q .
+git config user.email t@t
+git config user.name t
+
+# Create stub cargo that modifies files (simulates fmt behavior)
+mkdir -p bin
+cat > bin/cargo << 'CARGO_STUB'
+#!/usr/bin/env bash
+if [[ "$1" == "fmt" ]]; then
+  IFS=: read -ra TOUCH_LIST <<< "${CARGO_FMT_TOUCH_LIST:-}"
+  for f in "${TOUCH_LIST[@]}"; do
+    [[ -n "$f" ]] && echo "fmt" >> "$f"
+  done
+fi
+CARGO_STUB
+chmod +x bin/cargo
+export PATH="$d/bin:$PATH"
+
+# Initialize repo
+echo base > foo.rs
+echo base > other.rs
+git add .
+git commit -qm init
+
+# Test 1: fmt touches only files in argv — should succeed
+echo "=== Test 1: fmt touches only in-argv files ===" >&2
+git checkout -q foo.rs other.rs  # Reset to baseline
+echo "content" > foo.rs
+git add foo.rs
+
+export CARGO_FMT_TOUCH_LIST="foo.rs"
+if "$S" foo.rs -m "test commit" 2>&1 | head -20; then
+  # Verify the commit happened and contains only foo.rs
+  if git show --name-only --format= HEAD | grep -q foo.rs; then
+    if ! git show --name-only --format= HEAD | grep -q other.rs; then
+      echo "✓ Test 1 passed: committed foo.rs only" >&2
+    else
+      echo "FAIL: Test 1 other.rs in commit" >&2
+      fail=1
+    fi
+  else
+    echo "FAIL: Test 1 foo.rs not in commit" >&2
+    fail=1
+  fi
+else
+  echo "FAIL: Test 1 command failed" >&2
+  fail=1
+fi
+
+# Test 2: fmt touches files outside argv — must exit 1
+echo "=== Test 2: fmt touches outside-argv files ===" >&2
+git checkout -q foo.rs other.rs
+echo "content2" > foo.rs
+git add foo.rs
+
+export CARGO_FMT_TOUCH_LIST="foo.rs:other.rs"
+set +e
+"$S" foo.rs -m "test commit 2" 2>&1 | head -20
+rc=$?
+set -e
+
+if [[ $rc -eq 1 ]]; then
+  echo "✓ Test 2 passed: exit code 1 when fmt touches outside-argv files" >&2
+  # Verify: no commit should have been created (HEAD should still be Test 1 commit)
+  if git show HEAD --format=%s | grep -q "test commit 2"; then
+    echo "FAIL: Test 2 should not have committed" >&2
+    fail=1
+  fi
+else
+  echo "FAIL: Test 2 exit code was $rc, expected 1" >&2
+  fail=1
+fi
+
 [[ $fail -eq 0 ]] && echo "PASS: test-chump-commit-argv-scope" || exit 1
