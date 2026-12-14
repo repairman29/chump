@@ -1,0 +1,2 @@
+# INFRA-9751: wired mechanically (census shrink-only, CREDIBLE-1514)
+scripts/ci/test-infra-9751-host-paths-sed-escape.sh
