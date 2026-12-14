@@ -195,6 +195,23 @@ detect_host() {
 # ---------- supervisor abstraction (the reusable core) ----------
 # svc_install <name> <exec-command>   — define a supervised, restart-always service
 # svc_up <name> / svc_status <name>   — start / query
+# INFRA-7757: rootless systemd. A non-root systemd host places/controls organ
+# units in the invoking user's --user manager ($HOME/.config/systemd/user); root
+# keeps the system scope (/etc/systemd/system) unchanged.
+sd_user_scope() { [ "$SUPERVISOR" = systemd ] && [ "$(id -u)" != 0 ]; }
+sd_ctl() { if sd_user_scope; then systemctl --user "$@"; else systemctl "$@"; fi; }
+# Idempotent one-time linger so --user units survive logout/reboot. Same
+# fallback-message pattern as install-fleet-health-sentinel.sh.
+ensure_linger() {
+  sd_user_scope || return 0
+  command -v loginctl >/dev/null 2>&1 || return 0
+  local u="${USER:-$(id -un)}"
+  [ "$(loginctl show-user "$u" -p Linger --value 2>/dev/null)" = yes ] && return 0
+  if [ "$DRY" = 1 ]; then echo "  DRY: loginctl enable-linger $u"; return 0; fi
+  loginctl enable-linger "$u" 2>/dev/null \
+    && ok "linger enabled for $u" \
+    || echo "WARN: could not enable linger — run once: sudo loginctl enable-linger $u" >&2
+}
 svc_install() {
   local name="$1" cmd="$2"
   case "$SUPERVISOR" in
@@ -206,7 +223,12 @@ svc_install() {
       run "chmod +x '$SVC_DIR/$name/log/run'"; run "mkdir -p '$LOG_DIR/$name'"
       ;;
     systemd)
-      run "cat > '$SVC_DIR/chump-$name.service' <<EOF
+      local unit_dir="$SVC_DIR" wanted="multi-user.target"
+      if sd_user_scope; then
+        unit_dir="${CHUMP_NODE_INSTALL_SYSTEMD_DIR:-$HOME/.config/systemd/user}"; wanted="default.target"
+        run "mkdir -p '$unit_dir'"; ensure_linger
+      fi
+      run "cat > '$unit_dir/chump-$name.service' <<EOF
 [Unit]
 Description=ChumpOS organ $name
 [Service]
@@ -217,9 +239,9 @@ ExecStart=/bin/bash -c 'if [ -r "$NODE_DIR/repo/scripts/dispatch/lib/load-provid
 Restart=always
 Environment=CHUMP_NODE_DIR=$NODE_DIR
 [Install]
-WantedBy=multi-user.target
+WantedBy=$wanted
 EOF"
-      run "systemctl daemon-reload"
+      run "$(sd_user_scope && echo 'systemctl --user' || echo systemctl) daemon-reload"
       ;;
     *) run "mkdir -p '$SVC_DIR'"; run "echo '$cmd' > '$SVC_DIR/$name.cmd'";;
   esac
@@ -228,7 +250,7 @@ svc_down() {
   local name="$1"
   case "$SUPERVISOR" in
     runit) run "sv down '$SVC_DIR/$name' 2>/dev/null || true";;
-    systemd) run "systemctl disable --now 'chump-$name' 2>/dev/null || true";;
+    systemd) run "$(sd_user_scope && echo 'systemctl --user' || echo systemctl) disable --now 'chump-$name' 2>/dev/null || true";;
     *) :;;
   esac
 }
@@ -239,7 +261,7 @@ svc_up() {
     # compiled default (/var/service) which doesn't exist. runsvdir also auto-starts
     # new dirs within ~5s, so this `sv up` is just a nudge — give runsvdir a moment.
     runit) run "sleep 6; sv up '$SVC_DIR/$name' 2>/dev/null || true";;
-    systemd) run "systemctl enable --now 'chump-$name' 2>/dev/null || true";;
+    systemd) run "$(sd_user_scope && echo 'systemctl --user' || echo systemctl) enable --now 'chump-$name' 2>/dev/null || true";;
     *) :;;
   esac
 }
@@ -247,7 +269,7 @@ svc_status() {  # prints "up" or "down"
   local name="$1"
   case "$SUPERVISOR" in
     runit) sv status "$SVC_DIR/$name" 2>/dev/null | grep -q '^run:' && echo up || echo down;;
-    systemd) systemctl is-active "chump-$name" 2>/dev/null | grep -q '^active' && echo up || echo down;;
+    systemd) sd_ctl is-active "chump-$name" 2>/dev/null | grep -q '^active' && echo up || echo down;;
     *) [ -f "$SVC_DIR/$name.cmd" ] && echo up || echo down;;
   esac
 }
@@ -1380,6 +1402,7 @@ place_role_unit_files() {
   # user's systemd --user unit dir — no root/UID check, no sudo bootstrap.
   local dest_dir="${CHUMP_NODE_INSTALL_SYSTEMD_DIR:-$HOME/.config/systemd/user}"
   mkdir -p "$dest_dir"
+  ensure_linger
   info ORGANS "placing role-matched manifest unit files (role=$ROLE, user=$run_user, home=$run_home, dest=$dest_dir)"
 
   # Make `chump` resolvable on the organs' injected PATH ($RUN_HOME/.cargo/bin).
@@ -1466,7 +1489,13 @@ place_role_unit_files() {
       f="${base}.${suffix}"
       local src="$dispatch/$f" dest="$dest_dir/$f"
       [ -f "$src" ] || continue    # not every base has both a .service and a .timer
-      keep=0; [ -n "${_KEEP_ROOT[$f]:-}" ] && keep=1
+      keep=0
+      if [ -n "${_KEEP_ROOT[$f]:-}" ]; then
+        # INFRA-7757: the privileged deploy pair is additive-when-root only;
+        # its absence on a rootless box never blocks another organ.
+        [ "$(id -u)" = 0 ] || { info ORGANS "skip $f: root-only, no root available (rootless install)"; continue; }
+        keep=1
+      fi
       # RESILIENT-1102: pass this box's ACTUAL repo ($NODE_DIR/repo, where
       # node-install clones — NOT ~/Projects/chump) so the shared rewriter bakes
       # a WorkingDirectory/ExecStart that exists. The repo-path rewrite now lives

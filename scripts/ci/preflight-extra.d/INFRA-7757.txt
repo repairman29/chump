@@ -1,0 +1,2 @@
+# INFRA-7757: wired mechanically (census shrink-only, CREDIBLE-1514)
+scripts/ci/test-organ-unit-user-scope-wantedby.sh

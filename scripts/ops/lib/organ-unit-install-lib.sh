@@ -174,6 +174,8 @@ organ_unit_host_rewrite() {
   # keep_root request cannot resurrect it.
   if [[ "$scope" == "user" ]]; then
     sed -i -E '/^(User|Group)=/d' "$dest"
+    # INFRA-7757: a --user manager has no multi-user.target; units attach to default.target.
+    sed -i 's#^WantedBy=multi-user\.target#WantedBy=default.target#' "$dest"
     return 0
   fi
 
