@@ -1,9 +1,9 @@
 {
-  "_read_me_first": "GENERATED FILE \u2014 do not hand-edit. Regenerate with `bash scripts/dev/build-capabilities-registry.sh`. This snapshot is only trustworthy until 2027-01-13T01:36:14Z. If today is on or after that date, this catalog is STALE: re-run the generator before quoting anything in it as the current state of the repo. Verify freshness with `bash scripts/ci/check-capabilities-freshness.sh`.",
+  "_read_me_first": "GENERATED FILE \u2014 do not hand-edit. Regenerate with `bash scripts/dev/build-capabilities-registry.sh`. This snapshot is only trustworthy until 2027-01-13T03:58:03Z. If today is on or after that date, this catalog is STALE: re-run the generator before quoting anything in it as the current state of the repo. Verify freshness with `bash scripts/ci/check-capabilities-freshness.sh`.",
   "schema_version": 1,
   "repo": "repairman29/chump",
-  "generated_at": "2026-12-14T01:36:13Z",
-  "stale_after": "2027-01-13T01:36:14Z",
+  "generated_at": "2026-12-14T03:58:00Z",
+  "stale_after": "2027-01-13T03:58:03Z",
   "staleness_policy": {
     "max_age_days": 30,
     "regenerate_cmd": "bash scripts/dev/build-capabilities-registry.sh",
@@ -21130,6 +21130,65 @@
         "elapsed_seconds",
         "timeout_s"
       ]
+    },
+    {
+      "name": "a2a_msg_sent",
+      "emitter": "scripts/coord/broadcast.sh",
+      "consumers": [
+        "ops-audit",
+        "fleet-doctor"
+      ],
+      "fields_required": [
+        "ts",
+        "kind",
+        "to",
+        "sender",
+        "corr_id"
+      ]
+    },
+    {
+      "name": "a2a_msg_delivered",
+      "emitter": "scripts/coord/chump-inbox.sh",
+      "consumers": [
+        "ops-audit",
+        "fleet-doctor"
+      ],
+      "fields_required": [
+        "ts",
+        "kind",
+        "corr_id",
+        "recipient",
+        "read_at"
+      ]
+    },
+    {
+      "name": "a2a_msg_acked",
+      "emitter": "scripts/coord/broadcast.sh",
+      "consumers": [
+        "ops-audit",
+        "fleet-doctor"
+      ],
+      "fields_required": [
+        "ts",
+        "kind",
+        "to",
+        "sender",
+        "corr_id"
+      ]
+    },
+    {
+      "name": "a2a_msg_schema_violation",
+      "emitter": "scripts/coord/lib/a2a_schema.sh",
+      "consumers": [
+        "ops-audit",
+        "fleet-doctor"
+      ],
+      "fields_required": [
+        "ts",
+        "kind",
+        "missing",
+        "endpoint"
+      ]
     }
   ],
   "crate_apis": [
@@ -41707,6 +41766,50 @@
       "version": "git-sha"
     },
     {
+      "primitive_id": "event-a2a-msg-sent",
+      "kind": "event",
+      "file_paths": [
+        "docs/observability/EVENT_REGISTRY.yaml"
+      ],
+      "purpose_one_line": "ambient event emitted by scripts/coord/broadcast.sh",
+      "when_to_use": "",
+      "example_invocation": "scripts/dev/ambient-emit.sh a2a_msg_sent key=value",
+      "version": "git-sha"
+    },
+    {
+      "primitive_id": "event-a2a-msg-delivered",
+      "kind": "event",
+      "file_paths": [
+        "docs/observability/EVENT_REGISTRY.yaml"
+      ],
+      "purpose_one_line": "ambient event emitted by scripts/coord/chump-inbox.sh",
+      "when_to_use": "",
+      "example_invocation": "scripts/dev/ambient-emit.sh a2a_msg_delivered key=value",
+      "version": "git-sha"
+    },
+    {
+      "primitive_id": "event-a2a-msg-acked",
+      "kind": "event",
+      "file_paths": [
+        "docs/observability/EVENT_REGISTRY.yaml"
+      ],
+      "purpose_one_line": "ambient event emitted by scripts/coord/broadcast.sh",
+      "when_to_use": "",
+      "example_invocation": "scripts/dev/ambient-emit.sh a2a_msg_acked key=value",
+      "version": "git-sha"
+    },
+    {
+      "primitive_id": "event-a2a-msg-schema-violation",
+      "kind": "event",
+      "file_paths": [
+        "docs/observability/EVENT_REGISTRY.yaml"
+      ],
+      "purpose_one_line": "ambient event emitted by scripts/coord/lib/a2a_schema.sh",
+      "when_to_use": "",
+      "example_invocation": "scripts/dev/ambient-emit.sh a2a_msg_schema_violation key=value",
+      "version": "git-sha"
+    },
+    {
       "primitive_id": "crate-chump",
       "kind": "crate",
       "file_paths": [
@@ -42510,5 +42613,5 @@
       "version": "git-sha"
     }
   ],
-  "content_sha256": "c3aa1b33a7486af16e18a13ad12ec4d966084b12533d418a4e80a6c99783ac30"
+  "content_sha256": "e1a6251260cf9f710ce3bc70477e02bae6be514efa929f7c290af528697e75fd"
 }
