@@ -2885,8 +2885,9 @@ fn implement_gap(opts: &Opts, clone_dir: &Path, gap: &ProposedGap) -> Result<Str
     let pr_url = deterministic_ship(&work_dir, &opts.owner_repo, &input.base_branch, gap, &id)?;
 
     // INFRA-3478: success — the branch is pushed to origin, so this agent's worktree is
-    // disposable. On the failure paths above we deliberately leave it for debugging;
-    // a later run's `git worktree prune` reclaims it.
+    // disposable. On the failure paths above we leave this run's worktree for debugging,
+    // and `ensure_improve_worktree` reaps older dead-PID worktrees beyond
+    // `DEFAULT_KEEP_DEAD_IMPROVE_WORKTREES` so repeated failures cannot exhaust disk.
     if !direct_mode {
         remove_improve_worktree(clone_dir, &work_dir);
     }
@@ -4614,6 +4615,11 @@ fn prepare_shared_clone(clone_dir: &Path, owner_repo: &str) -> Result<()> {
     result
 }
 
+/// Default number of most-recent dead-PID failed worktrees retained per external
+/// repo for post-mortem debugging. Older dead-PID worktrees are automatically
+/// reaped in `ensure_improve_worktree` so repeated failures cannot exhaust disk.
+const DEFAULT_KEEP_DEAD_IMPROVE_WORKTREES: usize = 2;
+
 /// INFRA-3478: unique per-process key for this agent's worktree. The pid isolates
 /// concurrent `improve` processes working the same external repo; a serial reuse
 /// in one process is safe (the worktree is pruned+removed before re-add).
@@ -4621,15 +4627,120 @@ fn improve_worktree_key() -> String {
     format!("p{}", std::process::id())
 }
 
+/// Parse a `p<PID>` worktree directory name into its positive numeric PID.
+fn parse_pid_worktree_name(name: &str) -> Option<u32> {
+    let rest = name.strip_prefix('p')?;
+    if rest.is_empty() || !rest.chars().all(|c| c.is_ascii_digit()) {
+        return None;
+    }
+    rest.parse::<u32>().ok().filter(|&pid| pid > 0)
+}
+
+/// INFRA-3478: Reap dead-PID linked worktrees under `<clone-parent>/wt/p<PID>`.
+///
+/// - Never touches non-`p<PID>` entries or the caller's own `current_key`.
+/// - Never touches any `p<PID>` whose process is still alive (`is_alive(pid)`).
+/// - Keeps up to `keep_recent` newest dead-PID worktrees (by mtime descending,
+///   tie-broken by name descending) for post-mortem debugging, and removes older
+///   dead-PID worktrees + their `chump/improve-p<PID>` branches.
+fn reap_dead_improve_worktrees_with<F>(
+    clone_dir: &Path,
+    current_key: &str,
+    keep_recent: usize,
+    is_alive: F,
+) -> usize
+where
+    F: Fn(u32) -> bool,
+{
+    let root = clone_dir.parent().unwrap_or(clone_dir).join("wt");
+    let Ok(entries) = std::fs::read_dir(&root) else {
+        return 0;
+    };
+
+    let mut dead: Vec<(std::time::SystemTime, String, PathBuf)> = Vec::new();
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if !path.is_dir() {
+            continue;
+        }
+        let Some(name) = entry.file_name().to_str().map(str::to_string) else {
+            continue;
+        };
+        if name == current_key {
+            continue;
+        }
+        let Some(pid) = parse_pid_worktree_name(&name) else {
+            continue;
+        };
+        if is_alive(pid) {
+            continue;
+        }
+        let mtime = entry
+            .metadata()
+            .and_then(|m| m.modified())
+            .unwrap_or(std::time::SystemTime::UNIX_EPOCH);
+        dead.push((mtime, name, path));
+    }
+
+    if dead.len() <= keep_recent {
+        return 0;
+    }
+
+    dead.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| b.1.cmp(&a.1)));
+
+    let cd = clone_dir.to_string_lossy().to_string();
+    let mut reaped = 0usize;
+    for (_, name, wt_path) in dead.into_iter().skip(keep_recent) {
+        let wt_str = wt_path.to_string_lossy().to_string();
+        let _ = Command::new("git")
+            .args(["-C", &cd, "worktree", "remove", &wt_str, "--force"])
+            .status();
+        if wt_path.exists() {
+            let _ = std::fs::remove_dir_all(&wt_path);
+        }
+        let branch = format!("chump/improve-{name}");
+        let _ = Command::new("git")
+            .args(["-C", &cd, "branch", "-D", &branch])
+            .status();
+        if !wt_path.exists() {
+            reaped += 1;
+        }
+    }
+
+    if reaped > 0 {
+        let _ = Command::new("git")
+            .args(["-C", &cd, "worktree", "prune"])
+            .status();
+    }
+    reaped
+}
+
+fn reap_dead_improve_worktrees(clone_dir: &Path, current_key: &str, keep_recent: usize) -> usize {
+    reap_dead_improve_worktrees_with(
+        clone_dir,
+        current_key,
+        keep_recent,
+        crate::admit::pid_is_alive,
+    )
+}
+
 /// INFRA-3478: create a per-agent LINKED WORKTREE off the shared clone (mirrors
 /// internal `chump claim`). The shared clone stays canonical — fetch source,
 /// object store, default branch — while each agent branches in its own isolated
 /// checkout under `<clone-parent>/wt/<key>`, so N agents on one external repo
-/// never collide on the working tree or the index. Idempotent: prunes dead admin
-/// entries and clears any stale worktree/branch at this key first.
+/// never collide on the working tree or the index. Idempotent: reaps excess
+/// dead-PID worktrees, prunes dead admin entries, and clears any stale
+/// worktree/branch at this key first.
 fn ensure_improve_worktree(clone_dir: &Path, key: &str, base_branch: &str) -> Result<PathBuf> {
     let root = clone_dir.parent().unwrap_or(clone_dir).join("wt");
     let _ = std::fs::create_dir_all(&root);
+    let reaped = reap_dead_improve_worktrees(clone_dir, key, DEFAULT_KEEP_DEAD_IMPROVE_WORKTREES);
+    if reaped > 0 {
+        eprintln!(
+            "[improve] reaped {reaped} dead-PID worktree(s) under {} (keeping at most {DEFAULT_KEEP_DEAD_IMPROVE_WORKTREES})",
+            root.display()
+        );
+    }
     let wt = root.join(key);
     let cd = clone_dir.to_string_lossy().to_string();
     let wt_str = wt.to_string_lossy().to_string();
@@ -4680,6 +4791,15 @@ fn remove_improve_worktree(clone_dir: &Path, wt: &Path) {
             "--force",
         ])
         .status();
+    if wt.exists() {
+        let _ = std::fs::remove_dir_all(wt);
+    }
+    if let Some(name) = wt.file_name().and_then(|n| n.to_str()) {
+        let branch = format!("chump/improve-{name}");
+        let _ = Command::new("git")
+            .args(["-C", &cd, "branch", "-D", &branch])
+            .status();
+    }
     let _ = Command::new("git")
         .args(["-C", &cd, "worktree", "prune"])
         .status();
@@ -6802,6 +6922,95 @@ Some prose from the agent.
             "key tail must be the numeric pid: {k}"
         );
         assert_eq!(k, improve_worktree_key(), "stable within a process");
+    }
+
+    /// INFRA-3478: dead-PID worktree reaper keeps live PIDs, non-PID entries, and
+    /// at most `keep_recent` newest dead-PID worktrees while removing older dead
+    /// worktrees and their `chump/improve-p<PID>` branches.
+    #[test]
+    fn reap_dead_improve_worktrees_preserves_live_and_caps_dead() {
+        let tmp = tempfile::tempdir().unwrap();
+        let clone_dir = tmp.path().join("repo");
+        let wt_root = tmp.path().join("wt");
+        std::fs::create_dir_all(&clone_dir).unwrap();
+        std::fs::create_dir_all(&wt_root).unwrap();
+
+        let git = |args: &[&str]| {
+            let status = Command::new("git")
+                .args(args)
+                .current_dir(&clone_dir)
+                .env("GIT_AUTHOR_NAME", "test")
+                .env("GIT_AUTHOR_EMAIL", "test@example.com")
+                .env("GIT_COMMITTER_NAME", "test")
+                .env("GIT_COMMITTER_EMAIL", "test@example.com")
+                .status()
+                .expect("run git");
+            assert!(status.success(), "git {args:?} failed");
+        };
+
+        git(&["init", "-b", "main"]);
+        std::fs::write(clone_dir.join("README.md"), "hello\n").unwrap();
+        git(&["add", "README.md"]);
+        git(&["commit", "-m", "init"]);
+        git(&["update-ref", "refs/remotes/origin/main", "HEAD"]);
+
+        // Create 4 dead-PID worktrees, 1 live-PID worktree, and 1 non-PID dir.
+        for name in ["p1001", "p1002", "p1003", "p1004", "p2001"] {
+            let wt_path = wt_root.join(name);
+            let branch = format!("chump/improve-{name}");
+            git(&[
+                "worktree",
+                "add",
+                wt_path.to_str().unwrap(),
+                "-b",
+                &branch,
+                "origin/main",
+            ]);
+            // Sleep briefly isn't needed: distinct names break equal-mtime ties cleanly,
+            // and setting mtimes explicitly isn't required since p1004 > p1003 > p1002 > p1001.
+        }
+        let custom_dir = wt_root.join("manual-debug");
+        std::fs::create_dir_all(&custom_dir).unwrap();
+
+        // Mark p2001 as live; p1001..p1004 as dead. Keep at most 2 dead worktrees.
+        let reaped = reap_dead_improve_worktrees_with(&clone_dir, "p9999", 2, |pid| pid == 2001);
+        assert_eq!(reaped, 2, "should reap the 2 oldest dead-PID worktrees");
+
+        assert!(wt_root.join("p2001").exists(), "live PID must be preserved");
+        assert!(
+            custom_dir.exists(),
+            "non-p<PID> directory must be preserved"
+        );
+        let remaining_dead: Vec<&str> = ["p1001", "p1002", "p1003", "p1004"]
+            .into_iter()
+            .filter(|n| wt_root.join(n).exists())
+            .collect();
+        assert_eq!(
+            remaining_dead.len(),
+            2,
+            "at most 2 dead-PID worktrees should remain, found: {remaining_dead:?}"
+        );
+
+        // Verify branches of reaped worktrees were also deleted.
+        let branches_out = Command::new("git")
+            .args(["-C", clone_dir.to_str().unwrap(), "branch", "--list"])
+            .output()
+            .unwrap();
+        let branches = String::from_utf8_lossy(&branches_out.stdout);
+        for name in ["p1001", "p1002", "p1003", "p1004"] {
+            let branch = format!("chump/improve-{name}");
+            if wt_root.join(name).exists() {
+                assert!(
+                    branches.contains(&branch),
+                    "retained worktree branch {branch} should remain"
+                );
+            } else {
+                assert!(
+                    !branches.contains(&branch),
+                    "reaped worktree branch {branch} should be deleted"
+                );
+            }
+        }
     }
 
     /// INFRA-3477 / Principle 0: `improve` must default to the OS's own runtime

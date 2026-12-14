@@ -337,6 +337,83 @@ if [[ -n "$_worker_initial_fleet_model" ]]; then
 fi
 FLEET_MODEL="${FLEET_MODEL:-sonnet}"
 _enforce_claude_model_floor "$FLEET_MODEL"
+
+# INFRA-8083: extract a standalone `external_repo:<owner>/<repo>` tag from gap
+# metadata (`skills_required` first, then standalone tokens in `notes`).
+# Rejects prose mentions like `(external_repo:owner/repo).`, backticks,
+# placeholders, or trailing sentence punctuation so in-repo gaps discussing an
+# external repo are never misrouted to `chump improve`.
+_extract_external_repo_from_gap() {
+    local _gap_id="$1"
+    local _gap_json="${2:-}"
+    local _py_parse
+    _py_parse='
+import sys, json, re
+
+gap_id = sys.argv[1]
+owner_repo_re = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
+
+def extract_from_field(raw):
+    if not raw:
+        return ""
+    if isinstance(raw, list):
+        tokens = [str(x) for x in raw]
+    else:
+        s = str(raw).strip()
+        if s.startswith("[") and s.endswith("]"):
+            try:
+                parsed = json.loads(s)
+                tokens = [str(x) for x in parsed] if isinstance(parsed, list) else re.split(r"[,\s]+", s)
+            except Exception:
+                tokens = re.split(r"[,\s]+", s)
+        else:
+            tokens = re.split(r"[,\s]+", s)
+    for tok in tokens:
+        tok = tok.strip().strip("\"\x27")
+        if tok.startswith("external_repo:"):
+            val = tok[len("external_repo:"):]
+            if owner_repo_re.match(val) and not val.endswith(".") and ".." not in val:
+                owner, repo = val.split("/", 1)
+                if not owner.endswith("."):
+                    return val
+    return ""
+
+try:
+    d = json.load(sys.stdin)
+except Exception:
+    sys.exit(2)
+
+gs = d.get("gaps", []) if isinstance(d, dict) and "gaps" in d else (d if isinstance(d, list) else [d])
+g = next((x for x in gs if isinstance(x, dict) and x.get("id") == gap_id), None)
+if g is None:
+    sys.exit(2)
+
+for field in ("skills_required", "notes"):
+    hit = extract_from_field(g.get(field))
+    if hit:
+        print(hit)
+        sys.exit(0)
+
+if "notes" not in g:
+    sys.exit(3)
+sys.exit(0)
+'
+    local _out="" _rc=0
+    if [[ -n "$_gap_json" ]]; then
+        _out="$(printf '%s' "$_gap_json" | python3 -c "$_py_parse" "$_gap_id" 2>/dev/null)" || _rc=$?
+        if [[ "$_rc" -eq 0 ]]; then
+            printf '%s' "$_out"
+            return 0
+        fi
+    fi
+    local _show_json=""
+    _show_json="$(chump gap show "$_gap_id" --json 2>/dev/null || true)"
+    if [[ -n "$_show_json" ]]; then
+        _out="$(printf '%s' "$_show_json" | python3 -c "$_py_parse" "$_gap_id" 2>/dev/null || true)"
+        printf '%s' "$_out"
+    fi
+}
+
 IDLE_SLEEP_S="${IDLE_SLEEP_S:-60}"
 # INFRA-525: how many seconds before FLEET_TIMEOUT_S to fire the WIP checkpoint.
 CHUMP_TIMEOUT_CHECKPOINT_SECS="${CHUMP_TIMEOUT_CHECKPOINT_SECS:-30}"
@@ -1809,28 +1886,7 @@ print('1' if (p == 'P0' and dom == 'MISSION' and e in ('m', 'l', 'xl')) else '0'
     log "picked gap $GAP_ID"
 
     # INFRA-8083: extract external_repo:<owner>/<repo> tag from gap metadata.
-    _ext_owner_repo="$(printf '%s' "${gap_json:-}" | python3 -c "
-import sys, json, re
-try:
-    d = json.load(sys.stdin)
-    gs = d.get('gaps', []) if isinstance(d, dict) and 'gaps' in d else (d if isinstance(d, list) else [d])
-    g = next((x for x in gs if isinstance(x, dict) and x.get('id') == '$GAP_ID'), {})
-    raw = ' '.join(str(g.get(k) or '') for k in ('skills_required', 'notes'))
-    for tok in re.split(r'[,\s]+', raw):
-        tok = tok.strip().strip('\"\'')
-        if tok.startswith('external_repo:'):
-            val = tok[len('external_repo:'):]
-            if '/' in val and '<' not in val and '>' not in val:
-                print(val)
-                break
-except Exception:
-    pass
-" 2>/dev/null || true)"
-    if [ -z "$_ext_owner_repo" ]; then
-        _ext_owner_repo="$(chump gap show "$GAP_ID" 2>/dev/null \
-            | grep -oE 'external_repo:[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+' \
-            | head -1 | sed 's/^external_repo://' || true)"
-    fi
+    _ext_owner_repo="$(_extract_external_repo_from_gap "$GAP_ID" "${gap_json:-}" || true)"
 
     # INFRA-569: dry-run mode — preview without committing resources.
     if [ "$DRY_RUN" = "1" ]; then

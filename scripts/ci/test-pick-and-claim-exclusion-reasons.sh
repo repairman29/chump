@@ -166,6 +166,82 @@ else
     fail "INFRA-8640: duplicate-pr-detector.sh did not emit duplicate_pr_held"
 fi
 
+# ── INFRA-8083: worker.sh external_repo extractor rejects prose mentions ───────
+WORKER_SH="$ROOT/scripts/dispatch/worker.sh"
+if grep -q "grep -oE 'external_repo:" "$WORKER_SH"; then
+    fail "INFRA-8083: worker.sh still uses unbounded grep -oE over chump gap show"
+else
+    pass "INFRA-8083: worker.sh no longer uses unbounded grep -oE over chump gap show"
+fi
+
+EXT_HELPER="$TMP/ext_helper.sh"
+awk '/^_extract_external_repo_from_gap\(\)/{f=1} f{print} /^}$/{if(f)exit}' "$WORKER_SH" > "$EXT_HELPER"
+if [[ -s "$EXT_HELPER" ]]; then
+    pass "INFRA-8083: extracted _extract_external_repo_from_gap from worker.sh"
+else
+    fail "INFRA-8083: _extract_external_repo_from_gap function missing from worker.sh"
+fi
+
+# Stub `chump` for the fallback path so tests never depend on a live DB/binary.
+mkdir -p "$TMP/i8083-bin"
+cat > "$TMP/i8083-bin/chump" <<'STUB'
+#!/usr/bin/env bash
+if [[ "${1:-}" == "gap" && "${2:-}" == "show" && "${4:-}" == "--json" ]]; then
+    case "${3:-}" in
+        INFRA-9613)
+            printf '{"id":"INFRA-9613","skills_required":"","notes":"Observed on closetjunky in external repo (external_repo:repairman29/olive)."}\n'
+            ;;
+        INFRA-8137)
+            printf '{"id":"INFRA-8137","skills_required":"","notes":"Tracks software-REVIVAL objective. external_repo:repairman29/almanac"}\n'
+            ;;
+        *)
+            printf '{"id":"%s","skills_required":"","notes":""}\n' "${3:-}"
+            ;;
+    esac
+    exit 0
+fi
+exit 1
+STUB
+chmod +x "$TMP/i8083-bin/chump"
+
+_run_ext_extract() {
+    local gid="$1" gjson="$2"
+    PATH="$TMP/i8083-bin:$PATH" bash -c 'source "$1"; _extract_external_repo_from_gap "$2" "$3"' _ "$EXT_HELPER" "$gid" "$gjson"
+}
+
+# 1. Parenthesized prose in notes MUST return empty (INFRA-9613 regression).
+res="$(_run_ext_extract "INFRA-9613" '[{"id":"INFRA-9613","skills_required":"","notes":"Worktree leak in external repo (external_repo:repairman29/olive)."}]')"
+[[ -z "$res" ]] && pass "INFRA-8083: ignores parenthesized prose (external_repo:repairman29/olive)." \
+    || fail "INFRA-8083: misrouted parenthesized prose to '$res'"
+
+# 2. Backticked and sentence-period prose MUST return empty.
+res="$(_run_ext_extract "INFRA-9614" '[{"id":"INFRA-9614","skills_required":"","notes":"Tags like `external_repo:repairman29/olive` or external_repo:repairman29/olive."}]')"
+[[ -z "$res" ]] && pass "INFRA-8083: ignores backticked and trailing-period prose mentions" \
+    || fail "INFRA-8083: misrouted backticked/period prose to '$res'"
+
+# 3. Genuine skills_required tag (plain + JSON array) MUST match.
+res="$(_run_ext_extract "INFRA-9620" '[{"id":"INFRA-9620","skills_required":"rust, external_repo:repairman29/fleet-ops","notes":""}]')"
+[[ "$res" == "repairman29/fleet-ops" ]] && pass "INFRA-8083: extracts skills_required external_repo:repairman29/fleet-ops" \
+    || fail "INFRA-8083: expected repairman29/fleet-ops, got '$res'"
+
+res="$(_run_ext_extract "INFRA-9621" '[{"id":"INFRA-9621","skills_required":"[\"rust\",\"external_repo:repairman29/olive\"]","notes":""}]')"
+[[ "$res" == "repairman29/olive" ]] && pass "INFRA-8083: extracts JSON-array skills_required external_repo:repairman29/olive" \
+    || fail "INFRA-8083: expected repairman29/olive from JSON array, got '$res'"
+
+# 4. Standalone notes tag (INFRA-8137 format) MUST match.
+res="$(_run_ext_extract "INFRA-8137" '[{"id":"INFRA-8137","skills_required":"","notes":"Tracks software-REVIVAL objective. external_repo:repairman29/almanac"}]')"
+[[ "$res" == "repairman29/almanac" ]] && pass "INFRA-8083: extracts standalone notes token external_repo:repairman29/almanac" \
+    || fail "INFRA-8083: expected repairman29/almanac, got '$res'"
+
+# 5. Batphone fallback (notes omitted from gap_json) rejects prose and preserves standalone notes tag.
+res="$(_run_ext_extract "INFRA-9613" '{"gaps":[{"id":"INFRA-9613","skills_required":""}]}')"
+[[ -z "$res" ]] && pass "INFRA-8083: fallback via gap show --json ignores parenthesized prose" \
+    || fail "INFRA-8083: fallback misrouted INFRA-9613 to '$res'"
+
+res="$(_run_ext_extract "INFRA-8137" '{"gaps":[{"id":"INFRA-8137","skills_required":""}]}')"
+[[ "$res" == "repairman29/almanac" ]] && pass "INFRA-8083: fallback via gap show --json extracts standalone notes tag" \
+    || fail "INFRA-8083: fallback expected repairman29/almanac, got '$res'"
+
 echo ""
 echo "Passed: $PASS  Failed: $FAIL"
 [ "$FAIL" -eq 0 ]
