@@ -480,16 +480,24 @@ mod tests {
         // Mutation: if cmd_health always returns Ok(0), this test cannot distinguish
         // from a genuinely healthy system, so a second test with unhealthy entries is required.
         let home = tempdir().unwrap();
+        let ambient_log = home.path().join("ambient.jsonl");
         let old_home = std::env::var("HOME").unwrap_or_else(|_| "/root".to_string());
         let old_backend = std::env::var("CHUMP_CRON_BACKEND").ok();
+        let old_ambient = std::env::var("CHUMP_AMBIENT_LOG").ok();
         std::env::set_var("HOME", home.path());
         std::env::set_var("CHUMP_CRON_BACKEND", "systemd");
+        std::env::set_var("CHUMP_AMBIENT_LOG", &ambient_log);
         let exit_code = run(&["health".to_string()]);
         std::env::set_var("HOME", old_home);
         if let Some(b) = old_backend {
             std::env::set_var("CHUMP_CRON_BACKEND", b);
         } else {
             std::env::remove_var("CHUMP_CRON_BACKEND");
+        }
+        if let Some(a) = old_ambient {
+            std::env::set_var("CHUMP_AMBIENT_LOG", a);
+        } else {
+            std::env::remove_var("CHUMP_AMBIENT_LOG");
         }
         // On a fresh system with no chump-managed entries, exit code is 0.
         assert_eq!(
@@ -506,6 +514,7 @@ mod tests {
         // INFRA-2046 AC4: cmd_health must exit with 1 if any entry is unhealthy.
         // Mutation: if cmd_health always returns Ok(0), this test would fail.
         let home = tempdir().unwrap();
+        let ambient_log = home.path().join("ambient.jsonl");
         // Create an unhealthy systemd unit: has SENTINEL but missing schedule.
         let dir = home.path().join(".config/systemd/user");
         std::fs::create_dir_all(&dir).unwrap();
@@ -513,14 +522,21 @@ mod tests {
         std::fs::write(dir.join("chump-test-unhealthy.timer"), unit).unwrap();
         let old_home = std::env::var("HOME").unwrap_or_else(|_| "/root".to_string());
         let old_backend = std::env::var("CHUMP_CRON_BACKEND").ok();
+        let old_ambient = std::env::var("CHUMP_AMBIENT_LOG").ok();
         std::env::set_var("HOME", home.path());
         std::env::set_var("CHUMP_CRON_BACKEND", "systemd");
+        std::env::set_var("CHUMP_AMBIENT_LOG", &ambient_log);
         let exit_code = run(&["health".to_string()]);
         std::env::set_var("HOME", old_home);
         if let Some(b) = old_backend {
             std::env::set_var("CHUMP_CRON_BACKEND", b);
         } else {
             std::env::remove_var("CHUMP_CRON_BACKEND");
+        }
+        if let Some(a) = old_ambient {
+            std::env::set_var("CHUMP_AMBIENT_LOG", a);
+        } else {
+            std::env::remove_var("CHUMP_AMBIENT_LOG");
         }
         // With an unhealthy entry (missing schedule), cmd_health must exit 1.
         assert_eq!(

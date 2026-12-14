@@ -147,10 +147,8 @@ fn health_from_launchd_plist(
     }
     let has_new_description = content.contains("<key>Description</key>");
     let has_old_description = content.contains("<!-- chump-cron-description:");
-    if !has_new_description && !has_old_description {
-        // Note: missing Description is advisory (severity: warn) and does not cause health failure.
-        // The service runs without it; it's just undocumented. INFRA-2046 AC3 pins this decision.
-    }
+    // Note: missing Description is advisory (severity: warn) and does not cause health failure.
+    // The service runs without it; it's just undocumented. INFRA-2046 AC3 pins this decision.
     if !loaded {
         warnings.push("not loaded in launchd (launchctl print failed)".to_string());
         failures.push(failure("not-loaded", "critical", name));
@@ -293,9 +291,6 @@ fn health_from_systemd_timer(
     }
     // Note: missing Description is advisory (severity: warn) and does not cause health failure.
     // The timer runs without it; it's just undocumented. INFRA-2046 AC3 pins this decision.
-    if !content.contains("Description=") {
-        // Diagnostic comment; doesn't add a warning or failure
-    }
     if !loaded {
         warnings.push(format!(
             "timer not active (ActiveState={})",
