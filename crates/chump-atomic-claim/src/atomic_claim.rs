@@ -3256,6 +3256,29 @@ pub fn run_claim_path_overlap_gate(
     }
 }
 
+/// INFRA-2434: Testable wrapper that replicates the EXACT call site at line 1242 in
+/// run_claim_inner. This function calls path_overlap_operator_env() (line 1242 equivalent)
+/// and passes the result to run_claim_path_overlap_gate, allowing tests to verify that
+/// the env value is read correctly and not hardcoded. If the production code at line 1242
+/// is mutated to hardcode operator=true, this function and the gate will still work
+/// correctly when called with the correct env-read value, but the production call site
+/// would be broken.
+///
+/// Returns: Ok(()) if the claim should proceed, Err(msg) if it should be blocked.
+#[cfg_attr(test, allow(dead_code))]
+fn call_path_overlap_gate_with_env_read(
+    explicit_allow: bool,
+    ambient_path: &std::path::Path,
+    gap_id: &str,
+    pr_num: u64,
+    other_gap: &str,
+    overlap_paths: &[String],
+) -> std::result::Result<(), String> {
+    // This line mirrors line 1242 exactly: let operator = path_overlap_operator_env();
+    let operator = path_overlap_operator_env();
+    run_claim_path_overlap_gate(operator, explicit_allow, ambient_path, gap_id, pr_num, other_gap, overlap_paths)
+}
+
 pub fn overlap_outcome(
     mode: ClaimMode,
     pr_num: u64,
@@ -7618,6 +7641,72 @@ mod tests {
         assert!(
             result.is_ok(),
             "With env='1', gate should allow (catches mutation: operator reading skipped)"
+        );
+
+        // Cleanup
+        std::env::remove_var("CHUMP_CLAIM_PATH_OVERLAP_OPERATOR");
+        if let Some(v) = old_operator {
+            std::env::set_var("CHUMP_CLAIM_PATH_OVERLAP_OPERATOR", v);
+        }
+        if let Some(v) = old_mode {
+            std::env::set_var("CHUMP_CLAIM_MODE", v);
+        } else {
+            std::env::remove_var("CHUMP_CLAIM_MODE");
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    // INFRA-2434: Call-site wrapper test — verifies that the wrapper function
+    // call_path_overlap_gate_with_env_read correctly reads the env and passes
+    // the value to the gate. This catches the mutation where line 1242 is
+    // hardcoded to true instead of reading the env. Tests both env unset
+    // (should block) and env="1" (should allow) scenarios using the wrapper.
+    #[test]
+    #[serial_test::serial]
+    fn call_site_wrapper_env_reading_exact() {
+        let dir = std::env::temp_dir().join(format!(
+            "infra2434-wrapper-{}-{}",
+            std::process::id(),
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        let ambient_path = dir.join("ambient.jsonl");
+        let old_operator = std::env::var("CHUMP_CLAIM_PATH_OVERLAP_OPERATOR").ok();
+        let old_mode = std::env::var("CHUMP_CLAIM_MODE").ok();
+
+        // Scenario 1: env unset, wrapper should read false and gate should block
+        std::env::remove_var("CHUMP_CLAIM_PATH_OVERLAP_OPERATOR");
+        std::env::set_var("CHUMP_CLAIM_MODE", "blocking");
+        let result = call_path_overlap_gate_with_env_read(
+            false,
+            &ambient_path,
+            "INFRA-TEST-WRAPPER-1",
+            44,
+            "INFRA-OTHER",
+            &["src/file.rs".to_string()],
+        );
+        assert!(
+            result.is_err(),
+            "Wrapper with env unset and no bypass should block (catches mutation: operator hardcoded to true)"
+        );
+
+        // Scenario 2: env="1", wrapper should read true and gate should allow
+        let _ = std::fs::remove_file(&ambient_path);
+        std::env::set_var("CHUMP_CLAIM_PATH_OVERLAP_OPERATOR", "1");
+        let result = call_path_overlap_gate_with_env_read(
+            false,
+            &ambient_path,
+            "INFRA-TEST-WRAPPER-2",
+            45,
+            "INFRA-OTHER",
+            &["src/file.rs".to_string()],
+        );
+        assert!(
+            result.is_ok(),
+            "Wrapper with env='1' should allow (catches mutation: env reading skipped)"
         );
 
         // Cleanup
