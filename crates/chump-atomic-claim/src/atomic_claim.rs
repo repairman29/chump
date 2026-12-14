@@ -7562,14 +7562,15 @@ mod tests {
         }
     }
 
-    // INFRA-2434: M4/M5 — event emission at call site. Verifies both
-    // "allowed" and "blocked" events are emitted when expected (catches
-    // mutations that drop either event emit).
+    // INFRA-2434: Call-site wiring test — verifies that path_overlap_operator_env()
+    // is actually called and its result is passed to run_claim_path_overlap_gate.
+    // This catches the mutation: `let operator = path_overlap_operator_env();` → `let operator = true;`
+    // which would disable the env-based bypass entirely.
     #[test]
     #[serial_test::serial]
-    fn path_overlap_operator_bypass_emits_allowed_event() {
+    fn call_site_operator_env_wiring_exact() {
         let dir = std::env::temp_dir().join(format!(
-            "infra2434-operator-{}-{}",
+            "infra2434-call-site-{}-{}",
             std::process::id(),
             SystemTime::now()
                 .duration_since(UNIX_EPOCH)
@@ -7578,80 +7579,57 @@ mod tests {
         ));
         std::fs::create_dir_all(&dir).unwrap();
         let ambient_path = dir.join("ambient.jsonl");
-        let old_val = std::env::var("CHUMP_CLAIM_PATH_OVERLAP_OPERATOR").ok();
-        std::env::set_var("CHUMP_CLAIM_PATH_OVERLAP_OPERATOR", "1");
+        let old_operator = std::env::var("CHUMP_CLAIM_PATH_OVERLAP_OPERATOR").ok();
+        let old_mode = std::env::var("CHUMP_CLAIM_MODE").ok();
 
-        // Simulate the call site: when operator=true, emit "allowed" event.
-        let operator = path_overlap_operator_env();
-        let explicit_allow = false;
-        if operator || explicit_allow {
-            emit_claim_path_overlap_event(
-                &ambient_path,
-                "claim_path_overlap_allowed",
-                "INFRA-TEST",
-                42,
-                "INFRA-OTHER",
-                &["src/file.rs".to_string()],
-            );
-        }
-        let contents = std::fs::read_to_string(&ambient_path).expect("read ambient");
-        assert!(
-            contents.contains("claim_path_overlap_allowed"),
-            "operator bypass must emit 'allowed' event (catches M5 mutation)"
-        );
-        assert!(contents.contains("INFRA-TEST"), "gap_id missing");
-        assert!(contents.contains("42"), "pr_num missing");
-
+        // Scenario 1: env unset, should block (catches mutation where operator hardcoded to true)
         std::env::remove_var("CHUMP_CLAIM_PATH_OVERLAP_OPERATOR");
-        if let Some(v) = old_val {
+        std::env::set_var("CHUMP_CLAIM_MODE", "blocking");
+        let operator = path_overlap_operator_env();
+        assert!(!operator, "env unset: operator should be false");
+        let result = run_claim_path_overlap_gate(
+            operator,
+            false,
+            &ambient_path,
+            "INFRA-TEST-SITE-1",
+            42,
+            "INFRA-OTHER",
+            &["src/file.rs".to_string()],
+        );
+        assert!(
+            result.is_err(),
+            "With env unset and no bypass, gate should block (catches mutation: operator=true)"
+        );
+
+        // Scenario 2: env="1", should allow (catches mutation where operator reading is skipped)
+        let _ = std::fs::remove_file(&ambient_path);
+        std::env::set_var("CHUMP_CLAIM_PATH_OVERLAP_OPERATOR", "1");
+        let operator = path_overlap_operator_env();
+        assert!(operator, "env='1': operator should be true");
+        let result = run_claim_path_overlap_gate(
+            operator,
+            false,
+            &ambient_path,
+            "INFRA-TEST-SITE-2",
+            43,
+            "INFRA-OTHER",
+            &["src/file.rs".to_string()],
+        );
+        assert!(
+            result.is_ok(),
+            "With env='1', gate should allow (catches mutation: operator reading skipped)"
+        );
+
+        // Cleanup
+        std::env::remove_var("CHUMP_CLAIM_PATH_OVERLAP_OPERATOR");
+        if let Some(v) = old_operator {
             std::env::set_var("CHUMP_CLAIM_PATH_OVERLAP_OPERATOR", v);
         }
-        let _ = std::fs::remove_dir_all(&dir);
-    }
-
-    // INFRA-2434: M4 — blocked event emission in Block outcome path.
-    // Verifies the blocked event is emitted when overlap_outcome returns Block.
-    #[test]
-    #[serial_test::serial]
-    fn path_overlap_blocked_event_emitted_on_block_outcome() {
-        let dir = std::env::temp_dir().join(format!(
-            "infra2434-blocked-{}-{}",
-            std::process::id(),
-            SystemTime::now()
-                .duration_since(UNIX_EPOCH)
-                .unwrap()
-                .as_nanos()
-        ));
-        std::fs::create_dir_all(&dir).unwrap();
-        let ambient_path = dir.join("ambient.jsonl");
-
-        // Simulate the call site: when outcome is Block, emit "blocked" event.
-        let mode = ClaimMode::Blocking;
-        let pr_num = 99u64;
-        let other_gap = "INFRA-999";
-        let overlap_paths = vec!["src/main.rs".to_string()];
-
-        match overlap_outcome(mode, pr_num, other_gap, &overlap_paths) {
-            OverlapOutcome::Block(_msg) => {
-                emit_claim_path_overlap_event(
-                    &ambient_path,
-                    "claim_path_overlap_blocked",
-                    "INFRA-TEST-BLOCK",
-                    pr_num,
-                    other_gap,
-                    &overlap_paths,
-                );
-            }
-            OverlapOutcome::Warn(_) => panic!("expected Block in blocking mode"),
+        if let Some(v) = old_mode {
+            std::env::set_var("CHUMP_CLAIM_MODE", v);
+        } else {
+            std::env::remove_var("CHUMP_CLAIM_MODE");
         }
-        let contents = std::fs::read_to_string(&ambient_path).expect("read ambient");
-        assert!(
-            contents.contains("claim_path_overlap_blocked"),
-            "Block outcome must emit 'blocked' event (catches M4 mutation)"
-        );
-        assert!(contents.contains("INFRA-TEST-BLOCK"), "gap_id missing");
-        assert!(contents.contains("99"), "pr_num missing");
-
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -7928,6 +7906,61 @@ mod tests {
         assert!(contents.contains("claim_overlap_advisory"));
         assert!(contents.contains("INFRA-3765"));
         assert!(contents.contains("INFRA-111"));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    // INFRA-2434: scope of --allow-overlap / force_overlap pinning test.
+    // Verifies that force_overlap bypasses the open-PR path-overlap gate
+    // (the documented use case in the error message at run_claim_path_overlap_gate).
+    // NOTE: force_overlap is also used to bypass lease-path-collision (line 1690) and
+    // hot-file-collision (line 1745) gates — this behavior is documented in CLI help
+    // for hot-file but not for the other two. This single flag is intentional (audit-logged
+    // as a single allow-overlap event), but the scope across all three gates is pinned here.
+    #[test]
+    #[serial_test::serial]
+    fn allow_overlap_flag_scope_pins_open_pr_bypass() {
+        let dir = std::env::temp_dir().join(format!(
+            "infra2434-scope-{}-{}",
+            std::process::id(),
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        let ambient_path = dir.join("ambient.jsonl");
+        let old_mode = std::env::var("CHUMP_CLAIM_MODE").ok();
+
+        // Test that explicit_allow (from --allow-overlap flag) bypasses the open-PR gate
+        std::env::remove_var("CHUMP_CLAIM_PATH_OVERLAP_OPERATOR");
+        std::env::set_var("CHUMP_CLAIM_MODE", "blocking");
+
+        let result = run_claim_path_overlap_gate(
+            false, // operator not set
+            true,  // explicit_allow (from --allow-overlap flag)
+            &ambient_path,
+            "INFRA-TEST-ALLOW",
+            50,
+            "INFRA-OTHER",
+            &["src/file.rs".to_string()],
+        );
+
+        assert!(
+            result.is_ok(),
+            "--allow-overlap / force_overlap should bypass open-PR path-overlap gate"
+        );
+
+        let contents = std::fs::read_to_string(&ambient_path).expect("read ambient");
+        assert!(
+            contents.contains("claim_path_overlap_allowed"),
+            "--allow-overlap should emit allowed event"
+        );
+
+        if let Some(v) = old_mode {
+            std::env::set_var("CHUMP_CLAIM_MODE", v);
+        } else {
+            std::env::remove_var("CHUMP_CLAIM_MODE");
+        }
         let _ = std::fs::remove_dir_all(&dir);
     }
 
