@@ -47,10 +47,7 @@ set +e
 out="$(CHUMP_GAP_SERVER_MODE=canonical CHUMP_GAP_SERVER=http://127.0.0.1:1 "$CHUMP_BIN" gap reserve --domain INFRA --title "t2170 canonical guard" --priority P2 --external-repo acme/widget 2>&1)"
 rc=$?
 set -e
-# Expect the Mode-D refusal before any server connect attempt
-if [[ "$out" == *"Mode-D"* ]]; then
-    echo "PASS: INFRA-2170 guard refuses external-repo without Mode-D marker (canonical route)"
-else
-    echo "FAIL: canonical route guard did not refuse as expected: $out"
-    exit 1
-fi
+# Expect exit code 2 (refusal) and Mode-D message before any server connect attempt
+if [[ $rc -ne 2 ]]; then echo "FAIL: canonical route did not exit with code 2: rc=$rc, out=$out"; exit 1; fi
+grep -q "Mode-D" <<<"$out" || { echo "FAIL: no Mode-D refusal on canonical path: $out"; exit 1; }
+echo "PASS: INFRA-2170 guard refuses external-repo without Mode-D marker (canonical route)"
