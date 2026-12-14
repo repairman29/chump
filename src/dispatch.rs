@@ -310,14 +310,47 @@ fn collect_branch_diff_files(dir: &Path) -> Vec<String> {
 }
 
 /// INFRA-8083 / MISSION-046: extract `OWNER/REPO` from a gap's `skills_required`
-/// (or `notes` tag list) if it carries an `external_repo:OWNER/REPO` tag (single
-/// tag or comma/space/tab/newline-separated list).
+/// (or `notes` tag list) if it carries a standalone `external_repo:OWNER/REPO` tag
+/// (single tag, JSON string array, or comma/space/tab/newline-separated list).
+/// Rejects prose fragments like `(external_repo:owner/repo).`, backticked mentions,
+/// placeholders, or trailing sentence punctuation.
 pub fn external_repo_target_from_skills(skills: &str) -> Option<String> {
-    skills
-        .split([',', ' ', '\t', '\n', '\r'])
-        .find_map(|tok| tok.trim().strip_prefix("external_repo:"))
-        .map(|s| s.trim_matches(|c: char| c == '"' || c == '\'').to_string())
-        .filter(|s| !s.is_empty() && s.contains('/') && !s.contains('<') && !s.contains('>'))
+    let trimmed = skills.trim();
+    if trimmed.is_empty() {
+        return None;
+    }
+    let parsed_list: Option<Vec<String>> = if trimmed.starts_with('[') && trimmed.ends_with(']') {
+        serde_json::from_str::<Vec<String>>(trimmed).ok()
+    } else {
+        None
+    };
+    let check_token = |raw: &str| -> Option<String> {
+        let tok = raw.trim().trim_matches(|c: char| c == '"' || c == '\'');
+        let val = tok.strip_prefix("external_repo:")?;
+        let (owner, repo) = val.split_once('/')?;
+        if owner.is_empty()
+            || repo.is_empty()
+            || repo.contains('/')
+            || val.contains("..")
+            || owner.ends_with('.')
+            || repo.ends_with('.')
+        {
+            return None;
+        }
+        let valid_char = |c: char| c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | '-');
+        if owner.chars().all(valid_char) && repo.chars().all(valid_char) {
+            Some(val.to_string())
+        } else {
+            None
+        }
+    };
+    if let Some(items) = parsed_list {
+        items.iter().find_map(|s| check_token(s))
+    } else {
+        trimmed
+            .split([',', ' ', '\t', '\n', '\r'])
+            .find_map(check_token)
+    }
 }
 
 /// Emit `kind=dispatch_auto_merge_refused` to `<repo_root>/.chump-locks/ambient.jsonl`
@@ -6717,6 +6750,44 @@ mod tests {
         assert!(
             !main_repo.join(".claude/worktrees").exists(),
             "in-repo worktree must not be created for an external_repo gap"
+        );
+    }
+
+    #[test]
+    fn infra_8083_external_repo_target_ignores_prose_and_parses_json_arrays() {
+        // Parenthesized/backticked/sentence-terminated prose must NOT match.
+        assert_eq!(
+            external_repo_target_from_skills(
+                "Observed on closetjunky in external repo (external_repo:repairman29/olive)."
+            ),
+            None
+        );
+        assert_eq!(
+            external_repo_target_from_skills("See `external_repo:repairman29/olive` for context"),
+            None
+        );
+        assert_eq!(
+            external_repo_target_from_skills("Discusses external_repo:repairman29/olive."),
+            None
+        );
+        assert_eq!(
+            external_repo_target_from_skills("Placeholder external_repo:<owner>/<repo>"),
+            None
+        );
+        // Valid standalone tokens in skills_required, JSON arrays, and notes MUST match.
+        assert_eq!(
+            external_repo_target_from_skills("rust, external_repo:repairman29/fleet-ops"),
+            Some("repairman29/fleet-ops".to_string())
+        );
+        assert_eq!(
+            external_repo_target_from_skills(r#"["rust", "external_repo:repairman29/olive"]"#),
+            Some("repairman29/olive".to_string())
+        );
+        assert_eq!(
+            external_repo_target_from_skills(
+                "Tracks software-REVIVAL. external_repo:repairman29/almanac"
+            ),
+            Some("repairman29/almanac".to_string())
         );
     }
 
