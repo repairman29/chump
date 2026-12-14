@@ -757,4 +757,70 @@ mod tests {
             "ExecStart warning must be in warnings (mutant: delete warnings.push catch)"
         );
     }
+
+    #[test]
+    fn infra2046_launchd_missing_description_warning_text() {
+        let home = tempdir().unwrap();
+        let dir = home.path().join("Library/LaunchAgents");
+        std::fs::create_dir_all(&dir).unwrap();
+        // Plist with schedule and program but no description.
+        let plist = format!(
+            r#"<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- {SENTINEL} -->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.chump.test</string>
+    <key>Program</key>
+    <string>/bin/true</string>
+    <key>StartInterval</key>
+    <integer>300</integer>
+</dict>
+</plist>"#
+        );
+        std::fs::write(dir.join("com.chump.test.plist"), &plist).unwrap();
+        let out = scan_launchd(home.path().to_str().unwrap());
+        assert_eq!(out.len(), 1);
+        // Verify the specific warning text is present.
+        // This catches the mutant: delete the warnings.push("missing Description key...") line.
+        let has_missing_description_warning = out[0]
+            .warnings
+            .iter()
+            .any(|w| w.contains("missing Description"));
+        assert!(
+            has_missing_description_warning,
+            "missing Description warning must be in warnings (mutant: delete warnings.push catch)"
+        );
+    }
+
+    #[test]
+    fn infra2046_systemd_missing_description_warning_text() {
+        let home = tempdir().unwrap();
+        let dir = home.path().join(".config/systemd/user");
+        std::fs::create_dir_all(&dir).unwrap();
+        // Timer and service with schedule/program but no Description.
+        std::fs::write(
+            dir.join("chump-nodesc.timer"),
+            format!("# {SENTINEL}\n[Unit]\n\n[Timer]\nOnUnitActiveSec=300s\n\n[Install]\nWantedBy=timers.target\n"),
+        )
+        .unwrap();
+        std::fs::write(
+            dir.join("chump-nodesc.service"),
+            "[Service]\nExecStart=/bin/true\n",
+        )
+        .unwrap();
+        let out = scan_systemd(home.path().to_str().unwrap());
+        assert_eq!(out.len(), 1);
+        // Verify the specific warning text is present.
+        // This catches the mutant: delete the warnings.push("missing Description in timer/service...") line.
+        let has_missing_description_warning = out[0]
+            .warnings
+            .iter()
+            .any(|w| w.contains("missing Description"));
+        assert!(
+            has_missing_description_warning,
+            "missing Description warning must be in warnings (mutant: delete warnings.push catch)"
+        );
+    }
 }
