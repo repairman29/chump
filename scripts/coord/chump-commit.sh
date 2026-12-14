@@ -699,9 +699,32 @@ if [[ "$_has_rust_staged" -eq 1 ]] && command -v cargo >/dev/null 2>&1; then
         # RESILIENT-065: bound cargo fmt so cargo package-cache lock contention
         # (many fleet cargo procs) can't hang the commit indefinitely. On timeout
         # (124) or fmt failure, fall through to the non-fatal else and still commit.
+        # EFFECTIVE-218: snapshot unstaged-modified files so we can tell what
+        # cargo fmt itself touched, and re-stage ONLY the user's declared argv.
+        _fmt_before="$(git diff --name-only 2>/dev/null || true)"
         if timeout "${CHUMP_AUTO_FMT_TIMEOUT:-120}" cargo fmt --all 200>&- 2>&1 | tail -3 >&2; then
-            # Re-stage any files cargo fmt touched. If nothing changed, this is a no-op.
-            git add -A 2>/dev/null || true
+            _fmt_after="$(git diff --name-only 2>/dev/null || true)"
+            _fmt_new="$(comm -13 <(printf '%s\n' "$_fmt_before" | sort -u) <(printf '%s\n' "$_fmt_after" | sort -u))"
+            _fmt_stage=()
+            _fmt_outside=()
+            while IFS= read -r _f; do
+                [[ -z "$_f" ]] && continue
+                _in=0
+                for _d in "${FILES[@]}"; do
+                    _dn="${_d%/}"
+                    if [[ "$_f" == "$_dn" || "$_f" == "$_dn"/* ]]; then _in=1; break; fi
+                done
+                if [[ "$_in" -eq 1 ]]; then _fmt_stage+=("$_f"); else _fmt_outside+=("$_f"); fi
+            done <<< "$_fmt_new"
+            if [[ "${#_fmt_outside[@]}" -gt 0 ]]; then
+                echo "[chump-commit] EFFECTIVE-218: cargo fmt modified files OUTSIDE the declared argv:" >&2
+                printf '  %s\n' "${_fmt_outside[@]}" >&2
+                echo "[chump-commit] refusing to silently re-stage them. Run 'cargo fmt --all' separately and commit/revert those files, or pass them explicitly (CHUMP_AUTO_FMT=0 to skip)." >&2
+                exit 1
+            fi
+            if [[ "${#_fmt_stage[@]}" -gt 0 ]]; then
+                git add -- "${_fmt_stage[@]}" 2>/dev/null || true
+            fi
             _amb="${CHUMP_AMBIENT_LOG:-${REPO_ROOT}/.chump-locks/ambient.jsonl}"
             mkdir -p "$(dirname "$_amb")" 2>/dev/null || true
             printf '{"ts":"%s","kind":"auto_fmt_applied","session":"%s"}\n' \

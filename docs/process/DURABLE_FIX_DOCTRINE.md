@@ -267,3 +267,12 @@ reproduces and is fleet-wide.
   one-line pointer to this doctrine.
 - `KNOWN_FLAKES.yaml` — the registry that distinguishes a *real* flake (rerun-OK)
   from an undiagnosed failure (band-aid if reran).
+
+## Case study: EFFECTIVE-218 (chump-commit `git add -A` after cargo fmt)
+
+The 2026-06-05 RESILIENT-110 ship attempt was forced into a soft-reset cycle
+because `chump-commit.sh` re-staged with a bare `git add -A` after
+`cargo fmt --all`, sweeping an untracked `.chump-no-reap` marker into the
+commit despite an explicit argv. The durable fix scopes re-staging to the
+declared files and fails loud if fmt touches anything outside them
+(`scripts/ci/test-chump-commit-argv-scope.sh`).
