@@ -39,48 +39,57 @@ echo base > other.rs
 git add .
 git commit -qm init
 
-# Test 1: fmt touches only files in argv — should succeed
-echo "=== Test 1: fmt touches only in-argv files ===" >&2
+# Test 1: fmt touches only files in argv, untracked files are NOT swept — should succeed
+echo "=== Test 1: fmt touches only in-argv files, untracked not swept ===" >&2
 git checkout -q foo.rs other.rs  # Reset to baseline
 echo "content" > foo.rs
 git add foo.rs
 
+# Create untracked .chump-no-reap marker — this is the EFFECTIVE-218 regression case
+touch .chump-no-reap
+
 export CARGO_FMT_TOUCH_LIST="foo.rs"
-if "$S" foo.rs -m "test commit" 2>&1 | head -20; then
-  # Verify the commit happened and contains only foo.rs
-  if git show --name-only --format= HEAD | grep -q foo.rs; then
-    if ! git show --name-only --format= HEAD | grep -q other.rs; then
-      echo "✓ Test 1 passed: committed foo.rs only" >&2
-    else
-      echo "FAIL: Test 1 other.rs in commit" >&2
-      fail=1
-    fi
+test1_output="$("$S" foo.rs -m "test commit" 2>&1)"
+test1_rc=$?
+echo "$test1_output" | head -20 >&2
+
+if [[ $test1_rc -eq 0 ]]; then
+  # Verify the commit happened and contains ONLY foo.rs (not .chump-no-reap, not other.rs)
+  commit_files="$(git show --name-only --format= HEAD)"
+  if [[ "$commit_files" == "foo.rs" ]]; then
+    echo "✓ Test 1 passed: committed foo.rs only (untracked .chump-no-reap not swept)" >&2
   else
-    echo "FAIL: Test 1 foo.rs not in commit" >&2
+    echo "FAIL: Test 1 commit files: '$commit_files' (expected: 'foo.rs')" >&2
     fail=1
   fi
 else
-  echo "FAIL: Test 1 command failed" >&2
+  echo "FAIL: Test 1 command failed with rc=$test1_rc" >&2
   fail=1
 fi
 
-# Test 2: fmt touches files outside argv — must exit 1
+# Test 2: fmt touches files outside argv — must exit 1 and print diagnostic
 echo "=== Test 2: fmt touches outside-argv files ===" >&2
 git checkout -q foo.rs other.rs
 echo "content2" > foo.rs
 git add foo.rs
 
 export CARGO_FMT_TOUCH_LIST="foo.rs:other.rs"
-set +e
-"$S" foo.rs -m "test commit 2" 2>&1 | head -20
-rc=$?
-set -e
+test2_output="$("$S" foo.rs -m "test commit 2" 2>&1)" || rc=$? ; rc=${rc:-0}
+echo "$test2_output" | head -20 >&2
 
 if [[ $rc -eq 1 ]]; then
-  echo "✓ Test 2 passed: exit code 1 when fmt touches outside-argv files" >&2
-  # Verify: no commit should have been created (HEAD should still be Test 1 commit)
-  if git show HEAD --format=%s | grep -q "test commit 2"; then
-    echo "FAIL: Test 2 should not have committed" >&2
+  # Verify the diagnostic message is in the output
+  if echo "$test2_output" | grep -q "OUTSIDE the declared argv"; then
+    echo "✓ Test 2 passed: exit code 1 and diagnostic printed" >&2
+    # Verify: no commit should have been created (HEAD should still be Test 1 commit)
+    if ! git show HEAD --format=%s | grep -q "test commit 2"; then
+      echo "✓ Test 2 also verified: no commit created" >&2
+    else
+      echo "FAIL: Test 2 should not have committed" >&2
+      fail=1
+    fi
+  else
+    echo "FAIL: Test 2 missing 'OUTSIDE the declared argv' diagnostic in output" >&2
     fail=1
   fi
 else
