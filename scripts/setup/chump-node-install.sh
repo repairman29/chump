@@ -718,6 +718,11 @@ write_node_env() {
       # RESILIENT-1083: persist this node's role OUTSIDE the repo so the recurring
       # organ-reconcile can self-scope to it (and survive `git reset --hard`).
       printf 'CHUMP_NODE_ROLE=%s\n' "$ROLE"
+      # ZERO-WASTE-151: declare the ONE checkout every unit renders from
+      # (worker/fleet-server/review organ/node-refresh all read
+      # CHUMP_NODE_REPO) so a node cannot drift into several checkouts and a
+      # second systemd scope.
+      printf 'CHUMP_NODE_REPO=%s\n' "${CHUMP_NODE_REPO:-${NODE_DIR:-$HOME/.chumpnode}/repo}"
       # RESILIENT-320: factory nodes size their own worker cap — no hand-placed
       # caps. clamp(1, cores-1), minus 1 when this node also serves embeds.
       if [ "$ROLE" = factory ]; then
