@@ -19,6 +19,8 @@ chrono = { version = "0.4", default-features = false, features = ["clock", "serd
 chump-bench = { path = "../chump-bench", version = "0.1.0" }
 # CREDIBLE-1495: LandingReceipt type for receipt validation.
 chump-ship = { path = "../chump-ship", version = "1.0.0" }
+# INFRA-3618: PostgREST client for the shadow dual-write.
+chump-team = { path = "../chump-team", version = "0.1.0" }
 # INFRA-8190: the ONE gap-store path resolver (re-exported as store_path).
 chump-store-path = { path = "../chump-store-path", version = "0.1.0" }
 rusqlite = { version = "0.42", features = ["bundled", "fallible_uint"] }

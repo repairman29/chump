@@ -140,6 +140,18 @@ impl Builder {
         self
     }
 
+    /// Upsert JSON row(s) via `POST` with `Prefer: resolution=merge-duplicates`
+    /// (INFRA-3618 shadow dual-write). `return=minimal` keeps it cheap.
+    pub(crate) fn upsert(mut self, body: impl Into<String>) -> Self {
+        self.method = Method::POST;
+        self.headers.insert(
+            HeaderName::from_static("prefer"),
+            HeaderValue::from_static("resolution=merge-duplicates,return=minimal"),
+        );
+        self.body = Some(body.into());
+        self
+    }
+
     /// Update matching rows via `PATCH` with `Prefer: return=representation`.
     pub(crate) fn update(mut self, body: impl Into<String>) -> Self {
         self.method = Method::PATCH;

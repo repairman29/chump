@@ -212,6 +212,28 @@ impl ChumpTeam {
         })
     }
 
+    /// INFRA-3618: upsert one raw `shared_gaps` row (merge on primary key).
+    /// Used by the chump-gap-store shadow dual-write; the caller supplies the
+    /// already-DB-shaped JSON object.
+    pub async fn upsert_gap_row(&self, row: serde_json::Value) -> Result<()> {
+        let resp = self
+            .postgrest()
+            .from("shared_gaps")
+            .upsert(row.to_string())
+            .execute()
+            .await
+            .map_err(|e| ChumpTeamError::Other(anyhow::anyhow!("shared_gaps upsert: {e}")))?;
+        let status = resp.status();
+        if status.is_success() {
+            return Ok(());
+        }
+        let body = resp.text().await.unwrap_or_default();
+        Err(ChumpTeamError::Http {
+            status: status.as_u16(),
+            body,
+        })
+    }
+
     /// Fetch one gap by ID. Returns None if not visible (RLS) or missing.
     pub async fn get_gap(&self, gap_id: &str) -> Result<Option<SharedGap>> {
         let q = self
