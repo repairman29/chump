@@ -75,28 +75,50 @@ pub struct Outcome {
     pub tier_ceiling_usd: f64,
 }
 
-/// Parse the judge reply: first line with a verdict keyword is the verdict
-/// (its text after " - " is the reason); optional `COST_USD: <n>` line.
+/// Parse the judge reply. A line whose trimmed text starts with `VERDICT:` is
+/// authoritative: the verdict is read only from the token between the prefix
+/// and the first " - " (so prose like "Going through this…" before it, or a
+/// reason containing "no good", cannot flip the verdict). Only when no
+/// `VERDICT:` line exists do we fall back to the first keyword-bearing line.
+/// Optional `COST_USD: <n>` line (non-finite values are ignored).
 pub(crate) fn parse_reply(text: &str) -> Option<(Verdict, String, Option<f64>)> {
-    let mut found: Option<(Verdict, String)> = None;
+    let mut tagged: Option<(Verdict, String)> = None;
+    let mut fallback: Option<(Verdict, String)> = None;
     let mut cost = None;
+    let reason_of = |line: &str| {
+        line.split_once(" - ")
+            .map(|x| x.1.trim().to_string())
+            .unwrap_or_else(|| line.trim().to_string())
+    };
     for line in text.lines() {
-        let up = line.trim().to_uppercase();
+        let trimmed = line.trim();
+        let up = trimmed.to_uppercase();
         if let Some(rest) = up.strip_prefix("COST_USD:") {
-            cost = rest.trim().trim_start_matches('$').parse::<f64>().ok();
+            cost = parse_cost(rest.trim().trim_start_matches('$'));
             continue;
         }
-        if found.is_none() {
+        if up.starts_with("VERDICT:") {
+            if tagged.is_none() {
+                let body = &trimmed["VERDICT:".len()..];
+                let token = body.split_once(" - ").map(|x| x.0).unwrap_or(body);
+                if let Some(v) = parse_verdict(token) {
+                    tagged = Some((v, reason_of(line)));
+                }
+            }
+            continue;
+        }
+        if fallback.is_none() {
             if let Some(v) = parse_verdict(line) {
-                let reason = line
-                    .split_once(" - ")
-                    .map(|x| x.1.trim().to_string())
-                    .unwrap_or_else(|| line.trim().to_string());
-                found = Some((v, reason));
+                fallback = Some((v, reason_of(line)));
             }
         }
     }
-    found.map(|(v, r)| (v, r, cost))
+    tagged.or(fallback).map(|(v, r)| (v, r, cost))
+}
+
+/// Parse a USD estimate; rejects NaN/inf so `NaN > ceiling` can't slip past the cost axis.
+pub(crate) fn parse_cost(s: &str) -> Option<f64> {
+    s.trim().parse::<f64>().ok().filter(|c| c.is_finite())
 }
 
 /// Ask the LLM judge (same `chump llm-complete` rail as `llm_judge_ac`).
@@ -126,6 +148,11 @@ pub(crate) fn run_llm_gonogo(vision: &str) -> Option<(Verdict, String, Option<f6
         let _ = si.write_all(prompt.as_bytes());
     }
     let out = child.wait_with_output().ok()?;
+    // A failed judge run is "unavailable" (fail-open path in evaluate), never a
+    // verdict scraped from whatever error text it printed.
+    if !out.status.success() {
+        return None;
+    }
     parse_reply(&String::from_utf8_lossy(&out.stdout))
 }
 
@@ -137,7 +164,7 @@ pub fn evaluate(vision: &str) -> Outcome {
     let ceiling = crate::budget_tracker::tier_default_cost_usd(&tier);
     let env_cost = std::env::var("CHUMP_GONOGO_COST_ESTIMATE_USD")
         .ok()
-        .and_then(|v| v.parse::<f64>().ok());
+        .and_then(|v| parse_cost(&v));
     let (verdict, reason, llm_cost) = if let Ok(f) = std::env::var("CHUMP_GONOGO_FORCE_VERDICT") {
         match parse_verdict(&f) {
             Some(v) => (v, format!("forced verdict {} (test seam)", v.label()), None),
@@ -238,6 +265,32 @@ mod tests {
         assert_eq!(r, "incumbents win");
         assert_eq!(c, Some(12.5));
         assert!(parse_reply("nothing").is_none());
+    }
+
+    #[test]
+    fn test_parse_reply_preamble_cannot_flip_no_go() {
+        // B1: GO-ish prose before the VERDICT: line must not win.
+        let (v, r, _) = parse_reply(
+            "Going through this carefully, good ago category Google.\nVERDICT: NO-GO - no demand",
+        )
+        .unwrap();
+        assert_eq!(v, Verdict::NoGo);
+        assert_eq!(r, "no demand");
+        // Reason text cannot flip the verdict token either.
+        let (v, _, _) = parse_reply("VERDICT: GO - no good incumbents exist").unwrap();
+        assert_eq!(v, Verdict::Go);
+        // No VERDICT: line: fall back to first keyword line.
+        let (v, _, _) = parse_reply("1. NEEDS-NARROWING - too broad").unwrap();
+        assert_eq!(v, Verdict::NeedsNarrowing);
+    }
+
+    #[test]
+    fn test_parse_cost_rejects_non_finite() {
+        assert_eq!(parse_cost("NaN"), None);
+        assert_eq!(parse_cost("inf"), None);
+        assert_eq!(parse_cost("12.5"), Some(12.5));
+        let (_, _, c) = parse_reply("VERDICT: GO - ok\nCOST_USD: NaN").unwrap();
+        assert_eq!(c, None);
     }
 
     #[test]
