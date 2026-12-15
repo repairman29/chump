@@ -6,7 +6,6 @@
 //! prose from the LLM, format-agnostic ("GO -", "1. GO -", "VERDICT: GO -").
 
 /// Verdict returned by the go/no-go judge for a single vision line.
-#[allow(dead_code)] // INFRA-5340 slice: wired into the full gate by later INFRA-3481 slices
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Verdict {
     Go,
@@ -17,14 +16,12 @@ pub enum Verdict {
 
 impl Verdict {
     /// True if this verdict should block the build path.
-    #[allow(dead_code)] // INFRA-5340 slice: wired into the full gate by later INFRA-3481 slices
     pub fn blocks_build(self) -> bool {
         matches!(self, Verdict::NoGo | Verdict::NoGoOnCost)
     }
 
     /// Cost-axis gate: returns `NoGoOnCost` when the estimate exceeds the ceiling,
     /// otherwise returns the input verdict.
-    #[allow(dead_code)] // INFRA-5340 slice: wired into the full gate by later INFRA-3481 slices
     pub fn cost_axis(self, estimate_usd: f64, ceiling_usd: f64) -> Verdict {
         if estimate_usd > ceiling_usd {
             Verdict::NoGoOnCost
@@ -38,10 +35,11 @@ impl Verdict {
 /// `NO-GO` is checked before `GO` since "NO-GO" contains "GO" as a substring
 /// (same ordering trick as `parse_judge_verdicts`'s `UNMET`-before-`MET`).
 /// Returns `None` if the line contains none of the recognized keywords.
-#[allow(dead_code)] // INFRA-5340 slice: wired into the full gate by later INFRA-3481 slices
 pub(crate) fn parse_verdict(line: &str) -> Option<Verdict> {
     let up = line.to_uppercase();
-    if up.contains("NO-GO") || up.contains("NO GO") || up.contains("NOGO") {
+    if up.contains("NO-GO-ON-COST") || up.contains("NO GO ON COST") {
+        Some(Verdict::NoGoOnCost)
+    } else if up.contains("NO-GO") || up.contains("NO GO") || up.contains("NOGO") {
         Some(Verdict::NoGo)
     } else if up.contains("NEEDS-NARROWING") || up.contains("NEEDS NARROWING") {
         Some(Verdict::NeedsNarrowing)
@@ -52,8 +50,206 @@ pub(crate) fn parse_verdict(line: &str) -> Option<Verdict> {
     }
 }
 
+/// Free-function form of [`Verdict::cost_axis`] (INFRA-3481 AC2).
+pub fn cost_axis(verdict: Verdict, estimate_usd: f64, ceiling_usd: f64) -> Verdict {
+    verdict.cost_axis(estimate_usd, ceiling_usd)
+}
+
+impl Verdict {
+    pub fn label(self) -> &'static str {
+        match self {
+            Verdict::Go => "GO",
+            Verdict::NoGo => "NO-GO",
+            Verdict::NeedsNarrowing => "NEEDS-NARROWING",
+            Verdict::NoGoOnCost => "NO-GO-ON-COST",
+        }
+    }
+}
+
+/// Full gate result.
+#[derive(Debug, Clone)]
+pub struct Outcome {
+    pub verdict: Verdict,
+    pub reason: String,
+    pub cost_estimate_usd: f64,
+    pub tier_ceiling_usd: f64,
+}
+
+/// Parse the judge reply: first line with a verdict keyword is the verdict
+/// (its text after " - " is the reason); optional `COST_USD: <n>` line.
+pub(crate) fn parse_reply(text: &str) -> Option<(Verdict, String, Option<f64>)> {
+    let mut found: Option<(Verdict, String)> = None;
+    let mut cost = None;
+    for line in text.lines() {
+        let up = line.trim().to_uppercase();
+        if let Some(rest) = up.strip_prefix("COST_USD:") {
+            cost = rest.trim().trim_start_matches('$').parse::<f64>().ok();
+            continue;
+        }
+        if found.is_none() {
+            if let Some(v) = parse_verdict(line) {
+                let reason = line
+                    .split_once(" - ")
+                    .map(|x| x.1.trim().to_string())
+                    .unwrap_or_else(|| line.trim().to_string());
+                found = Some((v, reason));
+            }
+        }
+    }
+    found.map(|(v, r)| (v, r, cost))
+}
+
+/// Ask the LLM judge (same `chump llm-complete` rail as `llm_judge_ac`).
+/// Model via `CHUMP_GONOGO_MODEL` (default `opus`). `None` if unavailable/unparseable.
+pub(crate) fn run_llm_gonogo(vision: &str) -> Option<(Verdict, String, Option<f64>)> {
+    use std::io::Write;
+    use std::process::{Command, Stdio};
+    let prompt = format!(
+        "You are a skeptical venture reviewer giving an honest go/no-go on a user's vision BEFORE \
+         anything is built. Default-bias NO-GO. Demand evidence of real demand; be skeptical of \
+         incumbents already serving it; evidence-before-build.\n\n\
+         Vision: {vision}\n\n\
+         Reply with EXACTLY two lines and nothing else:\n\
+         VERDICT: GO|NO-GO|NEEDS-NARROWING - <=25-word plain-language reason\n\
+         COST_USD: <estimated USD to build a first working version>\n"
+    );
+    let bin = std::env::var("CHUMP_REAL_BINARY").unwrap_or_else(|_| "chump".to_string());
+    let model = std::env::var("CHUMP_GONOGO_MODEL").unwrap_or_else(|_| "opus".to_string());
+    let mut child = Command::new(&bin)
+        .args(["llm-complete", "--model", &model, "--max-tokens", "200"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .ok()?;
+    if let Some(mut si) = child.stdin.take() {
+        let _ = si.write_all(prompt.as_bytes());
+    }
+    let out = child.wait_with_output().ok()?;
+    parse_reply(&String::from_utf8_lossy(&out.stdout))
+}
+
+/// Evaluate the gate. Honors `CHUMP_GONOGO_FORCE_VERDICT` (test seam) and
+/// `CHUMP_GONOGO_TIER` (xs|s|m|l, default m) / `CHUMP_GONOGO_COST_ESTIMATE_USD`.
+/// Fails open (Go + note) when the judge is unavailable and nothing is forced.
+pub fn evaluate(vision: &str) -> Outcome {
+    let tier = std::env::var("CHUMP_GONOGO_TIER").unwrap_or_else(|_| "m".to_string());
+    let ceiling = crate::budget_tracker::tier_default_cost_usd(&tier);
+    let env_cost = std::env::var("CHUMP_GONOGO_COST_ESTIMATE_USD")
+        .ok()
+        .and_then(|v| v.parse::<f64>().ok());
+    let (verdict, reason, llm_cost) = if let Ok(f) = std::env::var("CHUMP_GONOGO_FORCE_VERDICT") {
+        match parse_verdict(&f) {
+            Some(v) => (v, format!("forced verdict {} (test seam)", v.label()), None),
+            None => (
+                Verdict::Go,
+                format!("unrecognized forced verdict {f:?}"),
+                None,
+            ),
+        }
+    } else {
+        run_llm_gonogo(vision).unwrap_or((
+            Verdict::Go,
+            "go/no-go judge unavailable; failing open".to_string(),
+            None,
+        ))
+    };
+    let cost = env_cost.or(llm_cost).unwrap_or(0.0);
+    let verdict = cost_axis(verdict, cost, ceiling);
+    let reason = if verdict == Verdict::NoGoOnCost {
+        format!("estimated build cost ${cost:.2} exceeds tier ceiling ${ceiling:.2}")
+    } else {
+        reason
+    };
+    Outcome {
+        verdict,
+        reason,
+        cost_estimate_usd: cost,
+        tier_ceiling_usd: ceiling,
+    }
+}
+
+pub fn render_json(o: &Outcome) -> String {
+    serde_json::json!({
+        "verdict": o.verdict.label(),
+        "reason": o.reason,
+        "cost_estimate_usd": o.cost_estimate_usd,
+        "tier_ceiling_usd": o.tier_ceiling_usd,
+    })
+    .to_string()
+}
+
+pub fn render_human(o: &Outcome) -> String {
+    format!(
+        "go/no-go: {}\n  {}\n  est. cost ${:.2} vs tier ceiling ${:.2}",
+        o.verdict.label(),
+        o.reason,
+        o.cost_estimate_usd,
+        o.tier_ceiling_usd
+    )
+}
+
+/// `chump gonogo "<vision>" [--json]`; exit 1 when the verdict blocks the build.
+pub fn run_cli(args: &[String]) -> i32 {
+    let json = args.iter().any(|a| a == "--json");
+    let vision = args
+        .iter()
+        .skip(1)
+        .filter(|a| !a.starts_with("--"))
+        .cloned()
+        .collect::<Vec<_>>()
+        .join(" ");
+    if vision.trim().is_empty() {
+        eprintln!("Usage: chump gonogo \"<vision>\" [--json]");
+        return 2;
+    }
+    let o = evaluate(&vision);
+    if json {
+        println!("{}", render_json(&o));
+    } else {
+        println!("{}", render_human(&o));
+    }
+    if o.verdict.blocks_build() {
+        1
+    } else {
+        0
+    }
+}
+
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn test_cost_axis_free_fn() {
+        assert_eq!(cost_axis(Verdict::Go, 8.0, 5.0), Verdict::NoGoOnCost);
+        assert_eq!(cost_axis(Verdict::Go, 3.0, 5.0), Verdict::Go);
+        assert_eq!(
+            cost_axis(Verdict::NeedsNarrowing, 3.0, 5.0),
+            Verdict::NeedsNarrowing
+        );
+    }
+
+    #[test]
+    fn test_parse_reply() {
+        let (v, r, c) = parse_reply("VERDICT: NO-GO - incumbents win\nCOST_USD: 12.5").unwrap();
+        assert_eq!(v, Verdict::NoGo);
+        assert_eq!(r, "incumbents win");
+        assert_eq!(c, Some(12.5));
+        assert!(parse_reply("nothing").is_none());
+    }
+
+    #[test]
+    fn test_render_json_keys() {
+        let o = Outcome {
+            verdict: Verdict::NoGoOnCost,
+            reason: "x".into(),
+            cost_estimate_usd: 8.0,
+            tier_ceiling_usd: 5.0,
+        };
+        let j: serde_json::Value = serde_json::from_str(&render_json(&o)).unwrap();
+        assert_eq!(j["verdict"], "NO-GO-ON-COST");
+        assert_eq!(j["tier_ceiling_usd"], 5.0);
+    }
+
     use super::*;
 
     #[test]
