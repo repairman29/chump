@@ -1,0 +1,2 @@
+# EFFECTIVE-374: wired mechanically (census shrink-only, CREDIBLE-1514)
+scripts/ci/test-mop-and-bucket-sweep.sh
