@@ -222,6 +222,9 @@ mod tests {
     fn test_cost_axis_free_fn() {
         assert_eq!(cost_axis(Verdict::Go, 8.0, 5.0), Verdict::NoGoOnCost);
         assert_eq!(cost_axis(Verdict::Go, 3.0, 5.0), Verdict::Go);
+        // Boundary: estimate == ceiling is not over budget (pins `>` vs `>=`).
+        assert_eq!(cost_axis(Verdict::Go, 5.0, 5.0), Verdict::Go);
+        assert_eq!(parse_verdict("NO-GO-ON-COST"), Some(Verdict::NoGoOnCost));
         assert_eq!(
             cost_axis(Verdict::NeedsNarrowing, 3.0, 5.0),
             Verdict::NeedsNarrowing
