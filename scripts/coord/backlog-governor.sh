@@ -8,8 +8,14 @@
 #      .chump-locks/claim-*.json leases).
 #   3. Under --apply (or CHUMP_BACKLOG_GOVERNOR_APPLY=1), heals expired leases
 #      and resets stale in_progress claims to open.
-#   4. Stays silent (never pages the operator) when net-burn-positive.
-#   5. Emits kind=backlog_governor_tick to .chump-locks/ambient.jsonl.
+#   4. Folds in the resident worktree reaper (2026-10-15 operator note): on
+#      every --apply tick, invokes scripts/coord/worktree-prune.sh so merged/
+#      closed-PR/no-commit worktrees under .claude/worktrees/ don't pile up
+#      without a human running it by hand. Dry-run ticks still report the
+#      count so the gauge reflects reality even when not applying. Disable
+#      with CHUMP_BACKLOG_GOVERNOR_WORKTREE_REAP=0.
+#   5. Stays silent (never pages the operator) when net-burn-positive.
+#   6. Emits kind=backlog_governor_tick to .chump-locks/ambient.jsonl.
 set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -38,6 +44,27 @@ done
 
 STALE_SECS="${CHUMP_BACKLOG_STALE_LEASE_SECS:-7200}"
 NOW_ISO="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+
+# 2026-10-15 operator note (RESIDENT WORKTREE REAPER): fold worktree-prune.sh
+# into the governor organ rather than hand-building a separate ad hoc reaper.
+# worktree-prune.sh already carries the full safety contract (active lease,
+# fresh .git/index, live bot-merge, unpushed commits) — this just wires it
+# to run unattended. --execute only fires when the tick is applying; a
+# dry-run tick still counts prunable worktrees so the gauge stays honest.
+WORKTREE_REAP="${CHUMP_BACKLOG_GOVERNOR_WORKTREE_REAP:-1}"
+WORKTREE_PRUNE_BIN="${CHUMP_WORKTREE_PRUNE_BIN:-$REPO_ROOT/scripts/coord/worktree-prune.sh}"
+WORKTREE_PRUNE_COUNT=0
+WORKTREE_PRUNE_EXECUTED=false
+if [[ "$WORKTREE_REAP" == "1" && -f "$WORKTREE_PRUNE_BIN" ]]; then
+  WT_ARGS=()
+  if [[ "$APPLY" == "1" && "$DRY_RUN" -eq 0 ]]; then
+    WT_ARGS+=(--execute)
+    WORKTREE_PRUNE_EXECUTED=true
+  fi
+  cd "$REPO_ROOT" && WT_OUT="$(timeout 60 bash "$WORKTREE_PRUNE_BIN" "${WT_ARGS[@]}" 2>/dev/null || true)"
+  WORKTREE_PRUNE_COUNT="$(printf '%s\n' "$WT_OUT" | sed -n 's/^[[:space:]]*pruned:[[:space:]]*\([0-9]\+\).*/\1/p' | head -1)"
+  [[ -z "$WORKTREE_PRUNE_COUNT" ]] && WORKTREE_PRUNE_COUNT=0
+fi
 STORE_API_TMP=""
 if [[ -n "${CHUMP_STORE_API_URL:-}" ]] && declare -F chump_store_query_gaps >/dev/null 2>&1; then
   STORE_API_TMP="$(mktemp "${TMPDIR:-/tmp}/chump-bg-store.XXXXXX")"
@@ -48,17 +75,19 @@ if [[ -n "${CHUMP_STORE_API_URL:-}" ]] && declare -F chump_store_query_gaps >/de
   fi
 fi
 
-TICK_JSON="$(python3 - "$STATE_DB" "$LOCKS_DIR" "$APPLY" "$DRY_RUN" "$STALE_SECS" "$NOW_ISO" "${STORE_API_TMP:-}" <<'PY'
+TICK_JSON="$(python3 - "$STATE_DB" "$LOCKS_DIR" "$APPLY" "$DRY_RUN" "$STALE_SECS" "$NOW_ISO" "$WORKTREE_PRUNE_COUNT" "$WORKTREE_PRUNE_EXECUTED" "${STORE_API_TMP:-}" <<'PY'
 import datetime, glob, json, os, sqlite3, sys, time
 
-state_db, locks_dir, apply_flag, dry_run_flag, stale_secs, now_iso, store_api_tmp = (
+state_db, locks_dir, apply_flag, dry_run_flag, stale_secs, now_iso, worktree_prune_count, worktree_prune_executed, store_api_tmp = (
     sys.argv[1],
     sys.argv[2],
     int(sys.argv[3]) == 1,
     int(sys.argv[4]) == 1,
     int(sys.argv[5]),
     sys.argv[6],
-    sys.argv[7] if len(sys.argv) > 7 else "",
+    int(sys.argv[7]),
+    sys.argv[8] == "true",
+    sys.argv[9] if len(sys.argv) > 9 else "",
 )
 
 now_ts = time.time()
@@ -220,6 +249,8 @@ out = {
     "burn_state": burn_state,
     "wedges": wedges,
     "healed_leases": healed_leases,
+    "worktree_prune_count": worktree_prune_count,
+    "worktree_prune_executed": worktree_prune_executed,
     "operator_paged": False,
 }
 print(json.dumps(out, separators=(",", ":")))
