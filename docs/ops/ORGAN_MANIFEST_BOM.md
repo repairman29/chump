@@ -155,3 +155,25 @@ behavior change." It does not place units at `--user` scope, does not add a
 launchd/runit renderer beyond the platform-filtered text output above, and
 does not resolve the `pr-lander`/`rot-reaper` unit-name collision
 (INFRA-7772). Those are slice B (INFRA-7757, rootless placement) and later.
+
+## Single-checkout layout (ZERO-WASTE-151)
+
+A node runs exactly **one** chump checkout and **one** systemd scope.
+
+- The node env file (`~/.chump/node.env`) declares `CHUMP_NODE_REPO` once
+  (written by `chump-node-install.sh`); every rendered unit (worker,
+  fleet-server, review organ, node-refresh) resolves its repo from it.
+  Default layout: `~/.chumpnode/repo`. Do not hand-place units against
+  `~/chump` or `~/Projects/chump`.
+- One scope: `chump node scopes` must exit 0. A second scope makes the
+  installer/converge refuse with `kind=node_second_scope_refused`; disable
+  the other scope's `chump-*` units rather than overriding the guard.
+- `docs/gaps/*.yaml` is retired (state.db is canonical); a node checkout
+  must show an empty `git status --short` after a worker tick. Delete stray
+  untracked yaml churn and any writer that recreates it.
+- One `.chump/github_cache.db` per node, shared by liaison, fleet-server and
+  the worker, refreshed within the last 2 minutes
+  (`sqlite3 .chump/github_cache.db "SELECT MAX(fetched_at_local) FROM pr_state;"`).
+
+Host-side cleanup (retiring the extra checkouts and scope on closetjunky) is
+an operator-run step; this doc and the installer pin are the in-repo contract.
