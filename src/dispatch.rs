@@ -84,6 +84,15 @@ pub enum WorkBackend {
     /// Operator selects via `CHUMP_WORK_BACKEND=aider`.
     Aider { model: String, prompt: String },
 
+    /// Spawn `agy --mode auto --dangerously-skip-permissions [--model <m>] -p <prompt>`
+    /// (Antigravity CLI 1.5+). Operator selects via `CHUMP_WORK_BACKEND=agy`
+    /// (or `antigravity`).
+    Agy { model: String, prompt: String },
+
+    /// Spawn `codex exec --dangerously-bypass-approvals-and-sandbox [--model <m>] <prompt>`
+    /// (OpenAI Codex CLI). Operator selects via `CHUMP_WORK_BACKEND=codex`.
+    Codex { model: String, prompt: String },
+
     /// INFRA-1964: spawn `chump gen --local <prompt> --work-dir <ws>`.
     /// Drives the *existing* offline-LLM agent loop (`src/gen.rs`,
     /// `src/agent_loop.rs`) against an OpenAI-compatible local endpoint
@@ -95,14 +104,16 @@ pub enum WorkBackend {
 }
 
 /// EFFECTIVE-017: select a `WorkBackend` from `CHUMP_WORK_BACKEND` env var.
-/// Mapping: claude/unset → Headless; opencode → Opencode; aider → Aider;
-/// chump-local/exec-gap → ExecGap; local/ollama/mlx → Local; anything else →
-/// warn + fallback Headless.
+/// Mapping: claude/unset → Headless; agy/antigravity → Agy; codex → Codex;
+/// opencode → Opencode; aider → Aider; chump-local/exec-gap → ExecGap;
+/// local/ollama/mlx → Local; anything else → warn + fallback Headless.
 ///
 /// Per the chump-first doctrine, this is the single seam where operators
 /// pick the worker binary without editing source.
 pub fn backend_from_env(model: String, prompt: String) -> WorkBackend {
     match std::env::var("CHUMP_WORK_BACKEND").as_deref() {
+        Ok("agy") | Ok("antigravity") => WorkBackend::Agy { model, prompt },
+        Ok("codex") => WorkBackend::Codex { model, prompt },
         Ok("opencode") => WorkBackend::Opencode { model, prompt },
         Ok("aider") => WorkBackend::Aider { model, prompt },
         Ok("chump-local") | Ok("exec-gap") => WorkBackend::ExecGap,
@@ -114,7 +125,7 @@ pub fn backend_from_env(model: String, prompt: String) -> WorkBackend {
         Ok(other) => {
             eprintln!(
                 "[chump] WARNING: unknown CHUMP_WORK_BACKEND={other:?} — falling back to claude. \
-                 Supported: claude, opencode, aider, chump-local, local"
+                 Supported: claude, agy, codex, opencode, aider, chump-local, local"
             );
             WorkBackend::Headless { model, prompt }
         }
@@ -1130,6 +1141,8 @@ impl<'a> Workspace<'a> {
             }
             WorkBackend::Headless { .. }
             | WorkBackend::ExecGap
+            | WorkBackend::Agy { .. }
+            | WorkBackend::Codex { .. }
             | WorkBackend::Opencode { .. }
             | WorkBackend::Aider { .. }
             | WorkBackend::Local { .. } => {
@@ -1752,6 +1765,8 @@ fn do_work(ws: &Workspace) -> Result<()> {
         }
         WorkBackend::Headless { model, prompt } => spawn_headless(ws, model, prompt),
         WorkBackend::ExecGap => spawn_exec_gap(ws),
+        WorkBackend::Agy { model, prompt } => spawn_agy(ws, model, prompt),
+        WorkBackend::Codex { model, prompt } => spawn_codex(ws, model, prompt),
         WorkBackend::Opencode { model, prompt } => spawn_opencode(ws, model, prompt),
         WorkBackend::Aider { model, prompt } => spawn_aider(ws, model, prompt),
         WorkBackend::Local { prompt } => spawn_local(ws, prompt),
@@ -1919,6 +1934,111 @@ fn spawn_aider(ws: &Workspace, model: &str, prompt: &str) -> Result<()> {
     if !status.success() {
         bail!(
             "aider exited {} for gap {}",
+            status.code().unwrap_or(-1),
+            opts.gap_id
+        );
+    }
+    Ok(())
+}
+
+/// Build the `agy` CLI `Command` (Antigravity CLI 1.5+: `--mode auto`,
+/// `--dangerously-skip-permissions`, optional `--model`, `-p <prompt>`).
+fn agy_command_skeleton(model: &str, prompt: &str) -> Command {
+    let mut cmd = Command::new("agy");
+    cmd.args(["--mode", "auto", "--dangerously-skip-permissions"]);
+    if !model.is_empty() {
+        cmd.args(["--model", model]);
+    }
+    cmd.args(["-p", prompt]);
+    cmd.stdin(std::process::Stdio::null());
+    cmd
+}
+
+/// Build the `codex` CLI `Command` (`codex exec --dangerously-bypass-approvals-and-sandbox`).
+fn codex_command_skeleton(model: &str, prompt: &str) -> Command {
+    let mut cmd = Command::new("codex");
+    cmd.args(["exec", "--dangerously-bypass-approvals-and-sandbox"]);
+    if !model.is_empty() {
+        cmd.args(["--model", model]);
+    }
+    cmd.arg(prompt);
+    cmd.stdin(std::process::Stdio::null());
+    cmd
+}
+
+/// Spawn `WorkBackend::Agy` (`agy --mode auto --dangerously-skip-permissions -p <prompt>`).
+fn spawn_agy(ws: &Workspace, model: &str, prompt: &str) -> Result<()> {
+    let opts = ws.opts();
+    if prompt.trim().is_empty() {
+        bail!("WorkBackend::Agy: prompt is empty (gap={})", opts.gap_id);
+    }
+    if !prompt_names_gap(prompt, opts.gap_id) {
+        bail!(
+            "WorkBackend::Agy: prompt does not reference gap {} — refusing to spawn \
+             an agent on a wrong/fallback prompt (RESILIENT-1494)",
+            opts.gap_id
+        );
+    }
+    let mut cmd = agy_command_skeleton(model, prompt);
+    cmd.env("CARGO_TARGET_DIR", resolve_shared_cargo_target_dir());
+    cmd.current_dir(ws.working_dir());
+    if !ws.session_id.is_empty() {
+        cmd.env("CHUMP_SESSION_ID", &ws.session_id);
+    }
+    cmd.env("CHUMP_DISPATCH_GAP", opts.gap_id);
+    configure_child_lifetime(&mut cmd);
+    let child = cmd
+        .spawn()
+        .context("spawn `agy -p` (is agy CLI on PATH?)")?;
+    let child_pid = child.id();
+    ws.set_child_pid(child_pid);
+    let mut group_guard = ChildGroupGuard::new(child_pid, opts.gap_id);
+    let status = wait_with_hang_detection(child, "agy -p", opts.gap_id, Some(ws.working_dir()))
+        .context("waiting for agy -p to complete")?;
+    group_guard.release();
+    if !status.success() {
+        bail!(
+            "agy -p exited {} for gap {}",
+            status.code().unwrap_or(-1),
+            opts.gap_id
+        );
+    }
+    Ok(())
+}
+
+/// Spawn `WorkBackend::Codex` (`codex exec --dangerously-bypass-approvals-and-sandbox <prompt>`).
+fn spawn_codex(ws: &Workspace, model: &str, prompt: &str) -> Result<()> {
+    let opts = ws.opts();
+    if prompt.trim().is_empty() {
+        bail!("WorkBackend::Codex: prompt is empty (gap={})", opts.gap_id);
+    }
+    if !prompt_names_gap(prompt, opts.gap_id) {
+        bail!(
+            "WorkBackend::Codex: prompt does not reference gap {} — refusing to spawn \
+             an agent on a wrong/fallback prompt (RESILIENT-1494)",
+            opts.gap_id
+        );
+    }
+    let mut cmd = codex_command_skeleton(model, prompt);
+    cmd.env("CARGO_TARGET_DIR", resolve_shared_cargo_target_dir());
+    cmd.current_dir(ws.working_dir());
+    if !ws.session_id.is_empty() {
+        cmd.env("CHUMP_SESSION_ID", &ws.session_id);
+    }
+    cmd.env("CHUMP_DISPATCH_GAP", opts.gap_id);
+    configure_child_lifetime(&mut cmd);
+    let child = cmd
+        .spawn()
+        .context("spawn `codex exec` (is codex CLI on PATH?)")?;
+    let child_pid = child.id();
+    ws.set_child_pid(child_pid);
+    let mut group_guard = ChildGroupGuard::new(child_pid, opts.gap_id);
+    let status = wait_with_hang_detection(child, "codex exec", opts.gap_id, Some(ws.working_dir()))
+        .context("waiting for codex exec to complete")?;
+    group_guard.release();
+    if !status.success() {
+        bail!(
+            "codex exec exited {} for gap {}",
             status.code().unwrap_or(-1),
             opts.gap_id
         );
@@ -5756,6 +5876,53 @@ mod tests {
         std::env::remove_var("CHUMP_WORK_BACKEND");
         let backend = backend_from_env("".to_string(), "do the thing".to_string());
         assert!(matches!(backend, WorkBackend::Headless { .. }));
+    }
+
+    #[test]
+    #[serial_test::serial(work_backend_env)]
+    fn backend_from_env_selects_agy_and_codex() {
+        for value in ["agy", "antigravity"] {
+            std::env::set_var("CHUMP_WORK_BACKEND", value);
+            let backend = backend_from_env("gemini-4".to_string(), "work INFRA-1".to_string());
+            std::env::remove_var("CHUMP_WORK_BACKEND");
+            assert!(
+                matches!(backend, WorkBackend::Agy { .. }),
+                "CHUMP_WORK_BACKEND={value:?} should select WorkBackend::Agy, got {backend:?}"
+            );
+        }
+        std::env::set_var("CHUMP_WORK_BACKEND", "codex");
+        let backend = backend_from_env("o4-mini".to_string(), "work INFRA-1".to_string());
+        std::env::remove_var("CHUMP_WORK_BACKEND");
+        assert!(
+            matches!(backend, WorkBackend::Codex { .. }),
+            "CHUMP_WORK_BACKEND=codex should select WorkBackend::Codex, got {backend:?}"
+        );
+    }
+
+    #[test]
+    fn agy_and_codex_command_skeletons_use_valid_cli_flags() {
+        let agy_cmd = agy_command_skeleton("gemini-4", "fix INFRA-1");
+        let agy_args: Vec<String> = agy_cmd
+            .get_args()
+            .map(|a| a.to_string_lossy().into_owned())
+            .collect();
+        assert_eq!(agy_cmd.get_program(), "agy");
+        assert!(agy_args.windows(2).any(|w| w == ["--mode", "auto"]));
+        assert!(agy_args.contains(&"--dangerously-skip-permissions".to_string()));
+        assert!(!agy_args.contains(&"--yolo".to_string()));
+        assert!(agy_args.windows(2).any(|w| w == ["--model", "gemini-4"]));
+        assert!(agy_args.windows(2).any(|w| w == ["-p", "fix INFRA-1"]));
+
+        let codex_cmd = codex_command_skeleton("", "fix INFRA-1");
+        let codex_args: Vec<String> = codex_cmd
+            .get_args()
+            .map(|a| a.to_string_lossy().into_owned())
+            .collect();
+        assert_eq!(codex_cmd.get_program(), "codex");
+        assert_eq!(codex_args[0], "exec");
+        assert!(codex_args.contains(&"--dangerously-bypass-approvals-and-sandbox".to_string()));
+        assert!(!codex_args.contains(&"--model".to_string()));
+        assert_eq!(codex_args.last().map(String::as_str), Some("fix INFRA-1"));
     }
 
     // ── RESILIENT-1612: hang detector advances on real activity ────────────
