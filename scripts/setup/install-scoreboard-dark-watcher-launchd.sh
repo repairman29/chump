@@ -52,8 +52,6 @@ if [[ "$(uname)" == "Darwin" ]]; then
     <dict>
         <key>PATH</key>
         <string>/usr/local/bin:/usr/bin:/bin</string>
-        <key>CHUMP_AMBIENT_PATH</key>
-        <string>${REPO_ROOT}/.chump-locks/ambient.jsonl</string>
     </dict>
 </dict>
 </plist>
@@ -62,7 +60,7 @@ PLISTEOF
     launchctl load -w "$PLIST"
     echo "[install-scoreboard-dark-watcher] launchd agent loaded: ${LABEL} (every ${INTERVAL_MIN}m)"
 else
-    CRON_LINE="*/${INTERVAL_MIN} * * * * cd $REPO_ROOT && CHUMP_AMBIENT_PATH=$REPO_ROOT/.chump-locks/ambient.jsonl bash scripts/coord/scoreboard-dark-watcher.sh >> $REPO_ROOT/.chump-locks/scoreboard-dark-watcher.log 2>&1"
+    CRON_LINE="*/${INTERVAL_MIN} * * * * cd $REPO_ROOT && bash scripts/coord/scoreboard-dark-watcher.sh >> $REPO_ROOT/.chump-locks/scoreboard-dark-watcher.log 2>&1"
     ( crontab -l 2>/dev/null | grep -v 'scoreboard-dark-watcher.sh'; echo "$CRON_LINE" ) | crontab -
     echo "[install-scoreboard-dark-watcher] cron job installed (every ${INTERVAL_MIN}m)"
 fi
