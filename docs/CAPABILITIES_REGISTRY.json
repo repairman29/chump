@@ -1,9 +1,9 @@
 {
-  "_read_me_first": "GENERATED FILE \u2014 do not hand-edit. Regenerate with `bash scripts/dev/build-capabilities-registry.sh`. This snapshot is only trustworthy until 2027-01-13T10:42:51Z. If today is on or after that date, this catalog is STALE: re-run the generator before quoting anything in it as the current state of the repo. Verify freshness with `bash scripts/ci/check-capabilities-freshness.sh`.",
+  "_read_me_first": "GENERATED FILE \u2014 do not hand-edit. Regenerate with `bash scripts/dev/build-capabilities-registry.sh`. This snapshot is only trustworthy until 2027-01-14T01:02:47Z. If today is on or after that date, this catalog is STALE: re-run the generator before quoting anything in it as the current state of the repo. Verify freshness with `bash scripts/ci/check-capabilities-freshness.sh`.",
   "schema_version": 1,
   "repo": "repairman29/chump",
-  "generated_at": "2026-12-14T10:42:49Z",
-  "stale_after": "2027-01-13T10:42:51Z",
+  "generated_at": "2026-12-15T01:02:43Z",
+  "stale_after": "2027-01-14T01:02:47Z",
   "staleness_policy": {
     "max_age_days": 30,
     "regenerate_cmd": "bash scripts/dev/build-capabilities-registry.sh",
@@ -23581,32 +23581,32 @@
         {
           "name": "idea_drop_db_path",
           "kind": "fn",
-          "line": 37
+          "line": 39
         },
         {
           "name": "open_db",
           "kind": "fn",
-          "line": 55
+          "line": 63
         },
         {
           "name": "open_db_at",
           "kind": "fn",
-          "line": 61
+          "line": 81
         },
         {
           "name": "drop_idea",
           "kind": "fn",
-          "line": 77
+          "line": 97
         },
         {
           "name": "lookup_by_citation",
           "kind": "fn",
-          "line": 87
+          "line": 110
         },
         {
           "name": "lookup_by_status",
           "kind": "fn",
-          "line": 106
+          "line": 129
         }
       ],
       "ecosystem": "rust"
@@ -42668,5 +42668,5 @@
       "version": "git-sha"
     }
   ],
-  "content_sha256": "d92fed18e7829dc7001aa17220db5ea1a8d65218a72c51d22acdd6c0692df812"
+  "content_sha256": "76c0ca2fc9c60baedd79934f7861a796c322c68d9e94939f4d46ccb74a3642ee"
 }
