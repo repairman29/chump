@@ -350,7 +350,10 @@ for EVENT in pull_request merge_group push workflow_dispatch; do
     gh() { if [[ "${1:-}" == "run" ]]; then echo '[]'; else echo '[]'; fi; }
     export -f gh
     run_wait_cross "$EVENT" 2 1 "${BOTH_CROSS[@]}"
-    if [[ "$RC" -eq 1 ]] && grep -q "TIMEOUT" <<<"$OUT" \
+    # CREDIBLE-1521: on push the timeout is PENDING-NEUTRAL (exit 0), not FAIL.
+    want_rc=1; want_word="TIMEOUT"
+    [[ "$EVENT" == "push" ]] && { want_rc=0; want_word="PENDING-NEUTRAL"; }
+    if [[ "$RC" -eq "$want_rc" ]] && grep -q "$want_word" <<<"$OUT" \
        && grep -q "audit" <<<"$OUT" \
        && grep -q "ACP protocol smoke test (Zed / JetBrains compatible)" <<<"$OUT" \
        && ! grep -q "VERDICT=PASS" <<<"$OUT"; then
@@ -654,6 +657,63 @@ else
 fi
 
 rm -f "$CNT" "$AMB"
+
+# CREDIBLE-1521: PENDING at timeout on push (main) is NEUTRAL (exit 0), never a
+# terminal FAILURE; the same PENDING on pull_request still FAILs (exit 1); a
+# real red lane on push still FAILs.
+gh() { if [[ "${1:-}" == "run" ]]; then echo '[]'; return 0; fi
+       echo '[{"name":"audit","status":"in_progress","started_at":"2026-10-19T00:00:00Z"}]'; }
+export -f gh
+run_wait push 2 1
+if [[ "$RC" -eq 0 ]] && grep -q "PENDING-NEUTRAL" <<<"$OUT" && ! grep -q "VERDICT=PASS" <<<"$OUT"; then
+    ok "[push] PENDING at timeout => neutral exit 0 (never FAILURE)"
+else
+    bad "[push] PENDING timeout: rc=$RC out=<<$OUT>>"
+fi
+run_wait pull_request 2 1
+if [[ "$RC" -eq 1 ]] && grep -q "TIMEOUT" <<<"$OUT"; then
+    ok "[pull_request] PENDING at timeout still FAIL (exit 1)"
+else
+    bad "[pull_request] PENDING timeout: rc=$RC out=<<$OUT>>"
+fi
+run_wait push 60 5 --lane "clippy=failure"
+if [[ "$RC" -eq 1 ]] && grep -q "real red lane" <<<"$OUT"; then
+    ok "[push] real red lane still FAIL (exit 1)"
+else
+    bad "[push] red lane: rc=$RC out=<<$OUT>>"
+fi
+
+# CREDIBLE-1521 exact-call-site pins: merge_group / workflow_dispatch PENDING at
+# timeout must still FAIL (only push is neutral), and the push-neutral branch is
+# proven load-bearing by running mutated copies of verified-wait.sh.
+for EVENT in merge_group workflow_dispatch; do
+    run_wait "$EVENT" 2 1
+    if [[ "$RC" -eq 1 ]] && grep -q "TIMEOUT" <<<"$OUT" && ! grep -q "PENDING-NEUTRAL" <<<"$OUT"; then
+        ok "[$EVENT] PENDING at timeout still FAIL (exit 1), not neutral"
+    else
+        bad "[$EVENT] PENDING timeout: rc=$RC out=<<$OUT>>"
+    fi
+done
+
+run_mutant() {  # $1=label $2=sed expr $3=event $4=want_rc ; kills mutant if result differs
+    local m="$REPO_ROOT/scripts/ci/.verified-wait-mutant.$$.sh"
+    sed "$2" "$WAIT" > "$m"
+    if cmp -s "$WAIT" "$m"; then bad "mutant [$1] did not apply"; rm -f "$m"; return; fi
+    chmod +x "$m"
+    local sha="${SHAS[$3]}"
+    OUT="$(GH_REPO="owner/repo" CHUMP_AMBIENT_LOG="$AMB" bash "$m" --sha "$sha" --pr 999 \
+        --event-name "$3" --lane "fast-checks=success" --lane "test=success" \
+        --cross audit --timeout-s 2 --interval-s 1 2>&1)"
+    RC=$?
+    rm -f "$m"
+    if [[ "$RC" -ne "$4" ]]; then ok "mutant [$1] killed ($3 rc=$RC != $4)"; else bad "mutant [$1] SURVIVED ($3 rc=$RC)"; fi
+}
+# M1: drop the push branch (push would FAIL on timeout) -> push expects 0
+run_mutant "push-branch-disabled" 's/\[\[ "\$EVENT_NAME" == "push" \]\]/[[ "$EVENT_NAME" == "__never__" ]]/' push 0
+# M2: neutral for every event -> pull_request expects 1
+run_mutant "neutral-for-all-events" 's/\[\[ "\$EVENT_NAME" == "push" \]\]/true/' pull_request 1
+# M3: neutral also on merge_group -> merge_group expects 1
+run_mutant "neutral-on-merge_group" 's/\[\[ "\$EVENT_NAME" == "push" \]\]/[[ "$EVENT_NAME" == "push" || "$EVENT_NAME" == "merge_group" ]]/' merge_group 1
 
 echo
 echo "=== Results: $PASS passed, $FAIL failed ==="
