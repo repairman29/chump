@@ -3678,7 +3678,15 @@ fn validate_setting_value(key: &str, value: &str) -> bool {
         "CHUMP_WORK_BACKEND" => {
             matches!(
                 value,
-                "claude" | "opencode" | "aider" | "chump-local" | "exec-gap"
+                "claude"
+                    | "agy"
+                    | "antigravity"
+                    | "codex"
+                    | "opencode"
+                    | "aider"
+                    | "chump-local"
+                    | "exec-gap"
+                    | "local"
             )
         }
         _ => false,

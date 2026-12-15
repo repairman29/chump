@@ -2,7 +2,7 @@
 
 **Run several AI coding agents on one repository — without merge stomps or runaway API bills.**
 
-Chump is a local coordinator for the coding agents you already use — **Claude Code**, **Codex CLI**, **OpenCode**, **Aider**, **goose**, or plain git commits — and for local models on **Ollama** / **vLLM**. It is vendor-neutral: it doesn't replace your agent, it keeps several of them from stepping on each other. Each agent gets its own git worktree and a lease on the files it is editing; a pre-commit hook blocks a commit that touches a file another agent holds; when one model provider rate-limits, work fails over to the next one you configured. It is a single Rust binary for **macOS, Linux, and Windows**, it runs on your machine, and your code and API keys never pass through a Chump server.
+Chump is a local coordinator for the coding agents you already use — **Claude Code**, **Antigravity (`agy`)**, **Codex CLI**, **OpenCode**, **Aider**, **goose**, or plain git commits — and for local models on **Ollama** / **vLLM**. It is vendor-neutral: it doesn't replace your agent or IDE (use it alongside raw terminals, Cursor, Zed, or multi-worktree ADEs like Orca), it keeps parallel agents from stepping on each other. Each agent gets its own git worktree and a lease on the files it is editing; a pre-commit hook blocks a commit that touches a file another agent holds; when one model provider rate-limits, work fails over to the next one you configured. It is a single Rust binary for **macOS, Linux, and Windows**, it runs on your machine, and your code and API keys never pass through a Chump server.
 
 **Site:** [repairman29.github.io/chump](https://repairman29.github.io/chump/) · **Quickstart:** [repairman29.github.io/chump/docs](https://repairman29.github.io/chump/docs/) · **Reference:** [repairman29.github.io/chump/reference](https://repairman29.github.io/chump/reference/) · **Offline (Ollama):** [docs/QUICKSTART_OFFLINE.md](docs/QUICKSTART_OFFLINE.md) · **Stuck?** [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md)
 
@@ -92,8 +92,22 @@ Configure `~/.chump/config.toml` once to combine subscriptions, API keys, extern
 
 1. **Connected Subscriptions / OAuth (`[auth] mode = "auto"`):** Syncs `CLAUDE_CODE_OAUTH_TOKEN`, macOS Keychain `"Claude Code-credentials"`, or `~/.claude/.credentials.json` (`%USERPROFILE%\.claude\.credentials.json` on Windows) automatically via `chumpd`.
 2. **Up to 40 Cascading API-Key Slots (`[[providers]]`):** Route across Gemini, Mistral Codestral, Groq, Cerebras, Together, DeepSeek, OpenRouter, Anthropic, or OpenAI with RPM headroom throttling, circuit breakers, and adaptive reliability scoring.
-3. **Bring Your Own Coding Harness (`[fleet] harness`):** Dispatch parallel workers through `claude`, `opencode`, `codex`, `aider`, `goose`, or manual commits—all governed by the same file leases and `chump ship` firewall.
+3. **Bring Your Own Coding Harness (`[fleet] harness` / `CHUMP_WORK_BACKEND`):** Dispatch parallel workers through `claude`, `agy` (Antigravity CLI), `codex`, `opencode`, `aider`, `goose`, or manual commits—all governed by the same file leases and `chump ship` firewall.
 4. **`$0` Air-Gap Local Endpoints (`tier = "local"`):** Point `base_url` at local `Ollama` (`http://127.0.0.1:11434/v1`), `LM Studio` (`:1234/v1`), `llama.cpp` (`:8080/v1`), or `vLLM` (`:8000/v1`) with zero API keys or internet connection required.
+
+### Plug Chump Under Any Agent IDE (Claude Code, Agy, Codex, Orca, Cursor)
+
+Already running multiple worktrees in an agent IDE or tmux? Chump adds the headless coordination and safety layer underneath without forcing you into a new chat UI:
+
+```bash
+# 1. Sub-2ms Rust pre-commit lease-collision + secret-leak guard across all worktrees
+chump hook install
+
+# 2. Optional stdio MCP servers (MCP 2025-11-05) for file leases, gap preflight & ambient tail
+cargo build --release --bin chump-mcp-coord --bin chump-mcp-gaps
+```
+
+See [`crates/mcp-servers/README.md`](crates/mcp-servers/README.md) for JSON-RPC tool definitions (`gap_preflight`, `gap_claim_lease`, `lease_list_active`, `ambient_tail`).
 
 ```toml
 # Example ~/.chump/config.toml (validate anytime with: chump config validate)

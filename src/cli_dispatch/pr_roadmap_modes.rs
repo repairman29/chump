@@ -1641,10 +1641,10 @@ pub(crate) async fn dispatch_pr_roadmap(args: Vec<String>) -> Result<()> {
                 );
                 dispatch::WorkBackend::Interactive
             }
-            "headless" => {
+            "headless" | "agy" | "antigravity" | "codex" => {
                 // EFFECTIVE: auto-build the work prompt from the gap when --prompt is
-                // omitted, so `chump dispatch <GAP> --backend headless` works with no
-                // hand-written prompt (parity with `chump --execute-gap`).
+                // omitted, so `chump dispatch <GAP> --backend headless|agy|codex` works
+                // with no hand-written prompt (parity with `chump --execute-gap`).
                 let work_prompt = if prompt.trim().is_empty() {
                     eprintln!(
                         "[dispatch] no --prompt given; auto-building the work prompt from gap {gap_id}"
@@ -1683,9 +1683,19 @@ pub(crate) async fn dispatch_pr_roadmap(args: Vec<String>) -> Result<()> {
                     return Ok(());
                 }
                 dry_prompt = Some(work_prompt.clone());
-                dispatch::WorkBackend::Headless {
-                    model: model.clone(),
-                    prompt: work_prompt,
+                match backend.as_str() {
+                    "agy" | "antigravity" => dispatch::WorkBackend::Agy {
+                        model: model.clone(),
+                        prompt: work_prompt,
+                    },
+                    "codex" => dispatch::WorkBackend::Codex {
+                        model: model.clone(),
+                        prompt: work_prompt,
+                    },
+                    _ => dispatch::WorkBackend::Headless {
+                        model: model.clone(),
+                        prompt: work_prompt,
+                    },
                 }
             }
             "exec-gap" | "chump-local" /* alias */ => {
@@ -1697,7 +1707,7 @@ pub(crate) async fn dispatch_pr_roadmap(args: Vec<String>) -> Result<()> {
             }
             other => {
                 eprintln!(
-                    "chump dispatch: unknown --backend {other:?}; expected one of: interactive, claude, headless, exec-gap"
+                    "chump dispatch: unknown --backend {other:?}; expected one of: interactive, claude, headless, agy, codex, exec-gap"
                 );
                 std::process::exit(2);
             }

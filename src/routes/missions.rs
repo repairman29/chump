@@ -4112,9 +4112,9 @@ fn harness_argv(kind: HarnessKind, prompt: &str, unsafe_mode: bool) -> Vec<Strin
             v.push(prompt.into());
         }
         HarnessKind::Agy => {
-            v.extend(["--mode", "agent"].map(String::from));
+            v.extend(["--mode", "auto"].map(String::from));
             if unsafe_mode {
-                v.push("--yolo".into());
+                v.push("--dangerously-skip-permissions".into());
             }
             v.push("-p".into());
             v.push(prompt.into());
@@ -9856,7 +9856,13 @@ mod tests {
     fn unsafe_harness_argv_has_bypass_flags() {
         let c = harness_argv(HarnessKind::Claude, "hi", true).join(" ");
         assert!(c.contains("--dangerously-skip-permissions") && c.contains("disableAllHooks"));
-        assert!(harness_argv(HarnessKind::Agy, "hi", true).contains(&"--yolo".to_string()));
+        let agy_safe = harness_argv(HarnessKind::Agy, "hi", false);
+        assert!(agy_safe.windows(2).any(|w| w == ["--mode", "auto"]));
+        assert!(!agy_safe.contains(&"--dangerously-skip-permissions".to_string()));
+        let agy_unsafe = harness_argv(HarnessKind::Agy, "hi", true);
+        assert!(agy_unsafe.windows(2).any(|w| w == ["--mode", "auto"]));
+        assert!(agy_unsafe.contains(&"--dangerously-skip-permissions".to_string()));
+        assert!(!agy_unsafe.contains(&"--yolo".to_string()));
         assert!(harness_argv(HarnessKind::Codex, "hi", true)
             .join(" ")
             .contains("--dangerously-bypass-approvals-and-sandbox"));
