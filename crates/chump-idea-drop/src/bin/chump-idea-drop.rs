@@ -16,11 +16,18 @@ fn main() -> anyhow::Result<()> {
     }
     let mut sentence = None;
     let mut cite = None;
+    let mut positional_count = 0;
     let mut it = args.into_iter();
     while let Some(a) = it.next() {
         if a == "--cite" {
             cite = it.next();
         } else {
+            positional_count += 1;
+            if positional_count > 1 {
+                eprintln!("usage: chump-idea-drop \"<one sentence>\" --cite <citation>\n       chump-idea-drop list [status]");
+                eprintln!("error: only one positional argument (the sentence) is allowed");
+                std::process::exit(2);
+            }
             sentence = Some(a);
         }
     }
