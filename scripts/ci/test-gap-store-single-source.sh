@@ -93,7 +93,7 @@ if [ -f "$DOCTOR" ] && [ -f "$ARCHIVER" ]; then
   : > "$sb/tmp/.scratch/.chump/state.db"    # ephemeral — must be pruned, never counted
   # worktree-style symlink into the canonical store — must NOT count as a store.
   ln -s "$sb/chump/.chump/state.db" "$sb/wt-state.db" 2>/dev/null || true
-  st_multi="$(FLEET_DOCTOR_SOURCED=1 HOME="$sb" bash -c 'source "$0"; check_single_store; printf "%s" "${STATUSES[-1]:-}"' "$DOCTOR" 2>/dev/null)"
+  st_multi="$(env -u CHUMP_STATE_DB FLEET_DOCTOR_SOURCED=1 HOME="$sb" bash -c 'source "$0"; check_single_store; printf "%s" "${STATUSES[-1]:-}"' "$DOCTOR" 2>/dev/null)"
   if [ "$st_multi" = fail ]; then
     ok "fleet-doctor check_single_store REDs a node with >1 live state.db"
   else
@@ -101,7 +101,7 @@ if [ -f "$DOCTOR" ] && [ -f "$ARCHIVER" ]; then
   fi
   bash "$ARCHIVER" "$sb/.chump/state.db"                 --reason "stale home store (CREDIBLE-1602 fixture)" --canonical "$sb/chump/.chump/state.db" >/dev/null 2>&1
   bash "$ARCHIVER" "$sb/.chumpnode/repo/.chump/state.db" --reason "stale node-clone store (CREDIBLE-1602 fixture)" --canonical "$sb/chump/.chump/state.db" >/dev/null 2>&1
-  st_one="$(FLEET_DOCTOR_SOURCED=1 HOME="$sb" bash -c 'source "$0"; check_single_store; printf "%s" "${STATUSES[-1]:-}"' "$DOCTOR" 2>/dev/null)"
+  st_one="$(env -u CHUMP_STATE_DB FLEET_DOCTOR_SOURCED=1 HOME="$sb" bash -c 'source "$0"; check_single_store; printf "%s" "${STATUSES[-1]:-}"' "$DOCTOR" 2>/dev/null)"
   if [ "$st_one" = pass ]; then
     ok "fleet-doctor check_single_store PASSes once the extras carry a CHUMP_STORE_ARCHIVED marker"
   else
@@ -120,7 +120,7 @@ if [ -f "$DOCTOR" ] && [ -f "$ARCHIVER" ]; then
   : > "$sb2/.chump/state.db"                 # NONCANONICAL-marked copy
   printf 'NONCANONICAL: retired home store\n' > "$sb2/.chump/NONCANONICAL"
   : > "$sb2/.chumpnode/repo/.chump/state.db" # UNMARKED extra copy
-  r1650_out="$(FLEET_DOCTOR_SOURCED=1 HOME="$sb2" bash -c 'source "$0"; check_single_store; printf "%s|%s" "${STATUSES[-1]:-}" "${DETAILS[-1]:-}"' "$DOCTOR" 2>/dev/null)"
+  r1650_out="$(env -u CHUMP_STATE_DB FLEET_DOCTOR_SOURCED=1 HOME="$sb2" bash -c 'source "$0"; check_single_store; printf "%s|%s" "${STATUSES[-1]:-}" "${DETAILS[-1]:-}"' "$DOCTOR" 2>/dev/null)"
   r1650_st="${r1650_out%%|*}"
   r1650_det="${r1650_out#*|}"
   if [ "$r1650_st" = fail ] \
@@ -132,7 +132,7 @@ if [ -f "$DOCTOR" ] && [ -f "$ARCHIVER" ]; then
     bad "RESILIENT-1650: expected fail classifying canonical/non-canonical/UNMARKED, got status='$r1650_st' detail='$r1650_det'"
   fi
   printf 'NONCANONICAL: retired node clone\n' > "$sb2/.chumpnode/repo/.chump/NONCANONICAL"
-  r1650_ok_out="$(FLEET_DOCTOR_SOURCED=1 HOME="$sb2" bash -c 'source "$0"; check_single_store; printf "%s|%s" "${STATUSES[-1]:-}" "${DETAILS[-1]:-}"' "$DOCTOR" 2>/dev/null)"
+  r1650_ok_out="$(env -u CHUMP_STATE_DB FLEET_DOCTOR_SOURCED=1 HOME="$sb2" bash -c 'source "$0"; check_single_store; printf "%s|%s" "${STATUSES[-1]:-}" "${DETAILS[-1]:-}"' "$DOCTOR" 2>/dev/null)"
   r1650_ok_st="${r1650_ok_out%%|*}"
   r1650_ok_det="${r1650_ok_out#*|}"
   if [ "$r1650_ok_st" = pass ] \
