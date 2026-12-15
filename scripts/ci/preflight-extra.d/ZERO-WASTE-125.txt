@@ -1,0 +1,4 @@
+# ZERO-WASTE-125: hermetic coverage for rule-prune-cycle.sh's real-side-effect flags
+scripts/ci/test-rule-prune-cycle-broadcast.sh
+# ZERO-WASTE-125: hermetic coverage for the weekly beat (proposal -> consensus -> gap reserve)
+scripts/ci/test-rule-prune-cycle-beat.sh

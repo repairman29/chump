@@ -4033,3 +4033,10 @@ CHUMP_RAM_ALARM_LOG
 CHUMP_RAM_ALARM_URL
 # detected in: (standard input)
 CHUMP_RAM_WARN_MB
+
+# AUTO (INFRA-1853): chump-commit.sh detected new CHUMP_* env refs.
+# Replace the AUTO marker with a real description on the next commit.
+# detected in: (standard input)
+CHUMP_BIN_FOR_RESERVE
+# detected in: (standard input)
+CHUMP_BROADCAST_BIN

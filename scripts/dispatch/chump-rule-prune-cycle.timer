@@ -1,0 +1,20 @@
+# ZERO-WASTE-125 AC3 — fires the self-pruning rulebook's weekly prune cycle.
+# Must run against the LIVE fleet checkout's .chump-locks/ambient.jsonl (not
+# a stateless GH Actions runner), so this is a systemd timer on the fleet
+# node rather than a .github/workflows cron. Enable:
+#   systemctl enable --now chump-rule-prune-cycle.timer
+[Unit]
+Description=Weekly self-pruning rulebook cycle (ZERO-WASTE-125) — propose delete candidates, file deletion gaps on PASSED
+
+[Timer]
+OnCalendar=Mon 08:30:00
+# RESILIENT-1455 pattern (see chump-board-cycle.timer): pair OnUnitActiveSec
+# with OnUnitInactiveSec so a oneshot timer self-perpetuates past its first fire.
+OnUnitActiveSec=7d
+OnUnitInactiveSec=7d
+RandomizedDelaySec=10min
+Persistent=true
+Unit=chump-rule-prune-cycle.service
+
+[Install]
+WantedBy=timers.target
