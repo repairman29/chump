@@ -13,7 +13,7 @@
 
 set -euo pipefail
 
-REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || (cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd))"
 DAEMON_SCRIPT="$REPO_ROOT/scripts/coord/scoreboard-dark-watcher.sh"
 INTERVAL_MIN="${CHUMP_SCOREBOARD_DARK_CADENCE_MIN:-60}"
 
