@@ -502,6 +502,10 @@ must have exactly ONE install in ONE scope. Test: `scripts/ci/test-resilient-161
 
 `verified` in `.github/workflows/ci.yml` waits in-job (`scripts/ci/verified-wait.sh`) for the cross-workflow lanes (`audit` and ACP smoke) up to 90 minutes (`CREDIBLE-1554`). As defense-in-depth when an upstream `Audit` or `integrations` workflow completes after `verified` concluded non-green (including on `push` to `main`), `.github/workflows/verified-recompute.yml` re-runs the `verified` job for that `head_sha`. Every `gh api` call in `rerun-verified` uses bounded retry (`gh_api_retry`) and treats `HTTP 403` ("cannot be re-run" / already running) as idempotent success so transient GitHub API `HTTP 502` errors never leave `verified-recompute` red on `main`. Covered by `scripts/ci/test-verified-wait.sh` (test 16).
 
+## Class: `verified` red on main while every lane passed (audit still running) (CREDIBLE-1521)
+
+Receipt 2026-10-17: main commit 8e7c80352 (#5576) showed `verified=failure` although every lane passed and `audit` was merely still running; nothing re-evaluated it. Fix: `scripts/ci/verified-wait.sh` treats PENDING-at-timeout on a `push` event as `VERDICT=PENDING-NEUTRAL` (exit 0), never a terminal FAILURE (real red lanes still exit 1; PR/merge_group still fail on timeout), and `verified-recompute.yml` re-runs `verified` for main push SHAs when Audit/integrations complete. Guard: `scripts/ci/test-verified-wait.sh`.
+
 ## Maintenance
 
 This playbook should be **updated whenever a new wedge class is discovered** (new entry in §1), a **new ship-assist tool ships** (entry added to §2), or a **lesson-learning gap closes** (move from §4/§5 in-flight to §6 shipped + cross-link the doc to the fix's PR).

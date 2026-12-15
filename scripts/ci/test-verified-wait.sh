@@ -350,7 +350,10 @@ for EVENT in pull_request merge_group push workflow_dispatch; do
     gh() { if [[ "${1:-}" == "run" ]]; then echo '[]'; else echo '[]'; fi; }
     export -f gh
     run_wait_cross "$EVENT" 2 1 "${BOTH_CROSS[@]}"
-    if [[ "$RC" -eq 1 ]] && grep -q "TIMEOUT" <<<"$OUT" \
+    # CREDIBLE-1521: on push the timeout is PENDING-NEUTRAL (exit 0), not FAIL.
+    want_rc=1; want_word="TIMEOUT"
+    [[ "$EVENT" == "push" ]] && { want_rc=0; want_word="PENDING-NEUTRAL"; }
+    if [[ "$RC" -eq "$want_rc" ]] && grep -q "$want_word" <<<"$OUT" \
        && grep -q "audit" <<<"$OUT" \
        && grep -q "ACP protocol smoke test (Zed / JetBrains compatible)" <<<"$OUT" \
        && ! grep -q "VERDICT=PASS" <<<"$OUT"; then
@@ -654,6 +657,31 @@ else
 fi
 
 rm -f "$CNT" "$AMB"
+
+# CREDIBLE-1521: PENDING at timeout on push (main) is NEUTRAL (exit 0), never a
+# terminal FAILURE; the same PENDING on pull_request still FAILs (exit 1); a
+# real red lane on push still FAILs.
+gh() { if [[ "${1:-}" == "run" ]]; then echo '[]'; return 0; fi
+       echo '[{"name":"audit","status":"in_progress","started_at":"2026-10-19T00:00:00Z"}]'; }
+export -f gh
+run_wait push 2 1
+if [[ "$RC" -eq 0 ]] && grep -q "PENDING-NEUTRAL" <<<"$OUT" && ! grep -q "VERDICT=PASS" <<<"$OUT"; then
+    ok "[push] PENDING at timeout => neutral exit 0 (never FAILURE)"
+else
+    bad "[push] PENDING timeout: rc=$RC out=<<$OUT>>"
+fi
+run_wait pull_request 2 1
+if [[ "$RC" -eq 1 ]] && grep -q "TIMEOUT" <<<"$OUT"; then
+    ok "[pull_request] PENDING at timeout still FAIL (exit 1)"
+else
+    bad "[pull_request] PENDING timeout: rc=$RC out=<<$OUT>>"
+fi
+run_wait push 60 5 --lane "clippy=failure"
+if [[ "$RC" -eq 1 ]] && grep -q "real red lane" <<<"$OUT"; then
+    ok "[push] real red lane still FAIL (exit 1)"
+else
+    bad "[push] red lane: rc=$RC out=<<$OUT>>"
+fi
 
 echo
 echo "=== Results: $PASS passed, $FAIL failed ==="

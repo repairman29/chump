@@ -271,6 +271,17 @@ while true; do
         reason="${pending_cross[*]:-}"
         [[ -z "$reason" ]] && reason="<a lane never reached a terminal state>"
         echo "$agg_out"
+        # CREDIBLE-1521: a push to main is post-landing (no merge-queue ejection
+        # to protect). PENDING at timeout there is "audit still running", not a
+        # failure: exit 0 with an explicit PENDING-NEUTRAL verdict so main never
+        # reads red for a lane that merely outlasted the window. A real red lane
+        # still exits 1 above; verified-recompute.yml re-runs verified when audit
+        # completes. PR / merge_group / dispatch keep fail-on-timeout.
+        if [[ "$EVENT_NAME" == "push" ]]; then
+            echo "::warning::verified PENDING-NEUTRAL on push: ${reason} still running after ${TIMEOUT_S}s" >&2
+            echo "[verified-wait] VERDICT=PENDING-NEUTRAL — push event, lanes still PENDING at timeout: ${reason}; not a terminal failure (sha=${SHA})"
+            exit 0
+        fi
         echo "[verified-wait] TIMEOUT: waited ${TIMEOUT_S}s (${attempt} poll(s)); lanes still PENDING at timeout: ${reason}; concluding FAILURE (event=${EVENT_NAME:-?} budget=${TIMEOUT_S}s sha=${SHA})" >&2
         exit 1
     fi
