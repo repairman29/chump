@@ -11521,14 +11521,17 @@ mod api_battle_tests {
             Some("external_repo:repairman29/holler"),
             "MISSION-041 parity: external_repo must land in skills_required"
         );
-        // Default obs-ACs applied when none supplied (never an empty AC set —
-        // EFFECTIVE-294: an AC-less gap is unclaimable).
+        // P2/P3 gaps without authored AC get empty AC list (CREDIBLE-284).
+        // P0/P1 require authored AC or are refused with 422.
         let ac = v
             .get("acceptance_criteria")
             .and_then(|x| x.as_str())
             .unwrap();
         assert!(ac.starts_with('['), "AC stored as JSON list: {ac}");
-        assert_ne!(ac, "[]", "default ACs must be applied when none supplied");
+        assert_eq!(
+            ac, "[]",
+            "P2/P3 without authored AC must be stored as empty list"
+        );
         assert!(v.get("warnings").is_none(), "no warnings expected: {v}");
 
         // The gap is visible through the read surface.
@@ -11573,6 +11576,66 @@ mod api_battle_tests {
                 .and_then(|x| x.as_str())
                 .unwrap_or("")
                 .contains("MISSION-045"),
+            "error must name the gate: {v}"
+        );
+    }
+
+    #[tokio::test]
+    #[serial]
+    async fn gap_create_p0_p1_without_acceptance_criteria_is_refused() {
+        let _dir = gap_write_test_env();
+        let mut app = build_api_router();
+        // P0 without AC and without outcome — should be refused by AC gate first
+        let req = json_req(
+            "POST",
+            "/api/gap",
+            serde_json::json!({
+                "domain": "RESILIENT",
+                "title": "P0 without acceptance criteria must be refused",
+                "priority": "P0",
+                "outcome_id": "MISSION-010"
+            }),
+        );
+        let res = Service::call(&mut app, req).await.unwrap();
+        assert_eq!(
+            res.status(),
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "CREDIBLE-284 parity: P0 without AC must be refused"
+        );
+        let body = to_bytes(res.into_body(), usize::MAX).await.unwrap();
+        let v: serde_json::Value = serde_json::from_slice(&body).unwrap();
+        assert!(
+            v.get("error")
+                .and_then(|x| x.as_str())
+                .unwrap_or("")
+                .contains("CREDIBLE-284"),
+            "error must name the gate: {v}"
+        );
+
+        // P1 without AC — should also be refused
+        let mut app = build_api_router();
+        let req = json_req(
+            "POST",
+            "/api/gap",
+            serde_json::json!({
+                "domain": "RESILIENT",
+                "title": "P1 without acceptance criteria must be refused",
+                "priority": "P1"
+            }),
+        );
+        let res = Service::call(&mut app, req).await.unwrap();
+        assert_eq!(
+            res.status(),
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "CREDIBLE-284 parity: P1 without AC must be refused"
+        );
+        let body = to_bytes(res.into_body(), usize::MAX).await.unwrap();
+        let v: serde_json::Value = serde_json::from_slice(&body).unwrap();
+        assert!(
+            v.get("error")
+                .and_then(|x| x.as_str())
+                .unwrap_or("")
+                .contains("CREDIBLE-284"),
             "error must name the gate: {v}"
         );
     }
