@@ -114,6 +114,13 @@ REQUIRED_DAEMONS=(
     # recur on any host that never ran the installer by hand. REQUIRED so
     # this can't become another shipped-but-uninstalled daemon.
     "com.chump.almanac-summarize-watchdog|scripts/setup/install-almanac-summarize-watchdog.sh"
+    # INFRA-8108 AC4: scoreboard-dark-watcher — self-alarms (kind=scoreboard_dark)
+    # when origin/main keeps advancing but no kind=gap_shipped event lands in
+    # ambient.jsonl for CHUMP_SCOREBOARD_DARK_HOURS. Script + CI test shipped
+    # in #5711 but had no installer and no REQUIRED_DAEMONS entry, so the exact
+    # "scoreboard went blind and nobody noticed" failure the gap was filed for
+    # could still recur on any host that never ran the installer by hand.
+    "com.chump.scoreboard-dark-watcher|scripts/setup/install-scoreboard-dark-watcher-launchd.sh"
 )
 UID_VAL="$(id -u)"
 
