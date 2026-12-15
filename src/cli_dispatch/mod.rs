@@ -1367,6 +1367,12 @@ pub async fn run() -> Result<()> {
     // → umbrella gap via `chump gap reserve`. Sister of INFRA-1746 (`chump ingest`).
     // This is the SUBSTRATE-layer entrypoint; consumer surfaces own the founder-facing
     // pitch lane. Third demo-able 2026 outcome (META-067).
+    // `chump gonogo "<vision>" [--json]` (INFRA-3481) — honest go/no-go gate.
+    if args.get(1).map(String::as_str) == Some("gonogo") {
+        let sub_args: Vec<String> = args.iter().skip(1).cloned().collect();
+        std::process::exit(crate::gonogo::run_cli(&sub_args));
+    }
+
     if args.get(1).map(String::as_str) == Some("bootstrap") {
         let sub_args: Vec<String> = args.iter().skip(1).cloned().collect();
         std::process::exit(commands::bootstrap::run(&sub_args));

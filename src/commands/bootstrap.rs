@@ -286,6 +286,22 @@ pub fn run(args: &[String]) -> i32 {
         }
     };
 
+    // INFRA-3481: honest go/no-go gate before any scaffolding. Bypass with
+    // CHUMP_GONOGO_SKIP=1. The LLM judge is skipped under --skip-arch-decision
+    // (no-LLM mode) unless CHUMP_GONOGO_FORCE_VERDICT is set (test seam).
+    let skip_gate = std::env::var("CHUMP_GONOGO_SKIP").is_ok_and(|v| v == "1");
+    let no_llm = args.iter().any(|a| a == "--skip-arch-decision")
+        && std::env::var("CHUMP_GONOGO_FORCE_VERDICT").is_err();
+    if !skip_gate && !no_llm {
+        let o = crate::gonogo::evaluate(&bootstrap_args.intent);
+        if o.verdict.blocks_build() {
+            eprintln!("chump bootstrap: blocked by go/no-go gate");
+            eprintln!("{}", crate::gonogo::render_human(&o));
+            eprintln!("(bypass: CHUMP_GONOGO_SKIP=1)");
+            return 1;
+        }
+    }
+
     match run_bootstrap(bootstrap_args) {
         Ok(()) => 0,
         Err(_) => 1,
