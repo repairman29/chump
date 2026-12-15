@@ -32,14 +32,22 @@ pub fn repo_root() -> PathBuf {
     std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."))
 }
 
-/// Resolve the dropped-ideas DB path. Defaults to `<repo>/.chump/ideas.db`.
-/// Override via CHUMP_IDEA_DROP_DB for tests.
+/// Resolve the dropped-ideas DB path. Defaults to `~/.chump/ideas.db` so a
+/// drop outlives the (disposable) worktree it was made in; falls back to
+/// `<repo>/.chump/ideas.db` when HOME is unset. Override via
+/// CHUMP_IDEA_DROP_DB.
 pub fn idea_drop_db_path() -> PathBuf {
     if let Ok(p) = std::env::var("CHUMP_IDEA_DROP_DB") {
         return PathBuf::from(p);
     }
-    repo_root().join(".chump/ideas.db")
+    match std::env::var("HOME") {
+        Ok(h) if !h.is_empty() => PathBuf::from(h).join(".chump/ideas.db"),
+        _ => repo_root().join(".chump/ideas.db"),
+    }
 }
+
+/// The v1 schema, embedded so the CLI works from any cwd.
+const SCHEMA_V1: &str = include_str!("../../../migrations/dropped_ideas_v1.sql");
 
 /// Resolve the migration SQL path. CHUMP_IDEA_DROP_MIGRATION lets tests
 /// point at an isolated fixture; default is repo_root/migrations/dropped_ideas_v1.sql.
@@ -53,7 +61,19 @@ fn migration_sql_path() -> PathBuf {
 /// Open (and lazily initialize) the dropped-ideas DB. Applies the v1 schema
 /// idempotently every open — every CREATE statement is `IF NOT EXISTS`.
 pub fn open_db() -> Result<Connection> {
-    open_db_at(&idea_drop_db_path(), &migration_sql_path())
+    if std::env::var("CHUMP_IDEA_DROP_MIGRATION").is_ok() {
+        return open_db_at(&idea_drop_db_path(), &migration_sql_path());
+    }
+    let db_path = idea_drop_db_path();
+    if let Some(parent) = db_path.parent() {
+        fs::create_dir_all(parent)
+            .with_context(|| format!("creating parent dir for {}", db_path.display()))?;
+    }
+    let conn = Connection::open(&db_path)
+        .with_context(|| format!("opening dropped-ideas DB at {}", db_path.display()))?;
+    conn.execute_batch(SCHEMA_V1)
+        .context("applying dropped-ideas schema")?;
+    Ok(conn)
 }
 
 /// Explicit-path variant — bypasses env-var resolution. Used by tests and
@@ -75,6 +95,9 @@ pub fn open_db_at(db_path: &Path, schema_path: &Path) -> Result<Connection> {
 /// Record a dropped idea: one sentence plus a citation. Status defaults to
 /// 'pending'.
 pub fn drop_idea(conn: &Connection, sentence: &str, citation: &str) -> Result<i64> {
+    if sentence.trim().is_empty() {
+        anyhow::bail!("idea sentence must not be empty");
+    }
     conn.execute(
         "INSERT INTO dropped_ideas (sentence, citation) VALUES (?1, ?2)",
         params![sentence, citation],
@@ -191,5 +214,27 @@ mod tests {
 
         let none = lookup_by_status(&conn, "digested").unwrap();
         assert!(none.is_empty());
+    }
+}
+
+#[cfg(test)]
+mod cli_tests {
+    use super::*;
+
+    #[test]
+    fn empty_sentence_rejected_and_drop_is_durable() {
+        let dir = tempfile::tempdir().unwrap();
+        let db = dir.path().join("x/ideas.db");
+        let conn = open_db_at(
+            &db,
+            &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+                .join("../../migrations/dropped_ideas_v1.sql"),
+        )
+        .unwrap();
+        assert!(drop_idea(&conn, "  ", "c").is_err());
+        drop_idea(&conn, "idea", "c").unwrap();
+        drop(conn);
+        let conn = rusqlite::Connection::open(&db).unwrap();
+        assert_eq!(lookup_by_status(&conn, "pending").unwrap().len(), 1);
     }
 }
