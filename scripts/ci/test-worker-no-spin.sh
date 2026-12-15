@@ -210,6 +210,13 @@ if [[ -f "$WORKER_SH" ]]; then
     else
         fail "AC-3c: worker.sh preflight-fail rate-limit not found"
     fi
+    # AC-3d: external_repo dedup/no-op skip writes per-worker cooldown instead of spinning.
+    if grep -q 'external_repo_noop_dedup' "$WORKER_SH" \
+       && grep -q 'CHUMP_EXTERNAL_NOOP_COOLDOWN_S' "$WORKER_SH"; then
+        ok "AC-3d: worker.sh writes per-worker cooldown on external_repo dedup/no-op skip"
+    else
+        fail "AC-3d: worker.sh external_repo dedup/no-op cooldown not found"
+    fi
 else
     fail "AC-3: worker.sh not found at $WORKER_SH"
 fi

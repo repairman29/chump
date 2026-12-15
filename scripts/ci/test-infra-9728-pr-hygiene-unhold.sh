@@ -355,4 +355,31 @@ grep -q "pr:14 " <<<"$edits2" && {
     exit 1
 }
 
+# TEST 3: Large PR payload (>200KB) passes via stdin without ARG_MAX / "Argument list too long"
+REVIEW_HOLD_LIB="$(cd "$(dirname "$0")/.." && pwd)/coord/lib/review-hold.sh"
+if grep -q 'json\.loads(sys\.argv\[1\])' "$REVIEW_HOLD_LIB"; then
+    echo "FAIL: review-hold.sh still passes PR JSON payload via sys.argv[1] (vulnerable to Argument list too long)"
+    exit 1
+fi
+HUGE_PAYLOAD="$(python3 -c '
+import json
+pad = "x" * 220000
+print(json.dumps({
+    "labels": [],
+    "comments": [
+        {"body": pad, "author": {"login": "bot"}, "createdAt": "2026-12-15T00:00:00Z"},
+        {"body": "head: abc1234\nVERDICT: APPROVE\nBlockers: none\n", "author": {"login": "organ-bot"}, "createdAt": "2026-12-15T01:00:00Z"}
+    ]
+}))
+')"
+(
+    source "$REVIEW_HOLD_LIB"
+    _review_hold_gh() { printf '%s' "$HUGE_PAYLOAD"; }
+    review_hold_allows 6274 abc1234567890 "repairman29/chump" "test-armer" "organ-bot"
+    review_hold_check_organ_approval 6274 abc1234567890 "repairman29/chump" "organ-bot"
+) || {
+    echo "FAIL: review-hold.sh failed on >200KB PR JSON payload"
+    exit 1
+}
+
 echo "PASS: test-infra-9728-pr-hygiene-unhold (all mutants pinned)"

@@ -2001,11 +2001,19 @@ print('1' if (p == 'P0' and dom == 'MISSION' and e in ('m', 'l', 'xl')) else '0'
         fi
         _outcome="abandoned"
         _cycle_kind="failed"
+        _ext_noop_dedup=0
         if [ "$rc" -eq 0 ]; then
-            _outcome="shipped"
-            _cycle_kind="shipped"
-            _dispatch_fail_count=0
-            chump gap strike "$GAP_ID" --reset >/dev/null 2>&1 || true
+            if [ -f "$cycle_log" ] && grep -qE 'SKIP \(redundant\)|nothing new to do this cycle|already shipped' "$cycle_log" 2>/dev/null; then
+                _ext_noop_dedup=1
+                _outcome="noop_dedup"
+                _cycle_kind="noop_dedup"
+                log "INFRA-8083: external_repo dedup/no-op skip on $GAP_ID in $_ext_owner_repo — cooling down to prevent spin loop"
+            else
+                _outcome="shipped"
+                _cycle_kind="shipped"
+                _dispatch_fail_count=0
+                chump gap strike "$GAP_ID" --reset >/dev/null 2>&1 || true
+            fi
         elif [ "$rc" -eq 124 ]; then
             _outcome="starved"
             _cycle_kind="timeout"
@@ -2038,6 +2046,32 @@ print('1' if (p == 'P0' and dom == 'MISSION' and e in ('m', 'l', 'xl')) else '0'
         fi
         rm -f "$REPO_ROOT/.chump-locks/"*"${GAP_ID}"*.json 2>/dev/null || true
         rm -f "$REPO_ROOT/.chump-locks/.gap-${GAP_ID}.lock" 2>/dev/null || true
+        # Anti-spin: whenever external_repo routing returned a dedup/no-op skip, failed,
+        # or left the gap still open/unshipped, write a per-worker cooldown so the picker
+        # advances past $GAP_ID instead of hot-looping every ~12s on the same P0 external gap.
+        _need_ext_cooldown=0
+        _ext_cd_reason=""
+        if [ "$_ext_noop_dedup" -eq 1 ]; then
+            _need_ext_cooldown=1
+            _ext_cd_reason="external_repo_noop_dedup"
+        elif [ "$rc" -ne 0 ]; then
+            _need_ext_cooldown=1
+            _ext_cd_reason="external_repo_failed"
+        elif timeout 3 chump gap preflight "$GAP_ID" >/dev/null 2>&1; then
+            _need_ext_cooldown=1
+            _ext_cd_reason="external_repo_still_open"
+        fi
+        if [ "$_need_ext_cooldown" -eq 1 ]; then
+            _cd_dir="$REPO_ROOT/.chump-locks/cooldown"
+            mkdir -p "$_cd_dir" 2>/dev/null || true
+            _cd_ttl="${CHUMP_EXTERNAL_NOOP_COOLDOWN_S:-1800}"
+            [ "$_ext_cd_reason" = "external_repo_failed" ] && _cd_ttl="${CHUMP_PREFLIGHT_FAIL_COOLDOWN_S:-900}"
+            _cd_until=$(( $(date +%s) + _cd_ttl ))
+            printf '{"gap_id":"%s","until":%d,"agent":"%s","ts":"%s","reason":"%s"}\n' \
+                "$GAP_ID" "$_cd_until" "$AGENT_ID" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$_ext_cd_reason" \
+                > "$_cd_dir/${AGENT_ID}-${GAP_ID}.json" 2>/dev/null || true
+            _emit_worker_stuck "${_ext_cd_reason}: gap=$GAP_ID repo=$_ext_owner_repo"
+        fi
         continue
     fi
 
