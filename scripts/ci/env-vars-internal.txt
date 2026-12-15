@@ -4026,3 +4026,10 @@ CHUMP_GONOGO_MODEL
 CHUMP_GONOGO_SKIP
 # detected in: (standard input)
 CHUMP_GONOGO_TIER
+CHUMP_MEMINFO
+# detected in: (standard input)
+CHUMP_RAM_ALARM_LOG
+# detected in: (standard input)
+CHUMP_RAM_ALARM_URL
+# detected in: (standard input)
+CHUMP_RAM_WARN_MB
