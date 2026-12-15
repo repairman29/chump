@@ -3236,14 +3236,16 @@ pub fn run(argv: &[String]) -> i32 {
             ],
             GateKind::Scripts,
         ));
-        // INFRA-8597 (PHASE-R R5): install-node-refresh-systemd.sh bakes the
-        // node's canonical checkout into ExecStart, never a disposable
-        // .claude/worktrees/* path. Pure shell fixture — stubs systemctl, no build.
+        // ZERO-WASTE-151: node.env pins CHUMP_NODE_REPO; a stale pin is refused
+        // (converge SKIPs, never resets a fallback checkout). Pure shell fixture.
         steps.push(step(
             "node-repo-pin",
             &["bash", "scripts/ci/test-zero-waste-151-node-repo-pin.sh"],
             GateKind::Scripts,
         ));
+        // INFRA-8597 (PHASE-R R5): install-node-refresh-systemd.sh bakes the
+        // node's canonical checkout into ExecStart, never a disposable
+        // .claude/worktrees/* path. Pure shell fixture — stubs systemctl, no build.
         steps.push(step(
             "node-refresh-canonical-checkout",
             &[

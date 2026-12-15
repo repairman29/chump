@@ -66,7 +66,7 @@ fi
 
 # --- resolve mirror checkout + install destination ---------------------------
 REPO_ROOT="${CHUMP_NODE_REPO:-}"
-if [[ -z "$REPO_ROOT" ]] || ! git -C "$REPO_ROOT" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+if [[ -z "$REPO_ROOT" ]]; then
     for c in "$HOME/chump-host" "$HOME/Projects/Chump" "$HOME/chump"; do
         git -C "$c" rev-parse --is-inside-work-tree >/dev/null 2>&1 && { REPO_ROOT="$c"; break; }
     done
