@@ -218,6 +218,18 @@ const CLI_OBSERVABILITY_MISC_SCRIPTS: &[(&str, &str)] = &[
     // no-bypass tool allowlist (AC4), tick-report writes (AC2), and the
     // architect_tick emit (AC5). Pure local (stub claude, no network).
     ("architect-tick", "scripts/ci/test-architect-tick.sh"),
+    // INFRA-8095: calibration_brier canonical-writer/reader agreement
+    // (pr-book.sh --settle is the single writer; vital-signs.sh,
+    // faculty-collector.sh, and pr_book_odds read it by reference) plus the
+    // split brain/muscle hub-fallback + host=<measured_host> attribution for
+    // merged_not_running / verified_working / calibration_brier and
+    // board-tick.sh portability (no hardcoded /home/jeff). Restored from
+    // legacy/unwired-ci/ (moved there unwired by the MISSION-010 Universal
+    // Chump sweep) and wired here so it can't silently bit-rot again.
+    (
+        "calibration-brier-canonical",
+        "scripts/ci/test-calibration-brier-canonical.sh",
+    ),
     (
         "cascade-rebase-observability",
         "scripts/ci/test-cascade-rebase-observability.sh",
