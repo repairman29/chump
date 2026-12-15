@@ -6,10 +6,15 @@
 #      fallback when the `chump` binary is not built in CI).
 #   2. For each non-protected delete candidate (`catches == 0` over the window or
 #      `bypass_or_fp_rate > 0.50`), formats and emits a consensus proposal
-#      (`kind=rule_prune_proposal`) to `ambient.jsonl`.
+#      (`kind=rule_prune_proposal`) to `ambient.jsonl`, and — when `--broadcast`
+#      is set — a real A2A `FEEDBACK kind=proposal` via broadcast.sh so the
+#      deliberator tallies curator votes on it (AC3: "broadcasts a FEEDBACK
+#      kind=proposal per batch").
 #   3. When a proposal has `status=PASSED` (in ambient.jsonl or via
-#      `--on-passed <rule_id>`), emits the auto-deletion gap record while
-#      structurally refusing to ever propose or delete any `protected: true` rule.
+#      `--on-passed <rule_id>`), emits the auto-deletion gap record and — when
+#      `--file-gap` is set — actually files the deletion gap via
+#      `chump gap reserve` (P2, no outcome required), while structurally
+#      refusing to ever propose or delete any `protected: true` rule.
 #
 # scanner-anchor: "kind":"rule_prune_proposal"
 set -euo pipefail
@@ -22,19 +27,25 @@ REGISTRY_PATH="$REPO_ROOT/docs/observability/RULE_REGISTRY.yaml"
 WINDOW="30d"
 DRY_RUN=0
 PROPOSE=0
+BROADCAST=0
+FILE_GAP=0
 ON_PASSED_RULE=""
+BROADCAST_BIN="${CHUMP_BROADCAST_BIN:-$SCRIPT_DIR/broadcast.sh}"
+CHUMP_BIN_FOR_RESERVE="${CHUMP_BIN:-chump}"
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --dry-run)    DRY_RUN=1; shift ;;
     --propose)    PROPOSE=1; shift ;;
+    --broadcast)  BROADCAST=1; shift ;;
+    --file-gap)   FILE_GAP=1; shift ;;
     --window)     WINDOW="${2:-30d}"; shift 2 ;;
     --ambient)    AMBIENT_LOG="${2:-}"; shift 2 ;;
     --registry)   REGISTRY_PATH="${2:-}"; shift 2 ;;
     --on-passed)  ON_PASSED_RULE="${2:-}"; shift 2 ;;
     --json)       shift ;;
     -h|--help)
-      echo "Usage: $0 [--dry-run] [--propose] [--window 30d] [--ambient <path>] [--registry <path>] [--on-passed <rule_id>]"
+      echo "Usage: $0 [--dry-run] [--propose] [--broadcast] [--window 30d] [--ambient <path>] [--registry <path>] [--on-passed <rule_id>] [--file-gap]"
       exit 0
       ;;
     *)
@@ -51,17 +62,19 @@ elif [[ -x "$REPO_ROOT/target/debug/chump" ]]; then
   AUDIT_JSON="$("$REPO_ROOT/target/debug/chump" rules audit --window "$WINDOW" --registry "$REGISTRY_PATH" --ambient "$AMBIENT_LOG" --json 2>/dev/null || true)"
 fi
 
-python3 - "$REGISTRY_PATH" "$AMBIENT_LOG" "$WINDOW" "$DRY_RUN" "$PROPOSE" "$ON_PASSED_RULE" "$AUDIT_JSON" <<'PY'
-import datetime, json, os, sys
+python3 - "$REGISTRY_PATH" "$AMBIENT_LOG" "$WINDOW" "$DRY_RUN" "$PROPOSE" "$ON_PASSED_RULE" "$AUDIT_JSON" "$BROADCAST" "$FILE_GAP" "$BROADCAST_BIN" "$CHUMP_BIN_FOR_RESERVE" <<'PY'
+import datetime, json, os, subprocess, sys
 
 try:
     import yaml
 except ImportError:
     yaml = None
 
-registry_path, ambient_path, window_str, dry_run_s, propose_s, on_passed_rule, pre_audit_json = sys.argv[1:8]
+registry_path, ambient_path, window_str, dry_run_s, propose_s, on_passed_rule, pre_audit_json, broadcast_s, file_gap_s, broadcast_bin, chump_bin = sys.argv[1:12]
 dry_run = int(dry_run_s) == 1
 propose = int(propose_s) == 1
+do_broadcast = int(broadcast_s) == 1
+do_file_gap = int(file_gap_s) == 1
 
 PROTECTED_FLOOR = {
     "never-push-to-main",
@@ -259,8 +272,30 @@ deletions_filed = []
 if not dry_run and ambient_path:
     os.makedirs(os.path.dirname(os.path.abspath(ambient_path)), exist_ok=True)
 
+def broadcast_proposal(rule_id, rationale):
+    """Best-effort real A2A FEEDBACK kind=proposal (AC3). Never raises —
+    a broadcast.sh hiccup must not block the ambient record below it."""
+    if dry_run or not do_broadcast or not os.path.isfile(broadcast_bin):
+        return False
+    try:
+        subprocess.run(
+            [broadcast_bin, "FEEDBACK", "proposal", f"rule-prune:{rule_id}", rationale],
+            cwd=os.path.dirname(os.path.dirname(os.path.abspath(ambient_path))) if ambient_path else None,
+            capture_output=True, text=True, timeout=20, check=False,
+        )
+        return True
+    except Exception:
+        return False
+
 if propose:
     for c in candidates:
+        rationale = (
+            f"delete candidate: {c['id']} ({c.get('path','')}) — "
+            f"fires={c.get('fires',0)} catches={c.get('catches',0)} "
+            f"bypasses={c.get('bypasses',0)} fps={c.get('false_positives',0)} "
+            f"reason={c.get('reason','')} window={window_str}"
+        )
+        broadcast_sent = broadcast_proposal(c["id"], rationale)
         ev = {
             "ts": now_iso,
             "kind": "rule_prune_proposal",
@@ -275,6 +310,7 @@ if propose:
             "reason": c.get("reason", "zero_catches_in_window"),
             "status": "PROPOSED",
             "window": window_str,
+            "broadcast_sent": broadcast_sent,
         }
         proposals_emitted += 1
         if not dry_run and ambient_path:
@@ -283,6 +319,31 @@ if propose:
 
 if on_passed_rule:
     target = rules_by_id[on_passed_rule]
+    gap_title = f"ZERO-WASTE: auto-prune low-yield rule {on_passed_rule} ({target.get('path', '')})"
+    filed_gap_id = ""
+    if do_file_gap and not dry_run:
+        try:
+            desc = (
+                f"Auto-filed by scripts/coord/rule-prune-cycle.sh after a PASSED "
+                f"consensus vote (CREDIBLE kind=proposal) to delete rule "
+                f"'{on_passed_rule}' (source={target.get('source','')}, "
+                f"path={target.get('path','')}) — 0 catches in the trailing window "
+                f"or a >50% bypass/false-positive rate. Delete the rule, its gate, "
+                f"and its doc text in one PR."
+            )
+            res = subprocess.run(
+                [chump_bin, "gap", "reserve", "--domain", "ZERO-WASTE",
+                 "--title", gap_title, "--description", desc, "--priority", "P2",
+                 "--effort", "xs", "--json"],
+                capture_output=True, text=True, timeout=30, check=False,
+            )
+            if res.returncode == 0 and res.stdout.strip():
+                try:
+                    filed_gap_id = (json.loads(res.stdout.strip().splitlines()[-1]) or {}).get("id", "")
+                except Exception:
+                    filed_gap_id = ""
+        except Exception:
+            filed_gap_id = ""
     del_ev = {
         "ts": now_iso,
         "kind": "rule_prune_proposal",
@@ -293,9 +354,10 @@ if on_passed_rule:
         "bypasses": 0,
         "status": "PASSED",
         "action": "deletion_gap_filed",
-        "gap_title": f"ZERO-WASTE: auto-prune low-yield rule {on_passed_rule} ({target.get('path', '')})",
+        "gap_title": gap_title,
+        "filed_gap_id": filed_gap_id,
     }
-    deletions_filed.append(on_passed_rule)
+    deletions_filed.append(filed_gap_id or on_passed_rule)
     if not dry_run and ambient_path:
         with open(ambient_path, "a", encoding="utf-8") as fh:
             fh.write(json.dumps(del_ev, separators=(",", ":")) + "\n")

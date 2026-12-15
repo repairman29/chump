@@ -1,0 +1,25 @@
+# chump-rule-prune-cycle.service — ZERO-WASTE-125 AC3.
+#
+# Runs scripts/dispatch/rule-prune-cycle-beat.sh weekly: proposes delete
+# candidates from docs/observability/RULE_REGISTRY.yaml's 30d audit window
+# (broadcasting a real FEEDBACK kind=proposal via broadcast.sh per candidate),
+# then scans ambient.jsonl for PASSED consensus_result verdicts on prior
+# rule-prune proposals and files the deletion gap via `chump gap reserve`.
+#
+# Placeholders (__HOME__, __REPO_ROOT__) are substituted at install time by
+# chump-node-install.sh place_role_unit_files / organ-unit-install-lib.sh
+# (same pattern as chump-stale-branch-reaper.service).
+
+[Unit]
+Description=Chump self-pruning rulebook weekly cycle — propose/consensus/delete (ZERO-WASTE-125)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=__REPO_ROOT__
+Environment=HOME=__HOME__
+Environment=CHUMP_REPO_ROOT=__REPO_ROOT__
+Environment=PATH=__HOME__/.local/bin:__HOME__/.cargo/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=/bin/bash -c 'source __REPO_ROOT__/scripts/dispatch/lib/load-provider-auth.env __HOME__/.chump/providers.env 2>/dev/null; exec bash __REPO_ROOT__/scripts/dispatch/rule-prune-cycle-beat.sh'
+TimeoutStartSec=600
