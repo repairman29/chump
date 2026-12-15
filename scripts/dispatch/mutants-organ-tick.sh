@@ -241,6 +241,7 @@ run_cargo_mutants() {
 #      - crates/chump-preflight/src/preflight.rs -> test-preflight-ci-parity.sh
 #      - scripts/coord/bot-merge.sh (when PR touched no test-*.sh) -> test-arm-policy.sh
 #      - scripts/git-hooks/* (when PR touched no test-*.sh) -> test-pre-push-preflight-hook.sh
+#      - .github/workflows/* (when PR touched no test-*.sh) -> test-chump-gap-reserve-acceptance-criteria.sh
 diff_line_test_scripts() {
     local pr="$1" worktree="$2"; shift 2
     local -a gates=("$@")
@@ -276,6 +277,11 @@ diff_line_test_scripts() {
             scripts/git-hooks/*)
                 if (( pr_test_count == 0 )) && [[ -f "$worktree/scripts/ci/test-pre-push-preflight-hook.sh" ]]; then
                     candidates+=("scripts/ci/test-pre-push-preflight-hook.sh")
+                fi
+                ;;
+            .github/workflows/*)
+                if (( pr_test_count == 0 )) && [[ -f "$worktree/scripts/ci/test-chump-gap-reserve-acceptance-criteria.sh" ]]; then
+                    candidates+=("scripts/ci/test-chump-gap-reserve-acceptance-criteria.sh")
                 fi
                 ;;
         esac
