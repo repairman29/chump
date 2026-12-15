@@ -1,0 +1,2 @@
+# RESILIENT-2345: preflight-extra.d loader regression
+scripts/ci/test-preflight-extra-d-loader.sh

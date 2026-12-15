@@ -1616,8 +1616,13 @@ fn discover_test_scripts_inner(repo_root: &std::path::Path) -> Vec<std::path::Pa
     // .gitattributes), so parallel PRs never conflict on this file. A missing or
     // malformed file is a safe no-op; entries are deduped against `candidates`.
     for l in extra_test_entries(repo_root) {
-        let p = repo_root.join(l);
-        if p.is_file() && !out.contains(&p) {
+        let p = repo_root.join(&l);
+        if !p.is_file() {
+            // RESILIENT-2345: a registered entry with no script is a typo, not a no-op.
+            eprintln!("[preflight] WARN preflight-extra entry missing on disk: {l}");
+            continue;
+        }
+        if !out.contains(&p) {
             out.push(p);
         }
     }
@@ -4682,6 +4687,51 @@ struct BaselineDiff {
 
 #[cfg(test)]
 mod tests {
+    // RESILIENT-2345: regression pins for the preflight-extra.d loader.
+    #[test]
+    fn extra_d_loader_discovers_comments_multi_file_and_missing_loud() {
+        let d = tempfile::tempdir().unwrap();
+        let ci = d.path().join("scripts/ci");
+        std::fs::create_dir_all(ci.join("preflight-extra.d")).unwrap();
+        std::fs::write(ci.join("test-a.sh"), "#!/bin/sh\n").unwrap();
+        std::fs::write(ci.join("test-b.sh"), "#!/bin/sh\n").unwrap();
+        std::fs::write(
+            ci.join("preflight-extra-test-scripts.txt"),
+            "scripts/ci/test-a.sh\n",
+        )
+        .unwrap();
+        std::fs::write(
+            ci.join("preflight-extra.d/one.txt"),
+            "# comment\n\n   \nscripts/ci/test-a.sh\n",
+        )
+        .unwrap();
+        std::fs::write(
+            ci.join("preflight-extra.d/two.txt"),
+            "scripts/ci/test-b.sh\nscripts/ci/test-missing.sh\n",
+        )
+        .unwrap();
+        // Non-.txt files in the dir are ignored.
+        std::fs::write(
+            ci.join("preflight-extra.d/ignored.md"),
+            "scripts/ci/test-x.sh\n",
+        )
+        .unwrap();
+        let e = extra_test_entries(d.path());
+        assert_eq!(
+            e,
+            vec![
+                "scripts/ci/test-a.sh",
+                "scripts/ci/test-b.sh",
+                "scripts/ci/test-missing.sh"
+            ]
+        );
+        // Discovery: existing entries found once; missing one is skipped (with a WARN).
+        let found = discover_test_scripts_inner(d.path());
+        assert_eq!(found.iter().filter(|p| p.ends_with("test-a.sh")).count(), 1);
+        assert!(found.iter().any(|p| p.ends_with("test-b.sh")));
+        assert!(!found.iter().any(|p| p.ends_with("test-missing.sh")));
+    }
+
     #[test]
     fn extra_test_entries_merges_legacy_and_dropins_deduped() {
         let d = tempfile::tempdir().unwrap();
