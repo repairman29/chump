@@ -4050,3 +4050,11 @@ CHUMP_BACKLOG_GOVERNOR_WORKTREE_REAP
 # Default: scripts/coord/worktree-prune.sh relative to repo root.
 # detected in: scripts/coord/backlog-governor.sh
 CHUMP_WORKTREE_PRUNE_BIN
+# AUTO (INFRA-1853): chump-commit.sh detected new CHUMP_* env refs.
+# Replace the AUTO marker with a real description on the next commit.
+# detected in: (standard input)
+CHUMP_BACKLOG_GOVERNOR_PAGE_AFTER_TICKS
+# detected in: (standard input)
+CHUMP_BACKLOG_GOVERNOR_PAGE_COOLDOWN_SECS
+# detected in: (standard input)
+CHUMP_BACKLOG_GOVERNOR_STATE_FILE
