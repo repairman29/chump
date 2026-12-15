@@ -108,6 +108,104 @@ fi
 
 unset CHUMP_GH_BIN
 
+# ── private-ship-claim.sh integration tests ──────────────────────────────
+
+TMPDIR_CLAIM="$(mktemp -d)"
+trap 'rm -rf "$TMPDIR_CLAIM"' EXIT
+
+install_fake_chump() {
+    local body="$1"
+    local bin="${TMPDIR_CLAIM}/chump-fake"
+    printf '#!/usr/bin/env bash\n%s\n' "$body" > "$bin"
+    chmod +x "$bin"
+    export CHUMP_BIN="$bin"
+}
+
+install_fake_gh_for_claim() {
+    local body="$1"
+    local bin="${TMPDIR_CLAIM}/gh-fake"
+    printf '#!/usr/bin/env bash\n%s\n' "$body" > "$bin"
+    chmod +x "$bin"
+    export CHUMP_GH_BIN="$bin"
+}
+
+# Test: missing private_repo tag -> exit 1
+install_fake_chump 'echo "{\"skills_required\": \"rust,sqlite\"}"'
+install_fake_gh_for_claim 'echo true'
+if bash "${REPO_ROOT}/scripts/coord/private-ship-claim.sh" TEST-001 --role worker >/dev/null 2>&1; then
+    bad "missing private_repo tag should exit 1"
+else
+    ok "missing private_repo tag -> exit 1 (fail closed)"
+fi
+
+# Test: no push access -> exit 1
+install_fake_chump 'echo "{\"skills_required\": \"rust,private_repo:owner/repo,sqlite\"}"'
+install_fake_gh_for_claim 'echo false'
+if bash "${REPO_ROOT}/scripts/coord/private-ship-claim.sh" TEST-002 --role worker >/dev/null 2>&1; then
+    bad "no push access should exit 1"
+else
+    ok "no push access -> exit 1 (fail closed)"
+fi
+
+# Test: gh api error (e.g., 404) -> exit 1
+install_fake_chump 'echo "{\"skills_required\": \"private_repo:owner/not-found\"}"'
+install_fake_gh_for_claim 'exit 1'
+if bash "${REPO_ROOT}/scripts/coord/private-ship-claim.sh" TEST-003 --role worker >/dev/null 2>&1; then
+    bad "gh error should exit 1"
+else
+    ok "gh api error (404) -> exit 1 (fail closed)"
+fi
+
+# Test: chump claim fails -> exit 1
+install_fake_chump 'if [[ "$1" == "claim" ]]; then exit 1; fi; echo "{\"skills_required\": \"private_repo:owner/repo\"}"'
+install_fake_gh_for_claim 'echo true'
+if bash "${REPO_ROOT}/scripts/coord/private-ship-claim.sh" TEST-004 --role worker >/dev/null 2>&1; then
+    bad "lease claim failure should exit 1"
+else
+    ok "lease claim fails (chump claim error) -> exit 1"
+fi
+
+# Test: reused folder with wrong origin -> exit 1
+REUSE_DIR="${TMPDIR_CLAIM}/repo-test-005"
+mkdir -p "$REUSE_DIR/.git"
+git -C "$REUSE_DIR" init >/dev/null 2>&1
+git -C "$REUSE_DIR" remote add origin https://github.com/owner/wrong-repo.git
+install_fake_chump 'echo "{\"skills_required\": \"private_repo:owner/repo\"}"'
+install_fake_gh_for_claim 'echo true'
+export CHUMP_PRIVATE_WORKTREE_BASE="${TMPDIR_CLAIM}"
+if bash "${REPO_ROOT}/scripts/coord/private-ship-claim.sh" TEST-005 --role worker >/dev/null 2>&1; then
+    bad "reused folder with wrong origin should exit 1"
+else
+    ok "reused folder with different origin -> exit 1 (fail closed)"
+fi
+unset CHUMP_PRIVATE_WORKTREE_BASE
+
+# Test: bad usage -> exit 2
+if bash "${REPO_ROOT}/scripts/coord/private-ship-claim.sh" >/dev/null 2>&1; then
+    bad "missing gap ID should exit 2"
+else
+    EXIT_CODE=$?
+    if [[ $EXIT_CODE -eq 2 ]]; then
+        ok "missing gap ID -> exit 2"
+    else
+        bad "missing gap ID should exit 2, got exit $EXIT_CODE"
+    fi
+fi
+
+if bash "${REPO_ROOT}/scripts/coord/private-ship-claim.sh" TEST-006 --invalid-flag >/dev/null 2>&1; then
+    bad "unknown flag should exit 2"
+else
+    EXIT_CODE=$?
+    if [[ $EXIT_CODE -eq 2 ]]; then
+        ok "unknown flag -> exit 2"
+    else
+        bad "unknown flag should exit 2, got exit $EXIT_CODE"
+    fi
+fi
+
+unset CHUMP_BIN
+unset CHUMP_GH_BIN
+
 echo
 echo "── private-repo-lane: ${PASS} passed, ${FAIL} failed ──"
 if [[ ${FAIL} -gt 0 ]]; then

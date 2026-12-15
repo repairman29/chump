@@ -69,7 +69,7 @@ fi
 
 # Canonical lease bookkeeping lives in state.db same as any other claim, but
 # lease-only: no worktree is created inside the chump repo for this gap.
-LEASE_ARGS=("$GAP_ID" --role "$ROLE" --lease-only --worktree "private:${TARGET_REPO}")
+LEASE_ARGS=("$GAP_ID" --role "$ROLE" --lease-only)
 if [[ -n "$SESSION_ID" ]]; then
     LEASE_ARGS+=(--session "$SESSION_ID")
 fi
