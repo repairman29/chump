@@ -106,6 +106,20 @@ else
     ok "auth failure -> access refused (fail closed)"
 fi
 
+install_fake_gh 'echo null'
+if private_repo_push_access "repairman29/chump-proprietary"; then
+    bad "push:null (token lacks permission visibility) should refuse"
+else
+    ok "push:null -> access refused (fail closed, mutant == 'true'→!= 'false' would survive)"
+fi
+
+install_fake_gh 'echo'
+if private_repo_push_access "repairman29/chump-proprietary"; then
+    bad "empty output (malformed response) should refuse"
+else
+    ok "empty output -> access refused (fail closed, mutant == 'true'→!= 'false' would survive)"
+fi
+
 unset CHUMP_GH_BIN
 
 # Clean up first temp dir before moving to the second section
