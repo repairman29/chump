@@ -218,6 +218,18 @@ const CLI_OBSERVABILITY_MISC_SCRIPTS: &[(&str, &str)] = &[
     // no-bypass tool allowlist (AC4), tick-report writes (AC2), and the
     // architect_tick emit (AC5). Pure local (stub claude, no network).
     ("architect-tick", "scripts/ci/test-architect-tick.sh"),
+    // INFRA-8095: calibration_brier canonical-writer/reader agreement
+    // (pr-book.sh --settle is the single writer; vital-signs.sh,
+    // faculty-collector.sh, and pr_book_odds read it by reference) plus the
+    // split brain/muscle hub-fallback + host=<measured_host> attribution for
+    // merged_not_running / verified_working / calibration_brier and
+    // board-tick.sh portability (no hardcoded /home/jeff). Restored from
+    // legacy/unwired-ci/ (moved there unwired by the MISSION-010 Universal
+    // Chump sweep) and wired here so it can't silently bit-rot again.
+    (
+        "calibration-brier-canonical",
+        "scripts/ci/test-calibration-brier-canonical.sh",
+    ),
     (
         "cascade-rebase-observability",
         "scripts/ci/test-cascade-rebase-observability.sh",
@@ -4687,6 +4699,25 @@ struct BaselineDiff {
 
 #[cfg(test)]
 mod tests {
+    // INFRA-8095: pin the cli_observability_misc wiring. Mutants caught:
+    // (a) deleting the calibration-brier-canonical entry from
+    // CLI_OBSERVABILITY_MISC_SCRIPTS, (b) pointing it at a wrong/missing
+    // script path, (c) moving the script back out of scripts/ci/.
+    #[test]
+    fn calibration_brier_canonical_wired_into_cli_observability_misc() {
+        let hit = super::CLI_OBSERVABILITY_MISC_SCRIPTS
+            .iter()
+            .find(|(name, _)| *name == "calibration-brier-canonical")
+            .expect("calibration-brier-canonical must be wired in CLI_OBSERVABILITY_MISC_SCRIPTS");
+        assert_eq!(hit.1, "scripts/ci/test-calibration-brier-canonical.sh");
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        assert!(
+            root.join(hit.1).is_file(),
+            "wired script {} must exist on disk",
+            hit.1
+        );
+    }
+
     // RESILIENT-2345: regression pins for the preflight-extra.d loader.
     #[test]
     fn extra_d_loader_discovers_comments_multi_file_and_missing_loud() {
