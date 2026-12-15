@@ -4042,9 +4042,11 @@ CHUMP_BIN_FOR_RESERVE
 CHUMP_BROADCAST_BIN
 CHUMP_SCOREBOARD_DARK_CADENCE_MIN
 
-# AUTO (INFRA-1853): chump-commit.sh detected new CHUMP_* env refs.
-# Replace the AUTO marker with a real description on the next commit.
-# detected in: (standard input)
+# Backlog governor: enable/disable resident worktree reaper fold-in (INFRA-9787).
+# Default: 1 (enabled). Set to 0 to disable worktree pruning on each governor tick.
+# detected in: scripts/coord/backlog-governor.sh
 CHUMP_BACKLOG_GOVERNOR_WORKTREE_REAP
-# detected in: (standard input)
+# Optional path override for worktree-prune.sh binary. Used by backlog governor.
+# Default: scripts/coord/worktree-prune.sh relative to repo root.
+# detected in: scripts/coord/backlog-governor.sh
 CHUMP_WORKTREE_PRUNE_BIN

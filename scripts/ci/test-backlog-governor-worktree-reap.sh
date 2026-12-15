@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# INFRA-8175: smoke test for the resident worktree-reaper fold-in on
+# INFRA-9787: smoke test for the resident worktree-reaper fold-in on
 # scripts/coord/backlog-governor.sh (2026-10-15 operator note). Verifies the
 # governor invokes a worktree-prune binary, reports the count in its tick
 # JSON, only passes --execute when actually applying, and can be disabled.
@@ -37,7 +37,7 @@ run_tick() {
     CHUMP_AMBIENT_LOG="$AMBIENT" \
     CHUMP_WORKTREE_PRUNE_BIN="$STUB" \
     "$@" \
-    bash "$ROOT/scripts/coord/backlog-governor.sh" "${EXTRA_ARGS[@]}"
+    bash "$ROOT/scripts/coord/backlog-governor.sh" "${EXTRA_ARGS[@]:-}"
 }
 
 # 1. Dry (no --apply): count is reported but --execute must NOT be passed.
@@ -63,11 +63,23 @@ assert d["worktree_prune_executed"] is True, d
 PY
 grep -q -- '--execute' "$CALL_LOG" || { echo "FAIL: --execute not passed on an apply tick"; exit 1; }
 
-# 3. Disabled via env: stub must not be invoked at all.
+# 3. --apply --dry-run: count is reported but --execute must NOT be passed.
+: > "$CALL_LOG"
+EXTRA_ARGS=(--apply --dry-run)
+out3="$(run_tick)"
+python3 - "$out3" <<'PY'
+import json, sys
+d = json.loads(sys.argv[1])
+assert d["worktree_prune_count"] == 3, d
+assert d["worktree_prune_executed"] is False, d
+PY
+grep -qv -- '--execute' "$CALL_LOG" || { echo "FAIL: --execute passed on --apply --dry-run"; exit 1; }
+
+# 4. Disabled via env: stub must not be invoked at all.
 : > "$CALL_LOG"
 EXTRA_ARGS=(--apply)
-out3="$(CHUMP_BACKLOG_GOVERNOR_WORKTREE_REAP=0 run_tick)"
-python3 - "$out3" <<'PY'
+out4="$(CHUMP_BACKLOG_GOVERNOR_WORKTREE_REAP=0 run_tick)"
+python3 - "$out4" <<'PY'
 import json, sys
 d = json.loads(sys.argv[1])
 assert d["worktree_prune_count"] == 0, d

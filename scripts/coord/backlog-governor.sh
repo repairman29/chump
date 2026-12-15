@@ -61,7 +61,7 @@ if [[ "$WORKTREE_REAP" == "1" && -f "$WORKTREE_PRUNE_BIN" ]]; then
     WT_ARGS+=(--execute)
     WORKTREE_PRUNE_EXECUTED=true
   fi
-  WT_OUT="$(bash "$WORKTREE_PRUNE_BIN" "${WT_ARGS[@]}" 2>/dev/null || true)"
+  cd "$REPO_ROOT" && WT_OUT="$(timeout 60 bash "$WORKTREE_PRUNE_BIN" "${WT_ARGS[@]:-}" 2>/dev/null || true)"
   WORKTREE_PRUNE_COUNT="$(printf '%s\n' "$WT_OUT" | sed -n 's/^[[:space:]]*pruned:[[:space:]]*\([0-9]\+\).*/\1/p' | head -1)"
   [[ -z "$WORKTREE_PRUNE_COUNT" ]] && WORKTREE_PRUNE_COUNT=0
 fi
