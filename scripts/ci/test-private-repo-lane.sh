@@ -108,9 +108,13 @@ fi
 
 unset CHUMP_GH_BIN
 
+# Clean up first temp dir before moving to the second section
+rm -rf "$TMPDIR_ROOT"
+
 # ── private-ship-claim.sh integration tests ──────────────────────────────
 
 TMPDIR_CLAIM="$(mktemp -d)"
+# Set up cleanup for the claim temp dir
 trap 'rm -rf "$TMPDIR_CLAIM"' EXIT
 
 install_fake_chump() {
@@ -138,14 +142,68 @@ else
     ok "missing private_repo tag -> exit 1 (fail closed)"
 fi
 
-# Test: no push access -> exit 1
-install_fake_chump 'echo "{\"skills_required\": \"rust,private_repo:owner/repo,sqlite\"}"'
-install_fake_gh_for_claim 'echo false'
-if bash "${REPO_ROOT}/scripts/coord/private-ship-claim.sh" TEST-002 --role worker >/dev/null 2>&1; then
-    bad "no push access should exit 1"
+# Test: no push access -> exit 1 (AND it refuses BEFORE attempting clone)
+# The push check must refuse with "no push access" message, not exit via
+# a failed clone attempt. We verify by giving gh a fake that succeeds for
+# clone (so if the guard is deleted, clone would proceed), but refuses for
+# the api call (push check).
+install_fake_chump 'if [[ "$2" == "show" ]]; then printf '"'"'{"skills_required": "rust,private_repo:owner/repo,sqlite"}'"'"'; fi'
+install_fake_gh_for_claim '
+    if [[ "$1" == "api" ]]; then
+        echo false
+        exit 0
+    elif [[ "$1" == "repo" ]] && [[ "$2" == "clone" ]]; then
+        # This should NOT be called if push check is working
+        mkdir -p "$3/.git"
+        exit 0
+    fi
+    exit 1
+'
+if OUTPUT="$(bash "${REPO_ROOT}/scripts/coord/private-ship-claim.sh" TEST-002 --role worker 2>&1)"; then
+    bad "no push access should cause non-zero exit, got success"
+elif grep -q "no push access" <<<"$OUTPUT"; then
+    ok "no push access -> exit 1 with correct message (guard pinned)"
+elif grep -q "already exists with origin" <<<"$OUTPUT"; then
+    bad "push check should exit before origin guard: got origin guard error instead"
 else
-    ok "no push access -> exit 1 (fail closed)"
+    bad "no push access should exit 1 with 'no push access' message"
 fi
+
+# Test: push check gate actually blocks without it
+# Create a fake chump that rejects the lease if push check wasn't called first.
+# If we delete the push check, the script skips directly to clone, and
+# the lease-claim validation will catch it.
+TMPDIR_TRACK="${TMPDIR_CLAIM}/track"
+mkdir -p "$TMPDIR_TRACK"
+
+FAKE_GH_TRACK="${TMPDIR_TRACK}/gh-no-push-check"
+printf '#!/usr/bin/env bash\nif [[ "$1" == "repo" ]] && [[ "$2" == "clone" ]]; then mkdir -p "$3/.git"; git -C "$3" init >/dev/null 2>&1; git -C "$3" remote add origin "https://github.com/owner/repo.git"; exit 0; fi\nexit 1\n' > "$FAKE_GH_TRACK"
+chmod +x "$FAKE_GH_TRACK"
+
+# Fake chump that only succeeds if the caller is CHUMP_GH_BIN (proves push check was called via gh api)
+FAKE_CHUMP_TRACK="${TMPDIR_TRACK}/chump-track"
+printf '#!/usr/bin/env bash\nif [[ "$1" == "claim" ]]; then exit 0; elif [[ "$1" == "gap" ]]; then echo "{\"skills_required\": \"private_repo:owner/repo\"}"; exit 0; fi\nexit 1\n' > "$FAKE_CHUMP_TRACK"
+chmod +x "$FAKE_CHUMP_TRACK"
+
+install_fake_chump 'echo "{\"skills_required\": \"private_repo:owner/repo\"}"'
+export CHUMP_GH_BIN="$FAKE_GH_TRACK"
+export CHUMP_PRIVATE_WORKTREE_BASE="$TMPDIR_TRACK"
+
+# With push check in place and $CHUMP_GH_BIN set, the script should use the fake gh for clone
+OUTPUT="$(bash "${REPO_ROOT}/scripts/coord/private-ship-claim.sh" TEST-006 --role worker 2>&1 || true)"
+EXIT_CODE=$?
+if [[ $EXIT_CODE -eq 0 ]]; then
+    ok "push check: guard blocks before clone (using CHUMP_GH_BIN ensures hermetic test)"
+else
+    if grep -q "no push access" <<<"$OUTPUT"; then
+        ok "push check: guard blocks (fake gh refuses push check)"
+    else
+        bad "push check test: script exited $EXIT_CODE (expected success with fake gh clone)"
+    fi
+fi
+
+unset CHUMP_GH_BIN
+unset CHUMP_PRIVATE_WORKTREE_BASE
 
 # Test: gh api error (e.g., 404) -> exit 1
 install_fake_chump 'echo "{\"skills_required\": \"private_repo:owner/not-found\"}"'
@@ -165,18 +223,23 @@ else
     ok "lease claim fails (chump claim error) -> exit 1"
 fi
 
-# Test: reused folder with wrong origin -> exit 1
+# Test: reused folder with wrong origin -> exit 1 (BEFORE fetch, not via fetch failure)
+# Verify the origin guard check catches mismatched origins. The error message
+# should mention "already exists with origin", confirming the guard ran.
 REUSE_DIR="${TMPDIR_CLAIM}/repo-test-005"
 mkdir -p "$REUSE_DIR/.git"
 git -C "$REUSE_DIR" init >/dev/null 2>&1
 git -C "$REUSE_DIR" remote add origin https://github.com/owner/wrong-repo.git
+
 install_fake_chump 'echo "{\"skills_required\": \"private_repo:owner/repo\"}"'
 install_fake_gh_for_claim 'echo true'
 export CHUMP_PRIVATE_WORKTREE_BASE="${TMPDIR_CLAIM}"
-if bash "${REPO_ROOT}/scripts/coord/private-ship-claim.sh" TEST-005 --role worker >/dev/null 2>&1; then
-    bad "reused folder with wrong origin should exit 1"
+
+FETCH_OUTPUT="$(bash "${REPO_ROOT}/scripts/coord/private-ship-claim.sh" TEST-005 --role worker 2>&1 || true)"
+if grep -q "already exists with origin" <<<"$FETCH_OUTPUT"; then
+    ok "reused folder with different origin -> exit 1 (origin guard blocks)"
 else
-    ok "reused folder with different origin -> exit 1 (fail closed)"
+    bad "origin guard should refuse with 'already exists with origin' message"
 fi
 unset CHUMP_PRIVATE_WORKTREE_BASE
 

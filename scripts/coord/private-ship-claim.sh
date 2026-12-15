@@ -49,6 +49,7 @@ while [[ $# -gt 0 ]]; do
 done
 
 CHUMP_BIN="${CHUMP_BIN:-chump}"
+CHUMP_GH_BIN="${CHUMP_GH_BIN:-gh}"
 
 cd "$REPO_ROOT"
 
@@ -67,23 +68,14 @@ if ! private_repo_push_access "$TARGET_REPO"; then
     exit 1
 fi
 
-# Canonical lease bookkeeping lives in state.db same as any other claim, but
-# lease-only: no worktree is created inside the chump repo for this gap.
-LEASE_ARGS=("$GAP_ID" --role "$ROLE" --lease-only)
-if [[ -n "$SESSION_ID" ]]; then
-    LEASE_ARGS+=(--session "$SESSION_ID")
-fi
-if ! "$CHUMP_BIN" claim "${LEASE_ARGS[@]}"; then
-    echo "private-ship-claim: canonical lease claim failed for $GAP_ID — refusing (no private worktree created)." >&2
-    exit 1
-fi
-
 PRIVATE_BASE="${CHUMP_PRIVATE_WORKTREE_BASE:-/tmp}"
 REPO_NAME="${TARGET_REPO##*/}"
 GAP_LOWER="$(printf '%s' "$GAP_ID" | tr '[:upper:]' '[:lower:]')"
 PRIVATE_DIR="${PRIVATE_BASE}/${REPO_NAME}-${GAP_LOWER}"
 BRANCH="chump/${GAP_LOWER}-private"
 
+# Validate/setup private worktree BEFORE claiming the lease. If any step
+# fails, we exit 1 without polluting state.db with a failed claim.
 if [[ -d "$PRIVATE_DIR/.git" ]]; then
     # INFRA-779-style guard: the worktree's own origin must still be the
     # named private repo. A directory reused across gaps/repos is a fail-
@@ -95,7 +87,18 @@ if [[ -d "$PRIVATE_DIR/.git" ]]; then
     fi
     git -C "$PRIVATE_DIR" fetch origin main --quiet
 else
-    gh repo clone "$TARGET_REPO" "$PRIVATE_DIR" -- --quiet
+    "$CHUMP_GH_BIN" repo clone "$TARGET_REPO" "$PRIVATE_DIR" -- --quiet
+fi
+
+# All validation passed. Now claim the canonical lease in state.db.
+# lease-only: no worktree is created inside the chump repo for this gap.
+LEASE_ARGS=("$GAP_ID" --role "$ROLE" --lease-only)
+if [[ -n "$SESSION_ID" ]]; then
+    LEASE_ARGS+=(--session "$SESSION_ID")
+fi
+if ! "$CHUMP_BIN" claim "${LEASE_ARGS[@]}"; then
+    echo "private-ship-claim: canonical lease claim failed for $GAP_ID — refusing (no private worktree created)." >&2
+    exit 1
 fi
 
 git -C "$PRIVATE_DIR" checkout -B "$BRANCH" "origin/main" --quiet
