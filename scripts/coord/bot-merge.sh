@@ -72,6 +72,32 @@ bot_merge_gate_arm_refused() {
     esac
 }
 
+# Select a meaningful PR title from a commit range (oldest-first), skipping
+# mechanical/bookkeeping commits such as wire-unwired-tests.sh ("wire N unwired
+# scripts/ci test(s) (census shrink-only fixer)"), pre-rebase staging, or
+# CAPABILITIES_REGISTRY regeneration. Falls back to the oldest commit subject
+# when every commit in the range is mechanical.
+bot_merge_select_pr_title() {
+    local range="${1:-origin/main..HEAD}"
+    local first="" subj=""
+    while IFS= read -r subj; do
+        [[ -z "$subj" ]] && continue
+        [[ -z "$first" ]] && first="$subj"
+        case "$subj" in
+            *"wire "*" unwired scripts/ci test"*|*"(census shrink-only fixer)"*|"auto: bot-merge pre-rebase"*|"chore(capabilities): regenerate"*|"WIP:"*|"wip:"*)
+                continue ;;
+            *)
+                printf '%s\n' "$subj"
+                return 0 ;;
+        esac
+    done < <(git log --reverse --format=%s "$range" 2>/dev/null || true)
+    if [[ -n "$first" ]]; then
+        printf '%s\n' "$first"
+    else
+        git log -1 --pretty=%s 2>/dev/null || true
+    fi
+}
+
 # INFRA-2001: feature-flag shim — when CHUMP_SHIP_RUST=1 AND --mode manual (or unset/default),
 # route to the new Rust chump-ship binary instead of this 3044-LOC bash body. Legacy bash
 # preserved below for parallel-run validation during 1-week soak. Bot-merge mode still routes
@@ -2369,7 +2395,7 @@ if [[ "${CHUMP_BOT_MERGE_RECOVERY_MODE:-0}" == "1" ]]; then
         # capture the exit code with `|| rc=$?` — a `||` list is exempt from
         # both errexit and the ERR trap, so a gh failure reaches RESILIENT-217.
         _recover_pr_create_out="$(gh pr create --base "${BASE_BRANCH:-main}" --head "$BRANCH" \
-            --title "$(git log -1 --pretty=%s)" \
+            --title "$(bot_merge_select_pr_title "${REMOTE:-origin}/${BASE_BRANCH:-main}..HEAD")" \
             --body "Recovery push — INFRA-1422 stage-budget circuit breaker retry." \
             2>&1)" || _recover_pr_create_rc=$?
         if [[ $_recover_pr_create_rc -eq 0 ]]; then
@@ -4492,10 +4518,12 @@ if [[ -z "$EXISTING_PR" ]]; then
         fi
     fi
 
-    # INFRA-501: PR title is public — ensure the last commit subject complies with
+    # INFRA-501: PR title is public — ensure the chosen commit subject complies with
     # docs/agents/RESEARCH_PRIVACY.md § "PR title and commit subject hygiene".
     # Prohibited: specific findings, model-tier outcomes, IP-protection mechanic language.
-    PR_TITLE=$(git log "${REMOTE}/${BASE_BRANCH}..HEAD" --oneline | tail -1 | sed 's/^[a-f0-9]* //')
+    # Skip mechanical commits (wire-unwired-tests, pre-rebase, capabilities regen) so
+    # real feature commits are not masked by census-wiring bookkeeping.
+    PR_TITLE="$(bot_merge_select_pr_title "${REMOTE}/${BASE_BRANCH}..HEAD")"
 
     # INFRA-060 (M2): if a `.chump-plans/<gap>.md` exists for any gap cited in
     # commit messages, splice its body verbatim into the PR description so
