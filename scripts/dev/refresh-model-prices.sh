@@ -287,10 +287,12 @@ if [[ "$DRIFT_FOUND" -gt 0 ]]; then
         >> "$AMBIENT_LOG" 2>/dev/null || true
 
     # Refresh mode: file an INFRA gap so the fleet picks up the manual audit.
+    # CREDIBLE-284: P0 gaps require acceptance criteria; no auto-fill.
     if [[ "$MODE" == "refresh" ]] && command -v chump >/dev/null 2>&1; then
         chump gap reserve --domain INFRA \
             --title "CREDIBLE: refresh model_rates.yaml — $DRIFT_FOUND rate(s) drifted >$DRIFT_PCT% from LiteLLM upstream (auto-filed by INFRA-731)" \
-            --priority P0 --effort xs --no-ac-required 2>&1 | tail -1
+            --priority P0 --effort xs \
+            --acceptance-criteria "Review model_rates.yaml changes identified by INFRA-731|Audit the drifted rates and confirm accuracy with LiteLLM upstream|Merge the corrected rates YAML and close this gap" 2>&1 | tail -1
     fi
 fi
 

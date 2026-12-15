@@ -85,7 +85,7 @@ else
 fi
 
 # 3. P0 WITH valid --outcome → SUCCEEDS
-if reserve INFRA P0 xs "gate-p0-outcome" --outcome GATEOUT >/dev/null 2>&1; then
+if reserve INFRA P0 xs "gate-p0-outcome" --outcome GATEOUT --acceptance-criteria "AC required for P0" >/dev/null 2>&1; then
     ok "case 3: P0 with valid --outcome succeeds"
 else
     fail "case 3: P0 with valid --outcome should succeed"
@@ -93,7 +93,7 @@ fi
 
 # 4. P0 WITH --no-outcome-required → SUCCEEDS + audited
 AMB4="$CHUMP_LOCK_DIR/ambient.jsonl"
-if reserve INFRA P0 xs "gate-p0-bypass" --no-outcome-required >/dev/null 2>&1; then
+if reserve INFRA P0 xs "gate-p0-bypass" --no-outcome-required --acceptance-criteria "AC required for P0" >/dev/null 2>&1; then
     ok "case 4: P0 with --no-outcome-required succeeds"
     if grep -q '"kind":"outcome_gate_bypassed"' "$AMB4" 2>/dev/null; then
         ok "case 4: bypass emitted audited outcome_gate_bypassed event"
@@ -118,7 +118,7 @@ if "$BIN" outcome list 2>/dev/null | grep -q '\['; then
     fail "case 6 setup: fresh DB unexpectedly has outcomes"
 fi
 # 6. P0 without --outcome in an empty-outcomes DB → SUCCEEDS (nothing to trace to)
-if reserve INFRA P0 xs "gate-empty-skip" >/dev/null 2>&1; then
+if reserve INFRA P0 xs "gate-empty-skip" --acceptance-criteria "AC required for P0" >/dev/null 2>&1; then
     ok "case 6: empty-outcomes DB skips the gate (P0 reserve succeeds)"
 else
     fail "case 6: empty-outcomes DB should skip the gate"

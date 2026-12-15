@@ -326,6 +326,10 @@ Recommended workflow:
 
 This is a fleet-halt-class wedge: the next PR opened against main will inherit this failure. Fix before picking new work."
 
+    # Build AC upfront (CREDIBLE-284: P0 gaps require authored AC; no auto-fill).
+    local ac
+    ac="All preflight gates pass on origin/main|chump preflight exits 0 on a fresh worktree|main-preflight-watchdog emits main_preflight_recovered and closes this gap"
+
     local out exit_code gap_id
     exit_code=0
     out="$(CHUMP_GAP_RESERVE_NO_SIMILARITY=1 FLEET_029_AMBIENT_GLANCE_SKIP=1 \
@@ -335,18 +339,15 @@ This is a fleet-halt-class wedge: the next PR opened against main will inherit t
         --effort s \
         --title "$title" \
         --force-duplicate \
-        --no-ac-required 2>&1)" || exit_code=$?
+        --acceptance-criteria "$ac" 2>&1)" || exit_code=$?
 
     gap_id="$(printf '%s' "$out" | grep -oE 'INFRA-[0-9]+' | head -1)"
     if [[ -n "$gap_id" ]]; then
         log "filed preflight-red gap: $gap_id (fp=$fingerprint)"
 
-        # Backfill description + acceptance criteria
-        local ac
-        ac="All preflight gates pass on origin/main|chump preflight exits 0 on a fresh worktree|main-preflight-watchdog emits main_preflight_recovered and closes this gap"
+        # Backfill description
         if ! "$CHUMP_BIN" gap set "$gap_id" \
-            --description "$description" \
-            --acceptance-criteria "$ac" >/dev/null 2>&1; then
+            --description "$description" >/dev/null 2>&1; then
             log "WARN: failed to backfill description on $gap_id"
         fi
         printf '%s' "$gap_id"

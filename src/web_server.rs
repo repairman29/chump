@@ -8715,6 +8715,22 @@ async fn handle_gap_create(
         ));
     }
 
+    // CREDIBLE-284 parity: P0/P1 requires acceptance criteria. The CLI refuses without
+    // --acceptance-criteria (unless --no-ac-required is passed); the HTTP surface must not become the workaround.
+    if (priority == "P0" || priority == "P1")
+        && (body.acceptance_criteria.is_none()
+            || body
+                .acceptance_criteria
+                .as_ref()
+                .map(|ac| ac.is_empty())
+                .unwrap_or(true))
+    {
+        return Err(gap_api_error(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "P0/P1 gaps require acceptance_criteria (CREDIBLE-284); use P2/P3 for exploration or provide acceptance criteria",
+        ));
+    }
+
     let repo_root = match std::env::var("CHUMP_REPO") {
         Ok(r) => PathBuf::from(r),
         Err(_) => repo_path::runtime_base(),

@@ -201,6 +201,10 @@ Investigation steps:
   4. Reload: \`launchctl unload ~/Library/LaunchAgents/${label}.plist && launchctl load ...\`
   5. When last_exit_code returns to 0, this watcher closes this gap automatically."
 
+    # Build AC upfront (CREDIBLE-284: P0 gaps require authored AC; no auto-fill).
+    local ac
+    ac="Daemon ${label} last_exit_code returns to 0|daemon-exit-loop-watcher emits daemon_exit_loop_recovered and closes this gap"
+
     local out exit_code gap_id
     exit_code=0
     out="$(CHUMP_GAP_RESERVE_NO_SIMILARITY=1 FLEET_029_AMBIENT_GLANCE_SKIP=1 \
@@ -210,17 +214,14 @@ Investigation steps:
         --effort s \
         --title "$title" \
         --force-duplicate \
-        --no-ac-required 2>&1)" || exit_code=$?
+        --acceptance-criteria "$ac" 2>&1)" || exit_code=$?
 
     gap_id="$(printf '%s' "$out" | grep -oE 'INFRA-[0-9]+' | head -1)"
     if [[ -n "$gap_id" ]]; then
         log "filed daemon-dead gap: $gap_id (label=$label fp=$fingerprint)"
 
-        local ac
-        ac="Daemon ${label} last_exit_code returns to 0|daemon-exit-loop-watcher emits daemon_exit_loop_recovered and closes this gap"
         if ! "$CHUMP_BIN" gap set "$gap_id" \
-            --description "$description" \
-            --acceptance-criteria "$ac" >/dev/null 2>&1; then
+            --description "$description" >/dev/null 2>&1; then
             log "WARN: failed to backfill description on $gap_id"
         fi
         printf '%s' "$gap_id"

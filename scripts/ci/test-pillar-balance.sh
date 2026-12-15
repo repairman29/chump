@@ -60,8 +60,13 @@ fi
 # Shared test helpers
 reserve_gap() {
     local title="$1" priority="${2:-P1}" effort="${3:-xs}"
+    # CREDIBLE-284: P0/P1 gaps now require acceptance criteria; add a minimal AC.
+    local extra_args=()
+    if [[ "$priority" == "P0" ]] || [[ "$priority" == "P1" ]]; then
+        extra_args+=(--acceptance-criteria "INFRA-604 test fixture")
+    fi
     "$BIN" gap reserve --domain INFRA --priority "$priority" --effort "$effort" \
-        --title "$title" --quiet --force-duplicate 2>/dev/null
+        --title "$title" --quiet --force-duplicate "${extra_args[@]}" 2>/dev/null
 }
 
 # ── Fixture: perfectly balanced ──────────────────────────────────────────────

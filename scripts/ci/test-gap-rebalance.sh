@@ -63,9 +63,13 @@ reserve_gap() {
     # MISSION-045: these synthetic P0/P1 fixtures have no real outcome to trace
     # to; --no-outcome-required is the audited escape hatch (no env-var bypass,
     # per the EFFECTIVE-094 debt ceiling). Same spirit as CHUMP_GAP_RESERVE_NO_EVIDENCE above.
+    # CREDIBLE-284: P0/P1 gaps now require acceptance criteria; add a minimal AC.
     # CREDIBLE-1543: Scenario 1 intentionally seeds 6 P0 gaps (over the 5-P0
     # ceiling) to exercise `chump gap rebalance`; pass --p0-override for P0 fixtures.
     local extra_args=()
+    if [[ "$priority" == "P0" ]] || [[ "$priority" == "P1" ]]; then
+        extra_args+=(--acceptance-criteria "INFRA-635 test fixture")
+    fi
     if [[ "$priority" == "P0" ]]; then
         extra_args+=(--p0-override "INFRA-635 rebalance fixture seeding >5 P0")
     fi
