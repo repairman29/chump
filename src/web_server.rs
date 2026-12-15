@@ -11620,7 +11620,8 @@ mod api_battle_tests {
             serde_json::json!({
                 "domain": "RESILIENT",
                 "title": "P1 without acceptance criteria must be refused",
-                "priority": "P1"
+                "priority": "P1",
+                "outcome_id": "MISSION-010"
             }),
         );
         let res = Service::call(&mut app, req).await.unwrap();
