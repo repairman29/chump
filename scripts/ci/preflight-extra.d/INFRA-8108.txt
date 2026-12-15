@@ -1,0 +1,2 @@
+# INFRA-8108: wired mechanically (census shrink-only, CREDIBLE-1514)
+scripts/ci/test-scoreboard-dark-watcher-install.sh
