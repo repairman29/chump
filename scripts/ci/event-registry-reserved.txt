@@ -250,6 +250,7 @@ pwa_gap_list_filtered  # reason: emitted from web/v2/gap-list.js via sendBeacon 
 pwa_impact_viewed  # reason: emitted from web/v2/impact.js via sendBeacon (JS, not in PROD_PATHS)
 sse_filter_applied  # reason: INFRA-1559 emitted from web/v2/app.js ChumpAmbientViewer via sendBeacon (JS not in PROD_PATHS)
 queue_health_check_failed # reason: CREDIBLE-068 #2359 same emit pattern as merge_queue_health (printf in monitor-merge-queue.sh, not grep-scannable)
+ram_pressure  # reason: RESILIENT-1599 — emitted by scripts/ops/cj-ram-pressure-alarm.sh when available RAM drops below warning threshold; measurable pre-freeze alarm (fields: host, avail_mb, warn_mb).
 reaper_run                 # reason: planned for reaper start/stop lifecycle emit
 reaper_safety_gate_triggered  # reason: INFRA-1786 — emitted by reap-orphan-claude-procs.sh when fg_pid=none on non-headless macOS; safety gate refuses reap-all
 reaper_self_paused  # reason: reaper telemetry, pre-existing
