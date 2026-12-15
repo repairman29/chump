@@ -8,7 +8,13 @@
 #      .chump-locks/claim-*.json leases).
 #   3. Under --apply (or CHUMP_BACKLOG_GOVERNOR_APPLY=1), heals expired leases
 #      and resets stale in_progress claims to open.
-#   4. Stays silent (never pages the operator) when net-burn-positive.
+#   4. Stays silent (never pages the operator) when net-burn-positive; pages
+#      (via notify-operator's quiet-gate escalation registry, kind=
+#      backlog_governor_page) only once net-burn has been negative OR ship
+#      output has stalled (zero ships while gaps remain open) for
+#      CHUMP_BACKLOG_GOVERNOR_PAGE_AFTER_TICKS consecutive ticks (default 4),
+#      cooldown-gated by CHUMP_BACKLOG_GOVERNOR_PAGE_COOLDOWN_SECS (default
+#      6h) so a sustained decay pages once, not every tick (AC6/AC7).
 #   5. Emits kind=backlog_governor_tick to .chump-locks/ambient.jsonl.
 set -uo pipefail
 
@@ -48,17 +54,24 @@ if [[ -n "${CHUMP_STORE_API_URL:-}" ]] && declare -F chump_store_query_gaps >/de
   fi
 fi
 
-TICK_JSON="$(python3 - "$STATE_DB" "$LOCKS_DIR" "$APPLY" "$DRY_RUN" "$STALE_SECS" "$NOW_ISO" "${STORE_API_TMP:-}" <<'PY'
+PAGE_AFTER_TICKS="${CHUMP_BACKLOG_GOVERNOR_PAGE_AFTER_TICKS:-4}"
+PAGE_COOLDOWN_SECS="${CHUMP_BACKLOG_GOVERNOR_PAGE_COOLDOWN_SECS:-21600}"
+GOVERNOR_STATE_FILE="${CHUMP_BACKLOG_GOVERNOR_STATE_FILE:-$LOCKS_DIR/backlog-governor-state.json}"
+
+TICK_JSON="$(python3 - "$STATE_DB" "$LOCKS_DIR" "$APPLY" "$DRY_RUN" "$STALE_SECS" "$NOW_ISO" "$PAGE_AFTER_TICKS" "$PAGE_COOLDOWN_SECS" "$GOVERNOR_STATE_FILE" "${STORE_API_TMP:-}" <<'PY'
 import datetime, glob, json, os, sqlite3, sys, time
 
-state_db, locks_dir, apply_flag, dry_run_flag, stale_secs, now_iso, store_api_tmp = (
+state_db, locks_dir, apply_flag, dry_run_flag, stale_secs, now_iso, page_after_ticks, page_cooldown_secs, governor_state_file, store_api_tmp = (
     sys.argv[1],
     sys.argv[2],
     int(sys.argv[3]) == 1,
     int(sys.argv[4]) == 1,
     int(sys.argv[5]),
     sys.argv[6],
-    sys.argv[7] if len(sys.argv) > 7 else "",
+    int(sys.argv[7]),
+    int(sys.argv[8]),
+    sys.argv[9],
+    sys.argv[10] if len(sys.argv) > 10 else "",
 )
 
 now_ts = time.time()
@@ -205,6 +218,68 @@ if open_counts["P1"] > 0 and in_progress_counts["P0"] == 0 and in_progress_count
 open_total = sum(open_counts.values())
 net_burn_24h = shipped_24h - filed_24h
 burn_state = "net_burn_positive" if net_burn_24h > 0 else ("steady" if net_burn_24h == 0 else "accumulating")
+stalled = shipped_24h == 0 and open_total > 0
+
+# AC6/AC7 (RESILIENT done-bar): sustained-decay paging. Track consecutive
+# ticks of net-burn-negative / ship-stall across restarts in a small state
+# file (one tick alone is noise — a single slow 15-min window is normal; a
+# run of them is decay). Cooldown-gated so a sustained decay pages once, not
+# every tick, mirroring the notify-operator "a line stopped" discipline.
+gov_state = {"consecutive_negative": 0, "consecutive_stall": 0, "last_page_ts": ""}
+try:
+    with open(governor_state_file, "r", encoding="utf-8") as fh:
+        loaded = json.load(fh)
+    if isinstance(loaded, dict):
+        gov_state.update({k: loaded.get(k, v) for k, v in gov_state.items()})
+except Exception:
+    pass
+
+if net_burn_24h < 0:
+    gov_state["consecutive_negative"] = int(gov_state.get("consecutive_negative", 0)) + 1
+else:
+    gov_state["consecutive_negative"] = 0
+if stalled:
+    gov_state["consecutive_stall"] = int(gov_state.get("consecutive_stall", 0)) + 1
+else:
+    gov_state["consecutive_stall"] = 0
+
+page_reason = None
+if gov_state["consecutive_negative"] >= page_after_ticks:
+    page_reason = "net_burn_negative_sustained"
+elif gov_state["consecutive_stall"] >= page_after_ticks:
+    page_reason = "ship_stall_sustained"
+
+operator_paged = False
+page_message = ""
+last_page_ts = str(gov_state.get("last_page_ts") or "")
+cooldown_ok = True
+if last_page_ts:
+    try:
+        last_dt = datetime.datetime.strptime(last_page_ts, "%Y-%m-%dT%H:%M:%SZ").replace(
+            tzinfo=datetime.timezone.utc
+        )
+        cooldown_ok = (now_ts - last_dt.timestamp()) >= page_cooldown_secs
+    except Exception:
+        cooldown_ok = True
+
+if page_reason and cooldown_ok:
+    operator_paged = True
+    page_message = (
+        f"Backlog governor: {page_reason} — net_burn_24h={net_burn_24h} "
+        f"(filed {filed_24h} / shipped {shipped_24h} in 24h), open_total={open_total} "
+        f"(P0={open_counts['P0']} P1={open_counts['P1']}), "
+        f"{gov_state['consecutive_negative']} consecutive negative tick(s), "
+        f"{gov_state['consecutive_stall']} consecutive stall tick(s)."
+    )
+    gov_state["last_page_ts"] = now_iso
+
+if not dry_run_flag:
+    try:
+        os.makedirs(os.path.dirname(governor_state_file) or ".", exist_ok=True)
+        with open(governor_state_file, "w", encoding="utf-8") as fh:
+            json.dump(gov_state, fh)
+    except OSError:
+        pass
 
 out = {
     "ts": now_iso,
@@ -218,9 +293,13 @@ out = {
     "shipped_24h": shipped_24h,
     "net_burn_24h": net_burn_24h,
     "burn_state": burn_state,
+    "stalled": stalled,
     "wedges": wedges,
     "healed_leases": healed_leases,
-    "operator_paged": False,
+    "consecutive_negative_ticks": gov_state["consecutive_negative"],
+    "consecutive_stall_ticks": gov_state["consecutive_stall"],
+    "operator_paged": operator_paged,
+    "page_message": page_message,
 }
 print(json.dumps(out, separators=(",", ":")))
 PY
@@ -229,6 +308,18 @@ PY
 if [[ "$DRY_RUN" -eq 0 ]]; then
   mkdir -p "$(dirname "$AMBIENT_LOG")" 2>/dev/null || true
   printf '%s\n' "$TICK_JSON" >> "$AMBIENT_LOG" 2>/dev/null || true
+
+  # AC6/AC7: sustained decay pages through notify-operator's quiet-gate
+  # registry (backlog_governor_page -> page, see operator-escalation-
+  # registry.txt); every other tick stays silent per net-burn-positive.
+  PAGE_MSG="$(printf '%s' "$TICK_JSON" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d.get("page_message") or "")' 2>/dev/null || true)"
+  if [[ -n "$PAGE_MSG" ]]; then
+    # shellcheck source=lib/notify-operator.sh
+    if [[ -f "$SCRIPT_DIR/lib/notify-operator.sh" ]]; then
+      source "$SCRIPT_DIR/lib/notify-operator.sh"
+      CHUMP_NOTIFY_KIND="backlog_governor_page" notify_operator "$PAGE_MSG" || true
+    fi
+  fi
 fi
 
 printf '%s\n' "$TICK_JSON"

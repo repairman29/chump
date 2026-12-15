@@ -97,3 +97,4 @@ cj_worker_unit_stopped	page	# CREDIBLE-1705: hub worker unit not active >30m —
 fleet_zero_merges	page	# CREDIBLE-1705: zero fleet merges >12h with open gaps — raised once by offnode-deadman-watch.sh, re-armed on first merge
 store_backup_stale	page	# RESILIENT-2282: gap-store backup missing, >36h stale, or fails restore drill
 store_collapsed	page	# RESILIENT-2282: live gap store collapsed >90% vs last backup snapshot
+backlog_governor_page	page	# INFRA-8175: backlog-governor.sh sustained net-burn-negative (filed outpacing shipped) or sustained ship-stall (zero ships while gaps remain open) across consecutive ticks — no automated remedy, operator must re-route/raise workers. Silent (no DM) every tick net-burn is positive or steady, per the gap's "pages ONLY on decay" done-bar.
