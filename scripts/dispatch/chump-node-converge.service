@@ -27,8 +27,11 @@ Type=oneshot
 Environment=HOME=__HOME__
 Environment=CHUMP_REPO_ROOT=__REPO_ROOT__
 Environment=CHUMP_NODE_REPO=__REPO_ROOT__
+# ZERO-WASTE-151: EnvironmentFile=~/.chump/node.env (injected by organ_unit_host_rewrite)
+# OVERRIDES Environment=, so ExecStart re-pins CHUMP_NODE_REPO via `env` — the
+# unit's own checkout (the one it cd's into) is what converge hard-resets.
 # TimeoutStartSec bounds a wedged fetch (network hang) — the converge itself is
 # a fetch + reset, seconds of work, never a build. 300s is generous headroom.
 TimeoutStartSec=300
 Nice=10
-ExecStart=/bin/bash -lc 'cd __REPO_ROOT__; exec bash scripts/ops/node-converge.sh'
+ExecStart=/bin/bash -lc 'cd __REPO_ROOT__; exec env CHUMP_NODE_REPO=__REPO_ROOT__ bash scripts/ops/node-converge.sh'

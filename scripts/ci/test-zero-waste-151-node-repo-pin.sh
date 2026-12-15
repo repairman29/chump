@@ -19,16 +19,27 @@ for s in node-converge node-refresh-chump; do
   chk "$s falls back when CHUMP_NODE_REPO has no .git" \
     "grep -qF '[[ -z \"\$REPO_ROOT\" || ! -d \"\$REPO_ROOT/.git\" ]]' '$R/scripts/ops/$s.sh'"
   # behavioral: extract the resolver block and run it
-  T="$(mktemp -d)"; mkdir -p "$T/home/chump/.git" "$T/stale"
+  T="$(mktemp -d)"; mkdir -p "$T/home/chump/.git" "$T/pinned/.git" "$T/stale"
   # extract the resolver block (REPO_ROOT=... through its closing fi)
   awk '/^REPO_ROOT="\$\{CHUMP_NODE_REPO:-\}"/{p=1} p{print} p&&/^fi$/{exit}' "$R/scripts/ops/$s.sh" > "$T/blk.sh"
   chk "$s resolver block extracted" "[ -s '$T/blk.sh' ]"
   out="$(HOME="$T/home" CHUMP_NODE_REPO="$T/stale" bash -c 'source "$1"; echo "$REPO_ROOT"' _ "$T/blk.sh")"
   chk "$s resolves fallback checkout" "[ '$out' = '$T/home/chump' ]"
-  out="$(HOME="$T/home" CHUMP_NODE_REPO="$T/home/chump" bash -c 'source "$1"; echo "$REPO_ROOT"' _ "$T/blk.sh")"
-  chk "$s honors valid CHUMP_NODE_REPO" "[ '$out' = '$T/home/chump' ]"
+  out="$(HOME="$T/home" CHUMP_NODE_REPO="$T/pinned" bash -c 'source "$1"; echo "$REPO_ROOT"' _ "$T/blk.sh")"
+  chk "$s honors valid CHUMP_NODE_REPO (distinct from fallback)" "[ '$out' = '$T/pinned' ]"
   rm -rf "$T"
 done
-chk "node-refresh-fleet-server falls back when CHUMP_NODE_REPO is not a work tree" \
-  "grep -qF 'git -C \"\$REPO_ROOT\" rev-parse --is-inside-work-tree >/dev/null 2>&1; then' '$R/scripts/ops/node-refresh-fleet-server.sh'"
+# fleet-server: behavioral (real git work trees)
+T="$(mktemp -d)"; git init -q "$T/home/chump"; git init -q "$T/pinned"; mkdir -p "$T/stale"
+awk '/^REPO_ROOT="\$\{CHUMP_NODE_REPO:-\}"/{p=1} p{print} p&&/^fi$/{exit}' "$R/scripts/ops/node-refresh-fleet-server.sh" > "$T/blk.sh"
+chk "fleet-server resolver block extracted" "[ -s '$T/blk.sh' ]"
+out="$(HOME="$T/home" CHUMP_NODE_REPO="$T/stale" bash -c 'source "$1"; echo "$REPO_ROOT"' _ "$T/blk.sh")"
+chk "fleet-server stale pin -> fallback checkout" "[ '$out' = '$T/home/chump' ]"
+out="$(HOME="$T/home" CHUMP_NODE_REPO="$T/pinned" bash -c 'source "$1"; echo "$REPO_ROOT"' _ "$T/blk.sh")"
+chk "fleet-server valid pin honored" "[ '$out' = '$T/pinned' ]"
+rm -rf "$T"
+# node.env (EnvironmentFile=) overrides Environment=: converge unit must re-pin in ExecStart
+U="$R/scripts/dispatch/chump-node-converge.service"
+chk "converge ExecStart re-pins CHUMP_NODE_REPO via env (beats node.env)" \
+  "grep -E '^ExecStart=.*exec env CHUMP_NODE_REPO=__REPO_ROOT__ bash scripts/ops/node-converge.sh' '$U' >/dev/null"
 exit $F

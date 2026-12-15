@@ -3240,6 +3240,11 @@ pub fn run(argv: &[String]) -> i32 {
         // node's canonical checkout into ExecStart, never a disposable
         // .claude/worktrees/* path. Pure shell fixture — stubs systemctl, no build.
         steps.push(step(
+            "node-repo-pin",
+            &["bash", "scripts/ci/test-zero-waste-151-node-repo-pin.sh"],
+            GateKind::Scripts,
+        ));
+        steps.push(step(
             "node-refresh-canonical-checkout",
             &[
                 "bash",
