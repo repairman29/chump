@@ -8747,10 +8747,7 @@ async fn handle_gap_create(
         Some(list) if !list.is_empty() => {
             serde_json::to_string(list).unwrap_or_else(|_| "[]".into())
         }
-        _ => {
-            let acs = crate::default_acceptance_criteria(&title, &domain);
-            serde_json::to_string(&acs).unwrap_or_else(|_| "[]".into())
-        }
+        _ => "[]".into(),
     };
     let skills = match (
         body.skills_required.as_deref(),

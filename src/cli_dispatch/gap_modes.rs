@@ -1184,8 +1184,8 @@ pub(crate) async fn dispatch_gap_or_tail(args: Vec<String>) -> Result<()> {
                     Some(reserve_ac_values)
                 };
 
-                // INFRA-756 / CREDIBLE-1558: compute acceptance_criteria. Default to 4 obs-AC templates
-                // unless --skip-obs-acs is set or --acceptance-criteria is provided.
+                // CREDIBLE-284: compute acceptance_criteria. Use provided --acceptance-criteria
+                // if present, otherwise default to empty (no auto-filled templates).
                 let acceptance_criteria_json = match custom_acceptance_criteria {
                     Some(vals) => {
                         if vals.len() == 1 && vals[0].contains('|') {
@@ -1198,15 +1198,13 @@ pub(crate) async fn dispatch_gap_or_tail(args: Vec<String>) -> Result<()> {
                     _ => "[]".into(),
                 };
 
-                // ── CREDIBLE-1270: acceptance-criteria gate for P0/P1 ──────────────
+                // ── CREDIBLE-284: acceptance-criteria gate for P0/P1 ──────────────
                 // A P0/P1 gap with empty acceptance_criteria is unpickable in
                 // practice (audit-priorities already flags "vague pickable" gaps —
                 // this closes the gate at file time instead of catching it after
-                // the fact). Only the explicit `[]` case (--skip-obs-acs with no
-                // --acceptance-criteria) trips the gate; the default obs-AC
-                // template above already fills acceptance_criteria_json for the
-                // common path, so this fires rarely. Bypass: --no-ac-required
-                // (audited to ambient.jsonl), same shape as MISSION-045 below.
+                // the fact). Without --acceptance-criteria and not using --no-ac-required,
+                // the gate fires. Bypass: --no-ac-required (audited to ambient.jsonl),
+                // same shape as MISSION-045 below.
                 {
                     let no_ac_required = args.iter().any(|a| a == "--no-ac-required");
                     let enforce_priorities = ["P0", "P1"];
