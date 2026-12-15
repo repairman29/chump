@@ -1,0 +1,16 @@
+- id: INFRA-8051
+  domain: INFRA
+  title: "RESILIENT: live Linux binary-deploy (node-refresh-chump.sh) has NO worker-PATH post-deploy verify — the RESILIENT-408 gate lives only in the dead macOS auto-deploy.sh"
+  status: done
+  priority: P2
+  effort: m
+  description: |
+    OPERATIONAL-REVIEW FINDING (build/deploy determinism). The RESILIENT-408 safeguard — after install, verify the binary workers actually resolve `chump` to OFF PATH (which may be a different inode than the install target) matches origin/main, else emit binary_auto_deploy_failed reason=worker_binary_sha_mismatch — exists ONLY in scripts/ops/auto-deploy.sh (resolve_worker_bin at lines 101-124; the post-build mismatch gate at lines 233-248). auto-deploy.sh is macOS-only (TARGET_BIN defaults to /opt/homebrew/bin/chump, REPO_ROOT /Users/jeffadkins/Projects/Chump) and is DEAD: on the (evacuated) Mac its last log is .chump-locks/auto-deploy-logs/auto-deploy-20260902T200001Z.log (2026-09-02) and `launchctl list | grep auto-deploy` is empty — the launchd agent is no longer loaded. It is NOT scheduled on any Linux node (no chump-auto-deploy.timer on cuphead/CJ). The LIVE Linux authority, scripts/ops/node-refresh-chump.sh, verifies only that TARGET_BIN (=CHUMP_NODE_BIN) `--version` embeds the green SHA at install time (_try_artifact_pull / _try_release_pull version checks). It NEVER checks the binary the worker's PATH resolves. This is exactly the merged-not-running escape hatch RESILIENT-408 was built to close, now unguarded on the only nodes that run. LIVE PROOF on CJ (closetjunky, x86_64, 2026-10-03): node-refresh env CHUMP_NODE_BIN=/home/jeff/.cargo/bin/chump, but the PATH carries THREE different shas — ~/.cargo/bin/chump -> /mnt/cjdata1/cargo/bin/chump = c1a18a92 (built 2026-09-11), ~/.local/bin/chump = 2b6141d1 (built 2026-09-20), /usr/local/bin/chump -> c1a18a92 — while source /home/jeff/Projects/chump is current (886ed2a2). Nothing verifies which one a worker execs. FIX: port resolve_worker_bin + the PATH-resolved mismatch gate into node-refresh-chump.sh (and node-deploy-lag-watchdog.sh), and retire or clearly mark auto-deploy.sh + refresh-runner-binary.sh as dead macOS-only paths so they stop presenting as the canonical deploy authority. Related-but-distinct: RESILIENT-1515 (flap symptom), RESILIENT-378 (shadow-rot install-target), RESILIENT-345/348 (CJ stale binary / cold-build fails). This finding is the specific ROOT: the deploy path that lands on the fleet has no worker-exec verification at all.
+  acceptance_criteria:
+    - node-refresh-chump.sh resolves the worker-PATH chump (mirroring auto-deploy.sh resolve_worker_bin) and, post-install, fails loudly (ambient event) if that PATH-resolved binary's --version does not embed the green SHA
+    - a CI test asserts node-refresh emits a worker_binary_sha_mismatch-class event when CHUMP_NODE_BIN is installed-current but an earlier-on-PATH chump is stale
+    - auto-deploy.sh and refresh-runner-binary.sh are either retired or carry a header + docs note stating they are dead macOS-only paths and are not the fleet deploy authority
+  opened_date: '2026-10-03'
+  closed_date: '2026-12-15'
+  closed_pr: 6043
+
