@@ -722,7 +722,7 @@ write_node_env() {
       # (worker/fleet-server/review organ/node-refresh all read
       # CHUMP_NODE_REPO) so a node cannot drift into several checkouts and a
       # second systemd scope.
-      printf 'CHUMP_NODE_REPO=%s\n' "${CHUMP_NODE_REPO:-${NODE_DIR:-$HOME/.chumpnode}/repo}"
+      printf 'CHUMP_NODE_REPO=%s\n' "$NODE_REPO"
       # RESILIENT-320: factory nodes size their own worker cap — no hand-placed
       # caps. clamp(1, cores-1), minus 1 when this node also serves embeds.
       if [ "$ROLE" = factory ]; then

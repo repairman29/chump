@@ -88,7 +88,7 @@ fi
 
 # --- resolve the source checkout to converge ---------------------------------
 REPO_ROOT="${CHUMP_NODE_REPO:-}"
-if [[ -z "$REPO_ROOT" ]]; then
+if [[ -z "$REPO_ROOT" || ! -d "$REPO_ROOT/.git" ]]; then
     for candidate in "$HOME/chump-host" "$HOME/Projects/Chump" "$HOME/chump"; do
         if [[ -d "$candidate/.git" ]]; then REPO_ROOT="$candidate"; break; fi
     done
