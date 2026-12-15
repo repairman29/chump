@@ -20,6 +20,7 @@ pub(crate) fn external_repo_target_from_skills(skills: &str) -> Option<String> {
 /// refuses a gap whose AC are TODO placeholders). The gap *title* carries the
 /// "what"; these encode the ship "done-bar" so the gap is immediately pickable.
 /// For gap-specific AC, run `chump gap decompose` (LLM).
+#[cfg(test)]
 pub(crate) fn default_acceptance_criteria(title: &str, domain: &str) -> Vec<String> {
     // Strip a leading "DOMAIN:" / pillar tag from the title to get the "what".
     let what = title

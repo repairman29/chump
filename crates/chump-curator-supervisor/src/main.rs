@@ -1550,7 +1550,9 @@ fn file_gap(
     description: &str,
     ac: &str,
 ) -> Result<String> {
-    // chump gap reserve
+    // chump gap reserve with acceptance criteria
+    // The P0/P1 gate requires explicit AC (CREDIBLE-284), so we pass it here
+    // even though we'll also set it via `chump gap set` below.
     let reserve_out = std::process::Command::new("chump")
         .args([
             "gap",
@@ -1563,6 +1565,8 @@ fn file_gap(
             priority,
             "--effort",
             "s",
+            "--acceptance-criteria",
+            ac,
             "--json",
         ])
         .current_dir(&cfg.repo_root)
