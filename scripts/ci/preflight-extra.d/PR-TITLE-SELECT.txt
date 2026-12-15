@@ -1,0 +1,2 @@
+# Wired drop-in for PR-title selection hermetic CI test (census shrink-only, CREDIBLE-1514)
+scripts/ci/test-bot-merge-pr-title-selection.sh
