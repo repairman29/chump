@@ -13,20 +13,33 @@ AMBIENT="$LOCKS/ambient.jsonl"
 mkdir -p "$LOCKS"
 sqlite3 "$DB" "CREATE TABLE gaps (id TEXT, status TEXT, priority TEXT, created_at TEXT, updated_at TEXT);"
 
-# Stub worktree-prune.sh: records whether it was called with --execute and
-# always reports a fixed "pruned: 3 worktree(s)" summary line, matching the
-# real script's output shape without touching real worktrees.
+# Stub worktree-prune.sh: behaves like the real script (exits 2 on unknown
+# args), records all calls, and reports a fixed "pruned: 3 worktree(s)"
+# summary line, matching the real script's output shape without touching
+# real worktrees.
 STUB="$T/worktree-prune-stub.sh"
 CALL_LOG="$T/calls.log"
-cat > "$STUB" <<EOF
+cat > "$STUB" <<'STUB_EOF'
 #!/usr/bin/env bash
-echo "\$*" >> "$CALL_LOG"
+# Only log if arguments were passed.
+if [[ $# -gt 0 ]]; then
+  printf '%s\n' "$@" >> "CALL_LOG_PATH"
+fi
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --execute|--keep-merged) ;;
+        -h|--help) exit 0 ;;
+        *) echo "unknown arg: $1" >&2; exit 2 ;;
+    esac
+    shift
+done
 echo "── worktree pruning ──"
 echo
 echo "── summary ──"
 echo "  pruned:  3 worktree(s)"
 echo "  kept:    1 worktree(s) (open PR or WIP)"
-EOF
+STUB_EOF
+sed -i "s|CALL_LOG_PATH|$CALL_LOG|g" "$STUB"
 chmod +x "$STUB"
 
 run_tick() {
@@ -42,6 +55,7 @@ run_tick() {
 
 # 1. Dry (no --apply): count is reported but --execute must NOT be passed.
 EXTRA_ARGS=()
+: > "$CALL_LOG"
 out1="$(run_tick)"
 python3 - "$out1" <<'PY'
 import json, sys
@@ -49,7 +63,8 @@ d = json.loads(sys.argv[1])
 assert d["worktree_prune_count"] == 3, d
 assert d["worktree_prune_executed"] is False, d
 PY
-grep -qv -- '--execute' "$CALL_LOG" || { echo "FAIL: --execute passed on a non-apply tick"; exit 1; }
+# Call log should be empty (no arguments passed to stub) on a dry tick.
+[[ ! -s "$CALL_LOG" ]] || { echo "FAIL: unexpected arguments passed on dry tick: $(cat "$CALL_LOG")"; exit 1; }
 
 # 2. --apply: --execute must be passed and executed flag flips true.
 : > "$CALL_LOG"
@@ -61,7 +76,8 @@ d = json.loads(sys.argv[1])
 assert d["worktree_prune_count"] == 3, d
 assert d["worktree_prune_executed"] is True, d
 PY
-grep -q -- '--execute' "$CALL_LOG" || { echo "FAIL: --execute not passed on an apply tick"; exit 1; }
+# Call log should contain exactly "--execute" on an apply tick.
+grep -q "^--execute\$" "$CALL_LOG" || { echo "FAIL: --execute not passed on an apply tick"; cat "$CALL_LOG"; exit 1; }
 
 # 3. --apply --dry-run: count is reported but --execute must NOT be passed.
 : > "$CALL_LOG"
@@ -73,7 +89,8 @@ d = json.loads(sys.argv[1])
 assert d["worktree_prune_count"] == 3, d
 assert d["worktree_prune_executed"] is False, d
 PY
-grep -qv -- '--execute' "$CALL_LOG" || { echo "FAIL: --execute passed on --apply --dry-run"; exit 1; }
+# Call log should be empty (no arguments passed to stub) on --apply --dry-run.
+[[ ! -s "$CALL_LOG" ]] || { echo "FAIL: unexpected arguments passed on --apply --dry-run: $(cat "$CALL_LOG")"; exit 1; }
 
 # 4. Disabled via env: stub must not be invoked at all.
 : > "$CALL_LOG"
