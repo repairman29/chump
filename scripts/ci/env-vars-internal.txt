@@ -4057,3 +4057,7 @@ CHUMP_CARGO_MAX_PSI_FULL_AVG10
 # RFC-001: Deterministic test seam overriding /proc/pressure/memory full avg10 in admit tests.
 # detected in: src/admit.rs
 CHUMP_ADMISSION_TEST_PSI_MEMORY_FULL_AVG10
+# AUTO (INFRA-1853): chump-commit.sh detected new CHUMP_* env refs.
+# Replace the AUTO marker with a real description on the next commit.
+# detected in: (standard input)
+CHUMP_PRIVATE_WORKTREE_BASE
