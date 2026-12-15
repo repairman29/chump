@@ -160,7 +160,7 @@ review_hold_allows() {
     reason="$(HEAD_SHA="$head" HOLD_LABELS="$REVIEW_HOLD_LABELS" TRUSTED_AUTHOR="$trusted" python3 -c '
 import json, os, re, sys
 try:
-    d = json.loads(sys.argv[1])
+    d = json.load(sys.stdin)
 except Exception:
     print("unparseable"); sys.exit(0)
 holds = {h.lower() for h in os.environ.get("HOLD_LABELS", "").split()}
@@ -226,7 +226,7 @@ for m in blocker.finditer(body):
     if not _blockers_none(m.group(1)):
         print("changes-required-blockers"); sys.exit(0)
 print("")  # clear: a current-head APPROVE with no blockers
-' "$payload")"
+' <<< "$payload")"
 
     if [[ -n "$reason" ]]; then
         _review_hold_emit "$pr" "$armer" "$reason"
@@ -270,7 +270,7 @@ review_hold_check_organ_approval() {
     protect_check="$(python3 -c '
 import json, sys
 try:
-    d = json.loads(sys.argv[1])
+    d = json.load(sys.stdin)
 except Exception:
     sys.exit(1)
 protect = {"review-needs-mutants", "needs-human", "no-auto-merge"}
@@ -279,7 +279,7 @@ for l in d.get("labels") or []:
     if name.lower() in protect:
         print("protected:" + name); sys.exit(0)
 print("")
-' "$payload")" || return 1
+' <<< "$payload")" || return 1
 
     if [[ -n "$protect_check" ]]; then
         echo "[review-hold] PR #${pr}: has protected label (${protect_check}) — HELD" >&2
@@ -293,7 +293,7 @@ print("")
     dup_check="$(python3 -c '
 import json, sys
 try:
-    d = json.loads(sys.argv[1])
+    d = json.load(sys.stdin)
 except Exception:
     sys.exit(1)
 for c in d.get("comments") or []:
@@ -301,7 +301,7 @@ for c in d.get("comments") or []:
     if "[dup-pr-detector]" in (b or ""):
         print("dup-detector"); sys.exit(0)
 print("")
-' "$payload")"
+' <<< "$payload")"
 
     if [[ -n "$dup_check" ]]; then
         echo "[review-hold] PR #${pr}: held by duplicate-pr-detector — HELD" >&2
@@ -314,7 +314,7 @@ print("")
     reason="$(HEAD_SHA="$head" TRUSTED_AUTHOR="$trusted" python3 -c '
 import json, os, re, sys
 try:
-    d = json.loads(sys.argv[1])
+    d = json.load(sys.stdin)
 except Exception:
     print("unparseable"); sys.exit(0)
 head = os.environ.get("HEAD_SHA", "").lower()
@@ -363,7 +363,7 @@ for m in blocker.finditer(body):
     if not _blockers_none(m.group(1)):
         print("changes-required-blockers"); sys.exit(0)
 print("")  # approved
-' "$payload")"
+' <<< "$payload")"
 
     if [[ -n "$reason" ]]; then
         echo "[review-hold] PR #${pr}: no current-head APPROVE from organ (${reason})" >&2
