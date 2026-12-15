@@ -1,0 +1,2 @@
+# INFRA-9787: wired mechanically (census shrink-only, CREDIBLE-1514)
+scripts/ci/test-backlog-governor-worktree-reap.sh
