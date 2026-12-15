@@ -1,0 +1,8 @@
+# EFFECTIVE-374 mop-and-bucket: OWNED surfaces only (posse outward NO-GO 2026-08-04).
+# Format: <posse-project-name> <leverage-stars 1-5>
+# Sweep refuses any project not listed here. Never add a stranger's surface.
+beast-mode.dev 4
+upshiftai.dev 4
+shopolive.xyz 4
+peakvinyl.club 4
+jeffadkins.dev 4
