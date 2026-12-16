@@ -2527,11 +2527,48 @@ fn gh_owner_repo(repo_root: &Path) -> Option<String> {
 
 pub(crate) fn open_state_db_wal(path: &Path) -> rusqlite::Result<rusqlite::Connection> {
     let conn = rusqlite::Connection::open(path)?;
-    let _ = conn.busy_timeout(std::time::Duration::from_millis(5000));
+    // RFC-001: 15s busy_timeout + WAL + NORMAL outlives brief PSI/page-out spikes under load.
+    let _ = conn.busy_timeout(std::time::Duration::from_millis(15000));
     let _ = conn.execute_batch(
         "PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA foreign_keys=ON;",
     );
     Ok(conn)
+}
+
+/// RFC-001: hoist `CREATE TABLE IF NOT EXISTS leases` off the hot claim path so
+/// concurrent workers don't acquire a SQLite schema write lock on every claim.
+fn ensure_leases_table_once(conn: &rusqlite::Connection, db_path: &Path) {
+    static VERIFIED_DBS: std::sync::OnceLock<std::sync::Mutex<std::collections::HashSet<PathBuf>>> =
+        std::sync::OnceLock::new();
+    let cache =
+        VERIFIED_DBS.get_or_init(|| std::sync::Mutex::new(std::collections::HashSet::new()));
+    let key = db_path.to_path_buf();
+    if let Ok(guard) = cache.lock() {
+        if guard.contains(&key) {
+            return;
+        }
+    }
+    let exists: bool = conn
+        .query_row(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='leases' LIMIT 1",
+            [],
+            |_| Ok(true),
+        )
+        .unwrap_or(false);
+    if !exists {
+        let _ = conn.execute(
+            "CREATE TABLE IF NOT EXISTS leases (
+                session_id TEXT PRIMARY KEY,
+                gap_id     TEXT NOT NULL,
+                worktree   TEXT NOT NULL,
+                expires_at INTEGER NOT NULL
+            )",
+            [],
+        );
+    }
+    if let Ok(mut guard) = cache.lock() {
+        guard.insert(key);
+    }
 }
 
 /// INFRA-1025: write the leases row to state.db. Mirrors GapStore::claim()
@@ -2548,24 +2585,20 @@ fn write_db_claim(
     if !db_path.exists() {
         return Ok(());
     }
-    let conn = crate::atomic_claim::open_state_db_wal(&db_path)
+    let mut conn = crate::atomic_claim::open_state_db_wal(&db_path)
         .with_context(|| format!("opening {} for lease write", db_path.display()))?;
-    // Ensure the leases table exists (defensive: may not exist in test setups or old DBs).
-    let _ = conn.execute(
-        "CREATE TABLE IF NOT EXISTS leases (
-            session_id TEXT PRIMARY KEY,
-            gap_id     TEXT NOT NULL,
-            worktree   TEXT NOT NULL,
-            expires_at INTEGER NOT NULL
-        )",
-        [],
-    );
+    ensure_leases_table_once(&conn, &db_path);
     let now_secs = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_secs() as i64)
         .unwrap_or(0);
     let expires_at = now_secs + ttl_secs;
-    conn.execute(
+    // RFC-001: BEGIN IMMEDIATE ensures SQLite honors busy_timeout up front instead
+    // of failing immediately with SQLITE_BUSY (Error 5) on deferred write upgrade.
+    let tx = conn
+        .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
+        .with_context(|| format!("starting IMMEDIATE lease write tx for {}", gap_id))?;
+    tx.execute(
         "INSERT INTO leases(session_id, gap_id, worktree, expires_at)
          VALUES(?1, ?2, ?3, ?4)
          ON CONFLICT(session_id) DO UPDATE SET gap_id=excluded.gap_id,
@@ -2573,6 +2606,8 @@ fn write_db_claim(
         rusqlite::params![session_id, gap_id, worktree, expires_at],
     )
     .with_context(|| format!("inserting lease for {} into leases table", gap_id))?;
+    tx.commit()
+        .with_context(|| format!("committing lease write for {}", gap_id))?;
     Ok(())
 }
 
@@ -2590,11 +2625,15 @@ pub fn release_db_lease(repo_root: &Path, session_id: &str, gap_id: &str) -> Res
     if !db_path.exists() {
         return Ok(0);
     }
-    let conn = crate::atomic_claim::open_state_db_wal(&db_path)
+    let mut conn = crate::atomic_claim::open_state_db_wal(&db_path)
         .with_context(|| format!("opening {} for lease release", db_path.display()))?;
+    ensure_leases_table_once(&conn, &db_path);
+    let tx = conn
+        .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
+        .with_context(|| format!("starting IMMEDIATE lease release tx for {}", gap_id))?;
     let mut deleted = 0usize;
     if !session_id.is_empty() {
-        deleted += conn
+        deleted += tx
             .execute(
                 "DELETE FROM leases WHERE session_id = ?1",
                 rusqlite::params![session_id],
@@ -2602,13 +2641,15 @@ pub fn release_db_lease(repo_root: &Path, session_id: &str, gap_id: &str) -> Res
             .with_context(|| format!("deleting state.db lease for session {}", session_id))?;
     }
     if !gap_id.is_empty() {
-        deleted += conn
+        deleted += tx
             .execute(
                 "DELETE FROM leases WHERE gap_id = ?1",
                 rusqlite::params![gap_id],
             )
             .with_context(|| format!("deleting state.db lease for gap {}", gap_id))?;
     }
+    tx.commit()
+        .with_context(|| format!("committing lease release for {}", gap_id))?;
     Ok(deleted)
 }
 
@@ -11066,5 +11107,34 @@ mod append_only_exempt_tests {
             strip_append_only_paths("scripts/ci/env-vars-internal.txt"),
             None
         );
+    }
+
+    #[test]
+    fn rfc001_concurrent_write_db_claim_and_release_uses_immediate_tx_without_busy() {
+        let dir = tempfile::tempdir().unwrap();
+        let chump_dir = dir.path().join(".chump");
+        std::fs::create_dir_all(&chump_dir).unwrap();
+        let db_path = chump_dir.join("state.db");
+        let conn = super::open_state_db_wal(&db_path).unwrap();
+        drop(conn);
+
+        let root = dir.path().to_path_buf();
+        let handles: Vec<_> = (0..6)
+            .map(|i| {
+                let r = root.clone();
+                std::thread::spawn(move || {
+                    let gap = format!("INFRA-99{i}");
+                    let sess = format!("sess-{i}");
+                    super::write_db_claim(&r, &gap, &sess, "/tmp/wt", 3600)
+                        .expect("concurrent BEGIN IMMEDIATE claim must succeed");
+                    let removed = super::release_db_lease(&r, &sess, &gap)
+                        .expect("concurrent BEGIN IMMEDIATE release must succeed");
+                    assert!(removed >= 1, "expected at least one deleted lease row");
+                })
+            })
+            .collect();
+        for h in handles {
+            h.join().unwrap();
+        }
     }
 }

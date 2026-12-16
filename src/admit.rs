@@ -197,6 +197,106 @@ fn read_env_file_u32(path: &Path, key: &str) -> Option<u32> {
     found
 }
 
+/// Read a `KEY=value` / `export KEY=value` assignment from a sourced env file
+/// such as `~/.chump/node.env`. Returns the last matching value parsed as
+/// `f64`, or `None` if absent/unparseable. Inline `# comments` are stripped.
+fn read_env_file_f64(path: &Path, key: &str) -> Option<f64> {
+    let text = std::fs::read_to_string(path).ok()?;
+    let mut found = None;
+    for raw in text.lines() {
+        let line = raw.trim();
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        let line = line.strip_prefix("export ").unwrap_or(line);
+        let (k, v) = match line.split_once('=') {
+            Some(kv) => kv,
+            None => continue,
+        };
+        if k.trim() != key {
+            continue;
+        }
+        let v = v.split('#').next().unwrap_or(v).trim();
+        let v = v.trim_matches(|c| c == '"' || c == '\'');
+        if let Ok(n) = v.trim().parse::<f64>() {
+            found = Some(n);
+        }
+    }
+    found
+}
+
+/// Default Linux PSI memory `full avg10` ceiling (%) above which new Cargo
+/// builds are deferred while lightweight LLM-I/O (`claude`) slots continue.
+const DEFAULT_CARGO_MAX_PSI_FULL_AVG10: f64 = 10.0;
+
+/// Parse `full avg10=<f64>` from Linux `/proc/pressure/memory` contents.
+pub(crate) fn parse_psi_memory_full_avg10(contents: &str) -> Option<f64> {
+    for line in contents.lines() {
+        let trimmed = line.trim();
+        if !trimmed.starts_with("full ") {
+            continue;
+        }
+        for tok in trimmed.split_whitespace().skip(1) {
+            if let Some(val) = tok.strip_prefix("avg10=") {
+                if let Ok(n) = val.parse::<f64>() {
+                    if n.is_finite() && n >= 0.0 {
+                        return Some(n);
+                    }
+                }
+            }
+        }
+    }
+    None
+}
+
+/// Read current Linux PSI memory `full avg10` (%), honoring the deterministic
+/// test seam `CHUMP_ADMISSION_TEST_PSI_MEMORY_FULL_AVG10`. Returns `None` on
+/// non-Linux hosts or when `/proc/pressure/memory` is absent.
+fn current_psi_memory_full_avg10() -> Option<f64> {
+    if let Ok(v) = std::env::var("CHUMP_ADMISSION_TEST_PSI_MEMORY_FULL_AVG10") {
+        let trimmed = v.trim();
+        if trimmed.is_empty() || trimmed.eq_ignore_ascii_case("none") {
+            return None;
+        }
+        return trimmed
+            .parse::<f64>()
+            .ok()
+            .filter(|n| n.is_finite() && *n >= 0.0);
+    }
+    let text = std::fs::read_to_string("/proc/pressure/memory").ok()?;
+    parse_psi_memory_full_avg10(&text)
+}
+
+/// Resolve the maximum allowed PSI memory `full avg10` (%) for Cargo builds
+/// (`CHUMP_CARGO_MAX_PSI_FULL_AVG10`, default `10.0`; `<= 0` disables gate).
+fn cargo_max_psi_full_avg10(node_env: &Path) -> Option<f64> {
+    let raw = std::env::var("CHUMP_CARGO_MAX_PSI_FULL_AVG10")
+        .ok()
+        .and_then(|v| v.trim().parse::<f64>().ok())
+        .or_else(|| read_env_file_f64(node_env, "CHUMP_CARGO_MAX_PSI_FULL_AVG10"))
+        .unwrap_or(DEFAULT_CARGO_MAX_PSI_FULL_AVG10);
+    if raw.is_finite() && raw > 0.0 {
+        Some(raw)
+    } else {
+        None
+    }
+}
+
+/// Returns `true` when `resource` is Cargo and the host is currently under
+/// severe memory-pressure thrashing (`PSI full avg10 > threshold`).
+fn cargo_deferred_by_psi(resource: Resource, node_env: &Path) -> bool {
+    if resource != Resource::Cargo {
+        return false;
+    }
+    let Some(limit) = cargo_max_psi_full_avg10(node_env) else {
+        return false;
+    };
+    let Some(cur) = current_psi_memory_full_avg10() else {
+        return false;
+    };
+    cur > limit
+}
+
 /// Resolve the ceiling for a resource, consulting (in order) the process
 /// environment, `node_env`, and the `nproc`-derived default.
 pub fn ceiling(resource: Resource, node_env: &Path) -> u32 {
@@ -447,6 +547,9 @@ pub fn try_acquire_slot(
 ) -> Result<(AdmissionLease, u32), u32> {
     let dir = slot_dir(resource, node_env);
     with_coord_lock(&dir, || {
+        if cargo_deferred_by_psi(resource, node_env) {
+            return Err(ceiling);
+        }
         let live = reap_and_read_leases_locked(&dir);
         let other_leases: Vec<&SlotLeaseInfo> = live
             .iter()
@@ -1372,6 +1475,89 @@ mod tests {
         assert!(
             matches!(admitted, Decision::AdmittedAfterWait { ceiling: 1, .. }),
             "expected AdmittedAfterWait, got {admitted:?}"
+        );
+    }
+
+    #[test]
+    fn rfc001_parse_psi_memory_full_avg10_extracts_full_line() {
+        let sample = "some avg10=2.18 avg60=13.01 avg300=7.74 total=31015858367\n\
+                      full avg10=28.80 avg60=11.89 avg300=6.60 total=26354261358\n";
+        assert_eq!(parse_psi_memory_full_avg10(sample), Some(28.80));
+        assert_eq!(parse_psi_memory_full_avg10("some avg10=5.0\n"), None);
+    }
+
+    #[test]
+    #[serial_test::serial(admit_env)]
+    fn rfc001_cargo_admit_defers_under_high_psi_while_claude_admits() {
+        struct PsiEnvReset {
+            prev_psi: Option<String>,
+            prev_max: Option<String>,
+            prev_cargo: Option<String>,
+            prev_claude: Option<String>,
+        }
+        impl Drop for PsiEnvReset {
+            fn drop(&mut self) {
+                unsafe {
+                    for (k, v) in [
+                        ("CHUMP_ADMISSION_TEST_PSI_MEMORY_FULL_AVG10", &self.prev_psi),
+                        ("CHUMP_CARGO_MAX_PSI_FULL_AVG10", &self.prev_max),
+                        (Resource::Cargo.test_count_env_key(), &self.prev_cargo),
+                        (Resource::Claude.test_count_env_key(), &self.prev_claude),
+                    ] {
+                        match v {
+                            Some(val) => std::env::set_var(k, val),
+                            None => std::env::remove_var(k),
+                        }
+                    }
+                }
+            }
+        }
+        let _reset = PsiEnvReset {
+            prev_psi: std::env::var("CHUMP_ADMISSION_TEST_PSI_MEMORY_FULL_AVG10").ok(),
+            prev_max: std::env::var("CHUMP_CARGO_MAX_PSI_FULL_AVG10").ok(),
+            prev_cargo: std::env::var(Resource::Cargo.test_count_env_key()).ok(),
+            prev_claude: std::env::var(Resource::Claude.test_count_env_key()).ok(),
+        };
+        unsafe {
+            std::env::set_var("CHUMP_ADMISSION_TEST_PSI_MEMORY_FULL_AVG10", "28.8");
+            std::env::set_var("CHUMP_CARGO_MAX_PSI_FULL_AVG10", "10.0");
+            std::env::set_var(Resource::Cargo.test_count_env_key(), "0");
+            std::env::set_var(Resource::Claude.test_count_env_key(), "0");
+        }
+        let dir = tempfile::tempdir().unwrap();
+        let node_env = dir.path().join("node.env");
+        std::fs::write(
+            &node_env,
+            "CHUMP_MAX_CONCURRENT_CARGO_JOBS=2\nCHUMP_MAX_CONCURRENT_CLAUDE=6\n",
+        )
+        .unwrap();
+
+        // High PSI defers Cargo builds even with 0 active jobs.
+        let cargo_res = try_acquire_slot(
+            Resource::Cargo,
+            2,
+            &node_env,
+            std::process::id(),
+            "cargo-h",
+            true,
+        );
+        assert!(
+            cargo_res.is_err(),
+            "Cargo must defer when PSI full avg10 > 10%"
+        );
+
+        // Lightweight LLM-I/O (Claude) slots stay unblocked under Cargo PSI gate.
+        let claude_res = try_acquire_slot(
+            Resource::Claude,
+            6,
+            &node_env,
+            std::process::id(),
+            "claude-h",
+            true,
+        );
+        assert!(
+            claude_res.is_ok(),
+            "Claude LLM-I/O slots must stay open during Cargo PSI deferral"
         );
     }
 }
