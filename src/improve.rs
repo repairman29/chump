@@ -7814,6 +7814,130 @@ Some prose from the agent.
     }
 
     #[test]
+    fn chump6377_pick_gap_resolves_through_server_and_enforces_strict_gate() {
+        use std::io::{Read, Write};
+        use std::net::TcpListener;
+        use std::path::PathBuf;
+        use tempfile::TempDir;
+
+        // Set up mock server that returns gaps on success, 401 on bad auth
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap();
+        let expected_auth = "authorization: bearer test-token-6377";
+
+        let srv = std::thread::spawn(move || {
+            for _ in 0..2 {
+                if let Ok((mut stream, _)) = listener.accept() {
+                    let mut buf = [0u8; 4096];
+                    let n = stream.read(&mut buf).unwrap_or(0);
+                    let req = String::from_utf8_lossy(&buf[..n]).to_ascii_lowercase();
+                    let (status, body) = if !req.contains(&expected_auth) {
+                        (
+                            "401 Unauthorized",
+                            r#"{"error":"unauthorized"}"#.to_string(),
+                        )
+                    } else if req.contains("domain=infra") {
+                        (
+                            "200 OK",
+                            serde_json::json!({
+                                "gaps": [{
+                                    "id": "INFRA-999999",
+                                    "domain": "INFRA",
+                                    "title": "Test gap resolved from server",
+                                    "description": "Resolved via CHUMP_GAP_SERVER in pick_gap",
+                                    "priority": "P2",
+                                    "effort": "s",
+                                    "status": "open",
+                                    "acceptance_criteria": "[\"Gate test passes\"]",
+                                    "depends_on": "[]",
+                                    "notes": "",
+                                    "source_doc": "",
+                                    "created_at": 1797420000,
+                                    "closed_at": null
+                                }]
+                            })
+                            .to_string(),
+                        )
+                    } else {
+                        ("200 OK", r#"{"gaps":[]}"#.to_string())
+                    };
+                    let resp = format!(
+                        "HTTP/1.1 {status}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                        body.len()
+                    );
+                    let _ = stream.write_all(resp.as_bytes());
+                }
+            }
+        });
+
+        let base = format!("http://{addr}");
+        let tmp_db = TempDir::new().unwrap();
+
+        // Test 1: pick_gap with apply=true resolves gap from server
+        {
+            std::env::set_var("CHUMP_GAP_SERVER", &base);
+            std::env::set_var("CHUMP_BATPHONE_TOKEN", "test-token-6377");
+            std::env::set_var("CHUMP_STATE_DB", tmp_db.path().join("state.db"));
+
+            let opts = Opts {
+                owner_repo: "repairman29/chump".to_string(),
+                gap_id: Some("INFRA-999999".to_string()),
+                apply: true,
+                clone_dir: None,
+                mode_arg: None,
+                mode: ImproveMode::Own,
+                guest_identity: None,
+            };
+
+            let result = pick_gap(&opts, &PathBuf::from("/tmp"));
+            assert!(
+                result.is_ok(),
+                "pick_gap should succeed when server returns gap: {:?}",
+                result
+            );
+            let gaps = result.unwrap();
+            assert!(!gaps.is_empty(), "Should resolve at least one gap");
+            assert_eq!(
+                gaps[0].title, "Test gap resolved from server",
+                "Should use title from stored gap"
+            );
+        }
+
+        // Test 2: pick_gap with apply=true and bad auth should fail with strict-gate refusal
+        {
+            std::env::set_var("CHUMP_GAP_SERVER", &base);
+            std::env::set_var("CHUMP_BATPHONE_TOKEN", "wrong-token");
+            std::env::set_var("CHUMP_STATE_DB", tmp_db.path().join("state_bad_auth.db"));
+
+            let opts = Opts {
+                owner_repo: "repairman29/chump".to_string(),
+                gap_id: Some("INFRA-999999".to_string()),
+                apply: true,
+                clone_dir: None,
+                mode_arg: None,
+                mode: ImproveMode::Own,
+                guest_identity: None,
+            };
+
+            let result = pick_gap(&opts, &PathBuf::from("/tmp"));
+            assert!(
+                result.is_err(),
+                "pick_gap should fail when server rejects request"
+            );
+            let err = result.unwrap_err().to_string();
+            assert!(
+                err.contains("external_repo:gap_not_found_in_canonical_store"),
+                "Should fail with strict-gate refusal, got: {err}"
+            );
+        }
+
+        std::env::remove_var("CHUMP_GAP_SERVER");
+        std::env::remove_var("CHUMP_BATPHONE_TOKEN");
+        std::env::remove_var("CHUMP_STATE_DB");
+        srv.join().unwrap();
+    }
+
+    #[test]
     fn infra8091_extract_external_repo_tag_and_mismatch_fast_fail() {
         let row = stored_gap(serde_json::json!({
             "id": "PRODUCT-281",
