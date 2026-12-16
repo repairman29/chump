@@ -1400,6 +1400,7 @@ mod tests {
         struct AdmitEnvReset {
             prev_count: Option<String>,
             prev_ceiling: Option<String>,
+            prev_psi: Option<String>,
         }
         impl Drop for AdmitEnvReset {
             fn drop(&mut self) {
@@ -1413,18 +1414,27 @@ mod tests {
                         Some(v) => std::env::set_var(Resource::Cargo.ceiling_env_key(), v),
                         None => std::env::remove_var(Resource::Cargo.ceiling_env_key()),
                     }
+                    match &self.prev_psi {
+                        Some(v) => {
+                            std::env::set_var("CHUMP_ADMISSION_TEST_PSI_MEMORY_FULL_AVG10", v)
+                        }
+                        None => std::env::remove_var("CHUMP_ADMISSION_TEST_PSI_MEMORY_FULL_AVG10"),
+                    }
                 }
             }
         }
         let _env_reset = AdmitEnvReset {
             prev_count: std::env::var(Resource::Cargo.test_count_env_key()).ok(),
             prev_ceiling: std::env::var(Resource::Cargo.ceiling_env_key()).ok(),
+            prev_psi: std::env::var("CHUMP_ADMISSION_TEST_PSI_MEMORY_FULL_AVG10").ok(),
         };
         // Isolate from live `cargo nextest` processes on the host during pre-push / CI.
         // SAFETY: serialized via `#[serial_test::serial(admit_env)]` before spawning `releaser`.
         unsafe {
             std::env::set_var(Resource::Cargo.test_count_env_key(), "0");
             std::env::remove_var(Resource::Cargo.ceiling_env_key());
+            // Set PSI to a low value to avoid nondeterministic failures on loaded hosts.
+            std::env::set_var("CHUMP_ADMISSION_TEST_PSI_MEMORY_FULL_AVG10", "2.0");
         }
 
         let dir = tempfile::tempdir().unwrap();
@@ -1558,6 +1568,159 @@ mod tests {
         assert!(
             claude_res.is_ok(),
             "Claude LLM-I/O slots must stay open during Cargo PSI deferral"
+        );
+    }
+
+    #[test]
+    #[serial_test::serial(admit_env)]
+    fn rfc001_ship_gate_refuses_cargo_under_high_psi_with_correct_message() {
+        struct PsiEnvReset {
+            prev_psi: Option<String>,
+            prev_max: Option<String>,
+            prev_cargo: Option<String>,
+        }
+        impl Drop for PsiEnvReset {
+            fn drop(&mut self) {
+                unsafe {
+                    for (k, v) in [
+                        ("CHUMP_ADMISSION_TEST_PSI_MEMORY_FULL_AVG10", &self.prev_psi),
+                        ("CHUMP_CARGO_MAX_PSI_FULL_AVG10", &self.prev_max),
+                        (Resource::Cargo.test_count_env_key(), &self.prev_cargo),
+                    ] {
+                        match v {
+                            Some(val) => std::env::set_var(k, val),
+                            None => std::env::remove_var(k),
+                        }
+                    }
+                }
+            }
+        }
+        let _reset = PsiEnvReset {
+            prev_psi: std::env::var("CHUMP_ADMISSION_TEST_PSI_MEMORY_FULL_AVG10").ok(),
+            prev_max: std::env::var("CHUMP_CARGO_MAX_PSI_FULL_AVG10").ok(),
+            prev_cargo: std::env::var(Resource::Cargo.test_count_env_key()).ok(),
+        };
+        unsafe {
+            std::env::set_var("CHUMP_ADMISSION_TEST_PSI_MEMORY_FULL_AVG10", "35.0");
+            std::env::set_var("CHUMP_CARGO_MAX_PSI_FULL_AVG10", "10.0");
+            std::env::set_var(Resource::Cargo.test_count_env_key(), "0");
+        }
+        let dir = tempfile::tempdir().unwrap();
+        let node_env = dir.path().join("node.env");
+        std::fs::write(&node_env, "CHUMP_MAX_CONCURRENT_CARGO_JOBS=2\n").unwrap();
+
+        let res = gate_cargo_before_ship_with(dir.path(), &node_env, 10, 1);
+        let err = res.expect_err("gate must refuse when PSI exceeds limit");
+        // Verify the error message mentions the reason or is consistent.
+        assert!(
+            err.contains("refusing") || err.contains("deferred"),
+            "refusal message should indicate deferral reason: {err}"
+        );
+    }
+
+    #[test]
+    #[serial_test::serial(admit_env)]
+    fn rfc001_cargo_admit_allows_when_psi_below_threshold() {
+        struct PsiEnvReset {
+            prev_psi: Option<String>,
+            prev_max: Option<String>,
+            prev_cargo: Option<String>,
+        }
+        impl Drop for PsiEnvReset {
+            fn drop(&mut self) {
+                unsafe {
+                    for (k, v) in [
+                        ("CHUMP_ADMISSION_TEST_PSI_MEMORY_FULL_AVG10", &self.prev_psi),
+                        ("CHUMP_CARGO_MAX_PSI_FULL_AVG10", &self.prev_max),
+                        (Resource::Cargo.test_count_env_key(), &self.prev_cargo),
+                    ] {
+                        match v {
+                            Some(val) => std::env::set_var(k, val),
+                            None => std::env::remove_var(k),
+                        }
+                    }
+                }
+            }
+        }
+        let _reset = PsiEnvReset {
+            prev_psi: std::env::var("CHUMP_ADMISSION_TEST_PSI_MEMORY_FULL_AVG10").ok(),
+            prev_max: std::env::var("CHUMP_CARGO_MAX_PSI_FULL_AVG10").ok(),
+            prev_cargo: std::env::var(Resource::Cargo.test_count_env_key()).ok(),
+        };
+        unsafe {
+            // PSI exactly at the boundary (10.0) should still admit
+            std::env::set_var("CHUMP_ADMISSION_TEST_PSI_MEMORY_FULL_AVG10", "10.0");
+            std::env::set_var("CHUMP_CARGO_MAX_PSI_FULL_AVG10", "10.0");
+            std::env::set_var(Resource::Cargo.test_count_env_key(), "0");
+        }
+        let dir = tempfile::tempdir().unwrap();
+        let node_env = dir.path().join("node.env");
+        std::fs::write(&node_env, "CHUMP_MAX_CONCURRENT_CARGO_JOBS=2\n").unwrap();
+
+        let res = try_acquire_slot(
+            Resource::Cargo,
+            2,
+            &node_env,
+            std::process::id(),
+            "boundary-test",
+            true,
+        );
+        assert!(
+            res.is_ok(),
+            "Cargo must admit when PSI is at or below limit (PSI=10.0, limit=10.0)"
+        );
+    }
+
+    #[test]
+    #[serial_test::serial(admit_env)]
+    fn rfc001_cargo_psi_gate_disabled_with_zero_max() {
+        struct PsiEnvReset {
+            prev_psi: Option<String>,
+            prev_max: Option<String>,
+            prev_cargo: Option<String>,
+        }
+        impl Drop for PsiEnvReset {
+            fn drop(&mut self) {
+                unsafe {
+                    for (k, v) in [
+                        ("CHUMP_ADMISSION_TEST_PSI_MEMORY_FULL_AVG10", &self.prev_psi),
+                        ("CHUMP_CARGO_MAX_PSI_FULL_AVG10", &self.prev_max),
+                        (Resource::Cargo.test_count_env_key(), &self.prev_cargo),
+                    ] {
+                        match v {
+                            Some(val) => std::env::set_var(k, val),
+                            None => std::env::remove_var(k),
+                        }
+                    }
+                }
+            }
+        }
+        let _reset = PsiEnvReset {
+            prev_psi: std::env::var("CHUMP_ADMISSION_TEST_PSI_MEMORY_FULL_AVG10").ok(),
+            prev_max: std::env::var("CHUMP_CARGO_MAX_PSI_FULL_AVG10").ok(),
+            prev_cargo: std::env::var(Resource::Cargo.test_count_env_key()).ok(),
+        };
+        unsafe {
+            // High PSI but PSI gate disabled (max = 0)
+            std::env::set_var("CHUMP_ADMISSION_TEST_PSI_MEMORY_FULL_AVG10", "50.0");
+            std::env::set_var("CHUMP_CARGO_MAX_PSI_FULL_AVG10", "0");
+            std::env::set_var(Resource::Cargo.test_count_env_key(), "0");
+        }
+        let dir = tempfile::tempdir().unwrap();
+        let node_env = dir.path().join("node.env");
+        std::fs::write(&node_env, "CHUMP_MAX_CONCURRENT_CARGO_JOBS=2\n").unwrap();
+
+        let res = try_acquire_slot(
+            Resource::Cargo,
+            2,
+            &node_env,
+            std::process::id(),
+            "disabled-test",
+            true,
+        );
+        assert!(
+            res.is_ok(),
+            "Cargo must admit even under high PSI when gate is disabled (max=0)"
         );
     }
 }
