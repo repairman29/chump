@@ -103,6 +103,8 @@ filed_24h = 0
 shipped_24h = 0
 wedges = []
 healed_leases = 0
+slice_collapse_candidates = 0
+slice_collapsed = 0
 
 # 1. Inspect and optionally reap expired claim-*.json leases in locks_dir
 active_leased_gaps = set()
@@ -222,6 +224,39 @@ elif os.path.isfile(state_db):
                         cur.execute(f"UPDATE gaps SET status = 'open' WHERE {id_col} = ?", (sid,))
                         healed_leases += 1
                     conn.commit()
+            # Collapse-keeper (2026-10-15 operator note, part A): supersede
+            # advance-filed "(<PARENT> slice)" gaps; reopen decomposed parents.
+            # state.db only, reversible via _slice_collapse_backup table.
+            if id_col == "id" and {"title", "notes"} <= cols:
+                import re
+                spine = {"INFRA-8178", "INFRA-8114", "INFRA-8174", "INFRA-8176", "INFRA-8177"}
+                cur.execute("SELECT id, LOWER(COALESCE(status,'')), COALESCE(title,'') FROM gaps")
+                rows = cur.fetchall()
+                status_of = {r[0]: r[1] for r in rows}
+                slice_re = re.compile(r"\(([A-Z][A-Z0-9-]*-\d+) slice\)\s*$")
+                cands = []
+                for gid, st, title in rows:
+                    m = slice_re.search(title)
+                    if st == "open" and m and m.group(1) in status_of and gid not in spine:
+                        cands.append((gid, m.group(1)))
+                parents = {p for _, p in cands}
+                cands = [(g, p) for g, p in cands if g not in parents]
+                slice_collapse_candidates = len(cands)
+                if cands:
+                    wedges.append(f"collapsible_slices:{len(cands)}")
+                if cands and apply_flag and not dry_run_flag:
+                    cur.execute("CREATE TABLE IF NOT EXISTS _slice_collapse_backup "
+                                "(id TEXT, old_status TEXT, old_notes TEXT, kind TEXT, ts TEXT)")
+                    for gid, par in cands:
+                        cur.execute("INSERT INTO _slice_collapse_backup SELECT id, status, notes, 'slice', ? FROM gaps WHERE id = ?", (now_iso, gid))
+                        cur.execute("UPDATE gaps SET status='superseded', notes = COALESCE(notes,'') || ? WHERE id = ?",
+                                    (f"\n[{now_iso}] superseded by {par} (backlog-governor slice collapse; re-slice at claim time)", gid))
+                    for par in sorted({p for _, p in cands}):
+                        if status_of.get(par) == "decomposed" and par not in spine:
+                            cur.execute("INSERT INTO _slice_collapse_backup SELECT id, status, notes, 'parent', ? FROM gaps WHERE id = ?", (now_iso, par))
+                            cur.execute("UPDATE gaps SET status='open' WHERE id = ?", (par,))
+                    slice_collapsed = len(cands)
+                    conn.commit()
         conn.close()
     except Exception as exc:
         wedges.append(f"state_db_error:{type(exc).__name__}")
@@ -234,6 +269,12 @@ if open_counts["P1"] > 0 and in_progress_counts["P0"] == 0 and in_progress_count
 open_total = sum(open_counts.values())
 net_burn_24h = shipped_24h - filed_24h
 burn_state = "net_burn_positive" if net_burn_24h > 0 else ("steady" if net_burn_24h == 0 else "accumulating")
+
+page_reason = ""
+if open_total > 0 and shipped_24h == 0:
+    page_reason = "stall:no_ships_24h"
+elif net_burn_24h < 0:
+    page_reason = f"net_burn_negative:{net_burn_24h}"
 
 out = {
     "ts": now_iso,
@@ -251,7 +292,10 @@ out = {
     "healed_leases": healed_leases,
     "worktree_prune_count": worktree_prune_count,
     "worktree_prune_executed": worktree_prune_executed,
-    "operator_paged": False,
+    "slice_collapse_candidates": slice_collapse_candidates,
+    "slice_collapsed": slice_collapsed,
+    "operator_paged": bool(page_reason),
+    "page_reason": page_reason,
 }
 print(json.dumps(out, separators=(",", ":")))
 PY

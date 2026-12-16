@@ -1,0 +1,2 @@
+# INFRA-8175: wired mechanically (census shrink-only, CREDIBLE-1514)
+scripts/ci/test-backlog-governor-collapse-page.sh
