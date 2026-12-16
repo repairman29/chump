@@ -475,15 +475,43 @@ fn scan_worker_sandbox_denials(cfg: &Config, window_secs: u64) {
     }
 }
 
+fn read_slot_telemetry(hb_dir: &str, agent_id: usize) -> (Option<String>, Option<String>, Option<String>, Option<String>) {
+    let meta_path = format!("{}/chump-fleet-worker-{}.meta.json", hb_dir, agent_id);
+    let hb_path = format!("{}/chump-fleet-worker-{}.heartbeat", hb_dir, agent_id);
+    let raw = fs::read_to_string(&meta_path)
+        .ok()
+        .or_else(|| fs::read_to_string(&hb_path).ok().filter(|s| s.trim_start().starts_with('{')));
+    let Some(body) = raw else {
+        return (None, None, None, None);
+    };
+    let Ok(val) = serde_json::from_str::<serde_json::Value>(&body) else {
+        return (None, None, None, None);
+    };
+    let field = |k: &str| {
+        val.get(k)
+            .and_then(|v| v.as_str())
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(|s| s.chars().take(80).collect::<String>())
+    };
+    (field("gap"), field("phase"), field("model"), field("provider"))
+}
+
 fn write_status(_cfg: &Config, mode: &str, desired: usize, slots: &HashMap<usize, Slot>) {
+    let hb_dir = heartbeat_dir();
     let workers: Vec<serde_json::Value> = slots
         .iter()
         .map(|(id, s)| {
+            let (gap, phase, model, provider) = read_slot_telemetry(&hb_dir, *id);
             serde_json::json!({
                 "id": id,
                 "pid": s.child.as_ref().map(|c| c.id()),
                 "broken": s.broken,
                 "hb_age_s": heartbeat_age(*id),
+                "gap": gap,
+                "phase": phase,
+                "model": model,
+                "provider": provider,
             })
         })
         .collect();
@@ -1008,6 +1036,37 @@ mod signal_and_gate_tests {
         assert!(
             !lock.with_extension("pid.tmp").exists(),
             "the tempfile must be renamed away, not left behind"
+        );
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn slot_telemetry_reads_meta_json_and_ignores_plain_epoch_heartbeat() {
+        let dir = std::env::temp_dir().join(format!(
+            "chumpd-slot-meta-{}-{}",
+            std::process::id(),
+            now_epoch()
+        ));
+        fs::create_dir_all(&dir).unwrap();
+        let dstr = dir.to_string_lossy().into_owned();
+        // Plain integer epoch heartbeat stays backward-compatible (returns None tuple)
+        fs::write(dir.join("chump-fleet-worker-1.heartbeat"), "1797390000\n").unwrap();
+        assert_eq!(read_slot_telemetry(&dstr, 1), (None, None, None, None));
+
+        // Optional meta.json surfaces gap, phase, model, provider cleanly
+        fs::write(
+            dir.join("chump-fleet-worker-1.meta.json"),
+            r#"{"gap":"INFRA-9800","phase":"test","model":"claude-ultra","provider":"anthropic"}"#,
+        )
+        .unwrap();
+        assert_eq!(
+            read_slot_telemetry(&dstr, 1),
+            (
+                Some("INFRA-9800".into()),
+                Some("test".into()),
+                Some("claude-ultra".into()),
+                Some("anthropic".into()),
+            )
         );
         let _ = fs::remove_dir_all(&dir);
     }
