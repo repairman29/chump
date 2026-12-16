@@ -50,7 +50,7 @@ backends:
 # prompt + repo contents would leave the sovereign boundary. dispatch.rs refuses
 # agy/gemini (even under CHUMP_DISPATCH_BACKEND=agy) and falls back to claude.
 # Extend at runtime with CHUMP_SOVEREIGN_REPOS=a,b,c.
-sovereign_repos: [holler, paycraft, carrier]
+sovereign_repos: [holler, paycraft, carrier, project-2026-case, inversion, jeffos]
 
 default_candidates:
   - { backend: chump-local, model: meta-llama/Llama-3.3-70B-Instruct-Turbo-Free, provider_pfx: TOGETHER, why: free-tier-default }
@@ -74,46 +74,49 @@ routes:
     candidates:
       - { backend: claude, why: research-needs-frontier }
 
-  # INFRA-265: any l/xl effort regardless of priority. Was P1+[l,xl] only;
-  # the gap surface for large work is too big for the free-tier cascade
-  # to nail consistently — claude reliably, even on P0/P2 large efforts.
+  # INFRA-265 + RFC-001: any l/xl effort regardless of priority routes to
+  # frontier Opus class on Claude Ultra OAuth or Google AI Ultra AGY 3P OAuth.
   - match: { effort: [l, xl] }
-    model_class: sonnet
-    why: large work needs frontier reasoning
+    model_class: opus
+    why: large work needs frontier Opus reasoning across both OAuth pools
     candidates:
       - { backend: claude, why: frontier-large-work }
+      - { backend: agy, model: claude-opus-5-5-medium, provider_pfx: AGY, why: agy-3p-weekly-oauth-opus }
 
-  # INFRA-471: medium effort — sonnet quality needed; haiku workers skip these.
+  # INFRA-471 + RFC-001: medium effort — sonnet quality across Claude Ultra and
+  # Google AI Ultra AGY 3P 5h OAuth before falling back to local/free cascade.
   - match: { effort: m }
     model_class: sonnet
-    why: medium work warrants frontier reasoning; cheap models miss edge cases
+    why: medium work warrants frontier reasoning; burn $0 OAuth pools first
     candidates:
       - { backend: claude, why: sonnet-medium-work }
+      - { backend: agy, model: claude-sonnet-5-5-high, provider_pfx: AGY, why: agy-3p-5h-oauth-sonnet }
       - { backend: chump-local, model: openai/gpt-oss-120b, provider_pfx: GROQ, why: groq-medium-fallback }
       - { backend: chump-local, model: meta-llama/Llama-3.3-70B-Instruct-Turbo-Free, provider_pfx: TOGETHER, why: together-medium-fallback }
 
-  # INFRA-8177: P0 / critical priority floor — P0 gaps route to >= sonnet
-  # model_class even when effort is xs or s (never haiku/flash).
+  # INFRA-8177 + RFC-001: P0 / critical priority floor — P0 gaps route to >= sonnet
+  # model_class even when effort is xs or s (preferring $0 AGY OAuth over free-tier).
   - match: { priority: [P0], effort: [xs, s] }
     model_class: sonnet
     why: "INFRA-8177: P0/keystone gaps route to >= sonnet floor, never haiku"
     candidates:
+      - { backend: agy, model: claude-sonnet-5-5-medium, provider_pfx: AGY, why: agy-p0-oauth-floor }
       - { backend: chump-local, model: openai/gpt-oss-120b, provider_pfx: GROQ, why: groq-p0-floor }
       - { backend: chump-local, model: meta-llama/Llama-3.3-70B-Instruct-Turbo-Free, provider_pfx: TOGETHER, why: together-p0-fallback }
 
   - match: { effort: xs }
     model_class: flash
-    why: RESILIENT-1138 — xs/s go to deepseek (flash); haiku/sonnet gate retired.
+    why: RESILIENT-1138 + RFC-001 — xs prefers $0 AGY Gemini 4 Carbon OAuth before free cascade.
     candidates:
+      - { backend: agy, model: gemini-4-carbon-medium, provider_pfx: AGY, why: agy-gemini-5h-zero-cost-oauth }
       - { backend: chump-local, model: openai/gpt-oss-120b, provider_pfx: GROQ, why: groq-fast-cheap }
       - { backend: chump-local, model: meta-llama/Llama-3.3-70B-Instruct-Turbo-Free, provider_pfx: TOGETHER, why: together-free-fallback }
 
-  # INFRA-265: explicit s-effort route. Was an implicit fall-through to
-  # default_candidates (which mixes free-tier + claude); explicit makes
-  # the cascade-first intent visible to operators reading the table.
+  # INFRA-265 + RFC-001: explicit s-effort route prefers $0 AGY Gemini 4 Carbon OAuth.
   - match: { effort: s }
     model_class: flash
-    why: RESILIENT-1138 — xs/s go to deepseek (flash); haiku/sonnet gate retired.
+    why: RESILIENT-1138 + RFC-001 — s prefers $0 AGY Gemini 4 Carbon OAuth before free cascade.
     candidates:
+      - { backend: agy, model: gemini-4-carbon-medium, provider_pfx: AGY, why: agy-gemini-5h-zero-cost-oauth }
       - { backend: chump-local, model: openai/gpt-oss-120b, provider_pfx: GROQ, why: groq-small }
       - { backend: chump-local, model: meta-llama/Llama-3.3-70B-Instruct-Turbo-Free, provider_pfx: TOGETHER, why: together-small-fallback }

@@ -4050,3 +4050,10 @@ CHUMP_BACKLOG_GOVERNOR_WORKTREE_REAP
 # Default: scripts/coord/worktree-prune.sh relative to repo root.
 # detected in: scripts/coord/backlog-governor.sh
 CHUMP_WORKTREE_PRUNE_BIN
+# RFC-001: Linux PSI memory full avg10 ceiling (%) above which Cargo admission defers.
+# Default: 10.0 (set <= 0 to disable).
+# detected in: src/admit.rs
+CHUMP_CARGO_MAX_PSI_FULL_AVG10
+# RFC-001: Deterministic test seam overriding /proc/pressure/memory full avg10 in admit tests.
+# detected in: src/admit.rs
+CHUMP_ADMISSION_TEST_PSI_MEMORY_FULL_AVG10
