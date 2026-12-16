@@ -318,6 +318,17 @@ impl ClaimArgs {
                     lease_only = true;
                     i += 1;
                 }
+                // INFRA-9799: `--worktree` is a `chump gap claim` flag, not a
+                // `chump claim` flag (the worktree is always derived). Strip it
+                // (and its value) with a warning instead of failing the claim.
+                "--worktree" => {
+                    eprintln!("[claim] ignoring unsupported --worktree (worktree is auto-derived)");
+                    i += if args.get(i + 1).is_some_and(|v| !v.starts_with("--")) {
+                        2
+                    } else {
+                        1
+                    };
+                }
                 other => bail!("unknown flag: {other}"),
             }
         }
@@ -8919,6 +8930,17 @@ mod tests {
         let argv: Vec<String> = vec!["claim".into(), "INFRA-6624".into(), "--bogus".into()];
         let err = ClaimArgs::from_argv(&argv, PathBuf::from(".")).unwrap_err();
         assert!(format!("{err:#}").contains("unknown flag"));
+    }
+
+    #[test]
+    fn from_argv_strips_unsupported_worktree_flag() {
+        // INFRA-9799
+        let argv: Vec<String> = ["claim", "INFRA-6624", "--worktree", "/tmp/x", "--role", "r"]
+            .iter()
+            .map(|s| s.to_string())
+            .collect();
+        let a = ClaimArgs::from_argv(&argv, PathBuf::from(".")).unwrap();
+        assert_eq!(a.gap_id, "INFRA-6624");
     }
 
     #[test]
