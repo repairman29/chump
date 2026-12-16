@@ -7466,6 +7466,26 @@ mod fuzzy_match_tests {
 mod tests {
     use super::*;
 
+    // INFRA-9800: `chump claim` has no `--worktree` flag (the worktree is
+    // derived by the claim itself); it must be rejected, not silently eaten.
+    #[test]
+    fn claim_rejects_unsupported_worktree_flag() {
+        let args: Vec<String> = [
+            "claim",
+            "INFRA-9800",
+            "--role",
+            "worker",
+            "--worktree",
+            "/tmp/x",
+        ]
+        .iter()
+        .map(|s| s.to_string())
+        .collect();
+        let r = ClaimArgs::from_argv(&args, PathBuf::from("/tmp"));
+        let err = format!("{:#}", r.expect_err("--worktree must be rejected"));
+        assert!(err.contains("unknown flag"), "got: {err}");
+    }
+
     #[test]
     fn derive_session_id_shape() {
         let s = derive_session_id("INFRA-123");
