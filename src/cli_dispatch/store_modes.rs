@@ -561,7 +561,6 @@ pub(crate) fn validate_gap_mutation_args(
                 "--session",
                 "--stack-on",
                 "--ttl",
-                "--worktree",
             ];
             const BOOL_FLAGS: &[&str] = &[
                 "--force",
@@ -755,11 +754,23 @@ pub(crate) fn emit_p0_budget_override(
 
 #[cfg(test)]
 mod tests {
+    use super::validate_gap_mutation_args;
     use crate::agent_factory;
     use serde_json::json;
     use serial_test::serial;
     use wiremock::matchers::{method, path};
     use wiremock::{Mock, MockServer, ResponseTemplate};
+
+    // INFRA-9801: `--worktree` is unsupported by reserve; must be rejected.
+    #[test]
+    fn gap_reserve_rejects_unsupported_worktree_flag() {
+        let args: Vec<String> = ["--domain", "INFRA", "--title", "t", "--worktree", "/tmp/x"]
+            .iter()
+            .map(|s| s.to_string())
+            .collect();
+        let r = validate_gap_mutation_args("reserve", &args);
+        assert!(r.is_err(), "--worktree must be rejected: {r:?}");
+    }
 
     // EFFECTIVE-294: a reserved gap with no explicit AC gets concrete, claimable
     // AC (zero TODO placeholders) so `chump claim` accepts it.
