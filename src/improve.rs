@@ -779,10 +779,12 @@ fn merged_pr_lookback(gh_bin: &str, owner_repo: &str, gap_id: &str) -> Option<St
     find_merged_pr_hit(&String::from_utf8_lossy(&out.stdout), gap_id)
 }
 
-/// EFFECTIVE-353 + INFRA-8091: load a filed gap from the canonical chump gap store.
+/// EFFECTIVE-353 + INFRA-8091 + #6377: load a filed gap from the canonical chump gap store.
 /// Resolves `CHUMP_STATE_DB` first, then `.chump/state.db` under the current repo
 /// root, then the main checkout root if running inside a linked git worktree, then
-/// `~/chump/.chump/state.db` and `~/.chump/state.db`.
+/// `~/chump/.chump/state.db` and `~/.chump/state.db`, and finally falls back to the
+/// canonical fleet server (`CHUMP_GAP_SERVER` / `CHUMP_GAP_API_URL`) for stateless
+/// muscle nodes whose local SQLite cache lags behind `chump-fleet-server`.
 fn load_stored_gap(gap_id: &str) -> Option<chump_gap_store::GapRow> {
     let repo_root = crate::repo_path::repo_root();
     if let Ok(store) = chump_gap_store::GapStore::open(&repo_root) {
@@ -823,7 +825,102 @@ fn load_stored_gap(gap_id: &str) -> Option<chump_gap_store::GapRow> {
             }
         }
     }
+    if let Some(base_url) = std::env::var(crate::gap_route::GAP_SERVER_ENV)
+        .ok()
+        .or_else(|| std::env::var("CHUMP_GAP_API_URL").ok())
+        .map(|s| s.trim().trim_end_matches('/').to_string())
+        .filter(|s| !s.is_empty())
+    {
+        let token = std::env::var(crate::gap_route::BATPHONE_TOKEN_ENV)
+            .ok()
+            .or_else(|| std::env::var("CHUMP_GAP_API_TOKEN").ok())
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty());
+        if let Some(row) = load_stored_gap_from_server(gap_id, &base_url, token.as_deref()) {
+            return Some(row);
+        }
+    }
     None
+}
+
+/// Extract a domain prefix from a canonical gap ID (e.g. `INFRA-9803` -> `INFRA`,
+/// `ZERO-WASTE-010` -> `ZERO-WASTE`) to narrow `GET /api/gaps` queries.
+fn gap_domain_prefix(gap_id: &str) -> Option<&str> {
+    let (prefix, digits) = gap_id.trim().rsplit_once('-')?;
+    if !prefix.is_empty() && !digits.is_empty() && digits.chars().all(|c| c.is_ascii_digit()) {
+        Some(prefix)
+    } else {
+        None
+    }
+}
+
+/// Parse a `GET /api/gaps` JSON payload (`{"gaps": [...]}` or `[...]`) and return the
+/// matching `GapRow` for `gap_id` (case-insensitive).
+fn parse_gap_row_from_server_json(body: &str, gap_id: &str) -> Option<chump_gap_store::GapRow> {
+    let val: serde_json::Value = serde_json::from_str(body).ok()?;
+    let items = match val {
+        serde_json::Value::Array(arr) => arr,
+        serde_json::Value::Object(mut map) => match map.remove("gaps")? {
+            serde_json::Value::Array(arr) => arr,
+            _ => return None,
+        },
+        _ => return None,
+    };
+    let want = gap_id.trim();
+    for item in items {
+        let id = item.get("id").and_then(|v| v.as_str()).unwrap_or("");
+        if id.eq_ignore_ascii_case(want) {
+            if let Ok(row) = serde_json::from_value::<chump_gap_store::GapRow>(item) {
+                return Some(row);
+            }
+        }
+    }
+    None
+}
+
+/// Fetch a single stored gap from `chump-fleet-server`'s `GET /api/gaps` endpoint.
+/// Uses an isolated single-threaded Tokio runtime on a helper thread so callers work
+/// identically inside or outside an active async runtime without nesting panics.
+fn load_stored_gap_from_server(
+    gap_id: &str,
+    base_url: &str,
+    token: Option<&str>,
+) -> Option<chump_gap_store::GapRow> {
+    let base = base_url.trim().trim_end_matches('/').to_string();
+    if base.is_empty() {
+        return None;
+    }
+    let gid = gap_id.trim().to_string();
+    let url = match gap_domain_prefix(&gid) {
+        Some(domain) => format!("{base}/api/gaps?status=all&domain={domain}"),
+        None => format!("{base}/api/gaps?status=all"),
+    };
+    let tok = token.map(str::to_string);
+    std::thread::spawn(move || -> Option<chump_gap_store::GapRow> {
+        let rt = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .ok()?;
+        rt.block_on(async move {
+            let client = reqwest::Client::builder()
+                .timeout(std::time::Duration::from_secs(10))
+                .build()
+                .ok()?;
+            let mut req = client.get(&url);
+            if let Some(ref t) = tok {
+                req = req.bearer_auth(t);
+            }
+            let resp = req.send().await.ok()?;
+            if !resp.status().is_success() {
+                return None;
+            }
+            let body = resp.text().await.ok()?;
+            parse_gap_row_from_server_json(&body, &gid)
+        })
+    })
+    .join()
+    .ok()
+    .flatten()
 }
 
 /// INFRA-8091: true when `gap_id` looks like a canonical `<PREFIX>-<DIGITS>` gap ID
@@ -7644,6 +7741,76 @@ Some prose from the agent.
             msg.contains("external_repo:gap_not_found_in_canonical_store"),
             "expected named fast-fail reason, got: {msg}"
         );
+    }
+
+    #[test]
+    fn chump6377_load_stored_gap_from_server_resolves_remote_gap_and_fails_closed() {
+        use std::io::{Read, Write};
+        use std::net::TcpListener;
+
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap();
+        let expected_auth = "authorization: bearer test-secret-tok";
+
+        let srv = std::thread::spawn(move || {
+            for _ in 0..2 {
+                let (mut stream, _) = listener.accept().unwrap();
+                let mut buf = [0u8; 4096];
+                let n = stream.read(&mut buf).unwrap_or(0);
+                let req = String::from_utf8_lossy(&buf[..n]).to_ascii_lowercase();
+                let (status, body) = if !req.contains(expected_auth) {
+                    (
+                        "401 Unauthorized",
+                        r#"{"error":"unauthorized"}"#.to_string(),
+                    )
+                } else if req.contains("domain=infra") {
+                    (
+                        "200 OK",
+                        serde_json::json!({
+                            "gaps": [{
+                                "id": "INFRA-9803",
+                                "domain": "INFRA",
+                                "title": "[upshift-cli] Remote muscle-node gap lookup",
+                                "description": "Fetched over CHUMP_GAP_SERVER",
+                                "priority": "P1",
+                                "effort": "s",
+                                "status": "open",
+                                "acceptance_criteria": "[\"Remote gap loads cleanly\"]",
+                                "depends_on": "[]",
+                                "notes": "external_repo:repairman29/upshift-cli",
+                                "source_doc": "",
+                                "created_at": 1797420000,
+                                "closed_at": null
+                            }]
+                        })
+                        .to_string(),
+                    )
+                } else {
+                    ("200 OK", r#"{"gaps":[]}"#.to_string())
+                };
+                let resp = format!(
+                    "HTTP/1.1 {status}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+                let _ = stream.write_all(resp.as_bytes());
+            }
+        });
+
+        let base = format!("http://{addr}");
+        let row = load_stored_gap_from_server("INFRA-9803", &base, Some("test-secret-tok"))
+            .expect("muscle node should resolve gap from CHUMP_GAP_SERVER");
+        assert_eq!(row.id, "INFRA-9803");
+        assert_eq!(
+            extract_external_repo_tag(&row).as_deref(),
+            Some("repairman29/upshift-cli")
+        );
+
+        let missing = load_stored_gap_from_server("INFRA-9803", &base, Some("wrong-token"));
+        assert!(
+            missing.is_none(),
+            "unauthorized remote server must fail closed to None"
+        );
+        srv.join().unwrap();
     }
 
     #[test]
