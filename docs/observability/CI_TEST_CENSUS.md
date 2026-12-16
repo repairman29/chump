@@ -1,6 +1,6 @@
 ---
 doc_tag: log
-last_audited: 2026-12-14
+last_audited: 2026-12-16
 ---
 
 # scripts/ci test census
@@ -13,20 +13,20 @@ Rule: a new scripts/ci test is wired or it is deleted. The shrink-only gate
 (`scripts/ci/test-census-shrink-only.sh`) fails any PR that adds an unwired
 test or grows the red count. See docs/process/CI_GATES_INVENTORY.md.
 
-- Run date: 2026-12-14 (generated 2026-12-14T21:35:28Z)
-- Mode: full on linux; tests run this time: 580
+- Run date: 2026-12-16 (generated 2026-12-16T00:51:40Z)
+- Mode: full on linux; tests run this time: 598
 - Per-test timeout: 240s; jobs: 6
 
 | total | wired | unwired | red | pass | fail | timeout | skip | not run |
 |---|---|---|---|---|---|---|---|---|
-| 580 | 579 | 1 | 14 | 566 | 13 | 0 | 1 | 0 |
+| 598 | 597 | 1 | 15 | 583 | 14 | 0 | 1 | 0 |
 
 | | green | red |
 |---|---|---|
-| wired | 565 | 14 |
+| wired | 582 | 15 |
 | unwired | 1 | 0 |
 
-## wired-red (14)
+## wired-red (15)
 
 - `test-bacon-config.sh` (skip, exit 0, run:linux)
 - `test-blocked-retriage.sh` (fail, exit 1, run:linux)
@@ -34,6 +34,7 @@ test or grows the red count. See docs/process/CI_GATES_INVENTORY.md.
 - `test-capabilities-registry.sh` (fail, exit 1, run:linux)
 - `test-docs-delta-commit-msg.sh` (fail, exit 1, run:linux)
 - `test-error-path-coverage.sh` (fail, exit 1, run:linux)
+- `test-fleet-kill-switch.sh` (fail, exit 1, run:linux)
 - `test-infra-2170.sh` (fail, exit 1, run:linux)
 - `test-mock-services-integration.sh` (fail, exit 125, run:linux)
 - `test-mock-services.sh` (fail, exit 125, run:linux)
@@ -47,7 +48,7 @@ test or grows the red count. See docs/process/CI_GATES_INVENTORY.md.
 
 (none)
 
-## wired-green (565)
+## wired-green (582)
 
 - `test-a2a-rpc-observability.sh`
 - `test-a2a-schema-validation.sh`
@@ -85,6 +86,7 @@ test or grows the red count. See docs/process/CI_GATES_INVENTORY.md.
 - `test-autonomous-ship-rate.sh`
 - `test-autoscale-decisions.sh`
 - `test-back-pressure-hysteresis.sh`
+- `test-backlog-governor-worktree-reap.sh`
 - `test-backlog-sync-reader-dirty-tree.sh`
 - `test-backlog-sync-registry-remote.sh`
 - `test-bash-portability-lint.sh`
@@ -110,6 +112,7 @@ test or grows the red count. See docs/process/CI_GATES_INVENTORY.md.
 - `test-bot-merge-paths-overflow.sh`
 - `test-bot-merge-portability.sh`
 - `test-bot-merge-pr-create-head.sh`
+- `test-bot-merge-pr-title-selection.sh`
 - `test-bot-merge-recovery-in-progress.sh`
 - `test-bot-merge-recovery-no-clippy.sh`
 - `test-bot-merge-recovery-pr-create.sh`
@@ -127,6 +130,7 @@ test or grows the red count. See docs/process/CI_GATES_INVENTORY.md.
 - `test-cache-event-emission.sh`
 - `test-cache-mergestatestatus.sh`
 - `test-cache-reconcile-e2big.sh`
+- `test-calibration-brier-canonical.sh`
 - `test-cargo-mutex-isolation.sh`
 - `test-cargo-target-no-worktree-default.sh`
 - `test-cargo-target-reaper-class-d-open-idle.sh`
@@ -142,6 +146,7 @@ test or grows the red count. See docs/process/CI_GATES_INVENTORY.md.
 - `test-chump-bootstrap-rust.sh`
 - `test-chump-chat-selector.sh`
 - `test-chump-ci-image.sh`
+- `test-chump-commit-argv-scope.sh`
 - `test-chump-commit-auto-envvar.sh`
 - `test-chump-commit-fresh-worktree.sh`
 - `test-chump-cron-health.sh`
@@ -162,6 +167,7 @@ test or grows the red count. See docs/process/CI_GATES_INVENTORY.md.
 - `test-ci-row-additive-hold.sh`
 - `test-ci-verified-shape.sh`
 - `test-ci-yml-merge-driver.sh`
+- `test-cj-ollama-guard.sh`
 - `test-claim-fuzzy-match.sh`
 - `test-claim-import-similarity-nonfatal.sh`
 - `test-claim-mode.sh`
@@ -209,6 +215,7 @@ test or grows the red count. See docs/process/CI_GATES_INVENTORY.md.
 - `test-curator-pillar-no-overlap.sh`
 - `test-default-flip-guard.sh`
 - `test-deliberator-tick-emits.sh`
+- `test-design-pass-check.sh`
 - `test-discord-gateway.sh`
 - `test-dispatch-agent-search-guard.sh`
 - `test-dispatch-armed-exit-zero.sh`
@@ -243,13 +250,14 @@ test or grows the red count. See docs/process/CI_GATES_INVENTORY.md.
 - `test-fleet-bootstrap.sh`
 - `test-fleet-brief-pillar-table.sh`
 - `test-fleet-brief-ship-count-unavailable.sh`
+- `test-fleet-brief-slo-honesty.sh`
 - `test-fleet-brief.sh`
+- `test-fleet-clone-index.sh`
 - `test-fleet-doctor-canonical-dirty.sh`
 - `test-fleet-doctor-config-drift-heal.sh`
 - `test-fleet-doctor-peer-reachability.sh`
 - `test-fleet-fanout.sh`
 - `test-fleet-health-sentinel.sh`
-- `test-fleet-kill-switch.sh`
 - `test-fleet-metrics-snapshot.sh`
 - `test-fleet-pause-autolift.sh`
 - `test-fleet-race-loss.sh`
@@ -259,6 +267,7 @@ test or grows the red count. See docs/process/CI_GATES_INVENTORY.md.
 - `test-fleet-state-mutex.sh`
 - `test-fleet-status-counters-truth.sh`
 - `test-fleet-status-rate-limit.sh`
+- `test-fleet-wire-leaderboard.sh`
 - `test-gap-ac-requirement.sh`
 - `test-gap-add-note.sh`
 - `test-gap-audit-ac-open.sh`
@@ -311,6 +320,7 @@ test or grows the red count. See docs/process/CI_GATES_INVENTORY.md.
 - `test-git-identity-guard.sh`
 - `test-github-api-telemetry-shim.sh`
 - `test-github-api-telemetry.sh`
+- `test-gonogo.sh`
 - `test-graphql-debounce.sh`
 - `test-grep-c-echo0-guard.sh`
 - `test-hardcoded-date-guard.sh`
@@ -381,7 +391,10 @@ test or grows the red count. See docs/process/CI_GATES_INVENTORY.md.
 - `test-mission-picker-worker.sh`
 - `test-mission-picker.sh`
 - `test-model-registry.sh`
+- `test-mop-and-bucket-sweep.sh`
 - `test-mutant-record-satisfies.sh`
+- `test-no-404-callers-pwa-selftest.sh`
+- `test-no-404-callers-pwa.sh`
 - `test-no-anthropic-smoke-not-required.sh`
 - `test-no-anthropic-smoke.sh`
 - `test-no-claude-leak.sh`
@@ -477,6 +490,7 @@ test or grows the red count. See docs/process/CI_GATES_INVENTORY.md.
 - `test-preflight-ci-parity-smoke.sh`
 - `test-preflight-ci-parity.sh`
 - `test-preflight-discovery-logging.sh`
+- `test-preflight-extra-d-loader.sh`
 - `test-preflight-extra-dropin.sh`
 - `test-prepush-worktree-cd.sh`
 - `test-prepush-wrapper-discovery-no-config.sh`
@@ -548,6 +562,8 @@ test or grows the red count. See docs/process/CI_GATES_INVENTORY.md.
 - `test-root-service-is-sandbox-guard.sh`
 - `test-rot-reaper-verified-red-spare.sh`
 - `test-rot-reaper.sh`
+- `test-rule-prune-cycle-beat.sh`
+- `test-rule-prune-cycle-broadcast.sh`
 - `test-rule-registry-budget-gate.sh`
 - `test-rule-registry-budget.sh`
 - `test-ruleset-doc-only-pr.sh`
@@ -558,6 +574,7 @@ test or grows the red count. See docs/process/CI_GATES_INVENTORY.md.
 - `test-schema-truth-gate.sh`
 - `test-schema-truth.sh`
 - `test-schema-version-assert.sh`
+- `test-scoreboard-dark-watcher-install.sh`
 - `test-scoreboard-dark-watcher.sh`
 - `test-self-hosted-run-stats-emit.sh`
 - `test-self-hosted-runner-deps.sh`
@@ -613,6 +630,7 @@ test or grows the red count. See docs/process/CI_GATES_INVENTORY.md.
 - `test-worktree-reaper-safety.sh`
 - `test-worktree-show-toplevel.sh`
 - `test-yaml-orphan-prune-state-aware.sh`
+- `test-zero-waste-151-node-repo-pin.sh`
 - `test-zero-waste-164-wire-unwired.sh`
 
 ## unwired-green (1)
