@@ -475,12 +475,22 @@ fn scan_worker_sandbox_denials(cfg: &Config, window_secs: u64) {
     }
 }
 
-fn read_slot_telemetry(hb_dir: &str, agent_id: usize) -> (Option<String>, Option<String>, Option<String>, Option<String>) {
+fn read_slot_telemetry(
+    hb_dir: &str,
+    agent_id: usize,
+) -> (
+    Option<String>,
+    Option<String>,
+    Option<String>,
+    Option<String>,
+) {
     let meta_path = format!("{}/chump-fleet-worker-{}.meta.json", hb_dir, agent_id);
     let hb_path = format!("{}/chump-fleet-worker-{}.heartbeat", hb_dir, agent_id);
-    let raw = fs::read_to_string(&meta_path)
-        .ok()
-        .or_else(|| fs::read_to_string(&hb_path).ok().filter(|s| s.trim_start().starts_with('{')));
+    let raw = fs::read_to_string(&meta_path).ok().or_else(|| {
+        fs::read_to_string(&hb_path)
+            .ok()
+            .filter(|s| s.trim_start().starts_with('{'))
+    });
     let Some(body) = raw else {
         return (None, None, None, None);
     };
@@ -494,7 +504,12 @@ fn read_slot_telemetry(hb_dir: &str, agent_id: usize) -> (Option<String>, Option
             .filter(|s| !s.is_empty())
             .map(|s| s.chars().take(80).collect::<String>())
     };
-    (field("gap"), field("phase"), field("model"), field("provider"))
+    (
+        field("gap"),
+        field("phase"),
+        field("model"),
+        field("provider"),
+    )
 }
 
 fn write_status(_cfg: &Config, mode: &str, desired: usize, slots: &HashMap<usize, Slot>) {
