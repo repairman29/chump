@@ -251,6 +251,14 @@ _allow_rust_builds() {
     fi
     [[ "$val" != "0" ]]
 }
+_skip_cold_build_if_disabled() {
+    if ! _allow_rust_builds; then
+        log "SKIP: CHUMP_ALLOW_RUST_BUILDS=0 — refusing local cold cargo build on constrained node; awaiting prebuilt CI artifact for ${MAIN_SHA:-unknown}"
+        emit node_binary_refresh_skipped "\"reason\":\"rust_builds_disabled\",\"main_sha\":\"${MAIN_SHA:-unknown}\""
+        _reconcile_role_organs
+        exit 0
+    fi
+}
 _sanitize_node_env() {
     local ne="${1:-${CHUMP_STATE_DIR:-${HOME:-/root}/.chump}/node.env}"
     [[ -f "$ne" ]] || return 0
@@ -1065,16 +1073,11 @@ log "artifact-pull + release-pull unavailable or missed for $MAIN_SHA (artifact 
 # artifact-lookup call silently comes back empty), so it happens every
 # refresh cycle rather than as an occasional fallback — worth a halt-class
 # signal, not just the log line above.
+_skip_cold_build_if_disabled
+
 _node_refresh_halt_class "node-refresh-cold-build" \
     "prebuilt artifact unavailable for $MAIN_SHA; falling back to a local cargo build --release (~30min on constrained fleet hardware)" \
     "{\"main_sha\":\"$MAIN_SHA\",\"artifact_sha\":\"$ARTIFACT_SHA_SHORT\",\"node_repo\":\"$REPO_ROOT\"}"
-
-if ! _allow_rust_builds; then
-    log "SKIP: CHUMP_ALLOW_RUST_BUILDS=0 — refusing local cold cargo build on constrained node; awaiting prebuilt CI artifact for $MAIN_SHA"
-    emit node_binary_refresh_skipped "\"reason\":\"rust_builds_disabled\",\"main_sha\":\"$MAIN_SHA\""
-    _reconcile_role_organs
-    exit 0
-fi
 
 # --- resolve cargo -----------------------------------------------------------
 CARGO=""
