@@ -239,6 +239,18 @@ if [[ -z "${CHUMP_NODE_ROLE:-}" ]]; then
     [[ -z "${CHUMP_NODE_ROLE:-}" ]] && unset CHUMP_NODE_ROLE
 fi
 NODE_ROLE="${CHUMP_NODE_ROLE:-muscle}"
+_allow_rust_builds() {
+    local val="${CHUMP_ALLOW_RUST_BUILDS:-}"
+    if [[ -z "$val" ]]; then
+        local ne="${CHUMP_STATE_DIR:-${HOME:-/root}/.chump}/node.env"
+        if [[ -f "$ne" ]]; then
+            val="$(grep -E '^[[:space:]]*(export[[:space:]]+)?CHUMP_ALLOW_RUST_BUILDS=' "$ne" 2>/dev/null \
+                | tail -1 \
+                | sed -E 's/^[[:space:]]*(export[[:space:]]+)?CHUMP_ALLOW_RUST_BUILDS=//; s/^"(.*)"$/\1/; s/^'\''(.*)'\''$/\1/' || true)"
+        fi
+    fi
+    [[ "$val" != "0" ]]
+}
 _sanitize_node_env() {
     local ne="${1:-${CHUMP_STATE_DIR:-${HOME:-/root}/.chump}/node.env}"
     [[ -f "$ne" ]] || return 0
@@ -346,6 +358,10 @@ _install_worker_template_unit() {
 # node was never provisioned to run), and rebuild+reinstall+restart anything
 # whose crate source is newer than the installed copy.
 _refresh_other_organ_binaries() {
+    if ! _allow_rust_builds; then
+        log "SKIP: CHUMP_ALLOW_RUST_BUILDS=0 — skipping local cargo rebuilds for other organ binaries"
+        return 0
+    fi
     command -v organ_manifest_required_bins >/dev/null 2>&1 || return 0
     local manifest="${CHUMP_ORGAN_MANIFEST:-$REPO_ROOT/scripts/ops/organ-manifest.txt}"
     [[ -f "$manifest" ]] || return 0
@@ -1052,6 +1068,13 @@ log "artifact-pull + release-pull unavailable or missed for $MAIN_SHA (artifact 
 _node_refresh_halt_class "node-refresh-cold-build" \
     "prebuilt artifact unavailable for $MAIN_SHA; falling back to a local cargo build --release (~30min on constrained fleet hardware)" \
     "{\"main_sha\":\"$MAIN_SHA\",\"artifact_sha\":\"$ARTIFACT_SHA_SHORT\",\"node_repo\":\"$REPO_ROOT\"}"
+
+if ! _allow_rust_builds; then
+    log "SKIP: CHUMP_ALLOW_RUST_BUILDS=0 — refusing local cold cargo build on constrained node; awaiting prebuilt CI artifact for $MAIN_SHA"
+    emit node_binary_refresh_skipped "\"reason\":\"rust_builds_disabled\",\"main_sha\":\"$MAIN_SHA\""
+    _reconcile_role_organs
+    exit 0
+fi
 
 # --- resolve cargo -----------------------------------------------------------
 CARGO=""
