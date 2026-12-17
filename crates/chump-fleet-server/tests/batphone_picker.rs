@@ -209,13 +209,19 @@ async fn batphone_pick_and_claim_writes_lease_row_resilient_2254() {
         "picker must skip P0 gap with open PR in gap_prs and pick X-CLEAN"
     );
 
-    // POST /api/gap/close/{id} fails closed without auth
+    // POST /api/gap/close/{id} fails closed without auth and rejects invalid IDs with 400
     let (s, _) = call(&app, "POST", "/api/gap/close/X-CLEAN", None, None).await;
     assert_eq!(s, StatusCode::UNAUTHORIZED);
+    let (s, _) = call(&app, "POST", "/api/gap/close/bad!id", Some(auth), None).await;
+    assert_eq!(s, StatusCode::BAD_REQUEST);
 
     let (s, v) = call(&app, "POST", "/api/gap/close/X-CLEAN", Some(auth), None).await;
     assert_eq!(s, StatusCode::OK);
     assert_eq!(v["status"], "already_satisfied");
+    // Re-closing an already non-open gap is refused with 409 CONFLICT (INFRA-456)
+    let (s, v) = call(&app, "POST", "/api/gap/close/X-CLEAN", Some(auth), None).await;
+    assert_eq!(s, StatusCode::CONFLICT);
+    assert_eq!(v["status"], "refused");
     let (s, v) = call(&app, "GET", "/api/gap/preflight/X-CLEAN", Some(auth), None).await;
     assert_eq!(s, StatusCode::OK);
     assert_eq!(v["result"], "done");

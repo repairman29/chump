@@ -1671,6 +1671,17 @@ pub fn close_gap(
             "error": "Gap not found in registry"
         }));
     };
+    let prev_norm = prev_status.trim().to_ascii_lowercase();
+    if prev_norm != "open" {
+        return Ok(serde_json::json!({
+            "gap_id": gap_id,
+            "previous_status": prev_status,
+            "status": "refused",
+            "error": format!(
+                "refusing to close non-open gap (status={prev_status}); done/terminal gaps cannot be overwritten via /api/gap/close (INFRA-456)"
+            )
+        }));
+    }
     let clean_reason = reason.trim();
     let new_notes = if clean_reason.is_empty() {
         prev_notes
@@ -2279,6 +2290,65 @@ mod tests {
         let res = close_gap(tmp.path(), "X-3", "closed", "superseded by work in Y", None).unwrap();
         assert_eq!(res["status"], "closed");
         assert_eq!(res["previous_status"], "open");
+    }
+
+    #[test]
+    fn close_gap_accepts_superseded_and_refuses_already_done_gap() {
+        let _guard = EnvGuard::new("CHUMP_STATE_DB");
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let chump_dir = tmp.path().join(".chump");
+        std::fs::create_dir_all(&chump_dir).unwrap();
+        let conn = rusqlite::Connection::open(chump_dir.join("state.db")).unwrap();
+        conn.execute_batch(
+            "CREATE TABLE gaps (id TEXT PRIMARY KEY, title TEXT, description TEXT, domain TEXT,
+                priority TEXT, status TEXT, effort TEXT, skills_required TEXT,
+                acceptance_criteria TEXT, depends_on TEXT, parent_id TEXT, notes TEXT,
+                closed_pr INTEGER, closed_date TEXT, created_at INTEGER);
+             CREATE TABLE leases (session_id TEXT PRIMARY KEY, gap_id TEXT NOT NULL,
+                worktree TEXT NOT NULL DEFAULT '', expires_at INTEGER NOT NULL);
+             INSERT INTO gaps VALUES ('X-SUP','sup','', 'X','P2','open','s','','[]','[]',NULL,'',NULL,'',1),
+                                     ('X-DONE','done','', 'X','P2','done','s','','[]','[]',NULL,'shipped',42,'2026-12-01',2);
+             INSERT INTO leases VALUES ('s-done', 'X-DONE', '', 9999999999);",
+        )
+        .unwrap();
+        drop(conn);
+
+        // Mutant: drop "superseded" from allowlist.
+        let sup = close_gap(tmp.path(), "X-SUP", "superseded", "replaced by X-NEW", None).unwrap();
+        assert_eq!(sup["status"], "superseded");
+        assert_eq!(sup["previous_status"], "open");
+
+        // Blocker guard (INFRA-456): already-done gap MUST be refused without mutating status or deleting lease.
+        let refused = close_gap(
+            tmp.path(),
+            "X-DONE",
+            "already_satisfied",
+            "should fail",
+            None,
+        )
+        .unwrap();
+        assert_eq!(refused["status"], "refused");
+        assert_eq!(refused["previous_status"], "done");
+        assert!(refused["error"].as_str().unwrap().contains("INFRA-456"));
+
+        let conn = rusqlite::Connection::open(chump_dir.join("state.db")).unwrap();
+        let st: String = conn
+            .query_row("SELECT status FROM gaps WHERE id='X-DONE'", [], |r| {
+                r.get(0)
+            })
+            .unwrap();
+        assert_eq!(st, "done", "already-done gap status must remain untouched");
+        let lease: String = conn
+            .query_row(
+                "SELECT session_id FROM leases WHERE gap_id='X-DONE'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(
+            lease, "s-done",
+            "refused close must not delete existing leases"
+        );
     }
 
     #[test]

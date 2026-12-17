@@ -553,7 +553,15 @@ async fn post_gap_close(
     })
     .await;
     match r {
-        Ok(Ok(v)) => Json(v).into_response(),
+        Ok(Ok(v)) => {
+            let code = match v.get("status").and_then(|s| s.as_str()) {
+                Some("invalid") => axum::http::StatusCode::BAD_REQUEST,
+                Some("refused") => axum::http::StatusCode::CONFLICT,
+                Some("not_found") => axum::http::StatusCode::NOT_FOUND,
+                _ => axum::http::StatusCode::OK,
+            };
+            (code, Json(v)).into_response()
+        }
         Ok(Err(e)) => {
             tracing::error!("POST /api/gap/close failed: {e}");
             (
