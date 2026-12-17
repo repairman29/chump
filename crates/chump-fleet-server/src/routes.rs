@@ -58,6 +58,7 @@ pub fn build_router(store: SharedStore, repo_root: PathBuf) -> Router {
         .route("/api/gaps", get(get_gaps))
         .route("/api/gaps/next", get(get_gaps_next))
         .route("/api/gap/claim/{id}", post(post_gap_claim))
+        .route("/api/gap/close/{id}", post(post_gap_close))
         .route("/api/gap/preflight/{id}", get(get_gap_preflight))
         .route("/api/store/gaps", get(get_store_gaps))
         .route("/api/store/gaps/{id}", get(get_store_gap_by_id))
@@ -501,6 +502,76 @@ async fn post_gap_claim(
         }
         Err(e) => {
             tracing::error!("POST /api/gap/claim join error: {e}");
+            (
+                axum::http::StatusCode::INTERNAL_SERVER_ERROR,
+                Json(serde_json::json!({"error": "internal error"})),
+            )
+                .into_response()
+        }
+    }
+}
+
+#[derive(Debug, Default, Deserialize)]
+struct GapCloseRequest {
+    status: Option<String>,
+    reason: Option<String>,
+    closed_pr: Option<i64>,
+}
+
+/// POST /api/gap/close/{id} — authed close/satisfy endpoint so muscle nodes
+/// can close already-shipped external-repo gaps (`already_satisfied`) on the hub.
+async fn post_gap_close(
+    State(s): State<AppState>,
+    headers: axum::http::HeaderMap,
+    Path(id): Path<String>,
+    body: Option<Json<GapCloseRequest>>,
+) -> Response {
+    if let Some(rejection) = check_bearer_auth(&headers) {
+        return rejection;
+    }
+    let valid_id = !id.is_empty()
+        && id.len() <= 64
+        && id
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_');
+    if !valid_id {
+        return (
+            axum::http::StatusCode::BAD_REQUEST,
+            Json(serde_json::json!({"error": "invalid gap id"})),
+        )
+            .into_response();
+    }
+    let req = body.map(|Json(b)| b).unwrap_or_default();
+    let status = req
+        .status
+        .unwrap_or_else(|| "already_satisfied".to_string());
+    let reason = req.reason.unwrap_or_default();
+    let closed_pr = req.closed_pr;
+    let repo_root = s.repo_root.clone();
+    let r = tokio::task::spawn_blocking(move || {
+        gap_write::close_gap(&repo_root, &id, &status, &reason, closed_pr)
+    })
+    .await;
+    match r {
+        Ok(Ok(v)) => {
+            let code = match v.get("status").and_then(|s| s.as_str()) {
+                Some("invalid") => axum::http::StatusCode::BAD_REQUEST,
+                Some("refused") => axum::http::StatusCode::CONFLICT,
+                Some("not_found") => axum::http::StatusCode::NOT_FOUND,
+                _ => axum::http::StatusCode::OK,
+            };
+            (code, Json(v)).into_response()
+        }
+        Ok(Err(e)) => {
+            tracing::error!("POST /api/gap/close failed: {e}");
+            (
+                axum::http::StatusCode::INTERNAL_SERVER_ERROR,
+                Json(serde_json::json!({"status": "error", "error": e.to_string()})),
+            )
+                .into_response()
+        }
+        Err(e) => {
+            tracing::error!("POST /api/gap/close join error: {e}");
             (
                 axum::http::StatusCode::INTERNAL_SERVER_ERROR,
                 Json(serde_json::json!({"error": "internal error"})),

@@ -179,4 +179,50 @@ async fn batphone_pick_and_claim_writes_lease_row_resilient_2254() {
     assert_eq!(s, StatusCode::OK);
     assert_eq!(v["result"], "claimed");
     assert_eq!(v["session_id"], "status:blocked");
+
+    // Slice 2: pick_next_gap must exclude gaps with an open PR in gap_prs,
+    // and POST /api/gap/close/{id} must close already_satisfied gaps + drop leases.
+    let conn = rusqlite::Connection::open(&db).unwrap();
+    conn.execute_batch(
+        "CREATE TABLE IF NOT EXISTS gap_prs (
+            gap_id TEXT NOT NULL, pr_number INTEGER NOT NULL, head_sha TEXT NOT NULL,
+            opened_at INTEGER NOT NULL, state TEXT NOT NULL DEFAULT 'open',
+            PRIMARY KEY (gap_id, pr_number)
+         );
+         INSERT INTO gaps VALUES ('X-OPEN-PR','has open pr','','X','P0','open','s','','[]','[]',NULL,'',NULL,'',5),
+                                 ('X-CLEAN','clean gap','','X','P1','open','s','','[]','[]',NULL,'',NULL,'',6);
+         INSERT INTO gap_prs VALUES ('X-OPEN-PR', 999, 'abc123', 100, 'open');",
+    )
+    .unwrap();
+    drop(conn);
+    let (s, v) = call(
+        &app,
+        "GET",
+        "/api/gaps/next?priority=P0,P1",
+        Some(auth),
+        None,
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK);
+    assert_eq!(
+        v["gap"]["id"], "X-CLEAN",
+        "picker must skip P0 gap with open PR in gap_prs and pick X-CLEAN"
+    );
+
+    // POST /api/gap/close/{id} fails closed without auth and rejects invalid IDs with 400
+    let (s, _) = call(&app, "POST", "/api/gap/close/X-CLEAN", None, None).await;
+    assert_eq!(s, StatusCode::UNAUTHORIZED);
+    let (s, _) = call(&app, "POST", "/api/gap/close/bad!id", Some(auth), None).await;
+    assert_eq!(s, StatusCode::BAD_REQUEST);
+
+    let (s, v) = call(&app, "POST", "/api/gap/close/X-CLEAN", Some(auth), None).await;
+    assert_eq!(s, StatusCode::OK);
+    assert_eq!(v["status"], "already_satisfied");
+    // Re-closing an already non-open gap is refused with 409 CONFLICT (INFRA-456)
+    let (s, v) = call(&app, "POST", "/api/gap/close/X-CLEAN", Some(auth), None).await;
+    assert_eq!(s, StatusCode::CONFLICT);
+    assert_eq!(v["status"], "refused");
+    let (s, v) = call(&app, "GET", "/api/gap/preflight/X-CLEAN", Some(auth), None).await;
+    assert_eq!(s, StatusCode::OK);
+    assert_eq!(v["result"], "done");
 }

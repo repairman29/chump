@@ -854,23 +854,70 @@ fn gap_domain_prefix(gap_id: &str) -> Option<&str> {
     }
 }
 
-/// Parse a `GET /api/gaps` JSON payload (`{"gaps": [...]}` or `[...]`) and return the
-/// matching `GapRow` for `gap_id` (case-insensitive).
+/// Fill missing or null string/integer fields on a server gap JSON object so
+/// `CanonicalGapRow` payloads from `GET /api/store/gaps/{id}` (which omit `source_doc`
+/// and may return SQL NULLs) deserialize cleanly into `chump_gap_store::GapRow`.
+fn normalize_gap_row_json(mut item: serde_json::Value) -> serde_json::Value {
+    if let serde_json::Value::Object(ref mut map) = item {
+        for k in [
+            "id",
+            "domain",
+            "title",
+            "description",
+            "priority",
+            "effort",
+            "status",
+            "acceptance_criteria",
+            "depends_on",
+            "notes",
+            "source_doc",
+            "opened_date",
+            "closed_date",
+            "skills_required",
+        ] {
+            match map.get(k) {
+                None | Some(serde_json::Value::Null) => {
+                    map.insert(k.to_string(), serde_json::Value::String(String::new()));
+                }
+                _ => {}
+            }
+        }
+        match map.get("created_at") {
+            None | Some(serde_json::Value::Null) => {
+                map.insert("created_at".to_string(), serde_json::json!(0));
+            }
+            _ => {}
+        }
+        map.entry("closed_at".to_string())
+            .or_insert(serde_json::Value::Null);
+    }
+    item
+}
+
+/// Parse a `GET /api/store/gaps/{id}` single-object JSON payload OR a `GET /api/gaps`
+/// list payload (`{"gaps": [...]}` or `[...]`) and return the matching `GapRow` for
+/// `gap_id` (case-insensitive).
 fn parse_gap_row_from_server_json(body: &str, gap_id: &str) -> Option<chump_gap_store::GapRow> {
     let val: serde_json::Value = serde_json::from_str(body).ok()?;
     let items = match val {
         serde_json::Value::Array(arr) => arr,
-        serde_json::Value::Object(mut map) => match map.remove("gaps")? {
-            serde_json::Value::Array(arr) => arr,
-            _ => return None,
-        },
+        serde_json::Value::Object(mut map) => {
+            if let Some(serde_json::Value::Array(arr)) = map.remove("gaps") {
+                arr
+            } else if map.contains_key("id") {
+                vec![serde_json::Value::Object(map)]
+            } else {
+                return None;
+            }
+        }
         _ => return None,
     };
     let want = gap_id.trim();
     for item in items {
         let id = item.get("id").and_then(|v| v.as_str()).unwrap_or("");
         if id.eq_ignore_ascii_case(want) {
-            if let Ok(row) = serde_json::from_value::<chump_gap_store::GapRow>(item) {
+            let norm = normalize_gap_row_json(item);
+            if let Ok(row) = serde_json::from_value::<chump_gap_store::GapRow>(norm) {
                 return Some(row);
             }
         }
@@ -878,7 +925,10 @@ fn parse_gap_row_from_server_json(body: &str, gap_id: &str) -> Option<chump_gap_
     None
 }
 
-/// Fetch a single stored gap from `chump-fleet-server`'s `GET /api/gaps` endpoint.
+/// Fetch a single stored gap from `chump-fleet-server`.
+/// Prefers the O(1) indexed single-row endpoint `GET /api/store/gaps/{id}` (~120ms) and
+/// falls back only to the small open queue `GET /api/gaps?status=open&domain={domain}`
+/// (never `status=all`, which dumps 15k+ superseded/done rows and times out on live hubs).
 /// Uses an isolated single-threaded Tokio runtime on a helper thread so callers work
 /// identically inside or outside an active async runtime without nesting panics.
 fn load_stored_gap_from_server(
@@ -891,9 +941,10 @@ fn load_stored_gap_from_server(
         return None;
     }
     let gid = gap_id.trim().to_string();
-    let url = match gap_domain_prefix(&gid) {
-        Some(domain) => format!("{base}/api/gaps?status=all&domain={domain}"),
-        None => format!("{base}/api/gaps?status=all"),
+    let single_url = format!("{base}/api/store/gaps/{gid}");
+    let list_url = match gap_domain_prefix(&gid) {
+        Some(domain) => format!("{base}/api/gaps?status=open&domain={domain}"),
+        None => format!("{base}/api/gaps?status=open"),
     };
     let tok = token.map(str::to_string);
     std::thread::spawn(move || -> Option<chump_gap_store::GapRow> {
@@ -906,16 +957,30 @@ fn load_stored_gap_from_server(
                 .timeout(std::time::Duration::from_secs(10))
                 .build()
                 .ok()?;
-            let mut req = client.get(&url);
-            if let Some(ref t) = tok {
-                req = req.bearer_auth(t);
+            for url in [&single_url, &list_url] {
+                let mut req = client.get(url);
+                if let Some(ref t) = tok {
+                    req = req.bearer_auth(t);
+                }
+                let Ok(resp) = req.send().await else {
+                    continue;
+                };
+                if resp.status() == reqwest::StatusCode::UNAUTHORIZED
+                    || resp.status() == reqwest::StatusCode::FORBIDDEN
+                {
+                    return None;
+                }
+                if !resp.status().is_success() {
+                    continue;
+                }
+                let Ok(body) = resp.text().await else {
+                    continue;
+                };
+                if let Some(row) = parse_gap_row_from_server_json(&body, &gid) {
+                    return Some(row);
+                }
             }
-            let resp = req.send().await.ok()?;
-            if !resp.status().is_success() {
-                return None;
-            }
-            let body = resp.text().await.ok()?;
-            parse_gap_row_from_server_json(&body, &gid)
+            None
         })
     })
     .join()
@@ -943,9 +1008,9 @@ fn is_canonical_gap_id(gap_id: &str) -> bool {
 }
 
 /// INFRA-8091: extract `external_repo:<owner/name>` tag from a stored gap's
-/// `notes` or `source_doc` if present.
+/// `skills_required`, `notes`, or `source_doc` if present.
 fn extract_external_repo_tag(row: &chump_gap_store::GapRow) -> Option<String> {
-    for field in [&row.notes, &row.source_doc] {
+    for field in [&row.skills_required, &row.notes, &row.source_doc] {
         for tok in field.split(|c: char| {
             c.is_whitespace() || matches!(c, ',' | ';' | ')' | '(' | '[' | ']' | '"' | '\'')
         }) {
@@ -7763,7 +7828,29 @@ Some prose from the agent.
                         "401 Unauthorized",
                         r#"{"error":"unauthorized"}"#.to_string(),
                     )
-                } else if req.contains("domain=infra") {
+                } else if req.contains("/api/store/gaps/infra-9803") {
+                    (
+                        "200 OK",
+                        serde_json::json!({
+                            "id": "INFRA-9803",
+                            "domain": "INFRA",
+                            "title": "[upshift-cli] Remote muscle-node gap lookup",
+                            "description": "Fetched over CHUMP_GAP_SERVER",
+                            "priority": "P1",
+                            "effort": "s",
+                            "status": "open",
+                            "skills_required": "external_repo:repairman29/upshift-cli",
+                            "acceptance_criteria": "[\"Remote gap loads cleanly\"]",
+                            "depends_on": "",
+                            "parent_id": null,
+                            "notes": "",
+                            "closed_pr": null,
+                            "closed_date": "",
+                            "created_at": 1797420000
+                        })
+                        .to_string(),
+                    )
+                } else if req.contains("status=open") && req.contains("domain=infra") {
                     (
                         "200 OK",
                         serde_json::json!({
@@ -7786,7 +7873,7 @@ Some prose from the agent.
                         .to_string(),
                     )
                 } else {
-                    ("200 OK", r#"{"gaps":[]}"#.to_string())
+                    ("404 Not Found", r#"{"error":"not found"}"#.to_string())
                 };
                 let resp = format!(
                     "HTTP/1.1 {status}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",

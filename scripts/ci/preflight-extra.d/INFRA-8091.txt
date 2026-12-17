@@ -1,0 +1,2 @@
+# INFRA-8091: wired mechanically (census shrink-only, CREDIBLE-1514)
+scripts/ci/test-worker-noop-dedup-gate-m11.sh
