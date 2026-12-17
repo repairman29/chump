@@ -53,7 +53,7 @@ echo "=== RESILIENT-1373: auto-close decomposed parent gaps ==="
 echo "  (isolated store: $CHUMP_REPO)"
 
 # ─ Create decomposed parent gap ────────────────────────────────────────────────
-PARENT=$(CHUMP_GAP_RESERVE_NO_EVIDENCE=1 CHUMP_GAP_RESERVE_NO_SIMILARITY=1 $CHUMP_BIN gap reserve --force --domain RESILIENT --title "RESILIENT: test decomposed parent" --priority P1 2>&1 | grep '^RESILIENT-' | tail -1)
+PARENT=$(CHUMP_GAP_RESERVE_NO_EVIDENCE=1 CHUMP_GAP_RESERVE_NO_SIMILARITY=1 $CHUMP_BIN gap reserve --force --domain RESILIENT --title "RESILIENT: test decomposed parent" --priority P1 --no-outcome-required 2>&1 | grep '^RESILIENT-' | tail -1)
 [ -n "$PARENT" ] || fail "Cannot reserve parent gap"
 pass "Created parent gap: $PARENT"
 
@@ -134,7 +134,7 @@ else
 fi
 
 # ─ Test with partial children (only one done) ──────────────────────────────────
-PARENT2=$(CHUMP_GAP_RESERVE_NO_EVIDENCE=1 CHUMP_GAP_RESERVE_NO_SIMILARITY=1 $CHUMP_BIN gap reserve --force --domain RESILIENT --title "RESILIENT: test partial decomposed" --priority P1 2>&1 | grep '^RESILIENT-' | tail -1)
+PARENT2=$(CHUMP_GAP_RESERVE_NO_EVIDENCE=1 CHUMP_GAP_RESERVE_NO_SIMILARITY=1 $CHUMP_BIN gap reserve --force --domain RESILIENT --title "RESILIENT: test partial decomposed" --priority P1 --no-outcome-required 2>&1 | grep '^RESILIENT-' | tail -1)
 [ -n "$PARENT2" ] || fail "Cannot reserve second parent gap"
 pass "Created second parent gap: $PARENT2"
 
