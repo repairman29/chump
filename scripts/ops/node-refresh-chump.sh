@@ -366,7 +366,12 @@ _install_worker_template_unit() {
 # node was never provisioned to run), and rebuild+reinstall+restart anything
 # whose crate source is newer than the installed copy.
 _refresh_other_organ_binaries() {
-    if ! _allow_rust_builds; then
+    if declare -F _allow_rust_builds >/dev/null 2>&1; then
+        if ! _allow_rust_builds; then
+            log "SKIP: CHUMP_ALLOW_RUST_BUILDS=0 — skipping local cargo rebuilds for other organ binaries"
+            return 0
+        fi
+    elif [[ "${CHUMP_ALLOW_RUST_BUILDS:-1}" == "0" ]]; then
         log "SKIP: CHUMP_ALLOW_RUST_BUILDS=0 — skipping local cargo rebuilds for other organ binaries"
         return 0
     fi
