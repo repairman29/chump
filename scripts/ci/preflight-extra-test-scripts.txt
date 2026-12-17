@@ -77,3 +77,5 @@ scripts/ci/test-resilient-2332-diff-line-mutants.sh
 # INFRA-1652: preflight discovery logging pins the discover_test_scripts_inner refactoring
 scripts/ci/test-preflight-discovery-logging.sh
 scripts/ci/test-install-curator-supervisor-exits.sh
+# Slice 4: honor CHUMP_ALLOW_RUST_BUILDS=0 in node-refresh-chump.sh
+scripts/ci/test-node-refresh-allow-rust-builds.sh

@@ -186,9 +186,12 @@ AMB2="$TMPDIR_BASE/refresh-ambient.jsonl"
       else line="{\"ts\":\"$ts\",\"kind\":\"$kind\"}"; fi
       printf '%s\n' "$line" >> "$NODE_AMBIENT"
   }
-  # Extract just _refresh_other_organ_binaries from the real script so this
-  # test exercises the SAME code the real organ runs, not a reimplementation.
+  # Extract _allow_rust_builds, _skip_cold_build_if_disabled, and
+  # _refresh_other_organ_binaries from the real script so this test exercises
+  # the SAME code the real organ runs, not a reimplementation.
   # shellcheck disable=SC1090
+  eval "$(sed -n '/^_allow_rust_builds() {/,/^}$/p' "$REAL_REPO/scripts/ops/node-refresh-chump.sh")"
+  eval "$(sed -n '/^_skip_cold_build_if_disabled() {/,/^}$/p' "$REAL_REPO/scripts/ops/node-refresh-chump.sh")"
   eval "$(sed -n '/^_refresh_other_organ_binaries() {/,/^}$/p' "$REAL_REPO/scripts/ops/node-refresh-chump.sh")"
   PATH="$FAKE_CARGO_DIR:$REFRESH_FIXTURE/bin:$PATH" _refresh_other_organ_binaries
 )
