@@ -1,5 +1,7 @@
 # Linux node onboarding — fresh x86_64 box → shipping ChumpOS node
 
+> **2026-12-17 fleet sync note:** For nodes joining the `repairman29` 4-Plane fleet (`fleet-ops:config/NODES.yaml`), use `systemd --user` scope only (never dual system+user Chump units), set `CHUMP_ALLOW_RUST_BUILDS=0` on RAM-constrained hubs (`<12 GiB` RAM such as `closetjunky`), export `SSH_CONNECTION=1` inside headless `systemd --user` units running `agy` CLI (`useG1Credits: "off"`), and run `env -u ANTHROPIC_API_KEY claude` so OAuth workers never drain metered API credits.
+>
 > **Provenance:** condensed from the 2026-08-09 coordinator-node bring-up. A single-machine
 > onboarding SOP for fresh x86_64 Linux (Ubuntu Server 22.04/24.04/26.04) that needs
 > to become a **standalone shipping node** running Claude-dispatched work (not part of
@@ -81,8 +83,8 @@ ssh-add ~/.ssh/id_ed25519
 
 Clone the repo:
 ```bash
-cd /root/Projects
-git clone git@github.com:anthropics/chump.git chump
+cd ~/Projects
+git clone git@github.com:repairman29/chump.git chump
 cd chump
 git fetch origin main
 ```

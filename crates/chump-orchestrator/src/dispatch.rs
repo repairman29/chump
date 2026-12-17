@@ -1340,7 +1340,7 @@ fn resolve_route_for_gap(
 /// checkout does not ship Chump's `docs/dispatch/routing.yaml`. Without this
 /// floor the list came back empty there and the Agy refusal failed OPEN. The
 /// YAML and `CHUMP_SOVEREIGN_REPOS` can only extend it, never shrink it.
-pub const SOVEREIGN_REPOS_BUILTIN: &[&str] = &["holler", "paycraft", "carrier"];
+pub const SOVEREIGN_REPOS_BUILTIN: &[&str] = &["project-2026-case", "inversion", "jeffos"];
 
 pub fn sovereign_repos(repo_root: &Path) -> Vec<String> {
     let mut out: Vec<String> = SOVEREIGN_REPOS_BUILTIN
@@ -1601,8 +1601,15 @@ mod tests {
     fn production_routing_yaml_lists_sovereign_repos() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
         let sov = sovereign_repos(&root);
-        for r in ["holler", "paycraft", "carrier"] {
+        for r in ["project-2026-case", "inversion", "jeffos"] {
             assert!(is_sovereign_repo(r, &sov), "{r} missing from routing.yaml");
+        }
+        // CONSTITUTION.md §2 (note:#98): private owned tools are unlocked for fleet work.
+        for unlocked in ["holler", "paycraft", "carrier"] {
+            assert!(
+                !is_sovereign_repo(unlocked, &sov),
+                "{unlocked} must remain unlocked per CONSTITUTION.md §2"
+            );
         }
     }
 
@@ -1631,7 +1638,7 @@ mod tests {
         let _e_sov = EnvRestoreGuard::unset("CHUMP_SOVEREIGN_REPOS");
         let empty = tempfile::tempdir().unwrap(); // no docs/dispatch/routing.yaml
         let sov = sovereign_repos(empty.path());
-        for r in ["holler", "paycraft", "carrier"] {
+        for r in ["project-2026-case", "inversion", "jeffos"] {
             assert!(
                 is_sovereign_repo(r, &sov),
                 "{r} must stay sovereign without routing.yaml or CHUMP_SOVEREIGN_REPOS"
@@ -1648,7 +1655,7 @@ mod tests {
         let _e_pfx = EnvRestoreGuard::set("CHUMP_DISPATCH_PROVIDER_PFX", "GOOGLE");
         let _e_sov = EnvRestoreGuard::unset("CHUMP_SOVEREIGN_REPOS");
 
-        // A real sovereign checkout: holler remote, and no Chump routing.yaml.
+        // A real classified sovereign checkout: project-2026-case remote, no Chump routing.yaml.
         let sov_dir = tempfile::tempdir().unwrap();
         for args in [
             &["init", "-q"][..],
@@ -1656,7 +1663,7 @@ mod tests {
                 "remote",
                 "add",
                 "origin",
-                "git@github.com:repairman29/holler.git",
+                "git@github.com:repairman29/project-2026-case.git",
             ][..],
         ] {
             assert!(Command::new("git")

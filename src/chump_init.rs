@@ -285,8 +285,8 @@ fn resolve_fleet_model(no_interactive: bool) -> Result<String> {
     println!("  FLEET_MODEL preference:");
     println!("    1) haiku  — fast, cost-efficient");
     println!("    2) sonnet — balanced primary coding (default)");
-    println!("    3) opus   — deep reasoning (claude-opus-4-7 / gemini-4-carbon)");
-    println!("    4) fable  — frontier flagship (claude-fable-5)");
+    println!("    3) opus   — deep reasoning (claude-opus-5-5 / gemini-4-carbon)");
+    println!("    4) fable  — frontier flagship (claude-fable-5-2)");
     let choice = prompt("  Choose [1/2/3/4, default=2]: ")?;
     let model = match choice.trim() {
         "1" => "haiku",
@@ -423,7 +423,7 @@ fn detect_model() -> ModelConfig {
             return ModelConfig {
                 api_base: None,
                 api_key: k,
-                model: Some("claude-sonnet-4-6".into()),
+                model: Some("claude-sonnet-5-5".into()),
                 source: "ANTHROPIC_API_KEY",
             };
         }
