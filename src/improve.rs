@@ -2772,9 +2772,9 @@ fn implement_gap(opts: &Opts, clone_dir: &Path, gap: &ProposedGap) -> Result<Str
         let claude_bin =
             std::env::var("CHUMP_IMPROVE_CLAUDE_BIN").unwrap_or_else(|_| "claude".to_string());
         let claude_model = match std::env::var("FLEET_MODEL").ok().as_deref() {
-            Some("sonnet") => "claude-sonnet-4-6".to_string(),
-            Some("opus") => "claude-opus-4-7".to_string(),
-            Some("fable") => "claude-fable-5".to_string(),
+            Some("sonnet") => "claude-sonnet-5-5".to_string(),
+            Some("opus") => "claude-opus-5-5".to_string(),
+            Some("fable") => "claude-fable-5-2".to_string(),
             Some(m) if !m.trim().is_empty() && m != "haiku" => m.trim().to_string(),
             // ZERO-WASTE-156: unset FLEET_MODEL means the cheapest capable rung.
             _ => default_claude_model().to_string(),
@@ -2985,9 +2985,9 @@ fn implement_gap(opts: &Opts, clone_dir: &Path, gap: &ProposedGap) -> Result<Str
             "landed no edit"
         };
         let claude_model = match std::env::var("FLEET_MODEL").ok().as_deref() {
-            Some("sonnet") => "claude-sonnet-4-6".to_string(),
-            Some("opus") => "claude-opus-4-7".to_string(),
-            Some("fable") => "claude-fable-5".to_string(),
+            Some("sonnet") => "claude-sonnet-5-5".to_string(),
+            Some("opus") => "claude-opus-5-5".to_string(),
+            Some("fable") => "claude-fable-5-2".to_string(),
             // ZERO-WASTE-156: unset FLEET_MODEL means the cheapest capable rung.
             _ => default_claude_model().to_string(),
         };
@@ -3560,8 +3560,8 @@ pub(crate) fn fix_model_ladder() -> Vec<String> {
         .filter(|v| !v.is_empty())
         .unwrap_or_else(|| {
             vec![
-                "claude-sonnet-4-6".to_string(),
-                "claude-opus-4-7".to_string(),
+                "claude-sonnet-5-5".to_string(),
+                "claude-opus-5-5".to_string(),
             ]
         })
 }
@@ -3569,7 +3569,7 @@ pub(crate) fn fix_model_ladder() -> Vec<String> {
 /// Pick the model for a 0-based fix attempt, clamping to the last ladder rung.
 pub(crate) fn model_for_attempt(attempt: usize, ladder: &[String]) -> &str {
     if ladder.is_empty() {
-        return "claude-sonnet-4-6";
+        return "claude-sonnet-5-5";
     }
     &ladder[attempt.min(ladder.len() - 1)]
 }
@@ -5925,7 +5925,7 @@ mod tests {
 
     #[test]
     fn mission059_model_empty_ladder_has_safe_default() {
-        assert_eq!(model_for_attempt(0, &[]), "claude-sonnet-4-6");
+        assert_eq!(model_for_attempt(0, &[]), "claude-sonnet-5-5");
     }
 
     #[test]
@@ -8061,15 +8061,15 @@ Some prose from the agent.
 /// capable rung of the subscription pool. The frontier models (fable/opus)
 /// are only ever chosen explicitly.
 pub(crate) fn default_claude_model() -> &'static str {
-    "claude-sonnet-4-6"
+    "claude-sonnet-5-5"
 }
 
 /// Fallback chain for `--fallback-model`: only ever steps DOWN in cost, so an
 /// explicit fable/opus pick degrades toward sonnet and sonnet has no fallback.
 pub(crate) fn claude_fallback_models(model: &str) -> Option<&'static str> {
     match model {
-        "claude-fable-5" => Some("opus,sonnet"),
-        "claude-opus-4-7" => Some("sonnet"),
+        "claude-fable-5-2" | "claude-fable-5" => Some("opus,sonnet"),
+        "claude-opus-5-5" | "claude-opus-4-7" => Some("sonnet"),
         _ => None,
     }
 }
@@ -8080,16 +8080,21 @@ mod zero_waste_156_default_model_tests {
 
     #[test]
     fn unset_default_is_sonnet_with_no_fallback() {
-        assert_eq!(default_claude_model(), "claude-sonnet-4-6");
+        assert_eq!(default_claude_model(), "claude-sonnet-5-5");
         assert_eq!(claude_fallback_models(default_claude_model()), None);
     }
 
     #[test]
     fn explicit_frontier_models_fall_back_downward_only() {
         assert_eq!(
+            claude_fallback_models("claude-fable-5-2"),
+            Some("opus,sonnet")
+        );
+        assert_eq!(
             claude_fallback_models("claude-fable-5"),
             Some("opus,sonnet")
         );
+        assert_eq!(claude_fallback_models("claude-opus-5-5"), Some("sonnet"));
         assert_eq!(claude_fallback_models("claude-opus-4-7"), Some("sonnet"));
         assert_eq!(claude_fallback_models("some-custom-model"), None);
     }

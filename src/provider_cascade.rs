@@ -2688,7 +2688,7 @@ fn resolve_clean_install_cloud_fallback(
         return Some((
             "https://api.anthropic.com/v1".to_string(),
             k.to_string(),
-            "claude-sonnet-4-6".to_string(),
+            "claude-sonnet-5-5".to_string(),
         ));
     }
     if let Some(k) = gemini_key.map(str::trim).filter(|s| !s.is_empty()) {
@@ -4889,7 +4889,7 @@ mod resilient_276_tests {
             Some((
                 "https://api.anthropic.com/v1".to_string(),
                 "sk-ant-api03-test".to_string(),
-                "claude-sonnet-4-6".to_string()
+                "claude-sonnet-5-5".to_string()
             ))
         );
         assert_eq!(
