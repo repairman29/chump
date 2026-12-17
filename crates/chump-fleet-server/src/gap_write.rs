@@ -1419,13 +1419,28 @@ pub fn pick_next_gap(
         rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
     )?;
     let now = unix_now();
-    let mut stmt = conn.prepare(
+    let has_gap_prs: bool = conn
+        .query_row(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='gap_prs' LIMIT 1",
+            [],
+            |_| Ok(true),
+        )
+        .unwrap_or(false);
+    let sql = if has_gap_prs {
         "SELECT id, title, domain, priority, effort, status, \
                 COALESCE(acceptance_criteria,''), COALESCE(created_at,0) \
          FROM gaps \
          WHERE status='open' \
-           AND id NOT IN (SELECT gap_id FROM leases WHERE expires_at > ?1)",
-    )?;
+           AND id NOT IN (SELECT gap_id FROM leases WHERE expires_at > ?1) \
+           AND id NOT IN (SELECT gap_id FROM gap_prs WHERE state = 'open')"
+    } else {
+        "SELECT id, title, domain, priority, effort, status, \
+                COALESCE(acceptance_criteria,''), COALESCE(created_at,0) \
+         FROM gaps \
+         WHERE status='open' \
+           AND id NOT IN (SELECT gap_id FROM leases WHERE expires_at > ?1)"
+    };
+    let mut stmt = conn.prepare(sql)?;
     let prios = csv_filter(priority);
     let efforts = csv_filter(effort);
     type Row = (String, String, String, String, String, String, String, i64);
@@ -1587,7 +1602,10 @@ pub fn preflight_gap(repo_root: &Path, gap_id: &str) -> anyhow::Result<serde_jso
         return Ok(serde_json::json!({"result": "not_found"}));
     };
     let norm = status.trim().to_ascii_lowercase();
-    if matches!(norm.as_str(), "done" | "shipped" | "superseded") {
+    if matches!(
+        norm.as_str(),
+        "done" | "shipped" | "superseded" | "already_satisfied" | "closed"
+    ) {
         return Ok(serde_json::json!({"result": "done"}));
     }
     if norm != "open" {
@@ -1608,6 +1626,76 @@ pub fn preflight_gap(repo_root: &Path, gap_id: &str) -> anyhow::Result<serde_jso
         return Ok(serde_json::json!({"result": "claimed", "session_id": session_id}));
     }
     Ok(serde_json::json!({"result": "available"}))
+}
+
+/// Atomically mark `gap_id` closed (`already_satisfied`, `done`, `superseded`, or `closed`)
+/// in the canonical hub `state.db`, appending an audit reason to `notes` and clearing any
+/// active lease so already-shipped external-repo gaps never spin in `noop_dedup` loops.
+pub fn close_gap(
+    repo_root: &Path,
+    gap_id: &str,
+    status: &str,
+    reason: &str,
+    closed_pr: Option<i64>,
+) -> anyhow::Result<serde_json::Value> {
+    let norm = status.trim().to_ascii_lowercase();
+    if !matches!(
+        norm.as_str(),
+        "already_satisfied" | "done" | "superseded" | "closed"
+    ) {
+        return Ok(serde_json::json!({
+            "status": "invalid",
+            "error": format!("unsupported close status: {status}")
+        }));
+    }
+    let db_path = resolve_state_db_path(repo_root);
+    if !db_path.is_file() {
+        return Ok(serde_json::json!({"status": "not_found", "error": "gap store not found"}));
+    }
+    let mut conn = rusqlite::Connection::open(&db_path)?;
+    conn.busy_timeout(std::time::Duration::from_secs(10))?;
+    let tx = conn.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
+    let existing: Option<(String, String)> = tx
+        .query_row(
+            "SELECT status, COALESCE(notes, '') FROM gaps WHERE id=?1",
+            rusqlite::params![gap_id],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
+        .ok();
+    let Some((prev_status, prev_notes)) = existing else {
+        return Ok(serde_json::json!({
+            "status": "not_found",
+            "error": "Gap not found in registry"
+        }));
+    };
+    let clean_reason = reason.trim();
+    let new_notes = if clean_reason.is_empty() {
+        prev_notes
+    } else if prev_notes.trim().is_empty() {
+        clean_reason.to_string()
+    } else if prev_notes.contains(clean_reason) {
+        prev_notes
+    } else {
+        format!("{prev_notes}\n{clean_reason}")
+    };
+    let closed_date = chrono::Utc::now().format("%Y-%m-%d").to_string();
+    tx.execute(
+        "UPDATE gaps SET status=?1, notes=?2, closed_pr=COALESCE(?3, closed_pr), \
+         closed_date=CASE WHEN COALESCE(closed_date,'')='' THEN ?4 ELSE closed_date END \
+         WHERE id=?5",
+        rusqlite::params![norm, new_notes, closed_pr, closed_date, gap_id],
+    )?;
+    let _ = tx.execute(
+        "DELETE FROM leases WHERE gap_id=?1",
+        rusqlite::params![gap_id],
+    );
+    tx.commit()?;
+    Ok(serde_json::json!({
+        "gap_id": gap_id,
+        "previous_status": prev_status,
+        "status": norm,
+        "closed_pr": closed_pr,
+    }))
 }
 
 #[cfg(test)]

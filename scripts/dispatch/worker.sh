@@ -2007,6 +2007,23 @@ print('1' if (p == 'P0' and dom == 'MISSION' and e in ('m', 'l', 'xl')) else '0'
                 _ext_noop_dedup=1
                 _outcome="noop_dedup"
                 _cycle_kind="noop_dedup"
+                _dedup_commit_line="$(grep -m1 -E 'SKIP \(redundant\):.*a recent commit already does this work' "$cycle_log" 2>/dev/null | tr '\r\n' ' ' | cut -c1-240 || true)"
+                if [ -n "$_dedup_commit_line" ]; then
+                    _close_base="${CHUMP_GAP_SERVER:-${CHUMP_GAP_API_URL:-}}"
+                    _close_tok="${CHUMP_BATPHONE_TOKEN:-${CHUMP_GAP_API_TOKEN:-}}"
+                    if [ -n "$_close_base" ] && [ -n "$_close_tok" ] && command -v curl >/dev/null 2>&1; then
+                        _close_payload="$(python3 -c 'import json,sys; print(json.dumps({"status":"already_satisfied","reason":sys.argv[1]}))' "external_repo dedup ($_ext_owner_repo): $_dedup_commit_line" 2>/dev/null || echo '{"status":"already_satisfied"}')"
+                        curl -fsS --max-time 8 -X POST \
+                            -H "Authorization: Bearer $_close_tok" \
+                            -H "Content-Type: application/json" \
+                            -d "$_close_payload" \
+                            "${_close_base%/}/api/gap/close/$GAP_ID" >/dev/null 2>&1 \
+                            && log "INFRA-8083: auto-closed already-shipped external_repo gap $GAP_ID on hub (status=already_satisfied)" \
+                            || true
+                    else
+                        chump gap set "$GAP_ID" --status already_satisfied --notes "external_repo dedup ($_ext_owner_repo): $_dedup_commit_line" >/dev/null 2>&1 || true
+                    fi
+                fi
                 log "INFRA-8083: external_repo dedup/no-op skip on $GAP_ID in $_ext_owner_repo — cooling down to prevent spin loop"
             else
                 _outcome="shipped"
