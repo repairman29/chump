@@ -1,0 +1,2 @@
+# CREDIBLE-1484: wired mechanically (census shrink-only, CREDIBLE-1514)
+scripts/ci/test-private-repo-lane.sh
