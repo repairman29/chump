@@ -4061,3 +4061,6 @@ CHUMP_ADMISSION_TEST_PSI_MEMORY_FULL_AVG10
 # Replace the AUTO marker with a real description on the next commit.
 # detected in: (standard input)
 CHUMP_PRIVATE_WORKTREE_BASE
+CHUMP_PREFLIGHT_SKIP_PRSCOPE
+# detected in: (standard input)
+CHUMP_PRSCOPE_THRESHOLD

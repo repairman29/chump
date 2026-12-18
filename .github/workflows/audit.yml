@@ -1174,3 +1174,9 @@ jobs:
 
       - name: cargo build mutex isolation — per-worktree CARGO_TARGET_DIR (INFRA-1374)
         run: bash scripts/ci/test-cargo-mutex-isolation.sh
+
+      - name: pr-scope-sanity gate — staged top-level dir count threshold (INFRA-1792)
+        run: |
+          cargo build --bin chump 2>&1 | tail -3
+          CHUMP_BIN="${CARGO_TARGET_DIR:-$(pwd)/target}/debug/chump" \
+            bash scripts/ci/test-preflight-prscope-gate.sh

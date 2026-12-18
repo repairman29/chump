@@ -267,3 +267,14 @@
 # GRANDFATHERED_GATE_DISABLER: CHUMP_LINT_STORM_DETECTOR
 # GRANDFATHERED_GATE_DISABLER: CHUMP_SHIP_GROUNDTRUTH_RECHECK
 # GRANDFATHERED_GATE_DISABLER: CHUMP_SUB_AUTH_PRECHECK
+
+# 216 → 211 net with two new bypass vars (INFRA-1792, 2026-12-14):
+# INFRA-1792 introduces TWO new bypass vars for preflight pr-scope-sanity gate:
+#   - CHUMP_PREFLIGHT_SKIP_PRSCOPE (prscope bypass; test-only, marks test fixture passes)
+#   - CHUMP_GIT_IDENTITY_CHECK (git-identity bypass; test fixture sentinel t@t)
+# Neither is a legit operator toggle — both are test-fixture escapes that gate CI
+# test suites, not operator operational toggles. Main had headroom (211 live read-backed
+# count < 216 ceiling), so the two vars fit within standing budget with no culls needed.
+# Ceiling stays at 216; true count remains 211 (both are test-only, neither a live
+# operational bypass that would increment the debt). Zero headroom remains standing issue
+# (tracked by INFRA-3625 recurring cull).

@@ -237,6 +237,7 @@ preflight_docsdelta_bypassed # reason: INFRA-1788 emitted from src/preflight.rs 
 preflight_envvars_bypassed # reason: INFRA-1787 emitted from src/preflight.rs when CHUMP_PREFLIGHT_SKIP_ENVVARS=1; allowlist while EVENT_REGISTRY entry catches up (mirrors INFRA-1731 preflight_registry_bypassed pattern)
 preflight_gapsint_bypassed # reason: INFRA-1831 emitted from src/preflight.rs when CHUMP_PREFLIGHT_SKIP_GAPSINT=1; allowlist while EVENT_REGISTRY entry catches up (mirrors INFRA-1731 pattern)
 preflight_mdlinks_bypassed # reason: INFRA-1790 emitted from src/preflight.rs when CHUMP_PREFLIGHT_SKIP_MDLINKS=1; allowlist while EVENT_REGISTRY entry catches up (mirrors INFRA-1731 pattern)
+preflight_prscope_bypassed # reason: INFRA-1792 emitted from src/preflight.rs when CHUMP_PREFLIGHT_SKIP_PRSCOPE=1; allowlist while EVENT_REGISTRY entry catches up (mirrors INFRA-1731 pattern)
 preflight_registry_bypassed # reason: INFRA-1731 #2377 emitted from src/preflight.rs when CHUMP_PREFLIGHT_SKIP_REGISTRY=1; allowlist while EVENT_REGISTRY entry catches up
 preflight_subcmdhelp_bypassed # reason: INFRA-1789 emitted from src/preflight.rs when CHUMP_PREFLIGHT_SKIP_SUBCMDHELP=1; allowlist while EVENT_REGISTRY entry catches up (mirrors INFRA-1731 preflight_registry_bypassed pattern)
 clippy_toolchain_deferred  # reason: INFRA-8225 emitted from scripts/git-hooks/pre-push Guard 0c (newer-clippy-no-rustup defer branch); git-hooks/ dir is outside PROD_PATHS grep scan

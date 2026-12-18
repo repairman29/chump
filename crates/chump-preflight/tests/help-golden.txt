@@ -60,6 +60,7 @@ BYPASS:
     only those failing gates with a logged reason. No env override needed.
     CHUMP_PREFLIGHT_SKIP_REGISTRY=1   Skip event-registry-audit (INFRA-1731).
     CHUMP_PREFLIGHT_SKIP_DOCSDELTA=1  Skip docs-delta-trailer (INFRA-1788).
+    CHUMP_PREFLIGHT_SKIP_PRSCOPE=1    Skip pr-scope-sanity (INFRA-1792; CHUMP_PRSCOPE_THRESHOLD=N, default 5).
     CHUMP_PREFLIGHT_SKIP_PATHFILTER=1 Skip path-filter-coverage (INFRA-2350).
     CHUMP_PREFLIGHT_SKIP_INSTALLMAP=1 Skip install-manifest gate (INFRA-2350).
 
@@ -71,7 +72,8 @@ GATES (in order):
     5. cargo check --all-targets        (scope: rust)
     6. docs-delta-trailer              (--pre-commit only, INFRA-1788)
     7. 14 commit-content-guards        (--pre-commit only, INFRA-3377/META-070)
-    8. (with --with-tests) selected scripts/ci/test-*.sh  (scope: scripts)
+    8. pr-scope-sanity                 (scope: ALWAYS, INFRA-1792)
+    9. (with --with-tests) selected scripts/ci/test-*.sh  (scope: scripts)
 
 EXIT CODES:
     0   all gates passed (or --vs: only pre-existing failures)
