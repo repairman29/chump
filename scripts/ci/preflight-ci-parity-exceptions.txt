@@ -227,6 +227,7 @@ test-worktree-show-toplevel.sh  # reason: functional/integration test script; no
 
 # ── Audit job steps (builds + test runners requiring chump binary) ────────────
 # These use CHUMP_BIN and cargo build — expensive; not in preflight fast path
+test-preflight-prscope-gate.sh  # reason: audit-job test script requiring a compiled CHUMP_BIN + cargo build; exceeds preflight's <60s fast-feedback budget; corresponding step-name entry (with per-gate reason) is allowlisted below under "Multi-line run: block steps"
 test-gap-list-domain-summary.sh  # reason: audit-job test script requiring a compiled CHUMP_BIN + cargo build; exceeds preflight's <60s fast-feedback budget; corresponding step-name entry (with per-gate reason) is allowlisted below under "Multi-line run: block steps"
 test-gap-list-done-format.sh  # reason: audit-job test script requiring a compiled CHUMP_BIN + cargo build; exceeds preflight's <60s fast-feedback budget; corresponding step-name entry (with per-gate reason) is allowlisted below under "Multi-line run: block steps"
 test-infra-779-gitdir-repair.sh  # reason: audit-job test script requiring a compiled CHUMP_BIN + cargo build; exceeds preflight's <60s fast-feedback budget; corresponding step-name entry (with per-gate reason) is allowlisted below under "Multi-line run: block steps"
@@ -267,6 +268,7 @@ apalis-poc                 # reason: standalone example workspace build; not a f
 # running a test script. The parser captures only the first line (cargo build
 # or export). The test script itself is in the audit exceptions above, but the
 # step name must also be allowlisted for fragment matching.
+pr-scope-sanity gate                   # reason: needs cargo build + CHUMP_BIN; test-preflight-prscope-gate.sh allowlisted above
 docs/gaps.yaml must not exist          # reason: inline shell check (no script path); structural gate
 fleet brief subcommand                  # reason: needs cargo build + CHUMP_BIN; test-fleet-brief.sh allowlisted above
 fleet brief ship-count unavailable      # reason: needs cargo build + CHUMP_BIN; test-fleet-brief-ship-count-unavailable.sh allowlisted above

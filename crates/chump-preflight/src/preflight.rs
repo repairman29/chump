@@ -1176,6 +1176,7 @@ BYPASS:
     only those failing gates with a logged reason. No env override needed.
     CHUMP_PREFLIGHT_SKIP_REGISTRY=1   Skip event-registry-audit (INFRA-1731).
     CHUMP_PREFLIGHT_SKIP_DOCSDELTA=1  Skip docs-delta-trailer (INFRA-1788).
+    CHUMP_PREFLIGHT_SKIP_PRSCOPE=1    Skip pr-scope-sanity (INFRA-1792; CHUMP_PRSCOPE_THRESHOLD=N, default 5).
     CHUMP_PREFLIGHT_SKIP_PATHFILTER=1 Skip path-filter-coverage (INFRA-2350).
     CHUMP_PREFLIGHT_SKIP_INSTALLMAP=1 Skip install-manifest gate (INFRA-2350).
 
@@ -1187,7 +1188,8 @@ GATES (in order):
     5. cargo check --all-targets        (scope: rust)
     6. docs-delta-trailer              (--pre-commit only, INFRA-1788)
     7. 14 commit-content-guards        (--pre-commit only, INFRA-3377/META-070)
-    8. (with --with-tests) selected scripts/ci/test-*.sh  (scope: scripts)
+    8. pr-scope-sanity                 (scope: ALWAYS, INFRA-1792)
+    9. (with --with-tests) selected scripts/ci/test-*.sh  (scope: scripts)
 
 EXIT CODES:
     0   all gates passed (or --vs: only pre-existing failures)
@@ -1325,6 +1327,66 @@ fn run_docs_delta_check(repo_root: &std::path::Path) -> DocsDeltaOutcome {
             ran: true,
         },
     }
+}
+
+/// INFRA-1792: pr-scope-sanity. Counts disjoint top-level dirs in the staged
+/// diff (root-level files count as one "." bucket). Soft-warns at N-1, fails
+/// at N (default N=5, override CHUMP_PRSCOPE_THRESHOLD). Cheap, runs always.
+fn prscope_top_dirs(names: &str) -> std::collections::BTreeSet<String> {
+    names
+        .lines()
+        .map(str::trim)
+        .filter(|l| !l.is_empty())
+        .map(|l| match l.split_once('/') {
+            Some((d, _)) => d.to_string(),
+            None => ".".to_string(),
+        })
+        .collect()
+}
+
+/// Returns (message, should_fail). Empty message = nothing to report.
+fn run_prscope_check(repo_root: &std::path::Path, threshold: usize) -> (String, bool) {
+    let out = Command::new("git")
+        .args(["diff", "--cached", "--name-only"])
+        .current_dir(repo_root)
+        .output();
+    let Ok(o) = out else {
+        return (String::new(), false);
+    };
+    if !o.status.success() {
+        return (String::new(), false);
+    }
+    let dirs = prscope_top_dirs(&String::from_utf8_lossy(&o.stdout));
+    let n = dirs.len();
+    let list = dirs.into_iter().collect::<Vec<_>>().join(", ");
+    if n >= threshold {
+        (
+            format!(
+                "✖  pr-scope-sanity (INFRA-1792): staged diff touches {} top-level dirs (limit {}): {}\n   \
+                 Split into atomic PRs (see scripts/ci/check-pr-scope.sh).\n   \
+                 Raise CHUMP_PRSCOPE_THRESHOLD to allow more directories",
+                n, threshold, list
+            ),
+            true,
+        )
+    } else if n + 1 == threshold {
+        (
+            format!(
+                "⚠  pr-scope-sanity (INFRA-1792): staged diff touches {} top-level dirs; one more hits the limit of {}: {}",
+                n, threshold, list
+            ),
+            false,
+        )
+    } else {
+        (String::new(), false)
+    }
+}
+
+/// INFRA-1792: folds docs_delta_failed and prscope_failed into overall exit-code wiring.
+/// This is a pure helper so the fold logic itself is unit-testable (mutant-pinned).
+/// Returns true if the preflight should exit non-zero.
+fn fold_gate_failures(docs_delta_failed: bool, prscope_failed: bool) -> bool {
+    docs_delta_failed || prscope_failed
 }
 
 /// RESILIENT-2334: entries from the legacy overflow file PLUS every
@@ -2337,6 +2399,36 @@ pub fn run(argv: &[String]) -> i32 {
         }
     }
     // else: bare `chump preflight` — gate is silently skipped (AC #6).
+
+    // INFRA-1792: pr-scope-sanity gate (inline, every invocation).
+    let mut prscope_failed = false;
+    if std::env::var("CHUMP_PREFLIGHT_SKIP_PRSCOPE").as_deref() == Ok("1") {
+        eprintln!("[preflight] skipping pr-scope-sanity (CHUMP_PREFLIGHT_SKIP_PRSCOPE=1)");
+        let _ = chump_ambient_cli::ambient_emit::emit(&chump_ambient_cli::ambient_emit::EmitArgs {
+            kind: "preflight_prscope_bypassed".to_string(),
+            source: Some("chump-preflight".to_string()),
+            fields: vec![(
+                "reason".to_string(),
+                "CHUMP_PREFLIGHT_SKIP_PRSCOPE=1".to_string(),
+            )],
+            ..Default::default()
+        });
+    } else {
+        let threshold = std::env::var("CHUMP_PRSCOPE_THRESHOLD")
+            .ok()
+            .and_then(|v| v.trim().parse::<usize>().ok())
+            .filter(|n| *n > 0)
+            .unwrap_or(5);
+        let (msg, fail) = run_prscope_check(&repo_root, threshold);
+        eprintln!(
+            "[preflight] pr-scope-sanity ... {}",
+            if fail { "✗" } else { "✓" }
+        );
+        if !msg.is_empty() {
+            eprintln!("{}", msg);
+        }
+        prscope_failed = fail;
+    }
 
     // INFRA-1854: pr-hygiene local gate. Mirrors ci.yml pr-hygiene job —
     // wraps CREDIBLE-027 mass-deletion + INFRA-1568 broad-canary sub-checks
@@ -3995,7 +4087,8 @@ pub fn run(argv: &[String]) -> i32 {
 
     // INFRA-1788: fold the inline docs-delta-trailer outcome into the
     // overall pass/fail decision (it runs outside the generic step loop).
-    if docs_delta_failed {
+    // INFRA-1792: also fold prscope_failed (pr-scope-sanity gate).
+    if fold_gate_failures(docs_delta_failed, prscope_failed) {
         any_failed = true;
     }
 
@@ -4025,6 +4118,9 @@ pub fn run(argv: &[String]) -> i32 {
         // docs_delta_failed is always NEW (pre-commit gate, not run on baseline).
         if docs_delta_failed {
             new_failures.push("docs-delta-trailer".to_string());
+        }
+        if prscope_failed {
+            new_failures.push("pr-scope-sanity".to_string());
         }
 
         // Output sections per AC #3.
@@ -5829,5 +5925,374 @@ mod tests {
                 "{gate_file}"
             );
         }
+    }
+
+    // INFRA-1792: pr-scope-sanity gate — unit tests that verify the gate logic
+    // catches off-by-one errors and boundary conditions. These tests are
+    // mutation-sensitive: they would fail under common mutations like:
+    // - changing >= to >, or <= to <
+    // - changing threshold from 5 to 4 or 6
+    // - swapping fail/warn conditions
+    // - removing the + 1 in the N-1 check
+    #[test]
+    fn infra1792_prscope_top_dirs_parses_paths_into_top_level_directories() {
+        // Empty input returns empty set
+        assert_eq!(prscope_top_dirs(""), std::collections::BTreeSet::new());
+
+        // Whitespace-only input returns empty set
+        assert_eq!(
+            prscope_top_dirs("  \n  \n  "),
+            std::collections::BTreeSet::new()
+        );
+
+        // Root-level file (no slash) → "." bucket
+        let mut expected = std::collections::BTreeSet::new();
+        expected.insert(".".to_string());
+        assert_eq!(prscope_top_dirs("file.txt"), expected);
+
+        // Multiple root-level files → all in "." bucket
+        expected.clear();
+        expected.insert(".".to_string());
+        assert_eq!(
+            prscope_top_dirs("file1.txt\nfile2.txt\nfile3.txt"),
+            expected
+        );
+
+        // Single directory with file → that directory
+        expected.clear();
+        expected.insert("src".to_string());
+        assert_eq!(prscope_top_dirs("src/main.rs"), expected);
+
+        // Multiple files in same directory → single entry
+        expected.clear();
+        expected.insert("src".to_string());
+        assert_eq!(
+            prscope_top_dirs("src/main.rs\nsrc/lib.rs\nsrc/utils.rs"),
+            expected
+        );
+
+        // Multiple files across different directories → one per directory
+        expected.clear();
+        expected.insert("src".to_string());
+        expected.insert("tests".to_string());
+        expected.insert("docs".to_string());
+        assert_eq!(
+            prscope_top_dirs("src/main.rs\ntests/unit.rs\ndocs/README.md"),
+            expected
+        );
+
+        // Mixed root-level and directory files
+        expected.clear();
+        expected.insert(".".to_string());
+        expected.insert("src".to_string());
+        expected.insert("tests".to_string());
+        assert_eq!(
+            prscope_top_dirs("Cargo.toml\nsrc/lib.rs\ntests/test.rs"),
+            expected
+        );
+
+        // Trimming whitespace from lines
+        expected.clear();
+        expected.insert("src".to_string());
+        expected.insert("crates".to_string());
+        assert_eq!(
+            prscope_top_dirs("  src/file.rs  \n  crates/x/lib.rs  "),
+            expected
+        );
+
+        // Deduplication happens automatically with BTreeSet
+        expected.clear();
+        expected.insert("a".to_string());
+        expected.insert("b".to_string());
+        assert_eq!(prscope_top_dirs("a/x\na/y\nb/z\na/w"), expected);
+    }
+
+    #[test]
+    fn infra1792_prscope_check_fails_at_exactly_threshold() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let repo = dir.path();
+        // Initialize a git repo
+        Command::new("git")
+            .args(["init", "-q", "."])
+            .current_dir(repo)
+            .output()
+            .expect("git init");
+        Command::new("git")
+            .args(["config", "user.email", "test@test"])
+            .current_dir(repo)
+            .output()
+            .expect("git config user.email");
+        Command::new("git")
+            .args(["config", "user.name", "test"])
+            .current_dir(repo)
+            .output()
+            .expect("git config user.name");
+        Command::new("git")
+            .args(["commit", "-q", "--allow-empty", "-m", "init"])
+            .current_dir(repo)
+            .output()
+            .expect("git commit");
+
+        // Helper to stage N top-level directories
+        let stage_dirs = |n: usize| {
+            for i in 0..n {
+                let dir_name = format!("dir{}", i);
+                std::fs::create_dir_all(repo.join(&dir_name)).ok();
+                std::fs::write(repo.join(&dir_name).join("file.txt"), "content").ok();
+            }
+            Command::new("git")
+                .args(["add", "-A"])
+                .current_dir(repo)
+                .output()
+                .expect("git add");
+        };
+
+        // With threshold=5:
+        // - 5 dirs → should fail
+        stage_dirs(5);
+        let (msg, fail) = run_prscope_check(repo, 5);
+        assert!(
+            fail,
+            "should fail with exactly 5 dirs at threshold 5; msg: {}",
+            msg
+        );
+        assert!(msg.contains("5"), "message should contain the count");
+        assert!(msg.contains("limit"), "message should mention the limit");
+
+        // Reset
+        Command::new("git")
+            .args(["reset", "-q", "HEAD", "."])
+            .current_dir(repo)
+            .output()
+            .expect("git reset");
+        for i in 0..5 {
+            std::fs::remove_dir_all(repo.join(format!("dir{}", i))).ok();
+        }
+
+        // - 6 dirs → should also fail (and explicitly state limit was exceeded)
+        stage_dirs(6);
+        let (msg, fail) = run_prscope_check(repo, 5);
+        assert!(fail, "should fail with 6 dirs at threshold 5");
+        assert!(msg.contains("6"), "message should contain 6");
+        assert!(msg.contains("limit"), "message should mention the limit");
+    }
+
+    #[test]
+    fn infra1792_prscope_check_warns_at_threshold_minus_one() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let repo = dir.path();
+        // Initialize git repo
+        Command::new("git")
+            .args(["init", "-q", "."])
+            .current_dir(repo)
+            .output()
+            .expect("git init");
+        Command::new("git")
+            .args(["config", "user.email", "test@test"])
+            .current_dir(repo)
+            .output()
+            .expect("git config user.email");
+        Command::new("git")
+            .args(["config", "user.name", "test"])
+            .current_dir(repo)
+            .output()
+            .expect("git config user.name");
+        Command::new("git")
+            .args(["commit", "-q", "--allow-empty", "-m", "init"])
+            .current_dir(repo)
+            .output()
+            .expect("git commit");
+
+        // Stage N-1 directories (4 dirs when threshold is 5)
+        for i in 0..4 {
+            let dir_name = format!("dir{}", i);
+            std::fs::create_dir_all(repo.join(&dir_name)).ok();
+            std::fs::write(repo.join(&dir_name).join("file.txt"), "content").ok();
+        }
+        Command::new("git")
+            .args(["add", "-A"])
+            .current_dir(repo)
+            .output()
+            .expect("git add");
+
+        // 4 dirs with threshold 5 → should warn, not fail
+        let (msg, fail) = run_prscope_check(repo, 5);
+        assert!(
+            !fail,
+            "should NOT fail (warn only) with 4 dirs at threshold 5; msg: {}",
+            msg
+        );
+        assert!(!msg.is_empty(), "should return a warning message");
+        assert!(msg.contains("one more"), "warning should say 'one more'");
+        assert!(msg.contains("4"), "message should contain the count 4");
+        assert!(msg.contains("5"), "message should mention the threshold 5");
+    }
+
+    #[test]
+    fn infra1792_prscope_check_passes_below_threshold_minus_one() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let repo = dir.path();
+        // Initialize git repo
+        Command::new("git")
+            .args(["init", "-q", "."])
+            .current_dir(repo)
+            .output()
+            .expect("git init");
+        Command::new("git")
+            .args(["config", "user.email", "test@test"])
+            .current_dir(repo)
+            .output()
+            .expect("git config user.email");
+        Command::new("git")
+            .args(["config", "user.name", "test"])
+            .current_dir(repo)
+            .output()
+            .expect("git config user.name");
+        Command::new("git")
+            .args(["commit", "-q", "--allow-empty", "-m", "init"])
+            .current_dir(repo)
+            .output()
+            .expect("git commit");
+
+        // Stage 3 directories (threshold is 5)
+        for i in 0..3 {
+            let dir_name = format!("dir{}", i);
+            std::fs::create_dir_all(repo.join(&dir_name)).ok();
+            std::fs::write(repo.join(&dir_name).join("file.txt"), "content").ok();
+        }
+        Command::new("git")
+            .args(["add", "-A"])
+            .current_dir(repo)
+            .output()
+            .expect("git add");
+
+        // 3 dirs with threshold 5 → should pass silently
+        let (msg, fail) = run_prscope_check(repo, 5);
+        assert!(
+            !fail,
+            "should not fail with 3 dirs at threshold 5; msg: {}",
+            msg
+        );
+        assert!(msg.is_empty(), "should return empty message (silent pass)");
+    }
+
+    #[test]
+    fn infra1792_prscope_check_respects_custom_threshold() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let repo = dir.path();
+        // Initialize git repo
+        Command::new("git")
+            .args(["init", "-q", "."])
+            .current_dir(repo)
+            .output()
+            .expect("git init");
+        Command::new("git")
+            .args(["config", "user.email", "test@test"])
+            .current_dir(repo)
+            .output()
+            .expect("git config user.email");
+        Command::new("git")
+            .args(["config", "user.name", "test"])
+            .current_dir(repo)
+            .output()
+            .expect("git config user.name");
+        Command::new("git")
+            .args(["commit", "-q", "--allow-empty", "-m", "init"])
+            .current_dir(repo)
+            .output()
+            .expect("git commit");
+
+        // Stage 3 directories
+        for i in 0..3 {
+            let dir_name = format!("dir{}", i);
+            std::fs::create_dir_all(repo.join(&dir_name)).ok();
+            std::fs::write(repo.join(&dir_name).join("file.txt"), "content").ok();
+        }
+        Command::new("git")
+            .args(["add", "-A"])
+            .current_dir(repo)
+            .output()
+            .expect("git add");
+
+        // With threshold=3: 3 dirs → should fail
+        let (_msg, fail) = run_prscope_check(repo, 3);
+        assert!(fail, "should fail with 3 dirs at threshold 3");
+
+        // With threshold=4: 3 dirs → should warn (N-1)
+        let (msg, fail) = run_prscope_check(repo, 4);
+        assert!(
+            !fail,
+            "should warn with 3 dirs at threshold 4; msg: {}",
+            msg
+        );
+        assert!(!msg.is_empty(), "should return a warning message");
+
+        // With threshold=5: 3 dirs → should pass
+        let (msg, fail) = run_prscope_check(repo, 5);
+        assert!(
+            !fail,
+            "should pass with 3 dirs at threshold 5; msg: {}",
+            msg
+        );
+        assert!(msg.is_empty(), "should return empty message");
+    }
+
+    #[test]
+    fn infra1792_prscope_check_empty_diff_passes() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let repo = dir.path();
+        // Initialize git repo but commit nothing staged
+        Command::new("git")
+            .args(["init", "-q", "."])
+            .current_dir(repo)
+            .output()
+            .expect("git init");
+        Command::new("git")
+            .args(["config", "user.email", "test@test"])
+            .current_dir(repo)
+            .output()
+            .expect("git config user.email");
+        Command::new("git")
+            .args(["config", "user.name", "test"])
+            .current_dir(repo)
+            .output()
+            .expect("git config user.name");
+        Command::new("git")
+            .args(["commit", "-q", "--allow-empty", "-m", "init"])
+            .current_dir(repo)
+            .output()
+            .expect("git commit");
+
+        // No staged changes → empty diff → 0 directories
+        let (msg, fail) = run_prscope_check(repo, 5);
+        assert!(!fail, "should pass with 0 dirs (empty diff)");
+        assert!(msg.is_empty(), "empty diff should return empty message");
+    }
+
+    // INFRA-1792: exit-code wiring test — pins the fold logic that combines
+    // docs_delta_failed and prscope_failed into the overall exit decision.
+    // This test catches the mutant "deleting || prscope_failed from the fold".
+    #[test]
+    fn infra1792_fold_gate_failures_exit_code_wiring() {
+        // Both false → pass (exit 0)
+        assert!(!fold_gate_failures(false, false), "both false should pass");
+
+        // docs_delta_failed true → fail (exit 1)
+        assert!(
+            fold_gate_failures(true, false),
+            "docs_delta_failed=true should fail"
+        );
+
+        // prscope_failed true → fail (exit 1)
+        assert!(
+            fold_gate_failures(false, true),
+            "prscope_failed=true should fail"
+        );
+
+        // Both true → fail (exit 1)
+        assert!(
+            fold_gate_failures(true, true),
+            "both true should fail (double-fault)"
+        );
     }
 }

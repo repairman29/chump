@@ -105,6 +105,7 @@ pub fn emit(args: &EmitArgs) -> Result<PathBuf> {
     let ambient = args
         .ambient_override
         .clone()
+        .or_else(|| std::env::var("CHUMP_AMBIENT_LOG").ok().map(PathBuf::from))
         .unwrap_or_else(|| main_repo.join(".chump-locks/ambient.jsonl"));
     if let Some(parent) = ambient.parent() {
         std::fs::create_dir_all(parent).with_context(|| format!("create {}", parent.display()))?;

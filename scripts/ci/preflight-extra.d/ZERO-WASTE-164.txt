@@ -40,3 +40,4 @@ scripts/ci/test-gap-ship-metadata-only-no-stale.sh
 scripts/ci/test-schema-truth.sh
 scripts/ci/test-schema-truth-gate.sh
 scripts/ci/test-a2a-schema-validation.sh
+scripts/ci/test-preflight-prscope-gate.sh

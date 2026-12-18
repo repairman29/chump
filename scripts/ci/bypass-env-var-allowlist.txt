@@ -57,6 +57,8 @@ CHUMP_PREFLIGHT_SKIP_PRHYGIENE     # Bypass-Justification: pr-hygiene gate skip;
 CHUMP_PREFLIGHT_SKIP_PATHFILTER    # Bypass-Justification: path-filter-coverage gate skip; grandfathered  gap: INFRA-2422
 CHUMP_PREFLIGHT_SKIP_INSTALLMAP    # Bypass-Justification: install-manifest gate skip; grandfathered  gap: INFRA-2422
 CHUMP_PREFLIGHT_SKIP_DOCSDELTA     # Bypass-Justification: docs-delta-trailer gate skip; grandfathered  gap: INFRA-2422
+CHUMP_PREFLIGHT_SKIP_PRSCOPE       # Bypass-Justification: pr-scope-sanity gate skip; test-only  gap: INFRA-1792
+CHUMP_GIT_IDENTITY_CHECK           # Bypass-Justification: git-identity gate bypass for test fixtures (t@t sentinel)  gap: INFRA-1792
 
 # CHUMP_SCCACHE_HIT_RATE_CHECK — cold-cache bypass for sccache hit-rate gate
 # (CREDIBLE-085). Brand-new branch or runner legitimately hits ~0% — operator
