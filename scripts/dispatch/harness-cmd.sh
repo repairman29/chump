@@ -23,6 +23,35 @@
 # Runs under `set -u`: a missing input variable is a hard error here, on
 # purpose — that is exactly the failure a test must catch before production.
 
+_normalize_agy_harness_model() {
+    local raw="${1:-}"
+    local lowered
+    lowered="$(printf '%s' "$raw" | tr '[:upper:]' '[:lower:]')"
+    case "$lowered" in
+        ""|neon|gemini-4-neon|sonnet|pro)
+            echo "gemini-4-neon-high"
+            ;;
+        carbon|gemini-4-carbon)
+            echo "gemini-4-carbon-high"
+            ;;
+        argon|gemini-4-argon)
+            echo "gemini-4-argon-high"
+            ;;
+        hydrogen|gemini-4-hydrogen|haiku|flash)
+            echo "gemini-4-hydrogen-high"
+            ;;
+        opus|opus-5-5|claude-opus-5-5)
+            echo "claude-opus-5-5-high"
+            ;;
+        sonnet-5-5|claude-sonnet-5-5)
+            echo "claude-sonnet-5-5-high"
+            ;;
+        *)
+            echo "$raw"
+            ;;
+    esac
+}
+
 build_harness_cmd() {
     case "${HARNESS_SPAWN_MODE}" in
         opencode-prompt)
@@ -35,6 +64,15 @@ build_harness_cmd() {
         codex-prompt)
             # shellcheck disable=SC2206  # $TO must word-split into argv
             _HARNESS_CMD=( $TO "${HARNESS_SPAWN_PROGRAM:-codex}" --approval-mode auto-edit "${_model_arg[@]}" "$prompt" )
+            ;;
+        agy-prompt)
+            local _raw_agy_model="" _norm_agy_model=""
+            if [[ "${_model_arg[0]:-}" == "--model" && -n "${_model_arg[1]:-}" ]]; then
+                _raw_agy_model="${_model_arg[1]}"
+            fi
+            _norm_agy_model="$(_normalize_agy_harness_model "$_raw_agy_model")"
+            # shellcheck disable=SC2206  # $TO must word-split into argv
+            _HARNESS_CMD=( $TO "${HARNESS_SPAWN_PROGRAM:-agy}" --mode auto --dangerously-skip-permissions --disable-slash-commands --model "$_norm_agy_model" -p "$prompt" )
             ;;
         *)
             return 2
