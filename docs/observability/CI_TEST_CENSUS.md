@@ -1,6 +1,6 @@
 ---
 doc_tag: log
-last_audited: 2026-12-17
+last_audited: 2026-12-18
 ---
 
 # scripts/ci test census
@@ -13,17 +13,17 @@ Rule: a new scripts/ci test is wired or it is deleted. The shrink-only gate
 (`scripts/ci/test-census-shrink-only.sh`) fails any PR that adds an unwired
 test or grows the red count. See docs/process/CI_GATES_INVENTORY.md.
 
-- Run date: 2026-12-17 (generated 2026-12-17T11:24:54Z)
-- Mode: full on linux; tests run this time: 601
+- Run date: 2026-12-18 (generated 2026-12-18T10:57:26Z)
+- Mode: full on linux; tests run this time: 603
 - Per-test timeout: 240s; jobs: 6
 
 | total | wired | unwired | red | pass | fail | timeout | skip | not run |
 |---|---|---|---|---|---|---|---|---|
-| 601 | 600 | 1 | 14 | 587 | 13 | 0 | 1 | 0 |
+| 603 | 602 | 1 | 14 | 589 | 13 | 0 | 1 | 0 |
 
 | | green | red |
 |---|---|---|
-| wired | 586 | 14 |
+| wired | 588 | 14 |
 | unwired | 1 | 0 |
 
 ## wired-red (14)
@@ -34,9 +34,9 @@ test or grows the red count. See docs/process/CI_GATES_INVENTORY.md.
 - `test-capabilities-registry.sh` (fail, exit 1, run:linux)
 - `test-docs-delta-commit-msg.sh` (fail, exit 1, run:linux)
 - `test-error-path-coverage.sh` (fail, exit 1, run:linux)
-- `test-fleet-kill-switch.sh` (fail, exit 1, run:linux)
 - `test-infra-2170.sh` (fail, exit 1, run:linux)
 - `test-mock-services-integration.sh` (fail, exit 125, run:linux)
+- `test-mock-services.sh` (fail, exit 125, run:linux)
 - `test-picker-chump-bin-skew.sh` (fail, exit 1, run:linux)
 - `test-pr-stuck-auto-respawn.sh` (fail, exit 1, run:linux)
 - `test-pre-push-rebase-allow.sh` (fail, exit 1, run:linux)
@@ -47,7 +47,7 @@ test or grows the red count. See docs/process/CI_GATES_INVENTORY.md.
 
 (none)
 
-## wired-green (586)
+## wired-green (588)
 
 - `test-a2a-rpc-observability.sh`
 - `test-a2a-schema-validation.sh`
@@ -258,6 +258,7 @@ test or grows the red count. See docs/process/CI_GATES_INVENTORY.md.
 - `test-fleet-doctor-peer-reachability.sh`
 - `test-fleet-fanout.sh`
 - `test-fleet-health-sentinel.sh`
+- `test-fleet-kill-switch.sh`
 - `test-fleet-metrics-snapshot.sh`
 - `test-fleet-pause-autolift.sh`
 - `test-fleet-race-loss.sh`
@@ -390,7 +391,6 @@ test or grows the red count. See docs/process/CI_GATES_INVENTORY.md.
 - `test-migration-pipeline-gates.sh`
 - `test-mission-picker-worker.sh`
 - `test-mission-picker.sh`
-- `test-mock-services.sh`
 - `test-model-registry.sh`
 - `test-mop-and-bucket-sweep.sh`
 - `test-mutant-record-satisfies.sh`
@@ -494,9 +494,11 @@ test or grows the red count. See docs/process/CI_GATES_INVENTORY.md.
 - `test-preflight-discovery-logging.sh`
 - `test-preflight-extra-d-loader.sh`
 - `test-preflight-extra-dropin.sh`
+- `test-preflight-prscope-gate.sh`
 - `test-prepush-worktree-cd.sh`
 - `test-prepush-wrapper-discovery-no-config.sh`
 - `test-prereg-content-guard.sh`
+- `test-private-repo-lane.sh`
 - `test-private-topology-guard.sh`
 - `test-product-378-mission-studio.sh`
 - `test-product-437-default-cockpit.sh`
