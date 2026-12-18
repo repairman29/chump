@@ -156,47 +156,93 @@ else
     ok "missing private_repo tag -> exit 1 (fail closed)"
 fi
 
-# Test: no push access -> exit 1 (AND it refuses BEFORE attempting clone)
+# Test: no push access -> exit 1 (AND it refuses BEFORE attempting clone AND BEFORE claiming lease)
 # The push check must refuse with "no push access" message, not exit via
-# a failed clone attempt. We verify by giving gh a fake that succeeds for
-# clone (so if the guard is deleted, clone would proceed), but refuses for
-# the api call (push check).
-install_fake_chump 'if [[ "$2" == "show" ]]; then printf '"'"'{"skills_required": "rust,private_repo:owner/repo,sqlite"}'"'"'; fi'
-install_fake_gh_for_claim '
-    if [[ "$1" == "api" ]]; then
-        echo false
-        exit 0
-    elif [[ "$1" == "repo" ]] && [[ "$2" == "clone" ]]; then
-        # This should NOT be called if push check is working
-        mkdir -p "$3/.git"
-        exit 0
-    fi
+# a failed clone attempt or a leaked lease. We verify by:
+# 1. Giving gh a fake that succeeds for clone (so if push guard is deleted, clone would proceed)
+# 2. Giving chump a fake that TRACKS if claim was called (so if claim is moved before push check, we detect it)
+# 3. Failing the push check api call
+# If push check is working, script exits before clone and before claim.
+CLAIM_TRACKER="${TMPDIR_CLAIM}/TEST-002-claim-track"
+rm -f "$CLAIM_TRACKER"
+
+TEST002_FAKE_CHUMP="$(mktemp)"
+cat > "$TEST002_FAKE_CHUMP" << 'FAKEEOF'
+#!/usr/bin/env bash
+if [[ "$1" == "claim" ]]; then
+    echo "CLAIM WAS CALLED" >> "TRACKER_PLACEHOLDER"
     exit 1
-'
+fi
+echo '{"skills_required": "rust,private_repo:owner/repo,sqlite"}'
+FAKEEOF
+sed -i "s|TRACKER_PLACEHOLDER|$CLAIM_TRACKER|g" "$TEST002_FAKE_CHUMP"
+chmod +x "$TEST002_FAKE_CHUMP"
+
+TEST002_FAKE_GH="$(mktemp)"
+cat > "$TEST002_FAKE_GH" << 'FAKEEOF'
+#!/usr/bin/env bash
+if [[ "$1" == "api" ]]; then
+    echo false
+    exit 0
+elif [[ "$1" == "repo" ]] && [[ "$2" == "clone" ]]; then
+    # This should NOT be called if push check is working
+    mkdir -p "$4/.git"
+    exit 0
+fi
+exit 1
+FAKEEOF
+chmod +x "$TEST002_FAKE_GH"
+
+export CHUMP_BIN="$TEST002_FAKE_CHUMP"
+export CHUMP_GH_BIN="$TEST002_FAKE_GH"
+
 if OUTPUT="$(bash "${REPO_ROOT}/scripts/coord/private-ship-claim.sh" TEST-002 --role worker 2>&1)"; then
     bad "no push access should cause non-zero exit, got success"
 elif grep -q "no push access" <<<"$OUTPUT"; then
-    ok "no push access -> exit 1 with correct message (guard pinned)"
+    if [[ -f "$CLAIM_TRACKER" ]]; then
+        bad "no push access: claim should not be called (mutant survives: move chump claim before push check)"
+    else
+        ok "no push access -> exit 1 with correct message, claim not called (guard + order pinned)"
+    fi
 elif grep -q "already exists with origin" <<<"$OUTPUT"; then
     bad "push check should exit before origin guard: got origin guard error instead"
 else
     bad "no push access should exit 1 with 'no push access' message"
 fi
 
-# Test: push check gate actually blocks before clone
+rm -f "$TEST002_FAKE_CHUMP" "$TEST002_FAKE_GH"
+
+# Test: push check gate actually blocks before clone AND before claiming
 # FAKE_GH_TRACK only succeeds for `repo clone`, fails for `api` (exits 1).
+# FAKE_CHUMP_TRACK tracks if claim is called.
 # If push check is in place, script calls `gh api` first (for push access check),
-# which fails, and script exits 1 with "no push access".
-# If push check is deleted (mutant), script skips to `repo clone`, succeeds, exits 0.
+# which fails, and script exits 1 with "no push access" before attempting clone or claim.
+# If push check is deleted (mutant), script skips to `repo clone`, succeeds, then calls claim.
 # Test must fail on mutant (push check deleted) → that's the proof the guard works.
+# Test must also verify claim is not called on push check failure → that's proof of order.
 TMPDIR_TRACK="${TMPDIR_CLAIM}/track"
 mkdir -p "$TMPDIR_TRACK"
 
+CLAIM_TRACK_FILE="${TMPDIR_TRACK}/claim-calls"
+rm -f "$CLAIM_TRACK_FILE"
+
 FAKE_GH_TRACK="${TMPDIR_TRACK}/gh-push-check-guard"
-printf '#!/usr/bin/env bash\nif [[ "$1" == "repo" ]] && [[ "$2" == "clone" ]]; then mkdir -p "$3/.git"; git -C "$3" init >/dev/null 2>&1; git -C "$3" remote add origin "https://github.com/owner/repo.git"; exit 0; fi\nexit 1\n' > "$FAKE_GH_TRACK"
+printf '#!/usr/bin/env bash\nif [[ "$1" == "repo" ]] && [[ "$2" == "clone" ]]; then mkdir -p "$4/.git"; git -C "$4" init >/dev/null 2>&1; git -C "$4" remote add origin "https://github.com/owner/repo.git"; exit 0; fi\nexit 1\n' > "$FAKE_GH_TRACK"
 chmod +x "$FAKE_GH_TRACK"
 
-install_fake_chump 'echo "{\"skills_required\": \"private_repo:owner/repo\"}"'
+FAKE_CHUMP_TRACK="${TMPDIR_TRACK}/chump-claim-tracker"
+cat > "$FAKE_CHUMP_TRACK" << 'FAKEEOF'
+#!/usr/bin/env bash
+if [[ "$1" == "claim" ]]; then
+    echo "CLAIM_CALLED" >> "CLAIMFILE_PLACEHOLDER"
+    exit 1
+fi
+echo '{"skills_required": "private_repo:owner/repo"}'
+FAKEEOF
+sed -i "s|CLAIMFILE_PLACEHOLDER|$CLAIM_TRACK_FILE|g" "$FAKE_CHUMP_TRACK"
+chmod +x "$FAKE_CHUMP_TRACK"
+
+export CHUMP_BIN="$FAKE_CHUMP_TRACK"
 export CHUMP_GH_BIN="$FAKE_GH_TRACK"
 export CHUMP_PRIVATE_WORKTREE_BASE="$TMPDIR_TRACK"
 
@@ -207,7 +253,11 @@ if [[ -z "${EXIT_CODE:-}" ]]; then
 fi
 
 if [[ $EXIT_CODE -ne 0 ]] && grep -q "no push access" <<<"$OUTPUT"; then
-    ok "push check: guard blocks before clone (fake gh fails for api, script exits 1)"
+    if [[ -f "$CLAIM_TRACK_FILE" ]]; then
+        bad "push check test: claim should not be called on push failure (mutant survives: move chump claim before push check)"
+    else
+        ok "push check: guard blocks before clone and before claim (fake gh fails for api, claim not called)"
+    fi
 elif [[ $EXIT_CODE -eq 0 ]]; then
     bad "push check test: script exited 0 (mutant survives — if push check deleted, this would succeed)"
 else
@@ -231,7 +281,7 @@ fi
 # Without this, clone fails before lease claim is checked, and the test passes whether or not the check exists.
 CLAIM_FAIL_DIR="${TMPDIR_CLAIM}/repo-test-004"
 install_fake_chump 'if [[ "$1" == "claim" ]]; then exit 1; fi; echo "{\"skills_required\": \"private_repo:owner/repo\"}"'
-install_fake_gh_for_claim 'if [[ "$1" == "repo" ]] && [[ "$2" == "clone" ]]; then mkdir -p "$3/.git"; git -C "$3" init >/dev/null 2>&1; git -C "$3" remote add origin "https://github.com/owner/repo.git"; exit 0; fi; echo true'
+install_fake_gh_for_claim 'if [[ "$1" == "repo" ]] && [[ "$2" == "clone" ]]; then mkdir -p "$4/.git"; git -C "$4" init >/dev/null 2>&1; git -C "$4" remote add origin "https://github.com/owner/repo.git"; exit 0; fi; echo true'
 export CHUMP_PRIVATE_WORKTREE_BASE="${TMPDIR_CLAIM}"
 
 CLAIM_OUTPUT="$(bash "${REPO_ROOT}/scripts/coord/private-ship-claim.sh" TEST-004 --role worker 2>&1)" || CLAIM_EXIT=$?
