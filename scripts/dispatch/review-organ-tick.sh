@@ -783,6 +783,38 @@ sys.exit(0 if (saw_file and paired >= 1) else 1)
 ' <<< "$d"
 }
 
+# RESILIENT-2333 follow-up (PR #6382): pin_lint_diff_sans_dependabot_pins <pr>
+# <diff-file> — print <diff-file> with every file section removed whose path is
+# a workflow that dependabot_action_pin_only accepts (Dependabot-authored,
+# strictly paired `uses:` pin swaps). gate_files_touched already exempts those
+# files from the review-needs-mutants hold, but the EFFECTIVE-1970
+# gate-change-pinned lint re-matched them on the raw `.github/workflows/*` glob
+# and posted a mechanical "missing pinning test" CHANGES REQUIRED that nobody
+# could clear (Dependabot cannot author a scripts/ci test). Fail closed: any
+# section that is not provably a pin-only bump is kept, so the lint still sees
+# it; every other gate file / exit-code change in the same PR is still linted.
+pin_lint_diff_sans_dependabot_pins() {
+    local pr="$1" diff_file="$2" f drop=""
+    while IFS= read -r f; do
+        [[ -z "$f" ]] && continue
+        case "$f" in
+            .github/workflows/*.yml|.github/workflows/*.yaml) : ;;
+            *) continue ;;
+        esac
+        if dependabot_action_pin_only "$pr" "$f"; then
+            drop+="$f"$'\n'
+        fi
+    done < <(sed -nE 's|^diff --git a/.+ b/(.+)$|\1|p' "$diff_file")
+    if [[ -z "$drop" ]]; then cat "$diff_file"; return 0; fi
+    DROP_FILES="$drop" awk '
+        BEGIN { n = split(ENVIRON["DROP_FILES"], a, "\n"); for (i = 1; i <= n; i++) if (a[i] != "") d[a[i]] = 1 }
+        /^diff --git a\// {
+            skip = 0
+            for (k in d) if ($0 == "diff --git a/" k " b/" k) skip = 1
+        }
+        !skip { print }' "$diff_file"
+}
+
 gate_files_touched() {
     local pr="$1" files f glob
     files="$(CHUMP_GH_CALL_CRITICALITY=background GH pr view "$pr" ${REPO:+--repo "$REPO"} \
@@ -1860,7 +1892,12 @@ print(any(((l or {}).get("name") or "") == "review-held" for l in d.get("labels"
     # something a blind repair agent should guess at.
     GH pr diff "$pr" ${REPO:+--repo "$REPO"} > "$run_dir/diff.patch" 2>/dev/null || : > "$run_dir/diff.patch"
     local pin_out pin_rc
-    pin_out="$(bash "$REPO_ROOT/scripts/ci/test-gate-change-pinned.sh" --diff-file "$run_dir/diff.patch" --skip-self-test 2>&1)" && pin_rc=0 || pin_rc=$?
+    # PR #6382: Dependabot uses:-only workflow pin bumps are exempt from the
+    # pinning-test rule (same exemption gate_files_touched applies) — lint the
+    # diff with those file sections removed. Everything else is still linted.
+    pin_lint_diff_sans_dependabot_pins "$pr" "$run_dir/diff.patch" > "$run_dir/diff.lint.patch" 2>/dev/null \
+        || cp "$run_dir/diff.patch" "$run_dir/diff.lint.patch"
+    pin_out="$(bash "$REPO_ROOT/scripts/ci/test-gate-change-pinned.sh" --diff-file "$run_dir/diff.lint.patch" --skip-self-test 2>&1)" && pin_rc=0 || pin_rc=$?
     if [[ "$pin_rc" == 2 ]]; then
         log "PR #$pr: gate-change-pinned lint setup error (rc=2) — holding without posting verdict (EFFECTIVE-1970)"
         label_add "$pr" "$REVIEW_HOLD_LABEL"

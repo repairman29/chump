@@ -288,5 +288,94 @@ gate_files_touched 1 >/dev/null \
     && ok "empty/unreadable author fails closed" \
     || bad "empty author escaped hold"
 
+# ── 12-16. PR #6382: the EFFECTIVE-1970 gate-change-pinned lint must not
+# re-block an exempt Dependabot pin bump with "missing pinning test".
+# Mutants these catch:
+#   * the organ lints the RAW diff again (12 fails: lint flags audit.yml);
+#   * the strip drops workflow sections without the dependabot_action_pin_only
+#     proof (13/14 fail: human-authored or run:-editing workflow escapes);
+#   * the strip drops the whole diff / non-workflow sections (15 fails).
+eval "$(fn pin_lint_diff_sans_dependabot_pins)"
+LINT="$REPO_ROOT/scripts/ci/test-gate-change-pinned.sh"
+LINT_IN="$(mktemp)"; LINT_OUT="$(mktemp)"
+lint_stripped() {
+    cp "$DIFF_FILE" "$LINT_IN"
+    pin_lint_diff_sans_dependabot_pins 1 "$LINT_IN" > "$LINT_OUT"
+    bash "$LINT" --diff-file "$LINT_OUT" --skip-self-test >/dev/null 2>&1
+}
+
+# 12. Exact PR #6382 shape: dependabot, one workflow, one paired uses: swap.
+set_author "app/dependabot"
+cat > "$DIFF_FILE" <<'DIFF'
+diff --git a/.github/workflows/audit.yml b/.github/workflows/audit.yml
+index 5a09ea30a0..321f7449e2 100644
+--- a/.github/workflows/audit.yml
++++ b/.github/workflows/audit.yml
+@@ -241,7 +241,7 @@ jobs:
+         timeout-minutes: 15
+-        uses: awalsh128/cache-apt-pkgs-action@v2.0.3
++        uses: awalsh128/cache-apt-pkgs-action@v2.0.4
+         with:
+DIFF
+bash "$LINT" --diff-file "$DIFF_FILE" --skip-self-test >/dev/null 2>&1 \
+    && bad "precondition: raw lint should flag the unpinned workflow diff" \
+    || ok "precondition: raw lint flags the #6382 diff (the bug being fixed)"
+lint_stripped \
+    && ok "dependabot uses:-only pin bump (#6382 shape) passes the pinning lint" \
+    || bad "dependabot uses:-only pin bump still blocked by missing-pinning-test"
+
+# 13. Identical diff, human author -> STILL blocked by the pinning lint.
+set_author "repairman29"
+lint_stripped \
+    && bad "non-dependabot workflow edit escaped the pinning lint" \
+    || ok "non-dependabot identical diff still needs a pinning test"
+
+# 14. Dependabot author but the workflow edit touches run: -> STILL blocked.
+set_author "app/dependabot"
+cat > "$DIFF_FILE" <<'DIFF'
+diff --git a/.github/workflows/audit.yml b/.github/workflows/audit.yml
+--- a/.github/workflows/audit.yml
++++ b/.github/workflows/audit.yml
+@@ -10,3 +10,3 @@ jobs:
+-        uses: actions/checkout@v4
++        uses: actions/checkout@v5
+-        run: echo a
++        run: echo b
+DIFF
+lint_stripped \
+    && bad "dependabot run: edit escaped the pinning lint" \
+    || ok "dependabot workflow edit touching run: still needs a pinning test"
+
+# 15. Dependabot pin bump + another ship gate in the same diff -> STILL blocked
+#     (only the exempt workflow section is stripped, the rest is linted).
+cat > "$DIFF_FILE" <<'DIFF'
+diff --git a/.github/workflows/audit.yml b/.github/workflows/audit.yml
+--- a/.github/workflows/audit.yml
++++ b/.github/workflows/audit.yml
+@@ -10,3 +10,3 @@ jobs:
+-        uses: actions/checkout@v4
++        uses: actions/checkout@v5
+diff --git a/scripts/coord/bot-merge.sh b/scripts/coord/bot-merge.sh
+--- a/scripts/coord/bot-merge.sh
++++ b/scripts/coord/bot-merge.sh
+@@ -1,1 +1,2 @@
+ set -e
++echo changed
+DIFF
+lint_stripped \
+    && bad "bot-merge.sh escaped the pinning lint alongside a dependabot pin" \
+    || ok "dependabot pin + bot-merge.sh still needs a pinning test"
+grep -q '^diff --git a/scripts/coord/bot-merge.sh' "$LINT_OUT" \
+    && ! grep -q 'workflows/audit.yml' "$LINT_OUT" \
+    && ok "strip removes only the exempt workflow section" \
+    || bad "strip removed the wrong sections"
+
+# 16. Structural: the organ feeds the STRIPPED diff to the lint, not the raw one.
+grep -q 'test-gate-change-pinned.sh" --diff-file "\$run_dir/diff.lint.patch"' "$ORGAN" \
+    && grep -q 'pin_lint_diff_sans_dependabot_pins "\$pr" "\$run_dir/diff.patch" > "\$run_dir/diff.lint.patch"' "$ORGAN" \
+    && ok "organ lints the dependabot-stripped diff" \
+    || bad "organ must lint diff.lint.patch produced by pin_lint_diff_sans_dependabot_pins"
+rm -f "$LINT_IN" "$LINT_OUT"
+
 echo "passed=$PASS failed=$FAIL"
 [[ "$FAIL" == 0 ]]
