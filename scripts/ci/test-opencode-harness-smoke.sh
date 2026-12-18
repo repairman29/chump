@@ -86,12 +86,42 @@ else
     fail "codex command CRASHED under set -u (unbound var)"
 fi
 
+# ── 2b. agy: no unbound var, normalizes Claude shorthand, places flags before -p
+echo "[agy-prompt]"
+_agy_sonnet_argv() {
+    ( set -u
+      HARNESS_SPAWN_MODE="agy-prompt"
+      HARNESS_SPAWN_PROGRAM="/usr/local/bin/agy"
+      TO="timeout 1800s"
+      prompt="implement the acceptance criteria for gap X"
+      _model_arg=(--model sonnet)
+      # shellcheck source=/dev/null
+      source "$CMD_LIB"
+      build_harness_cmd
+      printf '%s\n' "${_HARNESS_CMD[@]}"
+    )
+}
+if agy_argv="$(_agy_sonnet_argv 2>/dev/null)"; then
+    ok "agy command builds under set -u (no unbound var)"
+    grep -qx -- '--dangerously-skip-permissions' <<<"$agy_argv" && ok "agy argv passes --dangerously-skip-permissions" || fail "agy argv missing --dangerously-skip-permissions"
+    grep -qx -- '--disable-slash-commands' <<<"$agy_argv" && ok "agy argv passes --disable-slash-commands" || fail "agy argv missing --disable-slash-commands"
+    grep -qx 'gemini-4-neon-high' <<<"$agy_argv" && ok "agy argv normalizes sonnet -> gemini-4-neon-high" || fail "agy argv did not normalize sonnet model"
+    grep -qx -- '-p' <<<"$agy_argv" && ok "agy argv passes -p prompt flag" || fail "agy argv missing -p"
+    grep -q 'gap X' <<<"$agy_argv" && ok "agy argv carries the prompt" || fail "agy prompt not in argv"
+else
+    fail "agy command CRASHED under set -u (unbound var)"
+fi
+
 # ── 3. harness cfg files set the expected mode/program ───────────────────────
 echo "[harness configs]"
 ( set -u; source "$HARNESS_DIR/opencode.sh"
   [[ "${HARNESS_SPAWN_MODE:-}" == "opencode-prompt" ]] && [[ "${HARNESS_SPAWN_PROGRAM:-}" == "opencode" ]] ) \
   && ok "harnesses/opencode.sh sets opencode-prompt + opencode" \
   || fail "harnesses/opencode.sh mode/program drift"
+( set -u; CHUMP_AGY_BIN="/bin/sh" source "$HARNESS_DIR/agy.sh"
+  [[ "${HARNESS_SPAWN_MODE:-}" == "agy-prompt" ]] && [[ "${HARNESS_SPAWN_PROGRAM:-}" == "/bin/sh" ]] ) \
+  && ok "harnesses/agy.sh sets agy-prompt + honors CHUMP_AGY_BIN" \
+  || fail "harnesses/agy.sh mode/program drift"
 
 # ── 4. Tier 2 (opt-in): live opencode round-trip ─────────────────────────────
 echo "[live spawn — Tier 2]"

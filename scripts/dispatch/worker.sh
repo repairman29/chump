@@ -274,6 +274,9 @@ FLEET_EFFORT_FILTER="${FLEET_EFFORT_FILTER:-xs,s,m,l,xl}"
 # to `claude` whenever any OAUTH token was present — a silent divergence that
 # burned the subscription when the operator thought they'd switched to the
 # free tier. Precedence: explicit FLEET_BACKEND > CHUMP_WORK_BACKEND > default.
+if [[ "${CHUMP_AGENT_HARNESS:-}" == "agy" && -z "${FLEET_BACKEND:-}" && -z "${CHUMP_WORK_BACKEND:-}" ]]; then
+    FLEET_BACKEND="agy"
+fi
 if [[ -z "${ANTHROPIC_API_KEY:-}" \
    && -z "${CLAUDE_CODE_OAUTH_TOKEN:-}" \
    && ! -s "${HOME}/.chump/oauth-token.json" ]]; then
@@ -424,9 +427,12 @@ export BASH_DEFAULT_TIMEOUT_MS="${BASH_DEFAULT_TIMEOUT_MS:-900000}"
 export BASH_MAX_TIMEOUT_MS="${BASH_MAX_TIMEOUT_MS:-1800000}"
 
 # INFRA-1045: harness dispatch — which AI tool drives this worker.
-# Values: claude (default) / opencode / codex / manual
+# Values: claude (default) / opencode / codex / agy / manual
 # Each harness defines HARNESS_SPAWN_PROGRAM, HARNESS_SPAWN_MODE,
 # HARNESS_GIT_EMAIL, HARNESS_GIT_NAME in scripts/dispatch/harnesses/<name>.sh.
+if [[ "${FLEET_BACKEND:-}" == "agy" && -z "${CHUMP_AGENT_HARNESS:-}" ]]; then
+    CHUMP_AGENT_HARNESS="agy"
+fi
 CHUMP_AGENT_HARNESS="${CHUMP_AGENT_HARNESS:-claude}"
 export CHUMP_AGENT_HARNESS
 HARNESS_SPAWN_PROGRAM="claude"
@@ -953,6 +959,14 @@ probe_free_tier_live() {
 probe_sub_live() {
     if [[ -n "${CHUMP_FAKE_SUB_PROBE:-}" ]]; then
         [[ "$CHUMP_FAKE_SUB_PROBE" == "live" ]] && return 0 || return 1
+    fi
+    if [[ "${HARNESS_SPAWN_MODE:-claude-p}" == "agy-prompt" || "${FLEET_BACKEND:-}" == "agy" ]]; then
+        local _agy_probe_bin="${HARNESS_SPAWN_PROGRAM:-${CHUMP_AGY_BIN:-agy}}"
+        command -v "$_agy_probe_bin" >/dev/null 2>&1 || [[ -x "$_agy_probe_bin" ]] || return 1
+        ( cd /tmp && SSH_CONNECTION="${SSH_CONNECTION:-1}" timeout "${CHUMP_SUB_PROBE_TIMEOUT_S:-45}" \
+            "$_agy_probe_bin" --mode auto --dangerously-skip-permissions --disable-slash-commands \
+            --model gemini-4-hydrogen-low -p "Reply with exactly: PONG" 2>/dev/null | grep -q PONG )
+        return $?
     fi
     command -v claude >/dev/null 2>&1 || return 1
     ( cd /tmp && timeout "${CHUMP_SUB_PROBE_TIMEOUT_S:-45}" \
@@ -2217,7 +2231,7 @@ print('1' if (p == 'P0' and dom == 'MISSION' and e in ('m', 'l', 'xl')) else '0'
     fi
 
     case "$FLEET_BACKEND" in
-        claude)
+        claude|agy)
             # ── INFRA-371: inline gap briefing (cut token burn) ──────────
             # Pre-fix: prompt was "Ship gap X. Read CLAUDE.md and AGENTS.md
             # first..." which forced ~30K tokens of mandatory reads on every
@@ -2367,7 +2381,7 @@ When done, reply with the PR number only (e.g. \"#1234\")."
             if [[ "${HARNESS_SPAWN_MODE:-claude-p}" != "claude-p" ]]; then
                 _rc_harness=0
                 case "${HARNESS_SPAWN_MODE}" in
-                    opencode-prompt|codex-prompt)
+                    opencode-prompt|codex-prompt|agy-prompt)
                         # EFFECTIVE-323: argv built by the unit-tested
                         # build_harness_cmd (harness-cmd.sh) — single source of
                         # truth, so spawn-command bugs are caught by the smoke
@@ -2375,6 +2389,9 @@ When done, reply with the PR number only (e.g. \"#1234\")."
                         log "spawning ${HARNESS_SPAWN_PROGRAM} (harness=${CHUMP_AGENT_HARNESS}, mode=${HARNESS_SPAWN_MODE}, timeout ${FLEET_TIMEOUT_S}s) → $cycle_log"
                         build_harness_cmd
                         ( cd "$wt_path" || exit 99
+                          if [[ "${HARNESS_SPAWN_MODE}" == "agy-prompt" ]]; then
+                              export SSH_CONNECTION="${SSH_CONNECTION:-1}"
+                          fi
                           "${_HARNESS_CMD[@]}"
                         ) >"$cycle_log" 2>&1
                         _rc_harness=$?
