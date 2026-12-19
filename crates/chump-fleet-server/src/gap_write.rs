@@ -750,11 +750,32 @@ fn append_reserve_args(reserve_args: &mut Vec<String>, req: &GapWriteRequest) {
             reserve_args.push(ac.join("|"));
         }
     }
-    if let Some(ref external_repo) = req.external_repo {
+    if let Some(repo) = req
+        .external_repo
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
         reserve_args.push("--external-repo".into());
-        reserve_args.push(external_repo.clone());
+        reserve_args.push(repo.to_string());
         reserve_args.push("--mode-d".into());
     }
+}
+
+/// INFRA-9811: detect when a resolved `chump` binary predates INFRA-2170 and
+/// rejects `--mode-d` with an "unknown flag" error.
+pub(crate) fn is_unknown_mode_d_error(err_msg: &str) -> bool {
+    let lower = err_msg.to_ascii_lowercase();
+    lower.contains("unknown flag") && lower.contains("--mode-d")
+}
+
+/// INFRA-9811: remove `--mode-d` from a `gap reserve` arg vector for a single
+/// backward-compatibility retry against a pre-INFRA-2170 `chump` binary.
+pub(crate) fn strip_mode_d_flag(args: &[String]) -> Vec<String> {
+    args.iter()
+        .filter(|arg| arg.as_str() != "--mode-d")
+        .cloned()
+        .collect()
 }
 
 pub fn execute_gap_write(
@@ -819,7 +840,29 @@ pub fn execute_gap_write(
             append_reserve_args(&mut reserve_args, &req);
             let reserve_args_ref: Vec<&str> = reserve_args.iter().map(String::as_str).collect();
 
-            let stdout = run_chump(&chump, repo_root, &reserve_args_ref)?;
+            let stdout = match run_chump(&chump, repo_root, &reserve_args_ref) {
+                Ok(out) => out,
+                Err(err)
+                    if reserve_args.iter().any(|a| a == "--mode-d")
+                        && is_unknown_mode_d_error(&err.to_string()) =>
+                {
+                    // INFRA-9811: the resolved `chump` binary predates INFRA-2170
+                    // and rejected `--mode-d` as an unknown flag. Retry once
+                    // without `--mode-d` so canonical external-repo reserves
+                    // succeed during rolling binary skew while current `chump`
+                    // binaries still receive `--mode-d` first (preserving the
+                    // INFRA-2170 picker safety guard).
+                    tracing::warn!(
+                        chump = %chump.display(),
+                        "chump binary rejected --mode-d as unknown flag; retrying gap reserve without --mode-d"
+                    );
+                    let fallback_args = strip_mode_d_flag(&reserve_args);
+                    let fallback_refs: Vec<&str> =
+                        fallback_args.iter().map(String::as_str).collect();
+                    run_chump(&chump, repo_root, &fallback_refs)?
+                }
+                Err(err) => return Err(err),
+            };
             let gap_id = parse_gap_id(&stdout).ok_or_else(|| {
                 anyhow::anyhow!(
                     "could not parse gap id from reserve output: {}",
@@ -1832,6 +1875,63 @@ mod tests {
         assert!(
             !args.contains(&"--mode-d".to_string()),
             "should not have --mode-d without external_repo"
+        );
+    }
+
+    #[test]
+    fn append_reserve_args_omits_mode_d_for_blank_external_repo() {
+        let blank_ext: GapWriteRequest = serde_json::from_str(
+            r#"{"op":"reserve","domain":"INFRA","title":"test","external_repo":"   "}"#,
+        )
+        .unwrap();
+        let mut args = vec!["gap".into(), "reserve".into()];
+        append_reserve_args(&mut args, &blank_ext);
+        assert!(
+            !args.contains(&"--external-repo".to_string()),
+            "blank external_repo should not emit --external-repo"
+        );
+        assert!(
+            !args.contains(&"--mode-d".to_string()),
+            "blank external_repo should not emit --mode-d"
+        );
+    }
+
+    #[test]
+    fn unknown_mode_d_error_detection_and_strip_helper() {
+        assert!(is_unknown_mode_d_error(
+            r#"`chump gap reserve --external-repo a/b --mode-d` failed: chump gap reserve: unknown flag "--mode-d""#
+        ));
+        assert!(is_unknown_mode_d_error("unknown flag --mode-d"));
+        assert!(!is_unknown_mode_d_error(
+            r#"chump gap reserve: unknown flag "--worktree""#
+        ));
+        assert!(!is_unknown_mode_d_error(
+            "chump gap reserve: --external-repo a/b requires a Mode-D marker (--mode-d); refusing"
+        ));
+
+        let original: Vec<String> = [
+            "gap",
+            "reserve",
+            "--domain",
+            "INFRA",
+            "--external-repo",
+            "acme/widget",
+            "--mode-d",
+        ]
+        .iter()
+        .map(|s| s.to_string())
+        .collect();
+        let stripped = strip_mode_d_flag(&original);
+        assert_eq!(
+            stripped,
+            vec![
+                "gap",
+                "reserve",
+                "--domain",
+                "INFRA",
+                "--external-repo",
+                "acme/widget",
+            ]
         );
     }
 

@@ -619,6 +619,174 @@ exit 0
         "must not forward blanket --force: {last_mission_reserve}"
     );
 
+    // ── INFRA-9811: unknown flag --mode-d compatibility fallback ─────────────
+    // (6) Pre-INFRA-2170 `chump` binary rejects `--mode-d` with `unknown flag "--mode-d"`.
+    //     `POST /api/gap` op=reserve with `external_repo` must try `--mode-d` first
+    //     and transparently retry once without `--mode-d` instead of returning 500.
+    let legacy_dir = dir.join("legacy-mode-d");
+    std::fs::create_dir_all(&legacy_dir).unwrap();
+    let legacy_log = legacy_dir.join("legacy-chump.log");
+    let legacy_bin = legacy_dir.join("fake-chump-legacy");
+    std::fs::write(
+        &legacy_bin,
+        format!(
+            r#"#!/bin/sh
+echo "$@" >> "{log}"
+case "$1 $2" in
+  "gap reserve")
+    for a in "$@"; do
+      if [ "$a" = "--mode-d" ]; then
+        echo 'chump gap reserve: unknown flag "--mode-d"' >&2
+        exit 2
+      fi
+    done
+    echo "INFRA-9811"
+    exit 0
+    ;;
+  *)
+    exit 0
+    ;;
+esac
+"#,
+            log = legacy_log.display(),
+        ),
+    )
+    .unwrap();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let mut perms = std::fs::metadata(&legacy_bin).unwrap().permissions();
+        perms.set_mode(0o755);
+        std::fs::set_permissions(&legacy_bin, perms).unwrap();
+    }
+    std::env::set_var("CHUMP_BIN", &legacy_bin);
+    let (status, legacy_body) = post_gap(
+        build_app(&legacy_dir),
+        Some("Bearer s3cret-token"),
+        json!({
+            "op": "reserve",
+            "domain": "INFRA",
+            "title": "external repo reserve against pre-INFRA-2170 chump",
+            "external_repo": "repairman29/froogle",
+            "force": true
+        }),
+    )
+    .await;
+    assert_eq!(
+        status,
+        StatusCode::ACCEPTED,
+        "legacy binary rejecting --mode-d must fall back cleanly: {legacy_body:?}"
+    );
+    assert_eq!(
+        legacy_body.get("gap_id").and_then(|v| v.as_str()),
+        Some("INFRA-9811")
+    );
+    let legacy_calls: Vec<String> = std::fs::read_to_string(&legacy_log)
+        .unwrap_or_default()
+        .lines()
+        .filter(|l| l.starts_with("gap reserve"))
+        .map(str::to_string)
+        .collect();
+    assert_eq!(
+        legacy_calls.len(),
+        2,
+        "expected initial --mode-d attempt + 1 fallback retry without --mode-d, got: {legacy_calls:?}"
+    );
+    assert!(
+        legacy_calls[0].contains("--external-repo repairman29/froogle")
+            && legacy_calls[0].contains("--mode-d"),
+        "first attempt must include --external-repo and --mode-d: {}",
+        legacy_calls[0]
+    );
+    assert!(
+        legacy_calls[1].contains("--external-repo repairman29/froogle")
+            && !legacy_calls[1].contains("--mode-d"),
+        "fallback retry must keep --external-repo and drop --mode-d: {}",
+        legacy_calls[1]
+    );
+
+    // (7) Current (post-INFRA-2170) `chump` binary requires `--mode-d` alongside
+    //     `--external-repo` and must succeed on the first attempt without retry.
+    let modern_dir = dir.join("modern-mode-d");
+    std::fs::create_dir_all(&modern_dir).unwrap();
+    let modern_log = modern_dir.join("modern-chump.log");
+    let modern_bin = modern_dir.join("fake-chump-modern");
+    std::fs::write(
+        &modern_bin,
+        format!(
+            r#"#!/bin/sh
+echo "$@" >> "{log}"
+case "$1 $2" in
+  "gap reserve")
+    has_ext=0
+    has_mode_d=0
+    for a in "$@"; do
+      [ "$a" = "--external-repo" ] && has_ext=1
+      [ "$a" = "--mode-d" ] && has_mode_d=1
+    done
+    if [ "$has_ext" = "1" ] && [ "$has_mode_d" = "0" ]; then
+      echo "chump gap reserve: --external-repo requires a Mode-D marker (--mode-d); refusing" >&2
+      exit 2
+    fi
+    echo "INFRA-9812"
+    exit 0
+    ;;
+  *)
+    exit 0
+    ;;
+esac
+"#,
+            log = modern_log.display(),
+        ),
+    )
+    .unwrap();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let mut perms = std::fs::metadata(&modern_bin).unwrap().permissions();
+        perms.set_mode(0o755);
+        std::fs::set_permissions(&modern_bin, perms).unwrap();
+    }
+    std::env::set_var("CHUMP_BIN", &modern_bin);
+    let (status, modern_body) = post_gap(
+        build_app(&modern_dir),
+        Some("Bearer s3cret-token"),
+        json!({
+            "op": "reserve",
+            "domain": "INFRA",
+            "title": "external repo reserve against post-INFRA-2170 chump",
+            "external_repo": "repairman29/froogle",
+            "force": true
+        }),
+    )
+    .await;
+    assert_eq!(
+        status,
+        StatusCode::ACCEPTED,
+        "modern binary requiring --mode-d must succeed on first attempt: {modern_body:?}"
+    );
+    assert_eq!(
+        modern_body.get("gap_id").and_then(|v| v.as_str()),
+        Some("INFRA-9812")
+    );
+    let modern_calls: Vec<String> = std::fs::read_to_string(&modern_log)
+        .unwrap_or_default()
+        .lines()
+        .filter(|l| l.starts_with("gap reserve"))
+        .map(str::to_string)
+        .collect();
+    assert_eq!(
+        modern_calls.len(),
+        1,
+        "modern binary should succeed in 1 reserve attempt: {modern_calls:?}"
+    );
+    assert!(
+        modern_calls[0].contains("--external-repo repairman29/froogle")
+            && modern_calls[0].contains("--mode-d"),
+        "modern reserve must pass --external-repo and --mode-d: {}",
+        modern_calls[0]
+    );
+
     std::env::remove_var(BATPHONE_TOKEN_ENV);
     std::env::remove_var("CHUMP_BIN");
     let _ = std::fs::remove_dir_all(&dir);
