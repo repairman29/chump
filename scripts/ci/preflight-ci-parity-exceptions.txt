@@ -383,6 +383,8 @@ test-inbox-lane-filter.sh     # reason: EFFECTIVE-029 lane-filter is SessionStar
 # preflight already runs `cargo test`.
 test-chump-improve.sh  # reason: Tier-C integration test; logic covered by cargo test (src/improve.rs); full shell integration test deferred mirror EFFECTIVE-177
 chump improve orchestrator  # reason: Tier-C integration test (test-chump-improve.sh); cargo test covers the logic in src/improve.rs; full shell mirror deferred (EFFECTIVE-177)
+test-proactor-completion-buffer-gate.sh  # reason: Tier-C integration test requiring built chump binary; Rust unit tests in crates/chump-gap-store/src/completion_buffer.rs cover logic under cargo test [gap: EFFECTIVE-1543]
+proactor completion-buffer  # reason: Tier-C integration test (test-proactor-completion-buffer-gate.sh); covered by chump-gap-store unit tests [gap: EFFECTIVE-1543]
 test-auth-status.sh       # reason: RESILIENT-086 auth validity probe; runs in audit shard with CI credential context (mirror in preflight is a follow-up)
 curator pillar no-overlap — every agent declares unique primary_pillar (MISSION-003)       # reason: agent-doc lint over .claude/agents/*.md, CI-only sweep; preflight mirror is a MISSION-003 follow-up
 inbox-watcher pattern — every checked-in agent arms event-driven wake (INFRA-1936 / MISSION-003)   # reason: agent-doc lint over .claude/agents/*.md, CI-only sweep; preflight mirror is a MISSION-003 follow-up

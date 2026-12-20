@@ -14,10 +14,41 @@ fn open_db() -> Result<r2d2::PooledConnection<r2d2_sqlite::SqliteConnectionManag
 }
 
 #[cfg(test)]
+std::thread_local! {
+    static TEST_TASK_DB_PATH: std::cell::RefCell<Option<PathBuf>> = const { std::cell::RefCell::new(None) };
+}
+
+#[cfg(test)]
+pub(crate) struct TestTaskDbGuard;
+
+#[cfg(test)]
+impl TestTaskDbGuard {
+    pub(crate) fn new(path: PathBuf) -> Self {
+        TEST_TASK_DB_PATH.with(|cell| {
+            *cell.borrow_mut() = Some(path);
+        });
+        Self
+    }
+}
+
+#[cfg(test)]
+impl Drop for TestTaskDbGuard {
+    fn drop(&mut self) {
+        TEST_TASK_DB_PATH.with(|cell| {
+            *cell.borrow_mut() = None;
+        });
+    }
+}
+
+#[cfg(test)]
 fn open_db() -> Result<rusqlite::Connection> {
-    let path = std::env::current_dir()
-        .unwrap_or_else(|_| PathBuf::from("."))
-        .join(DB_FILENAME);
+    let path = TEST_TASK_DB_PATH
+        .with(|cell| cell.borrow().clone())
+        .unwrap_or_else(|| {
+            std::env::current_dir()
+                .unwrap_or_else(|_| PathBuf::from("."))
+                .join(DB_FILENAME)
+        });
     if let Some(p) = path.parent() {
         let _ = std::fs::create_dir_all(p);
     }
@@ -192,7 +223,6 @@ fn row_from_query(r: &rusqlite::Row) -> Result<TaskRow, rusqlite::Error> {
 }
 
 pub fn task_list(status_filter: Option<&str>) -> Result<Vec<TaskRow>> {
-    let conn = open_db()?;
     let sql = match status_filter {
         Some("open") => format!("{} WHERE status = 'open'{}", TASK_SELECT, TASK_ORDER),
         Some("blocked") => format!("{} WHERE status = 'blocked'{}", TASK_SELECT, TASK_ORDER),
@@ -211,6 +241,7 @@ pub fn task_list(status_filter: Option<&str>) -> Result<Vec<TaskRow>> {
             TASK_SELECT, TASK_ORDER
         ),
     };
+    let conn = open_db()?;
     let mut stmt = conn.prepare(&sql)?;
     let rows = stmt.query_map([], row_from_query)?;
     rows.collect::<Result<Vec<_>, _>>().map_err(Into::into)
