@@ -109,9 +109,13 @@ echo ""; exit 0
 EOF
 chmod +x "$TMP/bin/gh"
 
-# ── fake chump: record `gap ship` calls (gap id + closed-pr) ───────────────────
+# ── fake chump: record `gap ship` and any illicit `gap link-pr` calls ─────────
 cat >"$TMP/bin/chump" <<EOF
 #!/usr/bin/env bash
+if [[ "\$1" == "gap" && "\$2" == "link-pr" ]]; then
+  echo "\$*" >> "$TMP/link-pr-calls.txt"
+  exit 2
+fi
 if [[ "\$1" == "gap" && "\$2" == "ship" ]]; then
   echo "\$3 \$5" >> "$TMP/shipped.txt"
 fi
@@ -239,6 +243,72 @@ if grep -qE '_PARTIAL_BODY_RE|def pr_body\(|--json.?body' "$SCRIPT"; then
   fail "gap-doctor-reconcile.py still references a PARTIAL body regex / pr_body / --json body"
 else
   pass "source carries no PARTIAL body regex, no pr_body(), no --json body"
+fi
+
+# CREDIBLE-1550 AC2 anti-forgery pinning: reconciler must NEVER call `chump gap link-pr`
+# or write directly to `gap_prs` to synthesize a missing PR->gap link at reconcile time.
+if [[ -s "$TMP/link-pr-calls.txt" ]]; then
+  fail "gap-doctor-reconcile.py invoked chump gap link-pr at reconcile time ($(cat "$TMP/link-pr-calls.txt"))"
+else
+  pass "CREDIBLE-1550 AC2: reconciler never invokes chump gap link-pr at reconcile time"
+fi
+if python3 - "$SCRIPT" <<'PY'
+import ast, re, sys
+src = open(sys.argv[1], encoding="utf-8").read()
+if re.search(r"INSERT\s+(?:OR\s+\w+\s+)?INTO\s+gap_prs\b", src, re.IGNORECASE):
+    sys.exit(0)
+tree = ast.parse(src)
+for node in ast.walk(tree):
+    if isinstance(node, ast.Call):
+        fn_src = ast.unparse(node.func) if hasattr(ast, "unparse") else ""
+        if any(k in fn_src for k in ("run", "Popen", "call", "check_call", "check_output")):
+            call_txt = ast.unparse(node)
+            if "link-pr" in call_txt:
+                sys.exit(0)
+sys.exit(1)
+PY
+then
+  fail "gap-doctor-reconcile.py contains a subprocess link-pr call or gap_prs INSERT (would bypass CREDIBLE-1550 AC2)"
+else
+  pass "CREDIBLE-1550 AC2: AST confirms no subprocess link-pr call or gap_prs INSERT in reconciler"
+fi
+forged_links="$(sqlite3 "$STATE_DB" "SELECT COUNT(*) FROM gap_prs WHERE gap_id='CREDIBLE-9006'")"
+if [[ "$forged_links" == "0" ]]; then
+  pass "CREDIBLE-1550 AC2: unlinked CREDIBLE-9006 still has 0 forged gap_prs rows after reconcile"
+else
+  fail "CREDIBLE-1550 AC2: reconciler forged $forged_links gap_prs row(s) for CREDIBLE-9006"
+fi
+
+# Subtest: when `chump gap ship` enforces the real CREDIBLE-1550 AC2 gap_prs FK gate,
+# an unlinked head-branch PR fails closed (emits gap_close_failed, stays open, 0 forged links).
+cat >"$TMP/bin/chump" <<EOF
+#!/usr/bin/env bash
+if [[ "\$1" == "gap" && "\$2" == "link-pr" ]]; then
+  echo "\$*" >> "$TMP/link-pr-calls-strict.txt"
+  exit 2
+fi
+if [[ "\$1" == "gap" && "\$2" == "ship" ]]; then
+  gid="\$3"; pr="\$5"
+  cnt="\$(sqlite3 "$STATE_DB" "SELECT COUNT(*) FROM gap_prs WHERE gap_id='\$gid' AND pr_number=\$pr")"
+  if [[ "\$cnt" == "0" ]]; then
+    echo "CREDIBLE-1550 AC2: refusing to flip \$gid to status=done from PR #\$pr — no gap_prs row" >&2
+    exit 1
+  fi
+  sqlite3 "$STATE_DB" "UPDATE gaps SET status='done', closed_pr=\$pr WHERE id='\$gid'"
+fi
+exit 0
+EOF
+chmod +x "$TMP/bin/chump"
+: > "$AMBIENT"
+( cd "$TMP" && python3 "$SCRIPT" --check-merged-pr-links ) >"$TMP/recon-strict.out" 2>&1 || true
+strict_status="$(sqlite3 "$STATE_DB" "SELECT status FROM gaps WHERE id='CREDIBLE-9006'")"
+strict_links="$(sqlite3 "$STATE_DB" "SELECT COUNT(*) FROM gap_prs WHERE gap_id='CREDIBLE-9006'")"
+if [[ "$strict_status" == "open" && "$strict_links" == "0" && ! -s "$TMP/link-pr-calls-strict.txt" ]] \
+   && grep -q '"gap_id":"CREDIBLE-9006"' "$AMBIENT" 2>/dev/null \
+   && grep -q 'gap_close_failed' "$AMBIENT" 2>/dev/null; then
+  pass "CREDIBLE-1550 AC2: strict FK ship refuses unlinked CREDIBLE-9006 without forging gap_prs (emits gap_close_failed)"
+else
+  fail "CREDIBLE-1550 AC2: strict FK subtest failed (status=$strict_status links=$strict_links ambient=$(cat "$AMBIENT" 2>/dev/null))"
 fi
 
 echo "---"

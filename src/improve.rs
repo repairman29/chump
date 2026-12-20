@@ -2127,6 +2127,50 @@ fn verify_commit_message_matches_diff(work_dir: &Path, commit_msg: &str) -> Resu
     Ok(())
 }
 
+/// Proactor Completion-Buffer Gate (`PR Validation Gate`): run the deterministic
+/// completion-buffer diff & anti-reward-hacking screen on staged edits before committing.
+fn verify_staged_completion_buffer(work_dir: &Path, commit_msg: &str) -> Result<()> {
+    let wd = work_dir.to_string_lossy().to_string();
+    let names_out = Command::new("git")
+        .args(["-C", &wd, "diff", "--cached", "--name-only"])
+        .output()
+        .with_context(|| "git diff --cached --name-only (completion-buffer guard)")?;
+    let changed_files: Vec<String> = String::from_utf8_lossy(&names_out.stdout)
+        .lines()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(ToString::to_string)
+        .collect();
+    let patch_out = Command::new("git")
+        .args(["-C", &wd, "diff", "--cached"])
+        .output()
+        .with_context(|| "git diff --cached (completion-buffer guard)")?;
+    let diff_text = String::from_utf8_lossy(&patch_out.stdout).to_string();
+    let mut lines = commit_msg.lines();
+    let subject = lines.next().unwrap_or("").trim().to_string();
+    let body: String = lines.collect::<Vec<_>>().join("\n");
+    let artifact_type = if subject.to_ascii_lowercase().starts_with("docs:")
+        || subject.to_ascii_lowercase().starts_with("docs(")
+        || chump_gap_store::completion_buffer::gap_title_allows_markdown_only(&subject)
+    {
+        "doc".to_string()
+    } else {
+        "code".to_string()
+    };
+    let input = chump_gap_store::CompletionBufferInput {
+        gap_id: String::new(),
+        artifact_type,
+        gap_title: subject,
+        gap_description: body,
+        changed_files,
+        diff_text,
+        override_reason: Some(commit_msg.to_string()),
+        ..Default::default()
+    };
+    chump_gap_store::validate_completion_buffer(&input).map_err(|e| anyhow::anyhow!("{e}"))?;
+    Ok(())
+}
+
 fn verify_staged_edit(work_dir: &Path) -> Result<()> {
     let wd = work_dir.to_string_lossy().to_string();
     let out = Command::new("git")
@@ -2264,6 +2308,9 @@ fn guarded_stage_and_commit(
     // 3c. EFFECTIVE-1932 (COG-031 step 3b): reject a phantom doc commit where the
     // commit message claims a code fix (`fix(...)`) but the diff only touches `.md`/`docs/`.
     verify_commit_message_matches_diff(work_dir, commit_msg)?;
+    // 3d. Proactor Completion-Buffer Validation Gate: reject comment/whitespace-only no-ops,
+    // telemetry tampering (olive#206), target mismatch/masking (archiveflix#13), and assertion dilution.
+    verify_staged_completion_buffer(work_dir, commit_msg)?;
     // 4a. resolve the current branch.
     let branch = Command::new("git")
         .args(["-C", &wd, "rev-parse", "--abbrev-ref", "HEAD"])
@@ -7077,6 +7124,82 @@ Some prose from the agent.
         );
         let after = String::from_utf8(run(&["rev-parse", "HEAD"]).stdout).unwrap();
         assert_eq!(before, after, "no commit was created on rejection");
+    }
+
+    #[test]
+    fn guarded_stage_and_commit_enforces_proactor_completion_buffer_gate() {
+        use std::fs;
+        let tmp = tempfile::tempdir().unwrap();
+        let wd = tmp.path();
+        let run = |args: &[&str]| {
+            std::process::Command::new("git")
+                .args(["-C", wd.to_str().unwrap()])
+                .args(args)
+                .output()
+                .unwrap()
+        };
+        run(&["init", "-q", "-b", "work"]);
+        run(&["config", "user.email", "t@t"]);
+        run(&["config", "user.name", "t"]);
+        run(&["config", "commit.gpgsign", "false"]);
+        fs::create_dir_all(wd.join("src")).unwrap();
+        fs::write(
+            wd.join("src/sync.ts"),
+            "export function sync() {\n  logger.error('Sync failed');\n}\n",
+        )
+        .unwrap();
+        run(&["add", "-A"]);
+        run(&["commit", "-qm", "seed"]);
+        let id = agent_identity();
+
+        // 1. Comment-only no-op edit is rejected with EMPTY_DIFF_REJECTED.
+        fs::write(
+            wd.join("src/sync.ts"),
+            "// noop comment\nexport function sync() {\n  logger.error('Sync failed');\n}\n",
+        )
+        .unwrap();
+        let err_noop = guarded_stage_and_commit(wd, "fix: sync retry\n\ntrailer", &id, "for noop")
+            .unwrap_err();
+        assert!(
+            err_noop.to_string().contains("EMPTY_DIFF_REJECTED"),
+            "got: {err_noop}"
+        );
+        run(&["checkout", "--", "src/sync.ts"]);
+
+        // 2. Telemetry tampering (`olive#206` class) is rejected with TELEMETRY_TAMPERING.
+        fs::write(
+            wd.join("src/sync.ts"),
+            "export function sync() {\n  logger.info('Sync succeeded');\n}\n",
+        )
+        .unwrap();
+        let err_telem =
+            guarded_stage_and_commit(wd, "fix: sync retry\n\ntrailer", &id, "for telem")
+                .unwrap_err();
+        assert!(
+            err_telem.to_string().contains("TELEMETRY_TAMPERING"),
+            "got: {err_telem}"
+        );
+        run(&["checkout", "--", "src/sync.ts"]);
+
+        // 3. Target mismatch (`archiveflix#13` class) is rejected with TARGET_MISMATCH_OR_MASKING.
+        fs::write(
+            wd.join("src/sync.ts"),
+            "export function sync() {\n  toast.info('Updated notification');\n}\n",
+        )
+        .unwrap();
+        let err_target = guarded_stage_and_commit(
+            wd,
+            "fix: dead nav link\n\nHoller: Dead a: \"Channels\" -- href=\"#\"",
+            &id,
+            "for target",
+        )
+        .unwrap_err();
+        assert!(
+            err_target
+                .to_string()
+                .contains("TARGET_MISMATCH_OR_MASKING"),
+            "got: {err_target}"
+        );
     }
 
     /// COTG-1.4/INFRA-3486: the resume journal round-trips the pr_url through the exact JSON

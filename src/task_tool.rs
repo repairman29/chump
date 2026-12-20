@@ -298,7 +298,10 @@ mod tests {
 
     #[tokio::test]
     async fn list_with_assignee_and_status_validates_and_filters_status() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let _guard = task_db::TestTaskDbGuard::new(tmp.path().join("chump_tasks_test.db"));
         let tool = TaskTool;
+
         let bad = tool
             .execute(json!({"action": "list", "assignee": "jeff", "status": "pending"}))
             .await;
@@ -308,5 +311,56 @@ mod tests {
         );
         let err_msg = bad.unwrap_err().to_string();
         assert!(err_msg.contains("unknown status filter"), "got: {err_msg}");
+
+        // Seed tasks across two assignees and two statuses to kill both the
+        // "drop assignee filter in (Some, Some)" mutant and the "ignore status" mutant.
+        let jeff_open =
+            task_db::task_create("Jeff open task", None, None, Some(2), Some("jeff"), None)
+                .expect("create jeff open");
+        let jeff_done =
+            task_db::task_create("Jeff done task", None, None, Some(1), Some("jeff"), None)
+                .expect("create jeff done");
+        task_db::task_update_status(jeff_done, "done", Some("finished")).expect("mark jeff done");
+        let _other_open = task_db::task_create(
+            "Sprocket open task",
+            None,
+            None,
+            Some(3),
+            Some("sprocket"),
+            None,
+        )
+        .expect("create sprocket open");
+        assert!(jeff_open > 0);
+
+        let open_for_jeff = tool
+            .execute(json!({"action": "list", "assignee": "JEFF", "status": "open"}))
+            .await
+            .expect("valid (assignee, status) list must succeed");
+        assert!(
+            open_for_jeff.contains("Jeff open task"),
+            "expected Jeff's open task in output: {open_for_jeff}"
+        );
+        assert!(
+            !open_for_jeff.contains("Sprocket open task"),
+            "other assignee's task must be filtered out in (Some, Some): {open_for_jeff}"
+        );
+        assert!(
+            !open_for_jeff.contains("Jeff done task"),
+            "done task must be filtered out when status=open: {open_for_jeff}"
+        );
+
+        let done_for_jeff = tool
+            .execute(json!({"action": "list", "assignee": "jeff", "status": "done"}))
+            .await
+            .expect("status=done list for jeff must succeed");
+        assert!(
+            done_for_jeff.contains("Jeff done task"),
+            "expected Jeff's done task in output: {done_for_jeff}"
+        );
+        assert!(
+            !done_for_jeff.contains("Jeff open task")
+                && !done_for_jeff.contains("Sprocket open task"),
+            "unexpected rows in done_for_jeff: {done_for_jeff}"
+        );
     }
 }

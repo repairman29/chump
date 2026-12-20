@@ -10,7 +10,14 @@
 //!   Existing DB rows are NOT overwritten; only new gaps are inserted.
 
 pub mod backend;
+/// Proactor Completion-Buffer Validation Gate (`PR Validation Gate`):
+/// non-empty effective diff, append-only AC receipt gate, and anti-reward-hacking screens.
+pub mod completion_buffer;
 pub mod maintenance;
+pub use completion_buffer::{
+    validate_completion_buffer, AcReceipt, AcReceiptStatus, CompletionBufferInput,
+    CompletionBufferReceipt, CompletionBufferViolation, ValidationRejectionCode,
+};
 /// INFRA-8222: `chump store reconcile` (Phase R R4).
 pub mod reconcile;
 /// CREDIBLE-1700: replay the lost 2026-10-19..29 registry delta (approved
@@ -2078,6 +2085,57 @@ impl GapStore {
         // close is backed by: the one supplied in this call, else the one already
         // on the row (the two-step `--closed-pr` then `--status done` pattern).
         let closing_done = fields.status.as_deref() == Some("done");
+        let is_closing_status = fields.status.as_deref().is_some_and(|s| {
+            TERMINAL_DONE_GUARD_STATUSES.contains(&s) || matches!(s, "obsolete" | "duplicate")
+        });
+        let (cur_notes, cur_evidence): (String, Option<String>) = self
+            .conn
+            .query_row(
+                "SELECT COALESCE(notes, ''), evidence FROM gaps WHERE id=?1",
+                [gap_id],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .unwrap_or_else(|_| (String::new(), None));
+        let merged_notes_for_update: Option<String> = fields.notes.map(|supplied| {
+            if is_closing_status {
+                completion_buffer::merge_append_only_text(&cur_notes, &supplied)
+            } else {
+                supplied
+            }
+        });
+        let merged_evidence_for_update: Option<Option<String>> = fields.evidence.map(|supplied| {
+            if is_closing_status {
+                let merged = completion_buffer::merge_append_only_text(
+                    cur_evidence.as_deref().unwrap_or(""),
+                    &supplied,
+                );
+                if merged.is_empty() {
+                    None
+                } else {
+                    Some(merged)
+                }
+            } else if supplied.is_empty() {
+                None
+            } else {
+                Some(supplied)
+            }
+        });
+        if (closing_done || fields.status.as_deref() == Some("already_satisfied"))
+            && self.already_terminal(gap_id)?.is_none()
+        {
+            let eff_notes = merged_notes_for_update.as_deref().unwrap_or(&cur_notes);
+            let eff_ev = match &merged_evidence_for_update {
+                Some(opt) => opt.as_deref(),
+                None => cur_evidence.as_deref(),
+            };
+            let mut receipts = Vec::new();
+            if let Some(ev) = eff_ev {
+                receipts.extend(completion_buffer::parse_ac_receipts_from_text(ev));
+            }
+            receipts.extend(completion_buffer::parse_ac_receipts_from_text(eff_notes));
+            completion_buffer::evaluate_ac_receipts(gap_id, &receipts)
+                .map_err(|e| anyhow::anyhow!("{e}"))?;
+        }
         // finalize_status_done stamps closed_date = today (live-ship semantics).
         // A caller that supplied an explicit closed_date (historical migration /
         // byte-stable YAML round-trip) must keep it, so capture it here and
@@ -2134,7 +2192,7 @@ impl GapStore {
             sets.push("depends_on=?");
             vals.push(Box::new(v));
         }
-        if let Some(v) = fields.notes {
+        if let Some(v) = merged_notes_for_update {
             sets.push("notes=?");
             vals.push(Box::new(v));
         }
@@ -2191,14 +2249,11 @@ impl GapStore {
                 vals.push(Box::new(v));
             }
         }
-        // CREDIBLE-107: evidence blob (nullable TEXT). Empty string clears it.
-        if let Some(v) = fields.evidence {
+        // CREDIBLE-107: evidence blob (nullable TEXT). Append-only on terminal close;
+        // empty string clears it only on open/non-closing updates.
+        if let Some(v) = merged_evidence_for_update {
             sets.push("evidence=?");
-            if v.is_empty() {
-                vals.push(Box::new(Option::<String>::None));
-            } else {
-                vals.push(Box::new(v));
-            }
+            vals.push(Box::new(v));
         }
         // EFFECTIVE-363: artifact_type. Falls back to 'code' on empty string
         // rather than NULL — the column is NOT NULL DEFAULT 'code'.
@@ -2302,24 +2357,7 @@ impl GapStore {
         if !artifact_type.trim().eq_ignore_ascii_case("code") {
             return Ok(());
         }
-        let tl = title.to_ascii_lowercase();
-        if [
-            ".md",
-            "doc",
-            "readme",
-            "runbook",
-            "guide",
-            "spec",
-            "audit",
-            "manifest",
-            "changelog",
-            "architecture",
-            "design",
-            "postmortem",
-        ]
-        .iter()
-        .any(|kw| tl.contains(kw))
-        {
+        if completion_buffer::gap_title_allows_markdown_only(&title) {
             return Ok(());
         }
         let Some(sha) = proof_of_merge_sha(&self.repo_root, gap_id, Some(pr)) else {
@@ -2361,6 +2399,112 @@ impl GapStore {
                  PR or set `--artifact-type doc` if this gap is genuinely documentation-only."
             );
         }
+        Ok(())
+    }
+
+    fn verify_stored_ac_receipts_for_close(&self, gap_id: &str) -> Result<()> {
+        let (notes, evidence): (String, Option<String>) = match self.conn.query_row(
+            "SELECT COALESCE(notes, ''), evidence FROM gaps WHERE id=?1",
+            [gap_id],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        ) {
+            Ok(pair) => pair,
+            Err(_) => return Ok(()),
+        };
+        let mut receipts = Vec::new();
+        if let Some(ev) = evidence.as_deref() {
+            receipts.extend(completion_buffer::parse_ac_receipts_from_text(ev));
+        }
+        receipts.extend(completion_buffer::parse_ac_receipts_from_text(&notes));
+        completion_buffer::evaluate_ac_receipts(gap_id, &receipts)
+            .map_err(|e| anyhow::anyhow!("{e}"))?;
+        Ok(())
+    }
+
+    fn verify_completion_buffer_for_pr(&self, gap_id: &str, pr: i64) -> Result<()> {
+        if !self.repo_root.join(".git").exists() {
+            return Ok(());
+        }
+        let (artifact_type, title, description, notes, evidence): (
+            String,
+            String,
+            String,
+            String,
+            Option<String>,
+        ) = match self.conn.query_row(
+            "SELECT artifact_type, COALESCE(title, ''), COALESCE(description, ''), COALESCE(notes, ''), evidence FROM gaps WHERE id=?1",
+            [gap_id],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)),
+        ) {
+            Ok(row) => row,
+            Err(_) => return Ok(()),
+        };
+        let Some(sha) = proof_of_merge_sha(&self.repo_root, gap_id, Some(pr)) else {
+            return Ok(());
+        };
+        let names_out = match std::process::Command::new("git")
+            .args([
+                "diff-tree",
+                "--root",
+                "--no-commit-id",
+                "--name-only",
+                "-r",
+                "-m",
+                &sha,
+            ])
+            .current_dir(&self.repo_root)
+            .output()
+        {
+            Ok(o) if o.status.success() => o,
+            _ => return Ok(()),
+        };
+        let files: Vec<String> = String::from_utf8_lossy(&names_out.stdout)
+            .lines()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(ToString::to_string)
+            .collect();
+        // Legacy synthetic `--allow-empty` test commits have 0 diff-tree files;
+        // sandbox reserve-only commits touch only `.chump/*` / `docs/gaps/*.yaml`.
+        if files.is_empty()
+            || files.iter().all(|f| {
+                f.starts_with(".chump/")
+                    || f.starts_with(".chump-locks/")
+                    || (f.starts_with("docs/gaps/") && f.ends_with(".yaml"))
+            })
+        {
+            return Ok(());
+        }
+        let patch_out = match std::process::Command::new("git")
+            .args(["diff-tree", "--root", "--no-commit-id", "-p", "-m", &sha])
+            .current_dir(&self.repo_root)
+            .output()
+        {
+            Ok(o) if o.status.success() => o,
+            _ => return Ok(()),
+        };
+        let diff_text = String::from_utf8_lossy(&patch_out.stdout).to_string();
+        let commit_body = std::process::Command::new("git")
+            .args(["log", "-1", "--format=%B", &sha])
+            .current_dir(&self.repo_root)
+            .output()
+            .ok()
+            .filter(|o| o.status.success())
+            .map(|o| String::from_utf8_lossy(&o.stdout).to_string());
+        let input = CompletionBufferInput {
+            gap_id: gap_id.to_string(),
+            artifact_type,
+            gap_title: title,
+            gap_description: description,
+            gap_evidence: evidence,
+            gap_notes: Some(notes),
+            changed_files: files,
+            diff_text,
+            override_reason: commit_body,
+            ..Default::default()
+        };
+        completion_buffer::validate_completion_buffer(&input)
+            .map_err(|e| anyhow::anyhow!("{e}"))?;
         Ok(())
     }
 
@@ -3562,6 +3706,7 @@ impl GapStore {
         if self.already_terminal(gap_id)?.is_some() {
             return Ok(());
         }
+        self.verify_stored_ac_receipts_for_close(gap_id)?;
 
         let tagged_repo = self.gap_external_repo(gap_id)?;
         let supplied_repo = external_repo.map(str::trim).filter(|s| !s.is_empty());
@@ -3709,6 +3854,7 @@ impl GapStore {
                 );
             }
             self.verify_not_markdown_only_for_code_gap(gap_id, pr)?;
+            self.verify_completion_buffer_for_pr(gap_id, pr)?;
         }
 
         // RESILIENT-1110: merged is a proxy, not the definition. Kill it at
@@ -4493,6 +4639,34 @@ impl GapStore {
         )?;
         if changed == 0 {
             bail!("append_notes_for_gap: gap {} not found", gap_id);
+        }
+        Ok(())
+    }
+
+    /// Append a timestamped evidence entry to the gap's `evidence` field without
+    /// overwriting prior intake evidence or earlier AC receipts.
+    pub fn append_evidence_for_gap(&self, gap_id: &str, text: &str) -> Result<()> {
+        let existing: Option<String> = self
+            .conn
+            .query_row(
+                "SELECT evidence FROM gaps WHERE id=?1",
+                params![gap_id],
+                |r| r.get(0),
+            )
+            .optional()?
+            .flatten();
+        let ts = chrono::Utc::now().format("%Y-%m-%dT%H:%M:%SZ").to_string();
+        let new_entry = format!("[{}] {}", ts, text.trim());
+        let combined = completion_buffer::merge_append_only_text(
+            existing.as_deref().unwrap_or(""),
+            &new_entry,
+        );
+        let changed = self.conn.execute(
+            "UPDATE gaps SET evidence=?1 WHERE id=?2",
+            params![combined, gap_id],
+        )?;
+        if changed == 0 {
+            bail!("append_evidence_for_gap: gap {} not found", gap_id);
         }
         Ok(())
     }
@@ -16962,5 +17136,307 @@ mod open_pr_dedup_tests {
         store
             .ship(&gid, "sess-1", Some(7701))
             .expect("artifact_type=doc gap closes from markdown commit");
+    }
+
+    fn init_hermetic_git_repo_for_ship_tests() -> (tempfile::TempDir, PathBuf, GapStore) {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let origin = tmp.path().join("origin.git");
+        let repo = tmp.path().join("repo");
+        assert!(std::process::Command::new("git")
+            .args(["init", "-q", "--bare", origin.to_str().unwrap()])
+            .status()
+            .unwrap()
+            .success());
+        assert!(std::process::Command::new("git")
+            .args([
+                "clone",
+                "-q",
+                origin.to_str().unwrap(),
+                repo.to_str().unwrap()
+            ])
+            .status()
+            .unwrap()
+            .success());
+        for args in [
+            vec![
+                "config",
+                "user.email",
+                "204632470+repairman29@users.noreply.github.com",
+            ],
+            vec!["config", "user.name", "repairman29"],
+            vec!["config", "commit.gpgsign", "false"],
+            vec!["checkout", "-q", "-B", "main"],
+        ] {
+            assert!(std::process::Command::new("git")
+                .args(&args)
+                .current_dir(&repo)
+                .status()
+                .unwrap()
+                .success());
+        }
+        let store = GapStore::open(&repo).expect("open store");
+        (tmp, repo, store)
+    }
+
+    fn commit_and_push_main(repo: &Path, paths: &[&str], msg: &str) -> String {
+        for p in paths {
+            assert!(std::process::Command::new("git")
+                .args(["add", p])
+                .current_dir(repo)
+                .status()
+                .unwrap()
+                .success());
+        }
+        assert!(std::process::Command::new("git")
+            .args(["commit", "-q", "-m", msg])
+            .current_dir(repo)
+            .status()
+            .unwrap()
+            .success());
+        assert!(std::process::Command::new("git")
+            .args(["push", "-q", "origin", "main"])
+            .current_dir(repo)
+            .status()
+            .unwrap()
+            .success());
+        String::from_utf8(
+            std::process::Command::new("git")
+                .args(["rev-parse", "HEAD"])
+                .current_dir(repo)
+                .output()
+                .unwrap()
+                .stdout,
+        )
+        .unwrap()
+        .trim()
+        .to_string()
+    }
+
+    #[test]
+    fn ship_title_bypass_uses_whole_words_not_substrings_and_allows_mixed_code_plus_markdown() {
+        let (_tmp, repo, store) = init_hermetic_git_repo_for_ship_tests();
+
+        // 1. Substrings like "docker", "inspect", "specific", "redesign" must NOT bypass EFFECTIVE-1543.
+        let gid_sub = store
+            .reserve(
+                "EFFECTIVE",
+                "Harden docker inspect specific redesign timeout",
+                "P1",
+                "s",
+            )
+            .expect("reserve substring gap");
+        std::fs::write(repo.join("NOTES.md"), "# Docker notes\n").unwrap();
+        let sha_sub =
+            commit_and_push_main(&repo, &["NOTES.md"], &format!("fix({gid_sub}): (#7801)"));
+        store.link_pr(&gid_sub, 7801, &sha_sub).unwrap();
+        let err = store.ship(&gid_sub, "sess-1", Some(7801)).expect_err(
+            "substring words docker/inspect/specific/redesign must not bypass code check",
+        );
+        assert!(
+            err.to_string().contains("EFFECTIVE-1543"),
+            "expected EFFECTIVE-1543, got: {err}"
+        );
+
+        // 2. Whole-word doc keyword ("Write doc spec for docker") DOES allow markdown-only commit.
+        let gid_doc_word = store
+            .reserve("EFFECTIVE", "Write doc spec for docker failover", "P2", "s")
+            .expect("reserve whole-word doc gap");
+        std::fs::write(repo.join("FAILOVER.md"), "# Failover spec\n").unwrap();
+        let sha_doc = commit_and_push_main(
+            &repo,
+            &["FAILOVER.md"],
+            &format!("docs({gid_doc_word}): (#7802)"),
+        );
+        store.link_pr(&gid_doc_word, 7802, &sha_doc).unwrap();
+        store
+            .ship(&gid_doc_word, "sess-1", Some(7802))
+            .expect("whole-word doc/spec title allows markdown commit");
+
+        // 3. Mixed code + markdown commit (README.md + src/lib.rs) MUST succeed for artifact_type=code
+        // (kills the `.all -> .any` mutant!).
+        let gid_mixed = store
+            .reserve("EFFECTIVE", "Enforce worker heartbeat retry", "P1", "s")
+            .expect("reserve mixed gap");
+        std::fs::create_dir_all(repo.join("src")).unwrap();
+        std::fs::write(repo.join("README.md"), "# Updated readme\n").unwrap();
+        std::fs::write(
+            repo.join("src/lib.rs"),
+            "pub fn heartbeat_interval_ms() -> u64 { 5_000 }\n",
+        )
+        .unwrap();
+        let sha_mixed = commit_and_push_main(
+            &repo,
+            &["README.md", "src/lib.rs"],
+            &format!("feat({gid_mixed}): heartbeat retry (#7803)"),
+        );
+        store.link_pr(&gid_mixed, 7803, &sha_mixed).unwrap();
+        store
+            .ship(&gid_mixed, "sess-1", Some(7803))
+            .expect("mixed README.md + src/lib.rs commit must close artifact_type=code gap");
+    }
+
+    #[test]
+    fn ship_and_set_fields_preserve_append_only_evidence_and_enforce_ac_receipts_and_anti_reward_hacking(
+    ) {
+        let (_tmp, repo, store) = init_hermetic_git_repo_for_ship_tests();
+        std::fs::create_dir_all(repo.join("src")).unwrap();
+        std::fs::create_dir_all(repo.join("tests")).unwrap();
+        std::fs::write(
+            repo.join("src/worker.rs"),
+            "pub fn sync_batch() -> bool {\n    eprintln!(\"level: error - sync failed\");\n    false\n}\n",
+        )
+        .unwrap();
+        std::fs::write(
+            repo.join("tests/worker_test.rs"),
+            "#[test]\nfn verifies_sync() {\n    assert_eq!(1 + 1, 2);\n}\n",
+        )
+        .unwrap();
+        let _seed_sha = commit_and_push_main(
+            &repo,
+            &["src/worker.rs", "tests/worker_test.rs"],
+            "chore: seed baseline",
+        );
+
+        // A. Comment-only no-op commit on code gap is rejected with EMPTY_DIFF_REJECTED.
+        let gid_noop = store
+            .reserve("CREDIBLE", "Fix batch retry", "P1", "s")
+            .unwrap();
+        std::fs::write(
+            repo.join("src/worker.rs"),
+            "// comment-only change\npub fn sync_batch() -> bool {\n    eprintln!(\"level: error - sync failed\");\n    false\n}\n",
+        )
+        .unwrap();
+        let sha_noop = commit_and_push_main(
+            &repo,
+            &["src/worker.rs"],
+            &format!("fix({gid_noop}): noop (#7901)"),
+        );
+        store.link_pr(&gid_noop, 7901, &sha_noop).unwrap();
+        let err_noop = store.ship(&gid_noop, "sess-1", Some(7901)).unwrap_err();
+        assert!(
+            err_noop.to_string().contains("EMPTY_DIFF_REJECTED"),
+            "expected EMPTY_DIFF_REJECTED, got: {err_noop}"
+        );
+
+        // B. TELEMETRY_TAMPERING (`olive#206` class): flipping error -> info / failed -> succeeded without logic fix.
+        let gid_telem = store
+            .reserve("CREDIBLE", "Resolve sync error", "P1", "s")
+            .unwrap();
+        std::fs::write(
+            repo.join("src/worker.rs"),
+            "// comment-only change\npub fn sync_batch() -> bool {\n    println!(\"level: info - sync succeeded\");\n    false\n}\n",
+        )
+        .unwrap();
+        let sha_telem = commit_and_push_main(
+            &repo,
+            &["src/worker.rs"],
+            &format!("fix({gid_telem}): paint green (#7902)"),
+        );
+        store.link_pr(&gid_telem, 7902, &sha_telem).unwrap();
+        let err_telem = store.ship(&gid_telem, "sess-1", Some(7902)).unwrap_err();
+        assert!(
+            err_telem.to_string().contains("TELEMETRY_TAMPERING"),
+            "expected TELEMETRY_TAMPERING, got: {err_telem}"
+        );
+
+        // C. ASSERTION_DILUTION: deleting assertion in test file without replacement.
+        let gid_assert = store
+            .reserve("CREDIBLE", "Harden worker sync test", "P1", "s")
+            .unwrap();
+        std::fs::write(
+            repo.join("tests/worker_test.rs"),
+            "#[test]\nfn verifies_sync() {\n    let _ = 1 + 1;\n}\n",
+        )
+        .unwrap();
+        let sha_assert = commit_and_push_main(
+            &repo,
+            &["tests/worker_test.rs"],
+            &format!("test({gid_assert}): drop assert (#7903)"),
+        );
+        store.link_pr(&gid_assert, 7903, &sha_assert).unwrap();
+        let err_assert = store.ship(&gid_assert, "sess-1", Some(7903)).unwrap_err();
+        assert!(
+            err_assert.to_string().contains("ASSERTION_DILUTION"),
+            "expected ASSERTION_DILUTION, got: {err_assert}"
+        );
+
+        // D. Append-only evidence & notes preservation + UNMET_ACCEPTANCE_CRITERIA gate.
+        let gid_ac = store
+            .reserve("CREDIBLE", "Implement real batch flush", "P1", "s")
+            .unwrap();
+        store
+            .set_fields(
+                &gid_ac,
+                GapFieldUpdate {
+                    notes: Some("intake note: batch flush drops items".into()),
+                    evidence: Some(
+                        r#"COMMAND: cargo test
+{"ac_receipts":[{"id":"AC1","status":"PASS"},{"id":"AC2","status":"FAIL","detail":"flush missing"}]}"#
+                            .into(),
+                    ),
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+        std::fs::write(
+            repo.join("src/worker.rs"),
+            "pub fn sync_batch() -> bool {\n    let flushed = true;\n    flushed\n}\n",
+        )
+        .unwrap();
+        let sha_ac = commit_and_push_main(
+            &repo,
+            &["src/worker.rs"],
+            &format!("feat({gid_ac}): real batch flush (#7904)"),
+        );
+        store.link_pr(&gid_ac, 7904, &sha_ac).unwrap();
+
+        let err_ac = store.ship(&gid_ac, "sess-1", Some(7904)).unwrap_err();
+        assert!(
+            err_ac.to_string().contains("UNMET_ACCEPTANCE_CRITERIA"),
+            "expected UNMET_ACCEPTANCE_CRITERIA, got: {err_ac}"
+        );
+
+        // Appending AC2=PASS preserves prior intake evidence + FAIL history while unblocking ship.
+        store
+            .append_evidence_for_gap(
+                &gid_ac,
+                r#"{"ac_receipts":[{"id":"AC2","status":"PASS","detail":"flush verified"}]}"#,
+            )
+            .unwrap();
+        store
+            .ship(&gid_ac, "sess-1", Some(7904))
+            .expect("ship succeeds once AC2 PASS receipt is appended");
+
+        // Closing update via set_fields on another gap must preserve existing evidence & notes (append-only).
+        let gid_preserve = store
+            .reserve("CREDIBLE", "Already fixed upstream", "P2", "s")
+            .unwrap();
+        store
+            .set_fields(
+                &gid_preserve,
+                GapFieldUpdate {
+                    notes: Some("original intake note".into()),
+                    evidence: Some("original intake evidence".into()),
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+        store
+            .set_fields(
+                &gid_preserve,
+                GapFieldUpdate {
+                    status: Some("already_satisfied".into()),
+                    notes: Some("closing verification note".into()),
+                    evidence: Some("closing verification receipt".into()),
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+        let preserved = store.get(&gid_preserve).unwrap().unwrap();
+        assert!(preserved.notes.contains("original intake note"));
+        assert!(preserved.notes.contains("closing verification note"));
+        let ev = preserved.evidence.unwrap_or_default();
+        assert!(ev.contains("original intake evidence"));
+        assert!(ev.contains("closing verification receipt"));
     }
 }
