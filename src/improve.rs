@@ -1658,7 +1658,38 @@ pub(crate) fn agent_identity() -> AgentIdentity {
     )
 }
 
+const DEFAULT_EXTERNAL_GIT_AUTHOR_NAME: &str = "repairman29";
+const DEFAULT_EXTERNAL_GIT_AUTHOR_EMAIL: &str = "204632470+repairman29@users.noreply.github.com";
+
+fn is_external_target_repo(owner_repo: &str) -> bool {
+    let trimmed = owner_repo.trim();
+    !trimmed.is_empty() && !trimmed.eq_ignore_ascii_case("repairman29/chump")
+}
+
 impl AgentIdentity {
+    /// For external repos (e.g. Vercel-deployed products), author commits under the
+    /// verified GitHub noreply identity unless `CHUMP_AGENT_EMAIL` explicitly overrides it,
+    /// while preserving `codename@node` for the `Chump-Agent` commit trailer.
+    pub(crate) fn for_repo(mut self, owner_repo: &str) -> Self {
+        let explicit_email = std::env::var("CHUMP_AGENT_EMAIL")
+            .ok()
+            .filter(|s| !s.trim().is_empty())
+            .is_some();
+        if !explicit_email && is_external_target_repo(owner_repo) {
+            self.name = std::env::var("CHUMP_EXTERNAL_GIT_AUTHOR_NAME")
+                .ok()
+                .map(|s| s.trim().to_string())
+                .filter(|s| !s.is_empty())
+                .unwrap_or_else(|| DEFAULT_EXTERNAL_GIT_AUTHOR_NAME.to_string());
+            self.email = std::env::var("CHUMP_EXTERNAL_GIT_AUTHOR_EMAIL")
+                .ok()
+                .map(|s| s.trim().to_string())
+                .filter(|s| !s.is_empty())
+                .unwrap_or_else(|| DEFAULT_EXTERNAL_GIT_AUTHOR_EMAIL.to_string());
+        }
+        self
+    }
+
     /// `Chump-Agent: <codename>@<node>` — grep-able commit trailer / signature.
     pub(crate) fn trailer(&self) -> String {
         format!("Chump-Agent: {}@{}", self.codename, self.node)
@@ -2743,8 +2774,9 @@ fn implement_gap(opts: &Opts, clone_dir: &Path, gap: &ProposedGap) -> Result<Str
         fork_owner,
     };
 
-    // MISSION-063: sign commits as a named Chump agent (provable zero-touch).
-    let id = agent_identity();
+    // MISSION-063: sign commits as a named Chump agent (provable zero-touch),
+    // switching to GitHub noreply author on external repos so GH007 + Vercel author checks pass.
+    let id = agent_identity().for_repo(&opts.owner_repo);
     // COTG-1.2: the agent is edit-only; the fleet commits (with the Chump-Agent trailer)
     // in deterministic_ship, so no commit-signature instruction is appended to the prompt.
     let prompt = ExternalRepoContract::prompt(&input);
@@ -3867,8 +3899,17 @@ fn fix_pr_dispatch(
     commit_kind: &str,
     model: &str,
 ) -> Result<()> {
-    // MISSION-063: fixes are signed by the same named agent as the original work.
-    let id = agent_identity();
+    // MISSION-063: fixes are signed by the same named agent as the original work;
+    // external clones under ~/.chump/external/<owner>/<repo>/clone use GitHub noreply author.
+    let is_ext_clone = clone_dir
+        .to_string_lossy()
+        .replace('\\', "/")
+        .contains("/external/");
+    let id = if is_ext_clone {
+        agent_identity().for_repo("external/repo")
+    } else {
+        agent_identity()
+    };
     let cd = clone_dir.to_string_lossy().to_string();
     // Deterministically place the PR's branch at its remote tip in the working tree; the
     // agent only edits from here (the prompt no longer runs git). `-B ... FETCH_HEAD`
@@ -8131,5 +8172,18 @@ mod resilient_2356_verify_merge_bin_tests {
     fn falls_back_to_path_chump_when_deleted_target_missing() {
         let deleted_path = std::path::Path::new("/nonexistent/chump-gone (deleted)");
         assert_eq!(resolve_verify_merge_bin(None, Some(deleted_path)), "chump");
+    }
+
+    #[test]
+    fn agent_identity_for_external_repo_uses_noreply_while_keeping_trailer() {
+        let base = build_identity(Some("Sprocket"), None, "cuphead");
+        let self_id = base.clone().for_repo("repairman29/chump");
+        assert_eq!(self_id.email, "sprocket@cuphead.chump.fleet");
+        assert_eq!(self_id.trailer(), "Chump-Agent: Sprocket@cuphead");
+
+        let ext_id = base.for_repo("repairman29/olive");
+        assert_eq!(ext_id.name, DEFAULT_EXTERNAL_GIT_AUTHOR_NAME);
+        assert_eq!(ext_id.email, DEFAULT_EXTERNAL_GIT_AUTHOR_EMAIL);
+        assert_eq!(ext_id.trailer(), "Chump-Agent: Sprocket@cuphead");
     }
 }

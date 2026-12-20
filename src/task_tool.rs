@@ -110,15 +110,23 @@ impl Tool for TaskTool {
                     .and_then(|v| v.as_str())
                     .map(|s| s.trim())
                     .filter(|s| !s.is_empty());
-                let rows = if let Some(a) = assignee {
-                    task_db::task_list_for_assignee(a)?
-                } else {
-                    let status = input
-                        .get("status")
-                        .and_then(|v| v.as_str())
-                        .map(|s| s.trim())
-                        .filter(|s| !s.is_empty());
-                    task_db::task_list(status)?
+                let status = input
+                    .get("status")
+                    .and_then(|v| v.as_str())
+                    .map(|s| s.trim())
+                    .filter(|s| !s.is_empty());
+                let rows = match (assignee, status) {
+                    (Some(a), None) => task_db::task_list_for_assignee(a)?,
+                    (Some(a), Some(st)) => task_db::task_list(Some(st))?
+                        .into_iter()
+                        .filter(|r| {
+                            r.assignee
+                                .as_deref()
+                                .unwrap_or("chump")
+                                .eq_ignore_ascii_case(a)
+                        })
+                        .collect(),
+                    (None, st) => task_db::task_list(st)?,
                 };
                 if rows.is_empty() {
                     return Ok("No tasks.".to_string());
@@ -282,4 +290,23 @@ fn format_task_line(r: &task_db::TaskRow) -> String {
         deps,
         r.notes.as_deref().unwrap_or("")
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn list_with_assignee_and_status_validates_and_filters_status() {
+        let tool = TaskTool;
+        let bad = tool
+            .execute(json!({"action": "list", "assignee": "jeff", "status": "pending"}))
+            .await;
+        assert!(
+            bad.is_err(),
+            "invalid status must be rejected even when assignee is provided"
+        );
+        let err_msg = bad.unwrap_err().to_string();
+        assert!(err_msg.contains("unknown status filter"), "got: {err_msg}");
+    }
 }

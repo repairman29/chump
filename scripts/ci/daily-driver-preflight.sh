@@ -84,8 +84,10 @@ curl -sf -X POST "$BASE/api/tasks" -H 'Content-Type: application/json' \
   -d '{"title":"Preflight task B","assignee":"chump","priority":2}' >/dev/null || fail "POST task B"
 curl -sf -X POST "$BASE/api/tasks" -H 'Content-Type: application/json' \
   -d '{"title":"Preflight task C","assignee":"chump","priority":3}' >/dev/null || fail "POST task C"
-curl -sf "$BASE/api/tasks?status=pending" >/dev/null || fail "GET tasks pending"
-pass "tasks API (3 created)"
+curl -sf "$BASE/api/tasks?status=open" >/dev/null || fail "GET tasks open"
+bad_status_code=$(curl -s -o /dev/null -w '%{http_code}' "$BASE/api/tasks?status=pending")
+[[ "$bad_status_code" == "400" ]] || fail "GET tasks?status=pending expected 400 got $bad_status_code"
+pass "tasks API (3 created, status=open ok, status=pending -> 400)"
 
 echo ""
 echo "=== Day 12: API edge (empty message) ==="
