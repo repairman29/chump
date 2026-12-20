@@ -134,8 +134,15 @@ pub fn constant_time_eq(a: &str, b: &str) -> bool {
     diff == 0
 }
 
-/// Resolve the chump binary: `CHUMP_BIN` env, else the built release binary in
-/// the repo, else bare `chump` on PATH.
+/// Resolve the chump binary: `CHUMP_BIN` env wins unconditionally; otherwise
+/// pick the newest existing candidate among `repo_root/target/release/chump`,
+/// a sibling `chump` next to this server executable, and the first `chump` on
+/// `PATH`, falling back to bare `chump` when none exist on disk.
+///
+/// INFRA-9811: comparing mtime prevents a stale `repo_root/target/release/chump`
+/// (from before `ZERO-WASTE-134` / `INFRA-2170`) from shadowing a freshly
+/// refreshed `chump` installed by `node-refresh-chump.sh` on `PATH` or next to
+/// `chump-fleet-server`.
 ///
 /// `pub(crate)` (INFRA-3689): reused by `gap_write` so `POST /api/gap` shells
 /// out the same way `POST /api/mission` does, rather than re-deriving it.
@@ -145,11 +152,48 @@ pub(crate) fn resolve_chump_bin(repo_root: &Path) -> PathBuf {
             return PathBuf::from(p);
         }
     }
-    let built = repo_root.join("target").join("release").join("chump");
-    if built.exists() {
-        return built;
+    let bin_name = format!("chump{}", std::env::consts::EXE_SUFFIX);
+    let mut candidates = Vec::with_capacity(3);
+    candidates.push(repo_root.join("target").join("release").join(&bin_name));
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(dir) = exe.parent() {
+            candidates.push(dir.join(&bin_name));
+        }
     }
-    PathBuf::from("chump")
+    if let Some(path_var) = std::env::var_os("PATH") {
+        for dir in std::env::split_paths(&path_var) {
+            let candidate = dir.join(&bin_name);
+            if std::fs::metadata(&candidate).is_ok_and(|m| m.is_file()) {
+                candidates.push(candidate);
+                break;
+            }
+        }
+    }
+    resolve_chump_bin_from_candidates(&candidates)
+}
+
+/// Pure candidate selector for [`resolve_chump_bin`]: among existing files in
+/// `candidates`, returns the one with the newest modification time (preserving
+/// candidate order on equal mtimes), or `"chump"` if none exist on disk.
+pub(crate) fn resolve_chump_bin_from_candidates(candidates: &[PathBuf]) -> PathBuf {
+    let mut best: Option<(&PathBuf, std::time::SystemTime)> = None;
+    for candidate in candidates {
+        let Ok(meta) = std::fs::metadata(candidate) else {
+            continue;
+        };
+        if !meta.is_file() {
+            continue;
+        }
+        let mtime = meta.modified().unwrap_or(std::time::UNIX_EPOCH);
+        if best
+            .as_ref()
+            .is_none_or(|(_, best_mtime)| mtime > *best_mtime)
+        {
+            best = Some((candidate, mtime));
+        }
+    }
+    best.map(|(p, _)| p.clone())
+        .unwrap_or_else(|| PathBuf::from("chump"))
 }
 
 /// True when `s` looks like a gap id, e.g. `MISSION-42` / `INFRA-3860`, or a
@@ -679,5 +723,31 @@ mod tests {
             "NODE-SHIPS"
         );
         assert_eq!(resolve_mission_outcome_id(None), "NODE-SHIPS");
+    }
+
+    #[test]
+    fn resolve_chump_bin_prefers_newer_candidate_over_stale_target_release() {
+        let dir = tempfile::tempdir().unwrap();
+        let stale = dir.path().join("stale-chump");
+        let fresh = dir.path().join("fresh-chump");
+
+        let stale_file = std::fs::File::create(&stale).unwrap();
+        let fresh_file = std::fs::File::create(&fresh).unwrap();
+        let now = std::time::SystemTime::now();
+        let older = now - std::time::Duration::from_secs(3600);
+        stale_file.set_modified(older).unwrap();
+        fresh_file.set_modified(now).unwrap();
+
+        let chosen = resolve_chump_bin_from_candidates(&[stale.clone(), fresh.clone()]);
+        assert_eq!(
+            chosen, fresh,
+            "newer candidate must win over stale target/release binary"
+        );
+
+        let missing = dir.path().join("does-not-exist");
+        assert_eq!(
+            resolve_chump_bin_from_candidates(&[missing]),
+            PathBuf::from("chump")
+        );
     }
 }
