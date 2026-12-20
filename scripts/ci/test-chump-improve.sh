@@ -120,7 +120,7 @@ if [[ "${1:-}" == "agent-run" ]]; then
     [[ "${_args[$_i]}" == "--cwd" ]] && _cwd="${_args[$((_i+1))]}"
   done
   if [[ -n "$_cwd" ]]; then
-    printf '// stub edit-only agent change (EFFECTIVE-177)\n' >> "$_cwd/src/lib.rs"
+    printf 'pub fn stub_edit_e177() -> bool { true }\n' >> "$_cwd/src/lib.rs"
   fi
   echo "Stub edit-only agent: appended a line to src/lib.rs."
   exit 0
@@ -150,7 +150,7 @@ if [[ "${1:-}" == "agent-run" ]]; then
   for ((_i=0; _i<${#_args[@]}; _i++)); do
     [[ "${_args[$_i]}" == "--cwd" ]] && _cwd="${_args[$((_i+1))]}"
   done
-  [[ -n "$_cwd" ]] && printf '// misfire stub edit\n' >> "$_cwd/src/lib.rs"
+  [[ -n "$_cwd" ]] && printf 'pub fn misfire_stub_edit() -> bool { true }\n' >> "$_cwd/src/lib.rs"
   echo "Stub edit-only agent (misfire): appended a line."
   exit 0
 fi
