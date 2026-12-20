@@ -1870,6 +1870,11 @@ jobs:
           CHUMP_BIN="${CARGO_TARGET_DIR:-$(pwd)/target}/debug/chump" \
             bash scripts/ci/test-chump-improve.sh
 
+      - name: proactor completion-buffer & anti-reward-hacking ship gate (EFFECTIVE-1543)
+        run: |
+          CHUMP_BIN="${CARGO_TARGET_DIR:-$(pwd)/target}/debug/chump" \
+            bash scripts/ci/test-proactor-completion-buffer-gate.sh
+
       # docs/process/CI_GATES_INVENTORY.md OR allowlisted in
       # scripts/ci/preflight-ci-parity-exceptions.txt.
       # Exits non-zero on unmirrored + non-allowlisted gate; emits
