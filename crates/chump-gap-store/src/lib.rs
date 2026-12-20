@@ -2287,6 +2287,83 @@ impl GapStore {
         Ok(v)
     }
 
+    fn verify_not_markdown_only_for_code_gap(&self, gap_id: &str, pr: i64) -> Result<()> {
+        if !self.repo_root.join(".git").exists() {
+            return Ok(());
+        }
+        let (artifact_type, title): (String, String) = match self.conn.query_row(
+            "SELECT artifact_type, COALESCE(title, '') FROM gaps WHERE id=?1",
+            [gap_id],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        ) {
+            Ok(pair) => pair,
+            Err(_) => return Ok(()),
+        };
+        if !artifact_type.trim().eq_ignore_ascii_case("code") {
+            return Ok(());
+        }
+        let tl = title.to_ascii_lowercase();
+        if [
+            ".md",
+            "doc",
+            "readme",
+            "runbook",
+            "guide",
+            "spec",
+            "audit",
+            "manifest",
+            "changelog",
+            "architecture",
+            "design",
+            "postmortem",
+        ]
+        .iter()
+        .any(|kw| tl.contains(kw))
+        {
+            return Ok(());
+        }
+        let Some(sha) = proof_of_merge_sha(&self.repo_root, gap_id, Some(pr)) else {
+            return Ok(());
+        };
+        let out = match std::process::Command::new("git")
+            .args([
+                "diff-tree",
+                "--root",
+                "--no-commit-id",
+                "--name-only",
+                "-r",
+                "-m",
+                &sha,
+            ])
+            .current_dir(&self.repo_root)
+            .output()
+        {
+            Ok(o) if o.status.success() => o,
+            _ => return Ok(()),
+        };
+        let files: Vec<String> = String::from_utf8_lossy(&out.stdout)
+            .lines()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(ToString::to_string)
+            .collect();
+        if files.is_empty() {
+            return Ok(());
+        }
+        let all_markdown = files.iter().all(|f| {
+            let low = f.to_ascii_lowercase();
+            low.ends_with(".md") || low.ends_with(".mdx") || low.ends_with(".rst")
+        });
+        if all_markdown {
+            bail!(
+                "EFFECTIVE-1543: refusing to flip {gap_id} (artifact_type=code) to status=done \
+                 from markdown-only merge commit {sha} (PR #{pr}). Either ship the code implementation \
+                 PR or set `--artifact-type doc` if this gap is genuinely documentation-only."
+            );
+        }
+        Ok(())
+    }
+
     /// EFFECTIVE-038 (A2A L2): suspend a gap into `waiting_operator`, carrying
     /// a structured question payload — the Google-A2A-shaped alternative to
     /// "silently die" (auth_required, RESILIENT-054) or "guess wrong / file a
@@ -3631,6 +3708,7 @@ impl GapStore {
                     conflict_gaps.join(", ")
                 );
             }
+            self.verify_not_markdown_only_for_code_gap(gap_id, pr)?;
         }
 
         // RESILIENT-1110: merged is a proxy, not the definition. Kill it at
@@ -16789,5 +16867,100 @@ mod open_pr_dedup_tests {
             moderate_miss.is_none(),
             "3/6=0.50 must stay below 0.85 threshold"
         );
+    }
+
+    #[test]
+    fn ship_refuses_markdown_only_commit_for_code_artifact_gap() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let origin = tmp.path().join("origin.git");
+        let repo = tmp.path().join("repo");
+        assert!(std::process::Command::new("git")
+            .args(["init", "-q", "--bare", origin.to_str().unwrap()])
+            .status()
+            .unwrap()
+            .success());
+        assert!(std::process::Command::new("git")
+            .args([
+                "clone",
+                "-q",
+                origin.to_str().unwrap(),
+                repo.to_str().unwrap()
+            ])
+            .status()
+            .unwrap()
+            .success());
+        for args in [
+            vec![
+                "config",
+                "user.email",
+                "204632470+repairman29@users.noreply.github.com",
+            ],
+            vec!["config", "user.name", "repairman29"],
+            vec!["config", "commit.gpgsign", "false"],
+            vec!["checkout", "-q", "-B", "main"],
+        ] {
+            assert!(std::process::Command::new("git")
+                .args(&args)
+                .current_dir(&repo)
+                .status()
+                .unwrap()
+                .success());
+        }
+        let store = GapStore::open(&repo).expect("open store");
+        let gid = store
+            .reserve("EFFECTIVE", "Enforce worker bwrap timeout kill", "P1", "s")
+            .expect("reserve");
+        std::fs::write(repo.join("NOTES.md"), "# Notes\n").unwrap();
+        assert!(std::process::Command::new("git")
+            .args(["add", "NOTES.md"])
+            .current_dir(&repo)
+            .status()
+            .unwrap()
+            .success());
+        assert!(std::process::Command::new("git")
+            .args(["commit", "-q", "-m", &format!("feat({gid}): notes (#7701)")])
+            .current_dir(&repo)
+            .status()
+            .unwrap()
+            .success());
+        assert!(std::process::Command::new("git")
+            .args(["push", "-q", "origin", "main"])
+            .current_dir(&repo)
+            .status()
+            .unwrap()
+            .success());
+        let sha = String::from_utf8(
+            std::process::Command::new("git")
+                .args(["rev-parse", "HEAD"])
+                .current_dir(&repo)
+                .output()
+                .unwrap()
+                .stdout,
+        )
+        .unwrap()
+        .trim()
+        .to_string();
+        store.link_pr(&gid, 7701, &sha).expect("link pr");
+        let err = store
+            .ship(&gid, "sess-1", Some(7701))
+            .expect_err("markdown-only commit must not close code gap");
+        assert!(
+            err.to_string().contains("EFFECTIVE-1543"),
+            "unexpected error: {err}"
+        );
+
+        // Once artifact_type is explicitly 'doc', the exact same markdown PR closes cleanly.
+        store
+            .set_fields(
+                &gid,
+                GapFieldUpdate {
+                    artifact_type: Some("doc".to_string()),
+                    ..Default::default()
+                },
+            )
+            .expect("set artifact_type=doc");
+        store
+            .ship(&gid, "sess-1", Some(7701))
+            .expect("artifact_type=doc gap closes from markdown commit");
     }
 }

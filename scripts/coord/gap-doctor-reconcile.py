@@ -948,6 +948,10 @@ def check_merged_pr_head_branch(state_db: Path, ambient_path: Path, dry_run: boo
             continue
         try:
             subprocess.run(
+                ["chump", "gap", "link-pr", gid, str(int(pr_num))],
+                capture_output=True, text=True,
+            )
+            subprocess.run(
                 ["chump", "gap", "ship", gid, "--closed-pr", str(int(pr_num))],
                 check=True, capture_output=True, text=True,
             )

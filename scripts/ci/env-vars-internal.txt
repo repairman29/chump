@@ -1051,6 +1051,9 @@ CHUMP_IMPROVE_MODEL_LADDER
 CHUMP_AGENT_NAME
 CHUMP_AGENT_EMAIL
 CHUMP_AGENT_NODE
+# CHUMP_EXTERNAL_GIT_AUTHOR_NAME / CHUMP_EXTERNAL_GIT_AUTHOR_EMAIL (EFFECTIVE-1543): GitHub noreply author overrides for external repos
+CHUMP_EXTERNAL_GIT_AUTHOR_NAME
+CHUMP_EXTERNAL_GIT_AUTHOR_EMAIL
 # CHUMP_IMPROVE_SHEPHERD      — MISSION-061: set 0 to disable the pre-pick own-PR shepherd sweep (default on)
 # CHUMP_IMPROVE_SWEEP_MAX     — MISSION-061: max own PRs remediated per cycle before new work (default 3)
 # CHUMP_AGENT_EMAIL_DOMAIN    — MISSION-061: commit-author email domain that marks a PR as agent-owned (default chump.fleet)
