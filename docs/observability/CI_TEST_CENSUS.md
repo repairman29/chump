@@ -1,6 +1,6 @@
 ---
 doc_tag: log
-last_audited: 2026-12-22
+last_audited: 2026-12-23
 ---
 
 # scripts/ci test census
@@ -13,13 +13,13 @@ Rule: a new scripts/ci test is wired or it is deleted. The shrink-only gate
 (`scripts/ci/test-census-shrink-only.sh`) fails any PR that adds an unwired
 test or grows the red count. See docs/process/CI_GATES_INVENTORY.md.
 
-- Run date: 2026-12-22 (generated 2026-12-22T12:13:07Z)
+- Run date: 2026-12-23 (generated 2026-12-23T12:00:41Z)
 - Mode: full on linux; tests run this time: 604
 - Per-test timeout: 240s; jobs: 6
 
 | total | wired | unwired | red | pass | fail | timeout | skip | not run |
 |---|---|---|---|---|---|---|---|---|
-| 604 | 603 | 1 | 16 | 588 | 13 | 2 | 1 | 0 |
+| 604 | 603 | 1 | 16 | 588 | 14 | 1 | 1 | 0 |
 
 | | green | red |
 |---|---|---|
@@ -28,13 +28,13 @@ test or grows the red count. See docs/process/CI_GATES_INVENTORY.md.
 
 ## wired-red (16)
 
-- `test-arm-policy.sh` (timeout, exit 124, run:linux)
 - `test-bacon-config.sh` (skip, exit 0, run:linux)
 - `test-blocked-retriage.sh` (fail, exit 1, run:linux)
 - `test-bot-merge-watchdog.sh` (fail, exit 1, run:linux)
 - `test-capabilities-registry.sh` (fail, exit 1, run:linux)
 - `test-cargo-target-reaper-class-d-open-idle.sh` (timeout, exit 124, run:linux)
 - `test-docs-delta-commit-msg.sh` (fail, exit 1, run:linux)
+- `test-error-path-coverage.sh` (fail, exit 1, run:linux)
 - `test-fleet-kill-switch.sh` (fail, exit 1, run:linux)
 - `test-infra-2170.sh` (fail, exit 1, run:linux)
 - `test-mock-services-integration.sh` (fail, exit 125, run:linux)
@@ -72,6 +72,7 @@ test or grows the red count. See docs/process/CI_GATES_INVENTORY.md.
 - `test-api-gap-queue-shape.sh`
 - `test-architect-tick.sh`
 - `test-arm-policy-native.sh`
+- `test-arm-policy.sh`
 - `test-attribution-portable.sh`
 - `test-audit-lanes-green.sh`
 - `test-audit-log.sh`
@@ -232,7 +233,6 @@ test or grows the red count. See docs/process/CI_GATES_INVENTORY.md.
 - `test-effective-010-completion.sh`
 - `test-effective-1970-organ-pin-check.sh`
 - `test-env-var-coverage.sh`
-- `test-error-path-coverage.sh`
 - `test-event-registry-audit-regression.sh`
 - `test-event-registry-coverage.sh`
 - `test-event-registry-effect-metric.sh`
