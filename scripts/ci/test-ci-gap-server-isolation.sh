@@ -16,8 +16,9 @@
 #      unsets all remote gap/store server env vars.
 #   4. Static CI guard: every scripts/ci/*.sh that executes a state-writing
 #      chump gap verb against a tempdir either sources test-sandbox.sh or
-#      unsets CHUMP_GAP_SERVER, CHUMP_GAP_SERVER_MODE, CHUMP_GAP_API_URL, and
-#      CHUMP_STORE_API_URL.
+#      unsets all 8 remote vars (CHUMP_GAP_SERVER, CHUMP_GAP_SERVER_MODE,
+#      CHUMP_GAP_API_URL, CHUMP_STORE_API_URL, CHUMP_GAP_URL,
+#      CHUMP_STORE_BACKEND, CHUMP_TEAM_URL, CHUMP_STORE_SHADOW).
 #   5. Mutant proof: stripping the isolation unset from test-gap-list-domain-summary.sh
 #      fails both the static guard and the live sentinel check.
 
@@ -166,6 +167,10 @@ req_vars = [
     "CHUMP_GAP_SERVER_MODE",
     "CHUMP_GAP_API_URL",
     "CHUMP_STORE_API_URL",
+    "CHUMP_GAP_URL",
+    "CHUMP_STORE_BACKEND",
+    "CHUMP_TEAM_URL",
+    "CHUMP_STORE_SHADOW",
 ]
 
 exec_verb_re = re.compile(
@@ -280,6 +285,24 @@ if [[ "$mut_rc" -ne 0 && "$mut_hits" -gt 0 ]]; then
     ok "mutant without unset hits sentinel and fails (rc=$mut_rc, sentinel_hits=$mut_hits)"
 else
     fail "mutant without unset did not hit sentinel as expected (rc=$mut_rc, sentinel_hits=$mut_hits)"
+fi
+
+# ── Check 6: partial mutant (only the original 4 vars unset) must fail lint ──
+echo "--- Check 6: mutant unsetting only 4 of 8 vars fails static lint ---"
+PART_DIR="$TMP/mutant-partial"
+mkdir -p "$PART_DIR"
+python3 - "$REPO_ROOT/scripts/ci/test-gap-list-domain-summary.sh" "$PART_DIR/test-gap-list-domain-summary.sh" <<'PY'
+import re, sys
+src = open(sys.argv[1]).read()
+mut = re.sub(r'unset CHUMP_GAP_SERVER(?:[^\n\\]|\\(?!\n))*(?:\\\n(?:[^\n\\]|\\(?!\n))*)*\n',
+             'unset CHUMP_GAP_SERVER CHUMP_GAP_SERVER_MODE CHUMP_GAP_API_URL CHUMP_STORE_API_URL\n', src)
+assert mut != src, "partial mutant did not change script"
+open(sys.argv[2], "w").write(mut)
+PY
+if lint_remote_gap_isolation "$PART_DIR" >/dev/null 2>&1; then
+    fail "partial mutant (4 of 8 vars) unexpectedly passed static lint"
+else
+    ok "partial mutant (4 of 8 vars) fails static isolation lint"
 fi
 
 echo
