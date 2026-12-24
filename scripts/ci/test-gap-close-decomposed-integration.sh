@@ -11,6 +11,9 @@
 #   5. Idempotence: running close-decomposed again when parent is already done is safe.
 
 set -euo pipefail
+
+# INFRA-9819: Isolate test from canonical/remote gap-server and host state DB env vars.
+unset CHUMP_GAP_SERVER CHUMP_GAP_SERVER_MODE CHUMP_STORE_API_URL CHUMP_GAP_API_URL CHUMP_STATE_DB 2>/dev/null || true
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 
