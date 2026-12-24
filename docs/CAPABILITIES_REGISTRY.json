@@ -1,9 +1,9 @@
 {
-  "_read_me_first": "GENERATED FILE \u2014 do not hand-edit. Regenerate with `bash scripts/dev/build-capabilities-registry.sh`. This snapshot is only trustworthy until 2027-01-19T15:37:00Z. If today is on or after that date, this catalog is STALE: re-run the generator before quoting anything in it as the current state of the repo. Verify freshness with `bash scripts/ci/check-capabilities-freshness.sh`.",
+  "_read_me_first": "GENERATED FILE \u2014 do not hand-edit. Regenerate with `bash scripts/dev/build-capabilities-registry.sh`. This snapshot is only trustworthy until 2027-01-23T12:36:33Z. If today is on or after that date, this catalog is STALE: re-run the generator before quoting anything in it as the current state of the repo. Verify freshness with `bash scripts/ci/check-capabilities-freshness.sh`.",
   "schema_version": 1,
   "repo": "repairman29/chump",
-  "generated_at": "2026-12-20T15:36:57Z",
-  "stale_after": "2027-01-19T15:37:00Z",
+  "generated_at": "2026-12-24T12:36:30Z",
+  "stale_after": "2027-01-23T12:36:33Z",
   "staleness_policy": {
     "max_age_days": 30,
     "regenerate_cmd": "bash scripts/dev/build-capabilities-registry.sh",
@@ -22444,754 +22444,769 @@
           "line": 12
         },
         {
-          "name": "maintenance",
-          "kind": "mod",
-          "line": 13
-        },
-        {
-          "name": "reconcile",
+          "name": "completion_buffer",
           "kind": "mod",
           "line": 15
         },
         {
+          "name": "maintenance",
+          "kind": "mod",
+          "line": 16
+        },
+        {
+          "name": "completion_buffer",
+          "kind": "use",
+          "line": 17
+        },
+        {
+          "name": "reconcile",
+          "kind": "mod",
+          "line": 22
+        },
+        {
           "name": "registry_replay",
           "kind": "mod",
-          "line": 18
+          "line": 25
         },
         {
           "name": "shadow",
           "kind": "mod",
-          "line": 20
+          "line": 27
         },
         {
           "name": "sync",
           "kind": "mod",
-          "line": 21
+          "line": 28
         },
         {
           "name": "chump_store_path",
           "kind": "use",
-          "line": 24
+          "line": 31
         },
         {
           "name": "ShipQueueHygieneReport",
           "kind": "struct",
-          "line": 45
+          "line": 52
         },
         {
           "name": "is_clean",
           "kind": "fn",
-          "line": 51
+          "line": 58
         },
         {
           "name": "OpenPrInfo",
           "kind": "struct",
-          "line": 58
+          "line": 65
         },
         {
           "name": "OpenPrDuplicateMatch",
           "kind": "struct",
-          "line": 67
+          "line": 74
         },
         {
           "name": "OPEN_PR_DEDUP_THRESHOLD",
           "kind": "const",
-          "line": 76
+          "line": 83
         },
         {
           "name": "GapRow",
           "kind": "struct",
-          "line": 79
+          "line": 86
         },
         {
           "name": "OutcomeRow",
           "kind": "struct",
-          "line": 161
+          "line": 168
         },
         {
           "name": "RepoRow",
           "kind": "struct",
-          "line": 191
+          "line": 198
         },
         {
           "name": "LeaseRow",
           "kind": "struct",
-          "line": 210
+          "line": 217
         },
         {
           "name": "GapPrRow",
           "kind": "struct",
-          "line": 251
+          "line": 258
         },
         {
           "name": "GapStore",
           "kind": "struct",
-          "line": 266
+          "line": 273
         },
         {
           "name": "TERMINAL_DONE_GUARD_STATUSES",
           "kind": "const",
-          "line": 274
+          "line": 281
         },
         {
           "name": "db_path",
           "kind": "fn",
-          "line": 289
+          "line": 296
         },
         {
           "name": "conn_for_test",
           "kind": "fn",
-          "line": 308
+          "line": 315
         },
         {
           "name": "ship_for_test",
           "kind": "fn",
-          "line": 313
+          "line": 320
         },
         {
           "name": "ship_for_test_with_opts",
           "kind": "fn",
-          "line": 318
+          "line": 325
         },
         {
           "name": "ship_for_test_null_closed_at",
           "kind": "fn",
-          "line": 342
+          "line": 349
         },
         {
           "name": "record_offline_bypass",
           "kind": "fn",
-          "line": 363
+          "line": 370
         },
         {
           "name": "record_dup_archive",
           "kind": "fn",
-          "line": 391
+          "line": 398
         },
         {
           "name": "record_strike",
           "kind": "fn",
-          "line": 452
+          "line": 459
         },
         {
           "name": "strike_count",
           "kind": "fn",
-          "line": 466
+          "line": 473
         },
         {
           "name": "clear_strikes",
           "kind": "fn",
-          "line": 481
+          "line": 488
         },
         {
           "name": "open",
           "kind": "fn",
-          "line": 488
+          "line": 495
         },
         {
           "name": "OpenRouterModel",
           "kind": "struct",
-          "line": 984
+          "line": 991
         },
         {
           "name": "upsert_openrouter_model_metadata",
           "kind": "fn",
-          "line": 1010
+          "line": 1017
         },
         {
           "name": "get_openrouter_model_metadata",
           "kind": "fn",
-          "line": 1057
+          "line": 1064
         },
         {
           "name": "gap_count",
           "kind": "fn",
-          "line": 1140
+          "line": 1147
         },
         {
           "name": "store_noncanonical_marker_in_dir",
           "kind": "fn",
-          "line": 1148
+          "line": 1155
         },
         {
           "name": "store_noncanonical_marker",
           "kind": "fn",
-          "line": 1161
+          "line": 1168
         },
         {
           "name": "noncanonical_marker",
           "kind": "fn",
-          "line": 1176
+          "line": 1183
         },
         {
           "name": "reconcile_terminal_from",
           "kind": "fn",
-          "line": 1192
+          "line": 1199
         },
         {
           "name": "auto_seed_if_empty",
           "kind": "fn",
-          "line": 1271
+          "line": 1278
         },
         {
           "name": "list",
           "kind": "fn",
-          "line": 1304
+          "line": 1311
         },
         {
           "name": "list_by_status_ordered",
           "kind": "fn",
-          "line": 1360
+          "line": 1367
         },
         {
           "name": "title_jaccard",
           "kind": "fn",
-          "line": 1408
+          "line": 1415
         },
         {
           "name": "similarity_candidates",
           "kind": "fn",
-          "line": 1474
+          "line": 1481
         },
         {
           "name": "find_duplicate_open_pr_gap",
           "kind": "fn",
-          "line": 1540
+          "line": 1547
         },
         {
           "name": "queue_hygiene_check_on_ship",
           "kind": "fn",
-          "line": 1681
+          "line": 1688
         },
         {
           "name": "get",
           "kind": "fn",
-          "line": 1718
+          "line": 1725
         },
         {
           "name": "known_statuses",
           "kind": "fn",
-          "line": 1821
+          "line": 1828
         },
         {
           "name": "list_unanchored_open",
           "kind": "fn",
-          "line": 1834
+          "line": 1841
         },
         {
           "name": "demote_unanchored_p1",
           "kind": "fn",
-          "line": 1852
+          "line": 1859
         },
         {
           "name": "get_artifact_type",
           "kind": "fn",
-          "line": 2281
+          "line": 2336
         },
         {
           "name": "suspend_waiting",
           "kind": "fn",
-          "line": 2380
+          "line": 2524
         },
         {
           "name": "get_waiting_payload",
           "kind": "fn",
-          "line": 2435
+          "line": 2579
         },
         {
           "name": "respond_gap",
           "kind": "fn",
-          "line": 2449
+          "line": 2593
         },
         {
           "name": "reserve",
           "kind": "fn",
-          "line": 2506
+          "line": 2650
         },
         {
           "name": "reserve_verified",
           "kind": "fn",
-          "line": 2833
+          "line": 2977
         },
         {
           "name": "external_pending_ids",
           "kind": "fn",
-          "line": 3058
+          "line": 3202
         },
         {
           "name": "canonical_max_id",
           "kind": "fn",
-          "line": 3235
+          "line": 3379
         },
         {
           "name": "registry_remote_configured",
           "kind": "fn",
-          "line": 3263
+          "line": 3407
         },
         {
           "name": "behind_origin_main",
           "kind": "fn",
-          "line": 3282
+          "line": 3426
         },
         {
           "name": "preflight",
           "kind": "fn",
-          "line": 3354
+          "line": 3498
         },
         {
           "name": "release_lease",
           "kind": "fn",
-          "line": 3416
+          "line": 3560
         },
         {
           "name": "reap_dead_session_leases",
           "kind": "fn",
-          "line": 3432
+          "line": 3576
         },
         {
           "name": "active_leases",
           "kind": "fn",
-          "line": 3477
+          "line": 3621
         },
         {
           "name": "ship",
           "kind": "fn",
-          "line": 3497
+          "line": 3641
         },
         {
           "name": "gap_external_repo",
           "kind": "fn",
-          "line": 3503
+          "line": 3647
         },
         {
           "name": "landing_receipt_resolves",
           "kind": "fn",
-          "line": 3778
+          "line": 3924
         },
         {
           "name": "already_terminal",
           "kind": "fn",
-          "line": 3811
+          "line": 3957
         },
         {
           "name": "close_children_done",
           "kind": "fn",
-          "line": 4046
+          "line": 4192
         },
         {
           "name": "evaluate_effect_verification",
           "kind": "fn",
-          "line": 4073
+          "line": 4219
         },
         {
           "name": "set_shipped_in",
           "kind": "fn",
-          "line": 4284
+          "line": 4430
         },
         {
           "name": "close_orphan_prs",
           "kind": "fn",
-          "line": 4329
+          "line": 4475
         },
         {
           "name": "append_notes_for_gap",
           "kind": "fn",
-          "line": 4475
+          "line": 4621
+        },
+        {
+          "name": "append_evidence_for_gap",
+          "kind": "fn",
+          "line": 4648
         },
         {
           "name": "count_bisect_quarantined",
           "kind": "fn",
-          "line": 4504
+          "line": 4678
         },
         {
           "name": "requeue_gap",
           "kind": "fn",
-          "line": 4521
+          "line": 4695
         },
         {
           "name": "dump_yaml",
           "kind": "fn",
-          "line": 4561
+          "line": 4735
         },
         {
           "name": "dump_yaml_with_meta",
           "kind": "fn",
-          "line": 4599
+          "line": 4773
         },
         {
           "name": "dump_per_file",
           "kind": "fn",
-          "line": 4653
+          "line": 4827
         },
         {
           "name": "dump_per_file_single",
           "kind": "fn",
-          "line": 4699
+          "line": 4873
         },
         {
           "name": "sync_yaml_for_ship",
           "kind": "fn",
-          "line": 4735
+          "line": 4909
         },
         {
           "name": "reconcile_merged_pr_links",
           "kind": "fn",
-          "line": 4756
+          "line": 4930
         },
         {
           "name": "should_sync_yaml_on_ship",
           "kind": "fn",
-          "line": 4823
+          "line": 4997
         },
         {
           "name": "priority_without_outcome",
           "kind": "fn",
-          "line": 4834
+          "line": 5008
         },
         {
           "name": "effective_filing_priority",
           "kind": "fn",
-          "line": 4842
+          "line": 5016
         },
         {
           "name": "GapFieldUpdate",
           "kind": "struct",
-          "line": 4853
+          "line": 5027
         },
         {
           "name": "backfill_closed_pr_from_yaml",
           "kind": "fn",
-          "line": 5406
+          "line": 5580
         },
         {
           "name": "import_from_yaml_with_similarity",
           "kind": "fn",
-          "line": 5442
+          "line": 5616
         },
         {
           "name": "import_from_yaml",
           "kind": "fn",
-          "line": 5601
+          "line": 5775
         },
         {
           "name": "restore_from_state_sql",
           "kind": "fn",
-          "line": 5771
+          "line": 5945
         },
         {
           "name": "import_from_yaml_path_with_similarity",
           "kind": "fn",
-          "line": 5976
+          "line": 6150
         },
         {
           "name": "backfill_status_done_from_yaml",
           "kind": "fn",
-          "line": 6344
+          "line": 6518
         },
         {
           "name": "PreflightResult",
           "kind": "enum",
-          "line": 6433
+          "line": 6607
         },
         {
           "name": "session_pid",
           "kind": "fn",
-          "line": 6443
+          "line": 6617
         },
         {
           "name": "pid_is_alive",
           "kind": "fn",
-          "line": 6455
+          "line": 6629
         },
         {
           "name": "unix_now_pub",
           "kind": "fn",
-          "line": 6476
+          "line": 6650
         },
         {
           "name": "verify_proof_of_merge",
           "kind": "fn",
-          "line": 6506
+          "line": 6680
         },
         {
           "name": "proof_of_merge_sha",
           "kind": "fn",
-          "line": 6612
+          "line": 6786
         },
         {
           "name": "verify_running_and_effective",
           "kind": "fn",
-          "line": 6638
+          "line": 6812
         },
         {
           "name": "extract_gap_ids",
           "kind": "fn",
-          "line": 6898
+          "line": 7072
         },
         {
           "name": "normalize_title_for_dedup",
           "kind": "fn",
-          "line": 6954
+          "line": 7128
         },
         {
           "name": "normalized_title_jaccard",
           "kind": "fn",
-          "line": 7029
+          "line": 7203
         },
         {
           "name": "fetch_open_prs_for_dedup",
           "kind": "fn",
-          "line": 7101
+          "line": 7275
         },
         {
           "name": "parse_json_ac_list",
           "kind": "fn",
-          "line": 7357
+          "line": 7531
         },
         {
           "name": "DropRecord",
           "kind": "struct",
-          "line": 7366
+          "line": 7540
         },
         {
           "name": "drops_path",
           "kind": "fn",
-          "line": 7377
+          "line": 7551
         },
         {
           "name": "add_drop",
           "kind": "fn",
-          "line": 7412
+          "line": 7586
         },
         {
           "name": "extract_verify_commands",
           "kind": "fn",
-          "line": 7463
+          "line": 7637
         },
         {
           "name": "EffectVerdict",
           "kind": "enum",
-          "line": 7486
+          "line": 7660
         },
         {
           "name": "load_gap_from_yaml",
           "kind": "fn",
-          "line": 7546
+          "line": 7720
         },
         {
           "name": "shipped_gap_dedupe_candidates",
           "kind": "fn",
-          "line": 7665
+          "line": 7839
         },
         {
           "name": "recently_merged_pr_dedupe_candidates",
           "kind": "fn",
-          "line": 7701
+          "line": 7875
         },
         {
           "name": "pr_references_gap",
           "kind": "fn",
-          "line": 7762
+          "line": 7936
         },
         {
           "name": "merged_pr_for_branch",
           "kind": "fn",
-          "line": 7784
+          "line": 7958
         },
         {
           "name": "acceptance_criteria_is_vague",
           "kind": "fn",
-          "line": 7798
+          "line": 7972
         },
         {
           "name": "OutcomeStatusRollup",
           "kind": "struct",
-          "line": 7962
+          "line": 8136
         },
         {
           "name": "create_outcome",
           "kind": "fn",
-          "line": 7973
+          "line": 8147
         },
         {
           "name": "set_outcome_jtbd",
           "kind": "fn",
-          "line": 7993
+          "line": 8167
         },
         {
           "name": "get_outcome",
           "kind": "fn",
-          "line": 8009
+          "line": 8183
         },
         {
           "name": "list_outcomes",
           "kind": "fn",
-          "line": 8035
+          "line": 8209
         },
         {
           "name": "park_outcome",
           "kind": "fn",
-          "line": 8062
+          "line": 8236
         },
         {
           "name": "unpark_outcome",
           "kind": "fn",
-          "line": 8074
+          "line": 8248
         },
         {
           "name": "outcome_status",
           "kind": "fn",
-          "line": 8087
+          "line": 8261
         },
         {
           "name": "list_p0_outcomes",
           "kind": "fn",
-          "line": 8116
+          "line": 8290
         },
         {
           "name": "stale_outcomes",
           "kind": "fn",
-          "line": 8144
+          "line": 8318
         },
         {
           "name": "gaps_for_outcome",
           "kind": "fn",
-          "line": 8177
+          "line": 8351
         },
         {
           "name": "parse_decomposed_children",
           "kind": "fn",
-          "line": 8194
+          "line": 8368
         },
         {
           "name": "DecomposedParentRollup",
           "kind": "struct",
-          "line": 8218
+          "line": 8392
         },
         {
           "name": "decomposed_parent_rollup",
           "kind": "fn",
-          "line": 8231
+          "line": 8405
         },
         {
           "name": "auto_close_decomposed_parents",
           "kind": "fn",
-          "line": 8283
+          "line": 8457
         },
         {
           "name": "migrate_legacy_decomposed",
           "kind": "fn",
-          "line": 8323
+          "line": 8497
         },
         {
           "name": "count_open_slices",
           "kind": "fn",
-          "line": 8384
+          "line": 8558
         },
         {
           "name": "link_pr",
           "kind": "fn",
-          "line": 8422
+          "line": 8596
         },
         {
           "name": "link_pr_opts",
           "kind": "fn",
-          "line": 8437
+          "line": 8611
         },
         {
           "name": "unlink_pr",
           "kind": "fn",
-          "line": 8488
+          "line": 8662
         },
         {
           "name": "list_prs_for_gap",
           "kind": "fn",
-          "line": 8558
+          "line": 8732
         },
         {
           "name": "list_links_for_pr",
           "kind": "fn",
-          "line": 8571
+          "line": 8745
         },
         {
           "name": "get_pr_link",
           "kind": "fn",
-          "line": 8596
+          "line": 8770
         },
         {
           "name": "gaps_for_pr",
           "kind": "fn",
-          "line": 8613
+          "line": 8787
         },
         {
           "name": "mark_pr_merged",
           "kind": "fn",
-          "line": 8633
+          "line": 8807
         },
         {
           "name": "mark_pr_closed",
           "kind": "fn",
-          "line": 8644
+          "line": 8818
         },
         {
           "name": "upsert_repos_from_skills",
           "kind": "fn",
-          "line": 8696
+          "line": 8870
         },
         {
           "name": "list_repos",
           "kind": "fn",
-          "line": 8747
+          "line": 8921
         },
         {
           "name": "get_repo",
           "kind": "fn",
-          "line": 8767
+          "line": 8941
         },
         {
           "name": "add_repo",
           "kind": "fn",
-          "line": 8779
+          "line": 8953
         },
         {
           "name": "remove_repo",
           "kind": "fn",
-          "line": 8797
+          "line": 8971
         },
         {
           "name": "set_repo_fields",
           "kind": "fn",
-          "line": 8807
+          "line": 8981
         },
         {
           "name": "repo_gap_count",
           "kind": "fn",
-          "line": 8836
+          "line": 9010
         },
         {
           "name": "RoutingOutcomeRow",
           "kind": "struct",
-          "line": 8857
+          "line": 9031
         },
         {
           "name": "ScoreboardEntry",
           "kind": "struct",
-          "line": 8883
+          "line": 9057
         },
         {
           "name": "record_routing_outcome",
           "kind": "fn",
-          "line": 8910
+          "line": 9084
         },
         {
           "name": "routing_scoreboard",
           "kind": "fn",
-          "line": 8940
+          "line": 9114
         },
         {
           "name": "last_claim_completed_summary",
           "kind": "fn",
-          "line": 16674
+          "line": 16848
         }
       ],
       "ecosystem": "rust"
@@ -42090,7 +42105,7 @@
       "file_paths": [
         "crates/chump-gap-store/src/lib.rs"
       ],
-      "purpose_one_line": "lib rust package, 151 public items",
+      "purpose_one_line": "lib rust package, 154 public items",
       "when_to_use": "",
       "example_invocation": "use chump_gap_store;",
       "version": "0.1.0"
@@ -42668,5 +42683,5 @@
       "version": "git-sha"
     }
   ],
-  "content_sha256": "b723712d375ed56e63bbfe122079911a13beff042ed8ad4e8e4a47f075ab2d43"
+  "content_sha256": "2f97fcd8dc2555ba5e7e51c724a1fce4af09aa56835c34feed78f9b9c5306fa2"
 }
