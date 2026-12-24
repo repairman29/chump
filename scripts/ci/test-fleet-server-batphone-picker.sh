@@ -27,4 +27,49 @@ assert d["worktree"] == sys.argv[2], d
 assert d["branch"] == "chump/test-branch", d
 assert d["expires_at"] > time.time() + 500, d
 PYEOF
-echo "OK: fleet-server batphone picker+claim+preflight+cli+sidecar receipt" 
+
+# RESILIENT-2285 offline hub failover contract:
+#   - unreachable hub (connection refused) -> rc=2 (eligible for local state.db failover)
+#   - reachable hub returning HTTP 200 {"gap":null} -> rc=1 (empty queue, NO local failover)
+#   - reachable hub returning HTTP 401 -> rc=1 (auth error, NO local failover)
+log() { printf '%s\n' "$*"; }
+AGENT_ID=1
+CHUMP_SESSION_ID="cuphead-sess-1"
+FLEET_PRIORITY_FILTER="P0,P1"
+FLEET_EFFORT_FILTER="xs,s,m"
+eval "$(awk '/^remote_pick_and_claim_gap\(\)/,/^}/' scripts/dispatch/worker.sh)"
+
+_out_json="$_tmp_wt/out.json"
+_rc=0
+CHUMP_GAP_API_URL="http://127.0.0.1:1" remote_pick_and_claim_gap "$_out_json" || _rc=$?
+[[ "$_rc" -eq 2 ]] || { echo "FAIL: expected rc=2 on unreachable hub, got $_rc" >&2; exit 1; }
+
+python3 - "$_tmp_wt" <<'PYEOF' &
+import http.server, json, socketserver, sys
+wt = sys.argv[1]
+class H(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *a): pass
+    def do_GET(self):
+        if self.headers.get("Authorization") == "Bearer bad":
+            self.send_response(401); self.end_headers(); self.wfile.write(b'{"error":"unauthorized"}'); return
+        self.send_response(200); self.send_header("Content-Type", "application/json"); self.end_headers()
+        self.wfile.write(json.dumps({"gap": None}).encode())
+with socketserver.TCPServer(("127.0.0.1", 0), H) as srv:
+    open(f"{wt}/port", "w").write(str(srv.server_address[1]))
+    srv.handle_request()
+    srv.handle_request()
+PYEOF
+_srv_pid=$!
+for _ in $(seq 1 30); do [[ -s "$_tmp_wt/port" ]] && break; sleep 0.1; done
+_port="$(cat "$_tmp_wt/port")"
+
+_rc=0
+CHUMP_GAP_API_URL="http://127.0.0.1:${_port}" remote_pick_and_claim_gap "$_out_json" || _rc=$?
+[[ "$_rc" -eq 1 ]] || { echo "FAIL: expected rc=1 on HTTP 200 empty gap, got $_rc" >&2; exit 1; }
+
+_rc=0
+CHUMP_GAP_API_URL="http://127.0.0.1:${_port}" CHUMP_GAP_API_TOKEN="bad" remote_pick_and_claim_gap "$_out_json" 2>/dev/null || _rc=$?
+[[ "$_rc" -eq 1 ]] || { echo "FAIL: expected rc=1 on HTTP 401, got $_rc" >&2; exit 1; }
+wait "$_srv_pid" 2>/dev/null || true
+
+echo "OK: fleet-server batphone picker+claim+preflight+cli+sidecar+failover receipt" 

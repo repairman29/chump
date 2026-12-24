@@ -538,9 +538,12 @@ log() { printf '[worker:%s %s] %s\n' "$AGENT_ID" "$(date -u +%H:%M:%S)" "$*"; or
 # atomic picker. The repo checkout + worktree creation stay entirely local
 # ("build where you compute"); only the work queue is remote.
 #
-# On success: prints the claimed gap id to stdout and sets
-# REMOTE_GAP_JSON (single-gap JSON object) as a side effect via the
-# REMOTE_GAP_JSON_FILE the caller passes in. Prints nothing on failure/empty.
+# On success (rc=0): prints the claimed gap id to stdout and writes
+# {"gaps":[<gap>]} to the out_file the caller passes in.
+# On empty queue / claim conflict / 4xx auth error (rc=1): prints nothing; hub
+# is reachable or rejected credentials, so caller MUST NOT fall back locally.
+# On transport error / timeout / HTTP 5xx (rc=2): prints nothing; caller may
+# fail over to a local .chump/state.db for this cycle if one is present.
 remote_pick_and_claim_gap() {
     local api="$CHUMP_GAP_API_URL"
     local out_file="$1"
@@ -554,9 +557,24 @@ remote_pick_and_claim_gap() {
         qs="${qs}&domain=${FLEET_DOMAIN_FILTER}"
     fi
 
+    local body_file http_code curl_rc=0
+    body_file="$(mktemp -t fleet-gap-next-body.XXXXXX)"
+    http_code="$(curl -sS --connect-timeout 4 --max-time 15 "${auth_hdr[@]}" \
+        -o "$body_file" -w '%{http_code}' \
+        "${api%/}/api/gaps/next?${qs}" 2>/dev/null)" || curl_rc=$?
+    if [[ "$curl_rc" -ne 0 || -z "$http_code" || "$http_code" == "000" || "$http_code" =~ ^5[0-9][0-9]$ ]]; then
+        rm -f "$body_file"
+        return 2
+    fi
+    if [[ ! "$http_code" =~ ^2[0-9][0-9]$ ]]; then
+        log "RESILIENT-1013: remote gap API ${api%/}/api/gaps/next returned HTTP ${http_code}; not falling back locally" >&2
+        rm -f "$body_file"
+        return 1
+    fi
+
     local next_resp
-    next_resp="$(curl -fsS --max-time 15 "${auth_hdr[@]}" \
-        "${api%/}/api/gaps/next?${qs}" 2>/dev/null || true)"
+    next_resp="$(cat "$body_file" 2>/dev/null || true)"
+    rm -f "$body_file"
     if [[ -z "$next_resp" ]]; then
         return 1
     fi
@@ -569,16 +587,25 @@ remote_pick_and_claim_gap() {
         return 1
     fi
 
-    local claim_resp
-    claim_resp="$(curl -fsS --max-time 15 -X POST "${auth_hdr[@]}" \
+    local claim_body_file claim_code claim_rc=0
+    claim_body_file="$(mktemp -t fleet-gap-claim-body.XXXXXX)"
+    claim_code="$(curl -sS --connect-timeout 4 --max-time 15 -X POST "${auth_hdr[@]}" \
         -H "X-CSRF-Token: worker-${AGENT_ID}" -H "X-Session-ID: ${CHUMP_SESSION_ID}" \
-        "${api%/}/api/gap/claim/${gap_id}" 2>/dev/null || true)"
+        -o "$claim_body_file" -w '%{http_code}' \
+        "${api%/}/api/gap/claim/${gap_id}" 2>/dev/null)" || claim_rc=$?
+    if [[ "$claim_rc" -ne 0 || -z "$claim_code" || "$claim_code" == "000" || "$claim_code" =~ ^5[0-9][0-9]$ ]]; then
+        rm -f "$claim_body_file"
+        return 2
+    fi
+    local claim_resp
+    claim_resp="$(cat "$claim_body_file" 2>/dev/null || true)"
+    rm -f "$claim_body_file"
     local claim_status
     claim_status="$(printf '%s' "$claim_resp" | python3 -c \
         "import sys,json; d=json.load(sys.stdin); print(d.get('status',''))" \
         2>/dev/null || true)"
     if [[ "$claim_status" != "claimed" ]]; then
-        log "RESILIENT-1013: remote claim of $gap_id failed (status=${claim_status:-unknown}); will retry next cycle"
+        log "RESILIENT-1013: remote claim of $gap_id failed (HTTP ${claim_code}, status=${claim_status:-unknown}); will retry next cycle" >&2
         return 1
     fi
 
@@ -1203,12 +1230,35 @@ _check_worker_head_reexec() {
     exec bash "$_target_script"
 }
 
+# RESILIENT-2285: snapshot startup remote-hub env vars so any cycle-scoped
+# offline failover to a local .chump/state.db automatically restores remote
+# batphone mode on the next cycle as soon as the canonical hub recovers.
+_INIT_GAP_API_URL_SET="${CHUMP_GAP_API_URL+1}"
+_INIT_GAP_API_URL="${CHUMP_GAP_API_URL-}"
+_INIT_STORE_API_URL_SET="${CHUMP_STORE_API_URL+1}"
+_INIT_STORE_API_URL="${CHUMP_STORE_API_URL-}"
+_INIT_GAP_SERVER_SET="${CHUMP_GAP_SERVER+1}"
+_INIT_GAP_SERVER="${CHUMP_GAP_SERVER-}"
+_INIT_GAP_SERVER_MODE_SET="${CHUMP_GAP_SERVER_MODE+1}"
+_INIT_GAP_SERVER_MODE="${CHUMP_GAP_SERVER_MODE-}"
+_INIT_MERGED_WINDOW_SET="${MERGED_RECENT_GAPS_WINDOW+1}"
+_INIT_MERGED_WINDOW="${MERGED_RECENT_GAPS_WINDOW-}"
+
+_restore_remote_hub_env() {
+    if [[ -n "$_INIT_GAP_API_URL_SET" ]]; then export CHUMP_GAP_API_URL="$_INIT_GAP_API_URL"; else unset CHUMP_GAP_API_URL; fi
+    if [[ -n "$_INIT_STORE_API_URL_SET" ]]; then export CHUMP_STORE_API_URL="$_INIT_STORE_API_URL"; else unset CHUMP_STORE_API_URL; fi
+    if [[ -n "$_INIT_GAP_SERVER_SET" ]]; then export CHUMP_GAP_SERVER="$_INIT_GAP_SERVER"; else unset CHUMP_GAP_SERVER; fi
+    if [[ -n "$_INIT_GAP_SERVER_MODE_SET" ]]; then export CHUMP_GAP_SERVER_MODE="$_INIT_GAP_SERVER_MODE"; else unset CHUMP_GAP_SERVER_MODE; fi
+    if [[ -n "$_INIT_MERGED_WINDOW_SET" ]]; then export MERGED_RECENT_GAPS_WINDOW="$_INIT_MERGED_WINDOW"; else unset MERGED_RECENT_GAPS_WINDOW; fi
+}
+
 cycle=0
 # INFRA-8575: in single-tick mode (driven by `chumpd worker`) run the body
 # exactly once; otherwise loop forever as before. The tick body below is
 # unchanged — only the loop condition gained the single-pass guard.
 while { [[ "${CHUMP_WORKER_SINGLE_TICK:-0}" != "1" ]] || [[ "$cycle" -eq 0 ]]; }; do
     cycle=$((cycle + 1))
+    _restore_remote_hub_env
 
     # RESILIENT-2282: tick-start store guard — refuse to run against a gap store
     # whose count collapsed >90% vs the last snapshot (emits store_collapsed + pages).
@@ -1494,15 +1544,32 @@ print(sum(1 for g in gaps if "corrective" in (g.get("title") or "").lower()))
     # ── end RESILIENT-2356 ───────────────────────────────────────────────
 
     # ── Pick a gap ────────────────────────────────────────────────────────
+    _use_local_gap_picker=0
     if [[ -n "${CHUMP_GAP_API_URL:-}" ]]; then
         # RESILIENT-1013: batphone mode — no local gap store required. Pull +
         # claim against the shared gap API so any owned box with a checkout
         # + creds + CHUMP_GAP_API_URL can join the fleet as a worker.
         remote_gap_json_file="$(mktemp -t fleet-gaps-remote.XXXXXX)"
-        pick="$(remote_pick_and_claim_gap "$remote_gap_json_file" || true)"
+        _remote_pick_rc=0
+        pick="$(remote_pick_and_claim_gap "$remote_gap_json_file")" || _remote_pick_rc=$?
         gap_json="$(cat "$remote_gap_json_file" 2>/dev/null || echo '{"gaps":[]}')"
         rm -f "$remote_gap_json_file"
+        if [[ "$_remote_pick_rc" -eq 2 ]]; then
+            _local_fallback_db="${CHUMP_STATE_DB:-$REPO_ROOT/.chump/state.db}"
+            if [[ -f "$_local_fallback_db" ]]; then
+                log "RESILIENT-2285: remote gap API (${CHUMP_GAP_API_URL}) unreachable — failing over to local gap store + 14d origin/main dedupe for this cycle"
+                unset CHUMP_GAP_API_URL CHUMP_STORE_API_URL CHUMP_GAP_SERVER CHUMP_GAP_SERVER_MODE
+                export MERGED_RECENT_GAPS_WINDOW="14 days ago"
+                _use_local_gap_picker=1
+            else
+                log "RESILIENT-2285: remote gap API (${CHUMP_GAP_API_URL}) unreachable and no local state.db at ${_local_fallback_db}; skipping cycle"
+            fi
+        fi
     else
+        _use_local_gap_picker=1
+    fi
+
+    if [[ "$_use_local_gap_picker" -eq 1 ]]; then
         # We use `chump gap list --json` directly (musher.py has its own cooldown
         # heuristics; for fleet workers we want the simplest "highest-priority
         # unclaimed open gap matching filters" semantics so behavior is debuggable).
@@ -2168,7 +2235,7 @@ print('1' if (p == 'P0' and dom == 'MISSION' and e in ('m', 'l', 'xl')) else '0'
     # mutable FLEET_TIMEOUT_S here was the death-spiral bug: it compounded the
     # multiplier every cycle and collapsed the budget to ~0s.
     _gap_effort="$(printf '%s' "$gap_json" | \
-        python3 -c "import sys,json; d=json.load(sys.stdin); gs=d if isinstance(d,list) else [d]; g=next((x for x in gs if x.get('id')=='$GAP_ID'),{}); print(g.get('effort','') or '')" \
+        python3 -c "import sys,json; d=json.load(sys.stdin); gs=d.get('gaps',[d]) if isinstance(d,dict) else d; g=next((x for x in gs if isinstance(x,dict) and x.get('id')=='$GAP_ID'),{}); print(g.get('effort','') or '')" \
         2>/dev/null || true)"
     if command -v compute_scaled_timeout >/dev/null 2>&1; then
         _scaled_timeout="$(compute_scaled_timeout "${FLEET_TIMEOUT_BASE_S:-$FLEET_TIMEOUT_S}" "${_gap_effort:-s}")"
