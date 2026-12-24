@@ -19,7 +19,7 @@ cd "$TMP" && git init -q .
 # (CHUMP_GAP_SERVER, CHUMP_GAP_SERVER_MODE, CHUMP_STORE_API_URL, CHUMP_GAP_API_URL,
 # CHUMP_STATE_DB) to prevent leaking test gaps into the canonical store when TEST 2
 # creates a real gap with --mode-d.
-unset CHUMP_GAP_SERVER CHUMP_GAP_SERVER_MODE CHUMP_STORE_API_URL CHUMP_GAP_API_URL CHUMP_STATE_DB 2>/dev/null || true
+unset CHUMP_GAP_SERVER CHUMP_GAP_SERVER_MODE CHUMP_STORE_API_URL CHUMP_GAP_API_URL CHUMP_GAP_URL CHUMP_STATE_DB 2>/dev/null || true
 export CHUMP_REPO="$TMP" CHUMP_HOME="$TMP"
 
 # TEST 1: refuse without Mode-D marker

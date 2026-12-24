@@ -14,7 +14,7 @@
 set -uo pipefail
 
 # INFRA-9819: Isolate test from canonical/remote gap-server and host state DB env vars.
-unset CHUMP_GAP_SERVER CHUMP_GAP_SERVER_MODE CHUMP_STORE_API_URL CHUMP_GAP_API_URL CHUMP_STATE_DB 2>/dev/null || true
+unset CHUMP_GAP_SERVER CHUMP_GAP_SERVER_MODE CHUMP_STORE_API_URL CHUMP_GAP_API_URL CHUMP_GAP_URL CHUMP_STATE_DB 2>/dev/null || true
 
 PASS=0
 FAIL=0
