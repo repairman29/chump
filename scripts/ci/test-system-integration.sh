@@ -93,6 +93,8 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 # shellcheck source=../lib/scrub-git-env.sh
 # shellcheck disable=SC1091
 source "$SCRIPT_DIR/../lib/scrub-git-env.sh"
+# shellcheck source=lib/isolate-gap-env.sh
+source "$SCRIPT_DIR/lib/isolate-gap-env.sh"
 
 echo "=== INFRA-849: System integration test (claim→commit→ship) ==="
 echo "  REPO_ROOT: $REPO_ROOT"

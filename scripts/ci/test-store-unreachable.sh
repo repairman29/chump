@@ -26,6 +26,8 @@ set -uo pipefail
 # before explicitly pointing CHUMP_STORE_API_URL at the unreachable loopback port.
 unset CHUMP_GAP_SERVER CHUMP_GAP_SERVER_MODE CHUMP_STORE_API_URL CHUMP_GAP_API_URL CHUMP_STATE_DB 2>/dev/null || true
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd -P)"
+# shellcheck source=lib/isolate-gap-env.sh
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/isolate-gap-env.sh"
 TMP="$(mktemp -d -t chump-c1701-XXXXXX)"
 trap 'rm -rf "$TMP"' EXIT
 

@@ -47,10 +47,14 @@ chump_test_sandbox_setup() {
     # CRITICAL (INFRA-2080 class): this is the ONE place that lists every
     # env var `chump` reads to resolve repo-root / state.db / lock-dir.
     # Add new isolation vars here, not per-test.
-    # INFRA-9819: clear canonical/remote gap-server env vars so sandboxed
-    # `chump gap reserve` / `set` / `ship` never leak fixtures to a live
-    # fleet gap server when tests run under CHUMP_GAP_SERVER_MODE=canonical.
-    unset CHUMP_GAP_SERVER CHUMP_GAP_SERVER_MODE CHUMP_STORE_API_URL CHUMP_GAP_API_URL 2>/dev/null || true
+    # INFRA-9829: clear canonical-server / remote-store routing vars inherited
+    # from fleet nodes so sandboxed `chump gap ...` calls never leak fixtures
+    # into the live canonical server or fail closed on store_unreachable.
+    unset CHUMP_GAP_SERVER_MODE \
+          CHUMP_GAP_SERVER \
+          CHUMP_STORE_API_URL \
+          CHUMP_GAP_API_URL \
+          CHUMP_GAP_URL
     export CHUMP_HOME="$sandbox"
     export CHUMP_REPO="$sandbox"
     export CHUMP_REPO_ROOT="$sandbox"

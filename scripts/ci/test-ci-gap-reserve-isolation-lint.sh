@@ -64,6 +64,9 @@ def find_unset_vars_in_line(line):
     # Also accept `env ... -u VAR`
     for m in re.finditer(r'(?:^|\s)-u\s+([A-Z][A-Z0-9_]*)\b', line):
         found.add(m.group(1))
+    # INFRA-9829: `source .../isolate-gap-env.sh` unsets all required vars.
+    if re.match(r'\s*(?:source|\.)\s+.*isolate-gap-env\.sh\b', line):
+        found.update(REQUIRED_VARS)
     return found
 
 violations = []
@@ -145,7 +148,7 @@ trap 'rm -rf "$TMP"' EXIT
 
 # Mutant A: strip all unset lines from test-gap-list-domain-summary.sh
 mkdir -p "$TMP/m1"
-grep -v 'unset CHUMP_GAP_SERVER' "$REPO_ROOT/scripts/ci/test-gap-list-domain-summary.sh" \
+grep -v -e 'unset CHUMP_GAP_SERVER' -e 'isolate-gap-env' "$REPO_ROOT/scripts/ci/test-gap-list-domain-summary.sh" \
     > "$TMP/m1/test-gap-list-domain-summary.sh"
 if out="$(lint_dir "$TMP/m1" 2>&1)"; then
     fail "mutant A (missing unset) unexpectedly passed: $out"
@@ -183,6 +186,34 @@ if out="$(lint_dir "$TMP/m3" 2>&1)"; then
     fail "mutant C (unset after gap reserve) unexpectedly passed"
 else
     ok "mutant C (unset placed after gap reserve) rejected"
+fi
+
+# Mutant D: helper sourced AFTER gap reserve (too late)
+mkdir -p "$TMP/m4"
+cat > "$TMP/m4/test-late-source.sh" <<'EOF'
+#!/usr/bin/env bash
+set -euo pipefail
+"$CHUMP_BIN" gap reserve --domain INFRA --title "fixture" --priority P2 --effort xs --force
+source "$(dirname "$0")/lib/isolate-gap-env.sh"
+EOF
+if out="$(lint_dir "$TMP/m4" 2>&1)"; then
+    fail "mutant D (source after gap reserve) unexpectedly passed"
+else
+    ok "mutant D (isolate-gap-env.sh sourced after gap reserve) rejected"
+fi
+
+# Positive: helper sourced BEFORE gap reserve is accepted.
+mkdir -p "$TMP/m5"
+cat > "$TMP/m5/test-early-source.sh" <<'EOF'
+#!/usr/bin/env bash
+set -euo pipefail
+source "$(dirname "$0")/lib/isolate-gap-env.sh"
+"$CHUMP_BIN" gap reserve --domain INFRA --title "fixture" --priority P2 --effort xs --force
+EOF
+if out="$(lint_dir "$TMP/m5" 2>&1)"; then
+    ok "source isolate-gap-env.sh before gap reserve accepted"
+else
+    fail "early source of isolate-gap-env.sh rejected: $out"
 fi
 
 echo

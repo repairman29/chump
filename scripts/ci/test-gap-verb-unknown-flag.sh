@@ -18,6 +18,8 @@ set -uo pipefail
 unset CHUMP_GAP_SERVER CHUMP_GAP_SERVER_MODE CHUMP_STORE_API_URL CHUMP_GAP_API_URL CHUMP_STATE_DB 2>/dev/null || true
 
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd -P)"
+# shellcheck source=lib/isolate-gap-env.sh
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/isolate-gap-env.sh"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
