@@ -771,6 +771,13 @@ jobs:
       - name: Gap-store single-source gate (INFRA-8190)
         run: bash scripts/ci/test-infra-8190-gap-store-single-source-gate.sh
 
+      # INFRA-9820: every scripts/ci/*.sh that invokes `gap reserve` (or
+      # `gap-reserve.sh`) must clear CHUMP_GAP_SERVER, CHUMP_GAP_SERVER_MODE,
+      # CHUMP_STORE_API_URL, and CHUMP_GAP_API_URL before reserving fixtures, so
+      # muscle/shard hosts never leak test fixtures into the canonical store.
+      - name: CI gap-reserve canonical server env isolation gate (INFRA-9820)
+        run: bash scripts/ci/test-gap-reserve-env-isolation.sh
+
       # INFRA-1810: installer manifest gate — every scripts/setup/install-*.sh
       # must be mapped to REQUIRED_DAEMONS, optional-installers-allowlist.txt,
       # or deprecated-installers-allowlist.txt. Prevents ship-but-never-install.

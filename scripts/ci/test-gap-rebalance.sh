@@ -10,6 +10,8 @@
 #  - Scenario 4: no-action-needed (at floor but balanced) → exit 0
 
 set -euo pipefail
+# INFRA-9820: isolate from fleet canonical gap server so fixture reserves never leak.
+unset CHUMP_GAP_SERVER CHUMP_GAP_SERVER_MODE CHUMP_STORE_API_URL CHUMP_GAP_API_URL 2>/dev/null || true
 
 PASS=0
 FAIL=0

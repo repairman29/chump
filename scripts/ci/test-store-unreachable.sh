@@ -21,6 +21,9 @@
 # (connection refused — no network, no real server needed).
 
 set -uo pipefail
+# INFRA-9820: isolate from inherited fleet canonical gap server env vars before
+# this test explicitly pins CHUMP_STORE_API_URL to an unreachable loopback port.
+unset CHUMP_GAP_SERVER CHUMP_GAP_SERVER_MODE CHUMP_STORE_API_URL CHUMP_GAP_API_URL 2>/dev/null || true
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd -P)"
 TMP="$(mktemp -d -t chump-c1701-XXXXXX)"
 trap 'rm -rf "$TMP"' EXIT
@@ -53,7 +56,7 @@ AMBIENT="$R/.chump-locks/ambient.jsonl"
 DB="$R/.chump/state.db"
 
 chump() {
-    (cd "$R" && env -u CHUMP_STATE_DB -u CHUMP_REPO -u CHUMP_GAP_SERVER -u CHUMP_GAP_SERVER_MODE \
+    (cd "$R" && env -u CHUMP_STATE_DB -u CHUMP_REPO -u CHUMP_GAP_SERVER -u CHUMP_GAP_SERVER_MODE -u CHUMP_GAP_API_URL \
         CHUMP_STORE_API_URL="$UNREACHABLE_URL" \
         "$CHUMP_BIN" "$@")
 }

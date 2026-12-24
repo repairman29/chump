@@ -1,0 +1,2 @@
+# INFRA-9820: CI gap-reserve canonical server env isolation lint
+scripts/ci/test-gap-reserve-env-isolation.sh
