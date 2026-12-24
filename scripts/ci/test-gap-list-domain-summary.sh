@@ -42,10 +42,10 @@ cd "$TMP"
 git init -q -b main . 2>/dev/null || true
 git -C "$TMP" config user.email "test@test.com" 2>/dev/null
 git -C "$TMP" config user.name "Test" 2>/dev/null
-# INFRA-9825: Isolate from fleet/canonical gap server and store env vars so
-# seeding TMP never leaks SPIKE/INFRA/META fixtures to a remote server or
-# an external state.db.
-unset CHUMP_GAP_SERVER CHUMP_GAP_SERVER_MODE CHUMP_STORE_API_URL CHUMP_GAP_API_URL CHUMP_GAP_URL CHUMP_STATE_DB
+# INFRA-9823: isolate from fleet canonical gap/store server env vars so
+# fixture rows (SPIKE-001..005, etc.) never route to production state.db.
+unset CHUMP_GAP_SERVER CHUMP_GAP_SERVER_MODE CHUMP_GAP_API_URL CHUMP_STORE_API_URL \
+    CHUMP_GAP_URL CHUMP_STORE_BACKEND CHUMP_TEAM_URL CHUMP_STORE_SHADOW CHUMP_STATE_DB
 export CHUMP_REPO="$TMP"
 export CHUMP_WORKTREE_ROOT="$TMP"
 export CHUMP_BINARY_STALENESS_CHECK=0

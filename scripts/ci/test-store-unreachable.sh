@@ -57,7 +57,8 @@ AMBIENT="$R/.chump-locks/ambient.jsonl"
 DB="$R/.chump/state.db"
 
 chump() {
-    (cd "$R" && env -u CHUMP_STATE_DB -u CHUMP_REPO -u CHUMP_GAP_SERVER -u CHUMP_GAP_SERVER_MODE -u CHUMP_GAP_API_URL \
+    (cd "$R" && env -u CHUMP_STATE_DB -u CHUMP_REPO -u CHUMP_GAP_SERVER -u CHUMP_GAP_SERVER_MODE \
+        -u CHUMP_GAP_API_URL -u CHUMP_GAP_URL -u CHUMP_STORE_BACKEND -u CHUMP_TEAM_URL -u CHUMP_STORE_SHADOW \
         CHUMP_STORE_API_URL="$UNREACHABLE_URL" \
         "$CHUMP_BIN" "$@")
 }

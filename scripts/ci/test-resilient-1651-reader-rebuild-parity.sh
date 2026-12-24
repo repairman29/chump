@@ -20,6 +20,10 @@
 # writes (HOME is pinned under the mktemp dir too).
 set -uo pipefail
 
+# INFRA-9823: isolate from fleet canonical gap/store server env vars
+unset CHUMP_GAP_SERVER CHUMP_GAP_SERVER_MODE CHUMP_GAP_API_URL CHUMP_STORE_API_URL \
+    CHUMP_GAP_URL CHUMP_STORE_BACKEND CHUMP_TEAM_URL CHUMP_STORE_SHADOW
+
 REPO_ROOT_REAL="$(cd "$(dirname "$0")/../.." && pwd)"
 # shellcheck source=lib/resolve-cargo-target-dir.sh
 source "$(dirname "$0")/lib/resolve-cargo-target-dir.sh"

@@ -3,8 +3,9 @@
 # --not-a-bug` is implemented + registered, (3) worker.sh points agents at it.
 set -euo pipefail
 
-# INFRA-9819: Isolate test from canonical/remote gap-server and host state DB env vars.
-unset CHUMP_GAP_SERVER CHUMP_GAP_SERVER_MODE CHUMP_STORE_API_URL CHUMP_GAP_API_URL CHUMP_STATE_DB 2>/dev/null || true
+# INFRA-9823: isolate from fleet canonical gap/store server env vars
+unset CHUMP_GAP_SERVER CHUMP_GAP_SERVER_MODE CHUMP_GAP_API_URL CHUMP_STORE_API_URL \
+    CHUMP_GAP_URL CHUMP_STORE_BACKEND CHUMP_TEAM_URL CHUMP_STORE_SHADOW CHUMP_STATE_DB
 cd "$(git rev-parse --show-toplevel)"
 fail() { echo "FAIL: $*" >&2; exit 1; }
 n=$(find docs -maxdepth 1 -name "*-NOTES*.md" | wc -l)

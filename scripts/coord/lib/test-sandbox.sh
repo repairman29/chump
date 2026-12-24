@@ -15,6 +15,16 @@
 #   ... run chump commands; they resolve against $TMP_SANDBOX ...
 #   chump_test_sandbox_cleanup "$TMP_SANDBOX"
 
+# chump_test_unset_remote_gap_env
+#
+# INFRA-9823: unset every remote gap/store server env var so isolated tempdir
+# tests never route mutations or reads to a fleet canonical server (e.g.
+# CHUMP_GAP_SERVER=http://<hub>:7070 on muscle nodes).
+chump_test_unset_remote_gap_env() {
+    unset CHUMP_GAP_SERVER CHUMP_GAP_SERVER_MODE CHUMP_GAP_API_URL CHUMP_STORE_API_URL \
+        CHUMP_GAP_URL CHUMP_STORE_BACKEND CHUMP_TEAM_URL CHUMP_STORE_SHADOW
+}
+
 # chump_test_sandbox_setup <sandbox-dir> [--seed-yaml <fixture-yaml-path>]
 #
 # Creates <sandbox-dir>/.chump/state.db (optionally seeded from a fixture
@@ -47,10 +57,7 @@ chump_test_sandbox_setup() {
     # CRITICAL (INFRA-2080 class): this is the ONE place that lists every
     # env var `chump` reads to resolve repo-root / state.db / lock-dir.
     # Add new isolation vars here, not per-test.
-    # INFRA-9819: clear canonical/remote gap-server env vars so sandboxed
-    # `chump gap reserve` / `set` / `ship` never leak fixtures to a live
-    # fleet gap server when tests run under CHUMP_GAP_SERVER_MODE=canonical.
-    unset CHUMP_GAP_SERVER CHUMP_GAP_SERVER_MODE CHUMP_STORE_API_URL CHUMP_GAP_API_URL 2>/dev/null || true
+    chump_test_unset_remote_gap_env
     export CHUMP_HOME="$sandbox"
     export CHUMP_REPO="$sandbox"
     export CHUMP_REPO_ROOT="$sandbox"
