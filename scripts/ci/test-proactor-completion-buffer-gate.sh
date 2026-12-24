@@ -26,6 +26,9 @@
 #        `gap set --status already_satisfied --evidence ...` appends rather than overwrites.
 
 set -uo pipefail
+
+# INFRA-9819: Isolate test from canonical/remote gap-server and host state DB env vars.
+unset CHUMP_GAP_SERVER CHUMP_GAP_SERVER_MODE CHUMP_STORE_API_URL CHUMP_GAP_API_URL CHUMP_STATE_DB 2>/dev/null || true
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd -P)"
 TMP="$(mktemp -d -t chump-proactor-gate-XXXXXX)"
 trap 'rm -rf "$TMP"' EXIT
@@ -80,6 +83,7 @@ git -C "$R" push -q origin main || die "seed push failed"
 
 chump() {
     (cd "$R" && env -u CHUMP_STATE_DB -u CHUMP_REPO -u CHUMP_GAP_SERVER \
+        -u CHUMP_GAP_SERVER_MODE -u CHUMP_STORE_API_URL -u CHUMP_GAP_API_URL \
         PATH="$TMP/bin:$PATH" CHUMP_BINARY_STALENESS_CHECK=0 \
         CHUMP_RESERVE_SCAN_OPEN_PRS=0 "$CHUMP_BIN" "$@")
 }
