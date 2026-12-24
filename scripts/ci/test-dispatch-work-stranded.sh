@@ -16,6 +16,8 @@
 # test-dispatch-child-lifetime.sh.
 
 set -uo pipefail
+# INFRA-9820: isolate from fleet canonical gap server so fixture reserves never leak.
+unset CHUMP_GAP_SERVER CHUMP_GAP_SERVER_MODE CHUMP_STORE_API_URL CHUMP_GAP_API_URL 2>/dev/null || true
 
 REPO_ROOT="$(git rev-parse --show-toplevel)"
 cd "$REPO_ROOT"

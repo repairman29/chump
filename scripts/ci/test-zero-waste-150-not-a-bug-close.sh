@@ -2,6 +2,8 @@
 # ZERO-WASTE-150: guard that (1) no docs/<ID>-NOTES.md exists, (2) `chump gap close
 # --not-a-bug` is implemented + registered, (3) worker.sh points agents at it.
 set -euo pipefail
+# INFRA-9820: isolate from fleet canonical gap server so fixture reserves never leak.
+unset CHUMP_GAP_SERVER CHUMP_GAP_SERVER_MODE CHUMP_STORE_API_URL CHUMP_GAP_API_URL 2>/dev/null || true
 cd "$(git rev-parse --show-toplevel)"
 fail() { echo "FAIL: $*" >&2; exit 1; }
 n=$(find docs -maxdepth 1 -name "*-NOTES*.md" | wc -l)

@@ -12,6 +12,8 @@
 #   5. kind=state_db_yaml_orphan is emitted per missing YAML, in both modes
 
 set -uo pipefail
+# INFRA-9820: isolate from fleet canonical gap server so fixture reserves never leak.
+unset CHUMP_GAP_SERVER CHUMP_GAP_SERVER_MODE CHUMP_STORE_API_URL CHUMP_GAP_API_URL 2>/dev/null || true
 
 PASS=0
 FAIL=0

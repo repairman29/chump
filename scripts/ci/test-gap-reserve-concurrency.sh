@@ -67,7 +67,8 @@ export CHUMP_GAP_RESERVE_NO_SIMILARITY=1
 export CHUMP_DISABLE_OFFLINE_CHECK=1
 export CHUMP_PILLAR_BALANCE_DISABLE=1
 export FLEET_029_AMBIENT_GLANCE_SKIP=1
-export CHUMP_GAP_SERVER=""
+# INFRA-9820: isolate from fleet canonical gap server so fixture reserves never leak.
+unset CHUMP_GAP_SERVER CHUMP_GAP_SERVER_MODE CHUMP_STORE_API_URL CHUMP_GAP_API_URL 2>/dev/null || true
 
 pids=()
 for ((i = 1; i <= N; i++)); do

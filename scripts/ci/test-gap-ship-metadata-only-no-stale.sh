@@ -3,6 +3,8 @@
 # set + matches) must succeed without CHUMP_GAP_SHIP_SKIP_STALE_CHECK=1 even when
 # the branch is >15 commits behind origin/main.
 set -euo pipefail
+# INFRA-9820: isolate from fleet canonical gap server so fixture reserves never leak.
+unset CHUMP_GAP_SERVER CHUMP_GAP_SERVER_MODE CHUMP_STORE_API_URL CHUMP_GAP_API_URL 2>/dev/null || true
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 pass() { printf '[PASS] %s\n' "$*"; }

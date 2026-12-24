@@ -39,6 +39,8 @@ cd "$TMP"
 git init -q -b main . 2>/dev/null || true
 git -C "$TMP" config user.email "test@test.com" 2>/dev/null
 git -C "$TMP" config user.name "Test" 2>/dev/null
+# INFRA-9820: isolate from fleet canonical gap server so fixture reserves never leak.
+unset CHUMP_GAP_SERVER CHUMP_GAP_SERVER_MODE CHUMP_STORE_API_URL CHUMP_GAP_API_URL 2>/dev/null || true
 export CHUMP_REPO="$TMP"
 export CHUMP_WORKTREE_ROOT="$TMP"
 export CHUMP_BINARY_STALENESS_CHECK=0

@@ -12,6 +12,8 @@
 # Network-free: runs against a fresh tempdir state.db via CHUMP_REPO.
 
 set -uo pipefail
+# INFRA-9820: isolate from fleet canonical gap server so fixture reserves never leak.
+unset CHUMP_GAP_SERVER CHUMP_GAP_SERVER_MODE CHUMP_STORE_API_URL CHUMP_GAP_API_URL 2>/dev/null || true
 
 CHUMP_BIN="${CHUMP_BIN:-${CARGO_TARGET_DIR:-$(git rev-parse --show-toplevel)/target}/debug/chump}"
 [ -x "$CHUMP_BIN" ] || { echo "FATAL: $CHUMP_BIN not found" >&2; exit 2; }
