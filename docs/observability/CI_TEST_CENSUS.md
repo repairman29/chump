@@ -1,6 +1,6 @@
 ---
 doc_tag: log
-last_audited: 2026-12-23
+last_audited: 2026-12-24
 ---
 
 # scripts/ci test census
@@ -13,21 +13,22 @@ Rule: a new scripts/ci test is wired or it is deleted. The shrink-only gate
 (`scripts/ci/test-census-shrink-only.sh`) fails any PR that adds an unwired
 test or grows the red count. See docs/process/CI_GATES_INVENTORY.md.
 
-- Run date: 2026-12-23 (generated 2026-12-23T12:00:41Z)
+- Run date: 2026-12-24 (generated 2026-12-24T12:06:55Z)
 - Mode: full on linux; tests run this time: 604
 - Per-test timeout: 240s; jobs: 6
 
 | total | wired | unwired | red | pass | fail | timeout | skip | not run |
 |---|---|---|---|---|---|---|---|---|
-| 604 | 603 | 1 | 16 | 588 | 14 | 1 | 1 | 0 |
+| 604 | 603 | 1 | 17 | 587 | 14 | 2 | 1 | 0 |
 
 | | green | red |
 |---|---|---|
-| wired | 587 | 16 |
+| wired | 586 | 17 |
 | unwired | 1 | 0 |
 
-## wired-red (16)
+## wired-red (17)
 
+- `test-arm-policy.sh` (timeout, exit 124, run:linux)
 - `test-bacon-config.sh` (skip, exit 0, run:linux)
 - `test-blocked-retriage.sh` (fail, exit 1, run:linux)
 - `test-bot-merge-watchdog.sh` (fail, exit 1, run:linux)
@@ -49,7 +50,7 @@ test or grows the red count. See docs/process/CI_GATES_INVENTORY.md.
 
 (none)
 
-## wired-green (587)
+## wired-green (586)
 
 - `test-a2a-rpc-observability.sh`
 - `test-a2a-schema-validation.sh`
@@ -72,7 +73,6 @@ test or grows the red count. See docs/process/CI_GATES_INVENTORY.md.
 - `test-api-gap-queue-shape.sh`
 - `test-architect-tick.sh`
 - `test-arm-policy-native.sh`
-- `test-arm-policy.sh`
 - `test-attribution-portable.sh`
 - `test-audit-lanes-green.sh`
 - `test-audit-log.sh`
