@@ -19,7 +19,7 @@
 #
 # INFRA-9823: unset every remote gap/store server env var so isolated tempdir
 # tests never route mutations or reads to a fleet canonical server (e.g.
-# CHUMP_GAP_SERVER=http://100.90.52.126:7070 on muscle nodes).
+# CHUMP_GAP_SERVER=http://<hub>:7070 on muscle nodes).
 chump_test_unset_remote_gap_env() {
     unset CHUMP_GAP_SERVER CHUMP_GAP_SERVER_MODE CHUMP_GAP_API_URL CHUMP_STORE_API_URL \
         CHUMP_GAP_URL CHUMP_STORE_BACKEND CHUMP_TEAM_URL CHUMP_STORE_SHADOW
