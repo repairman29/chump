@@ -74,13 +74,35 @@ for path in sorted(glob.glob(os.path.join(ci_dir, "*.sh"))):
     if base == "test-ci-gap-reserve-isolation-lint.sh":
         continue
     with open(path, errors="replace") as fh:
-        lines = fh.readlines()
+        raw_lines = fh.readlines()
+
+    # Join backslash-continued lines so a multi-line `unset A B \<newline> C`
+    # is seen as one logical line (INFRA-9823). Keep the starting line number.
+    lines = []
+    starts = []
+    buf = ""
+    buf_start = 0
+    for n, rl in enumerate(raw_lines, 1):
+        if not buf:
+            buf_start = n
+        body = rl.rstrip("\n")
+        if body.rstrip().endswith("\\") and not body.lstrip().startswith("#"):
+            buf += body.rstrip()[:-1] + " "
+            continue
+        buf += body
+        lines.append(buf + "\n")
+        starts.append(buf_start)
+        buf = ""
+    if buf:
+        lines.append(buf + "\n")
+        starts.append(buf_start)
 
     first_exec_line = None
     first_exec_text = ""
     unset_before_exec = set()
 
-    for idx, raw in enumerate(lines, 1):
+    for idx0, raw in enumerate(lines):
+        idx = starts[idx0]
         stripped = raw.strip()
         if not stripped or stripped.startswith("#"):
             continue
@@ -183,6 +205,29 @@ if out="$(lint_dir "$TMP/m3" 2>&1)"; then
     fail "mutant C (unset after gap reserve) unexpectedly passed"
 else
     ok "mutant C (unset placed after gap reserve) rejected"
+fi
+
+# Mutant D: a backslash-continued unset covering all vars must PASS; the same
+# with CHUMP_STATE_DB dropped from the continuation line must FAIL.
+mkdir -p "$TMP/m4" "$TMP/m5"
+cat > "$TMP/m4/test-continued-unset.sh" <<'EOF'
+#!/usr/bin/env bash
+unset CHUMP_GAP_SERVER CHUMP_GAP_SERVER_MODE CHUMP_GAP_API_URL CHUMP_STORE_API_URL \
+    CHUMP_GAP_URL CHUMP_STATE_DB
+"$CHUMP_BIN" gap reserve --domain INFRA --title "fixture" --priority P2 --effort xs --force
+EOF
+sed 's/ CHUMP_STATE_DB$//' "$TMP/m4/test-continued-unset.sh" > "$TMP/m5/test-continued-unset.sh"
+if out="$(lint_dir "$TMP/m4" 2>&1)"; then
+    ok "continuation-line unset (incl. CHUMP_STATE_DB) accepted"
+else
+    fail "continuation-line unset wrongly rejected: $out"
+fi
+if out="$(lint_dir "$TMP/m5" 2>&1)"; then
+    fail "mutant D (continuation unset missing CHUMP_STATE_DB) unexpectedly passed"
+elif grep -q "CHUMP_STATE_DB" <<<"$out"; then
+    ok "mutant D (continuation unset missing CHUMP_STATE_DB) rejected"
+else
+    fail "mutant D unexpected message: $out"
 fi
 
 echo
