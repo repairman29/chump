@@ -1,0 +1,2 @@
+# INFRA-9829: wired mechanically (census shrink-only, CREDIBLE-1514)
+scripts/ci/test-ci-gap-reserve-isolation.sh

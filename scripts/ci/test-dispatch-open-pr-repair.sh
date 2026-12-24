@@ -25,6 +25,8 @@ unset CHUMP_GAP_SERVER CHUMP_GAP_SERVER_MODE CHUMP_STORE_API_URL CHUMP_GAP_API_U
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
+# shellcheck source=lib/isolate-gap-env.sh
+source "$SCRIPT_DIR/lib/isolate-gap-env.sh"
 
 PASS=0; FAIL=0
 ok()   { printf 'PASS: %s\n' "$*"; PASS=$((PASS + 1)); }

@@ -15,11 +15,12 @@ fi
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 cd "$TMP" && git init -q .
 
-# INFRA-2170 / INFRA-9819: Isolate test from any fleet server / host DB env vars
-# (CHUMP_GAP_SERVER, CHUMP_GAP_SERVER_MODE, CHUMP_STORE_API_URL, CHUMP_GAP_API_URL,
-# CHUMP_STATE_DB) to prevent leaking test gaps into the canonical store when TEST 2
-# creates a real gap with --mode-d.
-unset CHUMP_GAP_SERVER CHUMP_GAP_SERVER_MODE CHUMP_STORE_API_URL CHUMP_GAP_API_URL CHUMP_STATE_DB 2>/dev/null || true
+# INFRA-2170 / INFRA-9829: Isolate test from any fleet server / store env vars
+# (CHUMP_GAP_SERVER_MODE, CHUMP_GAP_SERVER, CHUMP_STORE_API_URL,
+# CHUMP_GAP_API_URL, CHUMP_STATE_DB) to prevent leaking test gaps into the
+# canonical store when TEST 2 creates a real gap with --mode-d.
+# shellcheck source=lib/isolate-gap-env.sh
+source "$SCRIPT_DIR/lib/isolate-gap-env.sh"
 export CHUMP_REPO="$TMP" CHUMP_HOME="$TMP"
 
 # TEST 1: refuse without Mode-D marker
