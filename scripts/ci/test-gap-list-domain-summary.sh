@@ -39,6 +39,10 @@ cd "$TMP"
 git init -q -b main . 2>/dev/null || true
 git -C "$TMP" config user.email "test@test.com" 2>/dev/null
 git -C "$TMP" config user.name "Test" 2>/dev/null
+# INFRA-9827: Isolate test from any fleet server or external DB env vars
+# (matching scripts/ci/test-infra-2170.sh) so chump gap reserve does not leak
+# fixture gaps into the live canonical gap server.
+unset CHUMP_GAP_SERVER CHUMP_GAP_SERVER_MODE CHUMP_STORE_API_URL CHUMP_GAP_API_URL CHUMP_STATE_DB 2>/dev/null || true
 export CHUMP_REPO="$TMP"
 export CHUMP_WORKTREE_ROOT="$TMP"
 export CHUMP_BINARY_STALENESS_CHECK=0
