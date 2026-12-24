@@ -124,7 +124,7 @@ for path in sorted(glob.glob(os.path.join(ci_dir, "test-*.sh"))):
     if not (sources_isolate or uses_sandbox or explicit_all):
         lineno, sample = matched[0]
         violations.append(
-            f"{os.path.basename(path)}:{lineno}: tempdir-scoped `gap reserve` test "
+            f"{os.path.basename(path)}:{lineno}: tempdir-scoped `gap-reserve` test "
             f"does not isolate canonical-server env vars (source lib/isolate-gap-env.sh, "
             f"use test-sandbox.sh, or unset CHUMP_GAP_SERVER_MODE/CHUMP_GAP_SERVER/"
             f"CHUMP_STORE_API_URL/CHUMP_GAP_API_URL/CHUMP_STATE_DB): {sample}"
