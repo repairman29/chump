@@ -35,6 +35,10 @@
 # Zero network. Pure local: chump binary + git + python3 (for mtime back-dating).
 
 set -uo pipefail
+
+# INFRA-9823: isolate from fleet canonical gap/store server env vars
+unset CHUMP_GAP_SERVER CHUMP_GAP_SERVER_MODE CHUMP_GAP_API_URL CHUMP_STORE_API_URL \
+    CHUMP_GAP_URL CHUMP_STORE_BACKEND CHUMP_TEAM_URL CHUMP_STORE_SHADOW
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd -P)"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT

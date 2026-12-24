@@ -9,6 +9,20 @@ const ISOLATION_VARS: &[&str] = &[
     "CHUMP_LOCK_DIR",
 ];
 
+/// INFRA-9823: remote gap/store server env vars that must be cleared inside
+/// any isolated test sandbox so `chump gap` / `GapStore` never routes test
+/// fixtures to a production fleet server (and restored on drop).
+const REMOTE_GAP_SERVER_VARS: &[&str] = &[
+    "CHUMP_GAP_SERVER",
+    "CHUMP_GAP_SERVER_MODE",
+    "CHUMP_GAP_API_URL",
+    "CHUMP_STORE_API_URL",
+    "CHUMP_GAP_URL",
+    "CHUMP_STORE_BACKEND",
+    "CHUMP_TEAM_URL",
+    "CHUMP_STORE_SHADOW",
+];
+
 /// RAII sandbox: creates a `TempDir`, points every CHUMP isolation env var at
 /// it, and restores the previous values (or unsets them) on drop.
 ///
@@ -34,8 +48,13 @@ impl TestSandbox {
 
         let prev: Vec<(&'static str, Option<String>)> = ISOLATION_VARS
             .iter()
+            .chain(REMOTE_GAP_SERVER_VARS.iter())
             .map(|name| (*name, std::env::var(name).ok()))
             .collect();
+
+        for name in REMOTE_GAP_SERVER_VARS {
+            std::env::remove_var(name);
+        }
 
         let root = dir.path().to_string_lossy().to_string();
         std::env::set_var("CHUMP_HOME", &root);
@@ -101,6 +120,54 @@ mod tests {
         assert_eq!(std::env::var("CHUMP_HOME").unwrap(), "/was/here/before");
         assert!(std::env::var("CHUMP_REPO").is_err());
         std::env::remove_var("CHUMP_HOME");
+    }
+
+    #[test]
+    #[serial]
+    fn sandbox_clears_and_restores_remote_gap_server_vars() {
+        let saved: Vec<(&'static str, Option<String>)> = REMOTE_GAP_SERVER_VARS
+            .iter()
+            .map(|name| (*name, std::env::var(name).ok()))
+            .collect();
+
+        std::env::set_var("CHUMP_GAP_SERVER", "http://127.0.0.1:7070");
+        std::env::set_var("CHUMP_GAP_SERVER_MODE", "canonical");
+        std::env::set_var("CHUMP_GAP_API_URL", "http://127.0.0.1:7070");
+        std::env::set_var("CHUMP_STORE_API_URL", "http://127.0.0.1:7070");
+
+        {
+            let _sandbox = TestSandbox::new().unwrap();
+            for name in REMOTE_GAP_SERVER_VARS {
+                assert!(
+                    std::env::var(name).is_err(),
+                    "{name} must be unset inside TestSandbox"
+                );
+            }
+        }
+
+        assert_eq!(
+            std::env::var("CHUMP_GAP_SERVER").as_deref(),
+            Ok("http://127.0.0.1:7070")
+        );
+        assert_eq!(
+            std::env::var("CHUMP_GAP_SERVER_MODE").as_deref(),
+            Ok("canonical")
+        );
+        assert_eq!(
+            std::env::var("CHUMP_GAP_API_URL").as_deref(),
+            Ok("http://127.0.0.1:7070")
+        );
+        assert_eq!(
+            std::env::var("CHUMP_STORE_API_URL").as_deref(),
+            Ok("http://127.0.0.1:7070")
+        );
+
+        for (name, value) in saved {
+            match value {
+                Some(v) => std::env::set_var(name, v),
+                None => std::env::remove_var(name),
+            }
+        }
     }
 
     #[test]

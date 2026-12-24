@@ -8,8 +8,9 @@
 #    git-common-dir fallback; --use-main flag required for the fallback.
 set -e
 
-# INFRA-9819: Isolate test from canonical/remote gap-server and host state DB env vars.
-unset CHUMP_GAP_SERVER CHUMP_GAP_SERVER_MODE CHUMP_STORE_API_URL CHUMP_GAP_API_URL CHUMP_STATE_DB 2>/dev/null || true
+# INFRA-9823: isolate from fleet canonical gap/store server env vars
+unset CHUMP_GAP_SERVER CHUMP_GAP_SERVER_MODE CHUMP_GAP_API_URL CHUMP_STORE_API_URL \
+    CHUMP_GAP_URL CHUMP_STORE_BACKEND CHUMP_TEAM_URL CHUMP_STORE_SHADOW CHUMP_STATE_DB
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 GATE="$REPO_ROOT/scripts/ops/premature-closure-watch.sh"
 PASS=0; FAIL=0

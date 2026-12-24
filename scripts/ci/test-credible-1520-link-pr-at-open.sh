@@ -19,6 +19,10 @@
 # This does NOT test ship-refuses-without-a-row — that is AC2, a later slice.
 
 set -uo pipefail
+
+# INFRA-9823: isolate from fleet canonical gap/store server env vars
+unset CHUMP_GAP_SERVER CHUMP_GAP_SERVER_MODE CHUMP_GAP_API_URL CHUMP_STORE_API_URL \
+    CHUMP_GAP_URL CHUMP_STORE_BACKEND CHUMP_TEAM_URL CHUMP_STORE_SHADOW
 PASS=0; FAIL=0
 ok()   { printf '\033[0;32mPASS\033[0m %s\n' "$*"; PASS=$((PASS+1)); }
 fail() { printf '\033[0;31mFAIL\033[0m %s\n' "$*"; FAIL=$((FAIL+1)); }
