@@ -4,7 +4,7 @@
 set -euo pipefail
 
 # INFRA-9819: Isolate test from canonical/remote gap-server and host state DB env vars.
-unset CHUMP_GAP_SERVER CHUMP_GAP_SERVER_MODE CHUMP_STORE_API_URL CHUMP_GAP_API_URL CHUMP_STATE_DB 2>/dev/null || true
+unset CHUMP_GAP_SERVER CHUMP_GAP_SERVER_MODE CHUMP_STORE_API_URL CHUMP_GAP_API_URL CHUMP_GAP_URL CHUMP_STATE_DB 2>/dev/null || true
 cd "$(git rev-parse --show-toplevel)"
 fail() { echo "FAIL: $*" >&2; exit 1; }
 n=$(find docs -maxdepth 1 -name "*-NOTES*.md" | wc -l)

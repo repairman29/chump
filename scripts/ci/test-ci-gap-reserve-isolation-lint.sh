@@ -38,6 +38,7 @@ REQUIRED_VARS = (
     "CHUMP_GAP_SERVER_MODE",
     "CHUMP_STORE_API_URL",
     "CHUMP_GAP_API_URL",
+    "CHUMP_GAP_URL",
     "CHUMP_STATE_DB",
 )
 
@@ -71,7 +72,7 @@ checked = 0
 
 for path in sorted(glob.glob(os.path.join(ci_dir, "*.sh"))):
     base = os.path.basename(path)
-    if base == "test-ci-gap-reserve-isolation-lint.sh":
+    if base in ("test-ci-gap-reserve-isolation-lint.sh", "test-ci-gap-reserve-env-guard.sh"):
         continue
     with open(path, errors="replace") as fh:
         lines = fh.readlines()
@@ -177,7 +178,7 @@ cat > "$TMP/m3/test-late-unset.sh" <<'EOF'
 #!/usr/bin/env bash
 set -euo pipefail
 "$CHUMP_BIN" gap reserve --domain INFRA --title "fixture" --priority P2 --effort xs --force
-unset CHUMP_GAP_SERVER CHUMP_GAP_SERVER_MODE CHUMP_STORE_API_URL CHUMP_GAP_API_URL CHUMP_STATE_DB
+unset CHUMP_GAP_SERVER CHUMP_GAP_SERVER_MODE CHUMP_STORE_API_URL CHUMP_GAP_API_URL CHUMP_GAP_URL CHUMP_STATE_DB
 EOF
 if out="$(lint_dir "$TMP/m3" 2>&1)"; then
     fail "mutant C (unset after gap reserve) unexpectedly passed"
