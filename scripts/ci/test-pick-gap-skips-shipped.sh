@@ -68,6 +68,36 @@ else
     fail "awk parser got '$parsed' for open YAML"
 fi
 
+# 7. wo-48998: CHUMP_WORKER_GAPS_YAML_POLL=0 retires the gaps.yaml poll.
+# Extract the real probe block from worker.sh and run it against a throwaway
+# repo whose origin/main has docs/gaps/TEST-3.yaml status:done.
+probe=$(awk '/^    _origin_status=""$/{f=1} f{print} f&&/^    fi$/{exit}' "$W")
+if [[ -z "$probe" ]] || ! grep -q 'CHUMP_WORKER_GAPS_YAML_POLL' <<<"$probe"; then
+    fail "gaps.yaml poll kill-switch block missing from worker.sh"
+else
+    TMP="$(mktemp -d)"
+    trap 'rm -rf "$TMP"' EXIT
+    git init -q --bare "$TMP/origin.git"
+    git init -q -b main "$TMP/seed"
+    mkdir -p "$TMP/seed/docs/gaps"
+    printf -- '- id: TEST-3\n  status: done\n' > "$TMP/seed/docs/gaps/TEST-3.yaml"
+    git -C "$TMP/seed" add -A
+    git -C "$TMP/seed" -c core.hooksPath=/dev/null -c user.name=t -c user.email=t@t \
+        commit -qm seed
+    git -C "$TMP/seed" -c core.hooksPath=/dev/null push -q "$TMP/origin.git" main
+    git clone -q "$TMP/origin.git" "$TMP/repo"
+    run_probe() {
+        REPO_ROOT="$TMP/repo" GAP_ID=TEST-3 CHUMP_WORKER_GAPS_YAML_POLL="$1" \
+            bash -c "$probe"$'\necho "$_origin_status"'
+    }
+    [[ "$(run_probe 1)" == "done" ]] \
+        && pass "poll on (default): reads status:done from origin/main yaml" \
+        || fail "poll on: expected 'done', got '$(run_probe 1)'"
+    [[ -z "$(run_probe 0)" ]] \
+        && pass "CHUMP_WORKER_GAPS_YAML_POLL=0: gaps.yaml not polled" \
+        || fail "CHUMP_WORKER_GAPS_YAML_POLL=0 still read yaml"
+fi
+
 echo ""
 echo "Passed: $PASS  Failed: $FAIL"
 [ "$FAIL" -eq 0 ]

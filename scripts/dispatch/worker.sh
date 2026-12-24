@@ -2036,10 +2036,19 @@ print('1' if (p == 'P0' and dom == 'MISSION' and e in ('m', 'l', 'xl')) else '0'
     # INFRA-310 in cycle 1, timed out 600s, picked it AGAIN in cycle 2 —
     # even though it had already shipped as PR #1021 between cycles.
     # `git fetch origin main` is cheap; `git show` per candidate is ~50ms.
-    ( cd "$REPO_ROOT" && git fetch origin main --quiet 2>/dev/null ) || true
-    _origin_status=$( cd "$REPO_ROOT" && \
-        git show "origin/main:docs/gaps/${GAP_ID}.yaml" 2>/dev/null \
-        | awk '/^[[:space:]]*status:[[:space:]]*/{print $2; exit}' )
+    #
+    # wo-48998: legacy gaps.yaml poll kill switch. Nodes whose picker reads a
+    # canonical store (gap server / hopper) instead of a per-worktree state.db
+    # set CHUMP_WORKER_GAPS_YAML_POLL=0 in ~/.chump/node.env to retire this
+    # per-cycle `git fetch` + `git show docs/gaps/<ID>.yaml` probe. Default
+    # (unset / any other value) keeps the FLEET-040 guard on.
+    _origin_status=""
+    if [ "${CHUMP_WORKER_GAPS_YAML_POLL:-1}" != "0" ]; then
+        ( cd "$REPO_ROOT" && git fetch origin main --quiet 2>/dev/null ) || true
+        _origin_status=$( cd "$REPO_ROOT" && \
+            git show "origin/main:docs/gaps/${GAP_ID}.yaml" 2>/dev/null \
+            | awk '/^[[:space:]]*status:[[:space:]]*/{print $2; exit}' )
+    fi
     if [ "$_origin_status" = "done" ]; then
         log "skipping $GAP_ID: already done on origin/main (state.db stale); rotating"
         # Cooldown so siblings + future cycles don't re-pick.
