@@ -1,6 +1,6 @@
 ---
 doc_tag: log
-last_audited: 2026-12-24
+last_audited: 2026-12-25
 ---
 
 # scripts/ci test census
@@ -13,29 +13,26 @@ Rule: a new scripts/ci test is wired or it is deleted. The shrink-only gate
 (`scripts/ci/test-census-shrink-only.sh`) fails any PR that adds an unwired
 test or grows the red count. See docs/process/CI_GATES_INVENTORY.md.
 
-- Run date: 2026-12-24 (generated 2026-12-24T12:06:55Z)
-- Mode: full on linux; tests run this time: 604
+- Run date: 2026-12-25 (generated 2026-12-25T11:56:52Z)
+- Mode: full on linux; tests run this time: 606
 - Per-test timeout: 240s; jobs: 6
 
 | total | wired | unwired | red | pass | fail | timeout | skip | not run |
 |---|---|---|---|---|---|---|---|---|
-| 604 | 603 | 1 | 17 | 587 | 14 | 2 | 1 | 0 |
+| 606 | 605 | 1 | 14 | 592 | 13 | 0 | 1 | 0 |
 
 | | green | red |
 |---|---|---|
-| wired | 586 | 17 |
+| wired | 591 | 14 |
 | unwired | 1 | 0 |
 
-## wired-red (17)
+## wired-red (14)
 
-- `test-arm-policy.sh` (timeout, exit 124, run:linux)
 - `test-bacon-config.sh` (skip, exit 0, run:linux)
 - `test-blocked-retriage.sh` (fail, exit 1, run:linux)
 - `test-bot-merge-watchdog.sh` (fail, exit 1, run:linux)
 - `test-capabilities-registry.sh` (fail, exit 1, run:linux)
-- `test-cargo-target-reaper-class-d-open-idle.sh` (timeout, exit 124, run:linux)
 - `test-docs-delta-commit-msg.sh` (fail, exit 1, run:linux)
-- `test-error-path-coverage.sh` (fail, exit 1, run:linux)
 - `test-fleet-kill-switch.sh` (fail, exit 1, run:linux)
 - `test-infra-2170.sh` (fail, exit 1, run:linux)
 - `test-mock-services-integration.sh` (fail, exit 125, run:linux)
@@ -50,7 +47,7 @@ test or grows the red count. See docs/process/CI_GATES_INVENTORY.md.
 
 (none)
 
-## wired-green (586)
+## wired-green (591)
 
 - `test-a2a-rpc-observability.sh`
 - `test-a2a-schema-validation.sh`
@@ -73,6 +70,7 @@ test or grows the red count. See docs/process/CI_GATES_INVENTORY.md.
 - `test-api-gap-queue-shape.sh`
 - `test-architect-tick.sh`
 - `test-arm-policy-native.sh`
+- `test-arm-policy.sh`
 - `test-attribution-portable.sh`
 - `test-audit-lanes-green.sh`
 - `test-audit-log.sh`
@@ -135,6 +133,7 @@ test or grows the red count. See docs/process/CI_GATES_INVENTORY.md.
 - `test-calibration-brier-canonical.sh`
 - `test-cargo-mutex-isolation.sh`
 - `test-cargo-target-no-worktree-default.sh`
+- `test-cargo-target-reaper-class-d-open-idle.sh`
 - `test-cargo-target-reaper-class-d.sh`
 - `test-cargo-target-reaper.sh`
 - `test-cascade-cancellation-status-description.sh`
@@ -164,6 +163,8 @@ test or grows the red count. See docs/process/CI_GATES_INVENTORY.md.
 - `test-ci-audit-loop.sh`
 - `test-ci-concurrency-group-key.sh`
 - `test-ci-flake-rerun.sh`
+- `test-ci-gap-reserve-env-guard.sh`
+- `test-ci-gap-reserve-isolation-lint.sh`
 - `test-ci-heavy-jobs-cross-platform.sh`
 - `test-ci-row-additive-hold.sh`
 - `test-ci-verified-shape.sh`
@@ -233,6 +234,7 @@ test or grows the red count. See docs/process/CI_GATES_INVENTORY.md.
 - `test-effective-010-completion.sh`
 - `test-effective-1970-organ-pin-check.sh`
 - `test-env-var-coverage.sh`
+- `test-error-path-coverage.sh`
 - `test-event-registry-audit-regression.sh`
 - `test-event-registry-coverage.sh`
 - `test-event-registry-effect-metric.sh`
