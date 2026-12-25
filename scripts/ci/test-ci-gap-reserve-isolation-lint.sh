@@ -14,6 +14,12 @@
 # CHUMP_GAP_SERVER_MODE=canonical leaks test fixtures (e.g. SPIKE-004) into the
 # live canonical gap server.
 #
+# INFRA-9823: sourcing scripts/ci/lib/isolate-gap-env.sh (the shared helper)
+# counts as unsetting every required var, and backslash-continued
+# `unset A \<newline> B` lines are joined before matching. The self-test also
+# proves the helper and chump_test_sandbox_setup clear the same var set from a
+# poisoned environment.
+#
 # Usage:
 #   bash scripts/ci/test-ci-gap-reserve-isolation-lint.sh
 #   bash scripts/ci/test-ci-gap-reserve-isolation-lint.sh --dir <DIR>   # lint only <DIR>
@@ -55,6 +61,8 @@ WRAPPER_SETUP_RE = re.compile(r'^\s*(?:cp|chmod)\b.*gap-reserve\.sh')
 
 GAP_RESERVE_RE = re.compile(r'\bgap\s+reserve\b')
 WRAPPER_EXEC_RE = re.compile(r'(?:^|\s|["\'])(?:\./|\$[^\s/]+/)?scripts/coord/gap-reserve\.sh\b')
+# `source .../isolate-gap-env.sh` or `. .../isolate-gap-env.sh` (INFRA-9823).
+ISOLATE_HELPER_RE = re.compile(r'^\s*(?:source|\.)\s+.*isolate-gap-env\.sh\b')
 
 def find_unset_vars_in_line(line):
     found = set()
@@ -65,7 +73,25 @@ def find_unset_vars_in_line(line):
     # Also accept `env ... -u VAR`
     for m in re.finditer(r'(?:^|\s)-u\s+([A-Z][A-Z0-9_]*)\b', line):
         found.add(m.group(1))
+    # INFRA-9823: the shared helper unsets every required var.
+    if ISOLATE_HELPER_RE.match(line):
+        found.update(REQUIRED_VARS)
     return found
+
+def logical_lines(raw_lines):
+    """Join backslash-continued lines; yield (start_lineno, joined_text)."""
+    buf, start = "", None
+    for idx, raw in enumerate(raw_lines, 1):
+        text = raw.rstrip("\n")
+        if start is None:
+            start = idx
+        if text.endswith("\\") and not text.lstrip().startswith("#"):
+            buf += text[:-1] + " "
+            continue
+        yield start, buf + text
+        buf, start = "", None
+    if start is not None:
+        yield start, buf
 
 violations = []
 checked = 0
@@ -75,13 +101,13 @@ for path in sorted(glob.glob(os.path.join(ci_dir, "*.sh"))):
     if base in ("test-ci-gap-reserve-isolation-lint.sh", "test-ci-gap-reserve-env-guard.sh"):
         continue
     with open(path, errors="replace") as fh:
-        lines = fh.readlines()
+        raw_lines = fh.readlines()
 
     first_exec_line = None
     first_exec_text = ""
     unset_before_exec = set()
 
-    for idx, raw in enumerate(lines, 1):
+    for idx, raw in logical_lines(raw_lines):
         stripped = raw.strip()
         if not stripped or stripped.startswith("#"):
             continue
@@ -144,9 +170,10 @@ fi
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
-# Mutant A: strip all unset lines from test-gap-list-domain-summary.sh
+# Mutant A: strip all isolation lines (inline unset + helper source) from
+# test-gap-list-domain-summary.sh
 mkdir -p "$TMP/m1"
-grep -v 'unset CHUMP_GAP_SERVER' "$REPO_ROOT/scripts/ci/test-gap-list-domain-summary.sh" \
+grep -v -e 'unset CHUMP_GAP_SERVER' -e 'isolate-gap-env' "$REPO_ROOT/scripts/ci/test-gap-list-domain-summary.sh" \
     > "$TMP/m1/test-gap-list-domain-summary.sh"
 if out="$(lint_dir "$TMP/m1" 2>&1)"; then
     fail "mutant A (missing unset) unexpectedly passed: $out"
@@ -184,6 +211,100 @@ if out="$(lint_dir "$TMP/m3" 2>&1)"; then
     fail "mutant C (unset after gap reserve) unexpectedly passed"
 else
     ok "mutant C (unset placed after gap reserve) rejected"
+fi
+
+# INFRA-9823 — Mutant D: shared helper sourced AFTER gap reserve (too late).
+mkdir -p "$TMP/m4"
+cat > "$TMP/m4/test-late-source.sh" <<'EOF'
+#!/usr/bin/env bash
+set -euo pipefail
+"$CHUMP_BIN" gap reserve --domain INFRA --title "fixture" --priority P2 --effort xs --force
+source "$(dirname "$0")/lib/isolate-gap-env.sh"
+EOF
+if out="$(lint_dir "$TMP/m4" 2>&1)"; then
+    fail "mutant D (helper sourced after gap reserve) unexpectedly passed"
+else
+    ok "mutant D (isolate-gap-env.sh sourced after gap reserve) rejected"
+fi
+
+# Positive: helper sourced BEFORE gap reserve (either spelling) is accepted.
+mkdir -p "$TMP/p1"
+cat > "$TMP/p1/test-early-source.sh" <<'EOF'
+#!/usr/bin/env bash
+set -euo pipefail
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/isolate-gap-env.sh"
+"$CHUMP_BIN" gap reserve --domain INFRA --title "fixture" --priority P2 --effort xs --force
+EOF
+cat > "$TMP/p1/test-early-dot.sh" <<'EOF'
+#!/usr/bin/env bash
+. "$SCRIPT_DIR/lib/isolate-gap-env.sh"
+"$CHUMP_BIN" gap reserve --domain INFRA --title "fixture" --priority P2 --effort xs --force
+EOF
+if out="$(lint_dir "$TMP/p1" 2>&1)"; then
+    ok "helper sourced before gap reserve accepted (source + dot forms)"
+else
+    fail "early helper source wrongly rejected: $out"
+fi
+
+# Positive + Mutant E: backslash-continued unset is joined; dropping a var
+# from the continuation line is still caught.
+mkdir -p "$TMP/p2" "$TMP/m5"
+cat > "$TMP/p2/test-continued-unset.sh" <<'EOF'
+#!/usr/bin/env bash
+unset CHUMP_GAP_SERVER CHUMP_GAP_SERVER_MODE CHUMP_STORE_API_URL \
+    CHUMP_GAP_API_URL CHUMP_GAP_URL CHUMP_STATE_DB
+"$CHUMP_BIN" gap reserve --domain INFRA --title "fixture" --priority P2 --effort xs --force
+EOF
+sed 's/ CHUMP_STATE_DB$//' "$TMP/p2/test-continued-unset.sh" > "$TMP/m5/test-continued-unset.sh"
+if out="$(lint_dir "$TMP/p2" 2>&1)"; then
+    ok "backslash-continued unset accepted"
+else
+    fail "backslash-continued unset wrongly rejected: $out"
+fi
+if out="$(lint_dir "$TMP/m5" 2>&1)"; then
+    fail "mutant E (continued unset missing CHUMP_STATE_DB) unexpectedly passed"
+elif grep -q "CHUMP_STATE_DB" <<<"$out"; then
+    ok "mutant E (continued unset missing CHUMP_STATE_DB) rejected"
+else
+    fail "mutant E unexpected message: $out"
+fi
+
+# INFRA-9823 — behavioural: the shared helper and chump_test_sandbox_setup
+# both clear every remote-routing var from a poisoned caller environment.
+REMOTE_VARS=(CHUMP_GAP_SERVER CHUMP_GAP_SERVER_MODE CHUMP_STORE_API_URL CHUMP_GAP_API_URL
+    CHUMP_GAP_URL CHUMP_STORE_SHADOW CHUMP_TEAM_URL CHUMP_STORE_BACKEND)
+poison_env() {
+    local v
+    for v in "${REMOTE_VARS[@]}" CHUMP_STATE_DB; do export "$v=http://127.0.0.1:1/poison"; done
+}
+leaked_vars() {
+    local v out=""
+    for v in "$@"; do [[ -n "${!v+set}" ]] && out+="$v "; done
+    printf '%s' "$out"
+}
+helper_left="$(
+    poison_env
+    # shellcheck source=lib/isolate-gap-env.sh
+    source "$REPO_ROOT/scripts/ci/lib/isolate-gap-env.sh"
+    leaked_vars "${REMOTE_VARS[@]}" CHUMP_STATE_DB
+)"
+if [[ -z "$helper_left" ]]; then
+    ok "isolate-gap-env.sh clears all ${#REMOTE_VARS[@]} remote vars + CHUMP_STATE_DB"
+else
+    fail "isolate-gap-env.sh left vars set: $helper_left"
+fi
+sandbox_left="$(
+    poison_env
+    # shellcheck source=../coord/lib/test-sandbox.sh
+    source "$REPO_ROOT/scripts/coord/lib/test-sandbox.sh"
+    chump_test_sandbox_setup "$TMP/sandbox" >/dev/null 2>&1
+    leaked_vars "${REMOTE_VARS[@]}"
+    [[ "$CHUMP_STATE_DB" == "$TMP/sandbox/.chump/state.db" ]] || printf 'CHUMP_STATE_DB=%s' "$CHUMP_STATE_DB"
+)"
+if [[ -z "$sandbox_left" ]]; then
+    ok "chump_test_sandbox_setup clears all ${#REMOTE_VARS[@]} remote vars and pins CHUMP_STATE_DB"
+else
+    fail "chump_test_sandbox_setup left vars set: $sandbox_left"
 fi
 
 echo

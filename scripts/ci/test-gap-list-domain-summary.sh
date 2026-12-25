@@ -17,8 +17,11 @@
 
 set -euo pipefail
 
-# INFRA-9819: Isolate test from canonical/remote gap-server and host state DB env vars.
-unset CHUMP_GAP_SERVER CHUMP_GAP_SERVER_MODE CHUMP_STORE_API_URL CHUMP_GAP_API_URL CHUMP_STATE_DB 2>/dev/null || true
+# INFRA-9819/9825/9823: isolate from canonical gap-server routing, the host
+# state DB, and team-store shadow writes so seeded SPIKE/INFRA/META fixtures
+# never leak to a remote server or an external state.db.
+# shellcheck source=lib/isolate-gap-env.sh
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/isolate-gap-env.sh"
 
 CHUMP_BIN="${CHUMP_BIN:-${CARGO_TARGET_DIR:-$(git rev-parse --show-toplevel)/target}/release/chump}"
 [ -x "$CHUMP_BIN" ] || { echo "FATAL: $CHUMP_BIN not found"; exit 2; }
@@ -42,10 +45,6 @@ cd "$TMP"
 git init -q -b main . 2>/dev/null || true
 git -C "$TMP" config user.email "test@test.com" 2>/dev/null
 git -C "$TMP" config user.name "Test" 2>/dev/null
-# INFRA-9825: Isolate from fleet/canonical gap server and store env vars so
-# seeding TMP never leaks SPIKE/INFRA/META fixtures to a remote server or
-# an external state.db.
-unset CHUMP_GAP_SERVER CHUMP_GAP_SERVER_MODE CHUMP_STORE_API_URL CHUMP_GAP_API_URL CHUMP_GAP_URL CHUMP_STATE_DB
 export CHUMP_REPO="$TMP"
 export CHUMP_WORKTREE_ROOT="$TMP"
 export CHUMP_BINARY_STALENESS_CHECK=0

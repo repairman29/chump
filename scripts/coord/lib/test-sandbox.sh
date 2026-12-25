@@ -50,7 +50,11 @@ chump_test_sandbox_setup() {
     # INFRA-9819: clear canonical/remote gap-server env vars so sandboxed
     # `chump gap reserve` / `set` / `ship` never leak fixtures to a live
     # fleet gap server when tests run under CHUMP_GAP_SERVER_MODE=canonical.
-    unset CHUMP_GAP_SERVER CHUMP_GAP_SERVER_MODE CHUMP_STORE_API_URL CHUMP_GAP_API_URL CHUMP_GAP_URL 2>/dev/null || true
+    # INFRA-9823: also clear the team-store shadow dual-write vars
+    # (CHUMP_STORE_SHADOW=1 + CHUMP_TEAM_URL make every GapStore write POST to
+    # the team server). Keep in sync with scripts/ci/lib/isolate-gap-env.sh.
+    unset CHUMP_GAP_SERVER CHUMP_GAP_SERVER_MODE CHUMP_STORE_API_URL CHUMP_GAP_API_URL CHUMP_GAP_URL \
+        CHUMP_STORE_SHADOW CHUMP_TEAM_URL CHUMP_STORE_BACKEND 2>/dev/null || true
     export CHUMP_HOME="$sandbox"
     export CHUMP_REPO="$sandbox"
     export CHUMP_REPO_ROOT="$sandbox"

@@ -45,6 +45,9 @@ gap_reserve_exec_re = re.compile(
     r'|\bcheck_(?:any|error|ok)\b[^\n]*\bgap\s+reserve\b)'
 )
 help_only_re = re.compile(r'--help\b')
+# INFRA-9823: `source|. .../isolate-gap-env.sh` (shared helper) unsets every
+# required var.
+isolate_helper_re = re.compile(r'^\s*(?:source|\.)\s+.*isolate-gap-env\.sh\b')
 
 def find_unset_vars(non_comment_text: str) -> set[str]:
     """Return env var names explicitly unset via `unset ...` or `env ... -u VAR`."""
@@ -54,6 +57,9 @@ def find_unset_vars(non_comment_text: str) -> set[str]:
     for line in joined.splitlines():
         s = line.strip()
         if not s or s.startswith("#"):
+            continue
+        if isolate_helper_re.match(s):
+            found.update(required)
             continue
         # Handle `unset VAR1 VAR2 ...` (possibly after `;`, `&&`, `||`, or `(`)
         for m in re.finditer(r'(?:^|[;&|(\s])unset\s+([^;&|)\n#]+)', s):
@@ -138,7 +144,7 @@ trap cleanup EXIT
 
 MUTANT_STRIP="$TMP/mutant-strip"
 mkdir -p "$MUTANT_STRIP"
-grep -v 'unset CHUMP_GAP_SERVER' "$REPO_ROOT/scripts/ci/test-gap-list-domain-summary.sh" \
+grep -v -e 'unset CHUMP_GAP_SERVER' -e 'isolate-gap-env' "$REPO_ROOT/scripts/ci/test-gap-list-domain-summary.sh" \
     > "$MUTANT_STRIP/test-gap-list-domain-summary.sh"
 if out="$(lint_dir "$MUTANT_STRIP" 2>&1)"; then
     fail "AC2 mutant (stripped unset) unexpectedly passed lint: $out"
@@ -214,6 +220,34 @@ else
     fail "AC2 positive fixture unexpectedly failed lint: $out"
 fi
 
+# INFRA-9823: shared helper sourced before gap reserve passes; sourced after
+# (too late) is rejected.
+HELPER_EARLY="$TMP/helper-early"
+HELPER_LATE="$TMP/helper-late"
+mkdir -p "$HELPER_EARLY" "$HELPER_LATE"
+cat > "$HELPER_EARLY/test-helper-early.sh" <<'SH'
+#!/usr/bin/env bash
+set -euo pipefail
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/isolate-gap-env.sh"
+"$CHUMP_BIN" gap reserve --domain INFRA --title "helper fixture" --force
+SH
+cat > "$HELPER_LATE/test-helper-late.sh" <<'SH'
+#!/usr/bin/env bash
+set -euo pipefail
+"$CHUMP_BIN" gap reserve --domain INFRA --title "helper fixture" --force
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/isolate-gap-env.sh"
+SH
+if out="$(lint_dir "$HELPER_EARLY" 2>&1)"; then
+    ok "AC2 positive fixture (isolate-gap-env.sh sourced first) passes lint"
+else
+    fail "AC2 helper-sourced fixture unexpectedly failed lint: $out"
+fi
+if out="$(lint_dir "$HELPER_LATE" 2>&1)"; then
+    fail "AC2 mutant (helper sourced after gap reserve) unexpectedly passed lint: $out"
+else
+    ok "AC2 mutant (helper sourced after gap reserve) rejected by lint"
+fi
+
 # ── 3. AC3 functional proof: test-gap-list-domain-summary.sh under canonical
 #       server env writes ZERO rows/requests to the remote server ────────────
 # shellcheck source=lib/discover-chump-bin.sh
@@ -275,6 +309,11 @@ else
         export CHUMP_GAP_API_URL="$MOCK_URL"
         export CHUMP_GAP_URL="$MOCK_URL"
         export CHUMP_STATE_DB="$DECOY_DB"
+        # INFRA-9823: team-store shadow dual-write must not leak either.
+        export CHUMP_STORE_SHADOW=1
+        export CHUMP_TEAM_URL="$MOCK_URL"
+        export CHUMP_TEAM_API_KEY="test-dummy-key"
+        export CHUMP_TEAM_ID="00000000-0000-0000-0000-000000000001"
         bash "$REPO_ROOT/scripts/ci/test-gap-list-domain-summary.sh" >"$TMP/summary.out" 2>&1
     ); then
         ok "AC3 test-gap-list-domain-summary.sh passed with CHUMP_GAP_SERVER_MODE=canonical exported"
