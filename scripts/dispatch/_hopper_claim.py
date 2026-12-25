@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Single-Hopper (missions.db) claim adapter for Chump workers (m-37af53cb).
 
-One brain: when the worker runs with CHUMP_HOPPER_SOURCE=missions_db (the
-default whenever CHIEF_PRIME_API_BASE is set), it leases work ONLY from the
-Single Hopper mission console API instead of auto-selecting from the local
-gap store. This module is the claim bridge + CLI entrypoint used by
-scripts/dispatch/worker.sh.
+One brain: when the worker runs with CHUMP_HOPPER_SOURCE=missions_db it
+leases work ONLY from the Single Hopper mission console API instead of
+auto-selecting from the local gap store. The mode is an explicit opt-in:
+CHIEF_PRIME_API_BASE being present in the ambient environment is NOT enough
+to turn it on (the default stays the legacy gap store). This module is the
+claim bridge + CLI entrypoint used by scripts/dispatch/worker.sh.
 
 API contract (mission console):
   GET  {base}/api/missions?status=active&limit=40      -> {"items": [...]}
@@ -25,12 +26,16 @@ Lease rules (fail closed — an item we cannot positively clear is skipped):
     autonomy_mode == deep_prime)
   * 12h lease TTL: an item owned by another Chump worker is skipped until its
     lease is older than CHUMP_HOPPER_LEASE_TTL_S (default 43200)
+  * local cooldown: mission IDs listed in CHUMP_HOPPER_EXCLUDE (CSV, set by
+    worker.sh from its cooldown files) are skipped, so a mission that just
+    failed on this worker is not re-leased every cycle
 
 CLI:
   _hopper_claim.py mode                       # prints missions_db | gaps
   _hopper_claim.py pick [--out FILE] [--dry-run]
   _hopper_claim.py progress <id> <note>
-  _hopper_claim.py awaiting-merge <id> <pr_url> [note]
+  _hopper_claim.py awaiting-merge --mission-id <id> --pr-url <url> [--note N]
+      (positional `awaiting-merge <id> <pr_url> [note]` is also accepted)
 Exit codes: 0 ok / claimed, 1 nothing leasable or rejected, 2 transport error.
 """
 from __future__ import annotations
@@ -50,6 +55,7 @@ FLEET_OPS_REPO = "repairman29/fleet-ops"
 APPROVED_SOURCES = ("jeff", "overseer", "console")
 WORKER_PREFIX = "chump-worker-"
 MISSION_ID_RE = re.compile(r"^m-[0-9a-zA-Z_-]{6,20}$")
+PR_URL_RE = re.compile(r"^https?://\S+$")
 PRIORITY_RANK = {"P0": 0, "P1": 1, "P2": 2, "P3": 3}
 DEFAULT_TTL_S = 12 * 3600
 
@@ -59,13 +65,15 @@ class HopperTransportError(Exception):
 
 
 def hopper_mode(env=None) -> str:
-    """missions_db when explicitly selected, or by default when the Single
-    Hopper API base is configured; otherwise the legacy gap store."""
+    """missions_db ONLY on an explicit CHUMP_HOPPER_SOURCE=missions_db.
+
+    Anything else — unset, empty, any other value — is the legacy gap store,
+    even when CHIEF_PRIME_API_BASE is set: that variable is ambient on fleet
+    hosts for unrelated tooling, so it must never switch the picker implicitly.
+    """
     env = os.environ if env is None else env
     src = (env.get("CHUMP_HOPPER_SOURCE") or "").strip().lower()
-    if src:
-        return "missions_db" if src == "missions_db" else "gaps"
-    return "missions_db" if (env.get("CHIEF_PRIME_API_BASE") or "").strip() else "gaps"
+    return "missions_db" if src == "missions_db" else "gaps"
 
 
 def worker_id(env=None) -> str:
@@ -103,11 +111,13 @@ def _parse_ts(value):
         return None
 
 
-def skip_reason(item, *, me, allow, sovereign, now, ttl_s=DEFAULT_TTL_S):
+def skip_reason(item, *, me, allow, sovereign, now, ttl_s=DEFAULT_TTL_S, exclude=()):
     """Return None if `item` is leasable by `me`, else a short reason."""
     mid = str(item.get("id") or "")
     if not MISSION_ID_RE.match(mid):
         return "bad_id"
+    if mid.lower() in exclude:
+        return "local_cooldown"
     if str(item.get("status") or "").lower() != "active":
         return "not_active"
     if str(item.get("pr_url") or "").strip():
@@ -223,10 +233,11 @@ def as_gap(item) -> dict:
     }
 
 
-def pick_and_claim(base, *, me, allow, sovereign, ttl_s=DEFAULT_TTL_S, dry_run=False, now=None):
+def pick_and_claim(base, *, me, allow, sovereign, ttl_s=DEFAULT_TTL_S, dry_run=False, now=None,
+                   exclude=()):
     now = _dt.datetime.now(_dt.timezone.utc).timestamp() if now is None else now
     for item in select(list_active(base), me=me, allow=allow, sovereign=sovereign,
-                       now=now, ttl_s=ttl_s):
+                       now=now, ttl_s=ttl_s, exclude=exclude):
         if dry_run or claim(base, str(item["id"]), me):
             return item
     return None
@@ -243,10 +254,22 @@ def main(argv=None) -> int:
     p_prog.add_argument("mission_id")
     p_prog.add_argument("note")
     p_am = sub.add_parser("awaiting-merge")
-    p_am.add_argument("mission_id")
-    p_am.add_argument("pr_url")
-    p_am.add_argument("note", nargs="?", default="")
+    p_am.add_argument("pos", nargs="*", metavar="ID PR_URL [NOTE]")
+    p_am.add_argument("--mission-id", dest="mission_id", default="")
+    p_am.add_argument("--pr-url", dest="pr_url", default="")
+    p_am.add_argument("--note", default="")
     args = parser.parse_args(argv)
+    if args.cmd == "awaiting-merge":
+        pos = list(args.pos)
+        args.mission_id = (args.mission_id or (pos.pop(0) if pos else "")).strip()
+        args.pr_url = (args.pr_url or (pos.pop(0) if pos else "")).strip()
+        args.note = args.note or (pos.pop(0) if pos else "")
+        # Fail closed before any network I/O: a blank or non-URL pr_url would
+        # record a mission as awaiting merge with nothing to merge.
+        if not MISSION_ID_RE.match(args.mission_id) or not PR_URL_RE.match(args.pr_url):
+            print("hopper: awaiting-merge needs --mission-id m-<id> and --pr-url http(s)://...",
+                  file=sys.stderr)
+            return 1
 
     if args.cmd == "mode":
         print(hopper_mode())
@@ -268,6 +291,7 @@ def main(argv=None) -> int:
                 allow=_csv(os.environ.get("CHUMP_HOPPER_REPO_ALLOW")),
                 sovereign=_csv(os.environ.get("CHUMP_HOPPER_SOVEREIGN_REPOS")),
                 ttl_s=ttl_s,
+                exclude=_csv(os.environ.get("CHUMP_HOPPER_EXCLUDE")),
                 dry_run=args.dry_run or _truthy(os.environ.get("CHUMP_FLEET_DRY_RUN")),
             )
             if item is None:
