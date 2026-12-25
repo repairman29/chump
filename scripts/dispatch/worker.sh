@@ -257,6 +257,14 @@ if [ -r "$REPO_ROOT/scripts/dispatch/lib/worker-timeout.sh" ]; then
     # shellcheck source=lib/worker-timeout.sh
     source "$REPO_ROOT/scripts/dispatch/lib/worker-timeout.sh"
 fi
+# m-37af53cb: Single-Hopper mission plumbing (prompt body, '[m-<id>]' PR title,
+# awaiting-merge report). Fail-safe stub: without the lib nothing is a mission.
+if [ -r "$REPO_ROOT/scripts/dispatch/lib/hopper-worker.sh" ]; then
+    # shellcheck source=lib/hopper-worker.sh
+    source "$REPO_ROOT/scripts/dispatch/lib/hopper-worker.sh"
+else
+    hopper_is_mission_id() { return 1; }
+fi
 FLEET_PRIORITY_FILTER="${FLEET_PRIORITY_FILTER:-P0,P1}"
 FLEET_DOMAIN_FILTER="${FLEET_DOMAIN_FILTER:-}"
 FLEET_AGENT_DOMAINS="${FLEET_AGENT_DOMAINS:-}"
@@ -835,7 +843,7 @@ _detect_ship_evidence() {
         _ev="$(sqlite3 "$_cache_db" \
             "SELECT number FROM pr_state WHERE head_ref='${_branch}' LIMIT 1" 2>/dev/null || true)"
     fi
-    if [ -z "$_ev" ]; then
+    if [ -z "$_ev" ] && ! hopper_is_mission_id "$_gap_id"; then
         # RESILIENT-1592 (R2): the typed gap->PR FK (closed_pr, written at ship
         # time) is authoritative; prefer it over regex-parsing PR titles.
         local _fk
@@ -847,9 +855,9 @@ _detect_ship_evidence() {
         # RESILIENT-1451: branch may be gone (merged + deleted) — last-resort
         # title match keyed on GAP ID, only when no typed FK exists.
         _ev="$(sqlite3 "$_cache_db" \
-            "SELECT number FROM pr_state WHERE title LIKE '${_gap_id}:%' AND number > ${_min_pr} ORDER BY number DESC LIMIT 1" 2>/dev/null || true)"
+            "SELECT number FROM pr_state WHERE (title LIKE '${_gap_id}:%' OR title LIKE '[${_gap_id}] %') AND number > ${_min_pr} ORDER BY number DESC LIMIT 1" 2>/dev/null || true)"
     fi
-    if [ -z "$_ev" ]; then
+    if [ -z "$_ev" ] && ! hopper_is_mission_id "$_gap_id"; then
         local _gap_now
         _gap_now="$(CHUMP_REPO="$REPO_ROOT" chump gap show "$_gap_id" 2>/dev/null \
             | grep -m1 -oE 'status: *[a-z_]+' | awk '{print $2}' || true)"
@@ -1545,7 +1553,25 @@ print(sum(1 for g in gaps if "corrective" in (g.get("title") or "").lower()))
 
     # ── Pick a gap ────────────────────────────────────────────────────────
     _use_local_gap_picker=0
-    if [[ -n "${CHUMP_GAP_API_URL:-}" ]]; then
+    # ── Single Hopper (m-37af53cb): one brain ────────────────────────────
+    # CHUMP_HOPPER_SOURCE=missions_db — an EXPLICIT opt-in; CHIEF_PRIME_API_BASE
+    # alone in the ambient env never enables it, the default stays the gap
+    # store — leases work ONLY from the Single Hopper mission console
+    # (GET /api/missions?status=active + POST /api/missions/<id>/action) via
+    # scripts/dispatch/_hopper_claim.py. Off-hopper auto-selection (local gap
+    # store / gap API) is disabled in this mode — an empty or unreachable
+    # hopper means an idle cycle, never a fallback pick.
+    _hopper_mode="$(python3 "$REPO_ROOT/scripts/dispatch/_hopper_claim.py" mode 2>/dev/null || echo gaps)"
+    if [[ "$_hopper_mode" == "missions_db" ]]; then
+        pick=""
+        gap_json='{"gaps":[]}'
+        if declare -f hopper_worker_pick >/dev/null 2>&1; then
+            # Sets pick + gap_json (the claimed mission) — lib/hopper-worker.sh.
+            hopper_worker_pick || true
+        else
+            log "hopper: scripts/dispatch/lib/hopper-worker.sh missing; cannot run missions — skipping cycle without leasing"
+        fi
+    elif [[ -n "${CHUMP_GAP_API_URL:-}" ]]; then
         # RESILIENT-1013: batphone mode — no local gap store required. Pull +
         # claim against the shared gap API so any owned box with a checkout
         # + creds + CHUMP_GAP_API_URL can join the fleet as a worker.
@@ -1996,7 +2022,10 @@ print('1' if (p == 'P0' and dom == 'MISSION' and e in ('m', 'l', 'xl')) else '0'
     # claim/preflight, which ate the build cost on every dead pick.
     # INFRA-379: use direct `chump gap preflight` instead of gap-preflight.sh
     # which has a rare hanging issue (likely race condition in file I/O).
-    if ! timeout 3 chump gap preflight "$GAP_ID" >/dev/null 2>&1; then
+    # m-37af53cb: a Single-Hopper mission has no gap-store row — preflight
+    # would always report it "missing" and cool it down before any work. Its
+    # availability check is the hopper claim itself (_hopper_claim.py pick).
+    if ! hopper_is_mission_id "$GAP_ID" && ! timeout 3 chump gap preflight "$GAP_ID" >/dev/null 2>&1; then
         log "skipping $GAP_ID: failed pre-pick preflight (claimed/done/missing); cooling down + next cycle"
         # INFRA-544: picker wrote .gap-<ID>.lock; release it on pivot so siblings can pick.
         rm -f "${CHUMP_REPO:-$REPO_ROOT}/.chump-locks/.gap-${GAP_ID}.lock" 2>/dev/null || true
@@ -2129,7 +2158,7 @@ print('1' if (p == 'P0' and dom == 'MISSION' and e in ('m', 'l', 'xl')) else '0'
         # 50 repair logs on closetjunky, 2026-12-08). The open PR (CREDIBLE-1613)
         # keeps the gap from being re-picked; the lease has nothing left to protect.
         # Idempotent; scoped to CHUMP_SESSION_ID, so no other session's lease moves.
-        CHUMP_REPO="$REPO_ROOT" chump gap release "$GAP_ID" >/dev/null 2>&1 || true
+        hopper_is_mission_id "$GAP_ID" || CHUMP_REPO="$REPO_ROOT" chump gap release "$GAP_ID" >/dev/null 2>&1 || true
         _cycle_end_s=$(date +%s)
         _cycle_elapsed=$(( _cycle_end_s - ${_cycle_start_s:-_cycle_end_s} ))
         _amb="${CHUMP_AMBIENT_LOG:-$REPO_ROOT/.chump-locks/ambient.jsonl}"
@@ -2317,7 +2346,13 @@ print('1' if (p == 'P0' and dom == 'MISSION' and e in ('m', 'l', 'xl')) else '0'
             #
             # Bypass: FLEET_INLINE_BRIEFING=0 reverts to the old terse-prompt
             # behavior (forces claude to discover everything itself).
-            if [[ "${FLEET_INLINE_BRIEFING:-1}" == "1" ]]; then
+            if hopper_is_mission_id "$GAP_ID"; then
+                # m-37af53cb: a mission's prompt body comes from the JSON the
+                # hopper claim returned (gap_json), never `chump gap show`,
+                # and it ships as '[m-<id>] <title>' with plain git + gh — no
+                # bot-merge --gap / gap link-pr / gap ship (gap-store only).
+                hopper_worker_prompt
+            elif [[ "${FLEET_INLINE_BRIEFING:-1}" == "1" ]]; then
                 # INFRA-502: post-INFRA-498 docs/gaps/*.yaml is deleted.
                 # Use 'chump gap show <ID>' as the canonical gap-content
                 # source. State.db is canonical, the show subcommand
@@ -2526,6 +2561,9 @@ When done, reply with the PR number only (e.g. \"#1234\")."
             # CHUMP_TIMEOUT_CHECKPOINT_SECS=0 to disable.
             _checkpoint_secs="${CHUMP_TIMEOUT_CHECKPOINT_SECS:-30}"
             _checkpoint_at=$(( FLEET_TIMEOUT_S - _checkpoint_secs ))
+            # m-37af53cb: missions title as '[m-<id>] <title>', gaps as '<ID>: <title>'.
+            _pr_title_hint="${GAP_ID}: <title>"
+            hopper_is_mission_id "$GAP_ID" && _pr_title_hint="$(hopper_pr_title "$GAP_ID" '<title>')"
             _checkpoint_pid=""
             if (( _checkpoint_at > 0 )); then
                 # Background watchdog: sleeps to T-30s, then commits+pushes.
@@ -2542,7 +2580,7 @@ When done, reply with the PR number only (e.g. \"#1234\")."
 Auto-saved by worker.sh checkpoint-on-timeout watchdog at
 T-${_checkpoint_secs}s before FLEET_TIMEOUT_S=${FLEET_TIMEOUT_S}s.
 Operator or sibling worker can rescue this branch via:
-  gh pr create --base main --head ${branch} --title '${GAP_ID}: <title>' --body '...'
+  gh pr create --base main --head ${branch} --title '${_pr_title_hint}' --body '...'
 " 2>/dev/null || true
                         git push -u origin "$branch" 2>/dev/null || true
                         # Emit ALERT so operator sees the rescue point.
@@ -2900,7 +2938,13 @@ Operator or sibling worker can rescue this branch via:
     # If the agent opened a PR on chump/<gap_id_lower>-* or claude/<gap_id_lower>*
     # and exited before recording the link, query open PRs and link the PR via
     # `chump gap link-pr "$GAP_ID" "$open_pr_num"` so the registry knows a PR is open.
-    if [[ -n "${GAP_ID:-}" ]] && command -v gh >/dev/null 2>&1; then
+    # m-37af53cb: for a Single-Hopper mission the registry is missions.db, not
+    # the gap store — `chump gap link-pr` has no row to link. Report the PR
+    # back as awaiting_merge instead, so the mission records pr_url and is not
+    # re-leased when the 12h lease TTL lapses.
+    if hopper_is_mission_id "${GAP_ID:-}"; then
+        hopper_worker_report || true
+    elif [[ -n "${GAP_ID:-}" ]] && command -v gh >/dev/null 2>&1; then
         _c1613_show="$(CHUMP_REPO="$REPO_ROOT" chump gap show "$GAP_ID" 2>/dev/null || true)"
         _c1613_status="$(awk '/^[[:space:]]*status:[[:space:]]*/{print $2; exit}' <<<"$_c1613_show" | tr -d '"' | tr -d "'")"
         _c1613_has_pr="$(awk '/^[[:space:]]*(closed_pr|pr_number):[[:space:]]*/{print $2; exit}' <<<"$_c1613_show" | tr -d '"' | tr -d "'")"
@@ -3593,7 +3637,7 @@ for p in prs:
     # 50 repair logs on closetjunky, 2026-12-08). The open PR (CREDIBLE-1613)
     # keeps the gap from being re-picked; the lease has nothing left to protect.
     # Idempotent; scoped to CHUMP_SESSION_ID, so no other session's lease moves.
-    CHUMP_REPO="$REPO_ROOT" chump gap release "$GAP_ID" >/dev/null 2>&1 || true
+    hopper_is_mission_id "$GAP_ID" || CHUMP_REPO="$REPO_ROOT" chump gap release "$GAP_ID" >/dev/null 2>&1 || true
 
     # INFRA-536: emit cycle_end timing event so p90 can be computed from
     # ambient.jsonl (e.g. jq 'select(.event=="cycle_end")|.elapsed_s').
@@ -3650,7 +3694,7 @@ for p in prs:
             # cooldown. The reconciler's --check-closure-drift cannot catch this class:
             # it only scans gaps that already have closed_pr set, and here it is NULL.
             _autoclose_done=0
-            if [ "${CHUMP_AUTOCLOSE_SATISFIED:-1}" != "0" ] && [ -f "$cycle_log" ]; then
+            if ! hopper_is_mission_id "$GAP_ID" && [ "${CHUMP_AUTOCLOSE_SATISFIED:-1}" != "0" ] && [ -f "$cycle_log" ]; then
                 _cov_pr="$(python3 "$REPO_ROOT/scripts/dispatch/detect_already_satisfied.py" "$cycle_log" "$GAP_ID" 2>/dev/null || true)"
                 if [ -n "$_cov_pr" ]; then
                     # RESILIENT-2316: the covering PR must be MERGED. An OPEN PR (the
