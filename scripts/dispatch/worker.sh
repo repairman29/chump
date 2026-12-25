@@ -1545,7 +1545,40 @@ print(sum(1 for g in gaps if "corrective" in (g.get("title") or "").lower()))
 
     # ── Pick a gap ────────────────────────────────────────────────────────
     _use_local_gap_picker=0
-    if [[ -n "${CHUMP_GAP_API_URL:-}" ]]; then
+    # ── Single Hopper (m-37af53cb): one brain ────────────────────────────
+    # CHUMP_HOPPER_SOURCE=missions_db (the default whenever CHIEF_PRIME_API_BASE
+    # is set) leases work ONLY from the Single Hopper mission console
+    # (GET /api/missions?status=active + POST /api/missions/<id>/action) via
+    # scripts/dispatch/_hopper_claim.py. Off-hopper auto-selection (local gap
+    # store / gap API) is disabled in this mode — an empty or unreachable
+    # hopper means an idle cycle, never a fallback pick. Opt out explicitly
+    # with CHUMP_HOPPER_SOURCE=gaps.
+    _hopper_mode="$(python3 "$REPO_ROOT/scripts/dispatch/_hopper_claim.py" mode 2>/dev/null || echo gaps)"
+    if [[ "$_hopper_mode" == "missions_db" ]]; then
+        pick=""
+        gap_json='{"gaps":[]}'
+        if [[ -z "${CHIEF_PRIME_API_BASE:-}" ]]; then
+            log "hopper: CHUMP_HOPPER_SOURCE=missions_db but CHIEF_PRIME_API_BASE unset; skipping cycle (off-hopper picking disabled)"
+        else
+            if [[ -z "${CHUMP_HOPPER_REPO_ALLOW:-}" ]]; then
+                # Default allowlist = this checkout's own repo (owner/name).
+                CHUMP_HOPPER_REPO_ALLOW="$(git -C "$REPO_ROOT" remote get-url origin 2>/dev/null \
+                    | sed -E 's#\.git$##; s#^.*[:/]([^/:]+/[^/]+)$#\1#')"
+            fi
+            _hopper_json_file="$(mktemp -t fleet-hopper.XXXXXX)"
+            _hopper_rc=0
+            pick="$(CHUMP_HOPPER_REPO_ALLOW="$CHUMP_HOPPER_REPO_ALLOW" AGENT_ID="$AGENT_ID" \
+                python3 "$REPO_ROOT/scripts/dispatch/_hopper_claim.py" pick --out "$_hopper_json_file" 2>/dev/null)" || _hopper_rc=$?
+            if [[ "$_hopper_rc" -eq 0 && -n "$pick" ]]; then
+                gap_json="$(cat "$_hopper_json_file" 2>/dev/null || echo '{"gaps":[]}')"
+                log "hopper: claimed mission $pick from Single Hopper (repo allow: $CHUMP_HOPPER_REPO_ALLOW)"
+            else
+                pick=""
+                log "hopper: no leasable Single-Hopper mission (rc=$_hopper_rc); off-hopper picking disabled"
+            fi
+            rm -f "$_hopper_json_file"
+        fi
+    elif [[ -n "${CHUMP_GAP_API_URL:-}" ]]; then
         # RESILIENT-1013: batphone mode — no local gap store required. Pull +
         # claim against the shared gap API so any owned box with a checkout
         # + creds + CHUMP_GAP_API_URL can join the fleet as a worker.

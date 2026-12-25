@@ -130,7 +130,16 @@ validate_pr_title() {
         return 0
     fi
 
-    printf "title '%s' lacks a leading or conventional-commit gap ID (DOMAIN-NNNN)" "$title"
+    # Rule 3 (Single Hopper): accept a leading Single-Hopper mission ID prefix
+    # '[m-<id>] <summary>' (e.g. '[m-37af53cb] Wire workers to the hopper').
+    # Missions leased from the Single Hopper (missions.db) carry a mission ID
+    # rather than a DOMAIN-NNNN gap ID, so their PRs must pass pr-hygiene too.
+    if printf '%s\n' "$stripped_title" | grep -qE '^\[m-[0-9a-zA-Z_-]{6,20}\][[:space:]]+[^[:space:]]'; then
+        printf 'VALID: leading Single-Hopper mission ID prefix'
+        return 0
+    fi
+
+    printf "title '%s' lacks a leading or conventional-commit gap ID (DOMAIN-NNNN) or Single-Hopper mission ID ([m-<id>])" "$title"
     return 1
 }
 
@@ -146,7 +155,11 @@ for case_spec in \
     "misc cleanup without gap id|fix/INFRA-8594-clean|repairman29|missing gap ID" \
     "fix(ci): unjam fast-checks without gap id|fix/INFRA-8594-ci|repairman29|conventional commit lacking gap ID" \
     "chore(capabilities): manual refactor without gap id|fix/cap|repairman29|non-regeneration chore(capabilities) refused" \
-    "Build(ci): update runner without gap id|fix/ci|repairman29|non-deps Build() refused"; do
+    "Build(ci): update runner without gap id|fix/ci|repairman29|non-deps Build() refused" \
+    "[m-37af53cb]|prime/m-37af53cb|repairman29|Single-Hopper mission ID with no summary" \
+    "[m-abc] too short mission id|prime/m-abc|repairman29|Single-Hopper mission ID shorter than 6 chars" \
+    "[x-37af53cb] wrong bracket prefix|prime/x|repairman29|bracketed non-mission prefix" \
+    "wire hopper [m-37af53cb] mid-title|prime/m-37af53cb|repairman29|Single-Hopper mission ID not leading"; do
     IFS='|' read -r t_title t_head t_author t_label <<<"$case_spec"
     if msg="$(validate_pr_title "$t_title" "$t_head" "$t_author" 2>&1)"; then
         fail "fixture ($t_label): expected refusal for '$t_title', got PASS ($msg)"
@@ -158,6 +171,9 @@ done
 # Accepted cases (must return 0):
 for case_spec in \
     "INFRA-8594: refuse branch-derived PR titles in pr-hygiene|fix/INFRA-8594-title-guard|repairman29|leading DOMAIN-NNNN:" \
+    "[m-37af53cb] Wire Chump coding workers directly to Single Hopper|prime/m-37af53cb|repairman29|leading Single-Hopper mission ID" \
+    "[m-37af53cb] Wire Chump workers to Single Hopper (#6420)|prime/m-37af53cb|repairman29|squashed Single-Hopper mission ID title" \
+    "[m-A1b2_c3-d4] hopper mission with mixed-case id|prime/m-A1b2_c3-d4|repairman29|Single-Hopper mixed alnum/underscore/hyphen ID" \
     "ZERO-WASTE-136: orphan sweeper pagination|fix/ZERO-WASTE-136-sweeper|repairman29|hyphenated domain leading ID" \
     "INFRA-760-A: document reserved test-fixture gap ID to prevent real-gap collision|chump/infra-760-a-fleet-2|repairman29|decompose sub-gap letter-suffix ID" \
     "fix(CREDIBLE-1574): use json_extract for closed PR state|fix/CREDIBLE-1574-cache|repairman29|conventional commit scoped gap ID" \
