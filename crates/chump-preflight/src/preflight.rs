@@ -3064,7 +3064,10 @@ pub fn run(argv: &[String]) -> i32 {
         ));
         steps.push(step(
             "organ-reconcile-retired-node-local",
-            &["bash", "scripts/ci/test-organ-reconcile-retired-node-local.sh"],
+            &[
+                "bash",
+                "scripts/ci/test-organ-reconcile-retired-node-local.sh",
+            ],
             GateKind::Scripts,
         ));
         steps.push(step(
