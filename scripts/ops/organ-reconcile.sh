@@ -889,7 +889,13 @@ if [[ "$EMBED_ONLY" == 1 ]]; then
 fi
 
 # RESILIENT-1600: reap every live retired/decommissioned organ (decommissioned != removed).
+# RESILIENT-1055: never reap node-local organs (worker/heartbeat/etc.) — they are
+# installed directly by chump-node-install.sh and are not managed by the manifest.
+# A retired worker@N declared in the manifest is a declaration that it SHOULD NOT
+# come back via the manifest, but if it's node-local it's under a different system
+# and must never be touched here.
 for unit in "${RETIRED[@]}"; do
+  organ_is_node_local "$unit" && continue
   if organ_is_live "$unit"; then
     echo "DRIFT-REMOVE: $unit is retired/decommissioned but live — disabling + reaping"
     reap_unit_and_sibling "$unit"
