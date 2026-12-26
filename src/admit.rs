@@ -1400,6 +1400,7 @@ mod tests {
         struct AdmitEnvReset {
             prev_count: Option<String>,
             prev_ceiling: Option<String>,
+            prev_psi: Option<String>,
         }
         impl Drop for AdmitEnvReset {
             fn drop(&mut self) {
@@ -1413,18 +1414,30 @@ mod tests {
                         Some(v) => std::env::set_var(Resource::Cargo.ceiling_env_key(), v),
                         None => std::env::remove_var(Resource::Cargo.ceiling_env_key()),
                     }
+                    match &self.prev_psi {
+                        Some(v) => std::env::set_var(PSI_TEST_SEAM, v),
+                        None => std::env::remove_var(PSI_TEST_SEAM),
+                    }
                 }
             }
         }
+        const PSI_TEST_SEAM: &str = "CHUMP_ADMISSION_TEST_PSI_MEMORY_FULL_AVG10";
         let _env_reset = AdmitEnvReset {
             prev_count: std::env::var(Resource::Cargo.test_count_env_key()).ok(),
             prev_ceiling: std::env::var(Resource::Cargo.ceiling_env_key()).ok(),
+            prev_psi: std::env::var(PSI_TEST_SEAM).ok(),
         };
         // Isolate from live `cargo nextest` processes on the host during pre-push / CI.
+        // INFRA-9824: also pin the PSI seam to "none" — on a loaded Linux worker the
+        // real `/proc/pressure/memory` full avg10 can exceed the 10% Cargo gate, which
+        // made `try_acquire_slot` refuse the *initial* slot and panic at
+        // "initial cargo slot should acquire". This test exercises lease contention,
+        // not PSI deferral (covered by `rfc001_cargo_admit_defers_under_high_psi_*`).
         // SAFETY: serialized via `#[serial_test::serial(admit_env)]` before spawning `releaser`.
         unsafe {
             std::env::set_var(Resource::Cargo.test_count_env_key(), "0");
             std::env::remove_var(Resource::Cargo.ceiling_env_key());
+            std::env::set_var(PSI_TEST_SEAM, "none");
         }
 
         let dir = tempfile::tempdir().unwrap();
