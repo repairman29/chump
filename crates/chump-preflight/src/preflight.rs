@@ -3063,6 +3063,14 @@ pub fn run(argv: &[String]) -> i32 {
             GateKind::Scripts,
         ));
         steps.push(step(
+            "organ-reconcile-retired-node-local",
+            &[
+                "bash",
+                "scripts/ci/test-organ-reconcile-retired-node-local.sh",
+            ],
+            GateKind::Scripts,
+        ));
+        steps.push(step(
             "brain-on-slim",
             &["bash", "scripts/ci/test-brain-on-slim.sh"],
             GateKind::Scripts,
