@@ -802,3 +802,15 @@ retired     chump-auto-merge-armer.timer    role=brain home=hub  # retired: done
 retired     chump-auto-merge-armer.service  role=brain home=hub  # retired: done by the GitHub merge queue (PHASE-R R3)
 enabled     chump-blocked-retriage.timer  role=brain requires=bin:chump platforms=systemd home=closetjunky  # RESILIENT-2244: expire + re-triage INFRA-3832 auto-blocks; tracked scripts/dispatch/chump-blocked-retriage.{service,timer}
 enabled     chump-rule-prune-cycle.timer  role=janitor requires=bin:chump,bin:python3 platforms=systemd home=hub  # ZERO-WASTE-125 AC3: weekly self-pruning rulebook cycle (scripts/dispatch/chump-rule-prune-cycle.{service,timer} -> scripts/dispatch/rule-prune-cycle-beat.sh): proposes delete candidates via FEEDBACK kind=proposal, files the deletion gap via `chump gap reserve` once the deliberator tallies a PASSED verdict.
+
+# --- Retired shadow worker queues (SCHEDULE.yaml retirement, Foundry Reality 05 §5) ----
+# chump-worker@1 through chump-worker@4 were previously instantiated as "shadow" queue
+# workers via the back-pressure-controller (RESILIENT-324). With the transition to the
+# Single Hopper (missions.db) provisioning system, explicit pre-provisioned workers are no
+# longer needed — the hopper handles worker-to-task assignment dynamically. These
+# retirement declarations ensure they stay permanently absent from the manifest and are
+# never re-enabled by reconcile or stray configurations. RETIRED as of m-14eaf6e0.
+retired     chump-worker@1.service  role=muscle home=any  # retired: replaced by Single Hopper dynamic provisioning (PHASE-R Goal 5)
+retired     chump-worker@2.service  role=muscle home=any  # retired: replaced by Single Hopper dynamic provisioning (PHASE-R Goal 5)
+retired     chump-worker@3.service  role=muscle home=any  # retired: shadow queue, never active, replaced by Single Hopper (PHASE-R Goal 5)
+retired     chump-worker@4.service  role=muscle home=any  # retired: shadow queue, never active, replaced by Single Hopper (PHASE-R Goal 5)
