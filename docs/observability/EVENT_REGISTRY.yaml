@@ -664,6 +664,13 @@ events:
     trigger: N consecutive dispatch failures, worker pauses
     consumers: [fleet-brief, watchdog]
 
+  - kind: worker_refused_byok_without_paid_key
+    effect_metric: self
+    emitter: scripts/dispatch/worker.sh (RESILIENT-1502)
+    trigger: CHUMP_BYOK_PRIMARY=1 but no paid API key found (OPENAI_API_KEY=ollama is a local placeholder, not a real key)
+    consumers: [fleet-brief, watchdog]
+    fields_required: [reason, note]
+
   - kind: worker_stand_down
     effect_metric: self
     emitter: scripts/dispatch/worker.sh (INFRA-613)
