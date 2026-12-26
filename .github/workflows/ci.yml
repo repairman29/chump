@@ -1146,6 +1146,9 @@ jobs:
         # stub-systemctl test, <2s, mirrored in preflight.
         run: bash scripts/ci/test-organ-manifest-run-scope.sh
 
+      - name: organ reconcile retired node-local units (m-14eaf6e0)
+        run: bash scripts/ci/test-organ-reconcile-retired-node-local.sh
+
       - name: brain on slim (RESILIENT-2243)
         run: bash scripts/ci/test-brain-on-slim.sh
 
