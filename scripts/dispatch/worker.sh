@@ -313,8 +313,17 @@ if [[ -z "${ANTHROPIC_API_KEY:-}" \
             FLEET_BACKEND="chump-local"
         else
             # RESILIENT-1502: no paid API key found; refuse to default to chump-local
-            # on a node without ollama installed (fall through to error).
-            :
+            # on a node without ollama installed. Exit with clear error instead of
+            # silently continuing with unset FLEET_BACKEND (which causes vague
+            # "unknown backend" error downstream).
+            _nofree_amb="${CHUMP_AMBIENT_LOG:-${REPO_ROOT:-.}/.chump-locks/ambient.jsonl}"
+            printf '{"ts":"%s","kind":"worker_refused_byok_without_paid_key","reason":"no_paid_api_key","note":"CHUMP_BYOK_PRIMARY=1 but no paid API key found (OPENAI_API_KEY=ollama is a local placeholder)"}\n' \
+                "$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$_nofree_amb" 2>/dev/null || true
+            echo "[worker] FATAL: CHUMP_BYOK_PRIMARY=1 but no paid API key found." >&2
+            echo "[worker] OPENAI_API_KEY=ollama is a local placeholder; set a real paid API key" >&2
+            echo "[worker] (GEMINI_API_KEY, GOOGLE_API_KEY, MISTRAL_API_KEY, OPENROUTER_API_KEY, real OPENAI_API_KEY)." >&2
+            echo "[worker] Or set FLEET_BACKEND explicitly for a cheap NON-ship sweep." >&2
+            exit 78
         fi
     else
         _nofree_amb="${CHUMP_AMBIENT_LOG:-${REPO_ROOT:-.}/.chump-locks/ambient.jsonl}"

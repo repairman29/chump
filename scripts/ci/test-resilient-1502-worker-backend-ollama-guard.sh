@@ -6,7 +6,7 @@
 # when ollama is not installed, causing circuit-breaks every cycle.
 #
 # Usage: bash scripts/ci/test-resilient-1502-worker-backend-ollama-guard.sh
-set -euo pipefail
+set -uo pipefail  # Note: not 'e' — we need to handle exit 78 from test scripts
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$ROOT"
@@ -60,8 +60,10 @@ if [[ -z "${ANTHROPIC_API_KEY:-}" \
             FLEET_BACKEND="chump-local"
         else
             # RESILIENT-1502: no paid API key found; refuse to default to chump-local
-            # on a node without ollama installed (fall through to error).
-            :
+            # on a node without ollama installed. Exit with clear error instead of
+            # silently continuing with unset FLEET_BACKEND.
+            echo "[worker] FATAL: CHUMP_BYOK_PRIMARY=1 but no paid API key found." >&2
+            exit 78
         fi
     fi
 else
@@ -76,7 +78,17 @@ fi
 echo "✓ FLEET_BACKEND=$FLEET_BACKEND (correctly NOT chump-local)"
 SCRIPT_EOF
 
-bash "$_test_script"
+bash "$_test_script" 2>/dev/null
+_rc=$?
+if [[ $_rc -eq 78 ]]; then
+    echo "✓ Correctly exits 78 when no paid API key found (OPENAI_API_KEY=ollama)"
+elif [[ $_rc -eq 0 ]]; then
+    echo "ERROR: Script should exit 78 when no paid key found, but exited 0" >&2
+    exit 1
+else
+    echo "ERROR: Script exited with unexpected code $_rc (expected 78)" >&2
+    exit 1
+fi
 echo ""
 
 echo "Test 2: Real paid API key should trigger chump-local default..."
