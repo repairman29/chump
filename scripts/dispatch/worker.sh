@@ -297,9 +297,25 @@ if [[ -z "${ANTHROPIC_API_KEY:-}" \
     # degrading the ship path to free.
     if [[ -n "${FLEET_BACKEND:-}" || -n "${CHUMP_WORK_BACKEND:-}" ]]; then
         FLEET_BACKEND="${FLEET_BACKEND:-${CHUMP_WORK_BACKEND}}"
-    elif [[ "${CHUMP_BYOK_PRIMARY:-0}" == "1" && -n "${GEMINI_API_KEY:-}${GOOGLE_API_KEY:-}${MISTRAL_API_KEY:-}${OPENAI_API_KEY:-}${OPENROUTER_API_KEY:-}" ]]; then
-        # RESILIENT-1688: Paid/frontier BYOK-primary node (e.g. Google AI Ultra / Mistral Codestral).
-        FLEET_BACKEND="chump-local"
+    elif [[ "${CHUMP_BYOK_PRIMARY:-0}" == "1" ]]; then
+        # RESILIENT-1502 / RESILIENT-1688: Check for paid/frontier API keys.
+        # Exclude OPENAI_API_KEY="ollama" (local placeholder; not a real key).
+        _has_paid_key=0
+        [[ -n "${GEMINI_API_KEY:-}" ]] && _has_paid_key=1
+        [[ -n "${GOOGLE_API_KEY:-}" ]] && _has_paid_key=1
+        [[ -n "${MISTRAL_API_KEY:-}" ]] && _has_paid_key=1
+        [[ -n "${OPENROUTER_API_KEY:-}" ]] && _has_paid_key=1
+        # Only count OPENAI_API_KEY if it's NOT the local ollama placeholder
+        if [[ -n "${OPENAI_API_KEY:-}" && "${OPENAI_API_KEY}" != "ollama" ]]; then
+            _has_paid_key=1
+        fi
+        if [[ $_has_paid_key -eq 1 ]]; then
+            FLEET_BACKEND="chump-local"
+        else
+            # RESILIENT-1502: no paid API key found; refuse to default to chump-local
+            # on a node without ollama installed (fall through to error).
+            :
+        fi
     else
         _nofree_amb="${CHUMP_AMBIENT_LOG:-${REPO_ROOT:-.}/.chump-locks/ambient.jsonl}"
         printf '{"ts":"%s","kind":"worker_refused_free_ship","reason":"no_sub_auth_no_explicit_backend","note":"operator rule: we don'"'"'t ship with free — refusing to default to chump-local"}\n' \
