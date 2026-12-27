@@ -62,6 +62,8 @@ export IS_SANDBOX="${IS_SANDBOX:-1}"
 export FLEET_MODEL="${FLEET_MODEL:-opus}"
 export TERM="${TERM:-dumb}"
 export AGENT_ID="${1:?need AGENT_ID}"
+# m-ch1mlock: pin the node name stamped into completion receipts for this worker.
+export CHUMP_NODE_ID="${CHUMP_NODE_ID:-$(hostname -s 2>/dev/null || hostname)}"
 export FLEET_SESSION="${FLEET_SESSION:-ops}"
 
 cd "$REPO_ROOT"

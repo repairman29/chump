@@ -15189,6 +15189,18 @@ events:
     consumers: [ambient, fleet-brief, ops-audit]
     fields_required: [ts, kind, model, gap_id]
 
+  - kind: completion_receipt_rejected
+    status: active
+    effect_metric: credible
+    emitter: scripts/coord/lib/completion-receipt.sh (m-ch1mlock)
+    emitter_paths: [scripts/coord/lib/completion-receipt.sh]
+    trigger: >
+      Emitted when a worker PR's completion receipt is incomplete or shows L2 coding
+      or architecture work completed on a sub-floor L1a model (haiku, flash-lite,
+      flash, local_ollama). The PR is disarmed and held.
+    consumers: [ambient, fleet-brief, ops-audit]
+    fields_required: [ts, kind, gap_id, pr_url, receipt, reason]
+
   - kind: worker_reexec_failed
     status: active
     effect_metric: resilient

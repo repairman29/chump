@@ -265,6 +265,23 @@ if [ -r "$REPO_ROOT/scripts/dispatch/lib/hopper-worker.sh" ]; then
 else
     hopper_is_mission_id() { return 1; }
 fi
+# m-ch1mlock: Completion-Receipt Model Lock. Unconditional source: a worker that
+# cannot stamp receipts must not start.
+# shellcheck source=../coord/lib/completion-receipt.sh
+source "${BASH_SOURCE[0]%/*}/../coord/lib/completion-receipt.sh" || exit 1
+# Stamp this cycle's PR (however the agent opened it) with the worker's receipt.
+_receipt_settle_pr() {
+    [[ -n "${CHUMP_COMPLETION_RECEIPT:-}" ]] || return 0
+    local _url _rc=0
+    _url="$(hopper_find_pr_url "$branch" "" 0 || true)"
+    [[ -n "$_url" ]] || return 0
+    completion_receipt_settle "$_url" || _rc=$?
+    case "$_rc" in
+        0) log "m-ch1mlock: receipt stamped on $_url" ;;
+        1) log "m-ch1mlock: receipt REJECTED on $_url; auto-merge held" ;;
+        *) log "m-ch1mlock: WARN could not stamp receipt on $_url" ;;
+    esac
+}
 FLEET_PRIORITY_FILTER="${FLEET_PRIORITY_FILTER:-P0,P1}"
 FLEET_DOMAIN_FILTER="${FLEET_DOMAIN_FILTER:-}"
 FLEET_AGENT_DOMAINS="${FLEET_AGENT_DOMAINS:-}"
@@ -336,6 +353,13 @@ _resolve_claude_cli_model() {
         haiku) printf 'claude-haiku-5-5' ;;
         *) printf '%s' "$_m" ;;
     esac
+}
+# m-ch1mlock: stamp the receipt for the claude|agy spawn path, using the model id
+# the harness will really pass (agy remaps class names in harness-cmd.sh).
+_receipt_spawn_model() {
+    local _rm="$_claude_cli_model"
+    [[ "${HARNESS_SPAWN_MODE:-claude-p}" == "agy-prompt" ]] && _rm="$(_normalize_agy_harness_model "$_rm")"
+    completion_receipt_begin "${CHUMP_AGENT_HARNESS:-claude}" "$_rm"
 }
 _enforce_claude_model_floor() {
     [[ "${FLEET_BACKEND:-claude}" == "claude" ]] || return 0
@@ -1940,6 +1964,7 @@ print(max(1.0, idle + random.uniform(-delta, +delta)))
         python3 -c "import sys,json; d=json.load(sys.stdin); g=next((x for x in d.get('gaps',[]) if x.get('id')=='$GAP_ID'),None) or next((x for x in [d] if x.get('id')=='$GAP_ID'),{}); print(g.get('required_model','') or '')" \
         2>/dev/null || true)"
     _model_selected_reason="fleet_model_default"
+    unset CHUMP_COMPLETION_RECEIPT # m-ch1mlock: never carry a receipt across cycles
     if [[ -n "$_gap_required_model" ]]; then
         _model_selected_reason="gap_required_model"
         if [[ "$_gap_required_model" != "$FLEET_MODEL" ]]; then
@@ -2485,6 +2510,16 @@ When done, reply with the PR number only (e.g. \"#1234\")."
             FLEET_MODEL="${FLEET_MODEL:-opus}"
             [[ "$FLEET_MODEL" == "pro" ]] && FLEET_MODEL="sonnet"
             _claude_cli_model="$(_resolve_claude_cli_model "$FLEET_MODEL")"
+            # m-ch1mlock: stamp the model about to be spawned. If the lock would
+            # reject it (e.g. required_model=haiku on agy), raise to sonnet now
+            # rather than spend the cycle on a PR that cannot ship.
+            _receipt_spawn_model
+            if ! completion_receipt_verify >/dev/null; then
+                log "m-ch1mlock: $FLEET_MODEL is sub-floor for $GAP_ID; raising to sonnet"
+                FLEET_MODEL="sonnet"
+                _claude_cli_model="$(_resolve_claude_cli_model "$FLEET_MODEL")"
+                _receipt_spawn_model
+            fi
             _model_arg=(--model "$_claude_cli_model")
 
             # INFRA-1045: apply harness git identity (opencode-bigpickle, etc.)
@@ -2878,6 +2913,10 @@ Operator or sibling worker can rescue this branch via:
                 _first_prov="${CHUMP_FREE_TIER_PROVIDERS%%,*}"
                 _model_display="${_first_prov%%@*}"
             fi
+            _receipt_pin=""
+            [[ "$_model_pinned" -eq 1 ]] && _receipt_pin="$_cl_model"
+            read -r _receipt_rail _receipt_model <<< "$(completion_receipt_local_target "$_receipt_pin")"
+            completion_receipt_begin "$_receipt_rail" "$_receipt_model"
             log "spawning chump --execute-gap $GAP_ID (timeout ${FLEET_TIMEOUT_S}s, backend=chump-local, model=${_model_display}) → $cycle_log"
             (
                 cd "$wt_path" || exit 99
@@ -2949,6 +2988,8 @@ Operator or sibling worker can rescue this branch via:
         "$wt_name" "$AGENT_ID" "$GAP_ID" "$rc" "$exit_class" \
         "$FLEET_BACKEND" "${FLEET_MODEL:-default}" \
         >> "$_amb_we" 2>/dev/null || true
+
+    _receipt_settle_pr
 
     # ── CREDIBLE-1613: link any open PR for this gap before lease release ──
     # If the agent opened a PR on chump/<gap_id_lower>-* or claude/<gap_id_lower>*
@@ -3427,12 +3468,14 @@ for p in prs:
                     _p0_cli_model="$(_resolve_claude_cli_model "$FLEET_MODEL")"
                     _model_arg=(--model "$_p0_cli_model")
                 fi
+                completion_receipt_begin claude "${_p0_cli_model:-unresolved}"
                 (
                     cd "$wt_path" || exit 99
                     # shellcheck disable=SC2086
                     $TO claude -p "$_fallback_prompt" --dangerously-skip-permissions --output-format stream-json --verbose "${_model_arg[@]}"
                 ) >>"$cycle_log" 2>&1
                 rc=$?
+                _receipt_settle_pr
                 if [ $rc -eq 0 ]; then
                     log "INFRA-267: P0 fallback succeeded for $GAP_ID via claude"
                 else
