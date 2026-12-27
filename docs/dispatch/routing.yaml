@@ -98,7 +98,6 @@ routes:
     model_class: opus
     why: "INFRA-8177: P0/keystone gaps route to frontier Opus floor, never lesser models"
     candidates:
-      - { backend: claude, why: claude-p0-opus-floor }
       - { backend: agy, model: claude-opus-5-5-high, provider_pfx: AGY, why: agy-p0-oauth-opus-floor }
       - { backend: chump-local, model: openai/gpt-oss-120b, provider_pfx: GROQ, why: groq-p0-floor }
       - { backend: chump-local, model: meta-llama/Llama-3.3-70B-Instruct-Turbo-Free, provider_pfx: TOGETHER, why: together-p0-fallback }
