@@ -119,12 +119,12 @@ fi
 echo
 echo "[Python completion_receipt unit tests]"
 
-test_output=$(python3 "$REPO_ROOT/tests/test_completion_receipt.py" 2>&1)
-if [[ $? -eq 0 ]]; then
+test_rc=0
+python3 "$REPO_ROOT/tests/test_completion_receipt.py" || test_rc=$?
+if [[ $test_rc -eq 0 ]]; then
     ok "tests/test_completion_receipt.py passes"
 else
-    fail "tests/test_completion_receipt.py failed"
-    printf '%s\n' "$test_output" | head -20
+    fail "tests/test_completion_receipt.py failed (exit code: $test_rc)"
 fi
 
 # ── Test that the gate source is correctly positioned ──────────────────────────
