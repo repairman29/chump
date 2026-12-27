@@ -58,7 +58,7 @@ pub(crate) async fn dispatch_fleet(args: Vec<String>) -> Result<()> {
                     .unwrap_or_else(|| "2".to_string());
                 let model = flag("--model")
                     .or_else(|| cfg("model"))
-                    .unwrap_or_else(|| "sonnet".to_string());
+                    .unwrap_or_else(|| "opus".to_string());
                 let effort = flag("--effort")
                     .or_else(|| cfg("effort"))
                     .unwrap_or_else(|| "xs,s,m,l,xl".to_string());
@@ -2329,7 +2329,7 @@ pub(crate) async fn dispatch_fleet(args: Vec<String>) -> Result<()> {
                 let size = effective_n.to_string();
                 let model = flag("--model")
                     .or_else(|| cfg("model"))
-                    .unwrap_or_else(|| "sonnet".to_string());
+                    .unwrap_or_else(|| "opus".to_string());
                 let effort = flag("--effort")
                     .or_else(|| cfg("effort"))
                     .unwrap_or_else(|| "xs,s,m,l,xl".to_string());

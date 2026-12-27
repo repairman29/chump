@@ -326,19 +326,34 @@ if [[ -z "${FLEET_MODEL:-}" ]]; then
         [[ -n "$_node_fleet_model" ]] && FLEET_MODEL="$_node_fleet_model"
     fi
 fi
+_resolve_claude_cli_model() {
+    local _m="${1:-opus}"
+    case "$_m" in
+        opus|"") printf 'claude-opus-5-6' ;;
+        opus-5-5) printf 'claude-opus-5-5' ;;
+        sonnet|pro) printf 'claude-sonnet-5-5' ;;
+        fable) printf 'claude-fable-5-2' ;;
+        haiku) printf 'claude-haiku-5-5' ;;
+        *) printf '%s' "$_m" ;;
+    esac
+}
 _enforce_claude_model_floor() {
     [[ "${FLEET_BACKEND:-claude}" == "claude" ]] || return 0
     local _req="${1:-${FLEET_MODEL:-}}"
     case "${FLEET_MODEL:-}" in
         ""|haiku|flash|*haiku*|*flash*)
+            local _floor_target="opus"
+            if [[ "${_bounded_lesser_ok:-0}" == "1" ]]; then
+                _floor_target="sonnet"
+            fi
             local _amb_mf="${CHUMP_AMBIENT_LOG:-${CHUMP_AMBIENT_FILE:-$REPO_ROOT/.chump-locks/ambient.jsonl}}"
             mkdir -p "$(dirname "$_amb_mf")" 2>/dev/null || true
             # scanner-anchor: "kind":"model_floor_violation"
-            printf '{"ts":"%s","kind":"model_floor_violation","gap_id":"%s","requested":"%s","actual":"sonnet","agent_id":"%s"}\n' \
-                "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "${GAP_ID:-startup}" "${_req:-empty}" "${AGENT_ID:-?}" \
+            printf '{"ts":"%s","kind":"model_floor_violation","gap_id":"%s","requested":"%s","actual":"%s","agent_id":"%s"}\n' \
+                "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "${GAP_ID:-startup}" "${_req:-empty}" "$_floor_target" "${AGENT_ID:-?}" \
                 >> "$_amb_mf" 2>/dev/null || true
-            echo "[worker.sh] WARN (CREDIBLE-1612): FLEET_BACKEND=claude resolved model '${_req:-empty}' below sonnet floor; overriding to sonnet" >&2
-            FLEET_MODEL="sonnet"
+            echo "[worker.sh] WARN (CREDIBLE-1612): FLEET_BACKEND=claude resolved model '${_req:-empty}' below floor; overriding to $_floor_target" >&2
+            FLEET_MODEL="$_floor_target"
             _model_selected_reason="credible_1612_model_floor"
             ;;
     esac
@@ -346,7 +361,7 @@ _enforce_claude_model_floor() {
 if [[ -n "$_worker_initial_fleet_model" ]]; then
     _enforce_claude_model_floor "$_worker_initial_fleet_model"
 fi
-FLEET_MODEL="${FLEET_MODEL:-sonnet}"
+FLEET_MODEL="${FLEET_MODEL:-opus}"
 _enforce_claude_model_floor "$FLEET_MODEL"
 
 # INFRA-8083: extract a standalone `external_repo:<owner>/<repo>` tag from gap
@@ -2464,12 +2479,13 @@ When done, reply with the PR number only (e.g. \"#1234\")."
                 _c_pfx="CHUMP"
                 prompt="Ship gap $GAP_ID in this repository. Read ${_read_first} first. The gap is already claimed for this session; the lease is in .chump-locks/. Implement the gap per its description, commit via scripts/coord/chump-commit.sh, and ship via scripts/coord/bot-merge.sh --gap $GAP_ID --auto-merge. NEVER set ${_c_pfx}_*_GATE=0, ${_c_pfx}_BYPASS_*, or ${_c_pfx}_PREFLIGHT_SKIP=1. If git push or pre-push fails or times out, push WIP to origin refs/stash/${GAP_ID}-wip and exit/file a blocker instead of bypassing gates. Reply with the PR number only.${_hard_rules_inject}"
             fi
-            # INFRA-515 (2026-05-06) / CREDIBLE-1612: enforce sonnet floor on
-            # FLEET_BACKEND=claude and ALWAYS pass --model "$FLEET_MODEL" to claude -p.
+            # INFRA-515 / CREDIBLE-1612: enforce model floor on FLEET_BACKEND=claude
+            # and pass explicit model ID (mapping opus -> claude-opus-5-6 so CLI 2.1.346 never aliases to 5-5).
             _enforce_claude_model_floor "${FLEET_MODEL:-}"
-            FLEET_MODEL="${FLEET_MODEL:-sonnet}"
+            FLEET_MODEL="${FLEET_MODEL:-opus}"
             [[ "$FLEET_MODEL" == "pro" ]] && FLEET_MODEL="sonnet"
-            _model_arg=(--model "$FLEET_MODEL")
+            _claude_cli_model="$(_resolve_claude_cli_model "$FLEET_MODEL")"
+            _model_arg=(--model "$_claude_cli_model")
 
             # INFRA-1045: apply harness git identity (opencode-bigpickle, etc.)
             if [[ -n "${HARNESS_GIT_EMAIL:-}" ]]; then
@@ -3405,9 +3421,12 @@ for p in prs:
             if [[ "$_gap_priority" == "P0" ]]; then
                 log "INFRA-267: P0 gap $GAP_ID failed on chump-local rc=$rc — falling back to claude"
                 _fallback_prompt="Ship gap ${GAP_ID} (P0 fallback from chump-local rc=$rc). The gap is already claimed for this session; lease in .chump-locks/. Worktree: ${wt_path}. Pre-flight has already run. Run 'chump gap show ${GAP_ID}' for the gap spec (post-INFRA-498). Implement, commit via scripts/coord/chump-commit.sh, ship via scripts/coord/bot-merge.sh --gap ${GAP_ID} --auto-merge --fast."
-                FLEET_MODEL="${FLEET_MODEL-sonnet}"
+                FLEET_MODEL="${FLEET_MODEL-opus}"
                 _model_arg=()
-                [[ -n "$FLEET_MODEL" ]] && _model_arg=(--model "$FLEET_MODEL")
+                if [[ -n "$FLEET_MODEL" ]]; then
+                    _p0_cli_model="$(_resolve_claude_cli_model "$FLEET_MODEL")"
+                    _model_arg=(--model "$_p0_cli_model")
+                fi
                 (
                     cd "$wt_path" || exit 99
                     # shellcheck disable=SC2086

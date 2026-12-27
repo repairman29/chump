@@ -1379,7 +1379,17 @@ def main() -> int:
     prio_filter = [p.upper() for p in csv("FLEET_PRIORITY_FILTER")]
     domain_filter = [d.lower() for d in csv("FLEET_DOMAIN_FILTER")]
     effort_filter = [e.lower() for e in csv("FLEET_EFFORT_FILTER")]
-    worker_model = os.environ.get("FLEET_MODEL", "haiku").lower()
+    raw_worker_model = os.environ.get("FLEET_MODEL", "haiku").lower()
+    if "opus" in raw_worker_model:
+        worker_model = "opus"
+    elif "sonnet" in raw_worker_model:
+        worker_model = "sonnet"
+    elif "haiku" in raw_worker_model:
+        worker_model = "haiku"
+    elif "fable" in raw_worker_model:
+        worker_model = "fable"
+    else:
+        worker_model = raw_worker_model
     exclude_re = re.compile(os.environ.get("EXCLUDE_RE", "^$"))
     # META-937: waste-SLO-breach corrective-keyword exception. When the fleet
     # is paused on a waste-SLO breach (.chump/fleet-paused), worker.sh sets

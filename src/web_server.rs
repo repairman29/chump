@@ -3568,7 +3568,7 @@ fn settings_default(key: &str) -> &'static str {
         "CHUMP_AUTH_MODE" => "auto",
         "CHUMP_MULTI_REPO_ENABLED" => "0",
         "FLEET_SIZE" => "4",
-        "FLEET_MODEL" => "sonnet",
+        "FLEET_MODEL" => "opus",
         "CHUMP_ROUND_PRIVACY" => "safe",
         "CHUMP_REPO" => "",
         // PRODUCT-118: throttle cap (per-min sliding window) + work-backend.
@@ -3665,7 +3665,16 @@ fn validate_setting_value(key: &str, value: &str) -> bool {
             .parse::<u32>()
             .ok()
             .is_some_and(|n| (0..=64).contains(&n)),
-        "FLEET_MODEL" => matches!(value, "haiku" | "sonnet" | "opus" | "fable"),
+        "FLEET_MODEL" => matches!(
+            value,
+            "haiku"
+                | "sonnet"
+                | "opus"
+                | "fable"
+                | "claude-opus-5-6"
+                | "claude-opus-5-5"
+                | "claude-sonnet-5-5"
+        ),
         "CHUMP_ROUND_PRIVACY" => matches!(value, "safe" | "dogfood"),
         "CHUMP_REPO" => value.is_empty() || value.starts_with('/'),
         // PRODUCT-118: throttle cap 1..600 calls/min (1 = effectively paused;

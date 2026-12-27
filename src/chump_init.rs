@@ -279,20 +279,20 @@ fn resolve_fleet_model(no_interactive: bool) -> Result<String> {
         }
     }
     if no_interactive {
-        return Ok("sonnet".to_string());
+        return Ok("opus".to_string());
     }
     println!();
     println!("  FLEET_MODEL preference:");
-    println!("    1) haiku  — fast, cost-efficient");
-    println!("    2) sonnet — balanced primary coding (default)");
-    println!("    3) opus   — deep reasoning (claude-opus-5-5 / gemini-4-carbon)");
-    println!("    4) fable  — frontier flagship (claude-fable-5-2)");
-    let choice = prompt("  Choose [1/2/3/4, default=2]: ")?;
+    println!("    1) haiku  - fast, bounded triage only");
+    println!("    2) sonnet - bounded low-complexity tasks");
+    println!("    3) opus   - frontier primary coding default (claude-opus-5-6)");
+    println!("    4) fable  - specialized docs/spec writing (claude-fable-5-2)");
+    let choice = prompt("  Choose [1/2/3/4, default=3]: ")?;
     let model = match choice.trim() {
         "1" => "haiku",
-        "3" => "opus",
+        "2" => "sonnet",
         "4" => "fable",
-        _ => "sonnet",
+        _ => "opus",
     };
     println!();
     Ok(model.to_string())
@@ -423,7 +423,7 @@ fn detect_model() -> ModelConfig {
             return ModelConfig {
                 api_base: None,
                 api_key: k,
-                model: Some("claude-sonnet-5-5".into()),
+                model: Some("claude-opus-5-6".into()),
                 source: "ANTHROPIC_API_KEY",
             };
         }
@@ -808,7 +808,7 @@ mod tests {
     fn resolve_fleet_model_default_no_interactive() {
         std::env::remove_var("FLEET_MODEL");
         let m = resolve_fleet_model(true).unwrap();
-        assert_eq!(m, "sonnet");
+        assert_eq!(m, "opus");
     }
 
     #[test]

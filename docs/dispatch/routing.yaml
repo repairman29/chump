@@ -56,64 +56,64 @@ default_candidates:
   - { backend: claude, why: frontier-fallback }
 
 routes:
-  # INFRA-265: cognitive-architecture work always goes to claude. Free-tier
-  # cascade can produce confident-sounding wrong answers on belief-state /
-  # Active Inference / synthetic neuromodulation code — see the EVAL-074
-  # retraction in docs/RESEARCH_INTEGRITY.md for the failure mode.
+  # INFRA-265: cognitive-architecture work always goes to frontier Opus (claude-opus-5-6).
+  # Free-tier and lesser tiers can produce confident-sounding wrong answers on belief-state /
+  # Active Inference / synthetic neuromodulation code (see EVAL-074 retraction in docs/RESEARCH_INTEGRITY.md).
   - match: { task_class: cognition }
-    model_class: sonnet
-    why: COG-* gaps cannot tolerate confident-sounding wrong answers
+    model_class: opus
+    why: COG-* gaps require frontier Opus reasoning and cannot tolerate confident-sounding wrong answers
     candidates:
-      - { backend: claude, why: cognition-needs-frontier }
+      - { backend: claude, why: cognition-needs-frontier-opus }
 
   - match: { task_class: research }
-    model_class: sonnet
-    why: EVAL/RESEARCH gaps require correctness — no free-tier risk
+    model_class: opus
+    why: EVAL/RESEARCH gaps require frontier Opus correctness with zero lesser-tier risk
     candidates:
-      - { backend: claude, why: research-needs-frontier }
+      - { backend: claude, why: research-needs-frontier-opus }
 
   # INFRA-265 + RFC-001: any l/xl effort regardless of priority routes to
-  # frontier Opus class on Claude Ultra OAuth or Google AI Ultra AGY 3P OAuth.
+  # frontier Opus class on Claude Ultra OAuth (claude-opus-5-6) or Google AI Ultra AGY 3P OAuth.
   - match: { effort: [l, xl] }
     model_class: opus
     why: large work needs frontier Opus reasoning across both OAuth pools
     candidates:
       - { backend: claude, why: frontier-large-work }
-      - { backend: agy, model: claude-opus-5-5-medium, provider_pfx: AGY, why: agy-3p-weekly-oauth-opus }
+      - { backend: agy, model: claude-opus-5-5-high, provider_pfx: AGY, why: agy-3p-weekly-oauth-opus }
 
-  # INFRA-471 + RFC-001: medium effort — sonnet quality across Claude Ultra and
-  # Google AI Ultra AGY 3P 5h OAuth before falling back to local/free cascade.
+  # Opus-first coding default: medium effort work routes to frontier Opus across Claude Ultra
+  # (claude-opus-5-6) and Google AI Ultra AGY OAuth (claude-opus-5-5-high / gemini-4-neon-high).
   - match: { effort: m }
-    model_class: sonnet
-    why: medium work warrants frontier reasoning; burn $0 OAuth pools first
+    model_class: opus
+    why: medium coding work runs on frontier Opus across $0 OAuth pools first
     candidates:
-      - { backend: claude, why: sonnet-medium-work }
-      - { backend: agy, model: claude-sonnet-5-5-high, provider_pfx: AGY, why: agy-3p-5h-oauth-sonnet }
+      - { backend: claude, why: opus-medium-work }
+      - { backend: agy, model: claude-opus-5-5-high, provider_pfx: AGY, why: agy-3p-oauth-opus }
+      - { backend: agy, model: gemini-4-neon-high, provider_pfx: AGY, why: agy-gemini-oauth-neon }
       - { backend: chump-local, model: openai/gpt-oss-120b, provider_pfx: GROQ, why: groq-medium-fallback }
       - { backend: chump-local, model: meta-llama/Llama-3.3-70B-Instruct-Turbo-Free, provider_pfx: TOGETHER, why: together-medium-fallback }
 
-  # INFRA-8177 + RFC-001: P0 / critical priority floor — P0 gaps route to >= sonnet
-  # model_class even when effort is xs or s (preferring $0 AGY OAuth over free-tier).
+  # INFRA-8177 + Opus-first floor: P0 / critical priority gaps always route to frontier Opus
+  # even when effort is xs or s.
   - match: { priority: [P0], effort: [xs, s] }
-    model_class: sonnet
-    why: "INFRA-8177: P0/keystone gaps route to >= sonnet floor, never haiku"
+    model_class: opus
+    why: "INFRA-8177: P0/keystone gaps route to frontier Opus floor, never lesser models"
     candidates:
-      - { backend: agy, model: claude-sonnet-5-5-medium, provider_pfx: AGY, why: agy-p0-oauth-floor }
+      - { backend: agy, model: claude-opus-5-5-high, provider_pfx: AGY, why: agy-p0-oauth-opus-floor }
       - { backend: chump-local, model: openai/gpt-oss-120b, provider_pfx: GROQ, why: groq-p0-floor }
       - { backend: chump-local, model: meta-llama/Llama-3.3-70B-Instruct-Turbo-Free, provider_pfx: TOGETHER, why: together-p0-fallback }
 
   - match: { effort: xs }
     model_class: flash
-    why: RESILIENT-1138 + RFC-001 — xs prefers $0 AGY Gemini 4 Carbon OAuth before free cascade.
+    why: RESILIENT-1138 + RFC-001 - bounded xs prefers $0 AGY Gemini 4 Carbon OAuth before free cascade.
     candidates:
       - { backend: agy, model: gemini-4-carbon-medium, provider_pfx: AGY, why: agy-gemini-5h-zero-cost-oauth }
       - { backend: chump-local, model: openai/gpt-oss-120b, provider_pfx: GROQ, why: groq-fast-cheap }
       - { backend: chump-local, model: meta-llama/Llama-3.3-70B-Instruct-Turbo-Free, provider_pfx: TOGETHER, why: together-free-fallback }
 
-  # INFRA-265 + RFC-001: explicit s-effort route prefers $0 AGY Gemini 4 Carbon OAuth.
+  # Bounded s-effort route: _resolve_model.py gates lesser models strictly to bounded docs/config/triage/lint tasks.
   - match: { effort: s }
     model_class: flash
-    why: RESILIENT-1138 + RFC-001 — s prefers $0 AGY Gemini 4 Carbon OAuth before free cascade.
+    why: RESILIENT-1138 + RFC-001 - bounded s prefers $0 AGY Gemini 4 Carbon OAuth; code s escalates to opus in _resolve_model.py.
     candidates:
       - { backend: agy, model: gemini-4-carbon-medium, provider_pfx: AGY, why: agy-gemini-5h-zero-cost-oauth }
       - { backend: chump-local, model: openai/gpt-oss-120b, provider_pfx: GROQ, why: groq-small }
