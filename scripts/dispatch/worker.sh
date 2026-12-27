@@ -259,6 +259,10 @@ if [ -r "$REPO_ROOT/scripts/dispatch/lib/worker-timeout.sh" ]; then
 fi
 # m-37af53cb: Single-Hopper mission plumbing (prompt body, '[m-<id>]' PR title,
 # awaiting-merge report). Fail-safe stub: without the lib nothing is a mission.
+if [ -r "$REPO_ROOT/scripts/dispatch/lib/completion-receipt.sh" ]; then
+    # shellcheck source=lib/completion-receipt.sh
+    source "$REPO_ROOT/scripts/dispatch/lib/completion-receipt.sh"
+fi
 if [ -r "$REPO_ROOT/scripts/dispatch/lib/hopper-worker.sh" ]; then
     # shellcheck source=lib/hopper-worker.sh
     source "$REPO_ROOT/scripts/dispatch/lib/hopper-worker.sh"
@@ -2487,6 +2491,27 @@ When done, reply with the PR number only (e.g. \"#1234\")."
             _claude_cli_model="$(_resolve_claude_cli_model "$FLEET_MODEL")"
             _model_arg=(--model "$_claude_cli_model")
 
+            # m-ch1mlock: stamp the receipt with the model that will really run.
+            # A gap can still pin a sub-floor model on a non-claude harness
+            # (required_model), so raise it here rather than burn the cycle on
+            # work the ship path will reject.
+            if declare -F completion_receipt_stamp >/dev/null 2>&1; then
+                _receipt_model="$_claude_cli_model"
+                [[ "${HARNESS_SPAWN_MODE:-}" == "agy-prompt" ]] \
+                    && _receipt_model="$(_normalize_agy_harness_model "$_claude_cli_model")"
+                completion_receipt_stamp "${CHUMP_AGENT_HARNESS:-claude}" "$_receipt_model"
+                if ! _receipt_verdict="$(completion_receipt_verify)"; then
+                    log "MODEL-LOCK: $GAP_ID $_receipt_verdict; raising model to sonnet"
+                    FLEET_MODEL="sonnet"
+                    _claude_cli_model="$(_resolve_claude_cli_model "$FLEET_MODEL")"
+                    _model_arg=(--model "$_claude_cli_model")
+                    _receipt_model="$_claude_cli_model"
+                    [[ "${HARNESS_SPAWN_MODE:-}" == "agy-prompt" ]] \
+                        && _receipt_model="$(_normalize_agy_harness_model "$_claude_cli_model")"
+                    completion_receipt_stamp "${CHUMP_AGENT_HARNESS:-claude}" "$_receipt_model"
+                fi
+            fi
+
             # INFRA-1045: apply harness git identity (opencode-bigpickle, etc.)
             if [[ -n "${HARNESS_GIT_EMAIL:-}" ]]; then
                 git -C "$wt_path" config user.email "$HARNESS_GIT_EMAIL" 2>/dev/null || true
@@ -2878,6 +2903,17 @@ Operator or sibling worker can rescue this branch via:
                 _first_prov="${CHUMP_FREE_TIER_PROVIDERS%%,*}"
                 _model_display="${_first_prov%%@*}"
             fi
+            # m-ch1mlock: stamp the primary provider this run is configured for. With
+            # no named model the cascade chooses by class, so record that class.
+            if declare -F completion_receipt_stamp >/dev/null 2>&1; then
+                _receipt_base="${OPENAI_API_BASE:-}"
+                [[ -n "${CHUMP_FREE_TIER_PROVIDERS:-}" ]] && _receipt_base="${CHUMP_FREE_TIER_PROVIDERS%%,*}"
+                _receipt_model="$_model_display"
+                [[ "$_receipt_model" == "default" ]] && _receipt_model="cascade:${FLEET_MODEL}"
+                completion_receipt_stamp "$(completion_receipt_local_rail "$_receipt_base")" "$_receipt_model"
+                _receipt_verdict="$(completion_receipt_verify)" \
+                    || log "MODEL-LOCK: $GAP_ID $_receipt_verdict; bot-merge will refuse to ship this cycle"
+            fi
             log "spawning chump --execute-gap $GAP_ID (timeout ${FLEET_TIMEOUT_S}s, backend=chump-local, model=${_model_display}) → $cycle_log"
             (
                 cd "$wt_path" || exit 99
@@ -2985,6 +3021,17 @@ for p in prs:
                 log "CREDIBLE-1613: found open PR #$open_pr_num for $GAP_ID (branch match chump/${gap_id_lower}-* / claude/${gap_id_lower}*); linking via chump gap link-pr"
                 CHUMP_REPO="$REPO_ROOT" chump gap link-pr "$GAP_ID" "$open_pr_num" >/dev/null 2>&1 || true
             fi
+        fi
+    fi
+
+    # m-ch1mlock: make sure this cycle's PR carries its completion receipt, however
+    # the agent opened it (mission and manual-fallback PRs bypass bot-merge).
+    if declare -F completion_receipt_stamp_pr >/dev/null 2>&1 \
+       && declare -F hopper_find_pr_url >/dev/null 2>&1; then
+        _receipt_pr="$(hopper_find_pr_url "${branch:-}" "$GAP_ID" "${_cycle_pr_hwm:-0}" || true)"
+        if [[ -n "$_receipt_pr" ]]; then
+            completion_receipt_stamp_pr "$_receipt_pr" \
+                || log "MODEL-LOCK: completion receipt rejected or not written for $_receipt_pr"
         fi
     fi
 
@@ -3426,6 +3473,10 @@ for p in prs:
                 if [[ -n "$FLEET_MODEL" ]]; then
                     _p0_cli_model="$(_resolve_claude_cli_model "$FLEET_MODEL")"
                     _model_arg=(--model "$_p0_cli_model")
+                fi
+                # m-ch1mlock: the chump-local receipt no longer describes this run.
+                if declare -F completion_receipt_stamp >/dev/null 2>&1; then
+                    completion_receipt_stamp claude "${_p0_cli_model:-}"
                 fi
                 (
                     cd "$wt_path" || exit 99

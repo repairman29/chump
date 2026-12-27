@@ -258,6 +258,7 @@ fi
 #   13  Cargo test failed (test suite errors)
 #   14  git push failed (force-with-lease rejected or network error)
 #   15  gh pr create/update failed
+#   22  Completion receipt rejected: L2 work on a sub-floor model (m-ch1mlock)
 # Legacy codes kept for external callers: 2=push/gh, 4=misc abort
 
 set -euo pipefail
@@ -786,6 +787,7 @@ _bm_link_pr() {
 #   15 — push-fail       (force-with-lease rejected or network error)
 #   16 — pr-create-fail  (gh pr create failed or PR not visible after create)
 #   21 — dor-gate-fail   (CREDIBLE-270 definition-of-ready gate: chump preflight not green locally)
+#   22 - model-lock      (m-ch1mlock: worker completion receipt rejected)
 _bm_fail() {
     local step="${1:-unknown}" code="${2:-1}" msg="${3:-}"
     local ambient="${CHUMP_AMBIENT_LOG:-${CHUMP_REPO:-.chump-locks}/ambient.jsonl}"
@@ -2042,6 +2044,25 @@ _rl_gate_path="$(dirname "$0")/api-rate-limit-gate.sh"
 # shellcheck disable=SC1090  # dynamic optional source; path computed at runtime
 [[ -f "$_rl_gate_path" ]] && source "$_rl_gate_path"
 unset _rl_gate_path
+# m-ch1mlock: Completion-Receipt Model Lock. Only fleet workers export a receipt;
+# a manual ship has none and is not gated. This runs before any push, because
+# pushing to a PR that already has auto-merge armed is itself a ship.
+_receipt_lib="$(dirname "$0")/../dispatch/lib/completion-receipt.sh"
+if [[ -n "${CHUMP_COMPLETION_RECEIPT:-}" ]]; then
+    if [[ ! -r "$_receipt_lib" ]]; then
+        echo "[bot-merge] MODEL-LOCK: receipt present but $_receipt_lib is missing; refusing to ship unverified." >&2
+        _bm_fail "model-lock" 22 "completion receipt verifier missing"
+    fi
+    # shellcheck source=../dispatch/lib/completion-receipt.sh
+    source "$_receipt_lib"
+    if ! _receipt_verdict="$(completion_receipt_verify)"; then
+        echo "[bot-merge] MODEL-LOCK: $_receipt_verdict" >&2
+        echo "[bot-merge]   Re-run this task on a model at or above the L2 floor." >&2
+        _bm_fail "model-lock" 22 "completion receipt rejected by model lock"
+    fi
+    echo "[bot-merge] MODEL-LOCK: $_receipt_verdict"
+fi
+unset _receipt_lib
 # INFRA-1169: fail fast if the worktree has been reaped before we emit health
 # files or create any files — prevents the 15-line No-such-file-or-directory
 # spam from _bm_health_init trying to write .chump-locks/*.health.tmp.
@@ -4569,6 +4590,11 @@ EOF
 )"
     fi
 
+    # m-ch1mlock: carry the (already verified) worker receipt in the PR body.
+    if [[ -n "${CHUMP_COMPLETION_RECEIPT:-}" ]]; then
+        _pr_body+=$'\n\n'"Completion-Receipt: ${CHUMP_COMPLETION_RECEIPT}"
+    fi
+
     # INFRA-7880: publish guard, REPORT-ONLY, over the text that is about to become
     # a public PR title and body (commit subjects, gap line, spliced plan file).
     # Runs in dry-run too. It logs findings (stderr + a publish_guard_report ambient
@@ -4650,6 +4676,11 @@ EOF
     fi
 else
     green "PR #$EXISTING_PR already exists — updated by push."
+    # m-ch1mlock: the new commits came from this cycle's model, so refresh the receipt.
+    if [[ $DRY_RUN -eq 0 && -n "${CHUMP_COMPLETION_RECEIPT:-}" ]]; then
+        completion_receipt_stamp_pr "$EXISTING_PR" \
+            || warn "MODEL-LOCK: could not refresh the completion receipt on PR #$EXISTING_PR"
+    fi
 fi
 # META-156 AC#1: step=pr_create done
 _bm_step_done "pr_create" 0

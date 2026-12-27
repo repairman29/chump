@@ -15,10 +15,22 @@ task_class derivation (mirrors crates/chump-orchestrator/src/dispatch.rs):
   EVAL-* / RESEARCH-*   → research
   INFRA-*               → coord
   (all others)          → ""
+
+m-ch1mlock: Completion-Receipt Model Lock. The same file also stamps and
+verifies the worker completion receipt, so the router and the lock share one
+definition of "sub-floor" and cannot disagree:
+
+  printf '%s' "$gap_json" | GAP_ID=... _resolve_model.py receipt-stamp \\
+      --node N --rail R --model-id M      # prints one-line receipt JSON
+  _resolve_model.py receipt-verify        # stdin: receipt JSON or a PR body
+  _resolve_model.py receipt-upsert --receipt JSON   # stdin: PR body, stdout: new body
+
+receipt-verify exits 0 (accepted), 1 (rejected) or 2 (usage error).
 """
 
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import re
@@ -171,12 +183,136 @@ def _is_bounded_lesser_capable(effort: str, domain: str, skills_or_tags: str, ti
     return any(kw in hay for kw in _BOUNDED_LESSER_KEYWORDS)
 
 
+# ── Completion-Receipt Model Lock (m-ch1mlock) ───────────────────────────────
+# L1a = mechanical work a sub-floor model may complete, at xs/s only.
+# Everything else, including a class we do not recognise, is L2.
+L1A_TASK_CLASSES = frozenset(
+    {"triage", "summarize", "scout", "format", "typo", "status", "brief", "classify", "lint"}
+)
+L1A_EFFORTS = frozenset({"xs", "s"})
+# "status" and "brief" are ordinary nouns in coding titles, so they count only
+# as an explicit tag or domain, never from the title.
+_L1A_TITLE_VERBS = ("triage", "summarize", "scout", "format", "classify", "lint")
+_CODING_TITLE_RE = re.compile(
+    r"\b(add|adds|bug|build|crash\w*|fail\w*|fix\w*|implement\w*|refactor\w*|"
+    r"rewrite|wire|port|support|test|tests|leak\w*|lose\w*|broken|engine|parser)\b"
+)
+# haiku, flash and flash-lite, plus the Gemini 4 names those classes run as here:
+# harness-cmd.sh maps haiku/flash to hydrogen, routing.yaml maps flash to carbon.
+_SUB_FLOOR_MODEL_RE = re.compile(r"(?<![a-z])(haiku|flash|carbon|hydrogen|ollama)(?![a-z])")
+_SUB_FLOOR_RAILS = frozenset({"local_ollama", "local-ollama", "ollama"})
+_UNPROVEN_VALUES = frozenset({"", "unknown", "default", "none", "null"})
+RECEIPT_FIELDS = ("task_class", "node", "rail", "model_id")
+RECEIPT_PREFIX = "Completion-Receipt:"
+_RECEIPT_LINE_RE = re.compile(r"^Completion-Receipt:[ \t]*(.*?)[ \t]*\r?$", re.MULTILINE)
+
+
+def is_sub_floor(model_id: str, rail: str = "") -> bool:
+    """True when the model (or the rail serving it) is below the L2 floor."""
+    if (rail or "").strip().lower() in _SUB_FLOOR_RAILS:
+        return True
+    return bool(_SUB_FLOOR_MODEL_RE.search((model_id or "").lower()))
+
+
+def receipt_task_class(
+    gap_id: str, effort: str, domain: str, priority: str, skills_or_tags: str, title: str
+) -> str:
+    """Classify a task for its receipt. Defaults to an L2 class when in doubt."""
+    eff = (effort or "").strip().lower()
+    dom = (domain or "").strip().lower()
+    ttl = (title or "").strip().lower()
+    routed = task_class_for_gap_id(gap_id)
+    if routed in ("cognition", "research"):
+        return routed
+
+    hay = f"{dom} {skills_or_tags or ''} {ttl}".lower()
+    mechanical_ok = (
+        eff in L1A_EFFORTS
+        and not _is_floor_gap(priority, skills_or_tags, title)
+        and not any(kw in hay for kw in _FRONTIER_CODE_KEYWORDS)
+    )
+    if mechanical_ok:
+        tags = [t for t in re.split(r"[^a-z0-9_-]+", (skills_or_tags or "").lower()) if t]
+        for candidate in [*tags, dom]:
+            if candidate in L1A_TASK_CLASSES:
+                return candidate
+        # Drop "[m-xxxx]" and pillar prefixes such as "EFFECTIVE:".
+        bare = re.sub(r"^(\[[^\]]*\]\s*|[a-z-]+:\s*)+", "", ttl)
+        if re.match(r"(fix(es)?\s+)?(a\s+)?typos?\b", bare):
+            return "typo"
+        verb = bare.split(" ", 1)[0]
+        if verb in _L1A_TITLE_VERBS and not _CODING_TITLE_RE.search(bare):
+            return verb
+
+    if eff in ("l", "xl") or "architect" in hay:
+        return "architecture"
+    return "coding"
+
+
+def build_receipt(gap: dict, gap_id: str, node: str, rail: str, model_id: str) -> dict:
+    def clean(value: str) -> str:
+        return re.sub(r"[^A-Za-z0-9._:/@+-]+", "_", (value or "").strip())[:120]
+
+    f = _gap_fields(gap)
+    return {
+        "gap_id": clean(gap_id),
+        "task_class": receipt_task_class(gap_id, **f),
+        "effort": clean(f["effort"]),
+        "node": clean(node),
+        "rail": clean(rail),
+        "model_id": clean(model_id),
+    }
+
+
+def verify_receipt(receipt: object) -> tuple[bool, str]:
+    """Return (accepted, reason). Pure: depends only on the receipt itself."""
+    if not isinstance(receipt, dict):
+        return False, "receipt is not a JSON object"
+    for field in RECEIPT_FIELDS:
+        value = receipt.get(field)
+        if not isinstance(value, str) or value.strip().lower() in _UNPROVEN_VALUES:
+            return False, f"receipt field {field} is missing or unproven"
+    task_class = receipt["task_class"].strip().lower()
+    effort = str(receipt.get("effort") or "").strip().lower()
+    model_id, rail = receipt["model_id"], receipt["rail"]
+    if not is_sub_floor(model_id, rail):
+        return True, f"{model_id} on {rail} meets the L2 floor"
+    if task_class in L1A_TASK_CLASSES and effort in L1A_EFFORTS:
+        return True, f"L1a class {task_class} at {effort} may run on {model_id}"
+    return False, (
+        f"task_class={task_class} effort={effort or 'unset'} may not complete on "
+        f"sub-floor model {model_id} (rail {rail})"
+    )
+
+
+def parse_receipt(text: str) -> tuple[object, str]:
+    """Read a receipt from raw JSON or a PR body. Returns (receipt or None, error)."""
+    raw = (text or "").strip()
+    if not raw.startswith("{"):
+        lines = _RECEIPT_LINE_RE.findall(text or "")
+        if len(lines) != 1:
+            return None, f"expected exactly one {RECEIPT_PREFIX} line, found {len(lines)}"
+        raw = lines[0]
+    try:
+        return json.loads(raw), ""
+    except ValueError:
+        return None, "receipt is not valid JSON"
+
+
+def upsert_receipt(body: str, receipt_json: str) -> str:
+    """Return the PR body carrying exactly one receipt line."""
+    stripped = _RECEIPT_LINE_RE.sub("", body or "").rstrip()
+    line = f"{RECEIPT_PREFIX} {receipt_json}"
+    return f"{stripped}\n\n{line}\n" if stripped else f"{line}\n"
+
+
 def _enforce_floor(
     model_class: str,
     priority: str,
     skills_or_tags: str,
     title: str,
     *,
+    gap_id: str = "",
     effort: str = "",
     domain: str = "",
     backend: str = "",
@@ -189,6 +325,13 @@ def _enforce_floor(
             return "opus"
         if (backend or "").strip().lower() == "claude" and mc in ("haiku", "flash", ""):
             return "sonnet"
+        # m-ch1mlock: never route work to a model its receipt would be rejected for.
+        if not mc or is_sub_floor(mc):
+            task_class = receipt_task_class(
+                gap_id, effort, domain, priority, skills_or_tags, title
+            )
+            if task_class not in L1A_TASK_CLASSES:
+                return "sonnet"
     return model_class
 
 
@@ -210,6 +353,7 @@ def resolve_model(
             priority,
             skills_or_tags,
             title,
+            gap_id=gap_id,
             effort=effort,
             domain=domain,
             backend=backend,
@@ -248,6 +392,7 @@ def resolve_model(
             priority,
             skills_or_tags,
             title,
+            gap_id=gap_id,
             effort=effort,
             domain=domain,
             backend=backend,
@@ -258,10 +403,65 @@ def resolve_model(
         priority,
         skills_or_tags,
         title,
+        gap_id=gap_id,
         effort=effort,
         domain=domain,
         backend=backend,
     )
+
+
+def _gap_fields(gap: dict) -> dict:
+    skills = gap.get("skills_required") or gap.get("tags") or ""
+    if isinstance(skills, list):
+        skills = ",".join(str(x) for x in skills)
+    return {
+        "effort": str(gap.get("effort") or "").lower(),
+        "domain": str(gap.get("domain") or "").lower(),
+        "priority": str(gap.get("priority") or "").upper(),
+        "skills_or_tags": str(skills),
+        "title": str(gap.get("title") or ""),
+    }
+
+
+def _find_gap(raw: str, gap_id: str) -> dict:
+    """Find a gap in `chump gap list --json` (a list) or a hopper claim ({"gaps": [...]})."""
+    try:
+        data = json.loads(raw)
+    except ValueError:
+        return {}
+    items = data.get("gaps") if isinstance(data, dict) else data
+    for g in items if isinstance(items, list) else []:
+        if isinstance(g, dict) and g.get("id") == gap_id:
+            return g
+    return {}
+
+
+def receipt_main(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(prog="_resolve_model.py")
+    sub = parser.add_subparsers(dest="cmd", required=True)
+    stamp = sub.add_parser("receipt-stamp")
+    for flag in ("--node", "--rail", "--model-id"):
+        stamp.add_argument(flag, required=True)
+    sub.add_parser("receipt-verify")
+    upsert = sub.add_parser("receipt-upsert")
+    upsert.add_argument("--receipt", required=True)
+    args = parser.parse_args(argv)
+
+    text = sys.stdin.read()
+    if args.cmd == "receipt-stamp":
+        gap_id = os.environ.get("GAP_ID", "")
+        receipt = build_receipt(
+            _find_gap(text, gap_id), gap_id, args.node, args.rail, args.model_id
+        )
+        print(json.dumps(receipt, separators=(",", ":")))
+        return 0
+    if args.cmd == "receipt-upsert":
+        sys.stdout.write(upsert_receipt(text, args.receipt))
+        return 0
+    receipt, error = parse_receipt(text)
+    accepted, reason = (False, error) if error else verify_receipt(receipt)
+    print(f"{'ACCEPTED' if accepted else 'REJECTED'}: {reason}")
+    return 0 if accepted else 1
 
 
 def main() -> int:
@@ -270,43 +470,32 @@ def main() -> int:
     fallback = os.environ.get("FLEET_MODEL", "opus")
 
     # Read gap JSON from stdin to extract effort/domain/priority/tags for the picked gap.
-    effort = ""
-    domain = ""
-    priority = ""
-    skills_or_tags = ""
-    title = ""
+    raw = ""
     try:
         raw = sys.stdin.read()
-        if raw.strip():
-            gaps = json.loads(raw)
-            for g in gaps:
-                if g.get("id") == gap_id:
-                    effort = (g.get("effort") or "").lower()
-                    domain = (g.get("domain") or "").lower()
-                    priority = (g.get("priority") or "").upper()
-                    skills_raw = g.get("skills_required") or g.get("tags") or ""
-                    if isinstance(skills_raw, list):
-                        skills_or_tags = ",".join(str(x) for x in skills_raw)
-                    else:
-                        skills_or_tags = str(skills_raw)
-                    title = str(g.get("title") or "")
-                    break
     except Exception:
         pass
+    fields = _gap_fields(_find_gap(raw, gap_id)) if raw.strip() else {
+        "effort": "",
+        "domain": "",
+        "priority": "",
+        "skills_or_tags": "",
+        "title": "",
+    }
 
     model = resolve_model(
         gap_id,
-        effort,
-        domain,
+        fields["effort"],
+        fields["domain"],
         repo_root,
         fallback,
-        priority=priority,
-        skills_or_tags=skills_or_tags,
-        title=title,
+        priority=fields["priority"],
+        skills_or_tags=fields["skills_or_tags"],
+        title=fields["title"],
     )
     print(model)
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(receipt_main(sys.argv[1:]) if len(sys.argv) > 1 else main())

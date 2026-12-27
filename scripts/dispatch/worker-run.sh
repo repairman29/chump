@@ -63,6 +63,11 @@ export FLEET_MODEL="${FLEET_MODEL:-opus}"
 export TERM="${TERM:-dumb}"
 export AGENT_ID="${1:?need AGENT_ID}"
 export FLEET_SESSION="${FLEET_SESSION:-ops}"
+# m-ch1mlock: node identity stamped into every completion receipt. worker.sh adds
+# task_class, rail and model_id per cycle, once the gap and model are known.
+export CHUMP_RECEIPT_NODE="${CHUMP_RECEIPT_NODE:-${CHUMP_NODE_ID:-$(hostname -s 2>/dev/null || hostname)}}"
+# A receipt inherited from a parent process belongs to some other task.
+unset CHUMP_COMPLETION_RECEIPT
 
 cd "$REPO_ROOT"
 exec bash "$REPO_ROOT/scripts/dispatch/worker.sh"

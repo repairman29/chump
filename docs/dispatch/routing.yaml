@@ -102,6 +102,8 @@ routes:
       - { backend: chump-local, model: openai/gpt-oss-120b, provider_pfx: GROQ, why: groq-p0-floor }
       - { backend: chump-local, model: meta-llama/Llama-3.3-70B-Instruct-Turbo-Free, provider_pfx: TOGETHER, why: together-p0-fallback }
 
+  # m-ch1mlock: _resolve_model.py keeps flash only for L1a mechanical classes (triage, typo,
+  # lint, ...). Other xs/s work is raised to sonnet or opus, matching the completion receipt lock.
   - match: { effort: xs }
     model_class: flash
     why: RESILIENT-1138 + RFC-001 - bounded xs prefers $0 AGY Gemini 4 Carbon OAuth before free cascade.
