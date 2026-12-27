@@ -257,12 +257,13 @@ if [ -r "$REPO_ROOT/scripts/dispatch/lib/worker-timeout.sh" ]; then
     # shellcheck source=lib/worker-timeout.sh
     source "$REPO_ROOT/scripts/dispatch/lib/worker-timeout.sh"
 fi
-# m-37af53cb: Single-Hopper mission plumbing (prompt body, '[m-<id>]' PR title,
-# awaiting-merge report). Fail-safe stub: without the lib nothing is a mission.
+# m-ch1mlock: Completion-Receipt Model Lock (stamp each cycle, verify before ship).
 if [ -r "$REPO_ROOT/scripts/dispatch/lib/completion-receipt.sh" ]; then
     # shellcheck source=lib/completion-receipt.sh
     source "$REPO_ROOT/scripts/dispatch/lib/completion-receipt.sh"
 fi
+# m-37af53cb: Single-Hopper mission plumbing (prompt body, '[m-<id>]' PR title,
+# awaiting-merge report). Fail-safe stub: without the lib nothing is a mission.
 if [ -r "$REPO_ROOT/scripts/dispatch/lib/hopper-worker.sh" ]; then
     # shellcheck source=lib/hopper-worker.sh
     source "$REPO_ROOT/scripts/dispatch/lib/hopper-worker.sh"
