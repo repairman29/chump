@@ -144,7 +144,7 @@ assert_output_contains "bare fleet lists down verb" "down" "$out1"
 echo "=== Test 2: chump fleet up (no session) passes default env vars ==="
 out2=$(env "${_env[@]}" PATH="$TMP/bin-nosession:$PATH" "$CHUMP_BIN" fleet up 2>&1 || true)
 assert_output_contains "FLEET_SIZE=2 default" "FLEET_SIZE=2" "$out2"
-assert_output_contains "FLEET_MODEL=sonnet default" "FLEET_MODEL=sonnet" "$out2"
+assert_output_contains "FLEET_MODEL=opus default" "FLEET_MODEL=opus" "$out2"
 assert_output_contains "FLEET_EFFORT_FILTER=xs,s,m default" "FLEET_EFFORT_FILTER=xs,s,m" "$out2"
 
 # ── Test 3: chump fleet up when session already running → exits 2 ─────────────

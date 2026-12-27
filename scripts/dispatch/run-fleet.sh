@@ -423,8 +423,8 @@ else
     FLEET_BACKEND="${FLEET_BACKEND:-${CHUMP_WORK_BACKEND:-claude}}"
 fi
 # INFRA-459: default model is haiku — cost-efficient for xs/s/m fleet gaps.
-# Override via FLEET_MODEL=sonnet for harder tasks.
-FLEET_MODEL="${FLEET_MODEL:-sonnet}"
+# Opus-first worker default; bounded xs/s lesser tasks are gated via routing.yaml + _resolve_model.py.
+FLEET_MODEL="${FLEET_MODEL:-opus}"
 # INFRA-1052: harness tag written to CHUMP_AGENT_HARNESS in each worker env.
 # Valid: claude, opencode, codex, manual. Default keeps legacy "fleet-dispatcher".
 FLEET_HARNESS="${FLEET_HARNESS:-fleet-dispatcher}"

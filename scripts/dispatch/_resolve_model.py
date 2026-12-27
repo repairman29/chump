@@ -111,8 +111,40 @@ def _parse_routing_yaml_fallback(path: str) -> dict:
     return {"routes": routes}
 
 
+_BOUNDED_LESSER_DOMAINS = frozenset({"docs", "doc", "triage", "chore"})
+_BOUNDED_LESSER_KEYWORDS = (
+    "readme",
+    "doc",
+    "docs",
+    "comment",
+    "typo",
+    "lint",
+    "format",
+    "banner",
+    "changelog",
+    "triage",
+    "copy",
+    "label",
+)
+_FRONTIER_CODE_KEYWORDS = (
+    "rust",
+    "auth",
+    "security",
+    "cascade",
+    "orchestrat",
+    "concurren",
+    "deadlock",
+    "race",
+    "schema",
+    "migration",
+    "sqlite",
+    "preflight",
+    "sandbox",
+)
+
+
 def _is_floor_gap(priority: str, skills_or_tags: str, title: str) -> bool:
-    """INFRA-8177: P0/critical or keystone/unwedge gaps must route to >= sonnet."""
+    """INFRA-8177 + Opus-first floor: P0/critical or keystone/unwedge gaps must route to opus."""
     p = (priority or "").strip().upper()
     if p in ("P0", "CRITICAL"):
         return True
@@ -123,9 +155,40 @@ def _is_floor_gap(priority: str, skills_or_tags: str, title: str) -> bool:
     return False
 
 
-def _enforce_floor(model_class: str, priority: str, skills_or_tags: str, title: str) -> str:
-    if _is_floor_gap(priority, skills_or_tags, title) and model_class in ("haiku", "flash", ""):
-        return "sonnet"
+def _is_bounded_lesser_capable(effort: str, domain: str, skills_or_tags: str, title: str) -> bool:
+    """Return True only for bounded xs/s tasks that lesser models reliably handle without waste."""
+    eff = (effort or "").strip().lower()
+    if eff not in ("xs", "s"):
+        return False
+    dom = (domain or "").strip().lower()
+    hay = f"{dom} {skills_or_tags or ''} {title or ''}".lower()
+    if any(kw in hay for kw in _FRONTIER_CODE_KEYWORDS):
+        return False
+    if eff == "xs":
+        return True
+    if dom in _BOUNDED_LESSER_DOMAINS:
+        return True
+    return any(kw in hay for kw in _BOUNDED_LESSER_KEYWORDS)
+
+
+def _enforce_floor(
+    model_class: str,
+    priority: str,
+    skills_or_tags: str,
+    title: str,
+    *,
+    effort: str = "",
+    domain: str = "",
+    backend: str = "",
+) -> str:
+    mc = (model_class or "").strip().lower()
+    if _is_floor_gap(priority, skills_or_tags, title):
+        return "opus"
+    if mc in ("haiku", "flash", "sonnet", "pro", ""):
+        if not _is_bounded_lesser_capable(effort, domain, skills_or_tags, title):
+            return "opus"
+        if (backend or "").strip().lower() == "claude" and mc in ("haiku", "flash", ""):
+            return "sonnet"
     return model_class
 
 
@@ -139,9 +202,18 @@ def resolve_model(
     skills_or_tags: str = "",
     title: str = "",
 ) -> str:
+    backend = os.environ.get("FLEET_BACKEND", os.environ.get("CHUMP_WORK_BACKEND", ""))
     routing_path = os.path.join(repo_root, "docs", "dispatch", "routing.yaml")
     if not os.path.exists(routing_path):
-        return _enforce_floor(fallback, priority, skills_or_tags, title)
+        return _enforce_floor(
+            fallback,
+            priority,
+            skills_or_tags,
+            title,
+            effort=effort,
+            domain=domain,
+            backend=backend,
+        )
 
     config = load_routing_yaml(routing_path)
     task_class = task_class_for_gap_id(gap_id)
@@ -171,15 +243,31 @@ def resolve_model(
             if not prio_upper or prio_upper not in allowed_p_upper:
                 continue
 
-        return _enforce_floor(model_class, priority, skills_or_tags, title)
+        return _enforce_floor(
+            model_class,
+            priority,
+            skills_or_tags,
+            title,
+            effort=effort,
+            domain=domain,
+            backend=backend,
+        )
 
-    return _enforce_floor(fallback, priority, skills_or_tags, title)
+    return _enforce_floor(
+        fallback,
+        priority,
+        skills_or_tags,
+        title,
+        effort=effort,
+        domain=domain,
+        backend=backend,
+    )
 
 
 def main() -> int:
     gap_id = os.environ.get("GAP_ID", "")
     repo_root = os.environ.get("REPO_ROOT", ".")
-    fallback = os.environ.get("FLEET_MODEL", "sonnet")
+    fallback = os.environ.get("FLEET_MODEL", "opus")
 
     # Read gap JSON from stdin to extract effort/domain/priority/tags for the picked gap.
     effort = ""

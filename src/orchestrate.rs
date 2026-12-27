@@ -40,9 +40,10 @@ fn resolve_model() -> String {
         Some("haiku") => "claude-haiku-5-5".to_string(),
         Some("sonnet") => "claude-sonnet-5-5".to_string(),
         Some("fable") => "claude-fable-5-2".to_string(),
-        Some("opus") => "claude-opus-5-5".to_string(),
+        Some("opus-5-5") => "claude-opus-5-5".to_string(),
+        Some("opus") => "claude-opus-5-6".to_string(),
         Some(other) if !other.is_empty() => other.to_string(),
-        _ => "claude-opus-5-5".to_string(),
+        _ => "claude-opus-5-6".to_string(),
     }
 }
 

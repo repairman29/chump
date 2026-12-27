@@ -202,7 +202,9 @@ pub fn normalize_agy_model(raw: &str) -> String {
         "carbon" | "gemini-4-carbon" => "gemini-4-carbon-high".to_string(),
         "argon" | "gemini-4-argon" => "gemini-4-argon-high".to_string(),
         "hydrogen" | "gemini-4-hydrogen" | "haiku" => "gemini-4-hydrogen-high".to_string(),
-        "opus" | "opus-5-5" | "claude-opus-5-5" => "claude-opus-5-5-high".to_string(),
+        "opus" | "opus-5-6" | "claude-opus-5-6" | "opus-5-5" | "claude-opus-5-5" => {
+            "claude-opus-5-5-high".to_string()
+        }
         "sonnet-5-5" | "claude-sonnet-5-5" => "claude-sonnet-5-5-high".to_string(),
         _ => trimmed.to_string(),
     }
@@ -2064,6 +2066,10 @@ mod tests {
             "gemini-4-neon-xhigh"
         );
         assert_eq!(normalize_agy_model("opus"), "claude-opus-5-5-high");
+        assert_eq!(
+            normalize_agy_model("claude-opus-5-6"),
+            "claude-opus-5-5-high"
+        );
 
         let tmp = tempfile::tempdir().unwrap();
         let argv_log = tmp.path().join("agy-argv.log");

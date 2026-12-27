@@ -59,7 +59,7 @@ fi
 export CHUMP_AUTH_MODE="${CHUMP_AUTH_MODE:-oauth}"
 export CHUMP_REPO="$REPO_ROOT"
 export IS_SANDBOX="${IS_SANDBOX:-1}"
-export FLEET_MODEL="${FLEET_MODEL:-sonnet}"
+export FLEET_MODEL="${FLEET_MODEL:-opus}"
 export TERM="${TERM:-dumb}"
 export AGENT_ID="${1:?need AGENT_ID}"
 export FLEET_SESSION="${FLEET_SESSION:-ops}"
