@@ -808,7 +808,7 @@ mod tests {
     fn resolve_fleet_model_default_no_interactive() {
         std::env::remove_var("FLEET_MODEL");
         let m = resolve_fleet_model(true).unwrap();
-        assert_eq!(m, "sonnet");
+        assert_eq!(m, "opus");
     }
 
     #[test]
