@@ -186,8 +186,13 @@ class ShellTest(unittest.TestCase):
 
     def test_bot_merge_refuses_rejected_receipt_before_any_gh_call(self):
         bad = cr.format_receipt(receipt("code", "m", "agy", "gemini-2.5-flash"))
+        # Create AUTONOMY_LEVEL file to bypass fleet kill switch so the completion-receipt gate runs
+        autonomy_dir = self.tmp / "home" / ".chump"
+        autonomy_dir.mkdir(parents=True, exist_ok=True)
+        (autonomy_dir / "AUTONOMY_LEVEL").write_text("5\n")
         r = self.sh(f'cd "{ROOT}"; bash scripts/coord/bot-merge.sh --gap INFRA-1 --dry-run',
-                    CHUMP_COMPLETION_RECEIPT=bad, CHUMP_AUTO_INSTALL_HOOKS="0")
+                    CHUMP_COMPLETION_RECEIPT=bad, CHUMP_AUTO_INSTALL_HOOKS="0",
+                    HOME=str(self.tmp / "home"))
         self.assertEqual(r.returncode, 23, r.stdout + r.stderr)
         self.assertIn("L2 work on sub-floor", r.stdout + r.stderr)
         log = self.tmp / "gh.log"
