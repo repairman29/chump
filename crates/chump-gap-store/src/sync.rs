@@ -25,6 +25,9 @@
 //!   * `YamlOnly`   — YAML present; state.db missing (e.g. wizard-content
 //!     arrived via PR merge before state.db caught up on a fresh worktree).
 //!   * `Divergent`  — both exist; one or more comparable fields differ.
+//!   * `IdCollision` — both exist but describe two different gaps
+//!     (see [`crate::is_id_collision`]). Never auto-resolved: [`sync_push`]
+//!     leaves the file alone and reports the ID.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -39,7 +42,7 @@ use crate::{load_gap_from_yaml, parse_json_ac_list, GapRow, GapStore};
 pub struct DriftEntry {
     pub gap_id: String,
     pub kind: DriftKind,
-    /// Field names that differ when `kind == Divergent`. Empty for
+    /// Field names that differ for `Divergent` / `IdCollision`. Empty for
     /// `DbOnly` / `YamlOnly`.
     pub fields: Vec<String>,
 }
@@ -52,6 +55,8 @@ pub enum DriftKind {
     YamlOnly,
     /// Both exist; one or more fields differ.
     Divergent,
+    /// Both exist, but they are two different gaps sharing one ID.
+    IdCollision,
 }
 
 impl DriftKind {
@@ -60,6 +65,7 @@ impl DriftKind {
             DriftKind::DbOnly => "db-only",
             DriftKind::YamlOnly => "yaml-only",
             DriftKind::Divergent => "divergent",
+            DriftKind::IdCollision => "id-collision",
         }
     }
 }
@@ -83,6 +89,9 @@ pub struct SyncReport {
     pub updated: usize,
     pub skipped: usize,
     pub changed_ids: Vec<String>,
+    /// IDs whose YAML describes a different gap; left untouched. To let the
+    /// store win anyway, delete the YAML file and push again.
+    pub collision_ids: Vec<String>,
 }
 
 // ─────────────────────────── Public API ───────────────────────────
@@ -155,7 +164,11 @@ pub fn sync_check(store: &GapStore, gaps_dir: &Path) -> Result<DriftReport> {
                 if !diff_fields.is_empty() {
                     entries.push(DriftEntry {
                         gap_id: id.clone(),
-                        kind: DriftKind::Divergent,
+                        kind: if is_collision(db_row, yaml_row) {
+                            DriftKind::IdCollision
+                        } else {
+                            DriftKind::Divergent
+                        },
                         fields: diff_fields,
                     });
                 }
@@ -199,6 +212,10 @@ pub fn sync_push(store: &GapStore, gaps_dir: &Path, dry_run: bool) -> Result<Syn
         };
         if !needs_write {
             report.skipped += 1;
+            continue;
+        }
+        if pair.yaml.as_ref().is_some_and(|y| is_collision(db_row, y)) {
+            report.collision_ids.push(id.clone());
             continue;
         }
         if !dry_run {
@@ -392,6 +409,10 @@ fn compare_fields(db: &GapRow, yaml: &GapRow) -> Vec<String> {
         diffs.push("source_doc".into());
     }
     diffs
+}
+
+fn is_collision(db: &GapRow, yaml: &GapRow) -> bool {
+    crate::is_id_collision(&db.title, &db.description, &yaml.title, &yaml.description)
 }
 
 fn normalize_simple(s: &str) -> String {
@@ -596,6 +617,26 @@ mod tests {
         assert_eq!(report.entries.len(), 1);
         assert_eq!(report.entries[0].kind, DriftKind::Divergent);
         assert!(report.entries[0].fields.contains(&"title".to_string()));
+    }
+
+    /// RESILIENT-314: same ID, two unrelated gaps. Report it, never overwrite.
+    #[test]
+    fn id_collision_is_reported_and_push_leaves_yaml_alone() {
+        let root = tempdir().unwrap();
+        let store = fresh_store(root.path());
+        insert_minimal(&store, "INFRA-9007", "dispatch headless backend dead", "[]");
+        let gaps_dir = root.path().join("docs/gaps");
+        let body = "- id: INFRA-9007\n  domain: INFRA\n  title: self-host Supabase on cuphead\n  status: done\n";
+        write_yaml(&gaps_dir, "INFRA-9007", body);
+
+        let check = sync_check(&store, &gaps_dir).unwrap();
+        assert_eq!(check.entries[0].kind, DriftKind::IdCollision);
+
+        let push = sync_push(&store, &gaps_dir, false).unwrap();
+        assert_eq!(push.collision_ids, ["INFRA-9007"]);
+        assert_eq!(push.updated, 0);
+        let after = std::fs::read_to_string(gaps_dir.join("INFRA-9007.yaml")).unwrap();
+        assert_eq!(after, body);
     }
 
     #[test]

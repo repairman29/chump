@@ -1959,7 +1959,8 @@ events:
     effect_metric: self
     emitter: crates/chump-gap-store/src/lib.rs — gap ID assignment (INFRA-1954)
     trigger: chump gap reserve generated a candidate ID that already appears in
-      git history (a merged/abandoned branch used it); the counter is advanced
+      git history (a merged/abandoned branch used it) or as a docs/gaps file on
+      origin/main (one event per skipped run); the counter is advanced
       and the collision-prone ID is skipped before any state.db write
     consumers: [audit-log]
     fields_required: [ts, kind, domain, skipped_id]
