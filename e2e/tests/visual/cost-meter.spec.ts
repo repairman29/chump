@@ -3,6 +3,9 @@ import http from 'http';
 import fs from 'fs';
 import path from 'path';
 import type { AddressInfo } from 'net';
+import { pinFonts, visualUse } from './harness';
+
+test.use(visualUse);
 
 // INFRA-7164: visual snapshot harness slice of INFRA-1587.
 //
@@ -12,7 +15,7 @@ import type { AddressInfo } from 'net';
 // in any harness. (Module scripts are blocked by CORS under file://, so a real
 // HTTP origin is required even for a static fixture.)
 const REPO_ROOT = path.join(__dirname, '..', '..', '..');
-const MIME: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript' };
+const MIME: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
 
 let server: http.Server;
 let baseURL: string;
@@ -50,6 +53,7 @@ test.describe('visual snapshot: chump-cost-meter', () => {
 
     const meter = page.locator('chump-cost-meter');
     await expect(meter).toBeVisible();
+    await pinFonts(meter);
 
     await expect(meter).toHaveScreenshot('cost-meter-loading.png', {
       maxDiffPixelRatio: 0.05,
