@@ -2839,6 +2839,10 @@ impl GapStore {
             // so git_id_referenced() below can see IDs a sibling node already
             // merged, even if this checkout's last fetch predates them.
             fetch_origin_refs(&self.repo_root);
+            // RESILIENT-314 collision: commit messages are not enough. A PR
+            // that adds docs/gaps/<ID>.yaml without naming the ID is invisible
+            // to git_id_referenced(), so also read the committed mirror itself.
+            let mirror_ids = origin_mirror_id_nums(&self.repo_root, &prefix);
             const MAX_GIT_HISTORY_SKIPS: u32 = 50;
             let mut new_id = String::new();
             for _ in 0..MAX_GIT_HISTORY_SKIPS {
@@ -2846,11 +2850,37 @@ impl GapStore {
                     "UPDATE gap_counters SET next_num = next_num + 1 WHERE domain=?1",
                     params![domain_upper],
                 )?;
-                let num: i64 = self.conn.query_row(
+                let mut num: i64 = self.conn.query_row(
                     "SELECT next_num - 1 FROM gap_counters WHERE domain=?1",
                     params![domain_upper],
                     |r| r.get(0),
                 )?;
+                // Walk past the whole occupied run at once: a store hundreds of
+                // IDs behind must not burn the bounded retry budget below.
+                let first_taken = num;
+                while mirror_ids.contains(&num) {
+                    num += 1;
+                }
+                if num != first_taken {
+                    self.conn.execute(
+                        "UPDATE gap_counters SET next_num = ?1 WHERE domain=?2",
+                        params![num + 1, domain_upper],
+                    )?;
+                    let amb = self.repo_root.join(".chump-locks").join("ambient.jsonl");
+                    let ts = unix_to_iso_full(unix_now());
+                    let line = format!(
+                        "{{\"ts\":\"{ts}\",\"kind\":\"gap_id_reused_from_git_history_avoided\",\
+                         \"domain\":\"{domain_upper}\",\"skipped_id\":\"{prefix}{first_taken:03}\"}}\n"
+                    );
+                    use std::io::Write as _;
+                    if let Ok(mut f) = std::fs::OpenOptions::new()
+                        .create(true)
+                        .append(true)
+                        .open(&amb)
+                    {
+                        let _ = f.write_all(line.as_bytes());
+                    }
+                }
                 let candidate = format!("{}{:03}", prefix, num);
                 // RESILIENT-1570: authoritative local guard — never hand out an
                 // ID that already has a row in the gaps table, regardless of its
@@ -4816,7 +4846,8 @@ impl GapStore {
     ///
     /// Returns `(written, skipped)`. Skipped means the existing file's
     /// content was byte-identical, so no write happened (file mtime
-    /// stable for INFRA-148 staleness checks). Creates `out_dir` if
+    /// stable for INFRA-148 staleness checks), or it holds a different gap
+    /// under the same ID (warned on stderr). Creates `out_dir` if
     /// missing.
     ///
     /// This v0 ONLY writes files. The full INFRA-188 cutover (remove
@@ -4849,6 +4880,22 @@ impl GapStore {
                 Ok(existing) => existing != content,
                 Err(_) => true,
             };
+            // RESILIENT-314: never replace a different gap that shares this ID.
+            let other = std::fs::read_to_string(&path)
+                .ok()
+                .filter(|_| needs_write)
+                .and_then(|t| serde_yaml::from_str::<YamlGapsFile>(&format!("gaps:\n{t}")).ok());
+            if other.iter().flat_map(|f| &f.gaps).any(|y| {
+                y.id == g.id && is_id_collision(&g.title, &g.description, &y.title, &y.description)
+            }) {
+                eprintln!(
+                    "chump gap dump: ID COLLISION {}: {} describes a different gap; not overwritten",
+                    g.id,
+                    path.display()
+                );
+                skipped += 1;
+                continue;
+            }
             if needs_write {
                 std::fs::write(&path, &content)
                     .with_context(|| format!("writing {}", path.display()))?;
@@ -4917,6 +4964,17 @@ impl GapStore {
             return Ok(false);
         }
         let gaps_dir = worktree_root.join("docs").join("gaps");
+        if let (Some(db), Ok(Some(y))) =
+            (self.get(gap_id)?, load_gap_from_yaml(worktree_root, gap_id))
+        {
+            if is_id_collision(&db.title, &db.description, &y.title, &y.description) {
+                bail!(
+                    "ID collision: docs/gaps/{gap_id}.yaml describes a different gap \
+                     ({:?}); refusing to overwrite it",
+                    y.title
+                );
+            }
+        }
         self.dump_per_file_single(gap_id, &gaps_dir)
     }
 
@@ -5589,6 +5647,9 @@ impl GapStore {
             let Some(pr) = g.closed_pr.as_ref().and_then(yaml_value_to_i64) else {
                 continue;
             };
+            if self.yaml_id_collides(g)? {
+                continue;
+            }
             // Only update rows that exist AND currently have NULL closed_pr.
             let changed = self.conn.execute(
                 "UPDATE gaps SET closed_pr=?1 WHERE id=?2 AND closed_pr IS NULL",
@@ -6505,6 +6566,13 @@ impl GapStore {
         Ok(())
     }
 
+    /// RESILIENT-314: this YAML entry shares its ID with an unrelated store row.
+    fn yaml_id_collides(&self, g: &YamlGap) -> Result<bool> {
+        Ok(self.get(&g.id)?.is_some_and(|db| {
+            is_id_collision(&db.title, &db.description, &g.title, &g.description)
+        }))
+    }
+
     /// INFRA-460 — propagate `status: done` from per-file YAML mirrors to
     /// state.db. Mirrors `backfill_closed_pr_from_yaml` (INFRA-233): a
     /// post-import UPDATE pass that catches rows the `INSERT OR IGNORE`
@@ -6551,6 +6619,14 @@ impl GapStore {
                 None => continue,
             };
             if cur_status != "open" {
+                continue;
+            }
+            if self.yaml_id_collides(g)? {
+                eprintln!(
+                    "chump gap import: ID COLLISION {}: state.db and docs/gaps describe \
+                     different gaps; not closing the state.db gap. Re-file one under a new ID.",
+                    g.id
+                );
                 continue;
             }
             let yaml_closed_date = g
@@ -7333,6 +7409,54 @@ fn git_id_referenced(repo_root: &Path, id: &str) -> bool {
         Ok(out) => out.status.success() && !out.stdout.is_empty(),
         Err(_) => false,
     }
+}
+
+/// ID numbers of every `docs/gaps/<prefix>N.yaml` committed on `origin/main`.
+/// Empty (never an error) without a `.git` or an `origin/main` ref: like
+/// [`git_id_referenced`], this is defense-in-depth and shares its opt-out.
+fn origin_mirror_id_nums(repo_root: &Path, prefix: &str) -> std::collections::HashSet<i64> {
+    if std::env::var("CHUMP_RESERVE_GIT_HISTORY_CHECK").as_deref() == Ok("0")
+        || !repo_root.join(".git").exists()
+    {
+        return Default::default();
+    }
+    let Ok(out) = std::process::Command::new("git")
+        .args(["ls-tree", "--name-only", "origin/main:docs/gaps"])
+        .current_dir(repo_root)
+        .output()
+    else {
+        return Default::default();
+    };
+    if !out.status.success() {
+        return Default::default();
+    }
+    String::from_utf8_lossy(&out.stdout)
+        .lines()
+        .filter_map(|l| l.strip_prefix(prefix)?.strip_suffix(".yaml")?.parse().ok())
+        .collect()
+}
+
+/// Do two records filed under the SAME gap ID describe two different gaps?
+///
+/// RESILIENT-314 was minted independently on two nodes: "headless dispatch is
+/// dead" in one state.db, "self-host Supabase" in docs/gaps on main. Anything
+/// that joins the two on ID alone then closes or overwrites the wrong gap.
+///
+/// Titles get edited, so a different title alone is not a collision: the
+/// descriptions must fail to match as well. On the real registry these
+/// thresholds separate ~99% of random gap pairs. A missing title is no evidence.
+pub fn is_id_collision(title_a: &str, desc_a: &str, title_b: &str, desc_b: &str) -> bool {
+    const TITLE_SAME: f64 = 0.2;
+    const DESC_SAME: f64 = 0.3;
+    if title_a.trim().is_empty() || title_b.trim().is_empty() {
+        return false;
+    }
+    if GapStore::title_jaccard(title_a, title_b) >= TITLE_SAME {
+        return false;
+    }
+    desc_a.trim().is_empty()
+        || desc_b.trim().is_empty()
+        || GapStore::title_jaccard(desc_a, desc_b) < DESC_SAME
 }
 
 /// CREDIBLE-292: refresh `refs/remotes/origin/*` before [`git_id_referenced`]
@@ -14331,6 +14455,121 @@ meta:
             id, "SPLIT-002",
             "node B must skip SPLIT-001 (already minted by node A on origin/main), got {id}"
         );
+    }
+
+    /// RESILIENT-314: the ID exists on origin/main only as a docs/gaps file;
+    /// no commit message names it. A long run must not exhaust the retry cap.
+    #[test]
+    #[serial_test::serial(reserve_history_env)]
+    fn reserve_skips_ids_committed_only_as_mirror_files() {
+        let git = |dir: &Path, args: &[&str]| {
+            let out = std::process::Command::new("git")
+                .args(["-c", "user.email=a@test.local", "-c", "user.name=a"])
+                .args(args)
+                .current_dir(dir)
+                .env("GIT_CONFIG_GLOBAL", "/dev/null")
+                .env("GIT_CONFIG_SYSTEM", "/dev/null")
+                .env("GIT_TERMINAL_PROMPT", "0")
+                .env_remove("GIT_DIR")
+                .env_remove("GIT_WORK_TREE")
+                .env_remove("GIT_INDEX_FILE")
+                .output()
+                .unwrap();
+            assert!(out.status.success(), "git {args:?}: {out:?}");
+        };
+        let origin = TempDir::new().unwrap();
+        let url = origin.path().to_str().unwrap();
+        git(origin.path(), &["init", "--bare", "-b", "main", "-q"]);
+        let a = TempDir::new().unwrap();
+        git(a.path(), &["clone", "-q", url, "."]);
+        // Node B clones BEFORE node A pushes, so only the fetch can reveal it.
+        let b = TempDir::new().unwrap();
+        git(b.path(), &["clone", "-q", url, "."]);
+        let gaps = a.path().join("docs/gaps");
+        std::fs::create_dir_all(&gaps).unwrap();
+        for n in 1..=60 {
+            std::fs::write(gaps.join(format!("SPLIT-{n:03}.yaml")), "").unwrap();
+        }
+        git(a.path(), &["checkout", "-q", "-B", "main"]);
+        git(a.path(), &["add", "."]);
+        git(a.path(), &["commit", "-q", "-m", "file some gaps"]);
+        git(a.path(), &["push", "-q", "origin", "main"]);
+
+        unsafe {
+            std::env::set_var("CHUMP_RESERVE_SCAN_OPEN_PRS", "0");
+            std::env::set_var("CHUMP_RESERVE_GIT_HISTORY_CHECK", "1");
+            std::env::set_var("CHUMP_RESERVE_FETCH_ORIGIN", "1");
+        }
+        let store = GapStore::open(b.path()).unwrap();
+        let first = store.reserve("SPLIT", "node B gap", "P1", "s").unwrap();
+        let second = store.reserve("SPLIT", "another gap", "P1", "s").unwrap();
+        assert_eq!(
+            (first.as_str(), second.as_str()),
+            ("SPLIT-061", "SPLIT-062")
+        );
+    }
+
+    const COLLIDE_DB: &str = "RESILIENT: chump dispatch headless backend is dead, unknown option";
+    const COLLIDE_YAML: &str = "RESILIENT: self-host Supabase OSS stack on cuphead";
+
+    #[test]
+    fn id_collision_needs_both_title_and_description_to_differ() {
+        assert!(is_id_collision(
+            COLLIDE_DB,
+            "",
+            COLLIDE_YAML,
+            "swap and TLS"
+        ));
+        let d = "Re-homed: memory guards first, then the compose stack";
+        assert!(!is_id_collision(COLLIDE_DB, d, COLLIDE_YAML, d), "retitle");
+        assert!(!is_id_collision(COLLIDE_DB, "x", COLLIDE_DB, "y"));
+        assert!(!is_id_collision("", "x", COLLIDE_YAML, "y"));
+    }
+
+    /// RESILIENT-314: importing a `done` mirror must not close the unrelated
+    /// gap holding the same ID, and shipping must not overwrite the mirror.
+    #[test]
+    fn colliding_yaml_neither_closes_nor_is_overwritten() {
+        let (store, dir) = test_store();
+        for (id, title) in [
+            ("RESILIENT-314", COLLIDE_DB),
+            ("RESILIENT-315", COLLIDE_YAML),
+        ] {
+            store
+                .conn
+                .execute(
+                    "INSERT INTO gaps(id,domain,title,priority,effort,status,created_at)
+                     VALUES(?1,'RESILIENT',?2,'P1','s','open',1)",
+                    params![id, title],
+                )
+                .unwrap();
+        }
+        let gaps = dir.path().join("docs/gaps");
+        std::fs::create_dir_all(&gaps).unwrap();
+        for id in ["RESILIENT-314", "RESILIENT-315"] {
+            std::fs::write(
+                gaps.join(format!("{id}.yaml")),
+                format!(
+                    "- id: {id}\n  domain: RESILIENT\n  title: \"{COLLIDE_YAML}\"\n  \
+                     status: done\n  closed_date: '2026-09-29'\n  closed_pr: 4893\n"
+                ),
+            )
+            .unwrap();
+        }
+        store.import_from_yaml(dir.path()).unwrap();
+
+        let hit = store.get("RESILIENT-314").unwrap().unwrap();
+        assert_eq!((hit.status.as_str(), hit.closed_pr), ("open", None));
+        let same = store.get("RESILIENT-315").unwrap().unwrap();
+        assert_eq!((same.status.as_str(), same.closed_pr), ("done", Some(4893)));
+
+        let err = store
+            .sync_yaml_for_ship("RESILIENT-314", dir.path(), false, None)
+            .unwrap_err();
+        assert!(err.to_string().contains("ID collision"), "{err}");
+        store.dump_per_file(&gaps).unwrap();
+        let body = std::fs::read_to_string(gaps.join("RESILIENT-314.yaml")).unwrap();
+        assert!(body.contains("Supabase"));
     }
 
     // ── INFRA-208: dump preserves unknown hand-curated fields ──────────

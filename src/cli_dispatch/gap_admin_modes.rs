@@ -1841,6 +1841,7 @@ pub(crate) async fn dispatch_gap_admin(
                                 "updated": report.updated,
                                 "skipped": report.skipped,
                                 "changed_ids": report.changed_ids,
+                                "collision_ids": report.collision_ids,
                             });
                             println!("{}", summary);
                         } else {
@@ -1852,6 +1853,16 @@ pub(crate) async fn dispatch_gap_admin(
                             if !report.changed_ids.is_empty() {
                                 println!("  changed: {}", report.changed_ids.join(", "));
                             }
+                        }
+                        if !report.collision_ids.is_empty() {
+                            eprintln!(
+                                "chump gap sync --push: ID COLLISION, not overwritten: {}\n  \
+                                 state.db and docs/gaps describe different gaps under the same ID. \
+                                 Re-file one under a new ID, or delete the YAML and push again if \
+                                 the store is right.",
+                                report.collision_ids.join(", ")
+                            );
+                            std::process::exit(1);
                         }
                         return Ok(());
                     }
