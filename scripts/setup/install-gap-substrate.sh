@@ -65,6 +65,7 @@ FLEET_TEAM_ID="00000000-0000-0000-0000-000000000000"
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 NODE_DIR="${CHUMP_NODE_DIR:-$HOME/.chumpnode}"
 POSTGREST_CONF="$STATE_DIR/postgrest.conf"
+SYSTEMD_DIR="${CHUMP_SYSTEMD_DIR:-/etc/systemd/system}"
 
 # If a postgrest.conf already exists (hand-provisioned or a prior run), its
 # server-port is the port already wired into the running service — reuse it
@@ -109,11 +110,11 @@ svc_install() {  # <name> <exec-command>
   local name="$1" cmd="$2"
   case "$SUPERVISOR" in
     systemd)
-      if [[ -f "/etc/systemd/system/chump-$name.service" ]]; then
+      if [[ -f "$SYSTEMD_DIR/chump-$name.service" ]]; then
         log "systemd unit chump-$name.service already exists — leaving as-is (no-op)"
         return 0
       fi
-      run "_sudo bash -c 'cat > /etc/systemd/system/chump-$name.service' <<EOF
+      run "_sudo tee '$SYSTEMD_DIR/chump-$name.service' >/dev/null <<EOF
 [Unit]
 Description=Chump self-hosted gap-store REST layer (PostgREST -> $DB_NAME)
 After=network-online.target postgresql.service
@@ -146,6 +147,29 @@ EOF"
     *) log "no supported supervisor on this host — run manually: $cmd";;
   esac
 }
+# The base unit has no User=, so systemd ran PostgREST as root from a binary
+# that lives in (and is writable by) an ordinary user's home. It also restarted
+# every 2s forever, so a rejected DB password looped for 26h without the unit
+# ever reaching "failed". A drop-in fixes both on fresh AND already-provisioned
+# boxes without rewriting a hand-provisioned base unit.
+svc_harden() {  # <name> <service-user>
+  local name="$1" user="$2"
+  [[ "$SUPERVISOR" == "systemd" ]] || return 0
+  [[ "$user" != "root" ]] || log "WARN: chump-$name will run as root — re-run this installer as an unprivileged user"
+  local dir="$SYSTEMD_DIR/chump-$name.service.d"
+  run "_sudo mkdir -p '$dir'"
+  run "_sudo tee '$dir/10-chump-hardening.conf' >/dev/null <<EOF
+# Managed by scripts/setup/install-gap-substrate.sh
+[Unit]
+StartLimitIntervalSec=300
+StartLimitBurst=5
+[Service]
+User=$user
+NoNewPrivileges=true
+RestartSec=10
+EOF"
+  run "_sudo systemctl daemon-reload"
+}
 svc_up() {
   local name="$1"
   case "$SUPERVISOR" in
@@ -164,7 +188,9 @@ svc_up() {
 svc_restart() {
   local name="$1"
   case "$SUPERVISOR" in
-    systemd) run "_sudo systemctl restart 'chump-$name' 2>/dev/null || true";;
+    # reset-failed first: a unit that hit its start limit refuses `restart`.
+    systemd) run "_sudo systemctl reset-failed 'chump-$name' 2>/dev/null || true"
+             run "_sudo systemctl restart 'chump-$name' 2>/dev/null || true";;
     launchd) run "launchctl kickstart -k 'gui/$(id -u)/com.chump.$name' 2>/dev/null || true";;
     *) :;;
   esac
@@ -388,12 +414,46 @@ ensure_postgrest_binary() {
   log "postgrest installed: $POSTGREST_BIN"
 }
 
-write_postgrest_conf() {
-  if [[ -f "$POSTGREST_CONF" ]]; then
-    log "postgrest.conf already exists — leaving as-is (no-op): $POSTGREST_CONF"
+# ensure_db_and_roles always sets the role's password from $CREDS, so an
+# existing conf holding any other password can never authenticate again.
+# Replace only that password; everything else in the conf is left as-is.
+sync_postgrest_conf_password() {
+  if ! grep -qE "^db-uri.*://${PG_AUTHENTICATOR}:[^@]*@" "$POSTGREST_CONF"; then
+    log "WARN: db-uri in $POSTGREST_CONF is not a ${PG_AUTHENTICATOR}:<password>@ URI — left as-is"
     return 0
   fi
-  local uri="postgres://${PG_AUTHENTICATOR}:${SUBSTRATE_PW:-REDACTED}@${DB_HOST}:${DB_PORT}/${DB_NAME}"
+  if grep -qF "://${PG_AUTHENTICATOR}:${SUBSTRATE_PW}@" "$POSTGREST_CONF"; then
+    log "postgrest.conf already exists with the current DB password (no-op): $POSTGREST_CONF"
+    return 0
+  fi
+  if [[ "$DRY" == 1 ]]; then
+    log "DRY: would update the stale DB password in $POSTGREST_CONF"
+    return 0
+  fi
+  local tmp line
+  tmp="$(mktemp "$POSTGREST_CONF.XXXXXX")" || die "cannot create temp file beside $POSTGREST_CONF"  # mktemp: 0600
+  # Builtins only, so the password never appears in a process's argv.
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    if [[ "$line" =~ ^(db-uri.*://${PG_AUTHENTICATOR}:)[^@]*(@.*)$ ]]; then
+      line="${BASH_REMATCH[1]}${SUBSTRATE_PW}${BASH_REMATCH[2]}"
+    fi
+    printf '%s\n' "$line"
+  done < "$POSTGREST_CONF" > "$tmp" || die "failed writing $tmp"
+  mv "$tmp" "$POSTGREST_CONF" || die "failed replacing $POSTGREST_CONF"
+  log "postgrest.conf had a stale DB password — updated to match the role: $POSTGREST_CONF"
+}
+
+write_postgrest_conf() {
+  [[ -n "${SUBSTRATE_PW:-}" ]] || die "no DB password resolved — refusing to write $POSTGREST_CONF"
+  if [[ -f "$POSTGREST_CONF" ]]; then
+    sync_postgrest_conf_password
+    return 0
+  fi
+  if [[ "$DRY" == 1 ]]; then
+    log "DRY: would write $POSTGREST_CONF"
+    return 0
+  fi
+  local uri="postgres://${PG_AUTHENTICATOR}:${SUBSTRATE_PW}@${DB_HOST}:${DB_PORT}/${DB_NAME}"
   # RESILIENT-1057: bind all interfaces, not just loopback. CHUMP_GAP_STORE_URL
   # (above) points other machines at this host's tailnet address
   # ($GAP_STORE_TAILNET_HOST) — a 127.0.0.1-only bind would make the
@@ -414,6 +474,10 @@ CONF"
 # ---------- 5. SERVICE ----------
 install_service() {
   svc_install "postgrest" "$POSTGREST_BIN $POSTGREST_CONF"
+  # The conf is 0600, so its owner is the one non-root user that can read it.
+  local svc_user
+  svc_user="$(stat -c %U "$POSTGREST_CONF" 2>/dev/null || id -un)"
+  svc_harden "postgrest" "$svc_user"
   svc_up "postgrest"
   svc_restart "postgrest"
   if [[ "$DRY" != 1 ]]; then

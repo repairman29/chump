@@ -150,6 +150,60 @@ else
   bad "fleet-doctor-strict.sh or archive-stale-gap-store.sh missing (CREDIBLE-1602)"
 fi
 
+# 7) The gap-substrate installer must converge a broken PostgREST node (Holler
+#    4409f2fb0bb144bc: 26h of rejected DB passwords, restarting every 2s, as
+#    root). Runs the real functions with sudo/systemctl stubbed.
+SUBSTRATE="$ROOT/scripts/setup/install-gap-substrate.sh"
+sb3="$(mktemp -d "${TMPDIR:-/tmp}/substrate-rt.XXXXXX")"
+mkdir -p "$sb3/state" "$sb3/systemd"
+sed '/^# ---------- run ----------/,$d' "$SUBSTRATE" > "$sb3/lib.sh"
+substrate() {  # <shell snippet run with the installer's functions loaded>
+  CHUMP_STATE_DIR="$sb3/state" CHUMP_NODE_DIR="$sb3/node" CHUMP_SYSTEMD_DIR="$sb3/systemd" \
+    SNIPPET="$1" bash -c 'lib="$1"; set --; source "$lib"
+      SUPERVISOR=systemd; _sudo() { "$@"; }; systemctl() { echo "systemctl $*"; }
+      eval "$SNIPPET"' _ "$sb3/lib.sh" 2>&1
+}
+conf="$sb3/state/postgrest.conf"
+printf 'db-uri = "postgres://chump_authenticator:oldpw@localhost:5432/chump_fleet"\nserver-host = "100.64.0.1"\nserver-port = 3999\n' > "$conf"
+out="$(substrate 'SUBSTRATE_PW=newpw; write_postgrest_conf')"
+want="$(printf 'db-uri = "postgres://chump_authenticator:newpw@localhost:5432/chump_fleet"\nserver-host = "100.64.0.1"\nserver-port = 3999')"
+if [ "$(cat "$conf")" = "$want" ] && [ -z "$(find "$conf" -perm /077)" ]; then
+  ok "installer replaces a stale DB password in postgrest.conf, keeps the rest, stays 0600"
+else
+  bad "installer did not converge the stale postgrest.conf password"
+fi
+case "$out" in *newpw*|*oldpw*) bad "installer printed a DB password";; *) ok "installer does not print the DB password";; esac
+before="$(ls -i "$conf")"
+substrate 'SUBSTRATE_PW=newpw; write_postgrest_conf' >/dev/null
+[ "$before" = "$(ls -i "$conf")" ] && ok "matching postgrest.conf is a no-op" || bad "matching postgrest.conf was rewritten"
+
+# A pre-existing root unit (no User=) must be repaired, base unit untouched.
+printf '[Service]\nExecStart=/bin/true\nRestart=always\nRestartSec=2\n' > "$sb3/systemd/chump-postgrest.service"
+cp "$sb3/systemd/chump-postgrest.service" "$sb3/unit.orig"
+out="$(substrate 'POSTGREST_BIN=/bin/true; svc_status() { echo up; }; install_service')"
+drop="$sb3/systemd/chump-postgrest.service.d/10-chump-hardening.conf"
+if grep -qx "User=$(id -un)" "$drop" && grep -qx 'StartLimitBurst=5' "$drop" \
+   && grep -qx 'RestartSec=10' "$drop" && cmp -s "$sb3/unit.orig" "$sb3/systemd/chump-postgrest.service"; then
+  ok "existing PostgREST unit gets User= and a bounded restart via drop-in"
+else
+  bad "existing PostgREST unit was not hardened: $out"
+fi
+case "$out" in
+  *"systemctl daemon-reload"*"systemctl reset-failed chump-postgrest"*"systemctl restart chump-postgrest"*) ok "service is reloaded, un-failed and restarted";;
+  *) bad "service was not reloaded/reset/restarted in order: $out";;
+esac
+
+# Standalone installer: no password -> hard error and no conf (was: "REDACTED").
+rm -f "$conf"; mkdir -p "$sb3/node/bin"
+printf '#!/bin/sh\n' > "$sb3/node/bin/postgrest"; chmod +x "$sb3/node/bin/postgrest"
+if env -u CHUMP_SUBSTRATE_PW CHUMP_STATE_DIR="$sb3/state" CHUMP_NODE_DIR="$sb3/node" \
+     bash "$ROOT/scripts/setup/install-postgrest.sh" >/dev/null 2>&1 || [ -e "$conf" ]; then
+  bad "install-postgrest.sh accepted a missing DB password"
+else
+  ok "install-postgrest.sh refuses to write a conf without the DB password"
+fi
+rm -rf "$sb3"
+
 if [ "$fail" -ne 0 ]; then
   echo "gap-store single-source invariants VIOLATED"; exit 1
 fi
