@@ -1755,7 +1755,9 @@ events:
       launchd watchdog (every 30 min) swept the process table for long-tail
       fleet leaks — rustc (10m), cargo (15m), `chump health` (2m), worker.sh
       (4h), bot-merge.sh (20m), run-fleet.sh (24h). Any matching process whose
-      etime exceeds its class's expected lifetime is SIGTERMed with 30s grace,
+      etime exceeds its class's expected lifetime is SIGTERMed with 30s grace
+      (a cargo/rustc whose parent is still alive is spared until 4h, since
+      etime includes build-lock waits; the sweep record counts these as spared),
       then SIGKILLed if still alive. One per-kill event is emitted (action =
       sigterm or sigkill) plus one heartbeat sweep record per invocation
       (sweep=true, count=N) so the watchdog's liveness is always visible.

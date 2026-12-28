@@ -8,9 +8,13 @@
 # indefinitely.
 #
 # Algorithm:
-#   1. Scan ps -Ao pid,etime,comm,args for processes matching the lifetime
+#   1. Scan ps -Ao pid,ppid,etime,comm,args for processes matching the lifetime
 #      table below (one regex per class).
 #   2. For each match, compare etime against its class's expected lifetime.
+#      Builds (cargo, rustc) also need leak evidence: etime counts time spent
+#      waiting on the shared target-dir lock or a loaded box, so a build whose
+#      parent is still alive is attended, not leaked. It is spared until
+#      ATTENDED_BUILD_MAX_S. An orphaned build is reaped at its class lifetime.
 #   3. If etime > expected, SIGTERM with 30s grace, then SIGKILL stragglers.
 #   4. Emit `kind=stale_process_reaped` with comm/etime/expected/pid fields.
 #   5. Always emit a heartbeat (count=0 records prove the watchdog is alive).
@@ -28,8 +32,8 @@
 #   REPO_ROOT                    override repo root (default: derived)
 #
 # Lifetime table (class:regex:expected_seconds):
-#   rustc            10 min   matches: rustc
-#   cargo            15 min   matches: cargo
+#   rustc            10 min   matches: rustc   (orphaned; 4 h if parent alive)
+#   cargo            15 min   matches: cargo   (orphaned; 4 h if parent alive)
 #   chump health      2 min   matches: chump health
 #   worker.sh         4 h     matches: worker.sh
 #   bot-merge.sh     20 min   matches: bot-merge.sh
@@ -87,10 +91,14 @@ CLASS_EXPECT=(
     900        # cargo
 )
 
+# Hard ceiling for a build whose parent is still alive. Matches the worker.sh
+# lifetime: no attended build should outlive the worker that could own it.
+ATTENDED_BUILD_MAX_S=14400
+
 # ── Read ps ──────────────────────────────────────────────────────────────────
-# Format: PID ETIME COMM ARGS
+# Format: PID PPID ETIME COMM ARGS
 # etime format is `[[DD-]hh:]mm:ss`; convert below.
-PS_OUTPUT="$("$PS_BIN" -A -o pid=,etime=,comm=,args= 2>/dev/null || true)"
+PS_OUTPUT="$("$PS_BIN" -A -o pid=,ppid=,etime=,comm=,args= 2>/dev/null || true)"
 if [[ -z "$PS_OUTPUT" ]]; then
     echo "[stale-proc-watchdog] ps returned no output" >&2
     exit 2
@@ -118,6 +126,16 @@ etime_to_secs() {
     echo $((d*86400 + h*3600 + m*60 + s))
 }
 
+# ── Orphan check ─────────────────────────────────────────────────────────────
+# True when the parent is gone: reparented to init/launchd (ppid <= 1) or to a
+# `systemd --user` subreaper, or absent from the snapshot.
+is_orphan() {
+    local ppid="$1" parent_comm
+    (( ppid <= 1 )) && return 0
+    parent_comm="$(awk -v p="$ppid" '$1 == p { print $4 }' <<< "$PS_OUTPUT")"
+    [[ -z "$parent_comm" || "$parent_comm" == "systemd" ]]
+}
+
 # ── Classify rows + collect stale candidates ─────────────────────────────────
 # Parallel arrays describing each stale process found this sweep.
 STALE_PIDS=()
@@ -125,6 +143,7 @@ STALE_CLASSES=()
 STALE_ETIMES=()
 STALE_EXPECTS=()
 STALE_COMMS=()
+SPARED=0
 
 # Self-exclusion: never reap our own PID or the parent shell that invoked us
 # (otherwise a launchd-spawned bash wrapper running this script could match
@@ -136,9 +155,10 @@ NCLASSES="${#CLASS_LABELS[@]}"
 
 while IFS= read -r line; do
     [[ -z "$line" ]] && continue
-    # Trim leading whitespace then parse the three fixed fields + the args tail.
+    # Trim leading whitespace then parse the four fixed fields + the args tail.
     line="${line#"${line%%[![:space:]]*}"}"
     pid="${line%% *}"; line="${line#* }"; line="${line#"${line%%[![:space:]]*}"}"
+    ppid="${line%% *}"; line="${line#* }"; line="${line#"${line%%[![:space:]]*}"}"
     et="${line%% *}";  line="${line#* }"; line="${line#"${line%%[![:space:]]*}"}"
     comm="${line%% *}"; line="${line#* }"; line="${line#"${line%%[![:space:]]*}"}"
     args="$line"
@@ -163,6 +183,17 @@ while IFS= read -r line; do
     expected="${CLASS_EXPECT[$matched_idx]}"
     if (( et_s <= expected )); then
         continue   # fresh enough; leave it alone
+    fi
+
+    # Elapsed time alone does not make a build stale (see header, step 2).
+    class="${CLASS_LABELS[$matched_idx]}"
+    if [[ "$class" == "cargo" || "$class" == "rustc" ]] && ! is_orphan "$ppid"; then
+        expected="$ATTENDED_BUILD_MAX_S"
+        if (( et_s <= expected )); then
+            echo "[stale-proc-watchdog] spared pid=$pid class=$class etime=${et_s}s: parent $ppid alive"
+            SPARED=$((SPARED+1))
+            continue
+        fi
     fi
 
     STALE_PIDS+=("$pid")
@@ -233,9 +264,9 @@ fi
 
 # ── Heartbeat record (count=0 sweep proves the watchdog is alive) ────────────
 TS="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-printf '{"ts":"%s","kind":"stale_process_reaped","sweep":true,"count":%d,"dry_run":%s}\n' \
-    "$TS" "$STALE_COUNT" \
+printf '{"ts":"%s","kind":"stale_process_reaped","sweep":true,"count":%d,"spared":%d,"dry_run":%s}\n' \
+    "$TS" "$STALE_COUNT" "$SPARED" \
     "$([[ "$DRY_RUN" == "1" ]] && echo true || echo false)" \
     >> "$AMBIENT_LOG"
 
-echo "[stale-proc-watchdog] candidates=$STALE_COUNT killed=$KILLED grace=${GRACE_S}s dry_run=$DRY_RUN"
+echo "[stale-proc-watchdog] candidates=$STALE_COUNT killed=$KILLED spared=$SPARED grace=${GRACE_S}s dry_run=$DRY_RUN"

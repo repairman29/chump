@@ -69,9 +69,9 @@ done
 pass "lifetime table covers all 6 classes with canonical thresholds"
 
 # ── 6. Synthetic ps fixture ──────────────────────────────────────────────────
-# Format the watchdog requests: ps -A -o pid=,etime=,comm=,args=
+# Format the watchdog requests: ps -A -o pid=,ppid=,etime=,comm=,args=
 #
-# Columns:  PID  ETIME       COMM         ARGS
+# Columns:  PID  ETIME       COMM         ARGS   (every row has PPID 1: orphaned)
 #
 # Fixture rows (etime intentionally crossing each class's threshold):
 #   3001  02-00:00:00  rustc       /usr/local/bin/rustc --edition=2021 src/lib.rs   <- STALE (2d > 10min)
@@ -94,20 +94,20 @@ echo "--- 6: synthetic ps fixture (per-class thresholds) ---"
 cat > "$FAKE_DIR/ps" <<'FAKE_PS'
 #!/usr/bin/env bash
 # Stub ps for INFRA-1663 watchdog test.
-# Honors ps -A -o pid=,etime=,comm=,args= (the exact call the watchdog makes).
+# Honors ps -A -o pid=,ppid=,etime=,comm=,args= (the exact call the watchdog makes).
 cat <<'TBL'
- 3001 02-00:00:00 rustc /usr/local/bin/rustc --edition=2021 src/lib.rs
- 3002 05:00 rustc /usr/local/bin/rustc src/main.rs
- 3003 20:00 cargo /usr/local/bin/cargo build --release
- 3004 10:00 cargo /usr/local/bin/cargo check
- 3005 11:00:00 chump /usr/local/bin/chump health --slo-check
- 3006 01:00 chump /usr/local/bin/chump health --slo-check
- 3007 05:00:00 worker.sh /bin/bash scripts/dispatch/worker.sh
- 3008 02:00:00 worker.sh /bin/bash scripts/dispatch/worker.sh
- 3009 30:00 bot-merge. /bin/bash scripts/coord/bot-merge.sh --gap X
- 3010 10:00 bot-merge. /bin/bash scripts/coord/bot-merge.sh --gap Y
- 3011 02-00:00:00 run-fleet. /bin/bash scripts/dispatch/run-fleet.sh --size 3
- 3012 10:00:00 run-fleet. /bin/bash scripts/dispatch/run-fleet.sh --size 3
+ 3001 1 02-00:00:00 rustc /usr/local/bin/rustc --edition=2021 src/lib.rs
+ 3002 1 05:00 rustc /usr/local/bin/rustc src/main.rs
+ 3003 1 20:00 cargo /usr/local/bin/cargo build --release
+ 3004 1 10:00 cargo /usr/local/bin/cargo check
+ 3005 1 11:00:00 chump /usr/local/bin/chump health --slo-check
+ 3006 1 01:00 chump /usr/local/bin/chump health --slo-check
+ 3007 1 05:00:00 worker.sh /bin/bash scripts/dispatch/worker.sh
+ 3008 1 02:00:00 worker.sh /bin/bash scripts/dispatch/worker.sh
+ 3009 1 30:00 bot-merge. /bin/bash scripts/coord/bot-merge.sh --gap X
+ 3010 1 10:00 bot-merge. /bin/bash scripts/coord/bot-merge.sh --gap Y
+ 3011 1 02-00:00:00 run-fleet. /bin/bash scripts/dispatch/run-fleet.sh --size 3
+ 3012 1 10:00:00 run-fleet. /bin/bash scripts/dispatch/run-fleet.sh --size 3
 TBL
 FAKE_PS
 chmod +x "$FAKE_DIR/ps"
@@ -176,6 +176,46 @@ AFTER_LINES="$(wc -l < "$TMP_AMB" | tr -d ' ')"
 DELTA=$((AFTER_LINES - BEFORE_LINES))
 [[ "$DELTA" == "7" ]] || fail "second run delta=$DELTA, expected 7 (6 kills + 1 heartbeat)"
 pass "idempotent: same fixture → same classification → +7 lines/run"
+
+# ── 9. Attended builds are not leaks ─────────────────────────────────────────
+# A cargo waiting on the shared target-dir lock passes 900s without being stale.
+#   4001  shell, alive                    parent of 4002, 4003, 4005
+#   4002  cargo 1h, parent alive          <- spared
+#   4003  cargo 5h, parent alive          <- STALE (over the 4h ceiling)
+#   4004  rustc 20m, parent 4002 alive    <- spared
+#   4005  chump health 5m, parent alive   <- STALE (not a build; etime decides)
+#   4006  cargo 20m, parent not in table  <- STALE (orphan)
+#   4007  systemd --user                  parent of 4008
+#   4008  cargo 20m, under subreaper      <- STALE (orphan)
+echo "--- 9: attended cargo/rustc spared, orphaned ones reaped ---"
+cat > "$FAKE_DIR/ps-attended" <<'FAKE_PS'
+#!/usr/bin/env bash
+cat <<'TBL'
+ 4001 1 06:00:00 bash bash
+ 4002 4001 01:00:00 cargo cargo build --release
+ 4003 4001 05:00:00 cargo cargo test
+ 4004 4002 20:00 rustc /usr/local/bin/rustc src/lib.rs
+ 4005 4001 05:00 chump chump health --slo-check
+ 4006 9999 20:00 cargo cargo check
+ 4007 1 02-00:00:00 systemd /usr/lib/systemd/systemd --user
+ 4008 4007 20:00 cargo cargo check
+TBL
+FAKE_PS
+chmod +x "$FAKE_DIR/ps-attended"
+: > "$TMP_AMB"
+out="$(
+    CHUMP_STALE_PROC_PS_BIN="$FAKE_DIR/ps-attended" \
+    CHUMP_STALE_PROC_DRY_RUN=1 \
+    CHUMP_AMBIENT_LOG="$TMP_AMB" \
+    "$WATCHDOG" 2>&1
+)"
+echo "$out" | sed 's/^/    /'
+flagged="$(sed -n 's/.*would SIGTERM pid=\([0-9]*\).*/\1/p' <<< "$out" | tr '\n' ' ')"
+[[ "$flagged" == "4003 4005 4006 4008 " ]] \
+    || fail "expected exactly 4003 4005 4006 4008 flagged; got: $flagged"
+grep -q '"sweep":true,"count":4,"spared":2,' "$TMP_AMB" \
+    || fail "sweep record should report count=4 spared=2; got: $(cat "$TMP_AMB")"
+pass "attended builds spared to the 4h ceiling; orphans reaped at class lifetime"
 
 echo
 echo "=== test-stale-process-watchdog.sh PASS ==="
