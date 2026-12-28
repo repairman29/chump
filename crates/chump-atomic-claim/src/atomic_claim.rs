@@ -664,25 +664,26 @@ pub fn run_check_only(args: ClaimArgs) -> Result<CheckReport> {
         }
     }
 
-    // Gate 3: Check hot-file collision (INFRA-1394)
+    // Gate 3: declared paths vs sibling leases' paths[], using the same detector
+    // `run_claim` step 5.58 (INFRA-1604) aborts on with exit 15.
     if let Some(paths) = &args.paths {
-        match check_hot_file_collision(&args.repo_root, paths) {
-            Ok(msg) => {
-                gates.push(GateResult {
-                    gate: "hot-files".to_string(),
-                    status: "pass".to_string(),
-                    message: msg,
-                });
-            }
-            Err(msg) => {
-                gates.push(GateResult {
-                    gate: "hot-files".to_string(),
-                    status: "warn".to_string(),
-                    message: msg,
-                });
-                has_warn = true;
-            }
+        let session_co = args
+            .session_id
+            .clone()
+            .unwrap_or_else(|| derive_session_id(&args.gap_id));
+        let gate = check_hot_file_collision(
+            &args.repo_root.join(".chump-locks"),
+            &args.gap_id,
+            &session_co,
+            paths,
+            args.force_overlap,
+        );
+        match gate.status.as_str() {
+            "fail" => has_fail = true,
+            "warn" => has_warn = true,
+            _ => {}
         }
+        gates.push(gate);
     }
 
     // Gate 3b: INFRA-1885: Check lease-breadth (broad top-level dir rejection)
@@ -5464,8 +5465,10 @@ struct LeasePathCollisionMatch {
 }
 
 /// Compute the full path-set intersection of `own_paths` against every
-/// sibling lease file in `lock_dir`. Returns one match per sibling with a
-/// non-empty overlap.
+/// live sibling lease file in `lock_dir`. Returns one match per sibling with a
+/// non-empty overlap. Expired leases are skipped, as in
+/// `check_gap_id_uniqueness`; a missing or unparseable `expires_at` counts as
+/// live.
 fn check_lease_path_collision(
     lock_dir: &Path,
     gap_id: &str,
@@ -5473,6 +5476,10 @@ fn check_lease_path_collision(
     own_paths: &[String],
 ) -> Vec<LeasePathCollisionMatch> {
     let mut out = Vec::new();
+    let now = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
 
     let Ok(entries) = std::fs::read_dir(lock_dir) else {
         return out;
@@ -5509,6 +5516,15 @@ fn check_lease_path_collision(
             .unwrap_or("")
             .to_string();
         if sibling_gap == gap_id {
+            continue;
+        }
+
+        let expired = val
+            .get("expires_at")
+            .and_then(|v| v.as_str())
+            .and_then(|exp| parse_iso8601(exp).ok())
+            .is_some_and(|exp_secs| exp_secs <= now);
+        if expired {
             continue;
         }
 
@@ -6018,23 +6034,74 @@ fn check_gap_status(repo_root: &Path, gap_id: &str) -> Result<String, String> {
     }
 }
 
-/// Check for hot-file collisions with live claims (INFRA-1394).
-fn check_hot_file_collision(repo_root: &Path, paths: &str) -> Result<String, String> {
-    if paths.trim().is_empty() {
-        return Ok("No specific paths to check".to_string());
+/// `--check-only` gate: do the declared paths collide with a live sibling lease?
+///
+/// Mirrors what `run_claim` would do with the same leases: a collision is
+/// "fail" (the claim exits 15), or "warn" when `--force-overlap` is set. A lock
+/// dir that exists but can't be read is "warn", never a pass.
+fn check_hot_file_collision(
+    lock_dir: &Path,
+    gap_id: &str,
+    own_session: &str,
+    paths: &str,
+    force_overlap: bool,
+) -> GateResult {
+    let gate = |status: &str, message: String| GateResult {
+        gate: "hot-files".to_string(),
+        status: status.to_string(),
+        message,
+    };
+
+    let own_paths: Vec<String> = paths
+        .split(',')
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .collect();
+    if own_paths.is_empty() {
+        return gate("pass", "No specific paths to check".to_string());
     }
 
-    // Read lease files from .chump-locks/
-    let lock_dir = repo_root.join(".chump-locks");
-    if !lock_dir.exists() {
-        return Ok("No live leases".to_string());
+    if let Err(e) = std::fs::read_dir(lock_dir) {
+        if e.kind() == std::io::ErrorKind::NotFound {
+            return gate("pass", "No live leases".to_string());
+        }
+        return gate(
+            "warn",
+            format!("could not read leases in {}: {e}", lock_dir.display()),
+        );
     }
 
-    // For now, return a simple check. A full implementation would:
-    // 1. Parse all *.json lease files
-    // 2. Extract the paths from each
-    // 3. Check for overlap with the given paths
-    Ok(format!("Paths: {} (checked against live leases)", paths))
+    let matches = check_lease_path_collision(lock_dir, gap_id, own_session, &own_paths);
+    if matches.is_empty() {
+        return gate(
+            "pass",
+            format!("Paths: {paths} (no overlap with live leases)"),
+        );
+    }
+
+    let detail = matches
+        .iter()
+        .map(|m| {
+            format!(
+                "session {} (gap {}) holds {}",
+                m.sibling_session,
+                m.sibling_gap,
+                m.overlap_paths.join(", ")
+            )
+        })
+        .collect::<Vec<_>>()
+        .join("; ");
+    if force_overlap {
+        gate(
+            "warn",
+            format!("lease path collision (--force-overlap set): {detail}"),
+        )
+    } else {
+        gate(
+            "fail",
+            format!("lease path collision: {detail}. Claim would exit 15 without --force-overlap"),
+        )
+    }
 }
 
 /// Check acceptance criteria (must not be empty or TODO-only).
@@ -9611,6 +9678,89 @@ mod tests {
             .unwrap()
             .as_secs();
         assert!(is_session_lease_alive(&tmp, "fresh", now));
+    }
+
+    // ── --check-only hot-files gate must actually read sibling leases ──
+
+    fn check_only_hot_files_gate(root: &Path, paths: &str, extra: &[&str]) -> (GateResult, String) {
+        let mut argv: Vec<String> = ["claim", "INFRA-NEW", "--role", "fleet", "--session", "me"]
+            .iter()
+            .map(|s| s.to_string())
+            .collect();
+        argv.extend(["--check-only", "--paths", paths].map(String::from));
+        argv.extend(extra.iter().map(|s| s.to_string()));
+        let args = ClaimArgs::from_argv(&argv, root.to_path_buf()).unwrap();
+        let report = run_check_only(args).unwrap();
+        let gate = report
+            .gates
+            .into_iter()
+            .find(|g| g.gate == "hot-files")
+            .expect("hot-files gate must be reported when --paths is given");
+        (gate, report.overall)
+    }
+
+    #[test]
+    fn check_only_fails_on_live_lease_path_collision() {
+        let dir = tempfile::tempdir().unwrap();
+        let locks = dir.path().join(".chump-locks");
+        std::fs::create_dir_all(&locks).unwrap();
+        write_basic_lease(
+            &locks,
+            "sib",
+            "INFRA-OLD",
+            Some("src/foo/,docs/x.md"),
+            7_200,
+        )
+        .unwrap();
+
+        let (gate, overall) = check_only_hot_files_gate(dir.path(), "a.rs,src/foo/bar.rs", &[]);
+        assert_eq!(gate.status, "fail", "{}", gate.message);
+        assert_eq!(overall, "fail");
+        for needle in ["sib", "INFRA-OLD", "src/foo/bar.rs"] {
+            assert!(gate.message.contains(needle), "{}", gate.message);
+        }
+
+        let (gate, _) =
+            check_only_hot_files_gate(dir.path(), "src/foo/bar.rs", &["--force-overlap"]);
+        assert_eq!(gate.status, "warn", "{}", gate.message);
+
+        let (gate, _) = check_only_hot_files_gate(dir.path(), "src/other.rs", &[]);
+        assert_eq!(gate.status, "pass", "{}", gate.message);
+    }
+
+    #[test]
+    fn check_only_ignores_expired_and_own_leases() {
+        let dir = tempfile::tempdir().unwrap();
+        let locks = dir.path().join(".chump-locks");
+        std::fs::create_dir_all(&locks).unwrap();
+        write_basic_lease(&locks, "me", "INFRA-NEW", Some("src/foo.rs"), 7_200).unwrap();
+        std::fs::write(
+            locks.join("old.json"),
+            r#"{"session_id":"old","gap_id":"INFRA-OLD","paths":["src/foo.rs"],"expires_at":"2000-01-01T00:00:00Z"}"#,
+        )
+        .unwrap();
+        let (gate, _) = check_only_hot_files_gate(dir.path(), "src/foo.rs", &[]);
+        assert_eq!(gate.status, "pass", "{}", gate.message);
+
+        // No expires_at: can't prove it is dead, so it still collides.
+        std::fs::write(
+            locks.join("undated.json"),
+            r#"{"session_id":"undated","gap_id":"INFRA-OLD","paths":["src/foo.rs"]}"#,
+        )
+        .unwrap();
+        let (gate, _) = check_only_hot_files_gate(dir.path(), "src/foo.rs", &[]);
+        assert_eq!(gate.status, "fail", "{}", gate.message);
+    }
+
+    #[test]
+    fn check_only_warns_when_lock_dir_unreadable() {
+        let dir = tempfile::tempdir().unwrap();
+        // A file where the directory should be makes read_dir fail with a
+        // non-NotFound error, even when the tests run as root.
+        let not_a_dir = dir.path().join("locks");
+        std::fs::write(&not_a_dir, "").unwrap();
+        let gate = check_hot_file_collision(&not_a_dir, "INFRA-NEW", "me", "src/foo.rs", false);
+        assert_eq!(gate.status, "warn", "{}", gate.message);
     }
 
     // ── INFRA-1646: block claim when session already holds an active lease ──
