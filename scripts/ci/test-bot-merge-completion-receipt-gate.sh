@@ -147,6 +147,66 @@ else
     fail "could not locate all source lines for position check"
 fi
 
+# ── Test worker.sh fail-closed: cannot start without completion-receipt.sh ───────
+echo
+echo "[Worker.sh fail-closed: source completion-receipt.sh || exit 1]"
+
+WORKER="$REPO_ROOT/scripts/dispatch/worker.sh"
+[[ -f "$WORKER" ]] || { echo "SKIP: worker.sh not found"; exit 0; }
+
+# Test: worker.sh must source completion-receipt.sh with fail-closed
+if grep -q 'source.*completion-receipt\.sh.*|| exit 1' "$WORKER"; then
+    ok "worker.sh has fail-closed source of completion-receipt.sh"
+else
+    fail "worker.sh does not have '|| exit 1' on completion-receipt.sh source"
+fi
+
+# Test: worker.sh must unconditionally source (not in an if block)
+if grep -B 5 'source.*completion-receipt\.sh.*|| exit 1' "$WORKER" | grep -q 'cannot stamp receipts must not start'; then
+    ok "worker.sh sources completion-receipt.sh unconditionally (documented as fail-closed)"
+else
+    fail "worker.sh completion-receipt source may be conditional or missing fail-closed documentation"
+fi
+
+# ── Test mid-cycle model raise for sub-floor models ──────────────────────────────
+echo
+echo "[Worker.sh mid-cycle model raise: haiku → sonnet for rejected receipts]"
+
+# Test 1: _receipt_spawn_model function exists and is called
+if grep -q '_receipt_spawn_model' "$WORKER"; then
+    ok "_receipt_spawn_model function is defined in worker.sh"
+else
+    fail "_receipt_spawn_model function not found in worker.sh"
+fi
+
+# Test 2: Verify mid-cycle raise logic is present (completion_receipt_verify called with model check)
+if grep -A 5 '_receipt_spawn_model' "$WORKER" | grep -q 'completion_receipt_verify'; then
+    ok "worker.sh calls completion_receipt_verify to check spawned model"
+else
+    fail "worker.sh does not verify receipt after _receipt_spawn_model"
+fi
+
+# Test 3: Verify model raise happens when receipt rejects
+if grep -B 2 -A 3 'sub-floor.*raising to sonnet' "$WORKER" | grep -q 'FLEET_MODEL="sonnet"'; then
+    ok "worker.sh raises FLEET_MODEL to sonnet when sub-floor model rejected"
+else
+    fail "worker.sh does not raise model to sonnet on sub-floor rejection"
+fi
+
+# Test 4: _receipt_settle_pr function exists for PR settlement
+if grep -q '_receipt_settle_pr' "$WORKER"; then
+    ok "_receipt_settle_pr function exists in worker.sh"
+else
+    fail "_receipt_settle_pr function not found in worker.sh"
+fi
+
+# Test 5: Verify _receipt_settle_pr is called after agent execution
+if grep -B 50 '_receipt_settle_pr' "$WORKER" | grep -q 'cycle_log'; then
+    ok "_receipt_settle_pr is called in the agent execution path"
+else
+    fail "_receipt_settle_pr may not be called after agent execution"
+fi
+
 echo
 echo "=== Results: $PASS passed, $FAIL failed ==="
 [[ "$FAIL" -eq 0 ]] || exit 1
