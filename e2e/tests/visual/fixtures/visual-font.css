@@ -1,0 +1,3 @@
+/* Hermetic font for visual snapshots; see ../harness.ts. License: fonts/OFL.txt */
+@font-face { font-family: "Chump Visual Sans"; font-weight: 400; src: url("fonts/chump-visual-sans-regular.woff2") format("woff2"); }
+@font-face { font-family: "Chump Visual Sans"; font-weight: 700; src: url("fonts/chump-visual-sans-bold.woff2") format("woff2"); }
