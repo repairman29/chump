@@ -825,6 +825,8 @@ overlaps `src/foo/bar.rs`) and directory-prefix (`docs/` overlaps
 `docs/gaps/X.yaml`) matching — structural, not heuristic. The INFRA-1394
 AC-text scan still runs too, as a secondary defense-in-depth check for leases
 whose `paths[]` is incomplete or omitted.
+Expired leases are ignored. `chump claim --check-only --paths <CSV>` runs the
+same detector and reports a collision as `hot-files` FAIL.
 
 **Recovery:**
 ```bash
