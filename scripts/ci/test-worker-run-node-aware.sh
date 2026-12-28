@@ -63,6 +63,26 @@ out="$(CARGO_BUILD_JOBS=9 "$PROBE" 4 1)"
 grep -q '_cores / _workers_up' "$SCRIPT" || bad "worker-run.sh missing the nproc/active-worker CARGO_BUILD_JOBS computation"
 [[ "$FAIL" -eq 0 ]] && grep -q '_cores / _workers_up' "$SCRIPT" && ok "worker-run.sh contains the INFRA-3659 auto-jobs computation"
 
+# 4. m-ch1mlock: Completion-Receipt Model Lock (stamping, verification, wiring).
+if grep -q '^export CHUMP_NODE_ID=' "$SCRIPT"; then
+    ok "worker-run.sh pins the node name stamped into completion receipts"
+else
+    bad "worker-run.sh does not export CHUMP_NODE_ID"
+fi
+for site in 'completion_receipt_begin "$_receipt_rail"' '_receipt_spawn_model' 'completion_receipt_begin claude' '^    _receipt_settle_pr$'; do
+    if grep -q -- "$site" "$REPO_ROOT/scripts/dispatch/worker.sh"; then
+        ok "worker.sh wires $site"
+    else
+        bad "worker.sh lost its completion-receipt call site: $site"
+    fi
+done
+if receipt_out="$(python3 "$REPO_ROOT/tests/test_completion_receipt.py" 2>&1)"; then
+    ok "tests/test_completion_receipt.py"
+else
+    printf '%s\n' "$receipt_out"
+    bad "tests/test_completion_receipt.py"
+fi
+
 echo ""
 echo "=== Results: $PASS passed, $FAIL failed ==="
 [[ "$FAIL" -eq 0 ]] || exit 1

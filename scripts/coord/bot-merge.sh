@@ -785,6 +785,7 @@ _bm_link_pr() {
 #   14 — test-fail       (cargo test suite failure)
 #   15 — push-fail       (force-with-lease rejected or network error)
 #   16 — pr-create-fail  (gh pr create failed or PR not visible after create)
+#   23 - completion-receipt rejected (m-ch1mlock: L2 work on a sub-floor model)
 #   21 — dor-gate-fail   (CREDIBLE-270 definition-of-ready gate: chump preflight not green locally)
 _bm_fail() {
     local step="${1:-unknown}" code="${2:-1}" msg="${3:-}"
@@ -2033,6 +2034,16 @@ source "$(dirname "$0")/lib/github.sh"
 # INFRA-1241: route ambient appends through helper (surfaces errors to stderr).
 # shellcheck source=lib/ambient-write.sh
 source "$(dirname "$0")/lib/ambient-write.sh"
+
+# m-ch1mlock: Completion-Receipt Model Lock. Refuse before push/PR/arm when the
+# worker's receipt says L2 work ran on a sub-floor model. Operator-run ships carry
+# no worker receipt and are unaffected.
+# shellcheck source=scripts/coord/lib/completion-receipt.sh
+source "$SCRIPT_DIR/lib/completion-receipt.sh"
+if [[ -n "${CHUMP_COMPLETION_RECEIPT:-}" ]] && ! _receipt_verdict="$(completion_receipt_verify)"; then
+    red "m-ch1mlock: completion receipt $_receipt_verdict"
+    _bm_fail "completion-receipt" 23 "m-ch1mlock: $_receipt_verdict"
+fi
 # shellcheck source=lib/github_cache.sh
 # INFRA-1130: cache_lookup_pr / cache_lookup_checks for zero-API CI polling.
 source "$(dirname "$0")/lib/github_cache.sh"
@@ -2396,7 +2407,7 @@ if [[ "${CHUMP_BOT_MERGE_RECOVERY_MODE:-0}" == "1" ]]; then
         # both errexit and the ERR trap, so a gh failure reaches RESILIENT-217.
         _recover_pr_create_out="$(gh pr create --base "${BASE_BRANCH:-main}" --head "$BRANCH" \
             --title "$(bot_merge_select_pr_title "${REMOTE:-origin}/${BASE_BRANCH:-main}..HEAD")" \
-            --body "Recovery push — INFRA-1422 stage-budget circuit breaker retry." \
+            --body "$(printf '%s' "Recovery push - INFRA-1422 stage-budget circuit breaker retry." | completion_receipt_body)" \
             2>&1)" || _recover_pr_create_rc=$?
         if [[ $_recover_pr_create_rc -eq 0 ]]; then
             _recover_pr_url="$(printf '%s\n' "$_recover_pr_create_out" | grep -Eo 'https?://[^[:space:]]+/pull/[0-9]+' | tail -1 || true)"
@@ -4568,6 +4579,8 @@ $([ $SKIP_TESTS -eq 0 ] && echo "- [x] \`cargo test\` passed" || echo "- [ ] tes
 EOF
 )"
     fi
+
+    _pr_body="$(printf '%s' "$_pr_body" | completion_receipt_body)"
 
     # INFRA-7880: publish guard, REPORT-ONLY, over the text that is about to become
     # a public PR title and body (commit subjects, gap line, spliced plan file).

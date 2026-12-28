@@ -171,6 +171,80 @@ def _is_bounded_lesser_capable(effort: str, domain: str, skills_or_tags: str, ti
     return any(kw in hay for kw in _BOUNDED_LESSER_KEYWORDS)
 
 
+# ── Completion-Receipt Model Lock (m-ch1mlock) ───────────────────────────────
+# Mechanical L1a classes a sub-floor model may complete, and only at xs/s effort.
+# Every other class (code, architecture, or anything unrecognised) is L2.
+L1A_MECHANICAL_CLASSES = frozenset(
+    {"triage", "summarize", "scout", "format", "typo", "status", "brief", "classify", "lint"}
+)
+L1A_EFFORTS = frozenset({"xs", "s"})
+# Sub-floor model families, matched as whole tokens of the model id. hydrogen and
+# carbon are here because this repo serves its flash class on them (harness-cmd.sh
+# maps flash/haiku to gemini-4-hydrogen; routing.yaml serves flash on carbon), so
+# renaming the model must not launder it past the lock.
+SUB_FLOOR_MODEL_TOKENS = frozenset(
+    {"haiku", "flash", "flashlite", "ollama", "hydrogen", "carbon"}
+)
+SUB_FLOOR_RAILS = frozenset({"local_ollama", "ollama"})
+
+_TITLE_PREFIX_RE = re.compile(r"^\s*(?:\[[^\]]*\]\s*|[A-Z][A-Z0-9-]*:\s*)*")
+# The title must open with the mechanical job itself. A keyword anywhere else
+# ("fix race in status endpoint") is coding work about that subject.
+_MECHANICAL_TITLE_RE = (
+    ("typo", re.compile(r"^(?:fix |correct )?(?:a |the )?typos?\b")),
+    ("lint", re.compile(r"^(?:fix |run |clear )?lint(?: warnings?| errors?)?(?: in\b|$)")),
+    ("format", re.compile(r"^(?:re)?format\b|^(?:run )?cargo fmt\b")),
+    ("status", re.compile(r"^status (?:report|update|check|summary)\b")),
+    ("brief", re.compile(r"^(?:write (?:a |the )?)?(?:\w+ )?brief(?:$| for\b| on\b)")),
+    ("triage", re.compile(r"^triage\b")),
+    ("summarize", re.compile(r"^summari[sz]e\b")),
+    ("scout", re.compile(r"^scout\b")),
+    ("classify", re.compile(r"^classify\b")),
+)
+_COMPOUND_WORK_RE = re.compile(
+    r"\b(?:implement|add|build|refactor|rewrite|port|migrate|wire|design|create|replace)\b"
+)
+
+
+def is_sub_floor(rail: str, model_id: str) -> bool:
+    """True for L1a models: haiku, flash-lite, flash (and its aliases), local_ollama."""
+    if (rail or "").strip().lower().replace("-", "_") in SUB_FLOOR_RAILS:
+        return True
+    tokens = re.split(r"[^a-z0-9]+", (model_id or "").lower())
+    return any(tok in SUB_FLOOR_MODEL_TOKENS for tok in tokens)
+
+
+def is_l1a_gated(task_class: str, effort: str) -> bool:
+    """True when this class and effort may complete on a sub-floor model."""
+    return (task_class or "").strip().lower() in L1A_MECHANICAL_CLASSES and (
+        effort or ""
+    ).strip().lower() in L1A_EFFORTS
+
+
+def receipt_task_class(
+    effort: str, domain: str, skills_or_tags: str, title: str, priority: str = ""
+) -> str:
+    """Classify a gap for its completion receipt. Doubt resolves to L2 (`code`)."""
+    eff = (effort or "").strip().lower()
+    hay = f"{domain or ''} {skills_or_tags or ''} {title or ''}".lower()
+    if eff in ("l", "xl") or "architect" in hay:
+        return "architecture"
+    if _is_floor_gap(priority, skills_or_tags, title):
+        return "code"
+    if any(kw in hay for kw in _FRONTIER_CODE_KEYWORDS) or _COMPOUND_WORK_RE.search(hay):
+        return "code"
+    tagged = re.search(r"\btask_class:([a-z_]+)", (skills_or_tags or "").lower())
+    if tagged:
+        return tagged.group(1)
+    if (domain or "").strip().lower() == "triage":
+        return "triage"
+    head = _TITLE_PREFIX_RE.sub("", title or "").strip().lower()
+    for cls, pattern in _MECHANICAL_TITLE_RE:
+        if pattern.search(head):
+            return cls
+    return "code"
+
+
 def _enforce_floor(
     model_class: str,
     priority: str,
@@ -184,11 +258,17 @@ def _enforce_floor(
     mc = (model_class or "").strip().lower()
     if _is_floor_gap(priority, skills_or_tags, title):
         return "opus"
-    if mc in ("haiku", "flash", "sonnet", "pro", ""):
+    if mc in ("haiku", "flash", "sonnet", "pro", "") or is_sub_floor("", mc):
         if not _is_bounded_lesser_capable(effort, domain, skills_or_tags, title):
             return "opus"
-        if (backend or "").strip().lower() == "claude" and mc in ("haiku", "flash", ""):
+        if (backend or "").strip().lower() == "claude" and (not mc or is_sub_floor("", mc)):
             return "sonnet"
+        # m-ch1mlock: never dispatch L2 work to a model whose completion receipt
+        # the lock would reject.
+        if not mc or is_sub_floor("", mc):
+            task_class = receipt_task_class(effort, domain, skills_or_tags, title, priority)
+            if not is_l1a_gated(task_class, effort):
+                return "sonnet"
     return model_class
 
 
