@@ -182,6 +182,9 @@ impl TokensPerShipReport {
 #[derive(Debug, Default)]
 pub struct ShipRateSection {
     pub windows: Vec<WindowShipCount>,
+    /// Set when the gap store could not be read, so "gauge is blind" is never
+    /// rendered as "nothing shipped".
+    pub error: Option<String>,
 }
 
 #[derive(Debug)]
@@ -199,6 +202,10 @@ impl ShipRateSection {
     pub fn render_text(&self) -> String {
         let mut out = String::new();
         out.push_str("═══ Ship Rate Trend ═══\n");
+        if let Some(e) = &self.error {
+            out.push_str(&format!("  UNAVAILABLE (not zero): {e}\n"));
+            return out;
+        }
         if self.windows.is_empty() {
             out.push_str("  No shipped gaps found.\n");
             return out;
@@ -227,7 +234,16 @@ impl ShipRateSection {
                 )
             })
             .collect();
-        format!(r#"{{"windows":[{}]}}"#, windows_json.join(","))
+        let error_json = self
+            .error
+            .as_ref()
+            .map(|e| format!(r#","error":"{}""#, json_escape(e)))
+            .unwrap_or_default();
+        format!(
+            r#"{{"windows":[{}]{}}}"#,
+            windows_json.join(","),
+            error_json
+        )
     }
 }
 
@@ -2597,13 +2613,17 @@ fn parse_closed_date(s: &str) -> Option<i64> {
 }
 
 fn build_ship_rate_section(repo_root: &Path) -> ShipRateSection {
+    let unavailable = |what: &str, e: &dyn std::fmt::Display| ShipRateSection {
+        windows: Vec::new(),
+        error: Some(format!("{what}: {e}")),
+    };
     let store = match chump_gap_store::GapStore::open(repo_root) {
         Ok(s) => s,
-        Err(_) => return ShipRateSection::default(),
+        Err(e) => return unavailable("cannot open gap store", &e),
     };
     let done_gaps = match store.list(Some("done")) {
         Ok(v) => v,
-        Err(_) => return ShipRateSection::default(),
+        Err(e) => return unavailable("cannot list shipped gaps", &e),
     };
     let now = current_unix();
 
@@ -2674,7 +2694,10 @@ fn build_ship_rate_section(repo_root: &Path) -> ShipRateSection {
         });
     }
 
-    ShipRateSection { windows }
+    ShipRateSection {
+        windows,
+        error: None,
+    }
 }
 
 fn build_mission_history_section(repo_root: &Path) -> MissionGradeHistorySection {
@@ -4220,6 +4243,19 @@ mod tests {
             "1d window should have at least 1"
         );
         assert_eq!(section.windows[0].effective, 1);
+        let _ = std::fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn ship_rate_reports_unreadable_store_instead_of_zero() {
+        let tmp = tempdir();
+        std::fs::create_dir_all(tmp.join(".chump")).unwrap();
+        std::fs::write(tmp.join(".chump/state.db"), "not a sqlite database").unwrap();
+        let section = build_ship_rate_section(&tmp);
+        assert!(section.error.is_some(), "{section:?}");
+        assert!(section.render_text().contains("UNAVAILABLE"));
+        let json: serde_json::Value = serde_json::from_str(&section.render_json()).unwrap();
+        assert!(json["error"].is_string());
         let _ = std::fs::remove_dir_all(&tmp);
     }
 

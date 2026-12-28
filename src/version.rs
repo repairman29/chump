@@ -172,6 +172,20 @@ fn binary_predates_source_files(repo_root: &Path) -> Option<bool> {
     binary_predates_source_files_with_mtime(repo_root, binary_mtime)
 }
 
+/// True when any `GAP_STORE_FILES` entry differs from HEAD. If git can't answer,
+/// returns `true` so the caller keeps treating the newer mtime as staleness.
+fn has_uncommitted_source_edits(repo_root: &Path) -> bool {
+    Command::new("git")
+        .arg("-C")
+        .arg(repo_root)
+        .args(["status", "--porcelain", "--"])
+        .args(GAP_STORE_FILES)
+        .output()
+        .ok()
+        .filter(|o| o.status.success())
+        .is_none_or(|o| !o.stdout.is_empty())
+}
+
 /// Combines the git-SHA staleness check with the mtime-based rebuild check.
 /// Production entry points ([`warn_if_stale_for_gap_mutation`],
 /// [`fail_if_stale_for_destructive`]) use this instead of
@@ -183,6 +197,10 @@ fn check_gap_binary_staleness_with_rebuild_check(repo_root: &Path) -> StalenessC
         return git_check;
     }
     match binary_predates_source_files(repo_root) {
+        // A fresh worktree or `git checkout` stamps every file with "now", so a
+        // newer mtime on committed content says nothing: the SHA check above
+        // already covered it. Only an uncommitted edit is news.
+        Some(true) if !has_uncommitted_source_edits(repo_root) => StalenessCheck::Fresh,
         Some(true) => StalenessCheck::Stale {
             commits_ahead: 0,
             latest_subject: "rebuild check: gap-store-affecting source file(s) on disk are \
@@ -191,6 +209,70 @@ fn check_gap_binary_staleness_with_rebuild_check(repo_root: &Path) -> StalenessC
         },
         Some(false) | None => StalenessCheck::Fresh,
     }
+}
+
+/// Script that owns installing `~/.cargo/bin/chump`. It always builds
+/// origin/main; building the caller's checkout instead is what made the shared
+/// binary flap between commits (holler-fp:47da31aa791cfb85).
+const BINARY_REFRESH_SCRIPT: &str = "scripts/ops/refresh-chump-binary.sh";
+
+fn manual_refresh_cmd(repo_root: &Path) -> String {
+    format!("bash {}", repo_root.join(BINARY_REFRESH_SCRIPT).display())
+}
+
+/// One-line warning when the binary was not built from current origin/main
+/// source, for read-only reports whose numbers depend on the code computing
+/// them (`chump kpi report`). `None` when current or when it can't be judged
+/// (unknown SHA, no origin/main, or a repo that has never seen the commit).
+pub fn build_provenance_warning(repo_root: &Path) -> Option<String> {
+    build_provenance_warning_with_sha(repo_root, chump_build_sha())
+}
+
+fn build_provenance_warning_with_sha(repo_root: &Path, sha: &str) -> Option<String> {
+    if sha == "unknown" || sha.is_empty() {
+        return None;
+    }
+    let git = |args: &[&str]| {
+        Command::new("git")
+            .arg("-C")
+            .arg(repo_root)
+            .args(args)
+            .output()
+            .ok()
+    };
+    // Exit 0 = ancestor, 1 = not an ancestor, anything else = can't tell.
+    match git(&["merge-base", "--is-ancestor", sha, "origin/main"])?
+        .status
+        .code()
+    {
+        Some(0) => {}
+        Some(1) => {
+            return Some(format!(
+                "this binary was built from {sha}, which is not on origin/main; \
+                 its numbers may not match the fleet's"
+            ))
+        }
+        _ => return None,
+    }
+    let range = format!("{sha}..origin/main");
+    let out = git(&[
+        "rev-list",
+        "--count",
+        &range,
+        "--",
+        "src",
+        "crates",
+        "build.rs",
+        "Cargo.toml",
+        "Cargo.lock",
+    ])?;
+    let behind: u64 = String::from_utf8_lossy(&out.stdout).trim().parse().ok()?;
+    (behind > 0).then(|| {
+        format!(
+            "this binary was built from {sha}, {behind} source commit(s) behind \
+             origin/main; its numbers may differ from a current build"
+        )
+    })
 }
 
 /// Emit a stderr warning when the binary is stale relative to the repo at
@@ -222,10 +304,7 @@ pub fn warn_if_stale_for_gap_mutation(repo_root: &Path) -> bool {
                  preamble during YAML regen on 2026-04-27 (~20k-line silent \
                  corruption). Rebuild + reinstall before continuing:"
             );
-            eprintln!(
-                "[chump]            cargo install --path {} --bin chump --force",
-                repo_root.display()
-            );
+            eprintln!("[chump]            {}", manual_refresh_cmd(repo_root));
             eprintln!(
                 "[chump]          Or set CHUMP_BINARY_STALENESS_CHECK=0 to \
                  silence this check (use sparingly)."
@@ -297,7 +376,7 @@ pub fn fail_if_stale_for_destructive(
             }
 
             // INFRA-1977 (H8 critique): JIT background rebuild — kick off
-            // `cargo install --path . --bin chump --force` as a detached
+            // `scripts/ops/refresh-chump-binary.sh` as a detached
             // subprocess so the next chump invocation finds Fresh and
             // proceeds without manual operator intervention. This invocation
             // still refuses (it IS the stale binary; can't fix itself), but
@@ -345,9 +424,11 @@ pub fn fail_if_stale_for_destructive(
                 BinaryRefreshState::RecentlyCompleted { age_secs } => {
                     eprintln!(
                         "[chump]          INFRA-1977 JIT refresh: rebuild \
-                         finished {}s ago but this process is still the old \
-                         binary — close this shell and retry from a fresh \
-                         invocation.",
+                         finished {}s ago. If this process is still the old \
+                         binary, retry from a fresh invocation. The shared \
+                         binary only ever tracks origin/main: if the newer \
+                         commits exist only on this branch, use this \
+                         worktree's own build (cargo run --bin chump -- ...).",
                         age_secs
                     );
                 }
@@ -357,20 +438,14 @@ pub fn fail_if_stale_for_destructive(
                          rebuild FAILED ({}). Manual rebuild required:",
                         reason
                     );
-                    eprintln!(
-                        "[chump]            cargo install --path {} --bin chump --force",
-                        repo_root.display()
-                    );
+                    eprintln!("[chump]            {}", manual_refresh_cmd(repo_root));
                 }
                 BinaryRefreshState::Disabled => {
                     eprintln!(
                         "[chump]          Rebuild + retry (JIT refresh disabled \
                          via CHUMP_DISABLE_JIT_BINARY_REFRESH=1):"
                     );
-                    eprintln!(
-                        "[chump]            cargo install --path {} --bin chump --force",
-                        repo_root.display()
-                    );
+                    eprintln!("[chump]            {}", manual_refresh_cmd(repo_root));
                 }
             }
             eprintln!(
@@ -382,7 +457,7 @@ pub fn fail_if_stale_for_destructive(
     }
 }
 
-/// INFRA-1977 (H8): rebuild-state for the background `cargo install`.
+/// INFRA-1977 (H8): rebuild-state for the background binary refresh.
 #[derive(Debug)]
 enum BinaryRefreshState {
     /// Just spawned the rebuild this call. Operator should retry in ~60s.
@@ -392,14 +467,14 @@ enum BinaryRefreshState {
     /// Rebuild finished recently — this stale process can't see the new
     /// binary, but a fresh shell invocation will.
     RecentlyCompleted { age_secs: u64 },
-    /// Last rebuild failed. Operator must run `cargo install` manually.
+    /// Last rebuild failed. Operator must run the refresh script manually.
     Failed { reason: String },
     /// Disabled via CHUMP_DISABLE_JIT_BINARY_REFRESH=1.
     Disabled,
 }
 
 /// INFRA-1977: read `.chump/binary-refresh-state.json` and decide whether
-/// to (re-)spawn a background `cargo install`. Idempotent across multiple
+/// to (re-)spawn a background refresh. Idempotent across multiple
 /// concurrent invocations — if a rebuild is in flight, we don't start
 /// another. Best-effort: any I/O error is treated as "rebuild not in flight"
 /// and we trigger a fresh one.
@@ -467,8 +542,8 @@ fn trigger_or_check_binary_refresh(repo_root: &Path) -> BinaryRefreshState {
     BinaryRefreshState::JustStarted
 }
 
-/// Spawn `cargo install --path <root> --bin chump --force` as a detached
-/// subprocess. Writes "started" marker before spawn; wrapper subprocess
+/// Spawn [`BINARY_REFRESH_SCRIPT`] as a detached subprocess. `repo_root` is
+/// often a feature worktree, so it must never be the build source itself. Writes "started" marker before spawn; wrapper subprocess
 /// will update the marker on completion/failure. Best-effort: failures here
 /// are treated as "rebuild not triggered" by the caller via the marker check.
 fn spawn_background_rebuild(repo_root: &Path, state_file: &Path, now_unix: u64) {
@@ -502,10 +577,7 @@ fn spawn_background_rebuild(repo_root: &Path, state_file: &Path, now_unix: u64) 
     );
 
     // Insert job entry to track this install-time cargo job.
-    let install_cmd = format!(
-        "cargo install --path {} --bin chump --force",
-        repo_root.display()
-    );
+    let install_cmd = manual_refresh_cmd(repo_root);
     let _ = crate::admission_check::insert_cargo_job("pending", Some(&install_cmd));
 
     // Emit ambient event.
@@ -516,7 +588,7 @@ fn spawn_background_rebuild(repo_root: &Path, state_file: &Path, now_unix: u64) 
 
     // The actual rebuild + marker update is done by a small wrapper shell
     // command we spawn detached. The wrapper:
-    //   1. runs `cargo install --path <root> --bin chump --force`
+    //   1. runs scripts/ops/refresh-chump-binary.sh (builds origin/main)
     //   2. on success: writes "done" marker
     //   3. on failure: writes "failed" marker with reason
     //   4. emits the appropriate ambient event
@@ -527,8 +599,7 @@ fn spawn_background_rebuild(repo_root: &Path, state_file: &Path, now_unix: u64) 
 
     let wrapper = format!(
         r#"
-( cargo install --path '{root}' --bin chump --force --offline >/tmp/chump-jit-rebuild.log 2>&1 \
-    || cargo install --path '{root}' --bin chump --force >>/tmp/chump-jit-rebuild.log 2>&1 ) \
+bash '{root}/{script}' >/tmp/chump-jit-rebuild.log 2>&1 \
     && now=$(date +%s) \
     && printf '{{"status":"done","started_at":{started},"completed_at":%s,"reason":""}}' "$now" > '{state}' \
     && printf '{{"ts":"%s","kind":"binary_refresh_completed","event":"binary_refresh_completed"}}\n' \
@@ -540,6 +611,7 @@ fn spawn_background_rebuild(repo_root: &Path, state_file: &Path, now_unix: u64) 
             "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$reason" >> '{ambient}' )
 "#,
         root = repo_root_str,
+        script = BINARY_REFRESH_SCRIPT,
         started = now_unix,
         state = state_file_str,
         ambient = ambient_str,
@@ -819,6 +891,55 @@ mod tests {
             Some(true) => {}
             other => panic!("expected the rebuild check to flag stale, got {other:?}"),
         }
+    }
+
+    fn git_in(p: &Path, args: &[&str]) {
+        let st = PCommand::new("git")
+            .args(args)
+            .current_dir(p)
+            .env_remove("GIT_DIR")
+            .env_remove("GIT_WORK_TREE")
+            .env_remove("GIT_COMMON_DIR")
+            .env_remove("GIT_INDEX_FILE")
+            .env("CHUMP_GIT_IDENTITY_CHECK", "0")
+            .output()
+            .unwrap();
+        assert!(st.status.success(), "git {args:?} failed: {st:?}");
+    }
+
+    #[test]
+    fn clean_checkout_has_no_uncommitted_source_edits() {
+        // A new worktree has all-new mtimes but identical content; that must
+        // not read as "source edited" and trigger a rebuild.
+        let (dir, _, _) = make_repo();
+        assert!(!has_uncommitted_source_edits(dir.path()));
+        std::fs::write(dir.path().join("src/gap_store.rs"), "// edit\n").unwrap();
+        assert!(has_uncommitted_source_edits(dir.path()));
+    }
+
+    #[test]
+    fn provenance_warns_when_behind_or_off_main() {
+        let (dir, sha1, sha2) = make_repo();
+        let p = dir.path();
+        let warn = |sha: &str| build_provenance_warning_with_sha(p, sha);
+        assert_eq!(warn(&sha1), None, "no origin/main: can't judge");
+
+        // origin/main at sha2; only README changed since sha1.
+        git_in(p, &["update-ref", "refs/remotes/origin/main", &sha2]);
+        assert_eq!(warn(&sha2), None);
+        assert_eq!(warn(&sha1), None, "docs-only commits don't change numbers");
+        assert_eq!(warn("unknown"), None);
+        assert_eq!(warn("deadbeefcafe"), None, "commit from another repo");
+
+        // A commit that touches source outside the gap store, on a branch.
+        std::fs::create_dir_all(p.join("crates/kpi")).unwrap();
+        std::fs::write(p.join("crates/kpi/lib.rs"), "// fix\n").unwrap();
+        git_in(p, &["add", "."]);
+        git_in(p, &["commit", "-q", "-m", "kpi fix"]);
+        assert!(warn("HEAD").unwrap().contains("not on origin/main"));
+
+        git_in(p, &["update-ref", "refs/remotes/origin/main", "HEAD"]);
+        assert!(warn(&sha2).unwrap().contains("1 source commit(s) behind"));
     }
 
     // ── INFRA-825 hard-fail destructive variant ──────────────────────────────

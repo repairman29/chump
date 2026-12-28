@@ -6,10 +6,22 @@
 # friction of needing CHUMP_ALLOW_STALE_DESTRUCTIVE=1 on every `chump gap ship
 # --update-yaml` call (observed 8+ times today during fleet activity).
 #
-# Logic mirrors src/version.rs INFRA-825 staleness check:
-#   - Read the binary's baked SHA (chump --version-json prints CHUMP_BUILD_SHA)
-#   - git log <baked>..origin/main -- src/main.rs crates/chump-gap-store/src/lib.rs
-#   - If non-empty, rebuild via `cargo install --path . --bin chump --force`
+# ONE BUILD SOURCE (holler-fp:47da31aa791cfb85): the binary is always built from
+# a detached worktree pinned at origin/main, never from whatever the main
+# checkout happens to have checked out. The old `cargo install --path .` decided
+# "stale" against origin/main but built the local HEAD, so a checkout that was
+# behind (or on a feature branch) replaced a current binary with an older one.
+# `chump kpi report` then flapped 26 -> 0 -> 21 in a day with no code change.
+# The JIT refresh in src/version.rs calls this script instead of building the
+# caller's worktree, so both writers of ~/.cargo/bin/chump agree.
+#
+# Decision, comparing the installed binary's baked SHA with origin/main:
+#   - on main, no Rust source commits behind   -> fresh, no-op
+#   - on main, behind                          -> rebuild from origin/main
+#   - not on main (feature branch / unknown)   -> rebuild from origin/main,
+#     unless `git fetch` failed: our origin/main may then be the older side
+#   - installed path is a symlink              -> another deploy authority
+#     (e.g. node-refresh-chump.sh) owns it; never overwrite, exit 4
 #
 # Designed for launchd (com.chump.binary-refresh.plist, hourly) and on-demand
 # operator use. Idempotent — exits 0 + emits no event if binary is fresh.
@@ -19,11 +31,18 @@
 #   scripts/ops/refresh-chump-binary.sh --check   # report only, don't rebuild
 #   scripts/ops/refresh-chump-binary.sh --force   # rebuild unconditionally
 #
+# Exit: 0 fresh/refreshed; 3 stale (--check); 4 owned by another deploy
+#       authority; 75 another refresh is running; other = build/install failure
+#
 # Ambient emits:
 #   kind=chump_binary_refreshed   on successful rebuild
-#   kind=chump_binary_refresh_failed   on cargo install failure
+#   kind=chump_binary_refresh_failed   on build, verify or install failure
 
 set -uo pipefail
+
+# The JIT refresh can be spawned from inside a git hook; an inherited GIT_DIR
+# would point every git call below (and build.rs) at the caller's worktree.
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR GIT_PREFIX
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 # shellcheck source=../lib/resolve-main-worktree.sh
@@ -62,79 +81,126 @@ if [[ -z "${CARGO_TARGET_DIR:-}" ]]; then
 fi
 
 # Pull latest so the staleness check sees committed-but-unfetched commits too.
-git fetch origin main --quiet 2>/dev/null || true
+FETCH_OK=1
+git fetch origin main --quiet 2>/dev/null || FETCH_OK=0
 
-# Resolve binary path. Prefer the installed cargo bin so we refresh THAT one
-# (not whatever's in PATH from a target/debug/chump that doesn't match).
+MAIN_SHA="$(git rev-parse --verify --quiet 'origin/main^{commit}')" || {
+    echo "refresh-chump-binary: cannot resolve origin/main in $REPO" >&2
+    exit 1
+}
+
 CHUMP_BIN="${CHUMP_BIN:-$HOME/.cargo/bin/chump}"
+
+# "chump 0.1.1 (78339bcfc450 built 2026-05-13)" -> 78339bcfc450
+baked_sha_of() {
+    "$1" --version 2>/dev/null | sed -nE 's/.*\(([0-9a-f]{7,40}) built.*/\1/p' | head -1
+}
+
+if [[ -L "$CHUMP_BIN" ]]; then
+    echo "refresh-chump-binary: $CHUMP_BIN is a symlink to $(readlink "$CHUMP_BIN"), owned by another deploy authority; not overwriting"
+    exit 4
+fi
+
+BAKED_SHA=""
+COMMITS_AHEAD=0
+REASON=""
 if [[ ! -x "$CHUMP_BIN" ]]; then
-    echo "refresh-chump-binary: no binary at $CHUMP_BIN — first-time install"
+    REASON="not_installed"
     if [[ "$MODE" == "check" ]]; then
-        echo "  (--check mode: would install)"
+        echo "refresh-chump-binary: no binary at $CHUMP_BIN (--check mode: would install)"
         exit 0
     fi
-    cd "$REPO" && cargo install --path . --bin chump --force
-    exit $?
-fi
-
-# Read the binary's baked SHA from --version output. Format:
-#   "chump 0.1.1 (78339bcfc450 built 2026-05-13)"
-# Extract the 8-12 hex chars inside the first parenthesis.
-BAKED_SHA="$("$CHUMP_BIN" --version 2>/dev/null \
-    | python3 -c '
-import re, sys
-m = re.search(r"\(([0-9a-f]+)\b", sys.stdin.read())
-print(m.group(1) if m else "unknown")
-')"
-
-if [[ "$BAKED_SHA" == "unknown" || -z "$BAKED_SHA" ]]; then
-    echo "refresh-chump-binary: baked SHA unknown — skipping staleness check"
-    [[ "$MODE" == "force" ]] || exit 0
-    BAKED_SHA="HEAD~999"
-fi
-
-# Count commits touching gap-store-affecting files since baked SHA.
-COMMITS_AHEAD=$(git log --oneline "$BAKED_SHA..origin/main" -- src/main.rs src/gap_store.rs crates/chump-gap-store/src/lib.rs 2>/dev/null | wc -l | tr -d ' ')
-
-if [[ "$MODE" == "force" ]]; then
-    REBUILD=1
-elif [[ "${COMMITS_AHEAD:-0}" -gt 0 ]]; then
-    REBUILD=1
 else
-    REBUILD=0
+    BAKED_SHA="$(baked_sha_of "$CHUMP_BIN")"
+    if [[ -z "$BAKED_SHA" ]]; then
+        echo "refresh-chump-binary: baked SHA unknown — skipping staleness check"
+        [[ "$MODE" == "force" ]] || exit 0
+    elif git merge-base --is-ancestor "$BAKED_SHA" "$MAIN_SHA" 2>/dev/null; then
+        # Any Rust source counts, not just the gap store: a kpi-only fix must
+        # reach the installed binary too.
+        COMMITS_AHEAD="$(git rev-list --count "$BAKED_SHA..$MAIN_SHA" -- \
+            src crates build.rs Cargo.toml Cargo.lock 2>/dev/null || echo 0)"
+        [[ "$COMMITS_AHEAD" -gt 0 ]] && REASON="behind_main"
+    elif [[ "$FETCH_OK" -eq 1 ]]; then
+        REASON="not_on_main"
+    else
+        echo "refresh-chump-binary: baked=$BAKED_SHA is not in local origin/main and fetch failed — cannot tell which is newer, leaving it alone"
+        [[ "$MODE" == "force" ]] || exit 0
+    fi
 fi
+[[ "$MODE" == "force" ]] && REASON="${REASON:-forced}"
 
-if [[ "$REBUILD" -eq 0 ]]; then
-    echo "refresh-chump-binary: fresh (baked=$BAKED_SHA, 0 gap-store commits ahead)"
+if [[ -z "$REASON" ]]; then
+    echo "refresh-chump-binary: fresh (baked=$BAKED_SHA, 0 source commits behind origin/main)"
     exit 0
 fi
 
 if [[ "$MODE" == "check" ]]; then
-    echo "refresh-chump-binary: STALE (baked=$BAKED_SHA, $COMMITS_AHEAD commits ahead). Run without --check to rebuild."
+    echo "refresh-chump-binary: STALE (baked=$BAKED_SHA, reason=$REASON, $COMMITS_AHEAD commits ahead). Run without --check to rebuild."
     exit 3
 fi
 
-echo "refresh-chump-binary: rebuilding (baked=$BAKED_SHA, $COMMITS_AHEAD gap-store commits ahead)…"
-TS_START="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-START_EPOCH="$(date +%s)"
-set +e
-cargo install --path . --bin chump --force --quiet 2>&1
-RC=$?
-set -e
-ELAPSED=$(( $(date +%s) - START_EPOCH ))
-TS_END="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+mkdir -p "$LOCK_DIR" "$(dirname "$CHUMP_BIN")" 2>/dev/null || true
 
-mkdir -p "$LOCK_DIR" 2>/dev/null || true
-if [[ "$RC" -eq 0 ]]; then
-    echo "refresh-chump-binary: rebuilt in ${ELAPSED}s"
-    printf '{"ts":"%s","kind":"chump_binary_refreshed","baked_sha_before":"%s","commits_ahead":%s,"elapsed_s":%d}\n' \
-        "$TS_END" "$BAKED_SHA" "$COMMITS_AHEAD" "$ELAPSED" \
-        >> "$AMB" 2>/dev/null || true
-    exit 0
-else
-    echo "refresh-chump-binary: cargo install FAILED (rc=$RC)" >&2
-    printf '{"ts":"%s","kind":"chump_binary_refresh_failed","baked_sha":"%s","commits_ahead":%s,"elapsed_s":%d,"rc":%d}\n' \
-        "$TS_END" "$BAKED_SHA" "$COMMITS_AHEAD" "$ELAPSED" "$RC" \
-        >> "$AMB" 2>/dev/null || true
-    exit "$RC"
+# One refresh at a time: the hourly cron and JIT callers share the build
+# worktree and the install path.
+RUN_LOCK="$LOCK_DIR/binary-refresh.lock.d"
+if ! mkdir "$RUN_LOCK" 2>/dev/null; then
+    holder="$(cat "$RUN_LOCK/pid" 2>/dev/null || true)"
+    if [[ -z "$holder" ]] || kill -0 "$holder" 2>/dev/null; then
+        # No pid yet = the holder is between mkdir and write, unless it is old.
+        if [[ -n "$holder" || -z "$(find "$RUN_LOCK" -maxdepth 0 -mmin +5 2>/dev/null)" ]]; then
+            echo "refresh-chump-binary: another refresh is running (pid=${holder:-unknown})"
+            exit 75
+        fi
+    fi
+    rm -rf "$RUN_LOCK"
+    mkdir "$RUN_LOCK" 2>/dev/null || { echo "refresh-chump-binary: lost lock race"; exit 75; }
 fi
+echo "$$" > "$RUN_LOCK/pid"
+
+# Fixed path keeps cargo's path-keyed fingerprints warm between runs.
+BUILD_WT="${CHUMP_BINARY_REFRESH_WORKTREE:-${TMPDIR:-/tmp}/chump-binary-refresh-main}"
+drop_build_worktree() {
+    git -C "$REPO" worktree remove --force "$BUILD_WT" >/dev/null 2>&1 || true
+}
+trap 'drop_build_worktree; rm -rf "$RUN_LOCK"' EXIT
+trap 'exit 143' TERM
+trap 'exit 130' INT
+
+START_EPOCH="$(date +%s)"
+fail() {  # rc message
+    echo "refresh-chump-binary: FAILED: $2 (rc=$1)" >&2
+    printf '{"ts":"%s","kind":"chump_binary_refresh_failed","baked_sha":"%s","commits_ahead":%s,"elapsed_s":%d,"rc":%d,"reason":"%s"}\n' \
+        "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$BAKED_SHA" "$COMMITS_AHEAD" "$(( $(date +%s) - START_EPOCH ))" "$1" "$2" \
+        >> "$AMB" 2>/dev/null || true
+    exit "$1"
+}
+
+echo "refresh-chump-binary: rebuilding from origin/main ${MAIN_SHA:0:12} (baked=${BAKED_SHA:-none}, reason=$REASON, $COMMITS_AHEAD commits ahead)…"
+drop_build_worktree
+git worktree prune >/dev/null 2>&1 || true
+git worktree add --detach --force "$BUILD_WT" "$MAIN_SHA" >/dev/null 2>&1 \
+    || fail 1 "cannot create build worktree at $BUILD_WT"
+touch "$BUILD_WT/.chump-no-reap" 2>/dev/null || true  # RESILIENT-107
+
+(cd "$BUILD_WT" && cargo build --release --bin chump --quiet) 2>&1 || fail $? "cargo build failed"
+
+BUILT="$CARGO_TARGET_DIR/release/chump"
+NEW_SHA="$(baked_sha_of "$BUILT")"
+# Refuse to install anything that is not the commit we set out to build.
+[[ -n "$NEW_SHA" && "$MAIN_SHA" == "$NEW_SHA"* ]] \
+    || fail 1 "built binary reports sha '${NEW_SHA:-none}', expected ${MAIN_SHA:0:12}"
+
+# RESILIENT-198: an unsigned copy makes macOS syspolicyd rescan on every exec.
+if [[ "$(uname)" == "Darwin" ]] && command -v codesign >/dev/null 2>&1; then
+    codesign --force --sign - "$BUILT" 2>/dev/null || echo "refresh-chump-binary: WARN codesign failed" >&2
+fi
+CHUMP_BINARY_SWAP_AMBIENT="$AMB" bash "$SCRIPT_DIR/atomic-binary-swap.sh" "$BUILT" "$CHUMP_BIN" \
+    || fail 1 "atomic install to $CHUMP_BIN failed"
+
+ELAPSED=$(( $(date +%s) - START_EPOCH ))
+echo "refresh-chump-binary: ${BAKED_SHA:-none} -> $NEW_SHA in ${ELAPSED}s"
+printf '{"ts":"%s","kind":"chump_binary_refreshed","baked_sha_before":"%s","baked_sha_after":"%s","reason":"%s","commits_ahead":%s,"elapsed_s":%d}\n' \
+    "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$BAKED_SHA" "$NEW_SHA" "$REASON" "$COMMITS_AHEAD" "$ELAPSED" \
+    >> "$AMB" 2>/dev/null || true

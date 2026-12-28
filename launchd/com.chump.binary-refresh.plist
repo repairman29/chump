@@ -5,13 +5,12 @@
   com.chump.binary-refresh — INFRA-1065 LaunchAgent.
 
   Runs scripts/ops/refresh-chump-binary.sh hourly. Rebuilds ~/.cargo/bin/chump
-  when origin/main has new commits touching src/gap_store.rs or src/main.rs
-  ahead of the binary's baked SHA — preventing the INFRA-825 staleness guard
+  from origin/main (never the local checkout) when it has Rust source commits
+  ahead of the binary's baked SHA, or the binary was built off-main — preventing the INFRA-825 staleness guard
   from firing on every `chump gap ship --update-yaml` call during fleet
   activity (observed 8+ overrides today).
 
-  Cost: cargo install --path . --bin chump --force is ~3-5 min cold, ~30s
-  warm. Run hourly so it's there when the operator needs it, without thrashing
+  Cost: a release build is ~3-5 min cold, ~30s warm. Run hourly so it's there when the operator needs it, without thrashing
   the build.
 
   INSTALLATION:

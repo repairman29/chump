@@ -237,6 +237,12 @@ pub(crate) async fn dispatch_runtime_tail(args: Vec<String>) -> Result<()> {
 
         let repo_root = repo_path::repo_root();
 
+        // holler-fp:47da31aa791cfb85: the gauge once read 26 -> 0 -> 21 in a day
+        // because a different build computed it. Say so when that can happen.
+        if let Some(w) = version::build_provenance_warning(&repo_root) {
+            eprintln!("chump kpi report: WARNING: {w}");
+        }
+
         // CREDIBLE-1509: --shell-invariant-writers shows the R6.4 gauge only —
         // the invariant-boundary gate's violator file count + reading date.
         // --no-gate never runs the ~20s gate (fast callers such as fleet-brief).

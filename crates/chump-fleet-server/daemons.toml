@@ -625,7 +625,7 @@ plist_path = "launchd/com.chump.heartbeat-watcher.plist"
 
 [[daemon]]
 name = "com.chump.binary-refresh"
-purpose = "Runs scripts/ops/refresh-chump-binary.sh hourly. Rebuilds ~/.cargo/bin/chump when origin/main has new commits touching src/ ahead of the binary's baked SHA. Prevents the INFRA-825 staleness guard from firing during fleet activity (INFRA-1065)."
+purpose = "Runs scripts/ops/refresh-chump-binary.sh hourly. Rebuilds ~/.cargo/bin/chump from origin/main when it has new Rust source commits ahead of the binary's baked SHA. Prevents the INFRA-825 staleness guard from firing during fleet activity (INFRA-1065)."
 cadence = 3600
 emits_kinds = ["chump_binary_refreshed", "chump_binary_refresh_failed"]
 log_path = "/tmp/chump-binary-refresh.out.log"

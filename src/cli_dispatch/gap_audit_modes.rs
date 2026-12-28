@@ -54,7 +54,7 @@ pub(crate) async fn dispatch_gap_audit(
                     version::DestructiveStalenessOutcome::Refuse => {
                         return Err(anyhow::anyhow!(
                             "refused: chump gap dump --per-file on stale binary (INFRA-825). \
-                                 Rebuild with `cargo install --path . --bin chump --force` \
+                                 Rebuild with `bash scripts/ops/refresh-chump-binary.sh` \
                                  or override with CHUMP_ALLOW_STALE_DESTRUCTIVE=1."
                         ));
                     }
