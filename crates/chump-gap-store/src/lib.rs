@@ -14467,6 +14467,12 @@ meta:
                 .args(["-c", "user.email=a@test.local", "-c", "user.name=a"])
                 .args(args)
                 .current_dir(dir)
+                .env("GIT_CONFIG_GLOBAL", "/dev/null")
+                .env("GIT_CONFIG_SYSTEM", "/dev/null")
+                .env("GIT_TERMINAL_PROMPT", "0")
+                .env_remove("GIT_DIR")
+                .env_remove("GIT_WORK_TREE")
+                .env_remove("GIT_INDEX_FILE")
                 .output()
                 .unwrap();
             assert!(out.status.success(), "git {args:?}: {out:?}");
