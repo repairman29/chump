@@ -1,9 +1,9 @@
 {
-  "_read_me_first": "GENERATED FILE \u2014 do not hand-edit. Regenerate with `bash scripts/dev/build-capabilities-registry.sh`. This snapshot is only trustworthy until 2027-01-23T12:36:33Z. If today is on or after that date, this catalog is STALE: re-run the generator before quoting anything in it as the current state of the repo. Verify freshness with `bash scripts/ci/check-capabilities-freshness.sh`.",
+  "_read_me_first": "GENERATED FILE \u2014 do not hand-edit. Regenerate with `bash scripts/dev/build-capabilities-registry.sh`. This snapshot is only trustworthy until 2027-01-27T01:02:16Z. If today is on or after that date, this catalog is STALE: re-run the generator before quoting anything in it as the current state of the repo. Verify freshness with `bash scripts/ci/check-capabilities-freshness.sh`.",
   "schema_version": 1,
   "repo": "repairman29/chump",
-  "generated_at": "2026-12-24T12:36:30Z",
-  "stale_after": "2027-01-23T12:36:33Z",
+  "generated_at": "2026-12-28T01:02:15Z",
+  "stale_after": "2027-01-27T01:02:16Z",
   "staleness_policy": {
     "max_age_days": 30,
     "regenerate_cmd": "bash scripts/dev/build-capabilities-registry.sh",
@@ -20576,6 +20576,23 @@
         "kind",
         "model",
         "gap_id"
+      ]
+    },
+    {
+      "name": "completion_receipt_rejected",
+      "emitter": "scripts/coord/lib/completion-receipt.sh (m-ch1mlock)",
+      "consumers": [
+        "ambient",
+        "fleet-brief",
+        "ops-audit"
+      ],
+      "fields_required": [
+        "ts",
+        "kind",
+        "gap_id",
+        "pr_url",
+        "receipt",
+        "reason"
       ]
     },
     {
@@ -41396,6 +41413,17 @@
       "version": "git-sha"
     },
     {
+      "primitive_id": "event-completion-receipt-rejected",
+      "kind": "event",
+      "file_paths": [
+        "docs/observability/EVENT_REGISTRY.yaml"
+      ],
+      "purpose_one_line": "ambient event emitted by scripts/coord/lib/completion-receipt.sh (m-ch1mlock)",
+      "when_to_use": "",
+      "example_invocation": "scripts/dev/ambient-emit.sh completion_receipt_rejected key=value",
+      "version": "git-sha"
+    },
+    {
       "primitive_id": "event-worker-reexec-failed",
       "kind": "event",
       "file_paths": [
@@ -42683,5 +42711,5 @@
       "version": "git-sha"
     }
   ],
-  "content_sha256": "2f97fcd8dc2555ba5e7e51c724a1fce4af09aa56835c34feed78f9b9c5306fa2"
+  "content_sha256": "4ceff70c2d9091f94e9f1ecdc44706b1dbd525fb964de200b88876540b7009b2"
 }
