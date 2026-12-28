@@ -6,10 +6,11 @@
 # abstraction, reused per the INFRA-3710 source-for-functions pattern — see
 # install-almanac-organ.sh for the precedent) and writes ~/.chump/postgrest.conf
 # pointed at the chump_fleet DB via the authenticator role. Idempotent: an
-# existing postgrest.conf is left untouched.
+# existing postgrest.conf is left untouched. Writing a new one requires
+# CHUMP_SUBSTRATE_PW (the chump_authenticator role's password).
 #
 # Usage:
-#   bash scripts/setup/install-postgrest.sh
+#   CHUMP_SUBSTRATE_PW=... bash scripts/setup/install-postgrest.sh
 #   bash scripts/setup/install-postgrest.sh --dry-run
 set -uo pipefail
 
@@ -33,7 +34,7 @@ DB_HOST="${CHUMP_SUBSTRATE_DB_HOST:-localhost}"
 REST_PORT="${CHUMP_SUBSTRATE_PORT:-3000}"
 PG_AUTHENTICATOR="chump_authenticator"
 POSTGREST_CONF="$STATE_DIR/postgrest.conf"
-SUBSTRATE_PW="${CHUMP_SUBSTRATE_PW:-REDACTED}"
+SUBSTRATE_PW="${CHUMP_SUBSTRATE_PW:-}"
 
 mkdir -p "$STATE_DIR" "$NODE_DIR/bin"
 
@@ -94,6 +95,9 @@ write_postgrest_conf() {
     log "postgrest.conf already exists — leaving as-is (no-op): $POSTGREST_CONF"
     return 0
   fi
+  # Never write a made-up password: PostgREST would fail auth on every start.
+  [ -n "$SUBSTRATE_PW" ] || die "CHUMP_SUBSTRATE_PW is not set — refusing to write $POSTGREST_CONF without the $PG_AUTHENTICATOR password (install-gap-substrate.sh provisions both)"
+  if [ "$DRY" = 1 ]; then log "DRY: would write $POSTGREST_CONF"; return 0; fi
   local uri="postgres://${PG_AUTHENTICATOR}:${SUBSTRATE_PW}@${DB_HOST}:${DB_PORT}/${DB_NAME}"
   run "cat > '$POSTGREST_CONF' <<CONF
 db-uri = \"$uri\"

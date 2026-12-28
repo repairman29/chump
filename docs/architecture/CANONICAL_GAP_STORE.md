@@ -66,7 +66,14 @@ there returning errors. Three stacked root causes kept the endpoint broken:
    not `0.0.0.0` (these are public Oracle nodes — don't expose Postgres' REST
    layer on the public IP).
 
-All three were fixed live: restart to pick up the correct role, and
+4. **Password drift + root unit (found 2026-09-20).** The installer resets the
+   `chump_authenticator` role password on every run but used to leave an existing
+   `postgrest.conf` alone, so a stale password there failed forever while the unit
+   restarted every 2s as root. `install-gap-substrate.sh` now updates that
+   password in place and adds a drop-in (`User=`, 5 starts per 300s). Re-run it
+   on the PostgREST host to repair an affected node.
+
+The first three were fixed live: restart to pick up the correct role, and
 `server-host = "<CJ-TAILNET-IP>"`. The endpoint now serves `shared_gaps` → `[]`
 HTTP 200 (empty, dormant) over the tailnet instead of 42501.
 

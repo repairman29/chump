@@ -33,7 +33,7 @@ cleanup() { rm -rf "$TMP_STATE" "$TMP_NODE"; }
 trap cleanup EXIT
 
 # T2: first run installs binary + writes conf pointed at chump_fleet/authenticator, exits 0
-out1="$(CHUMP_STATE_DIR="$TMP_STATE" CHUMP_NODE_DIR="$TMP_NODE" bash "$TARGET" 2>&1)"
+out1="$(CHUMP_STATE_DIR="$TMP_STATE" CHUMP_NODE_DIR="$TMP_NODE" CHUMP_SUBSTRATE_PW=testpw bash "$TARGET" 2>&1)"
 rc1=$?
 conf="$TMP_STATE/postgrest.conf"
 if [ "$rc1" -eq 0 ] && [ -f "$conf" ]; then
@@ -51,7 +51,7 @@ fi
 
 # T4: second run is a no-op — conf unchanged, exits 0
 sum_before="$(md5sum "$conf" 2>/dev/null)"
-out2="$(CHUMP_STATE_DIR="$TMP_STATE" CHUMP_NODE_DIR="$TMP_NODE" bash "$TARGET" 2>&1)"
+out2="$(CHUMP_STATE_DIR="$TMP_STATE" CHUMP_NODE_DIR="$TMP_NODE" CHUMP_SUBSTRATE_PW=testpw bash "$TARGET" 2>&1)"
 rc2=$?
 sum_after="$(md5sum "$conf" 2>/dev/null)"
 if [ "$rc2" -eq 0 ] && [ "$sum_before" = "$sum_after" ]; then
