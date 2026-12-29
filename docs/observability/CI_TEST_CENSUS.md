@@ -1,6 +1,6 @@
 ---
 doc_tag: log
-last_audited: 2026-12-28
+last_audited: 2026-12-29
 ---
 
 # scripts/ci test census
@@ -13,26 +13,28 @@ Rule: a new scripts/ci test is wired or it is deleted. The shrink-only gate
 (`scripts/ci/test-census-shrink-only.sh`) fails any PR that adds an unwired
 test or grows the red count. See docs/process/CI_GATES_INVENTORY.md.
 
-- Run date: 2026-12-28 (generated 2026-12-28T13:47:57Z)
+- Run date: 2026-12-29 (generated 2026-12-29T13:07:10Z)
 - Mode: full on linux; tests run this time: 608
 - Per-test timeout: 240s; jobs: 6
 
 | total | wired | unwired | red | pass | fail | timeout | skip | not run |
 |---|---|---|---|---|---|---|---|---|
-| 608 | 607 | 1 | 13 | 595 | 12 | 0 | 1 | 0 |
+| 608 | 607 | 1 | 15 | 593 | 14 | 0 | 1 | 0 |
 
 | | green | red |
 |---|---|---|
-| wired | 594 | 13 |
+| wired | 592 | 15 |
 | unwired | 1 | 0 |
 
-## wired-red (13)
+## wired-red (15)
 
 - `test-bacon-config.sh` (skip, exit 0, run:linux)
 - `test-blocked-retriage.sh` (fail, exit 1, run:linux)
 - `test-bot-merge-watchdog.sh` (fail, exit 1, run:linux)
 - `test-capabilities-registry.sh` (fail, exit 1, run:linux)
 - `test-docs-delta-commit-msg.sh` (fail, exit 1, run:linux)
+- `test-error-path-coverage.sh` (fail, exit 1, run:linux)
+- `test-gap-closed-pr-cli.sh` (fail, exit 1, run:linux)
 - `test-infra-2170.sh` (fail, exit 1, run:linux)
 - `test-mock-services-integration.sh` (fail, exit 125, run:linux)
 - `test-mock-services.sh` (fail, exit 125, run:linux)
@@ -46,7 +48,7 @@ test or grows the red count. See docs/process/CI_GATES_INVENTORY.md.
 
 (none)
 
-## wired-green (594)
+## wired-green (592)
 
 - `test-a2a-rpc-observability.sh`
 - `test-a2a-schema-validation.sh`
@@ -234,7 +236,6 @@ test or grows the red count. See docs/process/CI_GATES_INVENTORY.md.
 - `test-effective-010-completion.sh`
 - `test-effective-1970-organ-pin-check.sh`
 - `test-env-var-coverage.sh`
-- `test-error-path-coverage.sh`
 - `test-event-registry-audit-regression.sh`
 - `test-event-registry-coverage.sh`
 - `test-event-registry-effect-metric.sh`
@@ -277,7 +278,6 @@ test or grows the red count. See docs/process/CI_GATES_INVENTORY.md.
 - `test-gap-audit-ac-open.sh`
 - `test-gap-audit-priorities.sh`
 - `test-gap-close-decomposed-integration.sh`
-- `test-gap-closed-pr-cli.sh`
 - `test-gap-closure-consistency-fixture.sh`
 - `test-gap-consolidate.sh`
 - `test-gap-decompose-claude-backend.sh`
