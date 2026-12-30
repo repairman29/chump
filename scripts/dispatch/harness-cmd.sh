@@ -40,7 +40,7 @@ _normalize_agy_harness_model() {
         hydrogen|gemini-4-hydrogen|haiku|flash)
             echo "gemini-4-hydrogen-high"
             ;;
-        opus|opus-5-5|claude-opus-5-5)
+        opus|opus-5-6|claude-opus-5-6|opus-5-5|claude-opus-5-5|opus-4-6|claude-opus-4-6)
             echo "claude-opus-5-5-high"
             ;;
         sonnet-5-5|claude-sonnet-5-5)

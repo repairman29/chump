@@ -33,17 +33,20 @@ use std::io::{self, BufRead, Write};
 use std::path::Path;
 use std::time::{Duration, Instant};
 
-/// Maps FLEET_MODEL env -> concrete model identifier (Opus 4.6 hard floor; Sonnet/Haiku retired).
+/// Maps FLEET_MODEL env -> concrete model identifier (locked exclusively to Opus 5.6 on Claude paths).
 fn resolve_model() -> String {
     match std::env::var("FLEET_MODEL").ok().as_deref() {
-        Some("haiku") | Some("sonnet") | Some("opus-4-6") => "claude-opus-4-6".to_string(),
-        Some("fable") => "claude-fable-5-2".to_string(),
-        Some("opus-5-5") => "claude-opus-5-5".to_string(),
-        Some("opus") => "claude-opus-5-6".to_string(),
+        Some("opus") | Some("opus-5-6") | Some("opus-5-5") | Some("opus-4-6") | Some("fable")
+        | Some("sonnet") | Some("haiku") => "claude-opus-5-6".to_string(),
         Some(other) if !other.is_empty() => {
             let low = other.to_ascii_lowercase();
-            if low.contains("sonnet") || low.contains("haiku") {
-                "claude-opus-4-6".to_string()
+            if low.contains("sonnet")
+                || low.contains("haiku")
+                || low.contains("fable")
+                || low.contains("opus-4")
+                || low == "claude-opus-5-5"
+            {
+                "claude-opus-5-6".to_string()
             } else {
                 other.to_string()
             }
