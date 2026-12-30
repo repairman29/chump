@@ -346,10 +346,9 @@ fi
 _resolve_claude_cli_model() {
     local _m="${1:-opus}"
     case "$_m" in
-        opus|"") printf 'claude-opus-5-6' ;;
-        opus-5-5) printf 'claude-opus-5-5' ;;
-        opus-4-6|sonnet|pro|haiku|*sonnet*|*haiku*) printf 'claude-opus-4-6' ;;
-        fable) printf 'claude-fable-5-2' ;;
+        opus|opus-*|claude-*|fable|sonnet|pro|haiku|*sonnet*|*haiku*|*fable*|*opus*|*claude*|"")
+            printf 'claude-opus-5-6'
+            ;;
         *) printf '%s' "$_m" ;;
     esac
 }
@@ -364,18 +363,16 @@ _enforce_claude_model_floor() {
     [[ "${FLEET_BACKEND:-claude}" == "claude" ]] || return 0
     local _req="${1:-${FLEET_MODEL:-}}"
     case "${FLEET_MODEL:-}" in
-        ""|haiku|sonnet|flash|*haiku*|*sonnet*|*flash*)
-            local _floor_target="opus-4-6"
-            if [[ -z "${FLEET_MODEL:-}" ]]; then
-                _floor_target="opus"
-            fi
+        opus|claude-opus-5-6) ;;
+        ""|haiku|sonnet|fable|flash|opus-*|claude-*|*haiku*|*sonnet*|*fable*|*flash*)
+            local _floor_target="opus"
             local _amb_mf="${CHUMP_AMBIENT_LOG:-${CHUMP_AMBIENT_FILE:-$REPO_ROOT/.chump-locks/ambient.jsonl}}"
             mkdir -p "$(dirname "$_amb_mf")" 2>/dev/null || true
             # scanner-anchor: "kind":"model_floor_violation"
             printf '{"ts":"%s","kind":"model_floor_violation","gap_id":"%s","requested":"%s","actual":"%s","agent_id":"%s"}\n' \
                 "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "${GAP_ID:-startup}" "${_req:-empty}" "$_floor_target" "${AGENT_ID:-?}" \
                 >> "$_amb_mf" 2>/dev/null || true
-            echo "[worker.sh] WARN (CREDIBLE-1612): FLEET_BACKEND=claude resolved model '${_req:-empty}' below Opus 4.6 floor; overriding to $_floor_target" >&2
+            echo "[worker.sh] WARN (CREDIBLE-1612): FLEET_BACKEND=claude resolved model '${_req:-empty}' below Opus 5.6 lock; overriding to $_floor_target" >&2
             FLEET_MODEL="$_floor_target"
             _model_selected_reason="credible_1612_model_floor"
             ;;

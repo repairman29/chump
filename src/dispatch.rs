@@ -1723,7 +1723,7 @@ pub fn select_model_for_gap(
     "opus"
 }
 
-/// Upgrade any legacy `haiku` / `sonnet` / `flash` model string up to the Opus 4.6+ floor (`"claude-opus-4-6"` or `"opus"`).
+/// Upgrade any legacy `haiku` / `sonnet` / `flash` / `fable` / pre-5.6 Claude model string up to `"claude-opus-5-6"` or `"opus"`.
 pub fn enforce_routing_floor(
     model: &str,
     _priority: &str,
@@ -1732,15 +1732,22 @@ pub fn enforce_routing_floor(
 ) -> String {
     let trimmed = model.trim();
     let lower = trimmed.to_ascii_lowercase();
-    if lower.is_empty() || lower == "haiku" || lower == "sonnet" || lower == "flash" {
+    if lower.is_empty()
+        || lower == "haiku"
+        || lower == "sonnet"
+        || lower == "flash"
+        || lower == "fable"
+        || lower == "opus"
+    {
         return "opus".to_string();
     }
-    if lower.contains("sonnet")
+    if lower.contains("claude")
+        || lower.contains("opus")
+        || lower.contains("sonnet")
         || lower.contains("haiku")
-        || lower == "claude-opus-4-5"
-        || lower.starts_with("claude-3-")
+        || lower.contains("fable")
     {
-        return "claude-opus-4-6".to_string();
+        return "claude-opus-5-6".to_string();
     }
     trimmed.to_string()
 }
@@ -7006,12 +7013,21 @@ mod tests {
         assert_eq!(enforce_routing_floor("haiku", "P0", "", "small P0"), "opus");
         assert_eq!(
             enforce_routing_floor("claude-haiku-4-5", "P0", "", "small P0"),
-            "claude-opus-4-6"
+            "claude-opus-5-6"
         );
         assert_eq!(
             enforce_routing_floor("claude-sonnet-5-5", "P2", "", "any gap"),
-            "claude-opus-4-6"
+            "claude-opus-5-6"
         );
+        assert_eq!(
+            enforce_routing_floor("opus-5-5", "P2", "", "any gap"),
+            "claude-opus-5-6"
+        );
+        assert_eq!(
+            enforce_routing_floor("claude-3-opus-20240229", "P2", "", "any gap"),
+            "claude-opus-5-6"
+        );
+        assert_eq!(enforce_routing_floor("fable", "P2", "", "docs"), "opus");
     }
 
     #[test]
