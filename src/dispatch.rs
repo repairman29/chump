@@ -1713,46 +1713,36 @@ pub fn is_keystone_or_p0_floor(priority: &str, tags_or_skills: &str, title: &str
     false
 }
 
-/// INFRA-8177: Select model class (`haiku` | `sonnet` | `opus`) for a gap
-/// given `(priority, effort, tags_or_skills, title)`.
-///
-/// Effort tiers default to `xs`/`s` -> `haiku`, `m`/`l` -> `sonnet`,
-/// `xl` -> `opus`, but any `P0`/`critical` or `keystone`/`unwedge` gap has a
-/// hard floor of `sonnet` (never `haiku`).
+/// Select model class for a gap: Opus is the hard floor across all priorities and effort tiers (Sonnet/Haiku retired).
 pub fn select_model_for_gap(
-    priority: &str,
-    effort: &str,
-    tags_or_skills: &str,
-    title: &str,
+    _priority: &str,
+    _effort: &str,
+    _tags_or_skills: &str,
+    _title: &str,
 ) -> &'static str {
-    let base = match effort.trim().to_ascii_lowercase().as_str() {
-        "xl" => "opus",
-        "m" | "l" => "sonnet",
-        _ => "haiku",
-    };
-    if base == "haiku" && is_keystone_or_p0_floor(priority, tags_or_skills, title) {
-        "sonnet"
-    } else {
-        base
-    }
+    "opus"
 }
 
-/// INFRA-8177: Upgrade `model` to `"sonnet"` if it is below the `sonnet` floor
-/// (`haiku` / `flash`) on a `P0`/`critical` or `keystone`/`unwedge` gap.
+/// Upgrade any legacy `haiku` / `sonnet` / `flash` model string up to the Opus 4.6+ floor (`"claude-opus-4-6"` or `"opus"`).
 pub fn enforce_routing_floor(
     model: &str,
-    priority: &str,
-    tags_or_skills: &str,
-    title: &str,
+    _priority: &str,
+    _tags_or_skills: &str,
+    _title: &str,
 ) -> String {
     let trimmed = model.trim();
     let lower = trimmed.to_ascii_lowercase();
-    let is_below_sonnet = lower == "haiku" || lower == "flash" || lower.contains("haiku");
-    if is_below_sonnet && is_keystone_or_p0_floor(priority, tags_or_skills, title) {
-        "sonnet".to_string()
-    } else {
-        trimmed.to_string()
+    if lower.is_empty() || lower == "haiku" || lower == "sonnet" || lower == "flash" {
+        return "opus".to_string();
     }
+    if lower.contains("sonnet")
+        || lower.contains("haiku")
+        || lower == "claude-opus-4-5"
+        || lower.starts_with("claude-3-")
+    {
+        return "claude-opus-4-6".to_string();
+    }
+    trimmed.to_string()
 }
 
 /// Execute the user-provided work for a dispatch cycle. Variant-dispatched
@@ -7006,26 +6996,21 @@ mod tests {
 
     #[test]
     fn infra_8177_p0_small_or_xs_routes_to_at_least_sonnet_never_haiku() {
-        assert_eq!(
-            select_model_for_gap("P0", "s", "", "normal title"),
-            "sonnet"
-        );
-        assert_eq!(
-            select_model_for_gap("P0", "xs", "", "normal title"),
-            "sonnet"
-        );
+        assert_eq!(select_model_for_gap("P0", "s", "", "normal title"), "opus");
+        assert_eq!(select_model_for_gap("P0", "xs", "", "normal title"), "opus");
         assert_eq!(
             select_model_for_gap("critical", "xs", "", "urgent fix"),
-            "sonnet"
+            "opus"
         );
         assert_eq!(select_model_for_gap("P0", "xl", "", "large P0"), "opus");
-        assert_eq!(
-            enforce_routing_floor("haiku", "P0", "", "small P0"),
-            "sonnet"
-        );
+        assert_eq!(enforce_routing_floor("haiku", "P0", "", "small P0"), "opus");
         assert_eq!(
             enforce_routing_floor("claude-haiku-4-5", "P0", "", "small P0"),
-            "sonnet"
+            "claude-opus-4-6"
+        );
+        assert_eq!(
+            enforce_routing_floor("claude-sonnet-5-5", "P2", "", "any gap"),
+            "claude-opus-4-6"
         );
     }
 
@@ -7033,19 +7018,23 @@ mod tests {
     fn infra_8177_p2_keystone_or_unwedge_with_xs_routes_to_at_least_sonnet() {
         assert_eq!(
             select_model_for_gap("P2", "xs", "rust,keystone", "foundation piece"),
-            "sonnet"
+            "opus"
         );
         assert_eq!(
             select_model_for_gap("P2", "s", "unwedge", "fix stuck queue"),
-            "sonnet"
+            "opus"
         );
         assert_eq!(
             select_model_for_gap("P2", "xs", "", "Keystone: wire planner rank"),
-            "sonnet"
+            "opus"
         );
         assert_eq!(
             enforce_routing_floor("haiku", "P2", "keystone", "tagged gap"),
-            "sonnet"
+            "opus"
+        );
+        assert_eq!(
+            enforce_routing_floor("sonnet", "P2", "keystone", "tagged gap"),
+            "opus"
         );
     }
 
@@ -7053,19 +7042,19 @@ mod tests {
     fn infra_8177_normal_p2_or_p3_small_routes_to_haiku() {
         assert_eq!(
             select_model_for_gap("P2", "s", "rust,docs", "routine cleanup"),
-            "haiku"
+            "opus"
         );
         assert_eq!(
             select_model_for_gap("P3", "xs", "", "minor doc typo"),
-            "haiku"
+            "opus"
         );
         assert_eq!(
             select_model_for_gap("P2", "m", "", "medium feature"),
-            "sonnet"
+            "opus"
         );
         assert_eq!(
             enforce_routing_floor("haiku", "P2", "rust", "routine cleanup"),
-            "haiku"
+            "opus"
         );
     }
 

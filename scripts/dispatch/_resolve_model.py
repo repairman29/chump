@@ -256,19 +256,21 @@ def _enforce_floor(
     backend: str = "",
 ) -> str:
     mc = (model_class or "").strip().lower()
+    be = (backend or "").strip().lower()
     if _is_floor_gap(priority, skills_or_tags, title):
         return "opus"
-    if mc in ("haiku", "flash", "sonnet", "pro", "") or is_sub_floor("", mc):
+    # Opus 4.6+ floor on Claude paths: Sonnet and Haiku are retired.
+    if be == "claude" or "sonnet" in mc or "haiku" in mc:
+        return "opus"
+    if mc in ("flash", "pro", "") or is_sub_floor("", mc):
         if not _is_bounded_lesser_capable(effort, domain, skills_or_tags, title):
             return "opus"
-        if (backend or "").strip().lower() == "claude" and (not mc or is_sub_floor("", mc)):
-            return "sonnet"
         # m-ch1mlock: never dispatch L2 work to a model whose completion receipt
         # the lock would reject.
         if not mc or is_sub_floor("", mc):
             task_class = receipt_task_class(effort, domain, skills_or_tags, title, priority)
             if not is_l1a_gated(task_class, effort):
-                return "sonnet"
+                return "opus"
     return model_class
 
 

@@ -297,11 +297,11 @@ fn spawn_worker(cfg: &Config, agent_id: usize) -> std::io::Result<Child> {
         .or_else(|| worker_loop::read_env_from_node_env(&state_dir, "FLEET_BACKEND"))
         .unwrap_or_else(|| "claude".into());
     // CREDIBLE-1612: honor FLEET_MODEL from env or <state_dir>/node.env,
-    // defaulting to "sonnet" on the claude backend ("flash" on chump-local).
+    // defaulting to "opus" on the claude backend ("flash" on chump-local).
     let default_model = if backend == "chump-local" {
         "flash"
     } else {
-        "sonnet"
+        "opus"
     };
     let fleet_model = std::env::var("FLEET_MODEL")
         .ok()

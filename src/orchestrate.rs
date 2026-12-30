@@ -33,16 +33,21 @@ use std::io::{self, BufRead, Write};
 use std::path::Path;
 use std::time::{Duration, Instant};
 
-/// Maps FLEET_MODEL env → concrete model identifier for the orchestrator session.
-/// Workers default to sonnet; the orchestrator defaults to opus.
+/// Maps FLEET_MODEL env -> concrete model identifier (Opus 4.6 hard floor; Sonnet/Haiku retired).
 fn resolve_model() -> String {
     match std::env::var("FLEET_MODEL").ok().as_deref() {
-        Some("haiku") => "claude-haiku-5-5".to_string(),
-        Some("sonnet") => "claude-sonnet-5-5".to_string(),
+        Some("haiku") | Some("sonnet") | Some("opus-4-6") => "claude-opus-4-6".to_string(),
         Some("fable") => "claude-fable-5-2".to_string(),
         Some("opus-5-5") => "claude-opus-5-5".to_string(),
         Some("opus") => "claude-opus-5-6".to_string(),
-        Some(other) if !other.is_empty() => other.to_string(),
+        Some(other) if !other.is_empty() => {
+            let low = other.to_ascii_lowercase();
+            if low.contains("sonnet") || low.contains("haiku") {
+                "claude-opus-4-6".to_string()
+            } else {
+                other.to_string()
+            }
+        }
         _ => "claude-opus-5-6".to_string(),
     }
 }
