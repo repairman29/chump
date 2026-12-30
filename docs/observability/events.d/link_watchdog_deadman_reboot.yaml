@@ -1,0 +1,15 @@
+  - kind: link_watchdog_deadman_reboot
+    effect_metric: resilient
+    emitter: scripts/node/link-watchdog.sh
+    trigger: >-
+      a wireless-only node's default-route link has stayed continuously
+      unhealthy past DEADMAN_REBOOT_THRESHOLD consecutive failed ticks
+      (default 30) after spending its entire rolling-hour iwlwifi driver
+      reload budget (default 3), and fewer than MAX_REBOOTS_PER_WINDOW
+      deadman reboots (default 1 per 6h rolling window) have fired, so
+      the watchdog triggers a guarded systemctl reboot to clear PCIe Wi-Fi
+      firmware wedging without requiring a physical power-button press.
+    consumers: [fleet-brief, cockpit, operator-recall]
+    fields_required: [ts, kind, body]
+    expected_volume: "0 on a healthy node; at most 1 per 6 hours during an unrecoverable wireless firmware wedge"
+    status: stable

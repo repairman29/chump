@@ -47,10 +47,15 @@
 #   NET_SYSFS_DIR          default /sys/class/net
 #   STATE_FILE             default $HOME/.chump/link-watchdog.state
 #   RELOAD_LOG_FILE        default $HOME/.chump/link-watchdog.reloads
+#   REBOOT_LOG_FILE        default $HOME/.chump/link-watchdog.reboots
 #   AMBIENT_FILE           default $REPO_ROOT/.chump-locks/ambient.jsonl
 #   WPA_RESTART_THRESHOLD  default 2
 #   DRIVER_RELOAD_THRESHOLD default 4
 #   MAX_RELOADS_PER_HOUR   default 3
+#   DEADMAN_REBOOT_ENABLED default 1 (wireless-only last-resort reboot once reloads are spent)
+#   DEADMAN_REBOOT_THRESHOLD default 30
+#   DEADMAN_REBOOT_WINDOW_S default 21600 (6h rolling window)
+#   MAX_REBOOTS_PER_WINDOW default 1
 #   PING_TIMEOUT_S         default 2
 set -uo pipefail
 
@@ -65,10 +70,15 @@ NETWORKCTL_BIN="${NETWORKCTL_BIN:-networkctl}"
 NET_SYSFS_DIR="${NET_SYSFS_DIR:-/sys/class/net}"
 STATE_FILE="${STATE_FILE:-$HOME/.chump/link-watchdog.state}"
 RELOAD_LOG_FILE="${RELOAD_LOG_FILE:-$HOME/.chump/link-watchdog.reloads}"
+REBOOT_LOG_FILE="${REBOOT_LOG_FILE:-$HOME/.chump/link-watchdog.reboots}"
 AMBIENT_FILE="${AMBIENT_FILE:-$REPO_ROOT/.chump-locks/ambient.jsonl}"
 WPA_RESTART_THRESHOLD="${WPA_RESTART_THRESHOLD:-2}"
 DRIVER_RELOAD_THRESHOLD="${DRIVER_RELOAD_THRESHOLD:-4}"
 MAX_RELOADS_PER_HOUR="${MAX_RELOADS_PER_HOUR:-3}"
+DEADMAN_REBOOT_ENABLED="${DEADMAN_REBOOT_ENABLED:-1}"
+DEADMAN_REBOOT_THRESHOLD="${DEADMAN_REBOOT_THRESHOLD:-30}"
+DEADMAN_REBOOT_WINDOW_S="${DEADMAN_REBOOT_WINDOW_S:-21600}"
+MAX_REBOOTS_PER_WINDOW="${MAX_REBOOTS_PER_WINDOW:-1}"
 PING_TIMEOUT_S="${PING_TIMEOUT_S:-2}"
 
 MODE="run"
@@ -190,6 +200,32 @@ record_reload() {
   date -u +%s >> "$RELOAD_LOG_FILE"
 }
 
+# reboots_in_window: prunes REBOOT_LOG_FILE to DEADMAN_REBOOT_WINDOW_S and echoes count
+reboots_in_window() {
+  local now cutoff count=0 line
+  now="$(date -u +%s)"
+  cutoff=$((now - DEADMAN_REBOOT_WINDOW_S))
+  [[ -f "$REBOOT_LOG_FILE" ]] || { echo 0; return; }
+  local keep=()
+  while IFS= read -r line; do
+    [[ -n "$line" ]] || continue
+    if [[ "$line" -ge "$cutoff" ]]; then
+      keep+=("$line")
+    fi
+  done < "$REBOOT_LOG_FILE"
+  count="${#keep[@]}"
+  if [[ "$MODE" != "dry-run" ]]; then
+    mkdir -p "$(dirname "$REBOOT_LOG_FILE")" 2>/dev/null || true
+    printf '%s\n' "${keep[@]}" > "$REBOOT_LOG_FILE" 2>/dev/null || true
+  fi
+  echo "$count"
+}
+
+record_reboot() {
+  mkdir -p "$(dirname "$REBOOT_LOG_FILE")" 2>/dev/null || true
+  date -u +%s >> "$REBOOT_LOG_FILE"
+}
+
 # ── actions ──────────────────────────────────────────────────────────────
 restart_wpa() {
   local iface="$1"
@@ -280,6 +316,25 @@ main() {
   if [[ "$fc" -ge "$DRIVER_RELOAD_THRESHOLD" ]]; then
     local count; count="$(reloads_in_last_hour)"
     if [[ "$count" -ge "$MAX_RELOADS_PER_HOUR" ]]; then
+      if [[ "$DEADMAN_REBOOT_ENABLED" == "1" && "$wireless" == "1" && "$fc" -ge "$DEADMAN_REBOOT_THRESHOLD" ]]; then
+        local rcount; rcount="$(reboots_in_window)"
+        if [[ "$rcount" -lt "$MAX_REBOOTS_PER_WINDOW" ]]; then
+          if [[ "$MODE" == "dry-run" ]]; then
+            log "DRY-RUN: would trigger deadman reboot (iface=$iface, fail_count=$fc, reloads=$count)"
+          else
+            log "DEADMAN REBOOT: wireless link down for $fc ticks after $count/$MAX_RELOADS_PER_HOUR driver reloads; rebooting"
+            mark_escalated
+            record_reboot
+            emit_ambient "link_watchdog_deadman_reboot" "iface=$iface fail_count=$fc reloads_this_hour=$count reboots_in_window=$((rcount + 1)) window_s=$DEADMAN_REBOOT_WINDOW_S"
+            if declare -f notify_operator >/dev/null 2>&1; then
+              notify_operator "link-watchdog deadman reboot triggered on $(hostname 2>/dev/null || echo this node): iface=$iface fail_count=$fc after $count/$MAX_RELOADS_PER_HOUR driver reloads" || true
+            fi
+            "$SYSTEMCTL_BIN" reboot >/dev/null 2>&1 || true
+          fi
+          return 1
+        fi
+        log "REFUSED deadman reboot: $rcount reboot(s) already in last ${DEADMAN_REBOOT_WINDOW_S}s (cap=$MAX_REBOOTS_PER_WINDOW)"
+      fi
       log "REFUSED: $count reload(s) already this hour (cap=$MAX_RELOADS_PER_HOUR) — exhausted"
       if [[ "$MODE" != "dry-run" ]]; then
         mark_escalated

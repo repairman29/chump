@@ -84,6 +84,7 @@ chmod +x "$STUB"/*
 SYSFS="$TMP/sysfs"
 STATE_FILE="$TMP/state"
 RELOAD_LOG="$TMP/reloads"
+REBOOT_LOG="$TMP/reboots"
 AMBIENT="$TMP/ambient.jsonl"
 
 run_wd() { # mode
@@ -92,6 +93,7 @@ run_wd() { # mode
   NET_SYSFS_DIR="$SYSFS" \
   STATE_FILE="$STATE_FILE" \
   RELOAD_LOG_FILE="$RELOAD_LOG" \
+  REBOOT_LOG_FILE="$REBOOT_LOG" \
   AMBIENT_FILE="$AMBIENT" \
   NOTIFY_OPERATOR_LIB="/nonexistent" \
   bash "$WATCHDOG" "$@"
@@ -186,6 +188,37 @@ echo "== 9: no legacy stopgap present -> retirement is a no-op =="
 rm -f "$TMP/legacy_unit_files"
 run_wd >/dev/null
 grep -q "systemctl disable --now wifi-watchdog" "$CALLS" && bad "retirement fired with no legacy unit present" || ok "no-op: nothing to retire"
+
+echo "== 10: wireless deadman reboot fires once after reloads exhausted + threshold, then 6h cap blocks 2nd =="
+rm -rf "$SYSFS" "$STATE_FILE" "$RELOAD_LOG" "$REBOOT_LOG" "$AMBIENT"
+mkdir -p "$SYSFS/wlan0/phy80211"
+echo 1 > "$SYSFS/wlan0/carrier"
+echo "default via 10.0.0.1 dev wlan0" > "$TMP/route_output"
+echo 1 > "$TMP/ping_rc"
+now_s="$(date -u +%s)"
+printf '%s\n%s\n%s\n' "$now_s" "$now_s" "$now_s" > "$RELOAD_LOG"
+printf 'fail_count=29\nescalated=1\n' > "$STATE_FILE"
+DEADMAN_REBOOT_THRESHOLD=30 run_wd >/dev/null
+grep -q "^systemctl reboot$" "$CALLS" && ok "deadman reboot: systemctl reboot fired at fail_count=30" || bad "deadman reboot did not fire"
+grep -q '"kind":"link_watchdog_deadman_reboot"' "$AMBIENT" 2>/dev/null && ok "deadman reboot: ambient event emitted" || bad "deadman reboot: missing ambient event"
+reboot_count="$(wc -l < "$REBOOT_LOG" 2>/dev/null | tr -d ' ')"
+[[ "$reboot_count" == "1" ]] && ok "deadman reboot: recorded 1 timestamp" || bad "deadman reboot: expected 1 record, got $reboot_count"
+
+# Immediate next failing tick within the 6h window MUST NOT reboot a second time
+: > "$AMBIENT"
+DEADMAN_REBOOT_THRESHOLD=30 run_wd >/dev/null
+grep -q "^systemctl reboot$" "$CALLS" && bad "deadman reboot: 6h cooldown violated on 2nd tick" || ok "deadman reboot: 6h cooldown blocked 2nd reboot"
+grep -q '"kind":"link_watchdog_exhausted"' "$AMBIENT" 2>/dev/null && ok "deadman cooldown: fell through to exhausted alert" || bad "deadman cooldown: missing exhausted alert"
+
+echo "== 11: wired link NEVER triggers deadman reboot even past threshold =="
+rm -rf "$SYSFS" "$STATE_FILE" "$RELOAD_LOG" "$REBOOT_LOG" "$AMBIENT"
+mkdir -p "$SYSFS/eth0"
+echo 0 > "$SYSFS/eth0/carrier"
+echo "default via 10.0.0.1 dev eth0" > "$TMP/route_output"
+printf '%s\n%s\n%s\n' "$now_s" "$now_s" "$now_s" > "$RELOAD_LOG"
+printf 'fail_count=35\nescalated=1\n' > "$STATE_FILE"
+DEADMAN_REBOOT_THRESHOLD=30 run_wd >/dev/null
+grep -q "^systemctl reboot$" "$CALLS" && bad "wired link triggered deadman reboot" || ok "wired link never triggers deadman reboot"
 
 echo
 echo "=== $pass passed, $fail failed ==="
