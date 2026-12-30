@@ -325,7 +325,7 @@ pub fn read_env_from_node_env(state_dir: &Path, key: &str) -> Option<String> {
 }
 
 /// CREDIBLE-1612: Resolve `FLEET_MODEL` (from `std::env`, falling back to
-/// `<state_dir>/node.env`, defaulting to `"sonnet"`) plus any set values for
+/// `<state_dir>/node.env`, defaulting to `"opus"`) plus any set values for
 /// [`FORWARDED_WORKER_ENV_VARS`] so the spawned tick/worker subprocess inherits
 /// the node's model floor and tool timeouts.
 pub fn resolve_worker_child_env(state_dir: &Path) -> Vec<(String, String)> {
@@ -335,7 +335,7 @@ pub fn resolve_worker_child_env(state_dir: &Path) -> Vec<(String, String)> {
         .map(|s| s.trim().to_string())
         .filter(|s| !s.is_empty())
         .or_else(|| read_env_from_node_env(state_dir, "FLEET_MODEL"))
-        .unwrap_or_else(|| "sonnet".to_string());
+        .unwrap_or_else(|| "opus".to_string());
     pairs.push(("FLEET_MODEL".to_string(), fleet_model));
 
     for &key in FORWARDED_WORKER_ENV_VARS {
@@ -713,15 +713,15 @@ mod tests {
         fs::create_dir_all(&state_dir).unwrap();
         fs::create_dir_all(&repo_dir).unwrap();
 
-        // 1. With no node.env and FLEET_MODEL unset, defaults to "sonnet".
+        // 1. With no node.env and FLEET_MODEL unset, defaults to "opus".
         let prev_model = std::env::var("FLEET_MODEL").ok();
         std::env::remove_var("FLEET_MODEL");
         let pairs_default = resolve_worker_child_env(&state_dir);
         assert!(
             pairs_default
                 .iter()
-                .any(|(k, v)| k == "FLEET_MODEL" && v == "sonnet"),
-            "expected FLEET_MODEL=sonnet by default, got: {pairs_default:?}"
+                .any(|(k, v)| k == "FLEET_MODEL" && v == "opus"),
+            "expected FLEET_MODEL=opus by default, got: {pairs_default:?}"
         );
 
         // 2. With node.env specifying FLEET_MODEL and timeout vars, they are read

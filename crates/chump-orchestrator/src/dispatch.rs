@@ -205,7 +205,9 @@ pub fn normalize_agy_model(raw: &str) -> String {
         "opus" | "opus-5-6" | "claude-opus-5-6" | "opus-5-5" | "claude-opus-5-5" => {
             "claude-opus-5-5-high".to_string()
         }
-        "sonnet-5-5" | "claude-sonnet-5-5" => "claude-sonnet-5-5-high".to_string(),
+        "opus-4-6" | "claude-opus-4-6" | "sonnet-5-5" | "claude-sonnet-5-5" => {
+            "claude-opus-5-5-medium".to_string()
+        }
         _ => trimmed.to_string(),
     }
 }

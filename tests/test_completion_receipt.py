@@ -108,6 +108,15 @@ class ClassifyTest(unittest.TestCase):
             rm.resolve_model("X-1", "xs", "", str(ROOT), "flash", "P2", "", "Fix typo"), "flash"
         )
 
+    def test_claude_backend_and_sonnet_inputs_clamp_to_opus_floor(self):
+        os.environ["FLEET_BACKEND"] = "claude"
+        self.addCleanup(os.environ.pop, "FLEET_BACKEND", None)
+        for fallback in ("sonnet", "claude-sonnet-5-5", "haiku", "claude-haiku-5-5", "flash"):
+            self.assertEqual(
+                rm.resolve_model("X-1", "xs", "docs", str(ROOT), fallback, "P2", "", "Fix typo"),
+                "opus",
+            )
+
 
 class UpsertTest(unittest.TestCase):
     def test_replaces_agent_receipt_and_clears_stale_hold(self):

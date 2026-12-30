@@ -2851,11 +2851,18 @@ fn implement_gap(opts: &Opts, clone_dir: &Path, gap: &ProposedGap) -> Result<Str
         let claude_bin =
             std::env::var("CHUMP_IMPROVE_CLAUDE_BIN").unwrap_or_else(|_| "claude".to_string());
         let claude_model = match std::env::var("FLEET_MODEL").ok().as_deref() {
-            Some("sonnet") => "claude-sonnet-5-5".to_string(),
+            Some("sonnet") | Some("haiku") | Some("opus-4-6") => "claude-opus-4-6".to_string(),
             Some("opus") => "claude-opus-5-6".to_string(),
             Some("opus-5-5") => "claude-opus-5-5".to_string(),
             Some("fable") => "claude-fable-5-2".to_string(),
-            Some(m) if !m.trim().is_empty() && m != "haiku" => m.trim().to_string(),
+            Some(m) if !m.trim().is_empty() => {
+                let low = m.trim().to_ascii_lowercase();
+                if low.contains("sonnet") || low.contains("haiku") {
+                    "claude-opus-4-6".to_string()
+                } else {
+                    m.trim().to_string()
+                }
+            }
             // Opus-first worker default on $0 Claude Ultra OAuth.
             _ => default_claude_model().to_string(),
         };
@@ -3065,10 +3072,18 @@ fn implement_gap(opts: &Opts, clone_dir: &Path, gap: &ProposedGap) -> Result<Str
             "landed no edit"
         };
         let claude_model = match std::env::var("FLEET_MODEL").ok().as_deref() {
-            Some("sonnet") => "claude-sonnet-5-5".to_string(),
+            Some("sonnet") | Some("haiku") | Some("opus-4-6") => "claude-opus-4-6".to_string(),
             Some("opus") => "claude-opus-5-6".to_string(),
             Some("opus-5-5") => "claude-opus-5-5".to_string(),
             Some("fable") => "claude-fable-5-2".to_string(),
+            Some(m) if !m.trim().is_empty() => {
+                let low = m.trim().to_ascii_lowercase();
+                if low.contains("sonnet") || low.contains("haiku") {
+                    "claude-opus-4-6".to_string()
+                } else {
+                    m.trim().to_string()
+                }
+            }
             // Opus-first escalation default on $0 Claude Ultra OAuth.
             _ => default_claude_model().to_string(),
         };
@@ -8228,13 +8243,15 @@ pub(crate) fn default_claude_model() -> &'static str {
     "claude-opus-5-6"
 }
 
-/// Anti-downgrade fallback chain for `--fallback-model`: Opus 5.6 coding falls
-/// back only to Opus 5.5 (never silently degrading coding to low-yield Sonnet).
+/// Anti-downgrade fallback chain for `--fallback-model`: Opus 4.6 is the hard floor (Sonnet retired).
 pub(crate) fn claude_fallback_models(model: &str) -> Option<&'static str> {
     match model {
-        "claude-opus-5-6" => Some("claude-opus-5-5"),
-        "claude-fable-5-2" | "claude-fable-5" => Some("claude-opus-5-6,claude-opus-5-5"),
-        "claude-opus-5-5" | "claude-opus-4-7" => None,
+        "claude-opus-5-6" => Some("claude-opus-5-5,claude-opus-4-6"),
+        "claude-fable-5-2" | "claude-fable-5" => {
+            Some("claude-opus-5-6,claude-opus-5-5,claude-opus-4-6")
+        }
+        "claude-opus-5-5" => Some("claude-opus-4-6"),
+        "claude-opus-4-7" | "claude-opus-4-6" => None,
         _ => None,
     }
 }
@@ -8248,7 +8265,7 @@ mod zero_waste_156_default_model_tests {
         assert_eq!(default_claude_model(), "claude-opus-5-6");
         assert_eq!(
             claude_fallback_models(default_claude_model()),
-            Some("claude-opus-5-5")
+            Some("claude-opus-5-5,claude-opus-4-6")
         );
     }
 
@@ -8256,17 +8273,21 @@ mod zero_waste_156_default_model_tests {
     fn explicit_frontier_models_never_silently_downgrade_to_sonnet() {
         assert_eq!(
             claude_fallback_models("claude-fable-5-2"),
-            Some("claude-opus-5-6,claude-opus-5-5")
+            Some("claude-opus-5-6,claude-opus-5-5,claude-opus-4-6")
         );
         assert_eq!(
             claude_fallback_models("claude-fable-5"),
-            Some("claude-opus-5-6,claude-opus-5-5")
+            Some("claude-opus-5-6,claude-opus-5-5,claude-opus-4-6")
         );
         assert_eq!(
             claude_fallback_models("claude-opus-5-6"),
-            Some("claude-opus-5-5")
+            Some("claude-opus-5-5,claude-opus-4-6")
         );
-        assert_eq!(claude_fallback_models("claude-opus-5-5"), None);
+        assert_eq!(
+            claude_fallback_models("claude-opus-5-5"),
+            Some("claude-opus-4-6")
+        );
+        assert_eq!(claude_fallback_models("claude-opus-4-6"), None);
         assert_eq!(claude_fallback_models("claude-opus-4-7"), None);
         assert_eq!(claude_fallback_models("some-custom-model"), None);
     }

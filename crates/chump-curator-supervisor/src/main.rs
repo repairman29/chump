@@ -1663,7 +1663,7 @@ async fn spawn_sonnet(
             "kind": "sub_agent_dispatched",
             "role": det.role,
             "gap_id": gap_id,
-            "model": "sonnet",
+            "model": "claude-opus-4-6",
             "delegated": true,
         }),
     );
@@ -1672,7 +1672,7 @@ async fn spawn_sonnet(
     // doesn't block on LLM latency. Background process inherits ambient.
     tokio::spawn(async move {
         let status = tokio::process::Command::new("claude")
-            .args(["-p", "--model", "claude-sonnet-4-5", &prompt])
+            .args(["-p", "--model", "claude-opus-4-6", &prompt])
             .status()
             .await;
         match status {
