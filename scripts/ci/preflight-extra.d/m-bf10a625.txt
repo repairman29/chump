@@ -1,0 +1,2 @@
+# m-bf10a625: empty-diff PR gate (script contract + review-organ hold)
+scripts/ci/test-check-empty-diff.sh

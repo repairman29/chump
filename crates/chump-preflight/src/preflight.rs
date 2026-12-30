@@ -1382,11 +1382,59 @@ fn run_prscope_check(repo_root: &std::path::Path, threshold: usize) -> (String, 
     }
 }
 
-/// INFRA-1792: folds docs_delta_failed and prscope_failed into overall exit-code wiring.
+/// m-bf10a625: refuse a branch that has commits but no net diff. The rule lives
+/// in scripts/ci/check-empty-diff.sh (shared with the review organ); this only
+/// maps its exit code: 1 = empty → fail, 0 → pass, anything else (diff not
+/// computable, script absent) → warn, never block.
+/// Returns (message, should_fail). Empty message = nothing to report.
+fn run_empty_diff_check(repo_root: &std::path::Path) -> (String, bool) {
+    let script = repo_root.join("scripts/ci/check-empty-diff.sh");
+    let (code, text) = match Command::new("bash")
+        .arg(&script)
+        .current_dir(repo_root)
+        .output()
+    {
+        Ok(o) => (
+            o.status.code(),
+            format!(
+                "{}{}",
+                String::from_utf8_lossy(&o.stdout),
+                String::from_utf8_lossy(&o.stderr)
+            ),
+        ),
+        Err(e) => (None, e.to_string()),
+    };
+    match code {
+        Some(0) => (String::new(), false),
+        Some(1) => (format!("✖  empty-diff: {}", text.trim()), true),
+        _ => (format!("⚠  empty-diff not checked: {}", text.trim()), false),
+    }
+}
+
+/// Runs the empty-diff gate and prints its status line. True = must fail.
+fn report_empty_diff_gate(repo_root: &std::path::Path) -> bool {
+    let (msg, fail) = run_empty_diff_check(repo_root);
+    let symbol = match (fail, msg.is_empty()) {
+        (true, _) => "✗",
+        (false, true) => "✓",
+        (false, false) => "·",
+    };
+    eprintln!("[preflight] empty-diff ... {symbol}");
+    if !msg.is_empty() {
+        eprintln!("{msg}");
+    }
+    fail
+}
+
+/// INFRA-1792: folds the inline gate outcomes into overall exit-code wiring.
 /// This is a pure helper so the fold logic itself is unit-testable (mutant-pinned).
 /// Returns true if the preflight should exit non-zero.
-fn fold_gate_failures(docs_delta_failed: bool, prscope_failed: bool) -> bool {
-    docs_delta_failed || prscope_failed
+fn fold_gate_failures(
+    docs_delta_failed: bool,
+    prscope_failed: bool,
+    empty_diff_failed: bool,
+) -> bool {
+    docs_delta_failed || prscope_failed || empty_diff_failed
 }
 
 /// RESILIENT-2334: entries from the legacy overflow file PLUS every
@@ -1984,6 +2032,7 @@ pub fn run(argv: &[String]) -> i32 {
     // auto-skip so a gate already failing on trunk never blocks a ship.
     if args.structural {
         return run_structural(
+            &repo_root,
             args.keep_going,
             args.json,
             &main_red_gates,
@@ -2429,6 +2478,9 @@ pub fn run(argv: &[String]) -> i32 {
         }
         prscope_failed = fail;
     }
+
+    // m-bf10a625: empty-diff gate (inline, every invocation).
+    let empty_diff_failed = report_empty_diff_gate(&repo_root);
 
     // INFRA-1854: pr-hygiene local gate. Mirrors ci.yml pr-hygiene job —
     // wraps CREDIBLE-027 mass-deletion + INFRA-1568 broad-canary sub-checks
@@ -4096,7 +4148,8 @@ pub fn run(argv: &[String]) -> i32 {
     // INFRA-1788: fold the inline docs-delta-trailer outcome into the
     // overall pass/fail decision (it runs outside the generic step loop).
     // INFRA-1792: also fold prscope_failed (pr-scope-sanity gate).
-    if fold_gate_failures(docs_delta_failed, prscope_failed) {
+    // m-bf10a625: and empty_diff_failed.
+    if fold_gate_failures(docs_delta_failed, prscope_failed, empty_diff_failed) {
         any_failed = true;
     }
 
@@ -4129,6 +4182,9 @@ pub fn run(argv: &[String]) -> i32 {
         }
         if prscope_failed {
             new_failures.push("pr-scope-sanity".to_string());
+        }
+        if empty_diff_failed {
+            new_failures.push("empty-diff".to_string());
         }
 
         // Output sections per AC #3.
@@ -4256,6 +4312,7 @@ pub fn run(argv: &[String]) -> i32 {
 /// on origin/main never blocks a ship). On failure, prints the failing gate
 /// names so the caller (bot-merge) can surface them. Returns an exit code.
 fn run_structural(
+    repo_root: &std::path::Path,
     keep_going: bool,
     json: bool,
     main_red_gates: &[String],
@@ -4270,7 +4327,21 @@ fn run_structural(
     let mut failed_gates: Vec<&'static str> = vec![];
     let mut json_results: Vec<String> = vec![];
 
+    // m-bf10a625: bot-merge pushes run only this subset, so the empty-diff gate
+    // must be here too. Inline because exit 2 (not computable) warns, not fails.
+    let empty_diff_failed = report_empty_diff_gate(repo_root);
+    if empty_diff_failed {
+        failed_gates.push("empty-diff");
+        if json {
+            json_results
+                .push(r#"{"step":"empty-diff","status":"Fail","elapsed_ms":0}"#.to_string());
+        }
+    }
+
     for &(name, script) in STRUCTURAL_GATES {
+        if empty_diff_failed && !keep_going {
+            break;
+        }
         // INFRA-2422: auto-skip gates already failing on origin/main so a
         // trunk-RED structural gate never blocks the fleet's own ship path.
         if main_red_gates.iter().any(|g| g == name) {
@@ -6283,24 +6354,110 @@ mod tests {
     #[test]
     fn infra1792_fold_gate_failures_exit_code_wiring() {
         // Both false → pass (exit 0)
-        assert!(!fold_gate_failures(false, false), "both false should pass");
+        assert!(
+            !fold_gate_failures(false, false, false),
+            "both false should pass"
+        );
 
         // docs_delta_failed true → fail (exit 1)
         assert!(
-            fold_gate_failures(true, false),
+            fold_gate_failures(true, false, false),
             "docs_delta_failed=true should fail"
         );
 
         // prscope_failed true → fail (exit 1)
         assert!(
-            fold_gate_failures(false, true),
+            fold_gate_failures(false, true, false),
             "prscope_failed=true should fail"
         );
 
         // Both true → fail (exit 1)
         assert!(
-            fold_gate_failures(true, true),
+            fold_gate_failures(true, true, false),
             "both true should fail (double-fault)"
         );
+    }
+
+    fn git(repo: &std::path::Path, args: &[&str]) {
+        let ok = Command::new("git")
+            .args(["-c", "user.email=t@t", "-c", "user.name=t"])
+            .args(args)
+            .current_dir(repo)
+            .status()
+            .expect("git")
+            .success();
+        assert!(ok, "git {args:?}");
+    }
+
+    /// Repo with the real check-empty-diff.sh, `origin/main` at the first commit.
+    fn empty_diff_repo() -> tempfile::TempDir {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let repo = dir.path();
+        std::fs::create_dir_all(repo.join("scripts/ci")).unwrap();
+        std::fs::copy(
+            concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/../../scripts/ci/check-empty-diff.sh"
+            ),
+            repo.join("scripts/ci/check-empty-diff.sh"),
+        )
+        .unwrap();
+        git(repo, &["init", "-q", "."]);
+        git(repo, &["add", "-A"]);
+        git(repo, &["commit", "-q", "-m", "init"]);
+        git(repo, &["update-ref", "refs/remotes/origin/main", "HEAD"]);
+        dir
+    }
+
+    #[test]
+    fn empty_diff_fails_only_a_clean_branch_with_commits_and_no_net_diff() {
+        let dir = empty_diff_repo();
+        let repo = dir.path();
+        assert_eq!(run_empty_diff_check(repo), (String::new(), false), "fresh");
+
+        git(repo, &["commit", "-q", "--allow-empty", "-m", "nothing"]);
+        let (msg, fail) = run_empty_diff_check(repo);
+        assert!(fail, "{msg}");
+        assert!(msg.contains("net diff is empty"), "{msg}");
+        assert!(report_empty_diff_gate(repo));
+
+        std::fs::write(repo.join("work.txt"), "x").unwrap();
+        assert_eq!(run_empty_diff_check(repo), (String::new(), false), "dirty");
+
+        git(repo, &["add", "-A"]);
+        git(repo, &["commit", "-q", "-m", "work"]);
+        assert_eq!(run_empty_diff_check(repo), (String::new(), false), "real");
+        assert!(!report_empty_diff_gate(repo));
+    }
+
+    #[test]
+    fn empty_diff_warns_but_never_blocks_when_not_computable() {
+        let dir = empty_diff_repo();
+        let repo = dir.path();
+        git(repo, &["commit", "-q", "--allow-empty", "-m", "nothing"]);
+        git(repo, &["update-ref", "-d", "refs/remotes/origin/main"]);
+        let (msg, fail) = run_empty_diff_check(repo);
+        assert!(!fail && msg.contains("not checked"), "no base: {msg}");
+
+        std::fs::remove_file(repo.join("scripts/ci/check-empty-diff.sh")).unwrap();
+        let (msg, fail) = run_empty_diff_check(repo);
+        assert!(!fail && msg.contains("not checked"), "no script: {msg}");
+    }
+
+    #[test]
+    fn empty_diff_failure_is_folded_into_exit_code() {
+        assert!(fold_gate_failures(false, false, true));
+    }
+
+    /// The structural subset is what bot-merge pushes run; pin its exit code.
+    /// Without --keep-going it stops at empty-diff, so no other gate runs here.
+    #[test]
+    fn empty_diff_fails_structural_run() {
+        let dir = empty_diff_repo();
+        git(
+            dir.path(),
+            &["commit", "-q", "--allow-empty", "-m", "nothing"],
+        );
+        assert_eq!(run_structural(dir.path(), false, false, &[], ""), 1);
     }
 }
