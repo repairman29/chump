@@ -84,6 +84,7 @@ chmod +x "$STUB"/*
 SYSFS="$TMP/sysfs"
 STATE_FILE="$TMP/state"
 RELOAD_LOG="$TMP/reloads"
+REBOOT_LOG="$TMP/reboots"
 AMBIENT="$TMP/ambient.jsonl"
 
 run_wd() { # mode
@@ -92,6 +93,7 @@ run_wd() { # mode
   NET_SYSFS_DIR="$SYSFS" \
   STATE_FILE="$STATE_FILE" \
   RELOAD_LOG_FILE="$RELOAD_LOG" \
+  REBOOT_LOG_FILE="$REBOOT_LOG" \
   AMBIENT_FILE="$AMBIENT" \
   NOTIFY_OPERATOR_LIB="/nonexistent" \
   bash "$WATCHDOG" "$@"
@@ -186,6 +188,78 @@ echo "== 9: no legacy stopgap present -> retirement is a no-op =="
 rm -f "$TMP/legacy_unit_files"
 run_wd >/dev/null
 grep -q "systemctl disable --now wifi-watchdog" "$CALLS" && bad "retirement fired with no legacy unit present" || ok "no-op: nothing to retire"
+
+echo "== 10: wireless deadman reboot fires once after reloads exhausted + threshold, notifies operator, then 6h cap blocks 2nd =="
+rm -rf "$SYSFS" "$STATE_FILE" "$RELOAD_LOG" "$REBOOT_LOG" "$AMBIENT" "$TMP/notified.log"
+mkdir -p "$SYSFS/wlan0/phy80211"
+echo 1 > "$SYSFS/wlan0/carrier"
+echo "default via 192.0.2.1 dev wlan0" > "$TMP/route_output"
+echo 1 > "$TMP/ping_rc"
+cat > "$TMP/notify-stub.sh" <<EOF
+notify_operator() { printf '%s\n' "\$*" >> "$TMP/notified.log"; }
+EOF
+now_s="$(date -u +%s)"
+printf '%s\n%s\n%s\n' "$now_s" "$now_s" "$now_s" > "$RELOAD_LOG"
+printf 'fail_count=29\nescalated=1\n' > "$STATE_FILE"
+NOTIFY_OPERATOR_LIB="$TMP/notify-stub.sh" DEADMAN_REBOOT_THRESHOLD=30 PATH="$STUB:$PATH" \
+  NET_SYSFS_DIR="$SYSFS" STATE_FILE="$STATE_FILE" RELOAD_LOG_FILE="$RELOAD_LOG" \
+  REBOOT_LOG_FILE="$REBOOT_LOG" AMBIENT_FILE="$AMBIENT" bash "$WATCHDOG" >/dev/null
+grep -q "^systemctl reboot$" "$CALLS" && ok "deadman reboot: systemctl reboot fired at fail_count=30" || bad "deadman reboot did not fire"
+grep -q "deadman reboot triggered" "$TMP/notified.log" 2>/dev/null && ok "deadman reboot: notify_operator invoked" || bad "deadman reboot: notify_operator did not run"
+grep -q '"kind":"link_watchdog_deadman_reboot"' "$AMBIENT" 2>/dev/null && ok "deadman reboot: ambient event emitted" || bad "deadman reboot: missing ambient event"
+[[ "$(fail_count)" == "0" ]] && ok "deadman reboot: fail_count reset to 0 before reboot" || bad "deadman reboot: fail_count not reset (got $(fail_count))"
+reboot_count="$(wc -l < "$REBOOT_LOG" 2>/dev/null | tr -d ' ')"
+[[ "$reboot_count" == "1" ]] && ok "deadman reboot: recorded 1 timestamp" || bad "deadman reboot: expected 1 record, got $reboot_count"
+
+# Even if fail_count climbs back to 30 inside the 6h window (including torn/unterminated timestamp), a 2nd reboot MUST be refused
+: > "$AMBIENT"
+printf '%s' "$now_s" > "$REBOOT_LOG"
+printf 'fail_count=29\nescalated=1\n' > "$STATE_FILE"
+DEADMAN_REBOOT_THRESHOLD=30 run_wd >/dev/null
+grep -q "^systemctl reboot$" "$CALLS" && bad "deadman reboot: 6h cooldown violated on torn timestamp" || ok "deadman reboot: 6h cooldown held even on unterminated timestamp"
+grep -q '"kind":"link_watchdog_exhausted"' "$AMBIENT" 2>/dev/null && ok "deadman cooldown: fell through to exhausted alert" || bad "deadman cooldown: missing exhausted alert"
+
+echo "== 11: wired link and dual-homed healthy wired NIC NEVER trigger deadman reboot =="
+rm -rf "$SYSFS" "$STATE_FILE" "$RELOAD_LOG" "$REBOOT_LOG" "$AMBIENT"
+mkdir -p "$SYSFS/eth0/device"
+echo 0 > "$SYSFS/eth0/carrier"
+echo "default via 192.0.2.1 dev eth0" > "$TMP/route_output"
+printf '%s\n%s\n%s\n' "$now_s" "$now_s" "$now_s" > "$RELOAD_LOG"
+printf 'fail_count=35\nescalated=1\n' > "$STATE_FILE"
+DEADMAN_REBOOT_THRESHOLD=30 run_wd >/dev/null
+grep -q "^systemctl reboot$" "$CALLS" && bad "wired link triggered deadman reboot" || ok "wired link never triggers deadman reboot"
+
+# Dual-homed: wlan0 is default route & broken, but physical eth0 has carrier=1 -> refuse reboot
+rm -rf "$SYSFS" "$REBOOT_LOG"
+mkdir -p "$SYSFS/wlan0/phy80211" "$SYSFS/eth0/device"
+echo 1 > "$SYSFS/wlan0/carrier"
+echo 1 > "$SYSFS/eth0/carrier"
+echo "default via 192.0.2.1 dev wlan0" > "$TMP/route_output"
+printf 'fail_count=29\nescalated=1\n' > "$STATE_FILE"
+DEADMAN_REBOOT_THRESHOLD=30 run_wd >/dev/null
+grep -q "^systemctl reboot$" "$CALLS" && bad "dual-homed healthy eth0 still rebooted" || ok "dual-homed healthy wired NIC refused reboot"
+
+echo "== 12: corrupt or unwritable REBOOT_LOG_FILE fails closed (never reboots) =="
+rm -rf "$SYSFS" "$REBOOT_LOG" "$AMBIENT"
+mkdir -p "$SYSFS/wlan0/phy80211"
+echo 1 > "$SYSFS/wlan0/carrier"
+echo "default via 192.0.2.1 dev wlan0" > "$TMP/route_output"
+printf 'garbage_corrupt_line\n' > "$REBOOT_LOG"
+printf 'fail_count=29\nescalated=1\n' > "$STATE_FILE"
+DEADMAN_REBOOT_THRESHOLD=30 run_wd >/dev/null
+grep -q "^systemctl reboot$" "$CALLS" && bad "corrupt reboot log failed open!" || ok "corrupt reboot log failed closed"
+
+printf 'torn_garbage_no_newline' > "$REBOOT_LOG"
+printf 'fail_count=29\nescalated=1\n' > "$STATE_FILE"
+DEADMAN_REBOOT_THRESHOLD=30 run_wd >/dev/null
+grep -q "^systemctl reboot$" "$CALLS" && bad "unterminated corrupt reboot log failed open!" || ok "unterminated corrupt reboot log failed closed"
+
+rm -rf "$REBOOT_LOG"
+mkdir -p "$REBOOT_LOG"  # directory at REBOOT_LOG_FILE path -> unwritable as file!
+printf 'fail_count=29\nescalated=1\n' > "$STATE_FILE"
+DEADMAN_REBOOT_THRESHOLD=30 run_wd >/dev/null
+grep -q "^systemctl reboot$" "$CALLS" && bad "unwritable reboot log failed open!" || ok "unwritable reboot log failed closed"
+rm -rf "$REBOOT_LOG"
 
 echo
 echo "=== $pass passed, $fail failed ==="

@@ -1,0 +1,18 @@
+  - kind: link_watchdog_deadman_reboot
+    effect_metric: resilient
+    emitter: scripts/node/link-watchdog.sh
+    trigger: >-
+      a wireless default-route node with no other healthy physical wired
+      carrier has stayed continuously unhealthy past DEADMAN_REBOOT_THRESHOLD
+      consecutive failed ticks (default 30) after spending its entire
+      rolling-hour iwlwifi driver reload budget (default 3), and fewer than
+      MAX_REBOOTS_PER_WINDOW verified deadman reboots (default 1 per 6h
+      rolling window, fail-closed on corrupt or unwritable state; Note that
+      a multi-hour upstream AP outage can trigger at most 1 reboot per 6h
+      window) have fired, so the watchdog persists the reboot timestamp,
+      resets fail_count, and invokes systemctl reboot to clear PCIe Wi-Fi
+      firmware wedging.
+    consumers: [fleet-brief, cockpit, operator-recall]
+    fields_required: [ts, kind, body]
+    expected_volume: "0 on a healthy node; at most 1 per 6 hours during an unrecoverable wireless stall"
+    status: stable
