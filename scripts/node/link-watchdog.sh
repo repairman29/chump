@@ -120,6 +120,22 @@ carrier_up() {
   [[ "$(cat "$NET_SYSFS_DIR/$iface/carrier" 2>/dev/null)" == "1" ]]
 }
 
+# Return 0 (true) if any OTHER physical (non-virtual, device-backed) non-wireless
+# NIC currently has carrier=1, so a dual-homed host with a live wired NIC is
+# never rebooted because its wireless default route stalled.
+has_healthy_physical_wired_iface() {
+  local skip_iface="$1" entry cand
+  for entry in "$NET_SYSFS_DIR"/*; do
+    [[ -e "$entry" ]] || continue
+    cand="$(basename "$entry")"
+    [[ "$cand" == "lo" || "$cand" == "$skip_iface" ]] && continue
+    [[ -e "$entry/device" ]] || continue
+    is_wireless_iface "$cand" && continue
+    carrier_up "$cand" && return 0
+  done
+  return 1
+}
+
 # is_healthy <reason-var-name> <iface-var-name> <wireless-var-name>
 #
 # Local vars are prefixed _ih_ so printf -v writing into the CALLER's
@@ -200,30 +216,47 @@ record_reload() {
   date -u +%s >> "$RELOAD_LOG_FILE"
 }
 
-# reboots_in_window: prunes REBOOT_LOG_FILE to DEADMAN_REBOOT_WINDOW_S and echoes count
+# reboots_in_window: prunes REBOOT_LOG_FILE to DEADMAN_REBOOT_WINDOW_S and echoes numeric count,
+# or returns non-zero ("ERROR") on unreadable/corrupt state so the cap ALWAYS fails closed.
 reboots_in_window() {
-  local now cutoff count=0 line
+  local now cutoff line
   now="$(date -u +%s)"
+  [[ "$now" =~ ^[0-9]+$ && "$DEADMAN_REBOOT_WINDOW_S" =~ ^[0-9]+$ ]] || { echo "ERR"; return 1; }
   cutoff=$((now - DEADMAN_REBOOT_WINDOW_S))
-  [[ -f "$REBOOT_LOG_FILE" ]] || { echo 0; return; }
+  [[ -f "$REBOOT_LOG_FILE" ]] || { echo 0; return 0; }
+  [[ -r "$REBOOT_LOG_FILE" ]] || { echo "ERR"; return 1; }
   local keep=()
   while IFS= read -r line; do
     [[ -n "$line" ]] || continue
+    if [[ ! "$line" =~ ^[0-9]+$ ]]; then
+      echo "ERR"
+      return 1
+    fi
     if [[ "$line" -ge "$cutoff" ]]; then
       keep+=("$line")
     fi
   done < "$REBOOT_LOG_FILE"
-  count="${#keep[@]}"
   if [[ "$MODE" != "dry-run" ]]; then
-    mkdir -p "$(dirname "$REBOOT_LOG_FILE")" 2>/dev/null || true
-    printf '%s\n' "${keep[@]}" > "$REBOOT_LOG_FILE" 2>/dev/null || true
+    mkdir -p "$(dirname "$REBOOT_LOG_FILE")" 2>/dev/null || { echo "ERR"; return 1; }
+    if [[ "${#keep[@]}" -gt 0 ]]; then
+      printf '%s\n' "${keep[@]}" > "$REBOOT_LOG_FILE" 2>/dev/null || { echo "ERR"; return 1; }
+    else
+      : > "$REBOOT_LOG_FILE" 2>/dev/null || { echo "ERR"; return 1; }
+    fi
   fi
-  echo "$count"
+  echo "${#keep[@]}"
+  return 0
 }
 
-record_reboot() {
-  mkdir -p "$(dirname "$REBOOT_LOG_FILE")" 2>/dev/null || true
-  date -u +%s >> "$REBOOT_LOG_FILE"
+# Persist + sync reboot timestamp and verify read-back before permitting systemctl reboot.
+record_reboot_verified() {
+  local stamp
+  stamp="$(date -u +%s)"
+  [[ "$stamp" =~ ^[0-9]+$ ]] || return 1
+  mkdir -p "$(dirname "$REBOOT_LOG_FILE")" 2>/dev/null || return 1
+  printf '%s\n' "$stamp" >> "$REBOOT_LOG_FILE" 2>/dev/null || return 1
+  sync "$REBOOT_LOG_FILE" 2>/dev/null || sync 2>/dev/null || true
+  grep -qx "$stamp" "$REBOOT_LOG_FILE" 2>/dev/null
 }
 
 # ── actions ──────────────────────────────────────────────────────────────
@@ -317,23 +350,40 @@ main() {
     local count; count="$(reloads_in_last_hour)"
     if [[ "$count" -ge "$MAX_RELOADS_PER_HOUR" ]]; then
       if [[ "$DEADMAN_REBOOT_ENABLED" == "1" && "$wireless" == "1" && "$fc" -ge "$DEADMAN_REBOOT_THRESHOLD" ]]; then
-        local rcount; rcount="$(reboots_in_window)"
-        if [[ "$rcount" -lt "$MAX_REBOOTS_PER_WINDOW" ]]; then
-          if [[ "$MODE" == "dry-run" ]]; then
-            log "DRY-RUN: would trigger deadman reboot (iface=$iface, fail_count=$fc, reloads=$count)"
-          else
-            log "DEADMAN REBOOT: wireless link down for $fc ticks after $count/$MAX_RELOADS_PER_HOUR driver reloads; rebooting"
-            mark_escalated
-            record_reboot
-            emit_ambient "link_watchdog_deadman_reboot" "iface=$iface fail_count=$fc reloads_this_hour=$count reboots_in_window=$((rcount + 1)) window_s=$DEADMAN_REBOOT_WINDOW_S"
-            if declare -f notify_operator >/dev/null 2>&1; then
-              notify_operator "link-watchdog deadman reboot triggered on $(hostname 2>/dev/null || echo this node): iface=$iface fail_count=$fc after $count/$MAX_RELOADS_PER_HOUR driver reloads" || true
+        if has_healthy_physical_wired_iface "$iface"; then
+          log "REFUSED deadman reboot: another physical wired interface has active carrier"
+        else
+          local rcount; rcount="$(reboots_in_window)" || rcount="ERR"
+          if [[ ! "$rcount" =~ ^[0-9]+$ || ! "$MAX_REBOOTS_PER_WINDOW" =~ ^[0-9]+$ ]]; then
+            log "REFUSED deadman reboot (fail-closed): invalid/corrupt reboot log state ($REBOOT_LOG_FILE)"
+          elif [[ "$rcount" -lt "$MAX_REBOOTS_PER_WINDOW" ]]; then
+            if [[ "$MODE" == "dry-run" ]]; then
+              log "DRY-RUN: would trigger deadman reboot (iface=$iface, fail_count=$fc, reloads=$count)"
+              return 1
+            elif record_reboot_verified; then
+              # Reset fail_count before reboot so post-boot starts a clean ladder instead of immediately re-triggering.
+              write_fail_count 0
+              sync "$STATE_FILE" 2>/dev/null || true
+              log "DEADMAN REBOOT: wireless link down for $fc ticks after $count/$MAX_RELOADS_PER_HOUR driver reloads; rebooting"
+              emit_ambient "link_watchdog_deadman_reboot" "iface=$iface fail_count=$fc reloads_this_hour=$count reboots_in_window=$((rcount + 1)) window_s=$DEADMAN_REBOOT_WINDOW_S"
+              if declare -f notify_operator >/dev/null 2>&1; then
+                if command -v timeout >/dev/null 2>&1; then
+                  timeout 5 bash -c 'notify_operator "$1"' _ "link-watchdog deadman reboot triggered on $(hostname 2>/dev/null || echo this node): iface=$iface fail_count=$fc" 2>/dev/null || true
+                else
+                  notify_operator "link-watchdog deadman reboot triggered on $(hostname 2>/dev/null || echo this node): iface=$iface fail_count=$fc" || true
+                fi
+              fi
+              if ! "$SYSTEMCTL_BIN" reboot >/dev/null 2>&1; then
+                log "ERROR: systemctl reboot command failed"
+              fi
+              return 1
+            else
+              log "REFUSED deadman reboot (fail-closed): could not persist/verify $REBOOT_LOG_FILE"
             fi
-            "$SYSTEMCTL_BIN" reboot >/dev/null 2>&1 || true
+          else
+            log "REFUSED deadman reboot: $rcount reboot(s) already in last ${DEADMAN_REBOOT_WINDOW_S}s (cap=$MAX_REBOOTS_PER_WINDOW)"
           fi
-          return 1
         fi
-        log "REFUSED deadman reboot: $rcount reboot(s) already in last ${DEADMAN_REBOOT_WINDOW_S}s (cap=$MAX_REBOOTS_PER_WINDOW)"
       fi
       log "REFUSED: $count reload(s) already this hour (cap=$MAX_RELOADS_PER_HOUR) — exhausted"
       if [[ "$MODE" != "dry-run" ]]; then
