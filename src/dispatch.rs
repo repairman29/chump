@@ -1737,15 +1737,15 @@ pub fn enforce_routing_floor(
         || lower == "sonnet"
         || lower == "flash"
         || lower == "fable"
+        || lower == "opus"
     {
         return "opus".to_string();
     }
-    if lower.contains("sonnet")
+    if lower.contains("claude")
+        || lower.contains("opus")
+        || lower.contains("sonnet")
         || lower.contains("haiku")
         || lower.contains("fable")
-        || lower.contains("opus-4-")
-        || lower == "claude-opus-5-5"
-        || lower.starts_with("claude-3-")
     {
         return "claude-opus-5-6".to_string();
     }
@@ -7019,6 +7019,15 @@ mod tests {
             enforce_routing_floor("claude-sonnet-5-5", "P2", "", "any gap"),
             "claude-opus-5-6"
         );
+        assert_eq!(
+            enforce_routing_floor("opus-5-5", "P2", "", "any gap"),
+            "claude-opus-5-6"
+        );
+        assert_eq!(
+            enforce_routing_floor("claude-3-opus-20240229", "P2", "", "any gap"),
+            "claude-opus-5-6"
+        );
+        assert_eq!(enforce_routing_floor("fable", "P2", "", "docs"), "opus");
     }
 
     #[test]

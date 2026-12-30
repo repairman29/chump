@@ -346,7 +346,7 @@ fi
 _resolve_claude_cli_model() {
     local _m="${1:-opus}"
     case "$_m" in
-        opus|opus-5-6|opus-5-5|opus-4-6|fable|sonnet|pro|haiku|*sonnet*|*haiku*|*fable*|*opus-4*|*opus-5-5*|"")
+        opus|opus-*|claude-*|fable|sonnet|pro|haiku|*sonnet*|*haiku*|*fable*|*opus*|*claude*|"")
             printf 'claude-opus-5-6'
             ;;
         *) printf '%s' "$_m" ;;
@@ -363,7 +363,8 @@ _enforce_claude_model_floor() {
     [[ "${FLEET_BACKEND:-claude}" == "claude" ]] || return 0
     local _req="${1:-${FLEET_MODEL:-}}"
     case "${FLEET_MODEL:-}" in
-        ""|haiku|sonnet|fable|flash|opus-4-6|opus-5-5|*haiku*|*sonnet*|*fable*|*flash*|*opus-4*|*opus-5-5*)
+        opus|claude-opus-5-6) ;;
+        ""|haiku|sonnet|fable|flash|opus-*|claude-*|*haiku*|*sonnet*|*fable*|*flash*)
             local _floor_target="opus"
             local _amb_mf="${CHUMP_AMBIENT_LOG:-${CHUMP_AMBIENT_FILE:-$REPO_ROOT/.chump-locks/ambient.jsonl}}"
             mkdir -p "$(dirname "$_amb_mf")" 2>/dev/null || true

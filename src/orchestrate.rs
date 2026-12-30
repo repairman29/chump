@@ -35,24 +35,9 @@ use std::time::{Duration, Instant};
 
 /// Maps FLEET_MODEL env -> concrete model identifier (locked exclusively to Opus 5.6 on Claude paths).
 fn resolve_model() -> String {
-    match std::env::var("FLEET_MODEL").ok().as_deref() {
-        Some("opus") | Some("opus-5-6") | Some("opus-5-5") | Some("opus-4-6") | Some("fable")
-        | Some("sonnet") | Some("haiku") => "claude-opus-5-6".to_string(),
-        Some(other) if !other.is_empty() => {
-            let low = other.to_ascii_lowercase();
-            if low.contains("sonnet")
-                || low.contains("haiku")
-                || low.contains("fable")
-                || low.contains("opus-4")
-                || low == "claude-opus-5-5"
-            {
-                "claude-opus-5-6".to_string()
-            } else {
-                other.to_string()
-            }
-        }
-        _ => "claude-opus-5-6".to_string(),
-    }
+    crate::improve::normalize_claude_opus_56(
+        std::env::var("FLEET_MODEL").ok().as_deref().unwrap_or(""),
+    )
 }
 
 fn load_doctrine(repo_root: &Path) -> String {

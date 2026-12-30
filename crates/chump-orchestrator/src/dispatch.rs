@@ -2070,6 +2070,14 @@ mod tests {
             normalize_agy_model("claude-opus-5-6"),
             "claude-opus-5-5-high"
         );
+        assert_eq!(
+            normalize_agy_model("claude-sonnet-5-5"),
+            "claude-opus-5-5-high"
+        );
+        assert_eq!(
+            normalize_agy_model("claude-opus-4-6"),
+            "claude-opus-5-5-high"
+        );
 
         let tmp = tempfile::tempdir().unwrap();
         let argv_log = tmp.path().join("agy-argv.log");
