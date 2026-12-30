@@ -197,7 +197,7 @@ reloads_in_last_hour() {
   cutoff=$((now - 3600))
   [[ -f "$RELOAD_LOG_FILE" ]] || { echo 0; return; }
   local keep=()
-  while IFS= read -r line; do
+  while IFS= read -r line || [[ -n "$line" ]]; do
     [[ -n "$line" ]] || continue
     if [[ "$line" -ge "$cutoff" ]]; then
       keep+=("$line")
@@ -226,7 +226,7 @@ reboots_in_window() {
   [[ -f "$REBOOT_LOG_FILE" ]] || { echo 0; return 0; }
   [[ -r "$REBOOT_LOG_FILE" ]] || { echo "ERR"; return 1; }
   local keep=()
-  while IFS= read -r line; do
+  while IFS= read -r line || [[ -n "$line" ]]; do
     [[ -n "$line" ]] || continue
     if [[ ! "$line" =~ ^[0-9]+$ ]]; then
       echo "ERR"
@@ -367,11 +367,12 @@ main() {
               log "DEADMAN REBOOT: wireless link down for $fc ticks after $count/$MAX_RELOADS_PER_HOUR driver reloads; rebooting"
               emit_ambient "link_watchdog_deadman_reboot" "iface=$iface fail_count=$fc reloads_this_hour=$count reboots_in_window=$((rcount + 1)) window_s=$DEADMAN_REBOOT_WINDOW_S"
               if declare -f notify_operator >/dev/null 2>&1; then
-                if command -v timeout >/dev/null 2>&1; then
-                  timeout 5 bash -c 'notify_operator "$1"' _ "link-watchdog deadman reboot triggered on $(hostname 2>/dev/null || echo this node): iface=$iface fail_count=$fc" 2>/dev/null || true
-                else
-                  notify_operator "link-watchdog deadman reboot triggered on $(hostname 2>/dev/null || echo this node): iface=$iface fail_count=$fc" || true
-                fi
+                ( notify_operator "link-watchdog deadman reboot triggered on $(hostname 2>/dev/null || echo this node): iface=$iface fail_count=$fc" ) &
+                local _npid=$!
+                ( sleep 5; kill "$_npid" 2>/dev/null || true ) >/dev/null 2>&1 &
+                local _wpid=$!
+                wait "$_npid" 2>/dev/null || true
+                kill "$_wpid" 2>/dev/null || true
               fi
               if ! "$SYSTEMCTL_BIN" reboot >/dev/null 2>&1; then
                 log "ERROR: systemctl reboot command failed"
