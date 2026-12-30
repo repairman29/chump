@@ -2032,7 +2032,7 @@ mod tests {
     use axonerai::provider::Message;
     use serial_test::serial;
     use wiremock::matchers::{method, path};
-    use wiremock::{Mock, MockServer, ResponseTemplate};
+    use wiremock::{Mock, ResponseTemplate};
 
     /// Clears sliding-window env vars on drop so `#[serial]` tests do not leak.
     struct SlidingEnvGuard;
@@ -2066,7 +2066,7 @@ mod tests {
 
     #[tokio::test]
     async fn complete_parses_valid_response_and_tool_calls() {
-        let mock = MockServer::start().await;
+        let mock = crate::test_env::start_mock_llm().await;
         let body = serde_json::json!({
             "choices": [{
                 "message": {
@@ -2115,7 +2115,7 @@ mod tests {
     async fn complete_reasoning_content_falls_back_when_content_empty() {
         // CREDIBLE-292: reasoning models (opencode-go) return empty `content`
         // while thinking; the parser must fall back to `reasoning_content`.
-        let mock = MockServer::start().await;
+        let mock = crate::test_env::start_mock_llm().await;
         let body = serde_json::json!({
             "choices": [{
                 "message": {
@@ -2151,7 +2151,7 @@ mod tests {
 
     #[tokio::test]
     async fn complete_malformed_tool_args_maps_to_empty_object() {
-        let mock = MockServer::start().await;
+        let mock = crate::test_env::start_mock_llm().await;
         let body = serde_json::json!({
             "choices": [{
                 "message": {
@@ -2193,7 +2193,7 @@ mod tests {
     /// of `"tool_calls"`. Verify we still recognize tool calls.
     #[tokio::test]
     async fn complete_function_call_finish_reason_recognized() {
-        let mock = MockServer::start().await;
+        let mock = crate::test_env::start_mock_llm().await;
         let body = serde_json::json!({
             "choices": [{
                 "message": {
@@ -2235,7 +2235,7 @@ mod tests {
     /// stop_reason to ToolUse so the agent loop processes them.
     #[tokio::test]
     async fn complete_promotes_stop_to_tool_use_when_calls_present() {
-        let mock = MockServer::start().await;
+        let mock = crate::test_env::start_mock_llm().await;
         let body = serde_json::json!({
             "choices": [{
                 "message": {

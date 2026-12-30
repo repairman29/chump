@@ -5093,9 +5093,13 @@ mod tests {
     /// non-local leases still refuse. Unique gap ids + cleanup: CHUMP_STATE_DB may
     /// point at a live store.
     #[test]
+    #[serial_test::serial(ambient_env)]
     fn resilient_2233_repair_adopts_dead_session_lease_only() {
         let tmp = tempfile::TempDir::new().expect("tempdir");
-        std::env::set_var("CHUMP_AMBIENT_LOG", tmp.path().join("amb.jsonl"));
+        let _env = crate::test_env::EnvGuard::new(&[(
+            "CHUMP_AMBIENT_LOG",
+            Some(tmp.path().join("amb.jsonl").as_os_str()),
+        )]);
         let store = chump_gap_store::GapStore::open(tmp.path()).expect("open store");
         let now = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)

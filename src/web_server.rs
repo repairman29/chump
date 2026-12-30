@@ -2620,15 +2620,11 @@ async fn handle_dashboard_stream(
 // hits the PWA toggle, BOTH layers respond. One toggle, unified state.
 fn invoke_daemon_set(subcmd: &str) -> serde_json::Value {
     use std::process::Command;
-    let repo_root = std::env::var("CHUMP_REPO")
-        .ok()
-        .filter(|p| std::path::Path::new(p).exists())
-        .unwrap_or_else(|| "/Users/jeffadkins/Projects/Chump".to_string());
-    let script = format!("{}/scripts/coord/fleet-autopilot.sh", repo_root);
-    if !std::path::Path::new(&script).exists() {
+    let script = crate::repo_path::repo_root().join("scripts/coord/fleet-autopilot.sh");
+    if !script.exists() {
         return serde_json::json!({
             "available": false,
-            "reason": format!("script not found at {}", script)
+            "reason": format!("script not found at {}", script.display())
         });
     }
     let args = if subcmd == "status" {
@@ -13493,5 +13489,26 @@ mod pr_list_limit_tests {
     fn truncation_flag_only_when_cap_hit() {
         assert!(!pr_list_truncated(49, 50));
         assert!(pr_list_truncated(50, 50));
+    }
+
+    #[test]
+    #[serial_test::serial]
+    fn invoke_daemon_set_resolves_script_from_repo_root_not_hardcoded_path() {
+        let tmp = tempfile::tempdir().unwrap();
+        let _env = crate::test_env::EnvGuard::new(&[
+            ("CHUMP_REPO", Some(tmp.path().as_os_str())),
+            ("CHUMP_HOME", None),
+        ]);
+        let res = invoke_daemon_set("status");
+        assert_eq!(res["available"], serde_json::json!(false));
+        let reason = res["reason"].as_str().unwrap_or("");
+        assert!(
+            reason.contains(&tmp.path().display().to_string()),
+            "expected reason to point at CHUMP_REPO tempdir, got: {reason}"
+        );
+        assert!(
+            !reason.contains("/Users/jeffadkins/Projects/Chump"),
+            "reason must not fall back to hardcoded machine path: {reason}"
+        );
     }
 }

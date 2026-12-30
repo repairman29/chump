@@ -2307,7 +2307,7 @@ mod tests {
     async fn credible011_free_tier_tool_loop_read_file_then_done() {
         use serde_json::json;
         use wiremock::matchers::{method, path};
-        use wiremock::{Mock, MockServer, ResponseTemplate};
+        use wiremock::{Mock, ResponseTemplate};
 
         let dir =
             std::env::temp_dir().join(format!("credible011_{}", uuid::Uuid::new_v4().simple()));
@@ -2318,7 +2318,7 @@ mod tests {
         )
         .expect("write test file");
 
-        let mock = MockServer::start().await;
+        let mock = crate::test_env::start_mock_llm().await;
 
         // Turn 1: native tool_call asking for read_file.
         // Priority 1 = highest precedence in wiremock (lower number = matched first).

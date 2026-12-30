@@ -561,8 +561,12 @@ mod tests {
     }
 
     #[test]
+    #[serial_test::serial]
     fn ingest_peer_blackboard_posts_items() {
         use crate::blackboard;
+        // The global board is capped; if earlier tests filled it, posting evicts
+        // instead of growing the count.
+        blackboard::global().clear_entries();
         let before = blackboard::global().entry_count();
         let items: Vec<BlackboardItem> = (0..5)
             .map(|i| BlackboardItem {

@@ -375,6 +375,7 @@ mod tests {
     ///    by inspecting the ambient event stream for `curator_wake_signal` event
     /// 3. The test fails if no wake signal is observed
     #[test]
+    #[serial_test::serial(ambient_env)]
     fn synthetic_fail_triggers_curator_wake_signal() {
         let dir = tempdir().unwrap();
         let repo_root = dir.path();
@@ -383,9 +384,12 @@ mod tests {
         // Create the .chump-locks directory to allow emit to write ambient events
         std::fs::create_dir_all(repo_root.join(".chump-locks")).expect("should create directory");
 
-        // Set up ambient_override so emit writes to our test location
-        // We capture the wake signal by inspecting what gets written
-        std::env::set_var("CHUMP_REPO", repo_root.to_str().unwrap());
+        // `emit` prefers CHUMP_AMBIENT_LOG over the repo root, so set it
+        // explicitly rather than inheriting whatever the host exports.
+        let _env = crate::test_env::EnvGuard::new(&[(
+            "CHUMP_AMBIENT_LOG",
+            Some(ambient_log.as_os_str()),
+        )]);
 
         // Dispatch a synthetic FAIL for a2a-consensus health check
         let outcome = dispatch_fail(repo_root, health_check_routing::check_id::A2A_CONSENSUS);
@@ -416,8 +420,5 @@ mod tests {
             wake_signal_found,
             "curator_wake_signal event with curator_id='deliberator' should be present in ambient.jsonl"
         );
-
-        // Clean up
-        std::env::remove_var("CHUMP_REPO");
     }
 }

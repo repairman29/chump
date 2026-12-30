@@ -1746,9 +1746,10 @@ mod tests {
         std::fs::write(&target, "real content").expect("test invariant");
         // Clear CHUMP_REPO so repo_root() reads CHUMP_HOME (CHUMP_REPO is
         // checked first and may be set in the CI environment).
-        let prev_repo = std::env::var("CHUMP_REPO").ok();
-        std::env::remove_var("CHUMP_REPO");
-        std::env::set_var("CHUMP_HOME", &dir);
+        let _env = crate::test_env::EnvGuard::new(&[
+            ("CHUMP_HOME", Some(dir.as_os_str())),
+            ("CHUMP_REPO", None),
+        ]);
 
         let res = check_postconditions(
             "write_file",
@@ -1763,11 +1764,6 @@ mod tests {
         );
         assert!(res.detail.contains("exists"));
 
-        std::env::remove_var("CHUMP_HOME");
-        match prev_repo {
-            Some(ref s) => std::env::set_var("CHUMP_REPO", s),
-            None => std::env::remove_var("CHUMP_REPO"),
-        }
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -1782,7 +1778,11 @@ mod tests {
             uuid::Uuid::new_v4()
         ));
         std::fs::create_dir_all(&dir).unwrap();
-        std::env::set_var("CHUMP_HOME", &dir);
+        // CHUMP_REPO outranks CHUMP_HOME, so an inherited value must be cleared.
+        let _env = crate::test_env::EnvGuard::new(&[
+            ("CHUMP_HOME", Some(dir.as_os_str())),
+            ("CHUMP_REPO", None),
+        ]);
 
         let res = check_postconditions(
             "write_file",
@@ -1793,7 +1793,6 @@ mod tests {
         assert!(!res.passed, "file does not exist; should fail");
         assert!(res.detail.contains("does not exist"));
 
-        std::env::remove_var("CHUMP_HOME");
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -1811,7 +1810,11 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         let target = dir.join("empty.txt");
         std::fs::write(&target, "").unwrap();
-        std::env::set_var("CHUMP_HOME", &dir);
+        // CHUMP_REPO outranks CHUMP_HOME, so an inherited value must be cleared.
+        let _env = crate::test_env::EnvGuard::new(&[
+            ("CHUMP_HOME", Some(dir.as_os_str())),
+            ("CHUMP_REPO", None),
+        ]);
 
         let res = check_postconditions(
             "write_file",
@@ -1822,7 +1825,6 @@ mod tests {
         assert!(!res.passed, "file empty but content non-empty; should fail");
         assert!(res.detail.contains("empty"));
 
-        std::env::remove_var("CHUMP_HOME");
         let _ = std::fs::remove_dir_all(&dir);
     }
 

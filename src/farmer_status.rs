@@ -1699,7 +1699,10 @@ mod tests {
     }
 
     #[test]
+    #[serial_test::serial(ambient_env)]
     fn node_auth_dead_emits_once_and_files_operator_ask_resilient_1690() {
+        // Unset so the event lands in the temp repo, not a host-exported log.
+        let _env = crate::test_env::EnvGuard::new(&[("CHUMP_AMBIENT_LOG", None)]);
         let repo = tempfile::tempdir().unwrap();
         let reasons = vec![format_exhausted_oauth_reason(
             "oauth-token.json.exhausted-2026-10-25",
