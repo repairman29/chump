@@ -1,6 +1,6 @@
 ---
 doc_tag: log
-last_audited: 2026-12-29
+last_audited: 2026-12-30
 ---
 
 # scripts/ci test census
@@ -13,7 +13,7 @@ Rule: a new scripts/ci test is wired or it is deleted. The shrink-only gate
 (`scripts/ci/test-census-shrink-only.sh`) fails any PR that adds an unwired
 test or grows the red count. See docs/process/CI_GATES_INVENTORY.md.
 
-- Run date: 2026-12-29 (generated 2026-12-29T13:07:10Z)
+- Run date: 2026-12-30 (generated 2026-12-30T12:17:16Z)
 - Mode: full on linux; tests run this time: 608
 - Per-test timeout: 240s; jobs: 6
 
@@ -34,7 +34,7 @@ test or grows the red count. See docs/process/CI_GATES_INVENTORY.md.
 - `test-capabilities-registry.sh` (fail, exit 1, run:linux)
 - `test-docs-delta-commit-msg.sh` (fail, exit 1, run:linux)
 - `test-error-path-coverage.sh` (fail, exit 1, run:linux)
-- `test-gap-closed-pr-cli.sh` (fail, exit 1, run:linux)
+- `test-fleet-kill-switch.sh` (fail, exit 1, run:linux)
 - `test-infra-2170.sh` (fail, exit 1, run:linux)
 - `test-mock-services-integration.sh` (fail, exit 125, run:linux)
 - `test-mock-services.sh` (fail, exit 125, run:linux)
@@ -262,7 +262,6 @@ test or grows the red count. See docs/process/CI_GATES_INVENTORY.md.
 - `test-fleet-doctor-peer-reachability.sh`
 - `test-fleet-fanout.sh`
 - `test-fleet-health-sentinel.sh`
-- `test-fleet-kill-switch.sh`
 - `test-fleet-metrics-snapshot.sh`
 - `test-fleet-pause-autolift.sh`
 - `test-fleet-race-loss.sh`
@@ -278,6 +277,7 @@ test or grows the red count. See docs/process/CI_GATES_INVENTORY.md.
 - `test-gap-audit-ac-open.sh`
 - `test-gap-audit-priorities.sh`
 - `test-gap-close-decomposed-integration.sh`
+- `test-gap-closed-pr-cli.sh`
 - `test-gap-closure-consistency-fixture.sh`
 - `test-gap-consolidate.sh`
 - `test-gap-decompose-claude-backend.sh`
