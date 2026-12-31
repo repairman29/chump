@@ -109,6 +109,9 @@ else bad "repair started (line $first_disp) before last arm/review (line $last_w
 scopes=$(grep -c '^scope chump-repair-' "$TMP/events.log")
 (( disp > 0 && scopes == disp )) && ok "every repair launched in its own systemd scope ($scopes/$disp)" \
     || bad "repairs not launched via systemd-run scope: scopes=$scopes dispatches=$disp"
+# Phases 2-4 assert only on repairs. List just the 20 CHANGES PRs from here on, so
+# each tick does not repeat phase 1's 20 reviews and 10 merges (fast-checks budget).
+head -20 "$TMP/data/list" >"$TMP/data/list.changes" && mv "$TMP/data/list.changes" "$TMP/data/list"
 # Fallback: no usable systemd-run -> repairs still launch (setsid), never silently skipped.
 reap_detached; : >"$TMP/events.log"; rm -rf "$TMP/stamps" "$TMP/cistamps" "$TMP/fail" "$TMP/rlogs"
 PATH="$TMP/bin3:$TMP/bin:$PATH" bash "$REPO_ROOT/scripts/dispatch/review-organ-tick.sh" \

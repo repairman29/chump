@@ -561,8 +561,9 @@ run_repair_dispatch() {
             </dev/null >/dev/null 2>&1 & )
     fi
     log "PR #$pr: ${prefix}repair for $gap launched via $launcher (RESILIENT-2251)"
-    local waited=0
-    while [[ ! -s "$rcf" ]] && (( waited < REPAIR_DISPATCH_WALL_SECS )); do sleep 1; waited=$((waited+1)); done
+    # Poll 5x a second: a dispatch that fails fast should not cost the tick a full second.
+    local polls=0
+    while [[ ! -s "$rcf" ]] && (( polls < REPAIR_DISPATCH_WALL_SECS * 5 )); do sleep 0.2; polls=$((polls+1)); done
     if [[ -s "$rcf" ]]; then
         rc="$(cat "$rcf" 2>/dev/null || echo 1)"; [[ "$rc" =~ ^[0-9]+$ ]] || rc=1
         derr="$(cat "$outf" 2>/dev/null)"; rm -f "$outf" "$rcf" "$pidf"
