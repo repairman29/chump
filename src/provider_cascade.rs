@@ -1879,6 +1879,9 @@ impl Provider for ProviderCascade {
             .unwrap_or(2);
         let mut preferred_waits: u32 = 0;
         let mut retried = false;
+        // m-bf10a625: why this call left its last slot. Kept per call because the
+        // LAST_FAILOVERS trail is process-wide and concurrent calls share it.
+        let mut last_failure: Option<&'static str> = None;
         let mut idx = 0;
         loop {
             let has_cloud = self.slots.iter().any(|s| s.tier == ProviderTier::Cloud);
@@ -1935,9 +1938,8 @@ impl Provider for ProviderCascade {
                             // m-bf10a625: with no cloud slot configured, local is the
                             // choice, not a fallback, so nothing is emitted.
                             if has_cloud {
-                                let reason = get_last_failovers()
-                                    .last()
-                                    .map(|f| format!("cloud_failed:{}", f.reason))
+                                let reason = last_failure
+                                    .map(|r| format!("cloud_failed:{r}"))
                                     .unwrap_or_else(|| "no_cloud_slot_available".to_string());
                                 let cloud_slots = self
                                     .slots
@@ -2167,6 +2169,7 @@ impl Provider for ProviderCascade {
                         call_timeout.as_secs(),
                     );
                     record_failover(&slot.name, "timeout");
+                    last_failure = Some("timeout");
                     idx = i + 1;
                     continue;
                 }
@@ -2216,14 +2219,13 @@ impl Provider for ProviderCascade {
                                 slot.name
                             );
                         }
-                        record_failover(
-                            &slot.name,
-                            if is_empty {
-                                "empty_response"
-                            } else {
-                                "tool-call-refused"
-                            },
-                        );
+                        let failover_reason = if is_empty {
+                            "empty_response"
+                        } else {
+                            "tool-call-refused"
+                        };
+                        record_failover(&slot.name, failover_reason);
+                        last_failure = Some(failover_reason);
                         provider_quality::record_slot_failure(&slot.name);
                         if let Some(b) = self.bandit() {
                             // Empty/malformed response → reward 0 for this slot.
@@ -2362,6 +2364,7 @@ impl Provider for ProviderCascade {
                             provider_quality::record_slot_rate_limited(&slot.name);
                         }
                         record_failover(&slot.name, failover_reason);
+                        last_failure = Some(failover_reason);
                         idx = i + 1;
                         continue;
                     }
@@ -4677,10 +4680,17 @@ mod tests {
         );
     }
 
+    enum TestCloud {
+        Absent,
+        Cooling,
+        /// Tried first and rejected with a 401.
+        Rejects,
+    }
+
     /// m-bf10a625: drives the real `complete()` path with a local mock returning
     /// `status`, and returns (result ok?, cascade_local_fallback events).
     async fn run_local_fallback(
-        with_cloud: bool,
+        cloud: TestCloud,
         local_cooling: bool,
         status: u16,
     ) -> (bool, Vec<serde_json::Value>) {
@@ -4715,11 +4725,25 @@ mod tests {
                 Some(Instant::now() + std::time::Duration::from_secs(600));
         }
         let mut slots = vec![local];
-        if with_cloud {
-            let cloud = make_slot("fb-cloud", ProviderTier::Cloud);
-            *cloud.cooldown_until.lock().unwrap() =
-                Some(Instant::now() + std::time::Duration::from_secs(600));
-            slots.push(cloud);
+        let cloud_mock = MockServer::start().await;
+        Mock::given(method("POST"))
+            .respond_with(ResponseTemplate::new(401).set_body_string("SECRET-ERROR-BODY"))
+            .mount(&cloud_mock)
+            .await;
+        if !matches!(cloud, TestCloud::Absent) {
+            let mut slot = make_slot("fb-cloud", ProviderTier::Cloud);
+            slot.base_url = cloud_mock.uri();
+            slot.provider = LocalOpenAIProvider::with_fallback(
+                cloud_mock.uri(),
+                None,
+                "k".to_string(),
+                "big-cloud".to_string(),
+            );
+            if matches!(cloud, TestCloud::Cooling) {
+                *slot.cooldown_until.lock().unwrap() =
+                    Some(Instant::now() + std::time::Duration::from_secs(600));
+            }
+            slots.push(slot);
         }
         let cascade = ProviderCascade {
             slots,
@@ -4736,7 +4760,10 @@ mod tests {
         std::env::remove_var("CHUMP_CASCADE_EXHAUSTED_BACKOFF_S");
 
         let log = std::fs::read_to_string(&log_path).unwrap_or_default();
-        assert!(!log.contains("SECRET-PROMPT"), "prompt leaked: {log}");
+        assert!(
+            !log.contains("SECRET-"),
+            "prompt or error body leaked: {log}"
+        );
         let events = log
             .lines()
             .map(|l| serde_json::from_str::<serde_json::Value>(l).expect("valid JSON line"))
@@ -4749,7 +4776,7 @@ mod tests {
     #[serial_test::serial(ambient_env)]
     async fn local_fallback_emits_one_event_on_success_and_on_failure() {
         for (status, want_ok) in [(200, true), (400, false)] {
-            let (ok, events) = run_local_fallback(true, false, status).await;
+            let (ok, events) = run_local_fallback(TestCloud::Cooling, false, status).await;
             assert_eq!(ok, want_ok, "status={status}");
             assert_eq!(events.len(), 1, "status={status}: {events:?}");
             let e = &events[0];
@@ -4764,10 +4791,19 @@ mod tests {
 
     #[tokio::test]
     #[serial_test::serial(ambient_env)]
+    async fn local_fallback_reason_classifies_the_cloud_failure() {
+        let (ok, events) = run_local_fallback(TestCloud::Rejects, false, 200).await;
+        assert!(ok);
+        assert_eq!(events.len(), 1, "{events:?}");
+        assert_eq!(events[0]["reason"], "cloud_failed:401/403");
+    }
+
+    #[tokio::test]
+    #[serial_test::serial(ambient_env)]
     async fn local_only_config_emits_no_fallback_event() {
         // Second case reaches the same last-resort code with no cloud configured.
         for local_cooling in [false, true] {
-            let (ok, events) = run_local_fallback(false, local_cooling, 200).await;
+            let (ok, events) = run_local_fallback(TestCloud::Absent, local_cooling, 200).await;
             assert!(ok);
             assert!(events.is_empty(), "{events:?}");
         }
@@ -4941,7 +4977,10 @@ enabled = true
     }
 
     #[test]
+    // Both locks: other modules guard CHUMP_AMBIENT_LOG with the unnamed key,
+    // this file's other tests with ambient_env.
     #[serial_test::serial]
+    #[serial_test::serial(ambient_env)]
     fn ambient_emitters_serialize_control_chars_as_valid_json() {
         let dir = std::env::temp_dir().join(format!(
             "chump-cascade-ambient-test-{}-{}",
