@@ -17,6 +17,9 @@
 #     separated by ',' or '+' (e.g. "feat(INFRA-1,INFRA-2): bundle") FAILS
 #     unless those IDs are depends_on-linked in .chump/state.db.
 #     Catches PRs that bundle unrelated gaps under a single title (PR #1469).
+#     Not counted: mission tags ([m-455f59e5]), advisory ids (RUSTSEC-, CVE-),
+#     and a gap named only as a reference ("already fixed by INFRA-148") whose
+#     own docs/gaps YAML the PR does not touch.
 #     Allow-list: PR label 'intentional-bundle' bypasses Rule C.
 #
 # Exit: 0 = clean, 1 = violations found (unless --warn-only).
@@ -265,10 +268,32 @@ fi
 # ── Rule C: no-bundle-PR (CREDIBLE-041) ──────────────────────────────────────
 # Extract all gap IDs (domain-NNN pattern) from the PR title, e.g.
 # "feat(INFRA-1,CREDIBLE-2+PRODUCT-3): bundle" → [INFRA-1, CREDIBLE-2, PRODUCT-3]
+#
+# extract_gap_ids: unique upper-cased gap ids found on stdin. Domains are three
+# letters or more, so a mission tag like m-455f59e5 is not one. ZERO-WASTE is the
+# one hyphenated domain; without its own branch it reads as WASTE-N, which never
+# matches a state.db row.
+extract_gap_ids() {
+    tr '[:lower:]' '[:upper:]' \
+        | grep -oE 'ZERO-WASTE-[0-9]+|[A-Z]{3,}-[0-9]+' \
+        | grep -vE '^(RUSTSEC|CVE|CWE|GHSA)-' \
+        | sort -u || true
+}
+# Phrases that name the next gap as context rather than as work in this PR.
+_ref_cue='(FIXED|SUPERSEDED|REPLACED|COVERED) BY|DUPLICATE OF|FOLLOW-?UP( TO)?|CANONICAL'
+_title_uc="$(printf '%s' "$PR_TITLE" | tr '[:lower:]' '[:upper:]')"
+_title_no_refs="$(printf '%s' "$_title_uc" \
+    | sed -E "s/(^|[^A-Z])(${_ref_cue}) (ZERO-WASTE|[A-Z]{3,})-[0-9]+/ /g")"
+_claimed_ids="$(printf '%s' "$_title_no_refs" | extract_gap_ids)"
 _gap_ids_in_title=()
 while IFS= read -r _gid; do
-    [[ -n "$_gid" ]] && _gap_ids_in_title+=("$(echo "$_gid" | tr '[:lower:]' '[:upper:]')")
-done < <(echo "$PR_TITLE" | grep -oE '[A-Za-z]+-[0-9]+' | sort -u || true)
+    [[ -z "$_gid" ]] && continue
+    # A reference still counts when the PR edits that gap's own registry file.
+    if grep -qxF "$_gid" <<< "$_claimed_ids" \
+        || grep -qxF "docs/gaps/${_gid}.yaml" <<< "$changed_files"; then
+        _gap_ids_in_title+=("$_gid")
+    fi
+done < <(printf '%s' "$_title_uc" | extract_gap_ids)
 
 if [[ "${#_gap_ids_in_title[@]}" -ge 2 ]]; then
     # Check allow-list label
@@ -289,10 +314,11 @@ if [[ "${#_gap_ids_in_title[@]}" -ge 2 ]]; then
             for _a in "${_gap_ids_in_title[@]}"; do
                 for _b in "${_gap_ids_in_title[@]}"; do
                     [[ "$_a" == "$_b" ]] && continue
-                    # depends_on stored as JSON array or comma-separated; use LIKE
-                    _found="$(sqlite3 "$_state_db" \
-                        "SELECT COUNT(*) FROM gaps WHERE id='$_a' AND depends_on LIKE '%$_b%';" 2>/dev/null || echo 0)"
-                    if [[ "${_found:-0}" -gt 0 ]]; then
+                    # depends_on is a JSON array or comma-separated. Match the
+                    # whole id, so INFRA-13 is not satisfied by INFRA-137.
+                    _deps="$(sqlite3 "$_state_db" \
+                        "SELECT depends_on FROM gaps WHERE id='$_a';" 2>/dev/null || true)"
+                    if grep -qE "(^|[^A-Za-z0-9-])${_b}([^0-9]|\$)" <<< "$_deps"; then
                         _linked=1
                         break 2
                     fi

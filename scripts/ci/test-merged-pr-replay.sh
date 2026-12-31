@@ -55,6 +55,15 @@ expect_rc 1 "catches Rule C no longer firing" --gate "$TMP/rule-c/gate.sh" --onl
 broken_gate overblock 's/\$\{#_gap_ids_in_title\[@\]\}" -ge 2/${#_gap_ids_in_title[@]}" -ge 1/'
 expect_rc 1 "catches Rule C blocking a single-gap PR" --gate "$TMP/overblock/gate.sh" --only pr-6327
 
+broken_gate mission-tag 's/\[A-Z\]\{3,\}-\[0-9\]\+/[A-Z]+-[0-9]+/'
+expect_rc 1 "catches Rule C counting a mission tag as a gap" --gate "$TMP/mission-tag/gate.sh" --only pr-6446
+
+broken_gate reference 's/^_ref_cue=.*/_ref_cue=NEVER/'
+expect_rc 1 "catches Rule C counting a cross-reference" --gate "$TMP/reference/gate.sh" --only pr-3122
+
+broken_gate evasion 's/grep -qxF "docs.gaps.*"/false/'
+expect_rc 1 "catches a reference phrase hiding a real bundle" --gate "$TMP/evasion/gate.sh" --only pr-3122-both-yaml
+
 broken_gate skip 's/^MERGE_BASE=.*/MERGE_BASE="$(true \\/'
 expect_rc 1 "a gate that skips is not a pass" --gate "$TMP/skip/gate.sh" --only pr-6440
 

@@ -406,6 +406,7 @@ done
 #      uses 300) prints `budget=300s` here and FAILs this assertion.
 echo "--- real wait loop prints its resolved per-event budget (item 3, test 14b) ---"
 declare -A EXPECT_REAL_BUDGET=( [merge_group]=5400 [workflow_dispatch]=300 )
+declare -A REAL_LOOP_OUT=()   # captured once per event; 14c reads the same output
 gh() { if [[ "${1:-}" == "run" ]]; then echo '[]'; else echo '[]'; fi; }
 export -f gh
 for EV in merge_group workflow_dispatch; do
@@ -415,6 +416,7 @@ for EV in merge_group workflow_dispatch; do
         --sha "$sha" --pr 999 --event-name "$EV" \
         --lane "fast-checks=success" --lane "test=success" \
         --cross "audit" --interval-s 2 2>&1)" || true
+    REAL_LOOP_OUT[$EV]="$OUT"
     if grep -q "budget=${exp}s" <<<"$OUT"; then
         ok "[$EV] real wait loop prints budget=${exp}s (resolved from --event-name, no --timeout-s)"
     else
@@ -428,15 +430,9 @@ done
 #      a shorter deadline (e.g. `deadline=$(( $(now_s) + 300 ))`) while the printed
 #      budget stays 5400 prints `budget=5400s, 299s left` and FAILs here.
 echo "--- real wait loop's deadline is derived from its printed budget (test 14c) ---"
-gh() { if [[ "${1:-}" == "run" ]]; then echo '[]'; else echo '[]'; fi; }
-export -f gh
 for EV in merge_group workflow_dispatch; do
     exp="${EXPECT_REAL_BUDGET[$EV]}"
-    sha="${SHAS[$EV]}"
-    OUT="$(timeout 6 env GH_REPO="owner/repo" CHUMP_AMBIENT_LOG="$AMB" bash "$WAIT" \
-        --sha "$sha" --pr 999 --event-name "$EV" \
-        --lane "fast-checks=success" --lane "test=success" \
-        --cross "audit" --interval-s 2 2>&1)" || true
+    OUT="${REAL_LOOP_OUT[$EV]}"
     first_poll="$(grep -m1 'poll #1: PENDING' <<<"$OUT" || true)"
     left="$(sed -n 's/.*budget=[0-9]*s, \([0-9]*\)s left.*/\1/p' <<<"$first_poll")"
     if [[ -n "$left" ]] && (( left <= exp && left >= exp - 10 )); then
