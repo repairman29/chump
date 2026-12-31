@@ -2247,6 +2247,21 @@ pub fn anchor_prompt_to_gap(prompt: &str, gap_id: &str) -> String {
     }
 }
 
+/// Layer the resolved credential onto a headless child. The resolver's choice
+/// is final: `env_pairs()` blanks the credential it rejected, so the
+/// token-file fallback (INFRA-8114) may only run when nothing was resolved.
+/// Running it unconditionally handed an expired/dead OAUTH token back to a
+/// child that had just been switched to the API key.
+fn apply_headless_auth(cmd: &mut Command, auth: &crate::auth::ActiveAuth) {
+    if auth.is_none() {
+        ensure_oauth_token_env(Some(cmd));
+        return;
+    }
+    for (k, v) in auth.env_pairs() {
+        cmd.env(k, v);
+    }
+}
+
 /// Phase 2 — `WorkBackend::Headless`. Spawns
 /// `claude -p --dangerously-skip-permissions [--model <model>]` with the
 /// prompt written to stdin (see [`headless_command_skeleton`]), inherits
@@ -2290,12 +2305,7 @@ fn spawn_headless(ws: &Workspace, model: &str, prompt: &str) -> Result<()> {
     // already hit an auth rejection), switch to the fallback floor BEFORE
     // spawning instead of letting this worker rediscover it live.
     let active_auth = crate::auth::resolve_for_spawn(None);
-    for (k, v) in active_auth.env_pairs() {
-        cmd.env(k, v);
-    }
-    // INFRA-8114 / RESILIENT-1494: ensure CLAUDE_CODE_OAUTH_TOKEN is sourced
-    // from ~/.chump/oauth-token.json when absent in caller env.
-    ensure_oauth_token_env(Some(&mut cmd));
+    apply_headless_auth(&mut cmd, &active_auth);
     // INFRA-8204: explicit, not merely inherited — see ship()'s comment.
     if !ws.session_id.is_empty() {
         cmd.env("CHUMP_SESSION_ID", &ws.session_id);
@@ -6465,6 +6475,132 @@ mod tests {
             Some(v) => std::env::set_var("CHUMP_OAUTH_TOKEN_FILE", v),
             None => std::env::remove_var("CHUMP_OAUTH_TOKEN_FILE"),
         }
+    }
+
+    /// Sets env vars for one test and restores the prior values on drop, so a
+    /// failed assertion cannot leak a fixture token into sibling tests.
+    struct EnvRestore(Vec<(&'static str, Option<std::ffi::OsString>)>);
+
+    impl EnvRestore {
+        fn set(vars: &[(&'static str, Option<&std::ffi::OsStr>)]) -> Self {
+            let prev = vars.iter().map(|(k, _)| (*k, std::env::var_os(k)));
+            let guard = Self(prev.collect());
+            for (k, v) in vars {
+                match v {
+                    Some(v) => std::env::set_var(k, v),
+                    None => std::env::remove_var(k),
+                }
+            }
+            guard
+        }
+    }
+
+    impl Drop for EnvRestore {
+        fn drop(&mut self) {
+            for (k, v) in self.0.drain(..) {
+                match v {
+                    Some(v) => std::env::set_var(k, v),
+                    None => std::env::remove_var(k),
+                }
+            }
+        }
+    }
+
+    /// Explicit child-env override for `key` (`None` = not set on the child).
+    fn child_env(cmd: &Command, key: &str) -> Option<String> {
+        cmd.get_envs()
+            .find(|(k, _)| *k == key)
+            .and_then(|(_, v)| v?.to_str().map(String::from))
+    }
+
+    fn headless_auth_fixture(mode: crate::auth::ActiveMode) -> crate::auth::ActiveAuth {
+        crate::auth::ActiveAuth {
+            mode,
+            creds: crate::auth::AuthCredentials {
+                api_key: "fixture-api-key".into(),
+                oauth_token: "fixture-oauth".into(),
+            },
+        }
+    }
+
+    #[test]
+    #[serial_test::serial(oauth_env)]
+    fn headless_auth_token_file_reaches_child_when_env_absent() {
+        let tmp = tempfile::tempdir().unwrap();
+        let tok_file = tmp.path().join("oauth-token.json");
+        std::fs::write(
+            &tok_file,
+            r#"{"source":"test","token":"fixture-file-oauth","written_at":"2026-09-29"}"#,
+        )
+        .unwrap();
+        let _env = EnvRestore::set(&[
+            ("CLAUDE_CODE_OAUTH_TOKEN", None),
+            ("CHUMP_OAUTH_TOKEN_FILE", Some(tok_file.as_os_str())),
+            ("CHUMP_AUTH_MODE", Some("oauth".as_ref())),
+        ]);
+
+        // Resolver reads the file natively.
+        let auth = crate::auth::detect_and_resolve();
+        let mut cmd = Command::new("claude");
+        apply_headless_auth(&mut cmd, &auth);
+        assert!(
+            child_env(&cmd, "CLAUDE_CODE_OAUTH_TOKEN").as_deref() == Some("fixture-file-oauth"),
+            "resolved token file must reach the child"
+        );
+
+        // Nothing resolved: the file fallback still applies.
+        let mut cmd = Command::new("claude");
+        let none = headless_auth_fixture(crate::auth::ActiveMode::None);
+        apply_headless_auth(&mut cmd, &none);
+        assert!(
+            child_env(&cmd, "CLAUDE_CODE_OAUTH_TOKEN").as_deref() == Some("fixture-file-oauth"),
+            "token-file fallback must apply when no credential resolved"
+        );
+    }
+
+    #[test]
+    #[serial_test::serial(oauth_env)]
+    fn headless_auth_api_key_choice_keeps_rejected_oauth_blank() {
+        let _env = EnvRestore::set(&[(
+            "CLAUDE_CODE_OAUTH_TOKEN",
+            Some("fixture-rejected-oauth".as_ref()),
+        )]);
+        // The skeleton pre-populates the parent's token, as in spawn_headless.
+        let mut cmd = headless_command_skeleton("");
+        let auth = headless_auth_fixture(crate::auth::ActiveMode::ApiKey);
+        apply_headless_auth(&mut cmd, &auth);
+
+        assert!(
+            child_env(&cmd, "ANTHROPIC_API_KEY").as_deref() == Some("fixture-api-key"),
+            "the resolved API key must reach the child"
+        );
+        assert!(
+            child_env(&cmd, "CLAUDE_CODE_OAUTH_TOKEN").as_deref() == Some(""),
+            "rejected OAUTH token must stay blank on the child"
+        );
+    }
+
+    #[test]
+    #[serial_test::serial(oauth_env)]
+    fn headless_auth_oauth_choice_blanks_api_key() {
+        // A stale parent token must not replace the one the resolver chose.
+        let _env = EnvRestore::set(&[(
+            "CLAUDE_CODE_OAUTH_TOKEN",
+            Some("fixture-stale-parent-oauth".as_ref()),
+        )]);
+        let mut cmd = Command::new("claude");
+        let auth = headless_auth_fixture(crate::auth::ActiveMode::OAuth);
+        apply_headless_auth(&mut cmd, &auth);
+
+        // `assert!`, not `assert_eq!`: never print a credential on failure.
+        assert!(
+            child_env(&cmd, "CLAUDE_CODE_OAUTH_TOKEN").as_deref() == Some("fixture-oauth"),
+            "the resolved OAUTH token must reach the child"
+        );
+        assert!(
+            child_env(&cmd, "ANTHROPIC_API_KEY").as_deref() == Some(""),
+            "the API key must be blank on the child"
+        );
     }
 
     #[test]
