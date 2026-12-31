@@ -1531,6 +1531,12 @@ if not hits:
 if len(set(hits)) == 1:
     if hits[0] == "CHANGES_REQUIRED" and "mechanical gate (EFFECTIVE-1970)" in body:
         print("CHANGES_REQUIRED_PIN_HOLD"); sys.exit(0)
+    # m-bf10a625: same no-repair treatment for an empty PR. Read only the FIRST
+    # mutants line (the header post_verdict writes), so a model review that merely
+    # quotes this marker still gets its repair.
+    mm = re.search(r"^mutants:[ \t]*(.*)$", body, re.M)
+    if hits[0] == "CHANGES_REQUIRED" and mm and "mechanical gate (EMPTY-DIFF)" in mm.group(1):
+        print("CHANGES_REQUIRED_PIN_HOLD"); sys.exit(0)
     print(hits[0]); sys.exit(0)
 # Disagreement WITHIN one organ-authored comment is the parse-downgrade
 # signature (CREDIBLE-1594, #5615 bb2d12c96): the organ wraps its own verdict
@@ -1790,9 +1796,10 @@ print(any(((l or {}).get("name") or "") == "review-held" for l in d.get("labels"
             approve_clear_holds "$pr" "$igate_rc"
             maybe_arm "$pr" "$head"
         elif [[ "$prior" == CHANGES_REQUIRED_PIN_HOLD ]]; then
-            # EFFECTIVE-1970: mechanical missing-pinning-test hold — never dispatch
-            # a blind repair on tick 2+ either; wait for a human-authored pinning test.
-            log "PR #$pr: current-head verdict already mechanical pinning-test hold (EFFECTIVE-1970) — held, no re-review and no repair dispatch"
+            # EFFECTIVE-1970: mechanical hold (missing pinning test, or m-bf10a625
+            # empty diff) — never dispatch a blind repair on tick 2+ either; wait
+            # for a new head.
+            log "PR #$pr: current-head verdict already mechanical hold (EFFECTIVE-1970 pinning test / EMPTY-DIFF) — held, no re-review and no repair dispatch"
         else
             # RESILIENT-2232: no re-review, but a repair that never started
             # (no success stamp for this head) is retried, capped per tick.
@@ -1838,12 +1845,35 @@ print(any(((l or {}).get("name") or "") == "review-held" for l in d.get("labels"
         fi
     fi
 
+    # ── m-bf10a625: an empty PR lands nothing, so it never reaches the model or
+    # a repair agent. Runs before gate classification, which fails closed on an
+    # empty file list and would mislabel it as a gate-file change. A diff we could
+    # not FETCH is not an empty diff: hold without a verdict and retry next tick.
+    local verdict mutants empty_rc
+    if ! GH pr diff "$pr" ${REPO:+--repo "$REPO"} > "$run_dir/diff.patch" 2>/dev/null; then empty_rc=2
+    elif bash "$REPO_ROOT/scripts/ci/check-empty-diff.sh" --diff-file "$run_dir/diff.patch" >/dev/null 2>&1; then empty_rc=0
+    else empty_rc=$?; fi
+    if [[ "$empty_rc" == 1 ]]; then
+        log "PR #$pr: EMPTY diff — holding without a model call or repair (m-bf10a625)"
+        verdict="CHANGES_REQUIRED"
+        mutants="NOT RUN — mechanical gate (EMPTY-DIFF): this PR changes nothing; push the missing work or close it"
+        post_verdict "$pr" "$verdict" "$head" "$mutants"
+        label_add "$pr" "$REVIEW_HOLD_LABEL"
+        disarm_if_armed "$pr"
+        CHANGES=$((CHANGES+1)); REVIEWED=$((REVIEWED+1))
+        rm -rf "$run_dir"; return 0
+    elif [[ "$empty_rc" != 0 ]]; then
+        log "PR #$pr: PR diff unreadable (rc=$empty_rc) — holding without posting a verdict, retry next tick (m-bf10a625)"
+        label_add "$pr" "$REVIEW_HOLD_LABEL"
+        disarm_if_armed "$pr"
+        SKIPPED=$((SKIPPED+1)); rm -rf "$run_dir"; return 0
+    fi
+
     local gate_hit="" gate_rc
     if gate_hit="$(gate_files_touched "$pr" 2>/dev/null)"; then gate_rc=0; else gate_rc=$?; fi
     # A diff we cannot compute is fail-closed: treat as a gate change.
     if [[ "$gate_rc" == 3 ]]; then gate_hit="(diff uncomputable — fail closed)"; gate_rc=0; fi
 
-    local verdict mutants
     if [[ "$gate_rc" == 0 && "$REVIEW_MUTANT_RUNNER_AVAILABLE" != "1" ]]; then
         # Gate-file PR, no sandboxed mutant runner. CREDIBLE-1600: the organ can
         # still clear the hold when a mutant-capable review RECORD for THIS exact
@@ -1889,8 +1919,7 @@ print(any(((l or {}).get("name") or "") == "review-held" for l in d.get("labels"
     # repair dispatches) had already been spent on it. Catch it here instead,
     # before build_prompt_file / any model call, with a mechanical verdict.
     # No repair dispatch: a missing pinning test is a human-authored gap, not
-    # something a blind repair agent should guess at.
-    GH pr diff "$pr" ${REPO:+--repo "$REPO"} > "$run_dir/diff.patch" 2>/dev/null || : > "$run_dir/diff.patch"
+    # something a blind repair agent should guess at. (diff.patch: fetched above.)
     local pin_out pin_rc
     # PR #6382: Dependabot uses:-only workflow pin bumps are exempt from the
     # pinning-test rule (same exemption gate_files_touched applies) — lint the

@@ -3046,6 +3046,13 @@ events:
     fields_required: [slot, tier, cascade_mode]
     consumers: [audit-log, fleet-brief]
 
+  - kind: cascade_local_fallback
+    effect_metric: self
+    emitter: src/provider_cascade.rs::emit_cascade_local_fallback_event (m-bf10a625)
+    trigger: cloud slots are configured but none served the call, so the cascade is about to try the local slot as a last resort. Emitted before the attempt, once per attempt, whether or not it then succeeds. Never emitted when no cloud slot is configured. reason is a classified label (never a raw error body or prompt text)
+    fields_required: [ts, kind, slot, model, reason, cloud_slots, cascade_mode]
+    consumers: [audit-log, fleet-brief]
+
   - kind: provider_slot_resolved
     effect_metric: self
     emitter: src/provider_cascade.rs::emit_provider_slot_ambient_event, called from src/agent_loop/orchestrator.rs (CREDIBLE-266)

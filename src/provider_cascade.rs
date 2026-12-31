@@ -169,6 +169,48 @@ fn emit_cascade_routed_event(slot_name: &str, cascade_mode: &str, tier: &str, to
     }
 }
 
+/// m-bf10a625: record every hop from the cloud slots to the local last resort.
+/// Called BEFORE the local attempt, so a fallback that then fails is recorded
+/// too (`cascade_routed` only covers successes). `reason` is a classified label,
+/// never a raw error body or prompt text. Best-effort: never breaks the caller.
+// scanner-anchor: "kind":"cascade_local_fallback"
+fn emit_cascade_local_fallback_event(
+    slot_name: &str,
+    model: &str,
+    reason: &str,
+    cloud_slots: usize,
+    cascade_mode: &str,
+) {
+    eprintln!(
+        "[cascade] WARN: no cloud slot served this call ({reason}, {cloud_slots} configured); \
+         falling back to local slot {slot_name} (model {model})"
+    );
+    let lock_dir = crate::repo_path::runtime_base().join(".chump-locks");
+    let _ = std::fs::create_dir_all(&lock_dir);
+    let ambient_path = std::env::var("CHUMP_AMBIENT_LOG")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|_| lock_dir.join("ambient.jsonl"));
+    let line = serde_json::json!({
+        "ts": chrono::Utc::now().format("%Y-%m-%dT%H:%M:%SZ").to_string(),
+        "session": crate::ambient_stream::env_session_id().unwrap_or_else(|| "unknown".to_string()),
+        "kind": "cascade_local_fallback",
+        "slot": slot_name,
+        "model": model,
+        "reason": reason,
+        "cloud_slots": cloud_slots,
+        "cascade_mode": cascade_mode,
+    })
+    .to_string();
+    use std::io::Write as _;
+    if let Ok(mut f) = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(&ambient_path)
+    {
+        let _ = writeln!(f, "{line}");
+    }
+}
+
 /// CREDIBLE-266: emit a `provider_slot_resolved` ambient event once per agent
 /// turn — the queryable counterpart to the INFRA-185 phase-timings log line.
 /// Carries the request_id, the winning slot + model, and any slots that
@@ -1837,6 +1879,9 @@ impl Provider for ProviderCascade {
             .unwrap_or(2);
         let mut preferred_waits: u32 = 0;
         let mut retried = false;
+        // m-bf10a625: why this call left its last slot. Kept per call because the
+        // LAST_FAILOVERS trail is process-wide and concurrent calls share it.
+        let mut last_failure: Option<&'static str> = None;
         let mut idx = 0;
         loop {
             let has_cloud = self.slots.iter().any(|s| s.tier == ProviderTier::Cloud);
@@ -1883,9 +1928,6 @@ impl Provider for ProviderCascade {
                         emit_cascade_exhausted_event(&self.slots, msg);
                         return Err(anyhow::anyhow!("{msg}"));
                     }
-                    if std::env::var("CHUMP_LOG_TIMING").is_ok() {
-                        eprintln!("[cascade] all cloud exhausted, falling back to local");
-                    }
                     let local_idx = self
                         .slots
                         .iter()
@@ -1893,6 +1935,25 @@ impl Provider for ProviderCascade {
                     match local_idx {
                         Some(li) => {
                             let local_slot = &self.slots[li];
+                            // m-bf10a625: with no cloud slot configured, local is the
+                            // choice, not a fallback, so nothing is emitted.
+                            if has_cloud {
+                                let reason = last_failure
+                                    .map(|r| format!("cloud_failed:{r}"))
+                                    .unwrap_or_else(|| "no_cloud_slot_available".to_string());
+                                let cloud_slots = self
+                                    .slots
+                                    .iter()
+                                    .filter(|s| s.tier == ProviderTier::Cloud)
+                                    .count();
+                                emit_cascade_local_fallback_event(
+                                    &local_slot.name,
+                                    local_slot.provider.model(),
+                                    &reason,
+                                    cloud_slots,
+                                    self.cascade_mode(),
+                                );
+                            }
                             std::env::remove_var("CHUMP_CURRENT_SLOT_CONTEXT_K");
                             let t0 = std::time::Instant::now();
                             let local_res = {
@@ -2108,6 +2169,7 @@ impl Provider for ProviderCascade {
                         call_timeout.as_secs(),
                     );
                     record_failover(&slot.name, "timeout");
+                    last_failure = Some("timeout");
                     idx = i + 1;
                     continue;
                 }
@@ -2157,14 +2219,13 @@ impl Provider for ProviderCascade {
                                 slot.name
                             );
                         }
-                        record_failover(
-                            &slot.name,
-                            if is_empty {
-                                "empty_response"
-                            } else {
-                                "tool-call-refused"
-                            },
-                        );
+                        let failover_reason = if is_empty {
+                            "empty_response"
+                        } else {
+                            "tool-call-refused"
+                        };
+                        record_failover(&slot.name, failover_reason);
+                        last_failure = Some(failover_reason);
                         provider_quality::record_slot_failure(&slot.name);
                         if let Some(b) = self.bandit() {
                             // Empty/malformed response → reward 0 for this slot.
@@ -2303,6 +2364,7 @@ impl Provider for ProviderCascade {
                             provider_quality::record_slot_rate_limited(&slot.name);
                         }
                         record_failover(&slot.name, failover_reason);
+                        last_failure = Some(failover_reason);
                         idx = i + 1;
                         continue;
                     }
@@ -4618,6 +4680,135 @@ mod tests {
         );
     }
 
+    enum TestCloud {
+        Absent,
+        Cooling,
+        /// Tried first and rejected with a 401.
+        Rejects,
+    }
+
+    /// m-bf10a625: drives the real `complete()` path with a local mock returning
+    /// `status`, and returns (result ok?, cascade_local_fallback events).
+    async fn run_local_fallback(
+        cloud: TestCloud,
+        local_cooling: bool,
+        status: u16,
+    ) -> (bool, Vec<serde_json::Value>) {
+        use wiremock::matchers::method;
+        use wiremock::{Mock, MockServer, ResponseTemplate};
+
+        let dir = tempfile::tempdir().unwrap();
+        let log_path = dir.path().join("ambient.jsonl");
+        std::env::set_var("CHUMP_AMBIENT_LOG", &log_path);
+        std::env::set_var("CHUMP_CASCADE_EXHAUSTED_BACKOFF_S", "0");
+
+        let mock = MockServer::start().await;
+        Mock::given(method("POST"))
+            .respond_with(
+                ResponseTemplate::new(status).set_body_json(serde_json::json!({
+                    "choices": [{"message": {"content": "hi"}, "finish_reason": "stop"}]
+                })),
+            )
+            .mount(&mock)
+            .await;
+        let mut local = make_slot("fb-local", ProviderTier::Local);
+        local.base_url = mock.uri();
+        local.provider = LocalOpenAIProvider::with_fallback(
+            mock.uri(),
+            None,
+            "k".to_string(),
+            "small-local".to_string(),
+        );
+        if local_cooling {
+            // Unavailable to normal selection, so the last-resort path is taken.
+            *local.cooldown_until.lock().unwrap() =
+                Some(Instant::now() + std::time::Duration::from_secs(600));
+        }
+        let mut slots = vec![local];
+        let cloud_mock = MockServer::start().await;
+        Mock::given(method("POST"))
+            .respond_with(ResponseTemplate::new(401).set_body_string("SECRET-ERROR-BODY"))
+            .mount(&cloud_mock)
+            .await;
+        if !matches!(cloud, TestCloud::Absent) {
+            let mut slot = make_slot("fb-cloud", ProviderTier::Cloud);
+            slot.base_url = cloud_mock.uri();
+            slot.provider = LocalOpenAIProvider::with_fallback(
+                cloud_mock.uri(),
+                None,
+                "k".to_string(),
+                "big-cloud".to_string(),
+            );
+            if matches!(cloud, TestCloud::Cooling) {
+                *slot.cooldown_until.lock().unwrap() =
+                    Some(Instant::now() + std::time::Duration::from_secs(600));
+            }
+            slots.push(slot);
+        }
+        let cascade = ProviderCascade {
+            slots,
+            _strategy: CascadeStrategy::Priority,
+            local_only: false,
+            bandit: OnceLock::new(),
+        };
+        let messages = vec![Message {
+            role: "user".to_string(),
+            content: "SECRET-PROMPT".to_string(),
+        }];
+        let ok = cascade.complete(messages, None, None, None).await.is_ok();
+        std::env::remove_var("CHUMP_AMBIENT_LOG");
+        std::env::remove_var("CHUMP_CASCADE_EXHAUSTED_BACKOFF_S");
+
+        let log = std::fs::read_to_string(&log_path).unwrap_or_default();
+        assert!(
+            !log.contains("SECRET-"),
+            "prompt or error body leaked: {log}"
+        );
+        let events = log
+            .lines()
+            .map(|l| serde_json::from_str::<serde_json::Value>(l).expect("valid JSON line"))
+            .filter(|v| v["kind"] == "cascade_local_fallback")
+            .collect();
+        (ok, events)
+    }
+
+    #[tokio::test]
+    #[serial_test::serial(ambient_env)]
+    async fn local_fallback_emits_one_event_on_success_and_on_failure() {
+        for (status, want_ok) in [(200, true), (400, false)] {
+            let (ok, events) = run_local_fallback(TestCloud::Cooling, false, status).await;
+            assert_eq!(ok, want_ok, "status={status}");
+            assert_eq!(events.len(), 1, "status={status}: {events:?}");
+            let e = &events[0];
+            assert_eq!(e["slot"], "fb-local");
+            assert_eq!(e["model"], "small-local");
+            assert_eq!(e["cloud_slots"], 1);
+            assert_eq!(e["cascade_mode"], "preferred-local");
+            assert_eq!(e["reason"], "no_cloud_slot_available");
+            assert!(e["ts"].is_string());
+        }
+    }
+
+    #[tokio::test]
+    #[serial_test::serial(ambient_env)]
+    async fn local_fallback_reason_classifies_the_cloud_failure() {
+        let (ok, events) = run_local_fallback(TestCloud::Rejects, false, 200).await;
+        assert!(ok);
+        assert_eq!(events.len(), 1, "{events:?}");
+        assert_eq!(events[0]["reason"], "cloud_failed:401/403");
+    }
+
+    #[tokio::test]
+    #[serial_test::serial(ambient_env)]
+    async fn local_only_config_emits_no_fallback_event() {
+        // Second case reaches the same last-resort code with no cloud configured.
+        for local_cooling in [false, true] {
+            let (ok, events) = run_local_fallback(TestCloud::Absent, local_cooling, 200).await;
+            assert!(ok);
+            assert!(events.is_empty(), "{events:?}");
+        }
+    }
+
     /// Same mock model, but the slot does NOT opt into `xml_tool_tags` — the
     /// default (false) must leave the XML block untouched in `text` and
     /// report zero native tool calls, proving the flag genuinely gates the
@@ -4786,7 +4977,10 @@ enabled = true
     }
 
     #[test]
+    // Both locks: other modules guard CHUMP_AMBIENT_LOG with the unnamed key,
+    // this file's other tests with ambient_env.
     #[serial_test::serial]
+    #[serial_test::serial(ambient_env)]
     fn ambient_emitters_serialize_control_chars_as_valid_json() {
         let dir = std::env::temp_dir().join(format!(
             "chump-cascade-ambient-test-{}-{}",
