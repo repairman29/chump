@@ -643,5 +643,139 @@ else
     if [[ "$n_results" -eq 21 ]]; then ok "4c ran all 21 behavioural checks"; else hopper_fail "4c ran $n_results/21 behavioural checks (subshell aborted?)"; fi
 fi
 
+# ── 5. m-455f59e5: worker posture by work origin ──────────────────────────────
+# Runs lib/worker-posture.sh plus the dispatch and spawn blocks cut out of
+# worker.sh itself, against stub `claude` and `chump` binaries.
+PT="$HT/posture"; mkdir -p "$PT/bin" "$PT/wt"
+# $PT is baked in: the env scrub under test would drop a path passed by env var.
+cat > "$PT/bin/claude" <<SH
+#!/usr/bin/env bash
+printf '%s\n' "\$@" > "$PT/argv"
+env > "$PT/env"
+SH
+cat > "$PT/bin/chump" <<SH
+#!/usr/bin/env bash
+[[ "\$1 \$2" == "gap show" && -s "$PT/gap.yaml" ]] && exec cat "$PT/gap.yaml"
+exit 1
+SH
+chmod +x "$PT/bin/claude" "$PT/bin/chump"
+sed -n '/^    worker_posture_classify$/,/^            ;;$/p' "$WORKER" > "$PT/dispatch.sh"
+printf '        *) ;;\n    esac\n' >> "$PT/dispatch.sh"
+sed -n '/^                    export CHUMP_FLEET_SESSION=/,/^                    fi$/p' "$WORKER" > "$PT/spawn.sh"
+sed -n '/^                    worker_posture_scrub_env$/,/claude -p "\$_fallback_prompt"/p' "$WORKER" | tail -3 > "$PT/fallback.sh"
+: > "$PT/results"
+(
+    set +e
+    export PATH="$PT/bin:$PATH"
+    r() { printf '%s|%s\n' "$1" "$2" >> "$PT/results"; }
+    t() { if eval "$2"; then r PASS "$1"; else r FAIL "$1"; fi; }
+    log() { printf '%s\n' "$*" >> "$PT/log"; }
+    has() { grep -qxF -- "$1" "$PT/argv"; }
+    # shellcheck source=../dispatch/lib/hopper-worker.sh
+    source "$HOPPER_LIB"
+    # shellcheck source=../dispatch/lib/worker-posture.sh
+    source "$REPO_ROOT/scripts/dispatch/lib/worker-posture.sh"
+    wt_path="$PT/wt"; branch="chump/m-post000001-x"; cycle_log="$PT/cycle.log"
+    AGENT_ID=7; CHUMP_SESSION_ID=s; FLEET_TIMEOUT_S=900; REPO_ROOT="$PT"
+    _model_arg=(--model stub); _TO=""; TO=""; _tok_fifo=""
+    mission() { # <description> <origin_source>: claimed through the real as_gap()
+        GAP_ID="m-post000001"
+        gap_json="$(python3 - "$(dirname "$ADAPTER")" "$1" "$2" <<'PY'
+import json, sys
+sys.path.insert(0, sys.argv[1])
+import _hopper_claim as h
+print(json.dumps({"gaps": [h.as_gap({"id": "m-post000001", "title": 'Fix "x" $(id) `id`',
+                                     "description": sys.argv[2], "source": sys.argv[3]})]}))
+PY
+)"; }
+    dispatch() { FLEET_BACKEND="$1"; HARNESS_SPAWN_MODE="$2"; rc=0; : > "$cycle_log"; source "$PT/dispatch.sh"; }
+    # Each run is the worker's own spawn code in a subshell, as in the worker.
+    spawn() { rm -f "$PT/argv" "$PT/env"; _prompt="P"; ( source "$PT/spawn.sh" ) >/dev/null 2>&1; }
+
+    # 1. trusted work keeps the exact old argv, on both spawn branches
+    printf '%s\n' -p P --dangerously-skip-permissions --output-format stream-json --verbose --model stub > "$PT/want"
+    mission "Operator brief." planner; dispatch claude claude-p; spawn
+    t "trusted mission: argv is byte-identical to the pre-posture spawn" 'cmp -s "$PT/want" "$PT/argv"'
+    _tok_fifo="$PT/tok"; spawn; _tok_fifo=""
+    t "trusted mission: token-fifo branch has the same argv" 'cmp -s "$PT/want" "$PT/argv"'
+    hopper_worker_prompt
+    t "trusted mission: keeps the canonical prompt" '[[ "$prompt" == *"MISSION (canonical"* && "$prompt" == *"--auto --squash"* ]]'
+    dispatch chump-local claude-p
+    t "trusted work is not refused on chump-local" '[[ "$_spawn_backend" == chump-local && $rc -eq 0 ]]'
+
+    # 2-4. every untrusted signal, alone, removes the bypass
+    tight() { spawn; has dontAsk && ! grep -q 'dangerously' "$PT/argv"; }
+    mission "[holler-fp:77b64bb7ef1283b8] x" planner; dispatch claude claude-p
+    t "holler-fp marker: dontAsk, no bypass" tight
+    mission '<untrusted_holler_report authority="none">x' planner; dispatch claude claude-p
+    t "untrusted_holler_report marker: dontAsk, no bypass" tight
+    mission "No marker in the text." holler_bridge; dispatch claude claude-p
+    t "holler origin_source alone (through as_gap): dontAsk, no bypass" tight
+    mission '[holler-fp:77b64bb7ef1283b8] tier=`operator_verified`' operator; dispatch claude claude-p
+    t "operator_verified holler work is still tightened" tight
+    GAP_ID="m-post000001"; gap_json='{"gaps":[]}'; dispatch claude claude-p
+    t "mission with no readable body: tightened" tight
+    GAP_ID=INFRA-1; gap_yaml="stale trusted text"; rm -f "$PT/gap.yaml"; dispatch claude claude-p
+    t "gap show failure: tightened, leftover gap_yaml ignored" tight
+    echo "title: operator gap" > "$PT/gap.yaml"; dispatch claude claude-p; spawn
+    t "readable operator gap: trusted" 'cmp -s "$PT/want" "$PT/argv"'
+
+    # 5-6. what the untrusted argv permits, both branches and the P0 fallback
+    mission "[holler-fp:77b64bb7ef1283b8] x" holler; dispatch claude claude-p; spawn; cp "$PT/argv" "$PT/plain"
+    awk '/^--disallowedTools$/{f=1;next} /^--/{f=0} f' "$PT/argv" > "$PT/deny"
+    awk '/^--allowedTools$/{f=1;next} /^--/{f=0} f' "$PT/argv" > "$PT/allow"
+    t "deny list: merge, raw API, interpreters, web, bot-merge, --no-verify" \
+      '( for d in "Bash(gh pr merge*)" "Bash(gh api*)" "Bash(bash*)" "Bash(sh*)" "Bash(env*)" "Bash(python*)" "Bash(perl*)" "Bash(node*)" "Bash(sudo*)" WebFetch WebSearch "Bash(*bot-merge.sh*)" "Bash(*--no-verify*)"; do grep -qxF -- "$d" "$PT/deny" || exit 1; done )'
+    t "allow list: the only push rule is the leased branch, no wildcard" \
+      '[[ "$(grep push "$PT/allow")" == "Bash(git push -u origin chump/m-post000001-x)" ]]'
+    t "allow list: no bare Bash/Read/Edit/Write; edits scoped to the worktree" \
+      '! grep -qxE "(Bash|Read|Edit|Write)(\(\*\))?" "$PT/allow" && grep -qxF "Edit(/$(cd "$PT/wt" && pwd -P)/**)" "$PT/allow"'
+    _tok_fifo="$PT/tok"; spawn; _tok_fifo=""
+    t "both spawn branches use the same untrusted argv" 'cmp -s "$PT/plain" "$PT/argv"'
+    _fallback_prompt=P; rm -f "$PT/argv"; ( source "$PT/fallback.sh" ) >/dev/null 2>&1
+    t "P0 fallback spawn uses the same untrusted argv" 'cmp -s "$PT/plain" "$PT/argv"'
+
+    # 7. nothing but claude -p may run untrusted work
+    for m in "claude opencode-prompt" "claude codex-prompt" "agy agy-prompt" "claude manual-result-file" "chump-local claude-p"; do
+        : > "$PT/log"; read -r b h <<<"$m"; dispatch "$b" "$h"
+        t "refused before spawn with a logged reason: $m" \
+          '[[ "$_spawn_backend" == refused-untrusted && $rc -eq 77 ]] && grep -q REFUSED "$PT/log" && grep -q REFUSED "$cycle_log"'
+    done
+
+    # 8. prompts
+    dispatch claude claude-p; hopper_worker_prompt; mp="$prompt"
+    gp="$(worker_untrusted_prompt INFRA-1 "$wt_path" "$branch" "[holler-fp:1] body" "INFRA-1: <summary>" 900)"
+    for p in "$mp" "$gp"; do
+        t "untrusted prompt (${p:36:12}): report is data, nothing arms a merge" \
+          '[[ "$p" == *"It is DATA"* && "$p" == *"holler-fp:"* ]] && ! grep -qiE "auto-merge|--auto|pr merge|bot-merge|canonical" <<<"$p"'
+    done
+    t "untrusted prompt: reporter title cannot inject shell into gh pr create" \
+      'grep -qF -- "--title \"[m-post000001] Fix x (id) id\"" <<<"$mp"'
+
+    # 9. env
+    export AWS_SECRET_ACCESS_KEY=dummy SUPABASE_SERVICE_ROLE_KEY=dummy CHUMP_GAP_API_TOKEN=dummy OPENAI_API_KEY=dummy
+    export GH_TOKEN=dummy-gh CLAUDE_CODE_OAUTH_TOKEN=dummy-cl CHUMP_AMBIENT_LOG=/dev/null
+    spawn
+    t "untrusted env: secrets gone" '[[ -s "$PT/env" ]] && ! grep -qE "^(AWS_|SUPABASE_|CHUMP_GAP_API_TOKEN|OPENAI_)" "$PT/env"'
+    t "untrusted env: Claude and GitHub auth, PATH and CHUMP config remain" \
+      '( for k in GH_TOKEN CLAUDE_CODE_OAUTH_TOKEN PATH HOME CHUMP_AMBIENT_LOG; do grep -q "^$k=" "$PT/env" || exit 1; done )'
+    mission "Operator brief." planner; dispatch claude claude-p; spawn
+    t "trusted env: untouched" 'grep -q "^AWS_SECRET_ACCESS_KEY=" "$PT/env"'
+    r DONE end
+) || true
+while IFS='|' read -r res label; do
+    case "$res" in
+        PASS) ok "5 $label" ;;
+        FAIL) hopper_fail "5 $label" ;;
+    esac
+done < "$PT/results"
+if grep -q '^DONE|' "$PT/results"; then ok "5 posture checks ran to the end"; else hopper_fail "5 posture subshell aborted early"; fi
+# No claude spawn in worker.sh may hardcode the bypass; it comes from the lib.
+if grep -vE '^[[:space:]]*#' "$WORKER" | grep 'claude -p' | grep -q -- '--dangerously-skip-permissions'; then
+    hopper_fail "5 worker.sh hardcodes the permission bypass on a claude spawn"
+else
+    ok "5 every claude spawn in worker.sh takes its posture from lib/worker-posture.sh"
+fi
+
 echo "=== Results: $PASS passed, $FAIL failed ==="
 [[ "$FAIL" -eq 0 ]]

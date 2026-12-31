@@ -230,6 +230,8 @@ def as_gap(item) -> dict:
         "effort": item.get("effort") or "m",
         "repo": item.get("repo") or "",
         "source": "single_hopper",
+        # m-455f59e5: who filed it; lib/worker-posture.sh tightens holler work.
+        "origin_source": item.get("source") or "",
     }
 
 
