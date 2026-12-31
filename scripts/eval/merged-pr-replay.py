@@ -20,7 +20,7 @@ Corpus (JSONL, default scripts/ci/fixtures/merged-pr-replay.jsonl), one per row:
   deleted_age_h   {path: hours between last touch on main and merge}; a deleted
                   path absent here was not measured and is replayed as old
   depends_on      {gap_id: [gap_id, ...]} links seeded into state.db, taken from
-                  docs/gaps/*.yaml; a gap absent here has no recorded link
+                  the per-gap YAML mirror; a gap absent here has no recorded link
   expect          rules that must fire, e.g. ["A"]; [] means the gate passes
   why             reason for the expectation
   known_wrong     true when `expect` pins a verdict we think is a gate mistake;
