@@ -4548,9 +4548,9 @@ mod tests {
     #[tokio::test]
     async fn cascade_extracts_xml_tool_calls_from_ollama_style_response() {
         use wiremock::matchers::{method, path};
-        use wiremock::{Mock, MockServer, ResponseTemplate};
+        use wiremock::{Mock, ResponseTemplate};
 
-        let mock = MockServer::start().await;
+        let mock = crate::test_env::start_mock_llm().await;
         let body = serde_json::json!({
             "choices": [{
                 "message": {
@@ -4625,9 +4625,9 @@ mod tests {
     #[tokio::test]
     async fn cascade_leaves_xml_untouched_when_flag_is_off() {
         use wiremock::matchers::{method, path};
-        use wiremock::{Mock, MockServer, ResponseTemplate};
+        use wiremock::{Mock, ResponseTemplate};
 
-        let mock = MockServer::start().await;
+        let mock = crate::test_env::start_mock_llm().await;
         let body = serde_json::json!({
             "choices": [{
                 "message": {

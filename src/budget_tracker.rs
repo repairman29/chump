@@ -332,6 +332,8 @@ mod tests {
     /// Returned guard pairs the tempdir lifetime with the env-var lock so
     /// the lock is held for the duration of each test's read_ambient call.
     struct AmbientGuard {
+        // Declared before `_lock` so the env is restored while still locked.
+        _env: crate::test_env::EnvGuard,
         _dir: tempfile::TempDir,
         _lock: MutexGuard<'static, ()>,
         path: std::path::PathBuf,
@@ -349,9 +351,12 @@ mod tests {
         let path = dir.path().join("ambient.jsonl");
         // Touch the file so writes work
         std::fs::File::create(&path).unwrap();
-        std::env::set_var("CHUMP_AMBIENT_LOG", &path);
-        std::env::remove_var("CHUMP_BUDGET_ENFORCE");
+        let env = crate::test_env::EnvGuard::new(&[
+            ("CHUMP_AMBIENT_LOG", Some(path.as_os_str())),
+            ("CHUMP_BUDGET_ENFORCE", None),
+        ]);
         AmbientGuard {
+            _env: env,
             _dir: dir,
             _lock: lock,
             path,

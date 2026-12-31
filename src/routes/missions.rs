@@ -9869,15 +9869,17 @@ mod tests {
     }
 
     #[test]
+    #[serial_test::serial]
     fn unsafe_env_enables_and_emits_ambient_event() {
         let tmp = std::env::temp_dir().join(format!("chump-1709-{}", std::process::id()));
         let _ = fs::create_dir_all(&tmp);
-        std::env::set_var("CHUMP_REPO", &tmp);
-        std::env::set_var("CHUMP_STUDIO_UNSAFE_AUTONOMY", "1");
+        let env = crate::test_env::EnvGuard::new(&[
+            ("CHUMP_REPO", Some(tmp.as_os_str())),
+            ("CHUMP_STUDIO_UNSAFE_AUTONOMY", Some("1".as_ref())),
+        ]);
         assert!(studio_unsafe_autonomy_enabled());
         emit_studio_unsafe_autonomy("m1", "claude");
-        std::env::remove_var("CHUMP_STUDIO_UNSAFE_AUTONOMY");
-        std::env::remove_var("CHUMP_REPO");
+        drop(env);
         assert!(!studio_unsafe_autonomy_enabled());
         let body = fs::read_to_string(tmp.join(".chump-locks/ambient.jsonl")).unwrap();
         assert!(body.contains("\"kind\":\"studio_unsafe_autonomy\""));

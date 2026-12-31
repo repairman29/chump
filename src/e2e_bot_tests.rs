@@ -12,7 +12,7 @@ mod tests {
     use serde_json::json;
     use serial_test::serial;
     use wiremock::matchers::{method, path};
-    use wiremock::{Mock, MockServer, ResponseTemplate};
+    use wiremock::{Mock, ResponseTemplate};
 
     /// Build a mock response that contains a text-format tool call.
     /// ChumpAgent's parse_text_tool_calls detects "Using tool 'X' with input: {json}"
@@ -81,21 +81,37 @@ mod tests {
         }))
     }
 
-    fn setup_test_env(dir: &std::path::Path) {
+    struct E2eEnvGuard {
+        _env: crate::test_env::EnvGuard,
+        prev_dir: Option<std::path::PathBuf>,
+        dir: std::path::PathBuf,
+    }
+
+    impl Drop for E2eEnvGuard {
+        fn drop(&mut self) {
+            if let Some(ref p) = self.prev_dir {
+                std::env::set_current_dir(p).ok();
+            }
+            let _ = std::fs::remove_dir_all(&self.dir);
+        }
+    }
+
+    fn setup_test_env(dir: &std::path::Path) -> E2eEnvGuard {
+        let prev_dir = std::env::current_dir().ok();
         let _ = std::fs::create_dir_all(dir.join("sessions/cli"));
         let _ = std::fs::create_dir_all(dir.join("logs"));
         std::env::set_current_dir(dir).ok();
-        std::env::set_var("CHUMP_REPO", dir.to_str().unwrap());
-        std::env::set_var("CHUMP_HOME", dir.to_str().unwrap());
         // Inherited CHUMP_LIGHT_CONTEXT=1 would make assemble_context skip consciousness; e2e expects full blocks.
-        std::env::remove_var("CHUMP_LIGHT_CONTEXT");
-    }
-
-    fn teardown_env(prev_dir: Option<std::path::PathBuf>) {
-        std::env::remove_var("CHUMP_REPO");
-        std::env::remove_var("CHUMP_HOME");
-        if let Some(p) = prev_dir {
-            std::env::set_current_dir(p).ok();
+        let env = crate::test_env::EnvGuard::new(&[
+            ("CHUMP_REPO", Some(dir.as_os_str())),
+            ("CHUMP_HOME", Some(dir.as_os_str())),
+            ("CHUMP_LIGHT_CONTEXT", None),
+            ("OPENAI_API_BASE", None),
+        ]);
+        E2eEnvGuard {
+            _env: env,
+            prev_dir,
+            dir: dir.to_path_buf(),
         }
     }
 
@@ -106,10 +122,9 @@ mod tests {
     #[serial]
     async fn e2e_memory_store_populates_consciousness() {
         let dir = std::env::temp_dir().join(format!("chump_e2e_{}", uuid::Uuid::new_v4().simple()));
-        let prev = std::env::current_dir().ok();
-        setup_test_env(&dir);
+        let _env = setup_test_env(&dir);
 
-        let mock = MockServer::start().await;
+        let mock = crate::test_env::start_mock_llm().await;
         // Model calls memory tool to store a fact, then replies
         let responses = mock_tool_call_then_reply(
             "memory",
@@ -151,20 +166,15 @@ mod tests {
             "  E2E memory store: predictions before={} after={}, ema={:.4}, regime={}",
             pred_before, pred_after, ema, regime_str
         );
-
-        std::env::remove_var("OPENAI_API_BASE");
-        teardown_env(prev);
-        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[tokio::test]
     #[serial]
     async fn e2e_thinking_block_before_text_tool_still_executes() {
         let dir = std::env::temp_dir().join(format!("chump_e2e_{}", uuid::Uuid::new_v4().simple()));
-        let prev = std::env::current_dir().ok();
-        setup_test_env(&dir);
+        let _env = setup_test_env(&dir);
 
-        let mock = MockServer::start().await;
+        let mock = crate::test_env::start_mock_llm().await;
         let responses = mock_thinking_then_text_tool_then_reply(
             "memory",
             json!({"action": "store", "content": "Thinking-then-tool e2e fact"}),
@@ -192,10 +202,6 @@ mod tests {
             "unexpected final reply: {}",
             outcome.reply
         );
-
-        std::env::remove_var("OPENAI_API_BASE");
-        teardown_env(prev);
-        let _ = std::fs::remove_dir_all(&dir);
     }
 
     // =========================================================================
@@ -205,10 +211,9 @@ mod tests {
     #[serial]
     async fn e2e_episode_log_generates_causal_lesson() {
         let dir = std::env::temp_dir().join(format!("chump_e2e_{}", uuid::Uuid::new_v4().simple()));
-        let prev = std::env::current_dir().ok();
-        setup_test_env(&dir);
+        let _env = setup_test_env(&dir);
 
-        let mock = MockServer::start().await;
+        let mock = crate::test_env::start_mock_llm().await;
         // Model calls episode tool to log a frustrating event
         Mock::given(method("POST"))
             .and(path("/chat/completions"))
@@ -243,10 +248,6 @@ mod tests {
             reply.is_ok() || reply.is_err(),
             "should complete without panic"
         );
-
-        std::env::remove_var("OPENAI_API_BASE");
-        teardown_env(prev);
-        let _ = std::fs::remove_dir_all(&dir);
     }
 
     // =========================================================================
@@ -256,10 +257,9 @@ mod tests {
     #[serial]
     async fn e2e_calc_tool_records_surprise() {
         let dir = std::env::temp_dir().join(format!("chump_e2e_{}", uuid::Uuid::new_v4().simple()));
-        let prev = std::env::current_dir().ok();
-        setup_test_env(&dir);
+        let _env = setup_test_env(&dir);
 
-        let mock = MockServer::start().await;
+        let mock = crate::test_env::start_mock_llm().await;
         Mock::given(method("POST"))
             .and(path("/chat/completions"))
             .respond_with(mock_plain_reply(
@@ -290,10 +290,6 @@ mod tests {
             pred_after,
             reply.as_ref().map(|r| &r[..r.len().min(80)])
         );
-
-        std::env::remove_var("OPENAI_API_BASE");
-        teardown_env(prev);
-        let _ = std::fs::remove_dir_all(&dir);
     }
 
     // =========================================================================
@@ -303,8 +299,7 @@ mod tests {
     #[serial]
     async fn e2e_context_assembly_includes_consciousness() {
         let dir = std::env::temp_dir().join(format!("chump_e2e_{}", uuid::Uuid::new_v4().simple()));
-        let prev = std::env::current_dir().ok();
-        setup_test_env(&dir);
+        let _env = setup_test_env(&dir);
 
         crate::blackboard::post(
             crate::blackboard::Module::SurpriseTracker,
@@ -327,9 +322,6 @@ mod tests {
             ctx.len()
         );
         println!("  Sample: ...{}...", &ctx[ctx.len().saturating_sub(300)..]);
-
-        teardown_env(prev);
-        let _ = std::fs::remove_dir_all(&dir);
     }
 
     // =========================================================================
@@ -339,8 +331,7 @@ mod tests {
     #[serial]
     async fn e2e_blackboard_broadcast_in_context() {
         let dir = std::env::temp_dir().join(format!("chump_e2e_{}", uuid::Uuid::new_v4().simple()));
-        let prev = std::env::current_dir().ok();
-        setup_test_env(&dir);
+        let _env = setup_test_env(&dir);
 
         // Post a high-salience entry
         crate::blackboard::post(
@@ -364,9 +355,6 @@ mod tests {
             "  E2E blackboard broadcast: entry appears in context ({} chars)",
             ctx.len()
         );
-
-        teardown_env(prev);
-        let _ = std::fs::remove_dir_all(&dir);
     }
 
     // =========================================================================
@@ -376,10 +364,9 @@ mod tests {
     #[serial]
     async fn e2e_multi_tool_turn() {
         let dir = std::env::temp_dir().join(format!("chump_e2e_{}", uuid::Uuid::new_v4().simple()));
-        let prev = std::env::current_dir().ok();
-        setup_test_env(&dir);
+        let _env = setup_test_env(&dir);
 
-        let mock = MockServer::start().await;
+        let mock = crate::test_env::start_mock_llm().await;
         Mock::given(method("POST"))
             .and(path("/chat/completions"))
             .respond_with(mock_plain_reply(
@@ -430,10 +417,6 @@ mod tests {
             "multi-tool turn should complete: {:?}",
             reply
         );
-
-        std::env::remove_var("OPENAI_API_BASE");
-        teardown_env(prev);
-        let _ = std::fs::remove_dir_all(&dir);
     }
 
     // =========================================================================
@@ -443,8 +426,7 @@ mod tests {
     #[serial]
     async fn e2e_consciousness_pipeline_report() {
         let dir = std::env::temp_dir().join(format!("chump_e2e_{}", uuid::Uuid::new_v4().simple()));
-        let prev = std::env::current_dir().ok();
-        setup_test_env(&dir);
+        let _env = setup_test_env(&dir);
 
         // Seed all subsystems
         for _i in 0..5 {}
@@ -468,7 +450,7 @@ mod tests {
         );
 
         // Run a mock agent turn to exercise the full pipeline
-        let mock = MockServer::start().await;
+        let mock = crate::test_env::start_mock_llm().await;
         Mock::given(method("POST"))
             .and(path("/chat/completions"))
             .respond_with(mock_plain_reply("Pipeline test complete."))
@@ -497,9 +479,5 @@ mod tests {
             crate::counterfactual::lesson_count().unwrap_or(0)
         );
         println!("  === End Report ===\n");
-
-        std::env::remove_var("OPENAI_API_BASE");
-        teardown_env(prev);
-        let _ = std::fs::remove_dir_all(&dir);
     }
 }

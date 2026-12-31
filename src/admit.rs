@@ -1284,6 +1284,12 @@ mod tests {
         use std::sync::atomic::{AtomicU32, Ordering};
         use std::sync::{Arc, Barrier};
 
+        // Pin the live-process count: otherwise `pgrep` counts real `claude`
+        // processes on the host and the ceiling of 2 is already exceeded.
+        let _env = crate::test_env::EnvGuard::new(&[(
+            Resource::Claude.test_count_env_key(),
+            Some("0".as_ref()),
+        )]);
         let dir = tempfile::tempdir().unwrap();
         let node_env = dir.path().join("node.env");
         std::fs::write(&node_env, "CHUMP_MAX_CONCURRENT_CLAUDE=2\n").unwrap();
@@ -1352,6 +1358,12 @@ mod tests {
     #[test]
     #[serial_test::serial(admit_env)]
     fn resilient1679_dead_pid_lease_is_reaped_and_status_lists_live_leases() {
+        // Pin the live-process count: otherwise `pgrep` counts real `claude`
+        // processes on the host and the ceiling of 2 is already exceeded.
+        let _env = crate::test_env::EnvGuard::new(&[(
+            Resource::Claude.test_count_env_key(),
+            Some("0".as_ref()),
+        )]);
         let dir = tempfile::tempdir().unwrap();
         let node_env = dir.path().join("node.env");
         std::fs::write(&node_env, "CHUMP_MAX_CONCURRENT_CLAUDE=2\n").unwrap();
