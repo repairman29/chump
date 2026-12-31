@@ -162,13 +162,13 @@ jobs:
       - name: build
         run: echo build --theirs
 EOF
-before_ours="$(cat "$T3/ours.yml")"
 rc=0; "$DRIVER" "$T3/ancestor.yml" "$T3/ours.yml" "$T3/theirs.yml" 2>/dev/null || rc=$?
 [[ $rc -ne 0 ]] && ok "conflicting same-step edits refused (non-zero rc)" \
   || fail "conflicting same-step edits should be refused (got rc=0)"
-[[ "$(cat "$T3/ours.yml")" == "$before_ours" ]] \
-  && ok "ours.yml left untouched on refusal" \
-  || fail "ours.yml was mutated despite refusal"
+# An ours-only file with no markers is how a refused hunk gets silently dropped.
+grep -q '^<<<<<<< ours' "$T3/ours.yml" && grep -q -- '--ours' "$T3/ours.yml" && grep -q -- '--theirs' "$T3/ours.yml" \
+  && ok "refusal leaves both sides' edits in conflict markers" \
+  || fail "refusal did not leave both sides visible in ours.yml"
 
 # ── Test 4: both sides rename the same step (ambiguous) → keep conflict ─────
 echo "--- Test 4: both rename the same base step (must NOT auto-resolve) ---"
@@ -277,14 +277,13 @@ jobs:
       - name: INFRA-8576 ops-organ gate
         run: echo infra-8576
 EOF
-before_t6_ours="$(cat "$T6/ours.yml")"
 rc=0; "$DRIVER" "$T6/ancestor.yml" "$T6/ours.yml" "$T6/theirs.yml" 2>/dev/null || rc=$?
 [[ $rc -ne 0 ]] \
   && ok "CREDIBLE-1545 AC1 (6a): driver exits non-zero when one job cannot auto-merge instead of dropping theirs' fast-checks steps" \
   || fail "CREDIBLE-1545 AC1 (6a): driver exited 0 and silently dropped theirs' steps!"
-[[ "$(cat "$T6/ours.yml")" == "$before_t6_ours" ]] \
-  && ok "CREDIBLE-1545 AC1 (6a): ours.yml restored untouched on refusal" \
-  || fail "CREDIBLE-1545 AC1 (6a): ours.yml mutated on refusal"
+grep -q 'ours-new-gate' "$T6/ours.yml" && grep -q 'RESILIENT-1624 gate' "$T6/ours.yml" && grep -q 'INFRA-8576 ops-organ gate' "$T6/ours.yml" \
+  && ok "CREDIBLE-1545 AC1 (6a): refusal keeps every step from both sides visible" \
+  || fail "CREDIBLE-1545 AC1 (6a): refusal hid a step from one side"
 
 # 6b: One job merges cleanly (changes), second job (fast-checks) has a same-step conflict -> must exit non-zero!
 T6B="$TMPBASE/t6b"; mkdir -p "$T6B"

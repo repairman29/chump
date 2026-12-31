@@ -12,10 +12,33 @@ set -euo pipefail
 ANCESTOR="$1"
 OURS="$2"
 THEIRS="$3"
-MERGE_FILE="$OURS"
+MARKER_SIZE="${4:-7}"
+[[ "$MARKER_SIZE" =~ ^[0-9]+$ ]] || MARKER_SIZE=7
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 YAML_MERGER="$SCRIPT_DIR/ci-yml-yaml-merge.py"
+
+# refuse: decline the merge WITHOUT losing the incoming hunk.
+# git does not fall back to its own 3-way merge when a custom driver exits
+# non-zero: it marks the path conflicted and keeps whatever is in %A. Leaving %A
+# untouched therefore shows "ours" with no markers, and the next `git add` +
+# `--continue` silently drops theirs' hunk. Write the real 3-way result instead
+# (conflict markers where the sides collide, both sides' text otherwise).
+refuse() {
+  local tmp rc=0
+  tmp="$(mktemp "${TMPDIR:-/tmp}/merge-refuse.XXXXXX")" || exit 1
+  git merge-file -p --marker-size="$MARKER_SIZE" -L ours -L base -L theirs \
+    "$OURS" "$ANCESTOR" "$THEIRS" > "$tmp" 2>/dev/null || rc=$?
+  # 0 = clean, 1..127 = conflict count, >=128 = merge-file itself failed.
+  if [[ $rc -lt 128 ]]; then
+    cat "$tmp" > "$OURS"
+  else
+    echo "[$(basename "$0")] WARNING: 3-way merge failed; the working copy holds OUR side only" >&2
+  fi
+  rm -f "$tmp"
+  echo "[$(basename "$0")] declined to auto-merge; review both sides before 'git add'" >&2
+  exit 1
+}
 
 _emit_ambient() {
   local kind="$1" reason="$2"
@@ -57,7 +80,7 @@ if [[ "$theirs_lines" -gt "$ancestor_lines" ]]; then
   if [[ $orphan_step -eq 1 ]]; then
     _emit_ambient "ci_yml_merge_driver_abort" "orphan_step_no_body"
     _emit_ambient "merge_driver_fallback" "orphan_step_no_body"
-    exit 1
+    refuse
   fi
 fi
 
@@ -647,4 +670,4 @@ else
   _emit_ambient "merge_driver_fallback" "python3_unavailable"
 fi
 
-exit 1
+refuse

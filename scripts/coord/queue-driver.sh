@@ -494,9 +494,9 @@ except Exception:
 # INFRA-1137: Auto-resolve a DIRTY PR by rebasing on main + leveraging the
 # configured merge drivers in .gitattributes (chump-state-sql-regen,
 # ci-yml-add-row, pre-commit-add-guard, gap-yaml-add-line, union). Accept the
-# rebase if EVERY remaining conflict is in a merge-driver-configured file
-# (the driver tried to resolve, and even if it produced markers, we trust
-# `union`/the-driver's-state on the file). Refuse otherwise.
+# rebase if EVERY remaining conflict is in a merge-driver-configured file AND
+# that file has no conflict markers left. Markers mean the driver declined, so
+# staging the file would commit them (or lose a side). Refuse otherwise.
 #
 # Previously this function only accepted conflicts in the (now-defunct)
 # docs/gaps.yaml legacy file — that left ~6 PRs/day stuck DIRTY for hours.
@@ -591,17 +591,17 @@ except Exception:
     return 1
   }
 
-  # Check every conflicting file is merge-driver-managed.
+  # Check every conflicting file is merge-driver-managed and marker-free.
   local unresolvable=""
   while IFS= read -r f; do
     [[ -z "$f" ]] && continue
-    if ! _is_md_file "$f"; then
+    if ! _is_md_file "$f" || grep -qE '^(<{7,}|>{7,})( |$)' "$f" 2>/dev/null; then
       unresolvable+="$f "
     fi
   done <<< "$conflicting"
 
   if [[ -n "$unresolvable" ]]; then
-    echo "queue-driver: ✗ #$pr DIRTY but conflicts in non-merge-driver files: $unresolvable"
+    echo "queue-driver: ✗ #$pr DIRTY but conflicts need manual resolution (no merge driver, or the driver declined): $unresolvable"
     _ambient_write "$_amb" \
       "$(printf '{"ts":"%s","kind":"dirty_pr_unresolvable","pr":%s,"conflict_files":"%s","unresolvable":"%s"}' \
         "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$pr" "${conflict_files% }" "${unresolvable% }")"

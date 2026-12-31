@@ -11,7 +11,8 @@
 #
 # Algorithm (same as ci-yml-add-row but without YAML step-body validation):
 #   1. Verify both ours and theirs start with ancestor verbatim (pure-append check).
-#      Any insertion or edit in the shared prefix → exit 1 (fall back to 3-way).
+#      Any insertion or edit in the shared prefix → decline: exit 1 with the
+#      real 3-way merge (and its conflict markers) written to %A.
 #   2. Extract theirs' tail beyond ancestor length.
 #   3. Deduplicate: remove any theirs-tail lines that already appear in ours
 #      (handles the case where both branches added the same dep/class).
@@ -25,13 +26,37 @@
 #   $1 = %O  ancestor temp file
 #   $2 = %A  ours temp file  (driver modifies this in-place)
 #   $3 = %B  theirs temp file
-#   $4 = %L  conflict-marker length (unused)
+#   $4 = %L  conflict-marker length
 
 set -euo pipefail
 
 ANCESTOR="$1"
 OURS="$2"
 THEIRS="$3"
+MARKER_SIZE="${4:-7}"
+[[ "$MARKER_SIZE" =~ ^[0-9]+$ ]] || MARKER_SIZE=7
+
+# refuse: decline the merge WITHOUT losing the incoming hunk.
+# git does not fall back to its own 3-way merge when a custom driver exits
+# non-zero: it marks the path conflicted and keeps whatever is in %A. Leaving %A
+# untouched therefore shows "ours" with no markers, and the next `git add` +
+# `--continue` silently drops theirs' hunk. Write the real 3-way result instead
+# (conflict markers where the sides collide, both sides' text otherwise).
+refuse() {
+  local tmp rc=0
+  tmp="$(mktemp "${TMPDIR:-/tmp}/merge-refuse.XXXXXX")" || exit 1
+  git merge-file -p --marker-size="$MARKER_SIZE" -L ours -L base -L theirs \
+    "$OURS" "$ANCESTOR" "$THEIRS" > "$tmp" 2>/dev/null || rc=$?
+  # 0 = clean, 1..127 = conflict count, >=128 = merge-file itself failed.
+  if [[ $rc -lt 128 ]]; then
+    cat "$tmp" > "$OURS"
+  else
+    echo "[$(basename "$0")] WARNING: 3-way merge failed; the working copy holds OUR side only" >&2
+  fi
+  rm -f "$tmp"
+  echo "[$(basename "$0")] declined to auto-merge; review both sides before 'git add'" >&2
+  exit 1
+}
 
 if [[ ! -f "$ANCESTOR" ]] || [[ ! -f "$OURS" ]] || [[ ! -f "$THEIRS" ]]; then
   exit 1
@@ -43,15 +68,15 @@ theirs_lines=$(wc -l < "$THEIRS")
 
 # Both branches must only have grown (no deletions from the ancestor).
 if [[ $ours_lines -lt $ancestor_lines ]] || [[ $theirs_lines -lt $ancestor_lines ]]; then
-  exit 1
+  refuse
 fi
 
 # Pure-append check: first ancestor_lines of ours and theirs must match ancestor.
 if ! diff -q <(head -n "$ancestor_lines" "$OURS")   "$ANCESTOR" > /dev/null 2>&1; then
-  exit 1
+  refuse
 fi
 if ! diff -q <(head -n "$ancestor_lines" "$THEIRS") "$ANCESTOR" > /dev/null 2>&1; then
-  exit 1
+  refuse
 fi
 
 # Extract the lines theirs appended beyond the shared ancestor.

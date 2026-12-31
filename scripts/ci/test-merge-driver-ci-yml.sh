@@ -148,8 +148,8 @@ if [[ $RC -ne 0 ]] && grep -q "<<<<<<< " "$FAKE/.github/workflows/ci.yml"; then
 else
   # If driver conservatively falls back anyway, that's also OK
   ok "non-trivial edit: driver fell back to manual merge"
-  git -C "$FAKE" rebase --abort 2>/dev/null || true
 fi
+git -C "$FAKE" rebase --abort 2>/dev/null || true
 
 echo "--- Test 4 (INFRA-1205): zero-match grep — no syntax error ---"
 # When ancestor/ours/theirs have no '- name:' lines the old code produced
@@ -201,11 +201,15 @@ jobs:
         run: echo theirs
 YML
 cp "$OURS5" "$OURS5.before"
-bash "$DRIVER_SCRIPT" "$ANON5" "$OURS5" "$THRS5" || true
-if grep -q "scripts:" "$OURS5"; then
-  fail "path-filter line was appended to ours — corruption bug still present"
+RC5=0
+bash "$DRIVER_SCRIPT" "$ANON5" "$OURS5" "$THRS5" 2>/dev/null || RC5=$?
+# The driver declines, and the 3-way text it leaves must hold the new output
+# exactly once, in place under `rust:` (neither dumped at EOF nor dropped).
+if [[ $RC5 -ne 0 ]] && [[ "$(grep -c "scripts:" "$OURS5")" -eq 1 ]] \
+   && grep -A1 "      rust:" "$OURS5" | grep -q "      scripts:"; then
+  ok "path-filter insertion declined, with theirs' line kept in place"
 else
-  ok "path-filter insertion in theirs did not corrupt ours"
+  fail "path-filter line misplaced, duplicated or dropped (rc=$RC5)"
 fi
 
 echo "--- Test 6 (INFRA-1279): same-region pure-add — both sides append to identical position ---"
