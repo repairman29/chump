@@ -8,6 +8,7 @@
 #   3. claim it via chump claim (atomic flock)
 #   4. create a worktree at .claude/worktrees/<gap-id>-<sid>
 #   5. spawn `claude -p <focused-prompt> --dangerously-skip-permissions`
+#      (holler-origin work gets a default-deny argv: lib/worker-posture.sh)
 #      with FLEET_TIMEOUT_S timeout — same surface as WorkBackend::Headless
 #      in src/dispatch.rs (INFRA-191 Phase 2), used directly here because
 #      `chump dispatch` does not yet expose the backend on the CLI.
@@ -265,6 +266,10 @@ if [ -r "$REPO_ROOT/scripts/dispatch/lib/hopper-worker.sh" ]; then
 else
     hopper_is_mission_id() { return 1; }
 fi
+# m-455f59e5: permission posture by work origin. Unconditional source: a worker
+# that cannot classify its work must not start.
+# shellcheck source=lib/worker-posture.sh
+source "${BASH_SOURCE[0]%/*}/lib/worker-posture.sh" || exit 1
 # m-ch1mlock: Completion-Receipt Model Lock. Unconditional source: a worker that
 # cannot stamp receipts must not start.
 # shellcheck source=../coord/lib/completion-receipt.sh
@@ -2362,7 +2367,23 @@ print('1' if (p == 'P0' and dom == 'MISSION' and e in ('m', 'l', 'xl')) else '0'
         _watchdog_pid=$!
     fi
 
-    case "$FLEET_BACKEND" in
+    # m-455f59e5: classify this cycle's work before building a prompt. Untrusted
+    # work only ever runs on claude -p, with the tightened argv.
+    worker_posture_classify
+    _spawn_backend="$FLEET_BACKEND"
+    if [[ "$_worker_untrusted" != "0" ]]; then
+        log "m-455f59e5: $GAP_ID is holler-origin or unreadable (${#_worker_body}B body): default-deny posture, no self-merge"
+        if worker_posture_refuses "$FLEET_BACKEND" "${HARNESS_SPAWN_MODE:-claude-p}"; then
+            _spawn_backend="refused-untrusted"
+        fi
+    fi
+    case "$_spawn_backend" in
+        refused-untrusted)
+            log "m-455f59e5: REFUSED $GAP_ID before spawn: backend=$FLEET_BACKEND harness=${HARNESS_SPAWN_MODE:-claude-p} has no default-deny posture for untrusted work"
+            printf 'REFUSED %s before spawn: untrusted (holler-origin or unreadable) work only runs on claude -p, not backend=%s harness=%s\n' \
+                "$GAP_ID" "$FLEET_BACKEND" "${HARNESS_SPAWN_MODE:-claude-p}" > "$cycle_log"
+            rc=77
+            ;;
         claude|agy)
             # ── INFRA-371: inline gap briefing (cut token burn) ──────────
             # Pre-fix: prompt was "Ship gap X. Read CLAUDE.md and AGENTS.md
@@ -2499,6 +2520,11 @@ When done, reply with the PR number only (e.g. \"#1234\")."
                 _hard_rules_inject="$(hard_rules_inject "${HARNESS_SPAWN_MODE:-claude-p}" "$wt_path" "$REPO_ROOT")"
                 _c_pfx="CHUMP"
                 prompt="Ship gap $GAP_ID in this repository. Read ${_read_first} first. The gap is already claimed for this session; the lease is in .chump-locks/. Implement the gap per its description, commit via scripts/coord/chump-commit.sh, and ship via scripts/coord/bot-merge.sh --gap $GAP_ID --auto-merge. NEVER set ${_c_pfx}_*_GATE=0, ${_c_pfx}_BYPASS_*, or ${_c_pfx}_PREFLIGHT_SKIP=1. If git push or pre-push fails or times out, push WIP to origin refs/stash/${GAP_ID}-wip and exit/file a blocker instead of bypassing gates. Reply with the PR number only.${_hard_rules_inject}"
+            fi
+            # m-455f59e5: a holler-origin gap gets the report-is-data prompt instead
+            # (hopper_worker_prompt already did this for a mission).
+            if [[ "$_worker_untrusted" != "0" ]] && ! hopper_is_mission_id "$GAP_ID"; then
+                prompt="$(worker_untrusted_prompt "$GAP_ID" "$wt_path" "$branch" "$_worker_body" "${GAP_ID}: <summary>" "$FLEET_TIMEOUT_S")"
             fi
             # INFRA-515 / CREDIBLE-1612: enforce model floor on FLEET_BACKEND=claude
             # and pass explicit model ID (mapping opus -> claude-opus-5-6 so CLI 2.1.346 never aliases to 5-5).
@@ -2690,16 +2716,17 @@ Operator or sibling worker can rescue this branch via:
                     export CHUMP_WORKER_TICK=1
                     export FLEET_AGENT_ID="${AGENT_ID:-?}"
                     export CHUMP_FLEET_SESSION="${CHUMP_SESSION_ID:-fleet-worker-$AGENT_ID}"
+                    worker_posture_scrub_env
                     # Same surface as src/dispatch.rs WorkBackend::Headless.
                     # INFRA-639: tee stdout through the token-parser fifo when
                     # available so partial usage events are captured mid-flight.
                     # pipefail (inherited) propagates claude's exit code through tee.
                     # shellcheck disable=SC2086
                     if [[ -n "$_tok_fifo" ]]; then
-                        $_TO claude -p "$_prompt" --dangerously-skip-permissions --output-format stream-json --verbose "${_model_arg[@]}" \
+                        $_TO claude -p "$_prompt" "${_posture_args[@]}" --output-format stream-json --verbose "${_model_arg[@]}" \
                             | tee "$_tok_fifo"
                     else
-                        $_TO claude -p "$_prompt" --dangerously-skip-permissions --output-format stream-json --verbose "${_model_arg[@]}"
+                        $_TO claude -p "$_prompt" "${_posture_args[@]}" --output-format stream-json --verbose "${_model_arg[@]}"
                     fi
                 ) >"$cycle_log" 2>&1 &
                 _claude_pid=$!
@@ -3187,6 +3214,9 @@ for p in prs:
     _effective_003_reflex() {
         [[ "$FLEET_BACKEND" == "chump-local" ]] || return 0
         [[ "${CHUMP_DECOMPOSE_REFLEX:-1}" != "0" ]] || return 0
+        # m-455f59e5: slices would not carry the holler marker, so slicing
+        # untrusted work would hand it back to the bypass posture.
+        [[ "$_worker_untrusted" == "0" ]] || return 0
         local _strike_rc=0
         chump gap strike "$GAP_ID" >/dev/null 2>&1 || _strike_rc=$?
         [[ "$_strike_rc" -eq 10 ]] || return 0
@@ -3458,6 +3488,9 @@ for p in prs:
             if [[ "$_gap_priority" == "P0" ]]; then
                 log "INFRA-267: P0 gap $GAP_ID failed on chump-local rc=$rc — falling back to claude"
                 _fallback_prompt="Ship gap ${GAP_ID} (P0 fallback from chump-local rc=$rc). The gap is already claimed for this session; lease in .chump-locks/. Worktree: ${wt_path}. Pre-flight has already run. Run 'chump gap show ${GAP_ID}' for the gap spec (post-INFRA-498). Implement, commit via scripts/coord/chump-commit.sh, ship via scripts/coord/bot-merge.sh --gap ${GAP_ID} --auto-merge --fast."
+                if [[ "$_worker_untrusted" != "0" ]]; then
+                    _fallback_prompt="$(worker_untrusted_prompt "$GAP_ID" "$wt_path" "$branch" "$_worker_body" "${GAP_ID}: <summary>" "$FLEET_TIMEOUT_S")"
+                fi
                 FLEET_MODEL="${FLEET_MODEL-opus}"
                 _model_arg=()
                 if [[ -n "$FLEET_MODEL" ]]; then
@@ -3467,8 +3500,9 @@ for p in prs:
                 completion_receipt_begin claude "${_p0_cli_model:-unresolved}"
                 (
                     cd "$wt_path" || exit 99
+                    worker_posture_scrub_env
                     # shellcheck disable=SC2086
-                    $TO claude -p "$_fallback_prompt" --dangerously-skip-permissions --output-format stream-json --verbose "${_model_arg[@]}"
+                    $TO claude -p "$_fallback_prompt" "${_posture_args[@]}" --output-format stream-json --verbose "${_model_arg[@]}"
                 ) >>"$cycle_log" 2>&1
                 rc=$?
                 _receipt_settle_pr

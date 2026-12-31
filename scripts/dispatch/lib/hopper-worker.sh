@@ -262,6 +262,12 @@ description: (mission body unavailable from the hopper claim — stop and report
         _hopper_log "hopper: WARN claimed mission $GAP_ID has no body in the claim JSON"
     fi
     _title="$(hopper_pr_title "$GAP_ID" "$(hopper_mission_field "${gap_json:-}" "$GAP_ID" title || true)")"
+    # m-455f59e5: a holler-origin mission is reporter text, not a canonical brief,
+    # and its agent never lands its own PR (lib/worker-posture.sh classifies).
+    if [[ "${_worker_untrusted:-0}" != "0" ]]; then
+        prompt="$(worker_untrusted_prompt "$GAP_ID" "$wt_path" "$branch" "$gap_yaml" "$_title" "${FLEET_TIMEOUT_S:-}")"
+        return 0
+    fi
     if declare -f hard_rules_doc_name >/dev/null 2>&1; then
         _doc="$(hard_rules_doc_name "${HARNESS_SPAWN_MODE:-claude-p}")"
     fi
