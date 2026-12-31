@@ -1,6 +1,6 @@
 ---
 doc_tag: log
-last_audited: 2026-12-30
+last_audited: 2026-12-31
 ---
 
 # scripts/ci test census
@@ -13,17 +13,17 @@ Rule: a new scripts/ci test is wired or it is deleted. The shrink-only gate
 (`scripts/ci/test-census-shrink-only.sh`) fails any PR that adds an unwired
 test or grows the red count. See docs/process/CI_GATES_INVENTORY.md.
 
-- Run date: 2026-12-30 (generated 2026-12-30T12:17:16Z)
-- Mode: full on linux; tests run this time: 608
+- Run date: 2026-12-31 (generated 2026-12-31T12:50:55Z)
+- Mode: full on linux; tests run this time: 612
 - Per-test timeout: 240s; jobs: 6
 
 | total | wired | unwired | red | pass | fail | timeout | skip | not run |
 |---|---|---|---|---|---|---|---|---|
-| 608 | 607 | 1 | 15 | 593 | 14 | 0 | 1 | 0 |
+| 612 | 611 | 1 | 15 | 597 | 14 | 0 | 1 | 0 |
 
 | | green | red |
 |---|---|---|
-| wired | 592 | 15 |
+| wired | 596 | 15 |
 | unwired | 1 | 0 |
 
 ## wired-red (15)
@@ -48,7 +48,7 @@ test or grows the red count. See docs/process/CI_GATES_INVENTORY.md.
 
 (none)
 
-## wired-green (592)
+## wired-green (596)
 
 - `test-a2a-rpc-observability.sh`
 - `test-a2a-schema-validation.sh`
@@ -144,6 +144,7 @@ test or grows the red count. See docs/process/CI_GATES_INVENTORY.md.
 - `test-change-approval.sh`
 - `test-changes-job-self-hosted.sh`
 - `test-check-agent-roles-registered.sh`
+- `test-check-empty-diff.sh`
 - `test-chump-ast-shape.sh`
 - `test-chump-bootstrap-rust.sh`
 - `test-chump-chat-selector.sh`
@@ -376,6 +377,7 @@ test or grows the red count. See docs/process/CI_GATES_INVENTORY.md.
 - `test-link-watchdog.sh`
 - `test-lint-handoff-comment.sh`
 - `test-load-aware-deadman.sh`
+- `test-m-675dca80-no-inline-token-in-unit.sh`
 - `test-m2-gate-end-to-end.sh`
 - `test-markdown-intra-doc-links.sh`
 - `test-mcp-coord-smoke.sh`
@@ -385,10 +387,12 @@ test or grows the red count. See docs/process/CI_GATES_INVENTORY.md.
 - `test-merge-driver-coverage.sh`
 - `test-merge-driver-gap-yaml.sh`
 - `test-merge-driver-pre-commit.sh`
+- `test-merge-driver-refusal-keeps-both-sides.sh`
 - `test-merge-driver-union.sh`
 - `test-merge-group-coverage.sh`
 - `test-merge-union-drivers.sh`
 - `test-merged-check-guard.sh`
+- `test-merged-pr-replay.sh`
 - `test-meta-011-git-stomp.sh`
 - `test-meta-118-daemon-install.sh`
 - `test-migration-pipeline-gates.sh`
