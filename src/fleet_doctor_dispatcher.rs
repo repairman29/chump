@@ -386,10 +386,8 @@ mod tests {
 
         // `emit` prefers CHUMP_AMBIENT_LOG over the repo root, so set it
         // explicitly rather than inheriting whatever the host exports.
-        let _env = crate::test_env::EnvGuard::new(&[(
-            "CHUMP_AMBIENT_LOG",
-            Some(ambient_log.as_os_str()),
-        )]);
+        let _env =
+            crate::test_env::EnvGuard::new(&[("CHUMP_AMBIENT_LOG", Some(ambient_log.as_os_str()))]);
 
         // Dispatch a synthetic FAIL for a2a-consensus health check
         let outcome = dispatch_fail(repo_root, health_check_routing::check_id::A2A_CONSENSUS);

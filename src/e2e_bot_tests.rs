@@ -166,7 +166,6 @@ mod tests {
             "  E2E memory store: predictions before={} after={}, ema={:.4}, regime={}",
             pred_before, pred_after, ema, regime_str
         );
-
     }
 
     #[tokio::test]
@@ -203,7 +202,6 @@ mod tests {
             "unexpected final reply: {}",
             outcome.reply
         );
-
     }
 
     // =========================================================================
@@ -250,7 +248,6 @@ mod tests {
             reply.is_ok() || reply.is_err(),
             "should complete without panic"
         );
-
     }
 
     // =========================================================================
@@ -293,7 +290,6 @@ mod tests {
             pred_after,
             reply.as_ref().map(|r| &r[..r.len().min(80)])
         );
-
     }
 
     // =========================================================================
@@ -326,7 +322,6 @@ mod tests {
             ctx.len()
         );
         println!("  Sample: ...{}...", &ctx[ctx.len().saturating_sub(300)..]);
-
     }
 
     // =========================================================================
@@ -360,7 +355,6 @@ mod tests {
             "  E2E blackboard broadcast: entry appears in context ({} chars)",
             ctx.len()
         );
-
     }
 
     // =========================================================================
@@ -423,7 +417,6 @@ mod tests {
             "multi-tool turn should complete: {:?}",
             reply
         );
-
     }
 
     // =========================================================================
@@ -486,6 +479,5 @@ mod tests {
             crate::counterfactual::lesson_count().unwrap_or(0)
         );
         println!("  === End Report ===\n");
-
     }
 }
