@@ -46,7 +46,9 @@
 #                              are unauthenticated, so tailnet exposure is an
 #                              explicit operator choice: set this to the node's
 #                              Tailscale IPv4 address after verifying the host.
-#   CHUMP_PROVIDERS_ENV        creds sourced by the service (default ~/.chump/providers.env)
+#   CHUMP_PROVIDERS_ENV        creds file read at runtime by the service and the
+#                              refresh timer (default ~/.chump/providers.env, mode
+#                              600). Secrets are never written into a unit file.
 #   CADENCE_MIN                refresh cadence in minutes (default 30)
 
 set -euo pipefail
@@ -195,7 +197,10 @@ fi
     echo "Environment=CHUMP_NODE_REPO=$REPO_ROOT"
     echo "Environment=CHUMP_FLEET_SERVER_BIN=$TARGET_BIN"
     echo "Environment=CHUMP_FLEET_SERVER_UNIT=$FLEET_UNIT"
-    [[ -n "${GH_TOKEN:-}" ]] && echo "Environment=GH_TOKEN=${GH_TOKEN}"
+    # m-675dca80: never bake a secret into the unit; unit files are readable by
+    # more processes than a mode-600 env file. node-refresh-fleet-server.sh reads
+    # GH_TOKEN from this creds file at runtime, so pass only its PATH.
+    echo "Environment=CHUMP_PROVIDERS_ENV=$PROVIDERS_ENV"
     echo "ExecStart=/usr/bin/env bash $REFRESH_SRC"
     echo "Nice=10"
 } > "$UNIT_DIR/$REFRESH_UNIT.service"
@@ -212,6 +217,9 @@ fi
     echo "WantedBy=timers.target"
 } > "$UNIT_DIR/$REFRESH_UNIT.timer"
 echo "wrote refresh units: $UNIT_DIR/$REFRESH_UNIT.{service,timer} (unit mode: $UNIT_MODE)"
+if [[ -n "${GH_TOKEN:-}" ]] && ! grep -qE '^(export )?GH_TOKEN=.+' "$PROVIDERS_ENV" 2>/dev/null; then
+    echo "WARN: GH_TOKEN is set in this shell but not in $PROVIDERS_ENV; the refresh timer will not see it. Add it there (mode 600) unless gh is already logged in for this user." >&2
+fi
 
 # --- linger (headless nodes need --user units to run without a login) --------
 if command -v loginctl >/dev/null 2>&1; then

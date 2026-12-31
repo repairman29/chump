@@ -1,0 +1,2 @@
+# m-675dca80: node installers never write a secret inline into a systemd unit
+scripts/ci/test-m-675dca80-no-inline-token-in-unit.sh
