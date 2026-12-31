@@ -127,6 +127,5 @@ class ReplayTest(unittest.TestCase):
         self.assert_refused("corpus says", "--corpus", corpus, "--only", "pr-324")
 
 
-
 if __name__ == "__main__":
     unittest.main()
