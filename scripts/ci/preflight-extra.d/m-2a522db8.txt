@@ -1,0 +1,2 @@
+# m-2a522db8: first-pass yield must count reruns, reused branches and failed queries honestly
+scripts/ci/test-first-pass-yield.sh

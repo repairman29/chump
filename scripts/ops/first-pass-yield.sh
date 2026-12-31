@@ -6,10 +6,20 @@
 # 20 runs while shipping nothing. Duration was never the constraint: the one
 # doc-only PR merged in 7m32s on a single clean run. REWORK was the constraint.
 #
-# WHAT IT MEASURES
-#   first-pass yield  = PRs whose CI passed on attempt 1 / PRs total
-#   rework multiplier = total CI runs / PRs total   (1.0 is perfect)
-#   destroyed         = PRs that consumed CI and never merged (pure waste)
+# WHAT IT MEASURES, over PRs created in the window that are now closed or merged:
+#   first-pass yield   = PRs with a green CI run, no failed run and no re-run
+#   first-pass landing = PRs that did that AND merged
+#   rework multiplier  = CI attempts / PRs   (1.0 is perfect)
+#   destroyed          = PRs that consumed CI and closed unmerged (pure waste)
+#
+# HOW RUNS ARE COUNTED
+#   - Open PRs are not settled: reported as a count, never scored.
+#   - A run belongs to a PR only if it started while that PR was open, because
+#     branch names get reused (census/nightly had 17 PRs in two weeks).
+#   - A green run on attempt 2 is rework: GitHub shows only the last attempt.
+#   - A cancelled run is an attempt but no verdict (a newer push replaced it).
+#   - Merge-queue runs live on other branches and are not seen here.
+#   - A failed GitHub query exits 2. It is never reported as "no PRs".
 #
 # READ THE MIX, NOT JUST THE NUMBER. A low FPY is only actionable once the
 # failures are classified. In the 2026-08-09 baseline, of ~45 failures roughly:
@@ -28,11 +38,13 @@
 # nothing was failing. Yield cannot see an instrument that stopped reporting.
 #
 # Usage:
-#   bash scripts/ops/first-pass-yield.sh [--days 7] [--limit 40] [--json]
+#   bash scripts/ops/first-pass-yield.sh [--days 7] [--limit 200] [--json]
+#
+# Exit: 0 report printed (or empty window), 1 bad usage, 2 GitHub query failed.
 set -uo pipefail
 
 DAYS=7
-LIMIT=40
+LIMIT=200
 AS_JSON=0
 while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -43,75 +55,116 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 
-command -v gh >/dev/null || { echo "gh CLI required" >&2; exit 1; }
+for n in "$DAYS" "$LIMIT"; do
+    [[ "$n" =~ ^[1-9][0-9]*$ ]] || { echo "--days and --limit take a positive integer" >&2; exit 1; }
+done
+command -v gh >/dev/null || { echo "gh CLI required" >&2; exit 2; }
 
 SINCE="$(date -u -v-"${DAYS}"d +%Y-%m-%d 2>/dev/null || date -u -d "${DAYS} days ago" +%Y-%m-%d)"
 
-# Merged AND closed-unmerged both count: a PR that consumed CI and shipped
-# nothing is the most expensive outcome, so excluding it would flatter the
-# number exactly where it should hurt.
-prs="$(gh pr list --state all --limit "$LIMIT" \
-        --json number,headRefName,mergedAt,createdAt,files \
-        --jq "[.[] | select(.createdAt >= \"${SINCE}\")]" 2>/dev/null)"
+SINCE="$SINCE" LIMIT="$LIMIT" AS_JSON="$AS_JSON" python3 - <<'PY'
+import json
+import os
+import subprocess
+import sys
 
-[[ -n "$prs" && "$prs" != "[]" ]] || { echo "no PRs since ${SINCE}"; exit 0; }
+SINCE, LIMIT = os.environ["SINCE"], int(os.environ["LIMIT"])
+AS_JSON = os.environ["AS_JSON"] == "1"
+RUN_LIMIT = 100
+NO_VERDICT = {"cancelled", "skipped", "neutral", "stale"}
 
-echo "$prs" | python3 -c '
-import json, subprocess, sys
 
-prs = json.load(sys.stdin)
-rows = []
-for pr in prs:
-    br = pr.get("headRefName") or ""
-    if not br:
-        continue
-    out = subprocess.run(
-        ["gh","run","list","--branch",br,"--workflow=ci.yml","--limit","50",
-         "--json","conclusion"],
-        capture_output=True, text=True)
+def gh(*args):
+    out = subprocess.run(["gh", *args], capture_output=True, text=True)
     try:
-        runs = json.loads(out.stdout or "[]")
-    except json.JSONDecodeError:
-        runs = []
+        if out.returncode == 0:
+            return json.loads(out.stdout)
+        why = out.stderr.strip()
+    except ValueError:
+        why = "output is not JSON"
+    print(f"ERROR: gh {' '.join(args[:2])} failed: {why}", file=sys.stderr)
+    sys.exit(2)
+
+
+def score(pr):
+    """One settled PR -> row, or None when CI never ran on it."""
+    runs = gh("run", "list", "--branch", pr["headRefName"], "--workflow", "ci.yml",
+              "--event", "pull_request", "--limit", str(RUN_LIMIT),
+              "--created", f"{pr['createdAt']}..{pr['closedAt']}",
+              "--json", "conclusion,status,attempt")
     if not runs:
-        continue   # no CI ever ran; a trigger problem, not a yield one
-    total  = len(runs)
-    failed = sum(1 for r in runs if r.get("conclusion") == "failure")
-    # Class the PR by what it touched. Doc-only has its own express lane, so
-    # mixing it with code PRs hides the real code number.
-    paths = [f.get("path","") for f in (pr.get("files") or [])]
-    cls = "doc" if paths and all(p.endswith(".md") for p in paths) else "code"
-    rows.append({
-        "pr": pr["number"], "class": cls, "runs": total, "failed": failed,
-        "first_pass": failed == 0,
-        "merged": bool(pr.get("mergedAt")),
-    })
+        return None  # a trigger problem, not a yield one
+    if len(runs) == RUN_LIMIT:
+        print(f"WARN: #{pr['number']} hit the {RUN_LIMIT}-run cap; its runs are undercounted",
+              file=sys.stderr)
+    done = [r["conclusion"] for r in runs if r["status"] == "completed"]
+    green = done.count("success")
+    # timed_out, startup_failure and action_required block a PR as failure does.
+    failed = sum(c != "success" and c not in NO_VERDICT for c in done)
+    attempts = sum(r["attempt"] for r in runs)
+    # Doc-only has its own express lane; mixing it in hides the code number.
+    paths = [f["path"] for f in pr.get("files") or []]
+    return {
+        "pr": pr["number"],
+        "class": "doc" if paths and all(p.endswith(".md") for p in paths) else "code",
+        "runs": attempts, "failed": failed, "reruns": attempts - len(runs),
+        "first_pass": green > 0 and failed == 0 and attempts == len(runs),
+        "merged": bool(pr["mergedAt"]),
+    }
 
+
+def summarize(rows):
+    n = len(rows)
+    first = sum(r["first_pass"] for r in rows)
+    landed = sum(r["first_pass"] and r["merged"] for r in rows)
+    runs = sum(r["runs"] for r in rows)
+    return {
+        "prs": n, "first_pass": first, "first_pass_landed": landed, "runs": runs,
+        "destroyed": sum(not r["merged"] for r in rows),
+        "first_pass_pct": round(100 * first / n, 1) if n else None,
+        "first_pass_landed_pct": round(100 * landed / n, 1) if n else None,
+        "rework": round(runs / n, 2) if n else None,
+    }
+
+
+prs = gh("pr", "list", "--state", "all", "--limit", str(LIMIT),
+         "--search", f"created:>={SINCE}",
+         "--json", "number,headRefName,state,mergedAt,createdAt,closedAt,files")
+truncated = len(prs) >= LIMIT
+settled = [p for p in prs if p["state"] != "OPEN"]
+scored = [score(p) for p in settled]
+rows = [r for r in scored if r]
+report = {
+    "since": SINCE, "truncated": truncated, "open_prs": len(prs) - len(settled),
+    "no_ci_prs": len(settled) - len(rows),
+    "all": summarize(rows),
+    "code": summarize([r for r in rows if r["class"] == "code"]),
+    "doc": summarize([r for r in rows if r["class"] == "doc"]),
+    "rows": rows,
+}
+if truncated:
+    print(f"WARN: hit --limit {LIMIT}; older PRs in the window are missing", file=sys.stderr)
+if AS_JSON:
+    print(json.dumps(report, indent=2))
+    sys.exit(0)
+
+print(f"=== first-pass yield since {SINCE}: {len(rows)} settled PRs with CI "
+      f"({report['open_prs']} open and {report['no_ci_prs']} without CI not scored) ===")
 if not rows:
-    print("no PRs with CI runs in window"); sys.exit(0)
-
-def block(label, rs):
-    n = len(rs)
-    if n == 0:
-        return
-    fp   = sum(1 for r in rs if r["first_pass"])
-    runs = sum(r["runs"] for r in rs)
-    dead = sum(1 for r in rs if not r["merged"])
-    print(f"  {label:<6} PRs={n:<3} first-pass={fp}/{n} ({100*fp//n}%)  "
-          f"runs={runs:<4} rework={runs/n:.1f}x  destroyed={dead}")
-
-print(f"=== first-pass yield ({len(rows)} PRs with CI) ===")
-block("ALL",  rows)
-block("code", [r for r in rows if r["class"] == "code"])
-block("doc",  [r for r in rows if r["class"] == "doc"])
-print()
-print("  worst offenders (most CI runs):")
-for r in sorted(rows, key=lambda x: -x["runs"])[:5]:
+    sys.exit(0)
+for label in ("all", "code", "doc"):
+    b = report[label]
+    if b["prs"]:
+        print(f"  {label:<5} PRs={b['prs']:<4} first-pass={b['first_pass_pct']}%  "
+              f"landed-first-pass={b['first_pass_landed_pct']}%  runs={b['runs']:<4} "
+              f"rework={b['rework']}x  destroyed={b['destroyed']}")
+print("\n  worst offenders (most CI runs):")
+for r in sorted(rows, key=lambda r: -r["runs"])[:5]:
     flag = "" if r["merged"] else "   <- DESTROYED, all of it waste"
-    n, c, t, f = r["pr"], r["class"], r["runs"], r["failed"]
-    print("    #%-6s %-5s runs=%-3s failed=%-3s%s" % (n, c, t, f, flag))
-print()
-print("  Read the MIX before acting: classify the failures into real defects /")
-print("  late obligations / false signals / scope-blind detectors. In the")
-print("  2026-08-09 baseline under 5% were real defects.")
-'
+    print(f"    #{r['pr']:<6} {r['class']:<5} runs={r['runs']:<3} failed={r['failed']:<3} "
+          f"reruns={r['reruns']:<3}{flag}")
+print("""
+  Read the MIX before acting: classify the failures into real defects /
+  late obligations / false signals / scope-blind detectors. In the
+  2026-08-09 baseline under 5% were real defects.""")
+PY

@@ -129,3 +129,18 @@ kind would have.
    defect with different causes (CREDIBLE-251, RESILIENT-250).
 4. The blind spot is named in the metric's own output, so a green number is
    never mistaken for a healthy factory.
+
+## 2026-12-31: the script's counting changed, so do not compare across it
+
+`first-pass-yield.sh` charged every run on a reused branch name to every PR that
+ever used it, scored open PRs as destroyed, counted a green re-run as first
+pass, and reported a failed GitHub query as "no PRs". Same captured data, PRs
+created since 2026-12-21:
+
+| Script | PRs | Runs | Rework | First pass | Destroyed |
+|---|---|---|---|---|---|
+| before | 51 | 328 | 6.4x | 60% | 11 (2 were still open) |
+| after | 49 | 97 | 1.98x | 61.2% | 9 |
+
+The report also gained first-pass *landing* yield (first pass and merged): 55.1%
+in that window. Sample B above predates the fix and was not recomputed.
