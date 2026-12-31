@@ -19,7 +19,7 @@ automatically, keeping PRs green without human intervention.
 | `docs/observability/EVENT_REGISTRY.yaml` | `union` (git built-in) | Unique-line union |
 | `scripts/ci/env-vars-internal.txt` | `union` (git built-in) | Unique-line union |
 | `web/v2/index.html` | `union` (git built-in) | Unique-line union |
-| `scripts/git-hooks/pre-commit` | `pre-commit-add-guard` | Append guard blocks |
+| `scripts/git-hooks/pre-commit` | `pre-commit-add-guard` | 3-way merge, then append guard blocks if both sides are pure appends |
 | `docs/gaps/*.yaml` | `gap-yaml-add-line` | Take ours (newest state) |
 | ~~`.chump/state.sql`~~ | ~~`chump-state-sql-regen`~~ | Retired by INFRA-8193 (the file left git) |
 | `Cargo.toml` | `cargo-toml-append` (→ `merge-driver-append-only.sh`) | Pure-append + dedup |
@@ -105,8 +105,8 @@ comments at the time each entry was added.
 `scripts/git/merge-driver-append-only.sh` handles all three INFRA-1389 files:
 
 1. **Pure-append check**: verifies both branches start with the ancestor verbatim
-   (no edits to the shared prefix). If either branch edited existing lines → exits 1
-   (falls back to git's standard 3-way merge, which produces conflict markers).
+   (no edits to the shared prefix). If either branch edited existing lines → declines
+   (see [When a driver declines](#when-a-driver-declines)).
 
 2. **Tail extraction**: takes the lines theirs appended beyond the ancestor length.
 
@@ -130,7 +130,22 @@ A file is append-only with respect to a merge driver when:
 - The file has a clear structural delimiter that makes "new unit" detectable.
 
 If a file stops being append-only (e.g., a PR that renames a dependency),
-the driver exits 1 and git falls through to standard conflict resolution.
+the driver declines and leaves a conflict for a human.
+
+## When a driver declines
+
+Git does **not** run its own 3-way merge after a custom driver exits non-zero. It
+marks the path conflicted and keeps whatever the driver left in `%A`. A driver
+that just runs `exit 1` leaves our side with no markers, so the next `git add`
+and `--continue` drops the incoming hunk while git reports success.
+
+Every driver that declines must therefore write the real 3-way result to `%A`
+first (`git merge-file`, with conflict markers) and then exit 1. When the two
+sides do not collide textually, the file has both sides' changes and no markers,
+but the path is still marked conflicted: review it before `git add`.
+
+`queue-driver.sh` will not auto-stage a file that still has conflict markers.
+Regression test: `scripts/ci/test-merge-driver-refusal-keeps-both-sides.sh`.
 
 ## Adding a new append-only file
 

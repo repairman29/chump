@@ -1,0 +1,2 @@
+# m-edea0e2d: a declining merge driver must not drop the incoming hunk
+scripts/ci/test-merge-driver-refusal-keeps-both-sides.sh
