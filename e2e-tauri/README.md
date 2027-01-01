@@ -6,7 +6,7 @@ This exercises the **real desktop shell** (`chump-desktop`) using [Tauri’s Web
 
 | OS | Status |
 |----|--------|
-| **Linux** | Supported (`WebKitWebDriver` from `webkit2gtk-driver`). CI runs here. |
+| **Linux** | Supported (`WebKitWebDriver` from `webkitgtk-webdriver`, named `webkit2gtk-driver` on Ubuntu 24.04 and older). CI runs here. |
 | **Windows** | Supported (Edge WebDriver + `tauri-driver`). Not wired in this repo yet. |
 | **macOS** | **Not supported by Apple** for WKWebView — there is no official desktop WebDriver. Options: run Linux E2E in CI/Docker, or evaluate community tools (e.g. `tauri-plugin-webdriver-automation` + `tauri-wd` on macOS). |
 
@@ -15,7 +15,7 @@ This exercises the **real desktop shell** (`chump-desktop`) using [Tauri’s Web
 ```bash
 # system packages (Debian/Ubuntu example — see CI workflow for the exact set)
 sudo apt-get install -y webkit2gtk-4.1 libwebkit2gtk-4.1-dev libayatana-appindicator3-dev \
-  webkit2gtk-driver xvfb build-essential pkg-config libssl-dev librsvg2-dev
+  webkitgtk-webdriver xvfb build-essential pkg-config libssl-dev librsvg2-dev
 
 cargo install tauri-driver --locked
 ./scripts/ci/run-tauri-e2e.sh
