@@ -88,16 +88,10 @@ fn worker_provider() -> Box<dyn Provider> {
         let model = env_model.unwrap_or_else(|| "gpt-4o-mini".to_string());
         Box::new(OpenAIProvider::new(api_key).with_model(model))
     } else {
-        let model = crate::provider_cascade::resolve_model_for_endpoint(
-            crate::provider_cascade::DEFAULT_OLLAMA_API_BASE,
+        crate::provider_cascade::build_default_rail(
             env_model,
-        );
-        Box::new(local_openai::LocalOpenAIProvider::with_fallback(
-            crate::provider_cascade::DEFAULT_OLLAMA_API_BASE.to_string(),
-            fallback,
-            api_key,
-            model,
-        ))
+            crate::provider_cascade::DEFAULT_OLLAMA_API_BASE,
+        )
     }
 }
 

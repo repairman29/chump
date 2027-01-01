@@ -2804,85 +2804,123 @@ fn build_provider_single() -> Box<dyn Provider + Send + Sync> {
         });
     }
 
-    // EFFECTIVE-1937: On a clean install with no explicit OPENAI_MODEL, prefer a
-    // live local Ollama chat model first; if local Ollama is offline or only has
-    // embedding models, fall back automatically to configured config.toml slots
-    // or cloud BYOK credentials instead of failing with 404 on qwen2.5:7b.
-    if env_model.is_none() {
-        let available_local = fetch_local_models_sync(DEFAULT_OLLAMA_API_BASE);
-        if let Some(local_chat) = select_local_model(&available_local, None) {
-            eprintln!(
-                "chump: auto-selected local model '{}' from {} (set OPENAI_MODEL to override)",
-                local_chat, DEFAULT_OLLAMA_API_BASE
-            );
-            let fallback = std::env::var("CHUMP_FALLBACK_API_BASE")
-                .ok()
-                .filter(|s| !s.is_empty());
-            return Box::new(LocalOpenAIProvider::with_fallback(
-                DEFAULT_OLLAMA_API_BASE.to_string(),
-                fallback,
-                api_key,
-                local_chat,
-            ));
-        }
+    build_default_rail(env_model, DEFAULT_OLLAMA_API_BASE)
+}
 
-        let cascade_explicitly_off = std::env::var("CHUMP_CASCADE_ENABLED")
-            .ok()
-            .map(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "0" | "false"))
-            .unwrap_or(false);
-        let eff_cfg = chump_config::ChumpConfig::load_effective().ok();
-        if !cascade_explicitly_off
-            && eff_cfg
-                .as_ref()
-                .map(|c| c.providers.iter().any(|p| p.enabled))
-                .unwrap_or(false)
-        {
-            let cascade = ProviderCascade::from_env();
-            if !cascade.slots.is_empty() {
-                let arc = Arc::new(cascade);
-                let _ = CASCADE_FOR_STATUS.set(Arc::clone(&arc));
-                return Box::new(CascadeHolder(arc));
-            }
-        }
+/// True when the operator named Ollama itself, not merely a model Ollama could serve.
+/// (`OPENAI_API_BASE` is the other explicit choice; callers handle it first.)
+fn ollama_explicitly_selected(cfg: &chump_config::ChumpConfig) -> bool {
+    std::env::var("CHUMP_WORK_BACKEND").as_deref() == Ok("ollama")
+        || cfg.providers.iter().any(|p| {
+            let base = p.base_url.to_ascii_lowercase();
+            p.enabled && (base.contains(":11434") || base.contains("ollama"))
+        })
+}
 
-        let anthropic_key = std::env::var("ANTHROPIC_API_KEY")
-            .ok()
-            .filter(|s| !s.trim().is_empty())
-            .or_else(|| {
-                eff_cfg
-                    .as_ref()
-                    .and_then(|c| c.auth.anthropic_api_key.clone())
-            });
+/// True when this host is set up to run on a Claude subscription. Reads only Chump's own
+/// settings: a bare Claude Code login on a laptop must not disable its local default.
+fn oauth_rail_configured(cfg: &chump_config::ChumpConfig) -> bool {
+    let has_token = |t: &Option<String>| t.as_deref().is_some_and(|t| !t.trim().is_empty());
+    let token_file = cfg
+        .auth
+        .oauth_token_file
+        .clone()
+        .unwrap_or_else(|| chump_pal::chump_home().join("oauth-token.json"));
+    cfg.auth.mode == chump_config::AuthModeConfig::Oauth
+        || has_token(&cfg.auth.claude_code_oauth_token)
+        || std::fs::metadata(token_file).is_ok_and(|m| m.len() > 0)
+}
+
+/// Stands in when the only configured rail is one this HTTP path cannot drive. Failing with
+/// the real reason beats dialing an Ollama that is not there and tripping its circuit.
+struct NoHttpRail;
+
+#[async_trait]
+impl Provider for NoHttpRail {
+    async fn complete(
+        &self,
+        _messages: Vec<Message>,
+        _tools: Option<Vec<Tool>>,
+        _max_tokens: Option<u32>,
+        _system_prompt: Option<String>,
+    ) -> Result<CompletionResponse> {
+        anyhow::bail!(
+            "no usable model endpoint: this host has Claude subscription OAuth, which only the \
+             `claude` backend can use. Set OPENAI_API_BASE (for local Ollama: {}), an API key, or \
+             a [[providers]] slot in config.toml.",
+            DEFAULT_OLLAMA_API_BASE
+        )
+    }
+}
+
+/// Provider for callers with no `OPENAI_API_BASE` and no `sk-...` key.
+///
+/// `local_base` is contacted only when Ollama was explicitly selected or nothing else is
+/// configured, so cloud hosts without Ollama never open a circuit against it. `OPENAI_MODEL`
+/// alone is not a selection: stale `.env` files leave Ollama tags on cloud hosts (RESILIENT-206).
+pub(crate) fn build_default_rail(
+    env_model: Option<String>,
+    local_base: &str,
+) -> Box<dyn Provider + Send + Sync> {
+    let cfg = chump_config::ChumpConfig::load_effective().unwrap_or_else(|_| {
+        let mut cfg = chump_config::ChumpConfig::default();
+        cfg.apply_env_overrides();
+        cfg
+    });
+    let fallback = std::env::var("CHUMP_FALLBACK_API_BASE")
+        .ok()
+        .filter(|s| !s.is_empty());
+
+    let slots_allowed = std::env::var("CHUMP_WORK_BACKEND").as_deref() != Ok("ollama")
+        && !std::env::var("CHUMP_CASCADE_ENABLED")
+            .is_ok_and(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "0" | "false"));
+    let slot_configured = cfg.providers.iter().any(|p| p.enabled)
+        || (1..=MAX_SLOTS)
+            .any(|n| std::env::var(format!("CHUMP_PROVIDER_{n}_ENABLED")).as_deref() == Ok("1"));
+    if slots_allowed && slot_configured {
+        let cascade = ProviderCascade::from_env();
+        if !cascade.slots.is_empty() {
+            let arc = Arc::new(cascade);
+            let _ = CASCADE_FOR_STATUS.set(Arc::clone(&arc));
+            return Box::new(CascadeHolder(arc));
+        }
+    }
+
+    if !ollama_explicitly_selected(&cfg) {
+        // CHUMP_AUTH_MODE=oauth means "never bill the API key".
+        let anthropic_key = cfg
+            .auth
+            .anthropic_api_key
+            .as_deref()
+            .filter(|_| cfg.auth.mode != chump_config::AuthModeConfig::Oauth);
         let gemini_key = std::env::var("GEMINI_API_KEY")
             .or_else(|_| std::env::var("GOOGLE_API_KEY"))
             .ok();
         let mistral_key = std::env::var("MISTRAL_API_KEY").ok();
         if let Some((cloud_base, cloud_key, cloud_model)) = resolve_clean_install_cloud_fallback(
-            anthropic_key.as_deref(),
+            anthropic_key,
             gemini_key.as_deref(),
             mistral_key.as_deref(),
         ) {
-            let fallback = std::env::var("CHUMP_FALLBACK_API_BASE")
-                .ok()
-                .filter(|s| !s.is_empty());
+            // `name:tag` is Ollama naming; none of these three APIs serve such a model.
+            let model = env_model
+                .filter(|m| !m.contains(':'))
+                .unwrap_or(cloud_model);
             return Box::new(LocalOpenAIProvider::with_fallback(
-                cloud_base,
-                fallback,
-                cloud_key,
-                cloud_model,
+                cloud_base, fallback, cloud_key, model,
             ));
+        }
+        if oauth_rail_configured(&cfg) {
+            return Box::new(NoHttpRail);
         }
     }
 
-    // Default local Ollama path: auto-discover model.
-    let model = resolve_model_for_endpoint(DEFAULT_OLLAMA_API_BASE, env_model);
-    let fallback = std::env::var("CHUMP_FALLBACK_API_BASE")
-        .ok()
-        .filter(|s| !s.is_empty());
+    // Local Ollama: auto-discover the model.
+    let model = resolve_model_for_endpoint(local_base, env_model);
     Box::new(LocalOpenAIProvider::with_fallback(
-        DEFAULT_OLLAMA_API_BASE.to_string(),
+        local_base.to_string(),
         fallback,
-        api_key,
+        resolved_openai_api_key(),
         model,
     ))
 }
@@ -5109,5 +5147,149 @@ mod resilient_276_tests {
     fn infra8655_thought_signature_error_triggers_cascade() {
         let err = "Local API error 400 Bad Request: Function call is missing a thought_signature in functionCall parts.";
         assert!(should_cascade_on_error_string(err));
+    }
+}
+
+#[cfg(test)]
+mod ollama_guard_tests {
+    //! A cloud host with no local Ollama must never contact the local default
+    //! unless Ollama was explicitly selected (holler-fp:8d732bb9b23e8a3d).
+    use super::*;
+    use crate::test_env::EnvGuard;
+    use std::ffi::OsStr;
+    use std::io::{Read as _, Write as _};
+    use std::sync::atomic::AtomicUsize;
+
+    /// Stand-in for a local Ollama that counts every connection it receives.
+    fn fake_ollama() -> (String, Arc<AtomicUsize>) {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let base = format!("http://{}/v1", listener.local_addr().unwrap());
+        let hits = Arc::new(AtomicUsize::new(0));
+        let counter = Arc::clone(&hits);
+        std::thread::spawn(move || {
+            for stream in listener.incoming() {
+                let Ok(mut stream) = stream else { continue };
+                counter.fetch_add(1, Ordering::SeqCst);
+                let _ = stream.read(&mut [0u8; 4096]);
+                let body = r#"{"data":[{"id":"qwen2.5:7b"}]}"#;
+                let _ = write!(
+                    stream,
+                    "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+                    body.len(),
+                    body
+                );
+            }
+        });
+        (base, hits)
+    }
+
+    /// Clears every rail selector, then applies `set` on top.
+    fn rails(dir: &std::path::Path, set: &[(&str, &str)]) -> (EnvGuard, EnvGuard) {
+        let absent = dir.join("absent");
+        let mut clear: Vec<(String, Option<&OsStr>)> = [
+            "OPENAI_API_BASE",
+            "OPENAI_API_KEY",
+            "OPENAI_MODEL",
+            "ANTHROPIC_API_KEY",
+            "GEMINI_API_KEY",
+            "GOOGLE_API_KEY",
+            "MISTRAL_API_KEY",
+            "CLAUDE_CODE_OAUTH_TOKEN",
+            "CHUMP_AUTH_MODE",
+            "CHUMP_WORK_BACKEND",
+            "CHUMP_CASCADE_ENABLED",
+            "CHUMP_FALLBACK_API_BASE",
+            "CHUMP_AUTO_BYOK_SLOTS",
+        ]
+        .iter()
+        .map(|k| (k.to_string(), None))
+        .collect();
+        clear.extend((1..=MAX_SLOTS).map(|n| (format!("CHUMP_PROVIDER_{n}_ENABLED"), None)));
+        for k in ["CHUMP_CONFIG_FILE", "CHUMP_OAUTH_TOKEN_FILE"] {
+            clear.push((k.to_string(), Some(absent.as_os_str())));
+        }
+        let clear: Vec<(&str, Option<&OsStr>)> =
+            clear.iter().map(|(k, v)| (k.as_str(), *v)).collect();
+        let set: Vec<(&str, Option<&OsStr>)> = set
+            .iter()
+            .map(|(k, v)| (*k, Some(OsStr::new(*v))))
+            .collect();
+        (EnvGuard::new(&clear), EnvGuard::new(&set))
+    }
+
+    fn hits_for(set: &[(&str, &str)]) -> usize {
+        let dir = tempfile::tempdir().unwrap();
+        let _env = rails(dir.path(), set);
+        let (base, hits) = fake_ollama();
+        let model = std::env::var("OPENAI_MODEL").ok();
+        let _ = build_default_rail(model, &base);
+        hits.load(Ordering::SeqCst)
+    }
+
+    #[test]
+    #[serial_test::serial]
+    #[serial_test::serial(openai_env)]
+    fn cloud_rails_never_probe_local_ollama() {
+        let slot = [
+            ("CHUMP_PROVIDER_1_ENABLED", "1"),
+            ("CHUMP_PROVIDER_1_BASE", "https://cloud.invalid/v1"),
+            ("CHUMP_PROVIDER_1_KEY", "k"),
+            ("CHUMP_PROVIDER_1_MODEL", "m"),
+        ];
+        let cases: [&[(&str, &str)]; 6] = [
+            &[("ANTHROPIC_API_KEY", "k")],
+            &[("GEMINI_API_KEY", "k")],
+            &[("MISTRAL_API_KEY", "k")],
+            &[("CLAUDE_CODE_OAUTH_TOKEN", "t")],
+            &[("CHUMP_AUTH_MODE", "oauth")],
+            &slot,
+        ];
+        for case in cases {
+            assert_eq!(hits_for(case), 0, "probed local Ollama with {}", case[0].0);
+        }
+    }
+
+    #[tokio::test]
+    #[serial_test::serial]
+    #[serial_test::serial(openai_env)]
+    async fn stale_ollama_model_name_does_not_select_ollama() {
+        // RESILIENT-206: a stale .env leaves OPENAI_MODEL=qwen2.5:14b on cloud hosts.
+        let dir = tempfile::tempdir().unwrap();
+        let _env = rails(
+            dir.path(),
+            &[
+                ("CLAUDE_CODE_OAUTH_TOKEN", "t"),
+                ("OPENAI_MODEL", "qwen2.5:14b"),
+            ],
+        );
+        let (base, hits) = fake_ollama();
+        let provider = build_default_rail(Some("qwen2.5:14b".into()), &base);
+        let msg = Message {
+            role: "user".into(),
+            content: "hi".into(),
+        };
+        let err = provider
+            .complete(vec![msg], None, None, None)
+            .await
+            .expect_err("no usable rail")
+            .to_string();
+        assert!(err.contains("OPENAI_API_BASE"), "not actionable: {err}");
+        assert_eq!(hits.load(Ordering::SeqCst), 0);
+        assert!(!local_openai::is_circuit_open(&base));
+    }
+
+    #[test]
+    #[serial_test::serial]
+    #[serial_test::serial(openai_env)]
+    fn explicit_or_zero_config_ollama_still_works() {
+        assert!(hits_for(&[]) > 0, "zero-config default must stay local");
+        assert!(
+            hits_for(&[
+                ("CHUMP_WORK_BACKEND", "ollama"),
+                ("ANTHROPIC_API_KEY", "k"),
+                ("CLAUDE_CODE_OAUTH_TOKEN", "t"),
+            ]) > 0,
+            "an explicit Ollama backend must win over cloud credentials"
+        );
     }
 }
