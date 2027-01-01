@@ -1,9 +1,9 @@
 {
-  "_read_me_first": "GENERATED FILE \u2014 do not hand-edit. Regenerate with `bash scripts/dev/build-capabilities-registry.sh`. This snapshot is only trustworthy until 2027-01-27T05:18:11Z. If today is on or after that date, this catalog is STALE: re-run the generator before quoting anything in it as the current state of the repo. Verify freshness with `bash scripts/ci/check-capabilities-freshness.sh`.",
+  "_read_me_first": "GENERATED FILE \u2014 do not hand-edit. Regenerate with `bash scripts/dev/build-capabilities-registry.sh`. This snapshot is only trustworthy until 2027-01-30T13:15:22Z. If today is on or after that date, this catalog is STALE: re-run the generator before quoting anything in it as the current state of the repo. Verify freshness with `bash scripts/ci/check-capabilities-freshness.sh`.",
   "schema_version": 1,
   "repo": "repairman29/chump",
-  "generated_at": "2026-12-28T05:18:10Z",
-  "stale_after": "2027-01-27T05:18:11Z",
+  "generated_at": "2026-12-31T13:15:20Z",
+  "stale_after": "2027-01-30T13:15:22Z",
   "staleness_policy": {
     "max_age_days": 30,
     "regenerate_cmd": "bash scripts/dev/build-capabilities-registry.sh",
@@ -4385,6 +4385,23 @@
       "fields_required": [
         "slot",
         "tier",
+        "cascade_mode"
+      ]
+    },
+    {
+      "name": "cascade_local_fallback",
+      "emitter": "src/provider_cascade.rs::emit_cascade_local_fallback_event (m-bf10a625)",
+      "consumers": [
+        "audit-log",
+        "fleet-brief"
+      ],
+      "fields_required": [
+        "ts",
+        "kind",
+        "slot",
+        "model",
+        "reason",
+        "cloud_slots",
         "cascade_mode"
       ]
     },
@@ -29307,6 +29324,17 @@
       "version": "git-sha"
     },
     {
+      "primitive_id": "event-cascade-local-fallback",
+      "kind": "event",
+      "file_paths": [
+        "docs/observability/EVENT_REGISTRY.yaml"
+      ],
+      "purpose_one_line": "ambient event emitted by src/provider_cascade.rs::emit_cascade_local_fallback_event (m-bf10a625)",
+      "when_to_use": "",
+      "example_invocation": "scripts/dev/ambient-emit.sh cascade_local_fallback key=value",
+      "version": "git-sha"
+    },
+    {
       "primitive_id": "event-provider-slot-resolved",
       "kind": "event",
       "file_paths": [
@@ -42716,5 +42744,5 @@
       "version": "git-sha"
     }
   ],
-  "content_sha256": "b4e4ad7e91e4905925e44f987049c777e9b6680b124fabb5b7d811ffae61a0e6"
+  "content_sha256": "cb77f69caaf0f321376c2993589f923ec4445e1d900a89a42e3e5120a3ab7fdd"
 }
