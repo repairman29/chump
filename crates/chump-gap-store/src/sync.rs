@@ -30,11 +30,11 @@
 //!     leaves the file alone and reports the ID.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use anyhow::{Context, Result};
 
-use crate::{load_gap_from_yaml, parse_json_ac_list, GapRow, GapStore};
+use crate::{load_gap_from_yaml_file, parse_json_ac_list, GapRow, GapStore};
 
 /// One per-gap drift entry produced by [`sync_check`] and by the diagnostic
 /// pass that precedes [`sync_push`].
@@ -279,10 +279,6 @@ fn build_snapshot(store: &GapStore, gaps_dir: &Path) -> Result<Snapshot> {
     // YAML side — walk `gaps_dir/*.yaml`. Missing-dir is OK (returns empty).
     if gaps_dir.is_dir() {
         let mut all_ids: BTreeSet<String> = by_id.keys().cloned().collect();
-        // The directory walk needs a stable repo_root for load_gap_from_yaml,
-        // which expects `<root>/docs/gaps/<ID>.yaml`. Recover root by going
-        // up two levels from gaps_dir.
-        let repo_root = synthetic_repo_root(gaps_dir);
         for entry in std::fs::read_dir(gaps_dir)
             .with_context(|| format!("reading {}", gaps_dir.display()))?
             .flatten()
@@ -298,8 +294,7 @@ fn build_snapshot(store: &GapStore, gaps_dir: &Path) -> Result<Snapshot> {
             else {
                 continue;
             };
-            // load_gap_from_yaml builds the path itself from repo_root + ID.
-            let row_opt = load_gap_from_yaml(&repo_root, &id)
+            let row_opt = load_gap_from_yaml_file(&path, &id)
                 .with_context(|| format!("loading YAML for {id}"))?;
             let Some(yaml_row) = row_opt else {
                 // File exists but YAML didn't parse as a gap (empty or
@@ -325,18 +320,6 @@ fn build_snapshot(store: &GapStore, gaps_dir: &Path) -> Result<Snapshot> {
     }
 
     Ok(Snapshot { by_id })
-}
-
-/// Walk up from `<root>/docs/gaps` → `<root>`. Used so we can hand
-/// `load_gap_from_yaml` a repo_root that resolves the on-disk YAML path
-/// correctly even when the test fixture lives outside the real repo.
-fn synthetic_repo_root(gaps_dir: &Path) -> PathBuf {
-    // gaps_dir == "<root>/docs/gaps" — pop twice to get "<root>".
-    gaps_dir
-        .parent()
-        .and_then(Path::parent)
-        .map(PathBuf::from)
-        .unwrap_or_else(|| gaps_dir.to_path_buf())
 }
 
 /// Return the canonical list of fields that differ between two gap rows.
@@ -637,6 +620,61 @@ mod tests {
         assert_eq!(push.updated, 0);
         let after = std::fs::read_to_string(gaps_dir.join("INFRA-9007.yaml")).unwrap();
         assert_eq!(after, body);
+    }
+
+    // ── --gaps-dir that is not `<root>/docs/gaps` (holler 949b03470741b793) ──
+    // The loader used to re-derive `<gaps_dir>/../../docs/gaps/<ID>.yaml`, so
+    // every file in any other directory was read as a blank row.
+
+    #[test]
+    fn flat_gaps_dir_push_then_check_is_clean() {
+        let root = tempdir().unwrap();
+        let store = fresh_store(root.path());
+        insert_minimal(&store, "INFRA-9008", "Flat dir gap", "[\"a\",\"b\"]");
+        let flat = tempdir().unwrap();
+
+        assert_eq!(sync_push(&store, flat.path(), false).unwrap().inserted, 1);
+
+        let check = sync_check(&store, flat.path()).unwrap();
+        assert!(check.is_clean(), "false drift: {:?}", check.entries);
+        let again = sync_push(&store, flat.path(), false).unwrap();
+        assert_eq!((again.skipped, again.updated), (1, 0));
+    }
+
+    #[test]
+    fn flat_gaps_dir_keeps_the_id_collision_guard() {
+        let root = tempdir().unwrap();
+        let store = fresh_store(root.path());
+        insert_minimal(&store, "INFRA-9009", "dispatch headless backend dead", "[]");
+        let flat = tempdir().unwrap();
+        let body = "- id: INFRA-9009\n  domain: INFRA\n  title: self-host Supabase on cuphead\n  status: done\n";
+        write_yaml(flat.path(), "INFRA-9009", body);
+
+        let check = sync_check(&store, flat.path()).unwrap();
+        assert_eq!(check.entries[0].kind, DriftKind::IdCollision);
+
+        let push = sync_push(&store, flat.path(), false).unwrap();
+        assert_eq!(push.collision_ids, ["INFRA-9009"]);
+        assert_eq!(push.updated, 0);
+        let after = std::fs::read_to_string(flat.path().join("INFRA-9009.yaml")).unwrap();
+        assert_eq!(after, body);
+    }
+
+    #[test]
+    fn gaps_dir_file_wins_over_a_docs_gaps_sibling() {
+        let root = tempdir().unwrap();
+        let store = fresh_store(root.path());
+        insert_minimal(&store, "INFRA-9010", "Real title", "[]");
+        let gaps_dir = root.path().join("a/b");
+        sync_push(&store, &gaps_dir, false).unwrap();
+        write_yaml(
+            &root.path().join("docs/gaps"),
+            "INFRA-9010",
+            "- id: INFRA-9010\n  domain: INFRA\n  title: Decoy title\n  status: done\n",
+        );
+
+        let check = sync_check(&store, &gaps_dir).unwrap();
+        assert!(check.is_clean(), "read the decoy: {:?}", check.entries);
     }
 
     #[test]
