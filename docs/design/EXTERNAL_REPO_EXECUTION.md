@@ -131,6 +131,15 @@ state.db, where the gap isn't). So it's a refactor.
        `KEY=VALUE`, no `export ` prefix) to `~/.chump/node.env`.
      - `chump fleet external-repo disable` — writes `CHUMP_EXTERNAL_REPO_PICK_OK=0` to
        `~/.chump/node.env`.
+   - **Delivery to workers:** the systemd unit `scripts/dispatch/chump-worker@.service`
+     loads `~/.chump/node.env` via `EnvironmentFile`, which systemd reads only at service
+     start. After `enable` or `disable`, restart that node's workers
+     (`systemctl --user restart 'chump-worker@*'`). The gate is closed by default and
+     opened per node; the unit never sets it.
+   - **The integrator always skips external gaps (Mode D), gate open or not.** Their
+     branches merge against the target repo's origin via `chump improve`, so they must
+     never enter a chump integration batch. `cycle/select.rs` reads the tag from
+     `skills_required` (canonical) and `notes`.
 3. **Decouple gap-source from file-root in `execute_gap`** (the blocker): read the gap
    from chump's canonical `state.db` regardless of the file-root; root the agent's
    file tools at the worktree. New env/param, e.g. `CHUMP_GAP_SOURCE_ROOT` (chump) vs

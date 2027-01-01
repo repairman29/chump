@@ -7,7 +7,9 @@
 //! 1. Read all entries from the NATS work-board with `status=ready_to_ship`
 //!    AND `mode=batched`. Falls back to querying `state.db` directly if NATS
 //!    is unavailable.
-//! 2. Skip gaps tagged `external_repo:` (Mode D — handled by target curator).
+//! 2. Skip gaps tagged `external_repo` / `external_repo:<owner>/<repo>` in
+//!    `skills_required` (canonical) or `notes` (Mode D — handled by
+//!    `chump improve`; their branches belong to another repo's origin).
 //! 3. Sort: priority ascending (P0 first), then `queue_age_s` descending
 //!    (oldest first) as tiebreaker.
 //! 4. Cap to `max_batch` candidates.
@@ -22,6 +24,7 @@
 //! - INFRA-2113 — picker filter that strips external_repo: tag
 
 use chrono::Utc;
+use chump_coord::worker::capability::is_external_repo_skill;
 
 use super::GapCandidate;
 
@@ -47,7 +50,8 @@ pub struct WorkBoardEntry {
     pub estimated_loc: usize,
     /// Branch name for this gap.
     pub branch: String,
-    /// Comma-separated tags from gap notes (e.g. "external_repo:acme/foo").
+    /// Comma-separated tags from gap notes, plus any external-repo tag from
+    /// `skills_required` (e.g. "external_repo:acme/foo").
     pub tags: String,
     /// Git author of the originating branch (for Co-Authored-By).
     pub author: Option<String>,
@@ -56,9 +60,7 @@ pub struct WorkBoardEntry {
 impl WorkBoardEntry {
     /// True if this gap should be skipped (Mode D — external repo).
     pub fn is_external_repo(&self) -> bool {
-        self.tags
-            .split(',')
-            .any(|t| t.trim().starts_with("external_repo:"))
+        self.tags.split(',').any(is_external_repo_skill)
     }
 
     /// Compute age in seconds relative to now.
@@ -185,11 +187,21 @@ impl StateDbWorkBoard {
                     .and_then(|w| w[4..].parse().ok())
                     .unwrap_or(200); // default heuristic
 
-                // Extract tags (notes may contain "external_repo:..." etc.)
+                // Extract tags from notes, plus the external-repo tag from its
+                // canonical home, `skills_required`. Only that tag is copied:
+                // ordinary skills must not become integrator labels. The
+                // column is CSV, but JSON/YAML lists are tolerated because a
+                // missed tag would batch another repo's branch into chump.
+                let external_tags = row
+                    .skills_required
+                    .split(|c: char| c == ',' || c.is_whitespace())
+                    .map(|t| t.trim_matches(|c| matches!(c, '[' | ']' | '"' | '\'')))
+                    .filter(|t| is_external_repo_skill(t));
                 let tags = row
                     .notes
                     .split_whitespace()
                     .filter(|w| w.contains(':'))
+                    .chain(external_tags)
                     .collect::<Vec<_>>()
                     .join(",");
 
@@ -306,6 +318,85 @@ mod tests {
         let result = select_candidates(&board, 10, 10_000);
         assert_eq!(result.len(), 1);
         assert_eq!(result[0].gap_id, "INFRA-002");
+    }
+
+    fn gap_row(id: &str, skills_required: &str, notes: &str) -> chump_gap_store::GapRow {
+        chump_gap_store::GapRow {
+            id: id.to_string(),
+            domain: "INFRA".to_string(),
+            title: format!("Gap {id}"),
+            description: String::new(),
+            priority: "P1".to_string(),
+            effort: "s".to_string(),
+            status: "ready_to_ship".to_string(),
+            acceptance_criteria: "[]".to_string(),
+            depends_on: String::new(),
+            notes: notes.to_string(),
+            source_doc: String::new(),
+            created_at: 0,
+            closed_at: None,
+            opened_date: String::new(),
+            closed_date: String::new(),
+            closed_pr: None,
+            skills_required: skills_required.to_string(),
+            preferred_backend: String::new(),
+            preferred_machine: String::new(),
+            estimated_minutes: String::new(),
+            required_model: String::new(),
+            shipped_in: None,
+            outcome_id: None,
+            evidence: None,
+        }
+    }
+
+    /// Run one real `GapRow` through the production path.
+    fn select_row(skills_required: &str, notes: &str) -> Vec<GapCandidate> {
+        let board =
+            StateDbWorkBoard::from_gap_rows(vec![gap_row("INFRA-001", skills_required, notes)]);
+        select_candidates(&board, 10, 10_000)
+    }
+
+    #[test]
+    fn test_external_repo_in_skills_required_is_skipped() {
+        // Canonical home of the tag is `skills_required`, not `notes`. Losing it
+        // would merge another repo's branch into a chump integration batch.
+        for skills in [
+            "external_repo:acme/foo",
+            "external_repo",
+            "rust,external_repo:acme/foo",
+            "rust, external_repo",
+            r#"["rust","external_repo:acme/foo"]"#,
+            "- rust\n- external_repo:acme/foo",
+        ] {
+            assert!(
+                select_row(skills, "").is_empty(),
+                "skills_required={skills:?} must be skipped (Mode D)"
+            );
+        }
+    }
+
+    #[test]
+    fn test_external_repo_in_notes_is_still_skipped() {
+        assert!(select_row("rust", "loc:20 external_repo:acme/foo").is_empty());
+    }
+
+    #[test]
+    fn test_internal_and_lookalike_skills_stay_eligible() {
+        for skills in ["", "rust", "external_repository", "not_external_repo:x"] {
+            assert_eq!(
+                select_row(skills, "").len(),
+                1,
+                "skills_required={skills:?} is internal work"
+            );
+        }
+    }
+
+    #[test]
+    fn test_ordinary_skills_do_not_become_integrator_tags() {
+        // A skill must not be able to trip a label rail such as do-not-batch.
+        let result = select_row("rust,do-not-batch", "branch:chump/x loc:20");
+        assert_eq!(result.len(), 1);
+        assert_eq!(result[0].tags, "branch:chump/x,loc:20");
     }
 
     #[test]

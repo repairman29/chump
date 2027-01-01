@@ -41,7 +41,9 @@ use std::env;
 pub const EXTERNAL_REPO_SKILL_PREFIX: &str = "external_repo:";
 pub const EXTERNAL_REPO_SKILL_TAG: &str = "external_repo";
 
-fn is_external_repo_skill(s: &str) -> bool {
+/// True for a single `external_repo` / `external_repo:<owner>/<repo>` tag. Shared
+/// with `chump-integrator` so picker and integrator agree on what is external.
+pub fn is_external_repo_skill(s: &str) -> bool {
     let t = s.trim();
     t == EXTERNAL_REPO_SKILL_TAG || t.starts_with(EXTERNAL_REPO_SKILL_PREFIX)
 }
@@ -816,5 +818,59 @@ mod tests {
         assert!(has_workspace_scope_tag(&g_mixed));
         assert!(!has_workspace_scope_tag(&g_no));
         assert!(!has_workspace_scope_tag(&g_empty));
+    }
+
+    /// The gate is delivered as: CLI writer -> node.env -> systemd
+    /// `EnvironmentFile`. systemd does not accept `export KEY=VALUE`, so the
+    /// writer must also normalize a legacy `export` line.
+    #[test]
+    fn external_repo_gate_write_read_round_trip() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("state").join("node.env");
+
+        write_external_repo_gate_node_env(&path, true).unwrap();
+        assert_eq!(
+            read_external_repo_gate_state(&path),
+            (true, "1".to_string())
+        );
+
+        write_external_repo_gate_node_env(&path, false).unwrap();
+        assert_eq!(
+            read_external_repo_gate_state(&path),
+            (false, "0".to_string())
+        );
+    }
+
+    #[test]
+    fn external_repo_gate_write_normalizes_legacy_export_and_keeps_other_keys() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("node.env");
+        std::fs::write(
+            &path,
+            "# node config\nFLEET_MODEL=sonnet\nexport CHUMP_EXTERNAL_REPO_PICK_OK=\"0\"\nCHUMP_EXTERNAL_REPO_PICK_OK=0\n",
+        )
+        .unwrap();
+
+        write_external_repo_gate_node_env(&path, true).unwrap();
+        assert_eq!(
+            std::fs::read_to_string(&path).unwrap(),
+            "# node config\nFLEET_MODEL=sonnet\nCHUMP_EXTERNAL_REPO_PICK_OK=1\n"
+        );
+    }
+
+    #[test]
+    fn shipped_worker_unit_loads_node_env_without_forcing_the_gate() {
+        let unit_path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../scripts/dispatch/chump-worker@.service");
+        let unit = std::fs::read_to_string(&unit_path).unwrap();
+        assert!(
+            unit.lines()
+                .any(|l| l.trim() == "EnvironmentFile=-__HOME__/.chump/node.env"),
+            "worker unit must load the file `chump fleet external-repo enable` writes"
+        );
+        assert!(
+            !unit.contains("CHUMP_EXTERNAL_REPO_PICK_OK"),
+            "the gate is opt-in per node; the shipped unit must not set it"
+        );
     }
 }
