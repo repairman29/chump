@@ -110,6 +110,11 @@
 #                        writes a local <state-dir>/snapshots/last-push
 #                        receipt) is missing or older than
 #                        REGISTRY_SNAPSHOT_MAX_AGE_H (default 36h).
+#   25. nats-bus-url    — RED when the CHUMP_NATS_URL in providers.env, node.env
+#                        or chumpd.env (under ~/.chump) names a host:port that
+#                        does not answer with a NATS INFO banner within
+#                        PEER_REACHABILITY_TIMEOUT_S. Names the file and
+#                        host:port, never the credentials. Skips when unset.
 #
 # Thresholds (override via env)
 #   LEASE_STALE_HOURS         default 2    — leases older than N hours are flagged
@@ -2673,6 +2678,57 @@ check_peer_reachability() {
         "${#probed[@]} peer node:port probe(s) all reachable" ""
 }
 
+# ── Check 25 (m-ad4a697b): configured message-bus URL answers ───────────────
+# Hub 2026-09-20: providers.env (sourced by most fleet units) kept a
+# CHUMP_NATS_URL for a decommissioned address while the daemon's own env file
+# was correct. Clients fall back silently when the bus is dead, so nothing went
+# RED. Probes what each env file actually says, not what the registry declares.
+# NATS speaks first, so a live bus must send an INFO banner: an open port with
+# some other service behind it is still a dead bus.
+# The URL can carry credentials: only host:port may ever reach a detail line.
+check_nats_bus_url() {
+    local state_dir="${CHUMP_STATE_DIR:-$HOME/.chump}"
+    local timeout_s="${PEER_REACHABILITY_TIMEOUT_S:-5}"
+    if ! command -v timeout >/dev/null 2>&1; then
+        register_check "nats-bus-url" "skip" "timeout(1) unavailable — cannot bound the bus probe" ""
+        return
+    fi
+
+    local -a live=()
+    local -a dead=()
+    local name url hostport host port banner
+    for name in providers.env node.env chumpd.env; do
+        [[ -r "$state_dir/$name" ]] || continue
+        # Last assignment wins, as it does for both bash and systemd.
+        url="$(sed -nE 's/^[[:space:]]*(export[[:space:]]+)?CHUMP_NATS_URL=//p' "$state_dir/$name" | tail -1)"
+        url="${url%$'\r'}"
+        url="${url//[\"\']/}"
+        [[ -n "$url" ]] || continue
+        hostport="${url#*://}"
+        hostport="${hostport##*@}"
+        hostport="${hostport%%[/?# ]*}"
+        host="${hostport%:*}"
+        port="${hostport##*:}"
+        [[ "$hostport" == *:* ]] || port=4222
+        banner="$(timeout "$timeout_s" bash -c 'exec 3<>"/dev/tcp/$1/$2" && head -c 5 <&3' _ "$host" "$port" 2>/dev/null || true)"
+        if [[ "$banner" == "INFO "* ]]; then
+            live+=("$name=$host:$port")
+        else
+            dead+=("$name=$host:$port")
+        fi
+    done
+
+    if [[ ${#dead[@]} -gt 0 ]]; then
+        register_check "nats-bus-url" "fail" \
+            "CHUMP_NATS_URL points at a bus that does not answer: ${dead[*]} (answering: ${live[*]:-none})" \
+            "start that broker, or set CHUMP_NATS_URL in the named file(s) under $state_dir to the live one, then restart the units that load it"
+    elif [[ ${#live[@]} -gt 0 ]]; then
+        register_check "nats-bus-url" "pass" "configured bus answers: ${live[*]}" ""
+    else
+        register_check "nats-bus-url" "skip" "no CHUMP_NATS_URL in providers.env, node.env or chumpd.env under $state_dir" ""
+    fi
+}
+
 # ── Check 24 (RESILIENT-1902): registry snapshot freshness ─────────────────
 check_registry_snapshot_freshness() {
     local db="${CHUMP_STATE_DB:-$(chump_state_db "$REPO_ROOT" 2>/dev/null)}"
@@ -2759,6 +2815,7 @@ check_core_organs_not_neutered
 check_script_host_refresh_enabled
 check_cj_node_hardening
 check_peer_reachability
+check_nats_bus_url
 check_registry_snapshot_freshness
 
 # ── Render output ──────────────────────────────────────────────────────────────

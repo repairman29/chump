@@ -12,7 +12,7 @@
 #   4. starts the supervisor (which starts the worker + witness)
 #
 # Usage (in Termux):
-#   bash ~/chump-repo/scripts/setup/setup-pixel-node.sh
+#   CHUMP_NATS_URL=<hub bus url> bash ~/chump-repo/scripts/setup/setup-pixel-node.sh
 #
 # Prereqs (done before this runs, or done once):
 #   - chump aarch64 binary at ~/chump/chump (cross-compiled on the Mac:
@@ -90,7 +90,16 @@ set_env CHUMP_WORK_BACKEND "chump-local"
 # execute step from the chump-local cascade to claude-in-proot (pixel-worker.sh).
 set_env FLEET_BACKEND "claude"
 set_env FLEET_MODEL "sonnet"
-set_env CHUMP_NATS_URL "nats://100.101.188.30:4222"
+# The bus address is operator-supplied: a hardcoded one outlived its broker and
+# every re-run aimed the node back at the dead host.
+if [[ -n "${CHUMP_NATS_URL:-}" ]]; then
+    set_env CHUMP_NATS_URL "$CHUMP_NATS_URL"
+else
+    # Drop the retired address earlier versions of this script wrote.
+    sed -i '/^CHUMP_NATS_URL=nats:\/\/100\.101\.188\.30:4222$/d' "$DEPLOY/.env"
+    grep -q '^CHUMP_NATS_URL=' "$DEPLOY/.env" \
+        || log "WARNING: CHUMP_NATS_URL not set; re-run with CHUMP_NATS_URL=<hub bus url> to join the fleet bus"
+fi
 
 # ── 4. start the supervisor (idempotent) ───────────────────────────────────
 if kill -0 "$(cat "$HOME_DIR/.pixel-supervisor.pid" 2>/dev/null)" 2>/dev/null; then

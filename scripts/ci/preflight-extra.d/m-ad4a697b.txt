@@ -1,0 +1,2 @@
+# m-ad4a697b: fleet-doctor goes RED when an env file aims CHUMP_NATS_URL at a dead bus
+scripts/ci/test-fleet-doctor-nats-bus-url.sh
