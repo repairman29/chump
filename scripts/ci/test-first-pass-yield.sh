@@ -103,5 +103,20 @@ STUB_FAIL=run expect_rc 2 "failed run query is an error, not a skipped PR"
 STUB_DATA="$TMP/empty.json" expect_rc 0 "empty window is not an error" --json
 expect_rc 1 "rejects a non-numeric window" --days soon
 
+# Gate: the fixture has 6 settled code PRs, 2 of them landed first pass (33.3%).
+expect_rc 3 "gate blocks below the floor" --gate 75 --min-prs 6
+grep -q 'GATE BLOCK: 2/6 code PRs' "$TMP/out" || { echo "FAIL: gate gives no reason"; cat "$TMP/out"; FAILS=1; }
+expect_rc 0 "gate passes above the floor" --gate 33 --min-prs 6
+expect_rc 3 "gate blocks when yield is just under the floor" --gate 34 --min-prs 6
+expect_rc 4 "too few code PRs is unmeasured, not a pass" --gate 33
+expect_rc 4 "a truncated window is unmeasured, not a pass" --gate 1 --min-prs 1 --limit 2
+STUB_DATA="$TMP/empty.json" expect_rc 4 "an empty window is unmeasured, not a pass" --gate 75
+STUB_FAIL=pr expect_rc 2 "a failed query is not a gate verdict" --gate 75
+expect_rc 1 "rejects an out-of-range gate" --gate 101
+expect_rc 1 "rejects a gate without a value" --gate
+expect_rc 3 "JSON output carries the gate exit code" --gate 75 --min-prs 6 --json
+python3 -c 'import json,sys; g=json.load(open(sys.argv[1]))["gate"]; sys.exit(g["status"]!="block" or g["threshold_pct"]!=75)' "$TMP/out" \
+    || { echo "FAIL: JSON report lacks the gate verdict"; FAILS=1; }
+
 [[ "$FAILS" -eq 0 ]] || { echo "first-pass-yield: failed"; exit 1; }
 echo "first-pass-yield: all checks passed"

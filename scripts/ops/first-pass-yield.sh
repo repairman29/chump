@@ -39,18 +39,29 @@
 #
 # Usage:
 #   bash scripts/ops/first-pass-yield.sh [--days 7] [--limit 200] [--json]
+#                                        [--gate 75 [--min-prs 10]]
 #
-# Exit: 0 report printed (or empty window), 1 bad usage, 2 GitHub query failed.
+# --gate PCT turns the report into a verdict on CODE PRs' first-pass landing
+# yield. Callers that mark work done should treat only exit 0 as permission.
+# A truncated window or fewer than --min-prs code PRs is "unmeasured", never a
+# pass: raise --limit or --days to get a verdict.
+#
+# Exit: 0 report printed (or empty window) / gate passed, 1 bad usage,
+#       2 GitHub query failed, 3 gate blocked, 4 gate unmeasured.
 set -uo pipefail
 
 DAYS=7
 LIMIT=200
 AS_JSON=0
+GATE=""
+MIN_PRS=10
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --days)  DAYS="$2"; shift 2 ;;
         --limit) LIMIT="$2"; shift 2 ;;
         --json)  AS_JSON=1; shift ;;
+        --gate)  GATE="${2:-none}"; shift; shift || true ;;
+        --min-prs) MIN_PRS="${2:-none}"; shift; shift || true ;;
         *) echo "unknown arg: $1" >&2; exit 1 ;;
     esac
 done
@@ -58,11 +69,13 @@ done
 for n in "$DAYS" "$LIMIT"; do
     [[ "$n" =~ ^[1-9][0-9]*$ ]] || { echo "--days and --limit take a positive integer" >&2; exit 1; }
 done
+[[ "$MIN_PRS" =~ ^[1-9][0-9]*$ ]] || { echo "--min-prs takes a positive integer" >&2; exit 1; }
+[[ -z "$GATE" || "$GATE" =~ ^([1-9][0-9]?|100)$ ]] || { echo "--gate takes a percentage from 1 to 100" >&2; exit 1; }
 command -v gh >/dev/null || { echo "gh CLI required" >&2; exit 2; }
 
 SINCE="$(date -u -v-"${DAYS}"d +%Y-%m-%d 2>/dev/null || date -u -d "${DAYS} days ago" +%Y-%m-%d)"
 
-SINCE="$SINCE" LIMIT="$LIMIT" AS_JSON="$AS_JSON" python3 - <<'PY'
+SINCE="$SINCE" LIMIT="$LIMIT" AS_JSON="$AS_JSON" GATE="$GATE" MIN_PRS="$MIN_PRS" python3 - <<'PY'
 import json
 import os
 import subprocess
@@ -70,6 +83,8 @@ import sys
 
 SINCE, LIMIT = os.environ["SINCE"], int(os.environ["LIMIT"])
 AS_JSON = os.environ["AS_JSON"] == "1"
+GATE, MIN_PRS = int(os.environ["GATE"] or 0), int(os.environ["MIN_PRS"])
+GATE_EXIT = {"pass": 0, "block": 3, "unmeasured": 4}
 RUN_LIMIT = 100
 NO_VERDICT = {"cancelled", "skipped", "neutral", "stale"}
 
@@ -127,6 +142,20 @@ def summarize(rows):
     }
 
 
+def judge(code, truncated):
+    """Gate verdict on code PRs; missing data is unmeasured, never a pass."""
+    n, landed = code["prs"], code["first_pass_landed"]
+    if truncated:
+        status, why = "unmeasured", f"window truncated at --limit {LIMIT}"
+    elif n < MIN_PRS:
+        status, why = "unmeasured", f"{n} settled code PRs, need {MIN_PRS}"
+    else:
+        # Compare counts, not the rounded percentage: 74.96% must not pass 75.
+        status = "pass" if 100 * landed >= GATE * n else "block"
+        why = f"{landed}/{n} code PRs landed first pass ({code['first_pass_landed_pct']}%), floor {GATE}%"
+    return {"status": status, "threshold_pct": GATE, "min_prs": MIN_PRS, "reason": why}
+
+
 prs = gh("pr", "list", "--state", "all", "--limit", str(LIMIT),
          "--search", f"created:>={SINCE}",
          "--json", "number,headRefName,state,mergedAt,createdAt,closedAt,files")
@@ -142,16 +171,22 @@ report = {
     "doc": summarize([r for r in rows if r["class"] == "doc"]),
     "rows": rows,
 }
+gate_exit = 0
+if GATE:
+    report["gate"] = judge(report["code"], truncated)
+    gate_exit = GATE_EXIT[report["gate"]["status"]]
 if truncated:
     print(f"WARN: hit --limit {LIMIT}; older PRs in the window are missing", file=sys.stderr)
 if AS_JSON:
     print(json.dumps(report, indent=2))
-    sys.exit(0)
+    sys.exit(gate_exit)
 
 print(f"=== first-pass yield since {SINCE}: {len(rows)} settled PRs with CI "
       f"({report['open_prs']} open and {report['no_ci_prs']} without CI not scored) ===")
+if GATE:
+    print(f"  GATE {report['gate']['status'].upper()}: {report['gate']['reason']}")
 if not rows:
-    sys.exit(0)
+    sys.exit(gate_exit)
 for label in ("all", "code", "doc"):
     b = report[label]
     if b["prs"]:
@@ -167,4 +202,5 @@ print("""
   Read the MIX before acting: classify the failures into real defects /
   late obligations / false signals / scope-blind detectors. In the
   2026-08-09 baseline under 5% were real defects.""")
+sys.exit(gate_exit)
 PY
