@@ -21,6 +21,7 @@
     stdout: /tmp/chump-stale-process-watchdog.out.log
     stderr: /tmp/chump-stale-process-watchdog.err.log
 -->
+<plist version="1.0">
 <dict>
   <key>Label</key>
   <string>com.chump.stale-process-watchdog</string>

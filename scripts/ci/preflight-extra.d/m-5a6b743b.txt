@@ -1,0 +1,2 @@
+# m-5a6b743b: fleet-doctor goes RED on LaunchAgent plists that can never run
+scripts/ci/test-fleet-doctor-launchagent-plists.sh

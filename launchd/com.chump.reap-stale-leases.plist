@@ -30,7 +30,7 @@
   <array>
     <string>/bin/bash</string>
     <string>-lc</string>
-    <string>cd __REPO_ROOT__ && bash scripts/coord/stale-lease-reaper.sh --execute</string>
+    <string>cd __REPO_ROOT__ &amp;&amp; bash scripts/coord/stale-lease-reaper.sh --execute</string>
   </array>
 
   <key>WorkingDirectory</key>

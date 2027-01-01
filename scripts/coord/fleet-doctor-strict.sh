@@ -15,7 +15,7 @@
 #   5. gap-drift        — no unresolved gap-drift (open gaps with closed PRs, etc.)
 #   6. p0-budget        — open P0 gap count <= P0_MAX (default 5)
 #   7. pillar-cover     — every pillar has >= PILLAR_MIN (default 2) pickable gaps
-#   8. silent-fleet-death — INFRA-2040: last-merge-mtime >12h AND any com/dev.chump.*
+#   8. silent-fleet-death — INFRA-2040: last-merge-mtime >12h AND any ai/com/dev.chump.*
 #                           launchd daemon has last exit code != 0 → emit
 #                           kind=silent_fleet_death; optional auto-heal via
 #                           CHUMP_DOCTOR_AUTOHEAL=1
@@ -115,6 +115,13 @@
 #                        does not answer with a NATS INFO banner within
 #                        PEER_REACHABILITY_TIMEOUT_S. Names the file and
 #                        host:port, never the credentials. Skips when unset.
+#   26. launchagent-plists — RED when an installed {ai,com,dev}.chump.*.plist
+#                        cannot be doing its job: empty, unparseable,
+#                        program-missing or not-loaded. Starts from the files on
+#                        disk, so it sees jobs that `launchctl list` (check 8)
+#                        cannot. Labels disabled in launchd are parked on
+#                        purpose and are not reported as not-loaded. Read-only;
+#                        absent on hosts without launchctl or LaunchAgents.
 #
 # Thresholds (override via env)
 #   LEASE_STALE_HOURS         default 2    — leases older than N hours are flagged
@@ -139,6 +146,7 @@
 #   PEER_REACHABILITY_TIMEOUT_S default 5  — seconds to wait for a TCP connect
 #                              to a peer's :7070/:4222 before declaring it
 #                              unreachable
+#   CHUMP_LAUNCH_AGENTS_DIR   default ~/Library/LaunchAgents — directory check 26 scans
 #   REGISTRY_SNAPSHOT_MAX_AGE_H default 36 — newest registry snapshot receipt
 #                              older than N hours (or missing) fails check 24
 #
@@ -574,14 +582,14 @@ check_silent_fleet_death() {
     local daemon_scan_available=0
     if command -v launchctl &>/dev/null && [[ "$(uname)" == "Darwin" ]]; then
         daemon_scan_available=1
-        # List all loaded com.chump.* and dev.chump.* labels.
+        # List all loaded ai.chump.*, com.chump.* and dev.chump.* labels.
         local labels=()
         while IFS= read -r label; do
             [[ -z "$label" ]] && continue
             labels+=("$label")
         done < <(launchctl list 2>/dev/null \
             | awk '{print $3}' \
-            | grep -E '^(com|dev)\.chump\.' \
+            | grep -E '^(ai|com|dev)\.chump\.' \
             || true)
 
         for label in "${labels[@]}"; do
@@ -690,7 +698,7 @@ check_silent_fleet_death() {
         fi
 
         local detail="last merge ${merge_age_h}h ago (threshold: >=${SILENT_DEATH_MERGE_HOURS}h); ${#dead_daemons[@]} daemon(s) with exit!=0: ${dead_list}"
-        local remedy="launchctl list | grep -E '(com|dev)\.chump'; git pull origin main; then launchctl kickstart -k gui/\$(id -u)/<label>"
+        local remedy="launchctl list | grep -E '(ai|com|dev)\.chump'; git pull origin main; then launchctl kickstart -k gui/\$(id -u)/<label>"
         if [[ "${#healed_daemons[@]}" -gt 0 ]]; then
             detail="${detail}; auto-healed: ${healed_daemons[*]}"
             remedy="auto-heal ran — verify daemons are now running"
@@ -718,7 +726,7 @@ check_silent_fleet_death() {
             ""
     else
         register_check "silent-fleet-death" "pass" \
-            "last merge ${merge_age_h}h ago; all com/dev.chump.* daemons exit=0" \
+            "last merge ${merge_age_h}h ago; all ai/com/dev.chump.* daemons exit=0" \
             ""
     fi
 }
@@ -1151,7 +1159,7 @@ check_ops_defect_selfdiag() {
             [[ "$exit_code" != "0" ]] && broken_daemons+=("$label(exit=$exit_code)")
         done < <(launchctl list 2>/dev/null \
             | awk '{print $3}' \
-            | grep -E '^(com|dev)\.chump\.' \
+            | grep -E '^(ai|com|dev)\.chump\.' \
             || true)
     fi
     if [[ "${#broken_daemons[@]}" -gt 0 ]]; then
@@ -2755,6 +2763,83 @@ check_registry_snapshot_freshness() {
         "newest registry snapshot ${age_h}h old: $(cat "$receipt" 2>/dev/null)" ""
 }
 
+# ── Check 26 (holler-fp:a053222cf0d3031c): installed LaunchAgent plists ─────
+# A zero-byte plist never loads, so a scan that starts from `launchctl list`
+# can never see it. Start from the files and compare them with launchd instead.
+check_launchagent_plists() {
+    local dir="${CHUMP_LAUNCH_AGENTS_DIR:-$HOME/Library/LaunchAgents}"
+    command -v launchctl >/dev/null 2>&1 && [[ -d "$dir" ]] || return 0
+
+    # One "<reason> <label>" line per plist. Comments are dropped before parsing:
+    # many of our plists have "--" inside one, which launchd and plutil accept
+    # but a strict XML parser rejects. Only the first non-system absolute path is
+    # tested, and nothing after a shell -c, whose argument is code, not a path.
+    local scan
+    if ! scan="$(python3 -c '
+import os, plistlib, re, sys
+d = sys.argv[1]
+for name in sorted(os.listdir(d)):
+    if not re.match(r"(ai|com|dev)\.chump\..*\.plist$", name):
+        continue
+    label, reason = name[:-len(".plist")], "ok"
+    try:
+        with open(os.path.join(d, name), "rb") as f:
+            data = f.read()
+        if not data:
+            reason = "empty"
+        else:
+            if not data.startswith(b"bplist"):
+                data = re.sub(rb"<!--.*?-->", b"", data, flags=re.S)
+            job = plistlib.loads(data)
+            label = str(job["Label"])
+            args = [str(a) for a in job.get("ProgramArguments", [])]
+            if "Program" in job:
+                args = [str(job["Program"])] + args[1:]
+            for a in args:
+                if re.match(r"-[a-z]*c$", a):
+                    break
+                if a.startswith("/") and not a.startswith(("/bin/", "/usr/")):
+                    if not os.path.exists(a):
+                        reason = "program-missing"
+                    break
+    except Exception:
+        reason = "unparseable"
+    print(reason, re.sub(r"[^A-Za-z0-9._-]", "_", label))
+' "$dir" 2>/dev/null)"; then
+        register_check "launchagent-plists" "fail" \
+            "could not scan $dir (python3 missing or directory unreadable)" \
+            "make python3 available and $dir readable, then re-run"
+        return
+    fi
+    [[ -n "$scan" ]] || return 0
+
+    local uid loaded disabled reason label total=0 bad=""
+    uid="$(id -u)"
+    loaded="$(launchctl list 2>/dev/null | awk '{print $3}')"
+    # macOS prints `"label" => disabled`; older releases print `=> true`.
+    disabled="$(launchctl print-disabled "gui/$uid" 2>/dev/null \
+        | sed -nE 's/^[[:space:]]*"([^"]+)" => (disabled|true).*/\1/p')"
+    while read -r reason label; do
+        total=$(( total + 1 ))
+        if [[ "$reason" == "ok" ]]; then
+            [[ $'\n'"$loaded"$'\n' == *$'\n'"$label"$'\n'* ]] && continue
+            [[ $'\n'"$disabled"$'\n' == *$'\n'"$label"$'\n'* ]] && continue
+            launchctl print "gui/$uid/$label" >/dev/null 2>&1 && continue
+            reason="not-loaded"
+        fi
+        bad="$bad $label($reason)"
+    done <<< "$scan"
+
+    if [[ -n "$bad" ]]; then
+        register_check "launchagent-plists" "fail" \
+            "LaunchAgents that cannot be running in $dir:$bad" \
+            "empty/unparseable/program-missing: re-run the installer for that job, or its --uninstall if retired; not-loaded: launchctl bootstrap gui/$uid <plist>, or launchctl disable gui/$uid/<label> to park it"
+    else
+        register_check "launchagent-plists" "pass" \
+            "$total chump LaunchAgent plist(s) parse, have their program, and are loaded or parked" ""
+    fi
+}
+
 # When sourced for testing (FLEET_DOCTOR_SOURCED=1), stop here — the test
 # harness calls individual check_* functions directly instead of paying for
 # the full (networked) sweep.
@@ -2817,6 +2902,7 @@ check_cj_node_hardening
 check_peer_reachability
 check_nats_bus_url
 check_registry_snapshot_freshness
+check_launchagent_plists
 
 # ── Render output ──────────────────────────────────────────────────────────────
 if [[ "$OUTPUT" == "json" ]]; then

@@ -128,7 +128,17 @@ cp -f "$CHUMP_BIN" "$STABLE_BIN" || { echo "ERROR: could not copy binary to $STA
 chmod +x "$STABLE_BIN"
 echo "stable copy:  ${STABLE_BIN}"
 
-cat > "$PLIST" <<PLISTEOF
+# Write beside the live plist, validate, then rename. `cat > "$PLIST"` truncates
+# first, so a full disk or a kill mid-write leaves a zero-byte plist that launchd
+# ignores without a word [holler-fp:a053222cf0d3031c].
+PLIST_TMP="${PLIST}.tmp.$$"
+trap 'rm -f "$PLIST_TMP"' EXIT
+_plist_failed() {
+    echo "ERROR: $1 — ${PLIST} was left as it was." >&2
+    exit 1
+}
+
+cat > "$PLIST_TMP" <<PLISTEOF || _plist_failed "could not write the plist"
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -174,7 +184,7 @@ cat > "$PLIST" <<PLISTEOF
         <key>CHUMP_HOME</key>
         <string>${REPO_ROOT}</string>
         <!-- PRODUCT-014 opt-in, required IN ADDITION to the discord cargo
-             feature and the --discord flag. Without it the binary starts and
+             feature and the discord flag. Without it the binary starts and
              exits with an error, which launchd would restart forever. -->
         <key>CHUMP_DISCORD_ENABLED</key>
         <string>1</string>
@@ -183,12 +193,19 @@ cat > "$PLIST" <<PLISTEOF
 </plist>
 PLISTEOF
 
+python3 -c 'import plistlib, sys
+with open(sys.argv[1], "rb") as f:
+    sys.exit(plistlib.load(f)["Label"] != sys.argv[2])' "$PLIST_TMP" "$LABEL" \
+    || _plist_failed "the generated plist is not valid"
+mv -f "$PLIST_TMP" "$PLIST" || _plist_failed "could not move the new plist into place"
+
 launchctl bootout "gui/$(id -u)/${LABEL}" 2>/dev/null || true
-if launchctl bootstrap "gui/$(id -u)" "$PLIST" 2>/dev/null; then
-    echo "loaded ${LABEL}"
-else
-    echo "WARN: bootstrap failed; try: launchctl bootstrap gui/$(id -u) $PLIST" >&2
+if ! launchctl bootstrap "gui/$(id -u)" "$PLIST"; then
+    echo "ERROR: ${LABEL} is installed but NOT LOADED, so nothing is running." >&2
+    echo "       Retry: launchctl bootstrap gui/$(id -u) $PLIST" >&2
+    exit 1
 fi
+echo "loaded ${LABEL}"
 
 echo ""
 echo "Verify it is actually running (do NOT assume — that assumption is why"

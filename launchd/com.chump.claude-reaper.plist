@@ -35,6 +35,7 @@
     stdout: /tmp/chump-claude-reaper.out.log
     stderr: /tmp/chump-claude-reaper.err.log
 -->
+<plist version="1.0">
 <dict>
   <key>Label</key>
   <string>com.chump.claude-reaper</string>
