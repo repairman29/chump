@@ -509,12 +509,11 @@ no bullets, no quotes, no preamble. ≤ 600 characters total.")
     fi
   fi
 
-  # Decision 3 (INFRA-979): Pillar rebalancing — file ONE tracking gap when
-  # any pillar has < 2 pickable xs/s/m gaps. Dedup: max 1 per day per pillar.
+  # Decision 3 (INFRA-979): Pillar rebalancing — log a signal when any
+  # pillar has < 2 pickable xs/s/m gaps. Never files a gap (MISSION-045, below).
   # Decision 3b (INFRA-943): Auto-decompose — when a pillar has 0 pickable
   # xs/s/m gaps AND an l/xl gap with no depends_on exists, call
-  # 'chump gap decompose <smallest> --apply' to generate sub-gaps instead of
-  # only filing a new tracking gap. Guard: at most 1 decompose per curator run.
+  # 'chump gap decompose <smallest> --apply' to generate sub-gaps. Guard: at most 1 decompose per curator run.
   if command -v chump &>/dev/null; then
     _pillars_data="$(chump gap list --status open --json 2>/dev/null || echo '[]')"
     _decompose_used=0  # INFRA-943: guard — at most 1 auto-decompose per run
@@ -526,7 +525,7 @@ no bullets, no quotes, no preamble. ≤ 600 characters total.")
         '[.[] | select(.pillar == $p and .size | IN("xs","s","m") and (.depends_on | length) == 0)] | length' 2>/dev/null)")
       if [[ "$_count" -lt 2 ]]; then
         # Decision 3b (INFRA-943): if fully empty AND l/xl candidate available,
-        # decompose instead of just filing a tracking gap.
+        # decompose before logging the signal.
         if [[ "$_count" -eq 0 ]] && [[ "$_decompose_used" -eq 0 ]]; then
           _xl_candidate="$(echo "$_pillars_data" | jq -r --arg p "$_pillar" \
             '[.[] | select(.pillar == $p and (.size | IN("l","xl")) and (.depends_on | length) == 0)] | sort_by(.id) | .[0].id // empty' 2>/dev/null)"

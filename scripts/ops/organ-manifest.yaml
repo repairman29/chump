@@ -12,7 +12,7 @@ schema:
         type: string
       state:
         type: string
-        enum: [enabled, paging_off, retired]
+        enum: [enabled, paging_off, parked, retired]
       role:
         type: string
         enum: [brain, muscle, data, janitor, trust]
@@ -344,7 +344,7 @@ organs:
     run_scope: any
     platforms: "systemd,launchd"
   - unit: chump-quartermaster-audit.timer
-    state: enabled
+    state: parked
     role: data
     home: mac
     run_scope: any
@@ -356,7 +356,7 @@ organs:
     run_scope: any
     platforms: "systemd,launchd"
   - unit: chump-trunk-sentinel.timer
-    state: enabled
+    state: parked
     role: brain
     home: mac
     run_scope: any
@@ -374,25 +374,25 @@ organs:
     run_scope: any
     platforms: "systemd,launchd"
   - unit: chump-main-worktree-drift-detector.timer
-    state: enabled
+    state: parked
     role: data
     home: mac
     run_scope: any
     platforms: "launchd"
   - unit: chump-fleet-recorder.service
-    state: enabled
+    state: parked
     role: data
     home: mac
     run_scope: any
     platforms: "launchd"
   - unit: chump-planner.timer
-    state: enabled
+    state: retired
     role: data
     home: mac
     run_scope: any
     platforms: "launchd"
   - unit: chump-queue-health-monitor.timer
-    state: enabled
+    state: parked
     role: data
     home: mac
     run_scope: any
@@ -422,7 +422,7 @@ organs:
     run_scope: any
     platforms: "systemd,launchd"
   - unit: chump-distill-pr-skills.timer
-    state: enabled
+    state: parked
     role: data
     home: mac
     run_scope: any
@@ -434,7 +434,7 @@ organs:
     run_scope: any
     platforms: "systemd,launchd"
   - unit: chump-auto-deploy.timer
-    state: enabled
+    state: parked
     role: janitor
     home: mac
     run_scope: any
@@ -452,25 +452,25 @@ organs:
     run_scope: any
     platforms: "systemd,launchd"
   - unit: chump-a2a-dead-letter-reaper.timer
-    state: enabled
+    state: parked
     role: janitor
     home: mac
     run_scope: any
     platforms: "launchd"
   - unit: chump-decomposition-hint-tracker.timer
-    state: enabled
+    state: parked
     role: data
     home: mac
     run_scope: any
     platforms: "launchd"
   - unit: chump-refresh-model-prices.timer
-    state: enabled
+    state: parked
     role: data
     home: mac
     run_scope: any
     platforms: "launchd"
   - unit: chump-fleet-version-skew-detect.timer
-    state: enabled
+    state: parked
     role: data
     home: mac
     run_scope: any

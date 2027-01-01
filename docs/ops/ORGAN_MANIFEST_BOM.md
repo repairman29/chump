@@ -35,7 +35,7 @@ place it can go stale:
 
 | Field | Meaning | Default when omitted |
 |---|---|---|
-| `state` | `enabled` (must be running) or `paging_off` (must stay silent) | — (required) |
+| `state` | `enabled` (must be running), `paging_off` (must stay silent), `parked` (wanted, but no Linux unit yet, so it runs nowhere) or `retired` (decommissioned or superseded) | — (required) |
 | `role=` | `brain\|muscle\|data\|janitor\|trust` — scopes `--role` bring-up | `brain` |
 | `requires=` | Comma-separated preconditions (`bin:`, `env:`, `dep:`, `file:`) gating applicability | none |
 | `platforms=` | Comma-separated `systemd\|launchd\|runit` — which supervisor(s) this organ applies to (INFRA-7764) | `systemd` |

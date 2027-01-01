@@ -1,5 +1,29 @@
 # Organ roster audit — bootstrap-manifest.yaml vs organ-manifest.txt
 
+> **Correction, 2027-01-01.** The tables below are historical; the manifest is
+> authoritative. They describe Mac-only organs as `enabled` and "scoped off",
+> which was true per node and false for the fleet: with the Mac's launchd jobs
+> reported stopped and archived on 2026-09-02, those rows ran on no node.
+> (The archive is the bug reporter's claim; it was not re-checked here.)
+>
+> - **Ported since** (`platforms=systemd,launchd`, tracked units in
+>   `scripts/dispatch/`): opus-curator, self-doctor, paramedic, conductor,
+>   github-liaison, ghost-pr-closer, pr-shepherd, daemon-activator,
+>   stale-branch-reaper, pr-watch-shepherd, ci-health-gate, coord-assign.
+>   Shipped and declared is not the same as observed running.
+> - **Parked** (wanted, still absent everywhere, port not done): trunk-sentinel,
+>   auto-deploy, quartermaster-audit, main-worktree-drift-detector,
+>   fleet-recorder, queue-health-monitor, distill-pr-skills,
+>   a2a-dead-letter-reaper, decomposition-hint-tracker, refresh-model-prices,
+>   fleet-version-skew-detect. The first two matter most: nothing watches trunk
+>   *during* a red window, and nothing under this organ redeploys the binary.
+> - **Retired**: planner, superseded by `chump-plan-priority.timer` (INFRA-8143).
+> - **Exceptions** still `enabled` and launchd-only, because each has a Linux
+>   install path outside this manifest: mission-grade, almanac-code-intel.
+>
+> `scripts/ci/test-resilient-1534-organ-dark-audit.sh` now fails on any other
+> `enabled` row that lacks `systemd`.
+
 INFRA-7765 (slice A of the one-command-install BOM unification, INFRA-7756;
 design: [ONE_COMMAND_INSTALL.md](../strategy/ONE_COMMAND_INSTALL.md) section 1).
 
@@ -118,4 +142,5 @@ never be active on a systemd hub. Two defects made them look like faults:
 Any organ whose Linux port later ships flips to `platforms=systemd,launchd`
 (or drops the field) in the same PR as its unit, and the audit then holds it to
 "active" like every other organ. `scripts/ci/test-resilient-1534-organ-dark-audit.sh`
-asserts all 14 classify as `scoped-off:platforms=launchd` on a systemd host.
+originally asserted all 14 classify as `scoped-off:platforms=launchd` on a systemd
+host; it now enforces the fleet-level rule in the correction at the top.

@@ -2,8 +2,9 @@
 # RESILIENT-1534: organ-deploy's post-deploy audit must NAME why each enabled organ is
 # not running — scoped off this node, unmet requires=, unit missing/not installed,
 # ExecStart target missing, or genuinely inactive — instead of counting every
-# non-active manifest row as an unexplained "STILL DARK". Also proves the 14 organs
-# the gap reported dark are correctly scoped off a systemd hub (platforms=launchd).
+# non-active manifest row as an unexplained "STILL DARK". Also proves no
+# `enabled` row in the real manifest is launchd-only (the Mac supervisor is gone, so
+# such a row runs on NO node) apart from two named exceptions.
 #
 # RESILIENT-1535: extends the same mechanism with a `node=` manifest field —
 # chump-postgrest.service (dormant BY DESIGN, RESILIENT-1057) and the
@@ -102,23 +103,53 @@ printf 'enabled  chump-quoted.timer  role=data requires=bin:chump platforms=laun
 got="$(bash -c "source '$LIB'; declare -a po en; declare -A ro rq pl; organ_manifest_parse '$T/quoted-manifest.txt' po en ro rq pl; echo \"\${pl[chump-quoted.timer]}|\${rq[chump-quoted.timer]}|\${ro[chump-quoted.timer]}\"")"
 [[ "$got" == "launchd|bin:chump|data" ]] && ok "manifest parser ignores field-like tokens inside a trailing # comment (the mission-grade mis-parse)" || bad "comment tokens leaked into fields: $got"
 
-# ── The real manifest: the remaining launchd-only organs + 4 newly Linux-ported (INFRA-8126/8146) ──
-REPORTED="main-worktree-drift-detector planner distill-pr-skills almanac-code-intel a2a-dead-letter-reaper decomposition-hint-tracker refresh-model-prices fleet-version-skew-detect mission-grade quartermaster-audit"
-: > "$T/active"   # nothing is active in CI
-bad14=0
-for o in $REPORTED; do
-  unit="chump-$o.timer"
-  line="$(grep -E "^enabled[[:space:]]+$unit([[:space:]]|$)" "$ROOT/scripts/ops/organ-manifest.txt")"
-  [[ -n "$line" ]] || { echo "    not in manifest: $unit"; bad14=1; continue; }
-  plats="$(bash -c "source '$LIB'; declare -a po en; declare -A ro rq pl; organ_manifest_parse '$ROOT/scripts/ops/organ-manifest.txt' po en ro rq pl; printf %s \"\${pl[$unit]:-}\"")"
-  c="$(bash -c "source '$LIB'; organ_dark_cause '$unit' '$plats' '' systemd '$ROOT' '$SD'")"
-  [[ "$c" == "scoped-off:platforms=launchd" ]] || { echo "    $unit -> $c"; bad14=1; }
+# ── The real manifest: an `enabled` row must be able to run on a systemd node ──
+# "Scoped off this node" is honest per node but hides a fleet-level lie: a launchd-only
+# row passes every per-node check while running nowhere. Unported organs are `parked`.
+MANIFEST="$ROOT/scripts/ops/organ-manifest.txt"; YAML="$ROOT/scripts/ops/organ-manifest.yaml"
+# Exceptions: each has a Linux install path outside this system-scope manifest.
+#   mission-grade        `chump cron install` renders a systemd --user timer of this name
+#   almanac-code-intel   install-almanac-organ.sh self-installs on Linux, untracked here
+LAUNCHD_ONLY_OK="chump-mission-grade.timer chump-almanac-code-intel.timer"
+# launchd_only_enabled <manifest> -> enabled units with no systemd platform, minus exceptions
+launchd_only_enabled() {
+  bash -c "source '$LIB'; declare -a po en; declare -A ro rq pl; organ_manifest_parse '$1' po en ro rq pl || exit 1
+    for u in \"\${en[@]}\"; do organ_platform_matches \"\${pl[\$u]}\" systemd || echo \"\$u\"; done" \
+    | grep -vxF -e "${LAUNCHD_ONLY_OK// /$'\n'}"
+}
+state_of() { awk -v u="$1" '$2==u && $1 !~ /^#/ {print $1}' "$MANIFEST"; }
+yaml_state_of() { awk -v u="$1" '$1=="-" && $2=="unit:" {hit=($3==u)} hit && $1=="state:" {print $2}' "$YAML"; }
+
+stray="$(launchd_only_enabled "$MANIFEST")"
+[[ -z "$stray" ]] && ok "no enabled organ is launchd-only (bar the two named exceptions)" || bad "enabled but runs on no systemd node — port it or mark it parked: $stray"
+{ cat "$MANIFEST"; echo 'enabled  chump-new-mac-only.timer  role=data platforms=launchd home=mac'; } > "$T/neg-manifest.txt"
+[[ "$(launchd_only_enabled "$T/neg-manifest.txt")" == *chump-new-mac-only.timer* ]] && ok "negative fixture: a new launchd-only enabled row is rejected" || bad "guard missed a new launchd-only enabled row"
+for u in $LAUNCHD_ONLY_OK; do
+  [[ "$(state_of "$u")" == enabled ]] || bad "stale exception: $u is no longer enabled"
 done
-[[ $bad14 -eq 0 ]] && ok "remaining launchd-only organs are correctly scoped off a systemd hub (platforms=launchd), with root cause named — not 'dark'" || bad "some launchd-only organs are not scoped off (see above)"
+
+PARKED="quartermaster-audit.timer trunk-sentinel.timer main-worktree-drift-detector.timer fleet-recorder.service queue-health-monitor.timer distill-pr-skills.timer auto-deploy.timer a2a-dead-letter-reaper.timer decomposition-hint-tracker.timer refresh-model-prices.timer fleet-version-skew-detect.timer"
+parsed="$(bash -c "source '$LIB'; declare -a po en re; declare -A ro rq pl nd sc ho; organ_manifest_parse '$MANIFEST' po en ro rq pl nd sc re ho
+  printf 'enabled %s\n' \"\${en[@]}\"; printf 'retired %s\n' \"\${re[@]}\"; for u in \"\${!ho[@]}\"; do echo \"home \$u \${ho[\$u]}\"; done" 2>&1)"
+grep -q 'unknown state' <<<"$parsed" && bad "real manifest has an unknown state" || ok "real manifest parses with no unknown-state warning"
+bad_state=0
+for o in $PARKED; do
+  u="chump-$o"
+  # A port flips the row to enabled; the guard above then holds it to systemd.
+  [[ "$(state_of "$u")" == parked ]] || { echo "    $u is '$(state_of "$u")', not parked (ported? drop it from PARKED)"; bad_state=1; }
+  grep -qxE "(enabled|retired) $u" <<<"$parsed" && { echo "    $u leaked into enabled/retired"; bad_state=1; }
+  grep -qxE "home $u (hub|slim|mac|closetjunky|any)" <<<"$parsed" || { echo "    $u has no valid home"; bad_state=1; }
+done
+for o in $PARKED planner.timer plan-priority.timer opus-curator.timer; do
+  u="chump-$o"
+  [[ -n "$(state_of "$u")" && "$(state_of "$u")" == "$(yaml_state_of "$u")" ]] || { echo "    txt/yaml state mismatch: $u"; bad_state=1; }
+done
+[[ "$(state_of chump-planner.timer)" == retired && "$(state_of chump-plan-priority.timer)" == enabled ]] || { echo "    planner must be retired in favour of plan-priority"; bad_state=1; }
+[[ $bad_state -eq 0 ]] && ok "parked organs never reach enabled/retired, keep a home, and agree with the YAML companion" || bad "parked/retired state drift (see above)"
 
 # INFRA-8126 / INFRA-8146: github-liaison, ghost-pr-closer, stale-branch-reaper, daemon-activator
-# are now ported to Linux (platforms=systemd,launchd with tracked scripts/dispatch/ units).
-PORTED_LINUX="github-liaison ghost-pr-closer stale-branch-reaper branch-reaper daemon-activator"
+# and the curator are ported to Linux (platforms=systemd,launchd with tracked scripts/dispatch/ units).
+PORTED_LINUX="opus-curator github-liaison ghost-pr-closer stale-branch-reaper branch-reaper daemon-activator"
 bad_ported=0
 for o in $PORTED_LINUX; do
   unit="chump-$o.timer"
@@ -128,10 +159,11 @@ for o in $PORTED_LINUX; do
 done
 [[ $bad_ported -eq 0 ]] && ok "INFRA-8126/INFRA-8146 ported organs have tracked systemd .service+.timer units and platforms=systemd,launchd" || bad "some ported organs missing systemd units or platform tag"
 
-# The audit on the real manifest never lists any of the 14 as UNEXPECTED-DARK.
+# The audit on the real manifest never lists a parked, retired or excepted organ as dark.
+: > "$T/active"   # nothing is active in CI
 out="$(CHUMP_REPO_ROOT="$ROOT" CHUMP_ORGAN_DEPLOY_SYSTEMD_DIR="$SD" bash "$DEPLOY" --audit-only 2>&1 || true)"
-leak=0; for o in $REPORTED; do grep -q "UNEXPECTED-DARK: chump-$o.timer" <<<"$out" && { echo "    leaked: $o"; leak=1; }; done
-[[ $leak -eq 0 ]] && ok "the real audit no longer reports any of the 14 as UNEXPECTED-DARK" || bad "reported organs still UNEXPECTED-DARK"
+leak=0; for o in $PARKED planner.timer mission-grade.timer almanac-code-intel.timer; do grep -q "UNEXPECTED-DARK: chump-$o" <<<"$out" && { echo "    leaked: $o"; leak=1; }; done
+grep -q 'post-deploy manifest audit:' <<<"$out" && [[ $leak -eq 0 ]] && ok "the real audit reports no parked/retired/excepted organ as UNEXPECTED-DARK" || bad "real audit missing, or non-running organs reported UNEXPECTED-DARK"
 
 # ── RESILIENT-1535: chump-postgrest + chump-cj-* are node=closetjunky-scoped,
 #    excluded from the hub dark-count ─────────────────────────────────────────

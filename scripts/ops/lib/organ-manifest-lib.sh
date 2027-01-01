@@ -63,7 +63,7 @@
 # RESILIENT-1694 (RESILIENT-1691 slice): every organ entry carries a
 # `home=hub|slim|mac|closetjunky|any` token naming its canonical home node.
 # The 10th (optional) nameref receives per-unit `home` across all states
-# (`enabled`, `paging_off`, `retired`). RESILIENT-1906: `hub` replaced the
+# (`enabled`, `paging_off`, `parked`, `retired`). RESILIENT-1906: `hub` replaced the
 # literal `cuphead` hostname (a box that no longer exists) — it names the
 # coordination ROLE, currently physically hosted on closetjunky.
 organ_manifest_parse() {
@@ -138,6 +138,13 @@ organ_manifest_parse() {
     case "$state" in
       paging_off)
         _omp_paging_off+=("$unit")
+        if [[ "$_omp_have_home" == 1 ]]; then
+          _omp_home["$unit"]="$home"
+        fi
+        ;;
+      parked)
+        # Wanted, but running on no node (no Linux unit). Deliberately kept out of
+        # the enabled AND retired arrays: nothing starts it, nothing disables it.
         if [[ "$_omp_have_home" == 1 ]]; then
           _omp_home["$unit"]="$home"
         fi

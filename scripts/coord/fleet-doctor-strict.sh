@@ -2318,7 +2318,7 @@ check_organ_home_placement() {
         read -r state unit rest <<<"$line"
         [[ -z "${state:-}" ]] && continue
         case "$state" in
-            enabled|paging_off|retired) ;;
+            enabled|paging_off|parked|retired) ;;
             *) continue ;;
         esac
         total_organs=$(( total_organs + 1 ))
