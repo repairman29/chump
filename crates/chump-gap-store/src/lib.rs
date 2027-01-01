@@ -7843,11 +7843,19 @@ fn run_verify_command(repo_root: &std::path::Path, cmd: &str, timeout_s: u64) ->
 /// canonical single-level JSON array string.
 pub fn load_gap_from_yaml(repo_root: &std::path::Path, gap_id: &str) -> Result<Option<GapRow>> {
     let path = repo_root.join("docs/gaps").join(format!("{}.yaml", gap_id));
+    load_gap_from_yaml_file(&path, gap_id)
+}
+
+/// [`load_gap_from_yaml`] for a file at an explicit path, for callers whose
+/// gaps directory is not `<repo_root>/docs/gaps` (`gap sync --gaps-dir`).
+pub(crate) fn load_gap_from_yaml_file(
+    path: &std::path::Path,
+    gap_id: &str,
+) -> Result<Option<GapRow>> {
     if !path.exists() {
         return Ok(None);
     }
-    let body =
-        std::fs::read_to_string(&path).with_context(|| format!("read {}", path.display()))?;
+    let body = std::fs::read_to_string(path).with_context(|| format!("read {}", path.display()))?;
     // Try top-level-list shape first; fall back to `gaps:`-keyed shape.
     let yaml_gap: Option<YamlGap> = if let Ok(list) = serde_yaml::from_str::<Vec<YamlGap>>(&body) {
         list.into_iter().find(|g| g.id == gap_id)
