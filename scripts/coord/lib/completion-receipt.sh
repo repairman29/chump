@@ -29,6 +29,19 @@ completion_receipt_body() {
     python3 "$_CR_PY" upsert
 }
 
+# completion_receipt_cloud_rail: rc 0 when src/provider_cascade.rs would refuse the
+# local Ollama default because a cloud rail is configured and Ollama was not chosen.
+completion_receipt_cloud_rail() {
+    [[ "${OPENAI_API_KEY:-}" != sk-* ]] || return 0
+    [[ "${CHUMP_WORK_BACKEND:-}" != "ollama" ]] || return 1
+    [[ -z "${ANTHROPIC_API_KEY:-}${GEMINI_API_KEY:-}${GOOGLE_API_KEY:-}${MISTRAL_API_KEY:-}${CLAUDE_CODE_OAUTH_TOKEN:-}" ]] || return 0
+    [[ "${CHUMP_AUTH_MODE:-}" != "oauth" ]] || return 0
+    [[ ! -s "${CHUMP_OAUTH_TOKEN_FILE:-$HOME/.chump/oauth-token.json}" ]] || return 0
+    case "${CHUMP_CASCADE_ENABLED:-}" in 0|false) return 1 ;; esac
+    compgen -v CHUMP_PROVIDER_ | grep -E '^CHUMP_PROVIDER_[0-9]+_ENABLED$' \
+        | while read -r v; do [[ "${!v}" != "1" ]] || echo on; done | grep -q on
+}
+
 # completion_receipt_local_target <pinned_model>
 # Prints "<rail> <model_id>" for a chump-local spawn: the ladder's pinned model,
 # else the first CHUMP_FREE_TIER_PROVIDERS entry (model@base:KEY), else OPENAI_MODEL.
@@ -39,8 +52,17 @@ completion_receipt_local_target() {
         base="${first#*@}"
         model="${model:-${first%%@*}}"
     else
-        base="${OPENAI_API_BASE:-ollama}" # src/provider_cascade.rs defaults to local Ollama
+        base="${OPENAI_API_BASE:-}"
         model="${model:-${OPENAI_MODEL:-}}"
+        if [[ -z "$base" ]]; then
+            if completion_receipt_cloud_rail; then
+                # The binary picks the rail's model at run time and ignores an Ollama
+                # tag (name:size), so do not claim a model that will not run.
+                case "$model" in *:*) model="" ;; esac
+            else
+                base="ollama"
+            fi
+        fi
     fi
     case "$base" in *ollama*|*:11434*|*:11435*) rail="local_ollama" ;; esac
     printf '%s %s\n' "$rail" "${model:-unresolved}"

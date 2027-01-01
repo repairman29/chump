@@ -144,7 +144,9 @@ class ShellTest(unittest.TestCase):
         stub.chmod(0o755)
 
     def sh(self, script, **env):
-        base = {k: v for k, v in os.environ.items() if not k.startswith(("CHUMP_", "OPENAI_"))}
+        rails = ("CHUMP_", "OPENAI_", "ANTHROPIC_", "GEMINI_", "GOOGLE_", "MISTRAL_", "CLAUDE_CODE_")
+        base = {k: v for k, v in os.environ.items() if not k.startswith(rails)}
+        base["HOME"] = str(self.tmp)
         base.update(PATH=f"{self.tmp}:{base['PATH']}", T=str(self.tmp), GAP_ID="INFRA-1",
                     CHUMP_NODE_ID="cj", CHUMP_AMBIENT_LOG=str(self.tmp / "amb"), **env)
         return subprocess.run(["bash", "-euc", f'source "{LIB}"; {script}'],
@@ -187,6 +189,15 @@ class ShellTest(unittest.TestCase):
             ({"OPENAI_MODEL": "x", "OPENAI_API_BASE": "https://api.groq.com/v1"}, "", "chump-local x"),
             ({"CHUMP_FREE_TIER_PROVIDERS": "devstral@https://m.ai/v1:K,b@c:D"}, "", "chump-local devstral"),
             ({"CHUMP_FREE_TIER_PROVIDERS": "a@http://127.0.0.1:11434/v1:K"}, "glm", "local_ollama glm"),
+            # A configured cloud rail never falls back to Ollama, so never claim it did.
+            ({"ANTHROPIC_API_KEY": "k", "OPENAI_MODEL": "claude-opus-5-6"}, "", "chump-local claude-opus-5-6"),
+            ({"CLAUDE_CODE_OAUTH_TOKEN": "t", "OPENAI_MODEL": "qwen2.5:14b"}, "", "chump-local unresolved"),
+            ({"CHUMP_AUTH_MODE": "oauth"}, "", "chump-local unresolved"),
+            ({"CHUMP_PROVIDER_3_ENABLED": "1"}, "", "chump-local unresolved"),
+            ({"CHUMP_PROVIDER_3_ENABLED": "1", "CHUMP_CASCADE_ENABLED": "0"}, "", "local_ollama unresolved"),
+            ({"CHUMP_WORK_BACKEND": "ollama", "ANTHROPIC_API_KEY": "k", "OPENAI_MODEL": "qwen2.5:14b"}, "",
+             "local_ollama qwen2.5:14b"),
+            ({"OPENAI_API_BASE": "http://127.0.0.1:11434/v1", "ANTHROPIC_API_KEY": "k"}, "", "local_ollama unresolved"),
         ]
         for env, pin, want in cases:
             with self.subTest(env=env):

@@ -39,7 +39,7 @@ if ! command -v tauri-driver >/dev/null 2>&1; then
 fi
 
 if ! command -v WebKitWebDriver >/dev/null 2>&1; then
-  echo "WebKitWebDriver not on PATH (install webkit2gtk-driver on Debian/Ubuntu)." >&2
+  echo "WebKitWebDriver not on PATH (install webkitgtk-webdriver; named webkit2gtk-driver on Ubuntu 24.04 and older)." >&2
   exit 1
 fi
 

@@ -127,6 +127,12 @@ else
     fail "tests/test_completion_receipt.py failed (exit code: $test_rc)"
 fi
 
+if python3 "$REPO_ROOT/tests/test_pr_provenance.py"; then
+    ok "tests/test_pr_provenance.py passes"
+else
+    fail "tests/test_pr_provenance.py failed"
+fi
+
 # ── Test that the gate source is correctly positioned ──────────────────────────
 echo
 echo "[Gate positioning and isolation]"
