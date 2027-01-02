@@ -17,7 +17,8 @@
 #      almanac-shared,almanac-mcp-shared}.
 #   4. Honest failure paths: missing binary (exit 1), empty index / failing
 #      shared fallback (exit 2), genuinely stale snapshot (exit 3), fresh index
-#      that no local binary can serve while every host is down (exit 1).
+#      that no local binary can serve while every host is down (exit 1),
+#      shared wrapper that answers with zero hits (exit 2).
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
@@ -252,16 +253,6 @@ STALE_RC=$?
 set -e
 [[ "$STALE_RC" -eq 3 ]] && ok "4c: stale replica snapshot exits 3 ($STALE_OUT)" || bad "4c: expected exit 3, got $STALE_RC ($STALE_OUT)"
 
-# 4e: a wrapper that answers with zero hits is not recall either.
-ZERO="$TMP/zero"
-make_shared_stub "$ZERO/.local/bin/almanac-shared" ok
-sed -i.bak 's/ 3 hits / 0 hits /' "$ZERO/.local/bin/almanac-shared"
-set +e
-ZERO_OUT="$(env -i HOME="$ZERO" PATH="/usr/local/bin:/usr/bin:/bin" bash scripts/health/almanac_health.sh)"
-ZERO_RC=$?
-set -e
-[[ "$ZERO_RC" -eq 2 ]] && ok "4e: zero-hit shared answer exits 2 ($ZERO_OUT)" || bad "4e: expected exit 2, got $ZERO_RC ($ZERO_OUT)"
-
 # 4d: almanac-shared + a fresh index, but the local almanac link dangles and no
 # host answers. The index cannot be served, so this must not read as healthy.
 ORPHAN="$TMP/orphan"
@@ -273,5 +264,15 @@ ORPHAN_OUT="$(env -i HOME="$ORPHAN" PATH="/usr/local/bin:/usr/bin:/bin" bash scr
 ORPHAN_RC=$?
 set -e
 [[ "$ORPHAN_RC" -eq 1 ]] && ok "4d: fresh index with no local reader and no live host exits 1 ($ORPHAN_OUT)" || bad "4d: expected exit 1, got $ORPHAN_RC ($ORPHAN_OUT)"
+
+# 4e: a wrapper that answers with zero hits is not recall either.
+ZERO="$TMP/zero"
+make_shared_stub "$ZERO/.local/bin/almanac-shared" ok
+sed -i.bak 's/ 3 hits / 0 hits /' "$ZERO/.local/bin/almanac-shared"
+set +e
+ZERO_OUT="$(env -i HOME="$ZERO" PATH="/usr/local/bin:/usr/bin:/bin" bash scripts/health/almanac_health.sh)"
+ZERO_RC=$?
+set -e
+[[ "$ZERO_RC" -eq 2 ]] && ok "4e: zero-hit shared answer exits 2 ($ZERO_OUT)" || bad "4e: expected exit 2, got $ZERO_RC ($ZERO_OUT)"
 
 exit "$FAIL"
