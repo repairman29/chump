@@ -4153,7 +4153,11 @@ fi
 # lines across ~1910 files (effectively deleting the entire repo). Root cause:
 # worktree corruption (INFRA-779 family). Independent of root-cause fix, this
 # is the creation-time gate: refuse to push when the diff vs origin/main shows
-# > 50000 deletions OR deletions > 100× additions. Override: --allow-mass-delete.
+# > 50000 deletions OR (> 1000 deletions AND deletions > 100× additions).
+# The 1000-line floor exists because a pure deletion has no additions, so the
+# ratio alone refused every dead-code removal over 100 lines (#324, #325, #699,
+# #3219). Below it, scripts/ci/check-mass-deletion.sh still blocks any file
+# losing over 100 lines that the PR never mentions. Override: --allow-mass-delete.
 if [[ "$DRY_RUN" -eq 0 && "${CHUMP_SCRATCH_GUARD_DISABLE:-0}" != "1" ]]; then
     _sg_amb="${CHUMP_AMBIENT_LOG:-${LOCK_DIR:-${REPO_ROOT:-.}/.chump-locks}/ambient.jsonl}"
     _sg_stats="$(git diff --shortstat "${REMOTE}/${BASE_BRANCH}..HEAD" 2>/dev/null || true)"
@@ -4165,12 +4169,14 @@ if [[ "$DRY_RUN" -eq 0 && "${CHUMP_SCRATCH_GUARD_DISABLE:-0}" != "1" ]]; then
     _sg_files="${_sg_files:-0}"
     _sg_adds="${_sg_adds:-0}"
     _sg_dels="${_sg_dels:-0}"
-    # Tripwire: > 50000 deletions OR deletions > 100× max(adds, 1).
+    # Tripwire: > 50000 deletions OR (> 1000 AND > 100× max(adds, 1)).
     _sg_threshold_abs="${CHUMP_SCRATCH_GUARD_MAX_DELETIONS:-50000}"
     _sg_threshold_ratio="${CHUMP_SCRATCH_GUARD_RATIO:-100}"
+    _sg_ratio_min="${CHUMP_SCRATCH_GUARD_RATIO_MIN_DELETIONS:-1000}"
     _sg_adds_floor=$((_sg_adds > 0 ? _sg_adds : 1))
     if [[ "$_sg_dels" -gt "$_sg_threshold_abs" ]] || \
-       [[ "$_sg_dels" -gt $(( _sg_adds_floor * _sg_threshold_ratio )) ]]; then
+       [[ "$_sg_dels" -gt "$_sg_ratio_min" && \
+          "$_sg_dels" -gt $(( _sg_adds_floor * _sg_threshold_ratio )) ]]; then
         # Compose gap ID for the ambient event.
         _sg_gap="${GAP_IDS[0]:-unknown}"
         if [[ "$ALLOW_MASS_DELETE" == "1" ]]; then
@@ -4181,7 +4187,7 @@ if [[ "$DRY_RUN" -eq 0 && "${CHUMP_SCRATCH_GUARD_DISABLE:-0}" != "1" ]]; then
                 >> "$_sg_amb" 2>/dev/null || true
         else
             red "Aborting: this commit deletes ${_sg_dels} lines across ${_sg_files} files (refusing — set --allow-mass-delete to override)."
-            red "Adds: ${_sg_adds}. Threshold: > ${_sg_threshold_abs} deletions OR deletions > ${_sg_threshold_ratio}× additions."
+            red "Adds: ${_sg_adds}. Threshold: > ${_sg_threshold_abs} deletions OR (> ${_sg_ratio_min} deletions AND > ${_sg_threshold_ratio}× additions)."
             red "See ambient.jsonl for the kind=scratch_commit_blocked event."
             mkdir -p "$(dirname "$_sg_amb")" 2>/dev/null || true
             printf '{"ts":"%s","kind":"scratch_commit_blocked","gap_id":"%s","additions":%s,"deletions":%s,"files":%s,"threshold_abs":%s,"threshold_ratio":%s,"branch":"%s"}\n' \

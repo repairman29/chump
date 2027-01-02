@@ -1,0 +1,2 @@
+# m-c22d2c25: replay large-deletion PRs through the mass-deletion and scratch-commit gates
+scripts/ci/test-large-deletion-replay.sh

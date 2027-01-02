@@ -3534,7 +3534,7 @@ events:
   - kind: scratch_commit_blocked
     effect_metric: self
     emitter: scripts/coord/bot-merge.sh (INFRA-993)
-    trigger: pre-push diff vs origin/main has > CHUMP_SCRATCH_GUARD_MAX_DELETIONS (default 50000) deletions OR deletions > CHUMP_SCRATCH_GUARD_RATIO (default 100) × additions
+    trigger: pre-push diff vs origin/main has > CHUMP_SCRATCH_GUARD_MAX_DELETIONS (default 50000) deletions OR (> CHUMP_SCRATCH_GUARD_RATIO_MIN_DELETIONS (default 1000) deletions AND > CHUMP_SCRATCH_GUARD_RATIO (default 100) × additions)
     consumers: [audit-log, watchdog, oncall]
     fields_required: [ts, kind, gap_id, additions, deletions, files, threshold_abs, threshold_ratio, branch]
     docs: |

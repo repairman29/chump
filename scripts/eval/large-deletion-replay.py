@@ -10,7 +10,7 @@ per-file line counts, so it can judge the gates that count lines:
                           mentions; this is a pre-push run
             mass.pr       `gh pr view` answers with the title and body
   scratch the scratch-commit guard inside scripts/coord/bot-merge.sh (deletion
-          ceiling: >50000 lines, or >100x the additions)
+          ceiling: >50000 lines, or >1000 lines and >100x the additions)
   hint    the decomposition hint in the same file (>5 files and >500 LOC);
           advisory, so it is pinned but never scored
 
