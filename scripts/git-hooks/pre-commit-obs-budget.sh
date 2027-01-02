@@ -91,15 +91,13 @@ fi
 # numstat = added\tremoved\tpath ; we want only added across our code
 # extensions, ignoring the guard's own test fixtures and hook plumbing.
 #
-# INFRA-1398: also exclude CI assertion scripts (scripts/ci/test-*.sh) — they
-# don't emit runtime events because they ARE the observability (the assertions
-# themselves). Same for scripts/git-hooks/* (they're pre-commit gates, not
-# runtime code paths). Forcing operators to add tracing::info! inside a CI
-# assert script makes no semantic sense and burned ~7 bypass-trailers in the
-# 2026-05-16 session alone.
+# INFRA-1398 / m-fe9f8060: also exclude test and CI-gate scripts
+# (scripts/ci/test-*.sh, scripts/ci/check-*.sh, tests/**, crates/*/tests/**,
+# test_*.py, *_test.py) — they don't emit runtime events because they ARE the
+# observability (the assertions/gates themselves). Same for scripts/git-hooks/*.
 STATS=$(git diff --cached --numstat --diff-filter=ACM -- \
     '*.rs' '*.sh' '*.py' 2>/dev/null \
-    | grep -vE '(scripts/git-hooks/|scripts/ci/test-)' \
+    | grep -vE '(scripts/git-hooks/|scripts/ci/test-|scripts/ci/check-|[[:space:]]([^[:space:]]*/)?tests/|[[:space:]]([^[:space:]]*/)?test_[^/]+\.py$|[[:space:]][^[:space:]]*_test\.py$)' \
     || true)
 
 if [[ -z "$STATS" ]]; then

@@ -96,23 +96,48 @@ else
 fi
 
 # ── Check 2: Mass deletions from unrelated files ──────────────────────────────
-# Collect PR context: title + body from gh CLI if available, else from commit messages
+# Resolve PR number explicitly so CI detached-HEAD checkouts don't silently fail
+# bare `gh pr view` (same CREDIBLE-1483 pattern as check-pr-scope.sh).
+_pr_num_md="${PR_NUMBER:-}"
+if [[ -z "$_pr_num_md" && -n "${GITHUB_EVENT_PATH:-}" && -f "${GITHUB_EVENT_PATH:-}" ]] \
+    && command -v jq &>/dev/null; then
+    _pr_num_md="$(jq -r '.pull_request.number // empty' "$GITHUB_EVENT_PATH" 2>/dev/null || true)"
+fi
+
+# Collect PR context: title + body from gh CLI / event payload if available, else commit messages
 PR_CONTEXT=""
-if command -v gh &>/dev/null; then
-    # Try to get PR title + body from the current branch
-    PR_INFO="$(gh pr view --json title,body 2>/dev/null || true)"
+if [[ -n "${PR_BODY_OVERRIDE:-}" ]]; then
+    PR_CONTEXT="$(printf '%s %s' "${PR_TITLE_OVERRIDE:-${PR_TITLE:-}}" "$PR_BODY_OVERRIDE" | tr '[:upper:]' '[:lower:]')"
+elif command -v gh &>/dev/null; then
+    PR_INFO=""
+    if [[ -n "$_pr_num_md" && -n "${GITHUB_REPOSITORY:-}" ]]; then
+        PR_INFO="$(gh pr view "$_pr_num_md" --repo "$GITHUB_REPOSITORY" --json title,body 2>/dev/null || true)"
+    fi
+    if [[ -z "$PR_INFO" ]]; then
+        # Bare fallback — works locally against a branch with an open PR.
+        PR_INFO="$(gh pr view --json title,body 2>/dev/null || true)"
+    fi
     if [[ -n "$PR_INFO" ]]; then
-        PR_CONTEXT="$(echo "$PR_INFO" | python3 -c "
+        PR_CONTEXT="$(python3 -c "
 import json,sys
 d = json.loads(sys.stdin.read())
 print((d.get('title','') + ' ' + d.get('body','')).lower())
-" 2>/dev/null || true)"
+" <<< "$PR_INFO" 2>/dev/null || true)"
     fi
+fi
+if [[ -z "$PR_CONTEXT" && -n "${GITHUB_EVENT_PATH:-}" && -f "${GITHUB_EVENT_PATH:-}" ]]; then
+    PR_CONTEXT="$(python3 -c "
+import json,sys
+pr = json.load(open(sys.argv[1])).get('pull_request') or {}
+txt = (pr.get('title') or '') + ' ' + (pr.get('body') or '')
+print(txt.strip().lower())
+" "$GITHUB_EVENT_PATH" 2>/dev/null || true)"
 fi
 # Fallback: use commit messages as context
 if [[ -z "$PR_CONTEXT" ]]; then
     PR_CONTEXT="$(git log --pretty=format:"%s %b" "${MERGE_BASE}..HEAD" 2>/dev/null | tr '[:upper:]' '[:lower:]' || true)"
 fi
+PR_CONTEXT_NORM="${PR_CONTEXT//-/_}"
 
 # INFRA-5744: an explicit "Revert" commit subject already justifies the
 # deletion (mirrors check-pr-scope.sh Rule B) — without this, a legitimate
@@ -162,6 +187,25 @@ while IFS=$'\t' read -r insertions deletions filepath lower_path; do
         fi
     done
 
+    # Match hyphen/underscore-normalized crate/module stems (e.g. directory
+    # `crates/chump-belief-state/src/lib.rs` matches `belief_state` in PR #465).
+    if [[ "$mentioned" -eq 0 ]]; then
+        base_norm="${base//-/_}"
+        dir2_norm="${dir2//-/_}"
+        dir2_stem="${dir2_norm#chump_}"
+        for token in "$base_norm" "$dir2_norm"; do
+            if [[ ${#token} -ge 5 && "$PR_CONTEXT_NORM" == *"$token"* ]]; then
+                mentioned=1
+                break
+            fi
+        done
+        if [[ "$mentioned" -eq 0 && "$dir2_stem" != "$dir2_norm" && ${#dir2_stem} -ge 5 ]]; then
+            if [[ "$PR_CONTEXT_NORM" == *"$dir2_stem"* ]]; then
+                mentioned=1
+            fi
+        fi
+    fi
+
     # INFRA-8033: the exact-basename check above misses PRs whose commit
     # message describes a deletion in prose ("remove obsolete root-bootstrap
     # test") without quoting the full hyphenated filename
@@ -206,18 +250,27 @@ fi
 NARROW_TITLE_PREFIX=""
 EXPECTED_PATH_PREFIX=""
 
-PR_TITLE_FOR_C=""
-if command -v gh &>/dev/null; then
-    PR_TITLE_FOR_C="$(gh pr view --json title -q .title 2>/dev/null || true)"
+PR_TITLE_FOR_C="${PR_TITLE_OVERRIDE:-${PR_TITLE:-${PR_TITLE_ENV:-}}}"
+if [[ -z "$PR_TITLE_FOR_C" ]] && command -v gh &>/dev/null; then
+    if [[ -n "$_pr_num_md" && -n "${GITHUB_REPOSITORY:-}" ]]; then
+        PR_TITLE_FOR_C="$(gh pr view "$_pr_num_md" --repo "$GITHUB_REPOSITORY" --json title -q .title 2>/dev/null || true)"
+    fi
+    if [[ -z "$PR_TITLE_FOR_C" ]]; then
+        PR_TITLE_FOR_C="$(gh pr view --json title -q .title 2>/dev/null || true)"
+    fi
+fi
+if [[ -z "$PR_TITLE_FOR_C" && -n "${GITHUB_EVENT_PATH:-}" && -f "${GITHUB_EVENT_PATH:-}" ]] \
+    && command -v jq &>/dev/null; then
+    PR_TITLE_FOR_C="$(jq -r '.pull_request.title // empty' "$GITHUB_EVENT_PATH" 2>/dev/null || true)"
 fi
 if [[ -z "$PR_TITLE_FOR_C" ]]; then
     PR_TITLE_FOR_C="$(git log --pretty=format:%s "${MERGE_BASE}..HEAD" 2>/dev/null | head -1 || true)"
 fi
 
-if echo "$PR_TITLE_FOR_C" | grep -qE "^chore\(gaps\):"; then
+if grep -qE "^chore\(gaps\):" <<< "$PR_TITLE_FOR_C"; then
     NARROW_TITLE_PREFIX="chore(gaps):"
     EXPECTED_PATH_PREFIX="docs/gaps/"
-elif echo "$PR_TITLE_FOR_C" | grep -qE "^docs:"; then
+elif grep -qE "^docs:" <<< "$PR_TITLE_FOR_C"; then
     NARROW_TITLE_PREFIX="docs:"
     EXPECTED_PATH_PREFIX="docs/"
 fi
@@ -225,19 +278,40 @@ fi
 if [[ -n "$NARROW_TITLE_PREFIX" ]]; then
     # Check allow-list: 'cross-cutting-acknowledged' label bypasses rule C
     CROSS_CUTTING_OK=0
+    LABELS=""
     if command -v gh &>/dev/null; then
-        LABELS="$(gh pr view --json labels -q '.labels[].name' 2>/dev/null || true)"
-        if echo "$LABELS" | grep -q "cross-cutting-acknowledged"; then
-            CROSS_CUTTING_OK=1
+        if [[ -n "$_pr_num_md" && -n "${GITHUB_REPOSITORY:-}" ]]; then
+            LABELS="$(gh pr view "$_pr_num_md" --repo "$GITHUB_REPOSITORY" --json labels -q '.labels[].name' 2>/dev/null || true)"
         fi
+        if [[ -z "$LABELS" ]]; then
+            LABELS="$(gh pr view --json labels -q '.labels[].name' 2>/dev/null || true)"
+        fi
+    fi
+    if [[ -z "$LABELS" && -n "${GITHUB_EVENT_PATH:-}" && -f "${GITHUB_EVENT_PATH:-}" ]] \
+        && command -v jq &>/dev/null; then
+        LABELS="$(jq -r '.pull_request.labels[]?.name // empty' "$GITHUB_EVENT_PATH" 2>/dev/null || true)"
+    fi
+    if [[ -n "$LABELS" ]] && grep -qxF "cross-cutting-acknowledged" <<< "$LABELS"; then
+        CROSS_CUTTING_OK=1
     fi
 
     if [[ "$CROSS_CUTTING_OK" -eq 0 ]]; then
         blast_files=()
         while IFS= read -r filepath; do
             [[ -z "$filepath" ]] && continue
-            # If file is NOT under the expected path → violation
-            if ! echo "$filepath" | grep -q "^${EXPECTED_PATH_PREFIX}"; then
+            # Match allowed paths per narrow prefix (aligned with check-pr-scope.sh Rule A).
+            in_scope=0
+            if [[ "$NARROW_TITLE_PREFIX" == "chore(gaps):" ]]; then
+                case "$filepath" in
+                    docs/gaps/*|docs/gaps.yaml|docs/*.md|.chump/state.sql) in_scope=1 ;;
+                esac
+            elif [[ "$NARROW_TITLE_PREFIX" == "docs:" ]]; then
+                case "$filepath" in
+                    docs/*|book/*) in_scope=1 ;;
+                    *.md) [[ "$filepath" != */* ]] && in_scope=1 ;;
+                esac
+            fi
+            if [[ "$in_scope" -eq 0 ]]; then
                 blast_files+=("$filepath")
             fi
         done < <(git diff --name-only "${MERGE_BASE}..HEAD" 2>/dev/null || true)

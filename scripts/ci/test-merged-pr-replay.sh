@@ -64,8 +64,66 @@ expect_rc 1 "catches Rule C counting a cross-reference" --gate "$TMP/reference/g
 broken_gate evasion 's/grep -qxF "docs.gaps.*"/false/'
 expect_rc 1 "catches a reference phrase hiding a real bundle" --gate "$TMP/evasion/gate.sh" --only pr-3122-both-yaml
 
+broken_gate non-gap-tokens 's/UTF\|SHA\|AES/NONEXISTENT_STD/g; s/OPUS\|SONNET\|HAIKU/NONEXISTENT_MODEL/g'
+expect_rc 1 "catches Rule C counting model/standard tokens as gap IDs" --gate "$TMP/non-gap-tokens/gate.sh" --only pr-6439-with-gap pr-6459-standards
+
 broken_gate skip 's/^MERGE_BASE=.*/MERGE_BASE="$(true \\/'
 expect_rc 1 "a gate that skips is not a pass" --gate "$TMP/skip/gate.sh" --only pr-6440
+
+# Detached-HEAD CI regression checks (m-fe9f8060):
+# 1. Rule C intentional-bundle label lookup must pass explicit PR_NUMBER + GITHUB_REPOSITORY
+#    (bare `gh pr view --json labels` fails on Actions detached merge ref).
+# 2. Rule B body-mention match must survive a >64KB PR body with the mention at the top
+#    (echo "$PR_BODY_FOR_B" | grep -q fails with SIGPIPE under set -o pipefail).
+check_ci_edge_cases() {
+    local r="$TMP/ci-edge-repo" bin="$TMP/ci-edge-bin"
+    mkdir -p "$r" "$bin"
+    git -C "$r" init -q -b main
+    git -C "$r" config user.email t@t && git -C "$r" config user.name t
+    echo "base" > "$r/recent.txt"
+    git -C "$r" add . && git -C "$r" commit -q -m "base"
+    git -C "$r" update-ref refs/remotes/origin/main HEAD
+    git -C "$r" checkout -q -b pr
+    rm "$r/recent.txt"
+    git -C "$r" add -A && git -C "$r" commit -q -m "remove recent.txt"
+
+    # Stub gh: bare `gh pr view` exits 1 (Actions detached HEAD), numbered `gh pr view 42` succeeds.
+    cat > "$bin/gh" <<'GH'
+#!/usr/bin/env bash
+if [[ "$1" == "pr" && "$2" == "view" ]]; then
+    shift 2
+    [[ "${1:-}" != --* && -n "${1:-}" ]] || exit 1
+    case "$*" in
+        *"--json labels"*) echo "intentional-bundle" ;;
+        *"--json body"*)   cat "$LONG_BODY_FILE" ;;
+        *) exit 1 ;;
+    esac
+    exit 0
+fi
+exit 1
+GH
+    chmod +x "$bin/gh"
+
+    # Long (>400KB) PR body mentioning recent.txt on line 1.
+    python3 -c 'print("Deletes recent.txt intentionally.\n" + ("filler line\n" * 40000))' > "$TMP/long-body.txt"
+
+    local out rc=0
+    out="$(cd "$r" && env -u GITHUB_EVENT_PATH PATH="$bin:$PATH" \
+        LONG_BODY_FILE="$TMP/long-body.txt" \
+        PR_NUMBER=42 GITHUB_REPOSITORY="repairman29/chump" \
+        PR_TITLE="feat(INFRA-1,INFRA-2): bundle with label and long body" \
+        CHUMP_AMBIENT_LOG="$TMP/amb.jsonl" \
+        bash "$GATE" --base main 2>&1)" || rc=$?
+    if [[ "$rc" -eq 0 ]] && grep -q "intentional-bundle label present" <<< "$out" \
+       && grep -q "Rule B: no silent reverts" <<< "$out"; then
+        echo "PASS: detached-HEAD Rule C label lookup and >64KB Rule B body mention"
+    else
+        echo "FAIL: detached-HEAD Rule C label / long-body Rule B failed (rc=$rc)"
+        echo "$out"
+        FAILS=$((FAILS + 1))
+    fi
+}
+check_ci_edge_cases
 
 head -3 "$CORPUS" >"$TMP/thin.jsonl"
 expect_rc 2 "refuses a thinned corpus" --corpus "$TMP/thin.jsonl"
