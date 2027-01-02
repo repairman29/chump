@@ -6,7 +6,8 @@
 #      derived from branch 'claude/infra-8588', or any '<prefix>/<slug>'
 #      branch-shaped title without a colon), OR
 #   2. Lacks a canonical uppercase gap ID (DOMAIN-NNNN, e.g. 'INFRA-8594: ...',
-#      'fix(INFRA-8594): ...', or 'fix(ci): ... (INFRA-8594)').
+#      'fix(INFRA-8594): ...', or 'fix(ci): ... (INFRA-8594)') and a
+#      Single-Hopper mission ID ('[m-<id>] ...' or 'fix(ci): ... [m-<id>]').
 #
 # Exempt (explicit allowlist with documented reasons):
 #   - Nightly census bot PRs:         ^census: [0-9]{4}-[0-9]{2}-[0-9]{2}\b
@@ -139,6 +140,13 @@ validate_pr_title() {
         return 0
     fi
 
+    # A conventional title may carry the mission ID at the end instead, as Rule 2
+    # already allows for gap IDs. Refusing it cost #6458 a full CI round trip.
+    if printf '%s\n' "$stripped_title" | grep -qE '^(feat|fix|chore|docs|test|refactor|perf|ci|build|style)(\([^)]*\))?!?:[[:space:]]+[^[:space:]].*[[:space:]]\[m-[0-9a-zA-Z_-]{6,20}\]$'; then
+        printf 'VALID: conventional commit with trailing Single-Hopper mission ID'
+        return 0
+    fi
+
     printf "title '%s' lacks a leading or conventional-commit gap ID (DOMAIN-NNNN) or Single-Hopper mission ID ([m-<id>])" "$title"
     return 1
 }
@@ -160,6 +168,10 @@ for case_spec in \
     "[m-abc] too short mission id|prime/m-abc|repairman29|Single-Hopper mission ID shorter than 6 chars" \
     "[m-123456789012345678901] summary|prime/m-long|repairman29|Single-Hopper mission ID longer than 20 chars" \
     "[x-37af53cb] wrong bracket prefix|prime/x|repairman29|bracketed non-mission prefix" \
+    "feat(routing): enforce the model floor on Claude paths|feat/model-floor|repairman29|PR #6437 conventional title with no ID at all" \
+    "feat(yield): [m-e2014d72] gate mode|prime/m-e2014d72|repairman29|mission ID mid-title in a conventional title" \
+    "feat(yield): [m-e2014d72]|prime/m-e2014d72|repairman29|trailing mission ID with no summary" \
+    "gate mode for first-pass-yield.sh [m-e2014d72]|prime/m-e2014d72|repairman29|trailing mission ID without a conventional prefix" \
     "wire hopper [m-37af53cb] mid-title|prime/m-37af53cb|repairman29|Single-Hopper mission ID not leading"; do
     IFS='|' read -r t_title t_head t_author t_label <<<"$case_spec"
     if msg="$(validate_pr_title "$t_title" "$t_head" "$t_author" 2>&1)"; then
@@ -176,6 +188,7 @@ for case_spec in \
     "[m-37af53cb] Wire Chump workers to Single Hopper (#6420)|prime/m-37af53cb|repairman29|squashed Single-Hopper mission ID title" \
     "[m-A1b2_c3-d4] hopper mission with mixed-case id|prime/m-A1b2_c3-d4|repairman29|Single-Hopper mixed alnum/underscore/hyphen ID" \
     "[m-12345678901234567890] summary|prime/m-max|repairman29|Single-Hopper mission ID at the 20-char upper bound" \
+    "feat(yield): gate mode for first-pass-yield.sh [m-e2014d72]|prime/m-e2014d72|repairman29|PR #6458 conventional title with trailing mission ID" \
     "[m-123456] summary|prime/m-min|repairman29|Single-Hopper mission ID at the 6-char lower bound" \
     "ZERO-WASTE-136: orphan sweeper pagination|fix/ZERO-WASTE-136-sweeper|repairman29|hyphenated domain leading ID" \
     "INFRA-760-A: document reserved test-fixture gap ID to prevent real-gap collision|chump/infra-760-a-fleet-2|repairman29|decompose sub-gap letter-suffix ID" \
