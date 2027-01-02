@@ -82,7 +82,7 @@ broken_title_gate() {
 }
 
 broken_title_gate title-trailing 's/conventional commit with trailing Single-Hopper mission ID/DISABLED/; s/\\\[m-\[0-9a-zA-Z_-\]\{6,20\}\\\]\$/NEVER_MATCH_TRAILING/'
-expect_rc 1 "catches PR title gate blocking trailing mission ID" --title-gate "$TMP/title-trailing/title-gate.sh" --only pr-6466
+expect_rc 1 "catches PR title gate blocking trailing mission ID" --title-gate "$TMP/title-trailing/title-gate.sh" --only pr-6458-opened
 
 broken_title_gate title-leading 's/leading Single-Hopper mission ID prefix/DISABLED/; s/\^\\\[m-\[0-9a-zA-Z_-\]\{6,20\}\\\]/^NEVER_MATCH_LEADING/'
 expect_rc 1 "catches PR title gate blocking leading mission ID" --title-gate "$TMP/title-leading/title-gate.sh" --only pr-6464
@@ -95,6 +95,28 @@ expect_rc 1 "catches PR title gate accepting a title with no ID" --title-gate "$
 
 broken_title_gate title-skip 's/printf '\''PASS: %s\\n'\'' "\$live_msg"/:/'
 expect_rc 1 "a title gate that exits 0 without PASS is not a pass" --title-gate "$TMP/title-skip/title-gate.sh" --only pr-6466
+
+# broken_push_gate <name> <sed expression>: the same for check-push-title.sh, which
+# finds the title gate beside itself.
+PUSH_GATE="$ROOT/scripts/ci/check-push-title.sh"
+broken_push_gate() {
+    mkdir -p "$TMP/$1"
+    cp "$TITLE_GATE" "$TMP/$1/"
+    sed -E "$2" "$PUSH_GATE" >"$TMP/$1/push-gate.sh"
+    if cmp -s "$PUSH_GATE" "$TMP/$1/push-gate.sh"; then
+        echo "FAIL: fault '$1' no longer applies to check-push-title.sh; update its sed"
+        FAILS=$((FAILS + 1))
+    fi
+}
+
+broken_push_gate push-claim 's/\^chump\/.*passed/^chump\/ ]] \&\& passed/'
+expect_rc 1 "catches the push gate exempting every chump/ branch" --push-gate "$TMP/push-claim/push-gate.sh" --only pr-6372-opened
+
+broken_push_gate push-mission 's/\^prime\/m-/^NEVER/'
+expect_rc 1 "catches the push gate blocking a mission branch" --push-gate "$TMP/push-mission/push-gate.sh" --only pr-6459
+
+broken_push_gate push-silent 's/^exit 1$/exit 0/'
+expect_rc 1 "a push gate that refuses but exits 0 is not a pass" --push-gate "$TMP/push-silent/push-gate.sh" --only pr-6437-opened
 
 # Detached-HEAD CI regression checks (m-fe9f8060):
 # 1. Rule C intentional-bundle label lookup must pass explicit PR_NUMBER + GITHUB_REPOSITORY

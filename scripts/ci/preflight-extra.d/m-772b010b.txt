@@ -1,0 +1,2 @@
+# m-772b010b: refuse a new branch whose PR title CI would refuse
+scripts/ci/test-check-push-title.sh
