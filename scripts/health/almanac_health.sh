@@ -187,23 +187,48 @@ elif [[ "$db_readable" == true && "$entry_count" -gt 0 ]]; then
     fi
 fi
 
+# almanac-shared is only a router: it can answer from an on-disk snapshot solely
+# through a local almanac CLI with `replica` support (same search order as its
+# find_local). Without one, a fresh chump.db here is NOT recall, so never report
+# it as such.
+has_local_reader() {
+    local c
+    for c in "${ALMANAC_LOCAL_BIN:-}" "$(command -v almanac 2>/dev/null || true)" \
+        "$HOME/.local/bin/almanac" "$HOME/.cargo/bin/almanac" \
+        /opt/homebrew/bin/almanac /usr/local/bin/almanac; do
+        [[ -n "$c" && -x "$c" ]] && "$c" replica --help >/dev/null 2>&1 && return 0
+    done
+    return 1
+}
+
+probe_shared_recall() {
+    local out
+    if command -v timeout >/dev/null 2>&1; then
+        out="$(timeout 10 "$ALMANAC_BIN" search-fleet "almanac" --limit 1 2>/dev/null)" || return 1
+    else
+        out="$("$ALMANAC_BIN" search-fleet "almanac" --limit 1 2>/dev/null)" || return 1
+    fi
+    # First line is "[fleet:keyword via ...] N hits for ..."; zero hits is not recall.
+    grep -qE '(^|[^0-9])[1-9][0-9]* hits' <<<"${out%%$'\n'*}"
+}
+
+index_empty=false
+[[ "$db_readable" != true || "$entry_count" -eq 0 ]] && index_empty=true
+via_shared=false
+[[ "$binary_present" == true && -z "$EXPLICIT_DB" && "$(basename "$ALMANAC_BIN")" == "almanac-shared" ]] && via_shared=true
+
 index_status="ok"
-if [[ "$db_readable" != true || "$entry_count" -eq 0 ]]; then
-    index_status="empty"
-    # On remote-only HA clients (e.g. slim via almanac-shared -> cuphead),
-    # probe shared fleet recall when no explicit DB path was forced.
-    if [[ "$binary_present" == true && -z "$EXPLICIT_DB" && "$(basename "$ALMANAC_BIN")" == "almanac-shared" ]]; then
-        probe_out=""
-        if command -v timeout >/dev/null 2>&1; then
-            probe_out="$(timeout 10 "$ALMANAC_BIN" search-fleet "almanac" --limit 1 2>/dev/null || true)"
-        else
-            probe_out="$("$ALMANAC_BIN" search-fleet "almanac" --limit 1 2>/dev/null || true)"
-        fi
-        if [[ -n "$probe_out" ]]; then
-            index_status="ok"
-            recall_source="shared"
-            last_indexed="\"live-shared\""
-        fi
+if [[ "$index_empty" == true ]] || { [[ "$via_shared" == true ]] && ! has_local_reader; }; then
+    # No usable on-disk copy (e.g. slim, a remote-only HA client): only a live
+    # answer through the shared wrapper counts as recall.
+    if [[ "$via_shared" == true ]] && probe_shared_recall; then
+        recall_source="shared"
+        last_indexed="\"live-shared\""
+    elif [[ "$index_empty" == true ]]; then
+        index_status="empty"
+    else
+        # Index on disk, but no almanac binary able to serve it.
+        binary_present=false
     fi
 elif [[ "$indexed_epoch" -gt 0 ]]; then
     age=$(( now_epoch - indexed_epoch ))

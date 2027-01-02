@@ -16,7 +16,8 @@
 #      almanac-liveness-refresh.sh wires ~/.local/bin/{almanac,almanac-mcp,
 #      almanac-shared,almanac-mcp-shared}.
 #   4. Honest failure paths: missing binary (exit 1), empty index / failing
-#      shared fallback (exit 2), genuinely stale snapshot (exit 3).
+#      shared fallback (exit 2), genuinely stale snapshot (exit 3), fresh index
+#      that no local binary can serve while every host is down (exit 1).
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
@@ -45,7 +46,7 @@ make_shared_stub() {  # make_shared_stub <path> <mode: ok|empty>
         cat > "$p" <<'STUB'
 #!/bin/sh
 case "$1" in
-  search-fleet) echo "3 hits (served via standby fallback)"; exit 0 ;;
+  search-fleet) echo '[fleet:keyword via fleet-index] 3 hits for "q" (100/100 required indexes answered, 0 skipped)'; exit 0 ;;
   *) echo "ok"; exit 0 ;;
 esac
 STUB
@@ -56,6 +57,12 @@ exit 255
 STUB
     fi
     chmod +x "$p"
+}
+
+make_local_reader() {  # make_local_reader <home>: local CLI almanac-shared can serve snapshots through
+    mkdir -p "$1/.local/bin"
+    printf '#!/bin/sh\n[ "$1" = replica ]\n' > "$1/.local/bin/almanac"
+    chmod +x "$1/.local/bin/almanac"
 }
 
 NOW_ISO="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
@@ -77,6 +84,7 @@ run_doctor_almanac_check() {  # run_doctor_almanac_check <home> [extra env...]
 # ── 1. Mac topology (replica + newer capsule, no ~/Projects/almanac) ─────────
 MAC_HOME="$TMP/mac"
 make_shared_stub "$MAC_HOME/.local/bin/almanac-shared" ok
+make_local_reader "$MAC_HOME"
 make_db "$MAC_HOME/.almanac-replica/current/indexes/chump.db"
 printf '{"exported_at":"%s"}\n' "$OLD_ISO" > "$MAC_HOME/.almanac-replica/current/replica.json"
 printf '{"repos":[]}\n' > "$MAC_HOME/.almanac-replica/current/registry.json"
@@ -143,6 +151,7 @@ fi
 # ── 3. cuphead standby topology (standby-sync.log fresh, refresh.log stale) ──
 CUP_HOME="$TMP/cuphead"
 make_shared_stub "$CUP_HOME/.local/bin/almanac-shared" ok
+make_local_reader "$CUP_HOME"
 make_db "$CUP_HOME/.almanac/indexes/chump.db"
 printf '{"repos":[{"slug":"chump"}]}\n' > "$CUP_HOME/.almanac/registry.json"
 printf '%s SYNC mode=sync result=PARITY unlocked=100 covered=100\n' "$NOW_ISO" > "$CUP_HOME/.almanac/standby-sync.log"
@@ -234,6 +243,7 @@ set -e
 
 STALE_HOME="$TMP/stale"
 make_shared_stub "$STALE_HOME/.local/bin/almanac-shared" ok
+make_local_reader "$STALE_HOME"
 make_db "$STALE_HOME/.almanac-replica/current/indexes/chump.db"
 printf '{"exported_at":"%s"}\n' "$OLD_ISO" > "$STALE_HOME/.almanac-replica/current/replica.json"
 set +e
@@ -241,5 +251,27 @@ STALE_OUT="$(env -i HOME="$STALE_HOME" PATH="/usr/local/bin:/usr/bin:/bin" ALMAN
 STALE_RC=$?
 set -e
 [[ "$STALE_RC" -eq 3 ]] && ok "4c: stale replica snapshot exits 3 ($STALE_OUT)" || bad "4c: expected exit 3, got $STALE_RC ($STALE_OUT)"
+
+# 4e: a wrapper that answers with zero hits is not recall either.
+ZERO="$TMP/zero"
+make_shared_stub "$ZERO/.local/bin/almanac-shared" ok
+sed -i.bak 's/ 3 hits / 0 hits /' "$ZERO/.local/bin/almanac-shared"
+set +e
+ZERO_OUT="$(env -i HOME="$ZERO" PATH="/usr/local/bin:/usr/bin:/bin" bash scripts/health/almanac_health.sh)"
+ZERO_RC=$?
+set -e
+[[ "$ZERO_RC" -eq 2 ]] && ok "4e: zero-hit shared answer exits 2 ($ZERO_OUT)" || bad "4e: expected exit 2, got $ZERO_RC ($ZERO_OUT)"
+
+# 4d: almanac-shared + a fresh index, but the local almanac link dangles and no
+# host answers. The index cannot be served, so this must not read as healthy.
+ORPHAN="$TMP/orphan"
+make_shared_stub "$ORPHAN/.local/bin/almanac-shared" empty
+make_db "$ORPHAN/.almanac/indexes/chump.db" "$NOW_ISO"
+ln -s "$ORPHAN/gone/almanac" "$ORPHAN/.local/bin/almanac"
+set +e
+ORPHAN_OUT="$(env -i HOME="$ORPHAN" PATH="/usr/local/bin:/usr/bin:/bin" bash scripts/health/almanac_health.sh)"
+ORPHAN_RC=$?
+set -e
+[[ "$ORPHAN_RC" -eq 1 ]] && ok "4d: fresh index with no local reader and no live host exits 1 ($ORPHAN_OUT)" || bad "4d: expected exit 1, got $ORPHAN_RC ($ORPHAN_OUT)"
 
 exit "$FAIL"
