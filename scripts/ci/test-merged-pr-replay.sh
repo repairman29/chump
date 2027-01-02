@@ -11,6 +11,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 REPLAY="$ROOT/scripts/eval/merged-pr-replay.py"
 CORPUS="$ROOT/scripts/ci/fixtures/merged-pr-replay.jsonl"
 GATE="$ROOT/scripts/ci/check-pr-scope.sh"
+TITLE_GATE="$ROOT/scripts/ci/test-pr-title-gap-id.sh"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 FAILS=0
@@ -69,6 +70,31 @@ expect_rc 1 "catches Rule C counting model/standard tokens as gap IDs" --gate "$
 
 broken_gate skip 's/^MERGE_BASE=.*/MERGE_BASE="$(true \\/'
 expect_rc 1 "a gate that skips is not a pass" --gate "$TMP/skip/gate.sh" --only pr-6440
+
+# broken_title_gate <name> <sed expression>: copy test-pr-title-gap-id.sh with one fault injected.
+broken_title_gate() {
+    mkdir -p "$TMP/$1"
+    sed -E "$2" "$TITLE_GATE" >"$TMP/$1/title-gate.sh"
+    if cmp -s "$TITLE_GATE" "$TMP/$1/title-gate.sh"; then
+        echo "FAIL: fault '$1' no longer applies to test-pr-title-gap-id.sh; update its sed"
+        FAILS=$((FAILS + 1))
+    fi
+}
+
+broken_title_gate title-trailing 's/conventional commit with trailing Single-Hopper mission ID/DISABLED/; s/\\\[m-\[0-9a-zA-Z_-\]\{6,20\}\\\]\$/NEVER_MATCH_TRAILING/'
+expect_rc 1 "catches PR title gate blocking trailing mission ID" --title-gate "$TMP/title-trailing/title-gate.sh" --only pr-6466
+
+broken_title_gate title-leading 's/leading Single-Hopper mission ID prefix/DISABLED/; s/\^\\\[m-\[0-9a-zA-Z_-\]\{6,20\}\\\]/^NEVER_MATCH_LEADING/'
+expect_rc 1 "catches PR title gate blocking leading mission ID" --title-gate "$TMP/title-leading/title-gate.sh" --only pr-6464
+
+broken_title_gate title-census 's/\^census: \[0-9\]\{4\}-\[0-9\]\{2\}-\[0-9\]\{2\}/^NEVER_CENSUS/'
+expect_rc 1 "catches PR title gate blocking nightly census bot PR" --title-gate "$TMP/title-census/title-gate.sh" --only pr-6463
+
+broken_title_gate title-no-id 's/lacks a leading or conventional-commit gap ID.*/VALID: mutated/; s/^    return 1$/    return 0/'
+expect_rc 1 "catches PR title gate accepting a title with no ID" --title-gate "$TMP/title-no-id/title-gate.sh" --only pr-6464-no-id pr-6465-branch-title
+
+broken_title_gate title-skip 's/printf '\''PASS: %s\\n'\'' "\$live_msg"/:/'
+expect_rc 1 "a title gate that exits 0 without PASS is not a pass" --title-gate "$TMP/title-skip/title-gate.sh" --only pr-6466
 
 # Detached-HEAD CI regression checks (m-fe9f8060):
 # 1. Rule C intentional-bundle label lookup must pass explicit PR_NUMBER + GITHUB_REPOSITORY

@@ -151,6 +151,23 @@ validate_pr_title() {
     return 1
 }
 
+# Fast single-title verdict mode for replay evaluation (merged-pr-replay.py):
+# runs the exact live validate_pr_title() function above without spawning the
+# full self-test/hopper-server harness.
+if [[ "${1:-}" == "--check-only" ]]; then
+    if [[ -z "${PR_TITLE:-}" ]]; then
+        echo "test-pr-title-gap-id: --check-only requires PR_TITLE" >&2
+        exit 2
+    fi
+    if live_msg="$(validate_pr_title "$PR_TITLE" "${HEAD_REF:-${GITHUB_HEAD_REF:-}}" "${PR_AUTHOR:-}" 2>&1)"; then
+        printf 'PASS: %s\n' "$live_msg"
+        exit 0
+    else
+        fail "live PR title refused: $live_msg"
+        exit 1
+    fi
+fi
+
 echo "=== INFRA-8594: PR title gap-ID and branch-name guard ==="
 
 # ── 1. Hermetic fixture matrix ────────────────────────────────────────────────
