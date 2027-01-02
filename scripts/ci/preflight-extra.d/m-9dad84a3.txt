@@ -1,0 +1,2 @@
+# m-9dad84a3: repo-sentinel release candidate (export, tests, private-string scan)
+scripts/ci/test-repo-sentinel-release.sh

@@ -1,8 +1,11 @@
+//! Walks a repository (or its staged diff) and applies the patterns.
+//! Rule of thumb: anything that stops a file from being checked is reported, never skipped quietly.
 use crate::gitignore_audit::audit_gitignore;
-use crate::patterns::{classify_leak_filename, scan_line_for_secrets, Severity};
+use crate::patterns::{classify_leak_filename, LineScanner, SecretHit, Severity};
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 use std::fs;
+use std::io::{BufRead, BufReader};
 use std::path::Path;
 use std::process::Command;
 
@@ -35,6 +38,10 @@ impl SeverityCounts {
             Severity::Low => self.low += 1,
         }
     }
+
+    pub fn total(&self) -> usize {
+        self.critical + self.high + self.medium + self.low
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -44,6 +51,8 @@ pub struct RepoScanReport {
     pub is_git_repo: bool,
     pub staged_only: bool,
     pub files_scanned: usize,
+    /// Files whose contents were not searched because they are binary.
+    pub binary_files: usize,
     pub counts: SeverityCounts,
     pub findings: Vec<Finding>,
     pub passed_gate: bool,
@@ -54,6 +63,8 @@ pub struct PortfolioRepoSummary {
     pub repo_name: String,
     pub repo_path: String,
     pub passed_gate: bool,
+    /// Set when the repository could not be scanned; it then counts as at risk.
+    pub error: Option<String>,
     pub counts: SeverityCounts,
 }
 
@@ -61,10 +72,125 @@ pub struct PortfolioRepoSummary {
 pub struct PortfolioReport {
     pub root_dir: String,
     pub repos_scanned: usize,
+    /// Repositories left out because of `--max-repos`.
+    pub repos_not_scanned: usize,
     pub clean_repos: usize,
     pub at_risk_repos: usize,
     pub totals: SeverityCounts,
     pub repos: Vec<PortfolioRepoSummary>,
+}
+
+/// Run git in `path`; a non-zero exit is an error, so a broken repository can never look clean.
+pub(crate) fn git(path: &Path, args: &[&str]) -> Result<Vec<u8>, String> {
+    run_git(path, args, false)
+}
+
+fn run_git(path: &Path, args: &[&str], keep_env: bool) -> Result<Vec<u8>, String> {
+    let mut cmd = Command::new("git");
+    cmd.args(args).current_dir(path);
+    if !keep_env {
+        // Set inside git hooks; they would point us at a different repository than `path`.
+        for var in ["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_PREFIX"] {
+            cmd.env_remove(var);
+        }
+    }
+    let out = cmd.output().map_err(|e| format!("cannot run git: {e}"))?;
+    if !out.status.success() {
+        let err = String::from_utf8_lossy(&out.stderr);
+        return Err(format!("git {} failed: {}", args[0], err.trim()));
+    }
+    Ok(out.stdout)
+}
+
+pub(crate) fn is_git_repo(path: &Path) -> Result<bool, String> {
+    match git(path, &["rev-parse", "--is-inside-work-tree"]) {
+        Ok(out) => Ok(out.starts_with(b"true")),
+        // Corrupt or not trusted by git: refuse rather than scan it as a plain directory.
+        Err(e) if path.join(".git").exists() => Err(e),
+        Err(_) => Ok(false),
+    }
+}
+
+fn split_nul(bytes: &[u8]) -> Vec<String> {
+    bytes
+        .split(|b| *b == 0)
+        .filter(|s| !s.is_empty())
+        .map(|s| String::from_utf8_lossy(s).into_owned())
+        .collect()
+}
+
+#[derive(Default)]
+struct Findings {
+    list: Vec<Finding>,
+    counts: SeverityCounts,
+}
+
+impl Findings {
+    #[allow(clippy::too_many_arguments)]
+    fn add(
+        &mut self,
+        severity: Severity,
+        category: &str,
+        rule_id: &str,
+        file: &str,
+        line: Option<usize>,
+        summary: String,
+        redacted_match: Option<String>,
+        remediation: &str,
+    ) {
+        self.counts.record(severity);
+        self.list.push(Finding {
+            severity,
+            category: category.to_string(),
+            rule_id: rule_id.to_string(),
+            file: file.to_string(),
+            line,
+            summary,
+            redacted_match,
+            remediation: remediation.to_string(),
+        });
+    }
+
+    fn secret(&mut self, file: &str, line: usize, hit: SecretHit) {
+        self.add(
+            hit.severity,
+            "Secret",
+            &hit.rule_id,
+            file,
+            Some(line),
+            format!("Possible {} credential", hit.service),
+            Some(hit.redacted),
+            "Revoke it, then remove it. If it was ever committed it is still in git history",
+        );
+    }
+
+    fn leaked_file(&mut self, file: &str, severity: Severity, remediation: &str) {
+        if let Some((rule_id, desc)) = classify_leak_filename(file) {
+            self.add(
+                severity,
+                "Leaked File",
+                rule_id,
+                file,
+                None,
+                desc.to_string(),
+                None,
+                remediation,
+            );
+        }
+    }
+
+    fn unreadable(&mut self, file: &str, err: std::io::Error) {
+        self.add(
+            Severity::High,
+            "Unchecked",
+            "unreadable-file",
+            file,
+            None,
+            format!("Could not be checked: {err}"),
+            None,
+            "Make the file readable and scan again",
+        );
+    }
 }
 
 pub fn scan_repo(
@@ -72,284 +198,248 @@ pub fn scan_repo(
     staged_only: bool,
     fail_on: Severity,
 ) -> Result<RepoScanReport, String> {
-    if !path.exists() {
-        return Err(format!("Path does not exist: {}", path.display()));
+    if !path.is_dir() {
+        return Err(format!("Not a directory: {}", path.display()));
     }
-
-    let repo_name = path
-        .file_name()
-        .unwrap_or(path.as_os_str())
-        .to_string_lossy()
-        .into_owned();
-    let repo_path = path.to_string_lossy().into_owned();
-    let is_git_repo = path.join(".git").exists();
-
-    let mut findings = Vec::new();
-    let mut counts = SeverityCounts::default();
-    let mut files_scanned = 0;
+    let is_git = is_git_repo(path)?;
+    let mut f = Findings::default();
+    let (mut files_scanned, mut binary_files) = (0, 0);
 
     if staged_only {
-        if !is_git_repo {
-            return Err("Not a git repository".to_string());
+        if !is_git {
+            return Err("--staged needs a git repository".to_string());
         }
-
-        let output = Command::new("git")
-            .arg("diff")
-            .arg("--cached")
-            .arg("--name-only")
-            .current_dir(path)
-            .output()
-            .map_err(|e| e.to_string())?;
-
-        let staged_files: HashSet<String> = String::from_utf8_lossy(&output.stdout)
-            .lines()
-            .map(|s| s.to_string())
-            .collect();
-
-        for file in staged_files {
-            if let Some((rule_id, desc)) = classify_leak_filename(&file) {
-                let severity = Severity::Critical;
-                findings.push(Finding {
-                    severity,
-                    category: "Leaked File".to_string(),
-                    rule_id: rule_id.to_string(),
-                    file: file.clone(),
-                    line: None,
-                    summary: format!("{}: {}", desc, file),
-                    redacted_match: None,
-                    remediation: "Remove the file from staging".to_string(),
-                });
-                counts.record(severity);
-            }
-        }
-
-        let output = Command::new("git")
-            .arg("diff")
-            .arg("--cached")
-            .arg("-U0")
-            .current_dir(path)
-            .output()
-            .map_err(|e| e.to_string())?;
-
-        let mut current_file = String::new();
-        let mut current_line = 0;
-
-        for line in String::from_utf8_lossy(&output.stdout).lines() {
-            if let Some(stripped) = line.strip_prefix("+++ b/") {
-                current_file = stripped.to_string();
-            } else if line.starts_with("@@ ") {
-                if let Some(cap) = line.find('+') {
-                    current_line = line[cap + 1..]
-                        .split_whitespace()
-                        .next()
-                        .unwrap_or("0")
-                        .split(',')
-                        .next()
-                        .unwrap_or("0")
-                        .parse()
-                        .unwrap_or(0);
-                }
-            } else if line.starts_with('+') && !line.starts_with("+++") {
-                for hit in scan_line_for_secrets(&line[1..]) {
-                    findings.push(Finding {
-                        severity: hit.severity,
-                        category: "Secret".to_string(),
-                        rule_id: hit.rule_id,
-                        file: current_file.clone(),
-                        line: Some(current_line),
-                        summary: format!("Potential secret in {}", current_file),
-                        redacted_match: Some(hit.redacted),
-                        remediation: "Remove the secret from the diff".to_string(),
-                    });
-                    counts.record(hit.severity);
-                }
-                current_line += 1;
-            }
-        }
+        files_scanned = scan_staged(path, &mut f)?;
     } else {
-        let mut tracked_files = HashSet::new();
-        let mut ignored_files = HashSet::new();
-
-        if is_git_repo {
-            let output = Command::new("git")
-                .arg("ls-files")
-                .current_dir(path)
-                .output()
-                .map_err(|e| e.to_string())?;
-
-            tracked_files = String::from_utf8_lossy(&output.stdout)
-                .lines()
-                .map(|s| s.to_string())
-                .collect();
-
-            let output = Command::new("git")
-                .arg("ls-files")
-                .arg("--others")
-                .arg("-i")
-                .arg("--exclude-standard")
-                .current_dir(path)
-                .output()
-                .map_err(|e| e.to_string())?;
-
-            ignored_files = String::from_utf8_lossy(&output.stdout)
-                .lines()
-                .map(|s| s.to_string())
-                .collect();
-        }
-
-        let mut dir_stack = vec![path.to_path_buf()];
-
-        while let Some(dir) = dir_stack.pop() {
-            let entries = fs::read_dir(&dir).map_err(|e| e.to_string())?;
-
-            for entry in entries {
-                let entry = entry.map_err(|e| e.to_string())?;
-                let entry_path = entry.path();
-
-                if entry_path.is_dir() {
-                    if entry_path.ends_with(".git")
-                        || entry_path.ends_with("target")
-                        || entry_path.ends_with("node_modules")
-                        || entry_path.ends_with(".venv")
-                        || entry_path.ends_with("venv")
-                        || entry_path.ends_with("dist")
-                        || entry_path.ends_with(".next")
-                        || entry_path.ends_with(".chump-locks")
-                    {
-                        continue;
-                    }
-                    dir_stack.push(entry_path);
-                } else {
-                    let rel_path = entry_path
-                        .strip_prefix(path)
-                        .unwrap_or(&entry_path)
-                        .to_string_lossy()
-                        .into_owned();
-
-                    if ignored_files.contains(&rel_path) && !tracked_files.contains(&rel_path) {
-                        continue;
-                    }
-
-                    if let Some((rule_id, desc)) = classify_leak_filename(&rel_path) {
-                        let severity = if tracked_files.contains(&rel_path) {
-                            Severity::Critical
-                        } else {
-                            Severity::High
-                        };
-                        findings.push(Finding {
-                            severity,
-                            category: "Leaked File".to_string(),
-                            rule_id: rule_id.to_string(),
-                            file: rel_path.clone(),
-                            line: None,
-                            summary: format!("{}: {}", desc, rel_path),
-                            redacted_match: None,
-                            remediation: "Add to .gitignore and untrack with git rm --cached"
-                                .to_string(),
-                        });
-                        counts.record(severity);
-                    }
-
-                    let metadata = fs::metadata(&entry_path).map_err(|e| e.to_string())?;
-                    if metadata.len() <= 1_048_576 {
-                        if let Ok(bytes) = fs::read(&entry_path) {
-                            if !bytes.contains(&0) {
-                                if let Ok(content) = std::str::from_utf8(&bytes) {
-                                    files_scanned += 1;
-                                    for (i, line) in content.lines().enumerate() {
-                                        for hit in scan_line_for_secrets(line) {
-                                            findings.push(Finding {
-                                                severity: hit.severity,
-                                                category: "Secret".to_string(),
-                                                rule_id: hit.rule_id,
-                                                file: rel_path.clone(),
-                                                line: Some(i + 1),
-                                                summary: format!(
-                                                    "Potential secret in {}",
-                                                    rel_path
-                                                ),
-                                                redacted_match: Some(hit.redacted),
-                                                remediation: "Remove the secret from the file"
-                                                    .to_string(),
-                                            });
-                                            counts.record(hit.severity);
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
+        let mut tracked = HashSet::new();
+        let files = if is_git {
+            tracked.extend(split_nul(&git(path, &["ls-files", "-z"])?));
+            let others = ["ls-files", "-z", "--others", "--exclude-standard"];
+            let mut all: Vec<String> = tracked.iter().cloned().collect();
+            all.extend(split_nul(&git(path, &others)?));
+            all
+        } else {
+            let mut all = Vec::new();
+            walk(path, path, &mut all, &mut f);
+            all
+        };
+        for rel in &files {
+            let (severity, fix) = if tracked.contains(rel) {
+                (
+                    Severity::Critical,
+                    "Untrack it with `git rm --cached` and add it to .gitignore",
+                )
+            } else {
+                (Severity::High, "Add it to .gitignore")
+            };
+            f.leaked_file(rel, severity, fix);
+            match scan_file(&path.join(rel), rel, &mut f) {
+                Ok(Content::Text) => files_scanned += 1,
+                Ok(Content::Binary) => binary_files += 1,
+                Ok(Content::NotAFile) => {}
+                // Tracked but deleted from the working tree.
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+                Err(e) => f.unreadable(rel, e),
             }
         }
-
-        if is_git_repo {
-            let missing = audit_gitignore(path)?;
-            if !missing.is_empty() {
-                findings.push(Finding {
-                    severity: Severity::Medium,
-                    category: "Gitignore".to_string(),
-                    rule_id: "gitignore-blindspot".to_string(),
-                    file: ".gitignore".to_string(),
-                    line: None,
-                    summary: "Gitignore is missing recommended patterns".to_string(),
-                    redacted_match: None,
-                    remediation: "Add missing patterns to .gitignore".to_string(),
-                });
-                counts.record(Severity::Medium);
-            }
-
-            let bloat_files = ["node_modules/", ".venv/", "venv/", "target/", ".dex"];
-            for prefix in &bloat_files {
-                if tracked_files
-                    .iter()
-                    .any(|f| f.starts_with(prefix) && f.ends_with(".dex"))
-                {
-                    findings.push(Finding {
-                        severity: Severity::Medium,
-                        category: "Bloat".to_string(),
-                        rule_id: "tracked-bloat".to_string(),
-                        file: prefix.to_string(),
-                        line: None,
-                        summary: format!("Bloat directory {} is tracked", prefix),
-                        redacted_match: None,
-                        remediation: format!("Add {} to .gitignore", prefix),
-                    });
-                    counts.record(Severity::Medium);
-                }
-            }
-
-            let license_files = ["LICENSE", "LICENSE.md", "LICENSE-MIT", "LICENSE-APACHE"];
-            let has_license = license_files.iter().any(|file| path.join(file).exists());
-            if !has_license {
-                findings.push(Finding {
-                    severity: Severity::Low,
-                    category: "License".to_string(),
-                    rule_id: "missing-license".to_string(),
-                    file: "".to_string(),
-                    line: None,
-                    summary: "No license file found".to_string(),
-                    redacted_match: None,
-                    remediation: "Add a license file".to_string(),
-                });
-                counts.record(Severity::Low);
-            }
+        if is_git {
+            hygiene(path, &tracked, &mut f)?;
         }
     }
 
-    findings.sort_by_key(|b| std::cmp::Reverse(b.severity));
-    let passed_gate = findings.iter().all(|f| f.severity < fail_on);
-
+    let Findings { mut list, counts } = f;
+    list.sort_by(|a, b| {
+        (b.severity.cmp(&a.severity)).then_with(|| (&a.file, a.line).cmp(&(&b.file, b.line)))
+    });
     Ok(RepoScanReport {
-        repo_name,
-        repo_path,
-        is_git_repo,
+        repo_name: fs::canonicalize(path)
+            .ok()
+            .and_then(|p| Some(p.file_name()?.to_string_lossy().into_owned()))
+            .unwrap_or_else(|| path.to_string_lossy().into_owned()),
+        repo_path: path.to_string_lossy().into_owned(),
+        is_git_repo: is_git,
         staged_only,
         files_scanned,
+        binary_files,
         counts,
-        findings,
-        passed_gate,
+        passed_gate: list.iter().all(|f| f.severity < fail_on),
+        findings: list,
     })
+}
+
+/// Checks what the commit would add. Deleting a leaked file must not be blocked.
+fn scan_staged(path: &Path, f: &mut Findings) -> Result<usize, String> {
+    let common = ["--cached", "--diff-filter=d", "--no-renames"];
+    let names = [&["diff", "--name-only", "-z"][..], &common].concat();
+    let files = split_nul(&run_git(path, &names, true)?);
+    for file in &files {
+        f.leaked_file(
+            file,
+            Severity::Critical,
+            "Unstage it with `git restore --staged`",
+        );
+    }
+    // Every flag here cancels a user setting or attribute that would hide or reshape added lines.
+    let args = [
+        &["-c", "core.quotePath=false", "diff"][..],
+        &common,
+        &[
+            "-U0",
+            "--text",
+            "--no-color",
+            "--no-ext-diff",
+            "--no-textconv",
+            "--src-prefix=a/",
+            "--dst-prefix=b/",
+        ],
+    ]
+    .concat();
+    let diff = run_git(path, &args, true)?;
+
+    let (mut file, mut number) = (String::new(), 0);
+    let (mut old_left, mut new_left) = (0usize, 0usize);
+    let mut scanner = LineScanner::default();
+    for raw in diff.split(|b| *b == b'\n') {
+        let line = String::from_utf8_lossy(raw);
+        // Inside a hunk the counts, not the text, say what a line is: "+++ b/x" can be content.
+        if new_left > 0 && line.starts_with('+') {
+            for (at, hit) in scanner.feed(number, &line[1..]) {
+                f.secret(&file, at, hit);
+            }
+            number += 1;
+            new_left -= 1;
+        } else if old_left > 0 && line.starts_with('-') {
+            old_left -= 1;
+        } else if let Some(name) = line.strip_prefix("+++ ") {
+            let name = name.trim_end_matches('\t').trim_matches('"');
+            file = name.strip_prefix("b/").unwrap_or(name).to_string();
+        } else if let Some((old, new)) = hunk_ranges(&line) {
+            old_left = old.1;
+            (number, new_left) = new;
+            scanner = LineScanner::default();
+        }
+    }
+    Ok(files.len())
+}
+
+/// `@@ -12,3 +14 @@` -> ((12, 3), (14, 1))
+fn hunk_ranges(line: &str) -> Option<((usize, usize), (usize, usize))> {
+    let mut parts = line.strip_prefix("@@ ")?.split(' ');
+    let mut range = |sign: char| {
+        let r = parts.next()?.strip_prefix(sign)?;
+        let (start, len) = r.split_once(',').unwrap_or((r, "1"));
+        Some((start.parse().ok()?, len.parse().ok()?))
+    };
+    Some((range('-')?, range('+')?))
+}
+
+enum Content {
+    Text,
+    Binary,
+    NotAFile,
+}
+
+fn scan_file(path: &Path, rel: &str, f: &mut Findings) -> std::io::Result<Content> {
+    // symlink_metadata: a link's target is scanned where it lives, or is outside the repository.
+    if !fs::symlink_metadata(path)?.is_file() {
+        return Ok(Content::NotAFile);
+    }
+    let mut reader = BufReader::new(fs::File::open(path)?);
+    if reader.fill_buf()?.contains(&0) {
+        return Ok(Content::Binary);
+    }
+    let (mut raw, mut number) = (Vec::new(), 0);
+    let mut scanner = LineScanner::default();
+    while reader.read_until(b'\n', &mut raw)? > 0 {
+        number += 1;
+        for (at, hit) in scanner.feed(number, String::from_utf8_lossy(&raw).trim_end()) {
+            f.secret(rel, at, hit);
+        }
+        raw.clear();
+    }
+    Ok(Content::Text)
+}
+
+/// For directories that are not git repositories. Does not follow symlinks.
+fn walk(root: &Path, dir: &Path, out: &mut Vec<String>, f: &mut Findings) {
+    let rel = |p: &Path| {
+        p.strip_prefix(root)
+            .unwrap_or(p)
+            .to_string_lossy()
+            .into_owned()
+    };
+    let entries = match fs::read_dir(dir) {
+        Ok(e) => e,
+        Err(e) => return f.unreadable(&rel(dir), e),
+    };
+    for entry in entries {
+        match entry.and_then(|e| Ok((e.path(), e.file_type()?))) {
+            Ok((path, kind)) if kind.is_dir() => {
+                let skip = [".git", "node_modules", ".venv", "venv", "target"];
+                if !skip.iter().any(|s| path.ends_with(s)) {
+                    walk(root, &path, out, f);
+                }
+            }
+            Ok((path, _)) => out.push(rel(&path)),
+            Err(e) => f.unreadable(&rel(dir), e),
+        }
+    }
+}
+
+fn hygiene(path: &Path, tracked: &HashSet<String>, f: &mut Findings) -> Result<(), String> {
+    let missing = audit_gitignore(path)?;
+    if !missing.is_empty() {
+        f.add(
+            Severity::Medium,
+            "Gitignore",
+            "gitignore-blindspot",
+            ".gitignore",
+            None,
+            format!("Does not ignore: {}", missing.join(", ")),
+            None,
+            "Run `repo-sentinel harden --apply`",
+        );
+    }
+    for dir in ["node_modules", ".venv", "venv", "target"] {
+        let n = tracked
+            .iter()
+            .filter(|t| t.starts_with(&format!("{dir}/")))
+            .count();
+        if n > 0 {
+            f.add(
+                Severity::Medium,
+                "Bloat",
+                "tracked-bloat",
+                dir,
+                None,
+                format!("{n} generated or vendored files are tracked"),
+                None,
+                "Untrack the directory and add it to .gitignore",
+            );
+        }
+    }
+    let has_license = fs::read_dir(path)
+        .map_err(|e| e.to_string())?
+        .filter_map(Result::ok)
+        .any(|e| {
+            let name = e.file_name().to_string_lossy().to_uppercase();
+            ["LICENSE", "LICENCE", "COPYING", "UNLICENSE"]
+                .iter()
+                .any(|p| name.starts_with(p))
+        });
+    if !has_license {
+        f.add(
+            Severity::Low,
+            "License",
+            "missing-license",
+            ".",
+            None,
+            "No license file".to_string(),
+            None,
+            "Add a LICENSE file",
+        );
+    }
+    Ok(())
 }
 
 pub fn scan_portfolio(
@@ -357,164 +447,49 @@ pub fn scan_portfolio(
     max_repos: usize,
     fail_on: Severity,
 ) -> Result<PortfolioReport, String> {
-    let mut repos = Vec::new();
-    let mut totals = SeverityCounts::default();
-    let mut repos_scanned = 0;
-    let mut clean_repos = 0;
-    let mut at_risk_repos = 0;
-
-    let entries = fs::read_dir(root_dir).map_err(|e| e.to_string())?;
-
-    for entry in entries {
-        if repos_scanned >= max_repos {
-            break;
-        }
-
-        let entry = entry.map_err(|e| e.to_string())?;
-        let path = entry.path();
-
+    let mut paths = Vec::new();
+    for entry in fs::read_dir(root_dir).map_err(|e| format!("{}: {e}", root_dir.display()))? {
+        let path = entry.map_err(|e| e.to_string())?.path();
         if path.is_dir() && path.join(".git").exists() {
-            let report = scan_repo(&path, false, fail_on)?;
-            repos_scanned += 1;
-
-            if report.passed_gate {
-                clean_repos += 1;
-            } else {
-                at_risk_repos += 1;
-            }
-
-            totals.critical += report.counts.critical;
-            totals.high += report.counts.high;
-            totals.medium += report.counts.medium;
-            totals.low += report.counts.low;
-
-            repos.push(PortfolioRepoSummary {
-                repo_name: report.repo_name,
-                repo_path: report.repo_path,
-                passed_gate: report.passed_gate,
-                counts: report.counts,
-            });
+            paths.push(path);
         }
     }
+    paths.sort();
+    let repos_not_scanned = paths.len().saturating_sub(max_repos);
+    paths.truncate(max_repos);
 
+    let mut totals = SeverityCounts::default();
+    let mut repos = Vec::new();
+    for path in paths {
+        // One broken repository must not hide the results for the rest.
+        let (passed_gate, error, counts) = match scan_repo(&path, false, fail_on) {
+            Ok(r) => (r.passed_gate, None, r.counts),
+            Err(e) => (false, Some(e), SeverityCounts::default()),
+        };
+        totals.critical += counts.critical;
+        totals.high += counts.high;
+        totals.medium += counts.medium;
+        totals.low += counts.low;
+        repos.push(PortfolioRepoSummary {
+            repo_name: path
+                .file_name()
+                .unwrap_or_default()
+                .to_string_lossy()
+                .into_owned(),
+            repo_path: path.to_string_lossy().into_owned(),
+            passed_gate,
+            error,
+            counts,
+        });
+    }
+    let clean_repos = repos.iter().filter(|r| r.passed_gate).count();
     Ok(PortfolioReport {
         root_dir: root_dir.to_string_lossy().into_owned(),
-        repos_scanned,
+        repos_scanned: repos.len(),
+        repos_not_scanned,
         clean_repos,
-        at_risk_repos,
+        at_risk_repos: repos.len() - clean_repos,
         totals,
         repos,
     })
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use std::env;
-    use std::fs;
-    use std::path::PathBuf;
-    use std::sync::atomic::{AtomicUsize, Ordering};
-
-    static COUNTER: AtomicUsize = AtomicUsize::new(0);
-
-    fn create_temp_dir() -> PathBuf {
-        let mut dir = env::temp_dir();
-        dir.push(format!(
-            "repo_sentinel_scanner_{}_{}",
-            std::process::id(),
-            COUNTER.fetch_add(1, Ordering::SeqCst)
-        ));
-        fs::create_dir_all(&dir).unwrap();
-        dir
-    }
-
-    #[test]
-    fn test_leak_file() {
-        let dir = create_temp_dir();
-        let file_path = dir.join(".env.bak");
-        fs::write(
-            &file_path,
-            format!("{}{}{}", "sk_", "live_", "9876543210abcdef1234"),
-        )
-        .unwrap();
-
-        let report = scan_repo(&dir, false, Severity::Critical).unwrap();
-        assert!(report
-            .findings
-            .iter()
-            .any(|f| f.rule_id == "leak-backup-file"));
-        assert!(report
-            .findings
-            .iter()
-            .any(|f| f.rule_id == "stripe-live-key"));
-        assert!(!report
-            .findings
-            .iter()
-            .any(|f| f.summary.contains("9876543210abcdef")));
-    }
-
-    #[test]
-    fn test_gitignored_env() {
-        let dir = create_temp_dir();
-        Command::new("git")
-            .arg("init")
-            .current_dir(&dir)
-            .status()
-            .unwrap();
-        let gitignore_path = dir.join(".gitignore");
-        fs::write(&gitignore_path, ".env\n").unwrap();
-        let env_path = dir.join(".env");
-        fs::write(
-            &env_path,
-            format!("{}{}{}", "sk_", "live_", "9876543210abcdef1234"),
-        )
-        .unwrap();
-
-        let report = scan_repo(&dir, false, Severity::Critical).unwrap();
-        assert!(!report.findings.iter().any(|f| f.file == ".env"));
-    }
-
-    #[test]
-    fn test_staged_secret() {
-        let dir = create_temp_dir();
-        Command::new("git")
-            .arg("init")
-            .current_dir(&dir)
-            .status()
-            .unwrap();
-        let file_path = dir.join("file.txt");
-        fs::write(&file_path, format!("{}{}\n", "AK", "IA9876543210ABCDEF")).unwrap();
-        Command::new("git")
-            .arg("add")
-            .arg("file.txt")
-            .current_dir(&dir)
-            .status()
-            .unwrap();
-
-        let report = scan_repo(&dir, true, Severity::Critical).unwrap();
-        assert_eq!(report.findings.len(), 1);
-        assert_eq!(report.findings[0].severity, Severity::High);
-    }
-
-    #[test]
-    fn test_scan_portfolio() {
-        let root_dir = create_temp_dir();
-        let repo1 = root_dir.join("repo1");
-        let repo2 = root_dir.join("repo2");
-        fs::create_dir_all(&repo1).unwrap();
-        fs::create_dir_all(&repo2).unwrap();
-        Command::new("git")
-            .arg("init")
-            .current_dir(&repo1)
-            .status()
-            .unwrap();
-        Command::new("git")
-            .arg("init")
-            .current_dir(&repo2)
-            .status()
-            .unwrap();
-
-        let report = scan_portfolio(&root_dir, 2, Severity::Critical).unwrap();
-        assert_eq!(report.repos_scanned, 2);
-    }
 }

@@ -1,3 +1,4 @@
+//! What counts as a secret, and how it is redacted. No I/O here.
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
@@ -37,308 +38,443 @@ pub struct SecretHit {
     pub redacted: String,
 }
 
+/// Show enough to recognise a token, never enough to use it. Short tokens are hidden entirely.
 pub fn redact_token(token: &str) -> String {
-    if token.chars().count() >= 14 {
-        let first_six: String = token.chars().take(6).collect();
-        let last_four: String = token.chars().rev().take(4).collect();
-        format!(
-            "{}{}{}",
-            first_six,
-            "****...",
-            last_four.chars().rev().collect::<String>()
-        )
-    } else {
-        "****REDACTED****".to_string()
+    let chars: Vec<char> = token.chars().collect();
+    if chars.len() < 24 {
+        return "****REDACTED****".to_string();
     }
+    let head: String = chars[..6].iter().collect();
+    let tail: String = chars[chars.len() - 4..].iter().collect();
+    format!("{head}****...{tail}")
 }
 
-pub fn shannon_entropy(data: &str) -> f64 {
-    if data.is_empty() {
-        return 0.0;
-    }
+const IGNORE_MARKER: &str = "sentinel:ignore";
 
-    let mut freq = std::collections::HashMap::new();
-    for c in data.chars() {
-        *freq.entry(c).or_insert(0) += 1;
-    }
-
-    let len = data.chars().count() as f64;
-    let mut entropy = 0.0;
-
-    for count in freq.values() {
-        let p = *count as f64 / len;
-        entropy -= p * p.log2();
-    }
-
-    entropy
+fn is_placeholder(token: &str) -> bool {
+    let t = token.to_lowercase();
+    [
+        "example",
+        "your_",
+        "your-",
+        "replace_me",
+        "placeholder",
+        "dummy",
+        "redacted",
+        "xxxx",
+        "000000",
+    ]
+    .iter()
+    .any(|p| t.contains(p))
 }
 
-pub fn is_placeholder(token: &str, line: &str) -> bool {
-    let token_lower = token.to_lowercase();
-    let line_lower = line.to_lowercase();
-
-    token_lower.contains("example")
-        || token_lower.contains("your_")
-        || token_lower.contains("replace_me")
-        || token_lower.contains("placeholder")
-        || token_lower.contains("dummy")
-        || token_lower.contains("redacted")
-        || token_lower.contains("xxxx")
-        || token_lower.contains("000000")
-        || token_lower.contains("<token>")
-        || token_lower.contains("akiaiosfodnn7example")
-        || line_lower.contains("sentinel:ignore")
-}
-
+/// A file whose name alone says it should not be in a repository.
 pub fn classify_leak_filename(rel_path: &str) -> Option<(&'static str, &'static str)> {
-    let basename = std::path::Path::new(rel_path)
-        .file_name()
-        .and_then(|s| s.to_str())
-        .map(|s| s.to_lowercase());
-
-    if let Some(basename) = basename {
-        if basename.ends_with(".bak") || basename.ends_with(".backup") {
-            Some(("leak-backup-file", "Backup file leak vector (.bak/.backup)"))
-        } else if basename == ".env" || basename.starts_with(".env.") {
-            if basename == ".env.example"
-                || basename == ".env.sample"
-                || basename == ".env.template"
-                || basename == ".env.dist"
-                || basename == ".env.schema"
-            {
-                None
-            } else {
-                Some(("leak-env-file", "Environment file exposed"))
-            }
-        } else if basename.ends_with(".json")
-            && ((basename.contains("service") && basename.contains("account"))
-                || basename.contains("credentials")
-                || basename == "clawdbot.json")
-        {
-            Some((
-                "leak-credential-json",
-                "Service account or cleartext credential JSON",
-            ))
-        } else if basename.ends_with(".pem")
-            || basename.ends_with(".p12")
-            || basename.ends_with(".pfx")
-        {
-            Some(("leak-private-cert", "Private key or certificate archive"))
-        } else if basename == "id_rsa" || basename == "id_ed25519" {
-            Some(("leak-ssh-key", "Private SSH key file"))
-        } else {
-            None
-        }
-    } else {
-        None
+    let name = rel_path.rsplit('/').next()?.to_lowercase();
+    if let Some(stem) = name
+        .strip_suffix(".bak")
+        .or_else(|| name.strip_suffix(".backup"))
+    {
+        // Any other backup file is judged by its contents, like every file.
+        return sensitive_name(stem).map(|_| ("leak-backup-file", "Backup of a credential file"));
     }
+    sensitive_name(&name)
+}
+
+fn sensitive_name(name: &str) -> Option<(&'static str, &'static str)> {
+    let template = [".example", ".sample", ".template", ".dist", ".schema"];
+    if name == ".env" || name.starts_with(".env.") {
+        if template.iter().any(|s| name.ends_with(s)) {
+            return None;
+        }
+        return Some(("leak-env-file", "Environment file"));
+    }
+    if name.ends_with(".json")
+        && ((name.contains("service") && name.contains("account"))
+            || name.contains("credentials")
+            || name == "clawdbot.json")
+    {
+        return Some(("leak-credential-json", "Credential JSON"));
+    }
+    if name.ends_with(".p12") || name.ends_with(".pfx") {
+        return Some(("leak-private-cert", "Private key archive"));
+    }
+    if ["id_rsa", "id_dsa", "id_ecdsa", "id_ed25519"].contains(&name) {
+        return Some(("leak-ssh-key", "Private SSH key file"));
+    }
+    None
+}
+
+struct Rule {
+    service: &'static str,
+    id: &'static str,
+    prefix: &'static str,
+    /// Characters required after the prefix.
+    min_body: usize,
+    /// The prefix is short enough to appear inside ordinary words or base64,
+    /// so it must not directly follow a letter, digit, `_` or `-`.
+    boundary: bool,
+    severity: Severity,
+}
+
+const fn rule(
+    service: &'static str,
+    id: &'static str,
+    prefix: &'static str,
+    min_body: usize,
+    boundary: bool,
+    severity: Severity,
+) -> Rule {
+    Rule {
+        service,
+        id,
+        prefix,
+        min_body,
+        boundary,
+        severity,
+    }
+}
+
+use Severity::{Critical, High, Medium};
+
+const RULES: &[Rule] = &[
+    rule("Stripe", "stripe-live-key", "sk_live_", 16, false, Critical),
+    rule(
+        "Stripe",
+        "stripe-restricted-key",
+        "rk_live_",
+        16,
+        false,
+        Critical,
+    ),
+    rule(
+        "Stripe",
+        "stripe-webhook-secret",
+        "whsec_",
+        24,
+        false,
+        Critical,
+    ),
+    rule(
+        "Supabase",
+        "supabase-secret-key",
+        "sb_secret_",
+        20,
+        false,
+        Critical,
+    ),
+    rule("Supabase", "supabase-pat", "sbp_", 36, true, Critical),
+    rule(
+        "OpenAI",
+        "openai-project-key",
+        "sk-proj-",
+        40,
+        true,
+        Critical,
+    ),
+    rule(
+        "OpenAI",
+        "openai-svcacct-key",
+        "sk-svcacct-",
+        40,
+        true,
+        Critical,
+    ),
+    rule(
+        "Anthropic",
+        "anthropic-api-key",
+        "sk-ant-",
+        40,
+        true,
+        Critical,
+    ),
+    rule("GitHub", "github-pat", "ghp_", 36, false, Critical),
+    rule(
+        "GitHub",
+        "github-fine-pat",
+        "github_pat_",
+        60,
+        false,
+        Critical,
+    ),
+    rule("GitHub", "github-oauth", "gho_", 36, false, Critical),
+    rule("GitHub", "github-app-user", "ghu_", 36, false, Critical),
+    rule("GitHub", "github-app-server", "ghs_", 36, false, Critical),
+    rule("GitHub", "github-refresh", "ghr_", 36, false, Critical),
+    rule("GitLab", "gitlab-pat", "glpat-", 20, true, Critical),
+    rule("npm", "npm-token", "npm_", 36, true, Critical),
+    rule("AWS", "aws-access-key-id", "AKIA", 16, true, High),
+    rule("AWS", "aws-temp-key-id", "ASIA", 16, true, High),
+    rule("Google", "google-api-key", "AIza", 35, true, High),
+    rule("Groq", "groq-api-key", "gsk_", 40, true, High),
+    rule("Slack", "slack-token", "xoxb-", 20, true, High),
+    rule("Slack", "slack-user-token", "xoxp-", 20, true, High),
+];
+
+fn is_token_byte(b: u8) -> bool {
+    b.is_ascii_alphanumeric() || b == b'_' || b == b'-'
+}
+
+/// The run of bytes from `start` that satisfy `f`. Only ASCII is accepted, so slicing is safe.
+fn run_from(line: &str, start: usize, f: impl Fn(u8) -> bool) -> &str {
+    let len = line.as_bytes()[start..]
+        .iter()
+        .take_while(|b| b.is_ascii() && f(**b))
+        .count();
+    &line[start..start + len]
+}
+
+fn at_boundary(line: &str, pos: usize) -> bool {
+    let b = line.as_bytes();
+    if pos == 0 || !is_token_byte(b[pos - 1]) {
+        return true;
+    }
+    // "\nAKIA..." inside a string literal: the `n` belongs to the escape.
+    pos >= 2 && b[pos - 2] == b'\\' && matches!(b[pos - 1], b'n' | b't' | b'r')
+}
+
+fn body_ok(r: &Rule, body: &str) -> bool {
+    if body.len() < r.min_body || !body.bytes().any(|b| b.is_ascii_digit()) {
+        return false;
+    }
+    // AWS key IDs are exactly 16 upper-case alphanumerics after the prefix.
+    r.service != "AWS"
+        || (body.len() == 16
+            && body
+                .bytes()
+                .all(|b| b.is_ascii_uppercase() || b.is_ascii_digit()))
 }
 
 pub fn scan_line_for_secrets(line: &str) -> Vec<SecretHit> {
-    if line.to_lowercase().contains("sentinel:ignore") {
-        return vec![];
-    }
-
     let mut hits = vec![];
-
-    let prefixes = [
-        ("Stripe", "stripe-live-key", "sk_live_", Severity::Critical),
-        (
-            "Stripe",
-            "stripe-restricted-key",
-            "rk_live_",
-            Severity::Critical,
-        ),
-        (
-            "Stripe",
-            "stripe-webhook-secret",
-            "whsec_",
-            Severity::Critical,
-        ),
-        (
-            "Supabase",
-            "supabase-secret-key",
-            "sb_secret_",
-            Severity::Critical,
-        ),
-        ("Supabase", "supabase-pat", "sbp_", Severity::Critical),
-        (
-            "OpenAI",
-            "openai-project-key",
-            "sk-proj-",
-            Severity::Critical,
-        ),
-        (
-            "OpenAI",
-            "openai-svcacct-key",
-            "sk-svcacct-",
-            Severity::Critical,
-        ),
-        (
-            "Anthropic",
-            "anthropic-api-key",
-            "sk-ant-",
-            Severity::Critical,
-        ),
-        ("GitHub", "github-pat", "ghp_", Severity::Critical),
-        (
-            "GitHub",
-            "github-fine-pat",
-            "github_pat_",
-            Severity::Critical,
-        ),
-        ("GitHub", "github-oauth", "gho_", Severity::Critical),
-        ("AWS", "aws-access-key-id", "AKIA", Severity::High),
-        ("Google", "google-api-key", "AIza", Severity::High),
-        ("Groq", "groq-api-key", "gsk_", Severity::High),
-        ("Slack", "slack-token", "xoxb-", Severity::High),
-        ("Slack", "slack-user-token", "xoxp-", Severity::High),
-    ];
-
-    for (service, rule_id, prefix, severity) in prefixes.iter() {
-        if let Some(pos) = line.find(prefix) {
-            let token_start = pos;
-            let token_end = line[token_start..]
-                .char_indices()
-                .take_while(|(_, c)| {
-                    c.is_ascii_alphanumeric() || *c == '_' || *c == '-' || *c == '.'
-                })
-                .last()
-                .map(|(i, _)| i + token_start + 1)
-                .unwrap_or(token_start);
-
-            let full_token = &line[token_start..token_end];
-            if full_token.len() >= prefix.len() + 8 && !is_placeholder(full_token, line) {
+    if line.to_lowercase().contains(IGNORE_MARKER) {
+        return hits;
+    }
+    for r in RULES {
+        for (pos, _) in line.match_indices(r.prefix) {
+            if r.boundary && !at_boundary(line, pos) {
+                continue;
+            }
+            let token = run_from(line, pos, is_token_byte);
+            if body_ok(r, &token[r.prefix.len()..]) && !is_placeholder(token) {
                 hits.push(SecretHit {
-                    service: service.to_string(),
-                    rule_id: rule_id.to_string(),
-                    severity: *severity,
-                    redacted: redact_token(full_token),
+                    service: r.service.to_string(),
+                    rule_id: r.id.to_string(),
+                    severity: r.severity,
+                    redacted: redact_token(token),
                 });
             }
         }
     }
-
-    if let Some(token_start) = line.find("eyJ") {
-        let token_end = line[token_start..]
-            .char_indices()
-            .take_while(|(_, c)| c.is_ascii_alphanumeric() || *c == '_' || *c == '-' || *c == '.')
-            .last()
-            .map(|(i, _)| i + token_start + 1)
-            .unwrap_or(token_start);
-
-        let full_token = &line[token_start..token_end];
-        if full_token.len() >= 8 && !is_placeholder(full_token, line) {
-            hits.push(SecretHit {
-                service: "Supabase".to_string(),
-                rule_id: "supabase-service-role-jwt".to_string(),
-                severity: Severity::Critical,
-                redacted: redact_token(full_token),
-            });
+    for (pos, _) in line.match_indices("eyJ") {
+        if at_boundary(line, pos) {
+            hits.extend(classify_jwt(run_from(line, pos, |b| {
+                is_token_byte(b) || b == b'.'
+            })));
         }
     }
-
     hits
+}
+
+/// A Supabase `service_role` JWT bypasses row security; an `anon` one is meant to be public.
+fn classify_jwt(token: &str) -> Option<SecretHit> {
+    let mut parts = token.split('.');
+    let (_, payload, sig) = (parts.next()?, parts.next()?, parts.next()?);
+    if sig.len() < 16 || is_placeholder(token) {
+        return None;
+    }
+    let claims: serde_json::Value = serde_json::from_slice(&base64url(payload)?).ok()?;
+    let (service, rule_id, severity) = match claims.get("role").and_then(|r| r.as_str()) {
+        Some("service_role") => ("Supabase", "supabase-service-role-jwt", Critical),
+        Some("anon") => return None,
+        _ => ("JSON Web Token", "jwt", Medium),
+    };
+    Some(SecretHit {
+        service: service.to_string(),
+        rule_id: rule_id.to_string(),
+        severity,
+        redacted: redact_token(token),
+    })
+}
+
+fn base64url(s: &str) -> Option<Vec<u8>> {
+    let (mut out, mut acc, mut bits) = (Vec::new(), 0u32, 0);
+    for b in s.bytes() {
+        let v = match b {
+            b'A'..=b'Z' => b - b'A',
+            b'a'..=b'z' => b - b'a' + 26,
+            b'0'..=b'9' => b - b'0' + 52,
+            b'-' => 62,
+            b'_' => 63,
+            _ => return None,
+        };
+        acc = (acc << 6 | u32::from(v)) & 0xffff;
+        bits += 6;
+        if bits >= 8 {
+            bits -= 8;
+            out.push((acc >> bits) as u8);
+        }
+    }
+    Some(out)
+}
+
+/// Scans consecutive lines. Needed because a private key is a header *followed by* key data:
+/// code that merely mentions the header string is not a leak.
+#[derive(Default)]
+pub struct LineScanner {
+    key_header_at: Option<usize>,
+}
+
+impl LineScanner {
+    /// Returns `(line number, hit)`; a private key is reported at its header line.
+    pub fn feed(&mut self, number: usize, line: &str) -> Vec<(usize, SecretHit)> {
+        let key = || SecretHit {
+            service: "private key".to_string(),
+            rule_id: "private-key-block".to_string(),
+            severity: Critical,
+            redacted: "****REDACTED****".to_string(),
+        };
+        let mut hits: Vec<_> = scan_line_for_secrets(line)
+            .into_iter()
+            .map(|h| (number, h))
+            .collect();
+        if let Some(at) = self.key_header_at.take() {
+            let body = line.trim_start_matches([' ', '\t', '"', '\'', '+']);
+            if is_key_data(body) || body.starts_with("Proc-Type:") {
+                hits.push((at, key()));
+            }
+        }
+        if let Some(rest) = after_key_header(line) {
+            if !line.to_lowercase().contains(IGNORE_MARKER) {
+                match rest.strip_prefix("\\n") {
+                    Some(body) if is_key_data(body) => hits.push((number, key())),
+                    _ => self.key_header_at = Some(number),
+                }
+            }
+        }
+        hits
+    }
+}
+
+fn after_key_header(line: &str) -> Option<&str> {
+    let header = &line[line.find("-----BEGIN ")? + 11..];
+    let (kind, rest) = header.split_once("-----")?;
+    (kind.ends_with("PRIVATE KEY") || kind.ends_with("PRIVATE KEY BLOCK")).then_some(rest)
+}
+
+fn is_key_data(s: &str) -> bool {
+    run_from(s, 0, |b| {
+        b.is_ascii_alphanumeric() || b == b'+' || b == b'/' || b == b'='
+    })
+    .len()
+        >= 32
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    #[test]
-    fn test_severity_ordering() {
-        assert!(Severity::Critical > Severity::High);
-        assert!(Severity::High > Severity::Medium);
-        assert!(Severity::Medium > Severity::Low);
+    /// Tokens are built at run time so this source never contains a token-shaped string.
+    fn body(n: usize) -> String {
+        "A1b2C3d4E5f6G7h8I9j0".chars().cycle().take(n).collect()
+    }
+
+    fn ids(line: &str) -> Vec<String> {
+        scan_line_for_secrets(line)
+            .into_iter()
+            .map(|h| h.rule_id)
+            .collect()
     }
 
     #[test]
-    fn test_severity_parse() {
-        assert_eq!(Severity::parse("low"), Some(Severity::Low));
-        assert_eq!(Severity::parse("medium"), Some(Severity::Medium));
-        assert_eq!(Severity::parse("high"), Some(Severity::High));
-        assert_eq!(Severity::parse("critical"), Some(Severity::Critical));
+    fn severity_orders_and_round_trips() {
+        assert!(Critical > High && High > Medium && Medium > Severity::Low);
+        for s in [Severity::Low, Medium, High, Critical] {
+            assert_eq!(Severity::parse(s.label()), Some(s));
+        }
         assert_eq!(Severity::parse("invalid"), None);
     }
 
     #[test]
-    fn test_severity_label() {
-        assert_eq!(Severity::Low.label(), "low");
-        assert_eq!(Severity::Medium.label(), "medium");
-        assert_eq!(Severity::High.label(), "high");
-        assert_eq!(Severity::Critical.label(), "critical");
+    fn every_rule_fires_once_and_needs_its_full_length() {
+        for r in RULES {
+            let b = body(r.min_body).to_uppercase();
+            assert_eq!(ids(&format!("k={}{b}", r.prefix)), [r.id], "{}", r.id);
+            let short = &b[..r.min_body - 1];
+            assert!(ids(&format!("k={}{short}", r.prefix)).is_empty());
+        }
     }
 
     #[test]
-    fn test_redact_token() {
-        assert_eq!(redact_token("1234567890123456"), "123456****...3456");
-        assert_eq!(redact_token("short"), "****REDACTED****");
+    fn finds_a_real_token_after_a_placeholder() {
+        let line = format!("ghp_EXAMPLE{} ghp_{}", body(36), body(36));
+        assert_eq!(ids(&line), ["github-pat"]);
     }
 
     #[test]
-    fn test_shannon_entropy() {
-        assert_eq!(shannon_entropy("aaaa"), 0.0);
-        assert!(shannon_entropy("randomstring") > 3.0);
+    fn ordinary_words_and_short_fragments_are_quiet() {
+        assert!(ids("ghp_this_is_just_a_very_long_identifier_name_here").is_empty());
+        assert!(ids(&format!("xAKIA{}", body(16).to_uppercase())).is_empty());
+        assert!(ids("x = \"eyJhbGciOi\"").is_empty());
+        assert!(ids(&format!("ghp_{} # sentinel:ignore", body(36))).is_empty());
     }
 
     #[test]
-    fn test_is_placeholder() {
-        assert!(is_placeholder("example", "line"));
-        assert!(is_placeholder("your_token", "line"));
-        assert!(is_placeholder("replace_me", "line"));
-        assert!(is_placeholder("placeholder", "line"));
-        assert!(is_placeholder("dummy", "line"));
-        assert!(is_placeholder("redacted", "line"));
-        assert!(is_placeholder("xxxx", "line"));
-        assert!(is_placeholder("000000", "line"));
-        assert!(is_placeholder("<token>", "line"));
-        assert!(is_placeholder("akiaiosfodnn7example", "line"));
-        assert!(is_placeholder("token", "sentinel:ignore"));
-    }
-
-    #[test]
-    fn test_classify_leak_filename() {
+    fn boundary_allows_an_escaped_newline() {
         assert_eq!(
-            classify_leak_filename(".env"),
-            Some(("leak-env-file", "Environment file exposed"))
-        );
-        assert_eq!(
-            classify_leak_filename(".env.bak"),
-            Some(("leak-backup-file", "Backup file leak vector (.bak/.backup)"))
-        );
-        assert_eq!(
-            classify_leak_filename("gcp-service-account.json"),
-            Some((
-                "leak-credential-json",
-                "Service account or cleartext credential JSON"
-            ))
-        );
-        assert_eq!(
-            classify_leak_filename("clawdbot.json"),
-            Some((
-                "leak-credential-json",
-                "Service account or cleartext credential JSON"
-            ))
-        );
-        assert_eq!(classify_leak_filename(".env.example"), None);
-        assert_eq!(
-            classify_leak_filename("key.pem"),
-            Some(("leak-private-cert", "Private key or certificate archive"))
-        );
-        assert_eq!(
-            classify_leak_filename("id_rsa"),
-            Some(("leak-ssh-key", "Private SSH key file"))
+            ids(&format!("\"a\\nAKIA{}\"", body(16).to_uppercase())),
+            ["aws-access-key-id"]
         );
     }
 
     #[test]
-    fn test_scan_line_for_secrets() {
-        let line = format!("{}{}{}", "sk_", "live_", "12345678901234567890");
-        let hits = scan_line_for_secrets(&line);
-        assert_eq!(hits.len(), 1);
-        assert_eq!(hits[0].service, "Stripe");
-        assert_eq!(hits[0].rule_id, "stripe-live-key");
-        assert_eq!(hits[0].severity, Severity::Critical);
-        assert_eq!(hits[0].redacted, "sk_liv****...7890");
+    fn redaction_hides_short_tokens_entirely() {
+        assert_eq!(redact_token(&"z".repeat(23)), "****REDACTED****");
+        let t = format!("sk_live_{}", body(20));
+        assert_eq!(redact_token(&t), "sk_liv****...I9j0");
+    }
+
+    #[test]
+    fn jwt_severity_follows_the_role_claim() {
+        // Base64url of {"role":"service_role"}, {"role":"anon"} and {"sub":"1"}.
+        let jwt = |p: &str| format!("eyJhbGciOiJIUzI1NiJ9.{p}.{}", body(43));
+        assert_eq!(
+            ids(&jwt("eyJyb2xlIjoic2VydmljZV9yb2xlIn0")),
+            ["supabase-service-role-jwt"]
+        );
+        assert!(ids(&jwt("eyJyb2xlIjoiYW5vbiJ9")).is_empty());
+        assert_eq!(ids(&jwt("eyJzdWIiOiIxIn0")), ["jwt"]);
+    }
+
+    #[test]
+    fn leak_filenames() {
+        let id = |p| classify_leak_filename(p).map(|c| c.0);
+        assert_eq!(id("a/.env"), Some("leak-env-file"));
+        assert_eq!(id(".env.bak"), Some("leak-backup-file"));
+        assert_eq!(id("gcp-service-account.json"), Some("leak-credential-json"));
+        assert_eq!(id("clawdbot.json"), Some("leak-credential-json"));
+        assert_eq!(id("id_rsa"), Some("leak-ssh-key"));
+        for quiet in [".env.example", ".env.local.example", "notes.bak", "ca.pem"] {
+            assert_eq!(id(quiet), None, "{quiet}");
+        }
+    }
+
+    #[test]
+    fn private_key_needs_key_data_after_the_header() {
+        let head = format!("-----BEGIN RSA {}-----", "PRIVATE KEY");
+        let feed = |lines: &[&str]| {
+            let mut s = LineScanner::default();
+            lines
+                .iter()
+                .enumerate()
+                .flat_map(|(i, l)| s.feed(i + 1, l))
+                .map(|(n, h)| (n, h.rule_id))
+                .collect::<Vec<_>>()
+        };
+        let want = vec![(1, "private-key-block".to_string())];
+        assert_eq!(feed(&[&head, &body(64)]), want);
+        assert_eq!(feed(&[&format!("K=\"{head}\\n{}\"", body(64))]), want);
+        assert!(feed(&[&format!("s.contains(\"{head}\")"), "}"]).is_empty());
+        assert!(feed(&[&head, "..."]).is_empty());
     }
 }
