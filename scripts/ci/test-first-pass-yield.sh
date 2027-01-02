@@ -52,6 +52,11 @@ pr(7, "dropped", 1, "CLOSED", [("success", 1)])
 pr(8, "never-green", 1, "CLOSED", [("cancelled", 1)])
 pr(9, "open", 1, "OPEN", [("failure", 1)])
 pr(10, "no-ci", 1, "MERGED", [])
+pr(11, "census/nightly", 1, "MERGED", [("success", 1)], "docs/observability/ci-test-census.json")
+pr(12, "chore/capabilities-registry", 1, "MERGED", [("success", 1)], "docs/CAPABILITIES_REGISTRY.json")
+pr(13, "chore/audit-weekly-2026-12-01", 1, "MERGED", [("failure", 1)], "docs/audit.json")
+pr(14, "dependabot/cargo/all", 1, "CLOSED", [("failure", 1)], "Cargo.lock")
+pr(15, "fix/census-nightly", 1, "CLOSED", [("failure", 1)], "docs/census.md")
 run("clean", 1, "failure", event="workflow_dispatch")
 json.dump(dict(prs=prs, runs=runs), open(sys.argv[1], "w"))
 PY
@@ -75,10 +80,11 @@ check("a timed-out run is a failure", (rows[3]["first_pass"], rows[3]["failed"])
 check("a superseded run is not a failure", (rows[4]["first_pass"], rows[4]["runs"]), (True, 2))
 check("reused branch: runs stay with their own PR", (rows[5]["runs"], rows[6]["runs"], rows[6]["first_pass"]), (2, 1, True))
 check("a PR that never went green is not first pass", rows[8]["first_pass"], False)
-check("open and CI-less PRs are counted, not scored", (sorted(rows), rep["open_prs"], rep["no_ci_prs"]), ([1, 2, 3, 4, 5, 6, 7, 8], 1, 1))
+check("open and CI-less PRs are counted, not scored", (sorted(rows), rep["open_prs"], rep["no_ci_prs"]), ([*range(1, 9), *range(11, 16)], 1, 1))
 a = rep["all"]
-check("totals", (a["prs"], a["first_pass"], a["first_pass_landed"], a["runs"], a["destroyed"]), (8, 4, 3, 12, 2))
-check("doc and code split", (rep["doc"]["prs"], rep["code"]["prs"]), (2, 6))
+check("totals", (a["prs"], a["first_pass"], a["first_pass_landed"], a["runs"], a["destroyed"]), (13, 6, 5, 17, 4))
+check("doc, code and bot split", (rep["doc"]["prs"], rep["code"]["prs"], rep["bot"]["prs"]), (3, 6, 4))
+check("only bot-owned branches are bots", [n for n, r in rows.items() if r["class"] == "bot"], [11, 12, 13, 14])
 sys.exit(bool(bad))
 PY
 
@@ -95,7 +101,7 @@ expect_rc() {
     fi
 }
 expect_rc 0 "text report renders"
-grep -q 'landed-first-pass=37.5%' "$TMP/out" || { echo "FAIL: text report lacks landing yield"; cat "$TMP/out"; FAILS=1; }
+grep -q 'landed-first-pass=38.5%' "$TMP/out" || { echo "FAIL: text report lacks landing yield"; cat "$TMP/out"; FAILS=1; }
 expect_rc 0 "truncated window still reports" --limit 2
 grep -q 'WARN: hit --limit 2' "$TMP/out" || { echo "FAIL: truncation is silent"; FAILS=1; }
 STUB_FAIL=pr expect_rc 2 "failed PR query is an error, not an empty window"

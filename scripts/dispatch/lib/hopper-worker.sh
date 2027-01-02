@@ -82,7 +82,7 @@ else:
 }
 
 # hopper_pr_title <mission_id> [title]
-# '[m-<id>] <summary>' — the only mission title shape pr-hygiene accepts.
+# '[m-<id>] <summary>' — the mission title shape workers ship with.
 hopper_pr_title() {
     local _id="${1:-}" _title
     _title="$(printf '%s' "${2:-}" | tr '\r\n\t' '   ' | sed -E 's/  +/ /g; s/^ +//; s/ +$//')"

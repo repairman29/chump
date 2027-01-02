@@ -18,6 +18,9 @@
 #     branch names get reused (census/nightly had 17 PRs in two weeks).
 #   - A green run on attempt 2 is rework: GitHub shows only the last attempt.
 #   - A cancelled run is an attempt but no verdict (a newer push replaced it).
+#   - Scheduled bot PRs (census, capabilities registry, weekly audit, dependabot)
+#     are their own class. They nearly always pass, so counting them as code put
+#     a quiet week near the gate: 72.5% with them, 62.1% without (7d to 2027-01-02).
 #   - Merge-queue runs live on other branches and are not seen here.
 #   - A failed GitHub query exits 2. It is never reported as "no PRs".
 #
@@ -84,6 +87,8 @@ import sys
 SINCE, LIMIT = os.environ["SINCE"], int(os.environ["LIMIT"])
 AS_JSON = os.environ["AS_JSON"] == "1"
 GATE, MIN_PRS = int(os.environ["GATE"] or 0), int(os.environ["MIN_PRS"])
+# Head branches owned by automation; the names come from .github/workflows/*.yml.
+BOT_BRANCHES = ("census/nightly", "chore/capabilities-registry", "chore/audit-weekly-", "dependabot/")
 GATE_EXIT = {"pass": 0, "block": 3, "unmeasured": 4}
 RUN_LIMIT = 100
 NO_VERDICT = {"cancelled", "skipped", "neutral", "stale"}
@@ -119,9 +124,13 @@ def score(pr):
     attempts = sum(r["attempt"] for r in runs)
     # Doc-only has its own express lane; mixing it in hides the code number.
     paths = [f["path"] for f in pr.get("files") or []]
+    if pr["headRefName"].startswith(BOT_BRANCHES):
+        kind = "bot"
+    else:
+        kind = "doc" if paths and all(p.endswith(".md") for p in paths) else "code"
     return {
         "pr": pr["number"],
-        "class": "doc" if paths and all(p.endswith(".md") for p in paths) else "code",
+        "class": kind,
         "runs": attempts, "failed": failed, "reruns": attempts - len(runs),
         "first_pass": green > 0 and failed == 0 and attempts == len(runs),
         "merged": bool(pr["mergedAt"]),
@@ -169,6 +178,7 @@ report = {
     "all": summarize(rows),
     "code": summarize([r for r in rows if r["class"] == "code"]),
     "doc": summarize([r for r in rows if r["class"] == "doc"]),
+    "bot": summarize([r for r in rows if r["class"] == "bot"]),
     "rows": rows,
 }
 gate_exit = 0
@@ -187,7 +197,7 @@ if GATE:
     print(f"  GATE {report['gate']['status'].upper()}: {report['gate']['reason']}")
 if not rows:
     sys.exit(gate_exit)
-for label in ("all", "code", "doc"):
+for label in ("all", "code", "doc", "bot"):
     b = report[label]
     if b["prs"]:
         print(f"  {label:<5} PRs={b['prs']:<4} first-pass={b['first_pass_pct']}%  "
