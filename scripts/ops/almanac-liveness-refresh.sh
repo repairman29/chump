@@ -182,10 +182,10 @@ fi
 if [[ "$DRY_RUN" != "1" ]]; then
     LOCAL_BIN_DIR="$HOME/.local/bin"
     if mkdir -p "$LOCAL_BIN_DIR" 2>/dev/null && [[ -w "$LOCAL_BIN_DIR" ]]; then
-        if [[ -x "$ALMANAC_BIN" ]] && [[ ! -e "$LOCAL_BIN_DIR/almanac" || -L "$LOCAL_BIN_DIR/almanac" ]]; then
+        if [[ -x "$ALMANAC_BIN" && "$ALMANAC_BIN" != "$LOCAL_BIN_DIR/almanac" ]] && [[ ! -e "$LOCAL_BIN_DIR/almanac" || -L "$LOCAL_BIN_DIR/almanac" ]]; then
             ln -sf "$ALMANAC_BIN" "$LOCAL_BIN_DIR/almanac" 2>/dev/null || true
         fi
-        if [[ -x "$MCP_BIN" ]] && [[ ! -e "$LOCAL_BIN_DIR/almanac-mcp" || -L "$LOCAL_BIN_DIR/almanac-mcp" ]]; then
+        if [[ -x "$MCP_BIN" && "$MCP_BIN" != "$LOCAL_BIN_DIR/almanac-mcp" ]] && [[ ! -e "$LOCAL_BIN_DIR/almanac-mcp" || -L "$LOCAL_BIN_DIR/almanac-mcp" ]]; then
             ln -sf "$MCP_BIN" "$LOCAL_BIN_DIR/almanac-mcp" 2>/dev/null || true
         fi
         if [[ -x "$BUILD_SRC/scripts/almanac-shared" ]]; then
