@@ -18,9 +18,12 @@
 #     branch names get reused (census/nightly had 17 PRs in two weeks).
 #   - A green run on attempt 2 is rework: GitHub shows only the last attempt.
 #   - A cancelled run is an attempt but no verdict (a newer push replaced it).
+#   - audit.yml cancels its shards on a newer push, which turns `audit` and then
+#     `verified` red on the old commit (#6433). That run is "superseded", not
+#     failed, but only when the commit's checks show no other red lane.
 #   - Scheduled bot PRs (census, capabilities registry, weekly audit, dependabot)
 #     are their own class. They nearly always pass, so counting them as code put
-#     a quiet week near the gate: 72.5% with them, 62.1% without (7d to 2027-01-02).
+#     a quiet week near the gate: 73.2% with them, 65.5% without (7d to 2027-01-02).
 #   - Merge-queue runs live on other branches and are not seen here.
 #   - A failed GitHub query exits 2. It is never reported as "no PRs".
 #
@@ -106,21 +109,37 @@ def gh(*args):
     sys.exit(2)
 
 
+def superseded(run, runs):
+    """True when a run is red only because a newer push cancelled its audit."""
+    if not any(r["headSha"] != run["headSha"] and run["createdAt"] < r["createdAt"] < run["updatedAt"]
+               for r in runs):
+        return False
+    page = gh("api", f"repos/{{owner}}/{{repo}}/commits/{run['headSha']}/check-runs?per_page=100")
+    checks = page["check_runs"]
+    if page["total_count"] > len(checks):
+        return False  # an unseen lane may be red
+    red = {c["name"] for c in checks if c["conclusion"] != "success" and c["conclusion"] not in NO_VERDICT}
+    cancelled = any(c["name"].startswith("audit-shard") and c["conclusion"] == "cancelled" for c in checks)
+    return cancelled and red <= {"audit", "audit-required", "verified"}
+
+
 def score(pr):
     """One settled PR -> row, or None when CI never ran on it."""
     runs = gh("run", "list", "--branch", pr["headRefName"], "--workflow", "ci.yml",
               "--event", "pull_request", "--limit", str(RUN_LIMIT),
               "--created", f"{pr['createdAt']}..{pr['closedAt']}",
-              "--json", "conclusion,status,attempt")
+              "--json", "conclusion,status,attempt,headSha,createdAt,updatedAt")
     if not runs:
         return None  # a trigger problem, not a yield one
     if len(runs) == RUN_LIMIT:
         print(f"WARN: #{pr['number']} hit the {RUN_LIMIT}-run cap; its runs are undercounted",
               file=sys.stderr)
-    done = [r["conclusion"] for r in runs if r["status"] == "completed"]
-    green = done.count("success")
+    done = [r for r in runs if r["status"] == "completed"]
+    green = sum(r["conclusion"] == "success" for r in done)
     # timed_out, startup_failure and action_required block a PR as failure does.
-    failed = sum(c != "success" and c not in NO_VERDICT for c in done)
+    red = [r for r in done if r["conclusion"] != "success" and r["conclusion"] not in NO_VERDICT]
+    stale = sum(superseded(r, runs) for r in red)
+    failed = len(red) - stale
     attempts = sum(r["attempt"] for r in runs)
     # Doc-only has its own express lane; mixing it in hides the code number.
     paths = [f["path"] for f in pr.get("files") or []]
@@ -131,7 +150,7 @@ def score(pr):
     return {
         "pr": pr["number"],
         "class": kind,
-        "runs": attempts, "failed": failed, "reruns": attempts - len(runs),
+        "runs": attempts, "failed": failed, "superseded": stale, "reruns": attempts - len(runs),
         "first_pass": green > 0 and failed == 0 and attempts == len(runs),
         "merged": bool(pr["mergedAt"]),
     }

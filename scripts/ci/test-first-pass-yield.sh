@@ -24,6 +24,10 @@ elif args[:2] == ["run", "list"]:
     lo, hi = opt("--created").split("..")
     print(json.dumps([r for r in data["runs"] if r["branch"] == opt("--branch")
                       and r["event"] == opt("--event") and lo <= r["createdAt"] <= hi]))
+elif args[0] == "api":
+    checks = data["checks"][args[1].split("/commits/")[1].split("/")[0]]
+    print(json.dumps(dict(total_count=data.get("check_total", len(checks)),
+                          check_runs=[dict(name=n, conclusion=c) for n, c in checks])))
 else:
     sys.exit(f"unexpected gh call: {args}")
 STUB
@@ -41,6 +45,7 @@ def pr(num, branch, day, state, results, path="src/a.rs"):
         run(branch, day, conclusion, attempt)
 def run(branch, day, conclusion, attempt=1, event="pull_request"):
     runs.append(dict(branch=branch, event=event, createdAt=f"2026-12-{day:02}T02:00:00Z",
+                     updatedAt=f"2026-12-{day:02}T02:30:00Z", headSha="same",
                      status="completed", conclusion=conclusion, attempt=attempt))
 pr(1, "clean", 1, "MERGED", [("success", 1)])
 pr(2, "rerun", 1, "MERGED", [("success", 2)])
@@ -61,6 +66,32 @@ run("clean", 1, "failure", event="workflow_dispatch")
 json.dump(dict(prs=prs, runs=runs), open(sys.argv[1], "w"))
 PY
 echo '{"prs": [], "runs": []}' >"$TMP/empty.json"
+# A newer push cancels audit.yml's shards, which turns `audit` and then `verified`
+# red on the old commit (#6433). Each PR: a red run on "old<N>", then a green one.
+python3 - "$TMP/stale.json" <<'PY'
+import json, sys
+prs, runs, checks = [], [], {}
+def pr(num, old_checks, next_push="02:10", next_sha="new"):
+    prs.append(dict(number=num, headRefName=f"b{num}", state="MERGED", createdAt="2026-12-01T01:00:00Z",
+                    closedAt="2026-12-01T12:00:00Z", mergedAt="2026-12-01T12:00:00Z", files=[{"path": "src/a.rs"}]))
+    old = f"old{num}"
+    checks[old] = old_checks
+    for sha, start, end, conclusion in ((old, "02:00", "02:30", "failure"),
+                                        (next_sha or old, next_push, "04:00", "success")):
+        runs.append(dict(branch=f"b{num}", event="pull_request", headSha=sha, status="completed", attempt=1,
+                         createdAt=f"2026-12-01T{start}:00Z", updatedAt=f"2026-12-01T{end}:00Z", conclusion=conclusion))
+knock_on = [("audit-shard (1)", "cancelled"), ("audit", "failure"), ("audit-required", "failure"),
+            ("verified", "failure"), ("clippy", "success"), ("Universal (macos-latest)", "cancelled")]
+pr(1, knock_on)
+pr(2, knock_on + [("cargo-test", "failure")])
+pr(3, knock_on + [("audit-shard (2)", "failure")])
+pr(4, [c for c in knock_on if c[1] != "cancelled"])
+pr(5, knock_on, next_push="02:40")
+pr(6, knock_on, next_sha=None)
+pr(7, knock_on + [("clippy", "timed_out")])
+json.dump(dict(prs=prs, runs=runs, checks=checks), open(sys.argv[1], "w"))
+json.dump(dict(prs=prs[:1], runs=runs, checks=checks, check_total=101), open(sys.argv[1] + ".partial", "w"))
+PY
 
 export PATH="$TMP/bin:$PATH" STUB_DATA="$TMP/data.json"
 
@@ -88,6 +119,29 @@ check("only bot-owned branches are bots", [n for n, r in rows.items() if r["clas
 sys.exit(bool(bad))
 PY
 
+STUB_DATA="$TMP/stale.json" bash "$YIELD" --json >"$TMP/stale.out"
+STUB_DATA="$TMP/stale.json.partial" bash "$YIELD" --json >"$TMP/partial.out"
+python3 - "$TMP/stale.out" "$TMP/partial.out" <<'PY'
+import json, sys
+rows, partial = ({r["pr"]: r for r in json.load(open(f))["rows"]} for f in sys.argv[1:])
+bad = 0
+def check(desc, r, superseded):
+    global bad
+    got = (r["first_pass"], r["failed"], r.get("superseded"), r["runs"])
+    want = (bool(superseded), 1 - superseded, superseded, 2)
+    bad += got != want
+    print(f"{'PASS' if got == want else 'FAIL'}: {desc}" + ("" if got == want else f" (got {got}, want {want})"))
+check("red only because a newer push cancelled audit is superseded", rows[1], 1)
+check("a red lane on a superseded commit is still a failure", rows[2], 0)
+check("a failed audit shard is still a failure", rows[3], 0)
+check("red audit with nothing cancelled is still a failure", rows[4], 0)
+check("a push after the run ended does not excuse it", rows[5], 0)
+check("a second run of the same commit does not excuse it", rows[6], 0)
+check("a timed-out lane on a superseded commit is still a failure", rows[7], 0)
+check("a partial check list excuses nothing", partial[1], 0)
+sys.exit(bool(bad))
+PY
+
 FAILS=0
 # expect_rc <want> <description> <args...>
 expect_rc() {
@@ -106,6 +160,7 @@ expect_rc 0 "truncated window still reports" --limit 2
 grep -q 'WARN: hit --limit 2' "$TMP/out" || { echo "FAIL: truncation is silent"; FAILS=1; }
 STUB_FAIL=pr expect_rc 2 "failed PR query is an error, not an empty window"
 STUB_FAIL=run expect_rc 2 "failed run query is an error, not a skipped PR"
+STUB_FAIL=api STUB_DATA="$TMP/stale.json" expect_rc 2 "failed check query is an error, not an excuse"
 STUB_DATA="$TMP/empty.json" expect_rc 0 "empty window is not an error" --json
 expect_rc 1 "rejects a non-numeric window" --days soon
 
