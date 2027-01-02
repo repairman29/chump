@@ -215,14 +215,11 @@ unset _pr_body_source
 file_mentioned_in_pr_body() {
     local f="$1"
     [[ -z "$PR_BODY_FOR_B" ]] && return 1
-    local base; base="$(basename "$f")"
-    # Markdown link form: [...](path) or [...](.../path) — match on basename
-    # so a relative-vs-absolute path style difference still hits.
-    if echo "$PR_BODY_FOR_B" | grep -qE "\]\([^)]*${base//./\\.}\)"; then
-        return 0
-    fi
-    # Plain-text mention: the full path or just the basename appears in prose.
-    if echo "$PR_BODY_FOR_B" | grep -qF "$f" || echo "$PR_BODY_FOR_B" | grep -qF "$base"; then
+    local base="${f##*/}"
+    # Use shell builtins instead of `echo | grep -q`: under `set -o pipefail`,
+    # a match early in a >64KB PR body triggers SIGPIPE on echo and turns a
+    # real match into a false-positive silent-revert block.
+    if [[ "$PR_BODY_FOR_B" == *"$f"* || "$PR_BODY_FOR_B" == *"$base"* ]]; then
         return 0
     fi
     return 1
@@ -276,7 +273,7 @@ fi
 extract_gap_ids() {
     tr '[:lower:]' '[:upper:]' \
         | grep -oE 'ZERO-WASTE-[0-9]+|[A-Z]{3,}-[0-9]+' \
-        | grep -vE '^(RUSTSEC|CVE|CWE|GHSA)-' \
+        | grep -vE '^(RUSTSEC|CVE|CWE|GHSA|UTF|SHA|AES|ISO|RFC|HTTP|HTTPS|TLS|SSL|FTS|ARM|POSIX|IEEE|ASCII|ANSI|OPUS|SONNET|HAIKU|CLAUDE|QWEN|LLAMA|GEMMA|GPT|MISTRAL|DEEPSEEK|MACOS|UBUNTU|PYTHON|NODE|RUST|CARGO)-' \
         | sort -u || true
 }
 # Phrases that name the next gap as context rather than as work in this PR.
@@ -296,11 +293,30 @@ while IFS= read -r _gid; do
 done < <(printf '%s' "$_title_uc" | extract_gap_ids)
 
 if [[ "${#_gap_ids_in_title[@]}" -ge 2 ]]; then
-    # Check allow-list label
+    # Check allow-list label (resolve explicit PR number first for detached-HEAD CI).
     _bundle_ok=0
+    _labels=""
     if command -v gh &>/dev/null; then
-        _labels="$(gh pr view --json labels -q '.labels[].name' 2>/dev/null || true)"
-        echo "$_labels" | grep -q "intentional-bundle" && _bundle_ok=1
+        _pr_num_for_c="${PR_NUMBER:-}"
+        if [[ -z "$_pr_num_for_c" && -n "${GITHUB_EVENT_PATH:-}" && -f "${GITHUB_EVENT_PATH:-}" ]] \
+            && command -v jq &>/dev/null; then
+            _pr_num_for_c="$(jq -r '.pull_request.number // empty' "$GITHUB_EVENT_PATH" 2>/dev/null || true)"
+        fi
+        if [[ -n "$_pr_num_for_c" && -n "${GITHUB_REPOSITORY:-}" ]]; then
+            _labels="$(gh pr view "$_pr_num_for_c" --repo "$GITHUB_REPOSITORY" \
+                --json labels -q '.labels[].name' 2>/dev/null || true)"
+        fi
+        if [[ -z "$_labels" ]]; then
+            _labels="$(gh pr view --json labels -q '.labels[].name' 2>/dev/null || true)"
+        fi
+        unset _pr_num_for_c
+    fi
+    if [[ -z "$_labels" && -n "${GITHUB_EVENT_PATH:-}" && -f "${GITHUB_EVENT_PATH:-}" ]] \
+        && command -v jq &>/dev/null; then
+        _labels="$(jq -r '.pull_request.labels[]?.name // empty' "$GITHUB_EVENT_PATH" 2>/dev/null || true)"
+    fi
+    if [[ -n "$_labels" ]] && grep -qxF "intentional-bundle" <<< "$_labels"; then
+        _bundle_ok=1
     fi
 
     if [[ "$_bundle_ok" -eq 1 ]]; then

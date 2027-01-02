@@ -102,6 +102,123 @@ class ReplayTest(unittest.TestCase):
         code, out, err = bench("--corpus", self.corpus_with(edit), "--only", "pr-699")
         self.assertEqual(code, 0, out + err)
 
+    def test_catches_crate_stem_normalization_regression(self):
+        gate = self.fault(MASS, 'dir2_stem="${dir2_norm#chump_}"', 'dir2_stem=""')
+        self.assert_drift("pr-465", "mass.pr", "block", "--mass-gate", gate)
+
+    def _run_mass_in_repo(self, files_base, files_head, commit_msg, extra_env=None, gh_script=None):
+        repo = Path(tempfile.mkdtemp(dir=self.tmp, prefix="mass-edge-"))
+        bin_dir = repo.parent / (repo.name + "-bin")
+        bin_dir.mkdir()
+        env = {k: v for k, v in __import__("os").environ.items()
+               if not k.startswith(("GIT_", "GITHUB_", "GH_", "PR_", "CHUMP_"))}
+        env.update(
+            HOME=str(repo.parent),
+            GIT_CONFIG_NOSYSTEM="1",
+            GIT_CONFIG_GLOBAL="/dev/null",
+            GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t",
+            GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@t",
+            CHUMP_AMBIENT_LOG=str(repo.parent / "amb.jsonl"),
+        )
+        if gh_script is not None:
+            gh = bin_dir / "gh"
+            gh.write_text(gh_script, encoding="utf-8")
+            gh.chmod(0o755)
+            env["PATH"] = f"{bin_dir}:{env['PATH']}"
+        if extra_env:
+            env.update(extra_env)
+
+        def git(*args):
+            subprocess.run(["git", *args], cwd=repo, env=env, check=True,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+
+        git("init", "-q", "-b", "main")
+        for rel, content in files_base.items():
+            p = repo / rel
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text(content, encoding="utf-8")
+        git("add", "-A", "-f")
+        git("commit", "-q", "-m", "base")
+        git("update-ref", "refs/remotes/origin/main", "HEAD")
+        git("checkout", "-q", "-b", "pr")
+        for rel, content in files_head.items():
+            p = repo / rel
+            if content is None:
+                p.unlink()
+            else:
+                p.parent.mkdir(parents=True, exist_ok=True)
+                p.write_text(content, encoding="utf-8")
+        git("add", "-A", "-f")
+        git("commit", "-q", "-m", commit_msg)
+        return subprocess.run(["bash", str(MASS), "--base", "main"], cwd=repo, env=env,
+                              capture_output=True, text=True)
+
+    def test_detached_head_ci_pr_lookup_for_mass_and_narrow_scope(self):
+        # Bare `gh pr view` exits 1 (Actions detached HEAD); explicit PR number succeeds.
+        gh_detached = """#!/usr/bin/env bash
+if [[ "$1" == "pr" && "$2" == "view" ]]; then
+  shift 2
+  [[ "${1:-}" != --* && -n "${1:-}" ]] || exit 1
+  case "$*" in
+    *"--json title,body"*) printf '{"title":"chore: cleanup","body":"Intentional deletion of old_widget.rs"}\\n' ;;
+    *"--json title"*)      printf 'chore(gaps): stale commit but labeled\\n' ;;
+    *"--json labels"*)     printf 'cross-cutting-acknowledged\\n' ;;
+    *) exit 1 ;;
+  esac
+  exit 0
+fi
+exit 1
+"""
+        big = "".join(f"line {i}\n" for i in range(180))
+        # 1. Rule B body mention resolved via PR_NUMBER + GITHUB_REPOSITORY
+        res = self._run_mass_in_repo(
+            {"src/old_widget.rs": big},
+            {"src/old_widget.rs": None},
+            "chore: cleanup",
+            extra_env={"PR_NUMBER": "42", "GITHUB_REPOSITORY": "repairman29/chump"},
+            gh_script=gh_detached,
+        )
+        self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+
+        # 2. Rule C respects PR_TITLE env over stale chore(gaps): commit subject
+        res = self._run_mass_in_repo(
+            {"src/a.rs": "fn a() {}\n"},
+            {"src/a.rs": "fn a() { let _ = 1; }\n"},
+            "chore(gaps): original stale commit",
+            extra_env={"PR_TITLE": "fix(a): retitled PR", "PR_NUMBER": "42",
+                       "GITHUB_REPOSITORY": "repairman29/chump"},
+            gh_script=gh_detached,
+        )
+        self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+
+        # 3. Rule C cross-cutting-acknowledged label resolved via PR_NUMBER + GITHUB_REPOSITORY
+        res = self._run_mass_in_repo(
+            {"src/a.rs": "fn a() {}\n"},
+            {"src/a.rs": "fn a() { let _ = 2; }\n"},
+            "chore(gaps): cross-cutting with label",
+            extra_env={"PR_NUMBER": "42", "GITHUB_REPOSITORY": "repairman29/chump"},
+            gh_script=gh_detached,
+        )
+        self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+
+    def test_narrow_scope_allows_gap_docs_and_root_markdown(self):
+        # Legit historical shapes from merged-pr-replay (pr-702, pr-1425) + root markdown docs:
+        for files_base, files_head, title in [
+            ({"docs/gaps.yaml": "a: 1\n"}, {"docs/gaps.yaml": "a: 2\n"}, "chore(gaps): add row"),
+            ({"docs/SOAK_72H_LOG.md": "x\n"}, {"docs/SOAK_72H_LOG.md": "y\n"}, "chore(gaps): sync log"),
+            ({"README.md": "hi\n"}, {"README.md": "hello\n"}, "docs: update README"),
+        ]:
+            res = self._run_mass_in_repo(files_base, files_head, title, extra_env={"PR_TITLE": title})
+            self.assertEqual(res.returncode, 0, f"{title}: {res.stdout}{res.stderr}")
+
+        # Out-of-scope source/script edits under narrow prefixes must STILL block.
+        for files_base, files_head, title in [
+            ({"src/main.rs": "fn main(){}\n"}, {"src/main.rs": "fn main(){let _=1;}\n"}, "chore(gaps): sneak src"),
+            ({"scripts/helper.sh": "echo 1\n"}, {"scripts/helper.sh": "echo 2\n"}, "docs: sneak script"),
+        ]:
+            res = self._run_mass_in_repo(files_base, files_head, title, extra_env={"PR_TITLE": title})
+            self.assertEqual(res.returncode, 1, f"{title}: expected block, got {res.stdout}{res.stderr}")
+
     def test_crashed_block_is_not_a_pass(self):
         gate = self.fault(BOT_MERGE, "_sg_adds_floor=$((", "false; _sg_adds_floor=$((")
         self.assert_drift("pr-699", "scratch", "error", "--bot-merge", gate)

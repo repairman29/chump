@@ -151,6 +151,55 @@ if [[ "$ORIG_BEFORE2" == "$ORIG_AFTER2" ]]; then
 else
     fail "HEAD should be restored even on block ($ORIG_BEFORE2 → $ORIG_AFTER2)"
 fi
+cd - >/dev/null
+
+# ── Test 4 & 5: real pre-commit-obs-budget.sh under strict mode (m-fe9f8060) ─
+# Pure test-suite additions (tests/test_*.py, tests/*.rs, scripts/eval/test_*.py)
+# must NOT false-block under CHUMP_OBS_BUDGET_STRICT=1, while uninstrumented
+# production feature code (>50 lines in src/*.rs) must STILL block.
+echo "--- Test 4: strict obs-budget passes pure test additions (tests/test_*.py) ---"
+OBS_HOOK="$REPO_ROOT/scripts/git-hooks/pre-commit-obs-budget.sh"
+FAKE_OBS="$TMP/repo-obs"
+mkdir -p "$FAKE_OBS/tests" "$FAKE_OBS/src"
+git -C "$FAKE_OBS" init -q -b main
+git -C "$FAKE_OBS" config user.email t@t && git -C "$FAKE_OBS" config user.name t
+echo "base" > "$FAKE_OBS/README.md"
+git -C "$FAKE_OBS" add . && git -C "$FAKE_OBS" commit -q -m "base"
+
+python3 -c 'print("\n".join(f"def test_case_{i}(): assert {i} == {i}" for i in range(80)))' > "$FAKE_OBS/tests/test_pr_provenance.py"
+git -C "$FAKE_OBS" add tests/test_pr_provenance.py
+OUT4=$(cd "$FAKE_OBS" && CHUMP_OBS_BUDGET_STRICT=1 bash "$OBS_HOOK" 2>&1)
+RC4=$?
+if [[ "$RC4" -eq 0 ]]; then
+    ok "strict obs-budget allows pure tests/test_*.py addition (no false block)"
+else
+    fail "strict obs-budget false-blocked tests/test_*.py (rc=$RC4, out=$OUT4)"
+fi
+
+echo "--- Test 4b: strict obs-budget passes CI gate edits (scripts/ci/check-*.sh) ---"
+git -C "$FAKE_OBS" reset -q
+mkdir -p "$FAKE_OBS/scripts/ci"
+python3 -c 'print("#!/usr/bin/env bash\n" + "\n".join(f"x_{i}={i}" for i in range(80)))' > "$FAKE_OBS/scripts/ci/check-example.sh"
+git -C "$FAKE_OBS" add scripts/ci/check-example.sh
+OUT4B=$(cd "$FAKE_OBS" && CHUMP_OBS_BUDGET_STRICT=1 bash "$OBS_HOOK" 2>&1)
+RC4B=$?
+if [[ "$RC4B" -eq 0 ]]; then
+    ok "strict obs-budget allows scripts/ci/check-*.sh gate edits (no false block)"
+else
+    fail "strict obs-budget false-blocked scripts/ci/check-*.sh (rc=$RC4B, out=$OUT4B)"
+fi
+
+echo "--- Test 5: strict obs-budget still blocks >50 lines of uninstrumented src/*.rs ---"
+git -C "$FAKE_OBS" reset -q
+python3 -c 'print("\n".join(f"pub fn f_{i}() -> usize {{ {i} }}" for i in range(80)))' > "$FAKE_OBS/src/feature.rs"
+git -C "$FAKE_OBS" add src/feature.rs
+OUT5=$(cd "$FAKE_OBS" && CHUMP_OBS_BUDGET_STRICT=1 bash "$OBS_HOOK" 2>&1)
+RC5=$?
+if [[ "$RC5" -ne 0 ]] && grep -q "observability-budget guard blocked" <<< "$OUT5"; then
+    ok "strict obs-budget still blocks uninstrumented src/*.rs addition"
+else
+    fail "strict obs-budget should block uninstrumented src/*.rs (rc=$RC5, out=$OUT5)"
+fi
 
 # ── Summary ─────────────────────────────────────────────────────────────────
 echo
