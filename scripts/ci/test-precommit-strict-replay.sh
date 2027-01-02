@@ -189,6 +189,19 @@ else
     fail "strict obs-budget false-blocked scripts/ci/check-*.sh (rc=$RC4B, out=$OUT4B)"
 fi
 
+echo "--- Test 4c: strict obs-budget passes offline eval harnesses (scripts/eval/*.py) ---"
+git -C "$FAKE_OBS" reset -q
+mkdir -p "$FAKE_OBS/scripts/eval"
+python3 -c 'print("#!/usr/bin/env python3\n" + "\n".join(f"def step_{i}(): return {i}" for i in range(80)))' > "$FAKE_OBS/scripts/eval/replay-eval.py"
+git -C "$FAKE_OBS" add scripts/eval/replay-eval.py
+OUT4C=$(cd "$FAKE_OBS" && CHUMP_OBS_BUDGET_STRICT=1 bash "$OBS_HOOK" 2>&1)
+RC4C=$?
+if [[ "$RC4C" -eq 0 ]]; then
+    ok "strict obs-budget allows scripts/eval/*.py offline eval harnesses (no false block)"
+else
+    fail "strict obs-budget false-blocked scripts/eval/*.py (rc=$RC4C, out=$OUT4C)"
+fi
+
 echo "--- Test 5: strict obs-budget still blocks >50 lines of uninstrumented src/*.rs ---"
 git -C "$FAKE_OBS" reset -q
 python3 -c 'print("\n".join(f"pub fn f_{i}() -> usize {{ {i} }}" for i in range(80)))' > "$FAKE_OBS/src/feature.rs"

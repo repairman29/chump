@@ -91,13 +91,14 @@ fi
 # numstat = added\tremoved\tpath ; we want only added across our code
 # extensions, ignoring the guard's own test fixtures and hook plumbing.
 #
-# INFRA-1398 / m-fe9f8060: also exclude test and CI-gate scripts
-# (scripts/ci/test-*.sh, scripts/ci/check-*.sh, tests/**, crates/*/tests/**,
-# test_*.py, *_test.py) — they don't emit runtime events because they ARE the
-# observability (the assertions/gates themselves). Same for scripts/git-hooks/*.
+# INFRA-1398 / m-fe9f8060 / m-5c284262: also exclude test, CI-gate, and offline
+# eval-harness scripts (scripts/ci/test-*.sh, scripts/ci/check-*.sh,
+# scripts/eval/*, tests/**, crates/*/tests/**, test_*.py, *_test.py) — they
+# don't emit runtime events because they ARE the observability/eval harnesses
+# themselves. Same for scripts/git-hooks/*.
 STATS=$(git diff --cached --numstat --diff-filter=ACM -- \
     '*.rs' '*.sh' '*.py' 2>/dev/null \
-    | grep -vE '(scripts/git-hooks/|scripts/ci/test-|scripts/ci/check-|[[:space:]]([^[:space:]]*/)?tests/|[[:space:]]([^[:space:]]*/)?test_[^/]+\.py$|[[:space:]][^[:space:]]*_test\.py$)' \
+    | grep -vE '(scripts/git-hooks/|scripts/ci/test-|scripts/ci/check-|scripts/eval/|[[:space:]]([^[:space:]]*/)?tests/|[[:space:]]([^[:space:]]*/)?test_[^/]+\.py$|[[:space:]][^[:space:]]*_test\.py$)' \
     || true)
 
 if [[ -z "$STATS" ]]; then

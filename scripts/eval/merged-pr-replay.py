@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""merged-pr-replay.py - replay historical merged PRs through the PR scope gate.
+"""merged-pr-replay.py - replay historical merged PRs through the PR scope and title gates.
 
 For each corpus row this rebuilds the PR's *shape* (title, body, labels, commit
 subjects, added/modified/deleted paths, gap linkage, age of deleted files) in a
 throwaway git repo, runs the real scripts/ci/check-pr-scope.sh against it, and
-compares the rules that fired with the row's `expect`. A gate edit that starts
+compares the rules that fired with the row's `expect`. Rows that also carry
+`expect_title` ("pass" | "refuse") are replayed through the real
+scripts/ci/test-pr-title-gap-id.sh --check-only gate. A gate edit that starts
 blocking PRs we were right to merge, or stops catching ones we were not, fails
 here before it reaches a live PR. Offline: `gh` is stubbed, no network, no LLM.
 
@@ -16,12 +18,15 @@ Corpus (JSONL, default scripts/ci/fixtures/merged-pr-replay.jsonl), one per row:
   kind            "historical" (as merged) | "counterfactual" (one edited fact)
   pr, merged_at   provenance on GitHub
   title, body, labels, commits (subjects, oldest first)
+  head_ref        optional head branch name for PR-title branch-derivation check
+  author          optional PR author login for bot allowlist check
   files           [[status, path], ...] with status A | M | D
   deleted_age_h   {path: hours between last touch on main and merge}; a deleted
                   path absent here was not measured and is replayed as old
   depends_on      {gap_id: [gap_id, ...]} links seeded into state.db, taken from
                   the per-gap YAML mirror; a gap absent here has no recorded link
   expect          rules that must fire, e.g. ["A"]; [] means the gate passes
+  expect_title    optional "pass" | "refuse" verdict for test-pr-title-gap-id.sh
   why             reason for the expectation
   known_wrong     true when `expect` pins a verdict we think is a gate mistake;
                   fixing the gate shows up as drift, then update the row
@@ -47,6 +52,7 @@ MIN_HISTORICAL = 20
 OLD_HOURS = 24 * 90
 FIRED_RE = re.compile(r"^\[FAIL\] (?:CREDIBLE-041 )?Rule ([A-Z]) \(", re.M)
 PASS_LINE = "all PR scope checks passed"
+TITLE_VERDICTS = ("pass", "refuse")
 REQUIRED = ("id", "kind", "pr", "merged_at", "title", "commits", "files", "expect", "why")
 
 GH_STUB = """#!/usr/bin/env bash
@@ -88,6 +94,8 @@ def load_corpus(path):
             raise CorpusError(f"{row['id']}: commits and files must be non-empty")
         if not set(row["expect"]) <= set(RULES):
             raise CorpusError(f"{row['id']}: expect must be drawn from {RULES}")
+        if "expect_title" in row and row["expect_title"] not in TITLE_VERDICTS:
+            raise CorpusError(f"{row['id']}: expect_title must be in {TITLE_VERDICTS}")
         for status, name in row["files"]:
             if status not in ("A", "M", "D"):
                 raise CorpusError(f"{row['id']}: unsupported status {status!r}")
@@ -103,6 +111,11 @@ def load_corpus(path):
     for rule in RULES:
         if not any(rule in r["expect"] for r in rows):
             raise CorpusError(f"no row expects rule {rule} to fire")
+    title_rows = [r for r in rows if "expect_title" in r]
+    if title_rows:
+        for verdict in TITLE_VERDICTS:
+            if not any(r["expect_title"] == verdict for r in title_rows):
+                raise CorpusError(f"no row expects title verdict {verdict!r}")
     return rows
 
 
@@ -212,10 +225,34 @@ def replay(row, gate, tmp):
     return fired, None, output
 
 
+def replay_title(row, title_gate, home):
+    """Run scripts/ci/test-pr-title-gap-id.sh --check-only on one row."""
+    env = clean_env(home)
+    env.update(
+        PR_TITLE=row["title"],
+        HEAD_REF=row.get("head_ref", ""),
+        PR_AUTHOR=row.get("author", ""),
+    )
+    try:
+        run = subprocess.run(["bash", str(title_gate), "--check-only"], env=env,
+                             capture_output=True, text=True, timeout=15)
+    except subprocess.TimeoutExpired:
+        return None, "title gate timed out after 15s", ""
+    output = run.stdout + run.stderr
+    if run.returncode == 0:
+        if "PASS:" not in run.stdout:
+            return None, "title gate exit 0 without PASS line", output
+        return "pass", None, output
+    if run.returncode == 1 and "[FAIL]" in run.stderr:
+        return "refuse", None, output
+    return None, f"title gate exit {run.returncode} with unexpected output", output
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--corpus", default=REPO / "scripts/ci/fixtures/merged-pr-replay.jsonl")
     parser.add_argument("--gate", default=REPO / "scripts/ci/check-pr-scope.sh")
+    parser.add_argument("--title-gate", default=REPO / "scripts/ci/test-pr-title-gap-id.sh")
     parser.add_argument("--only", metavar="ID", nargs="+", help="replay just these row ids")
     parser.add_argument("--json", action="store_true", help="print a JSON report")
     args = parser.parse_args()
@@ -229,6 +266,7 @@ def main():
     if not gate.is_file():
         print(f"ERROR: gate not found: {gate}", file=sys.stderr)
         return 2
+    title_gate = Path(args.title_gate).resolve()
     try:
         rows = load_corpus(args.corpus)
         if args.only:
@@ -240,33 +278,62 @@ def main():
         print(f"ERROR: corpus: {exc}", file=sys.stderr)
         return 2
 
+    if any("expect_title" in r for r in rows) and not title_gate.is_file():
+        print(f"ERROR: title gate not found: {title_gate}", file=sys.stderr)
+        return 2
+
     results = []
     for row in rows:
         with tempfile.TemporaryDirectory(prefix="pr-replay-") as tmp:
+            tmp_path = Path(tmp)
             try:
-                fired, error, output = replay(row, gate, Path(tmp))
+                fired, error, output = replay(row, gate, tmp_path)
             except subprocess.CalledProcessError as exc:
                 print(f"ERROR: {row['id']}: {exc}: {exc.stderr}", file=sys.stderr)
                 return 2
-        ok = error is None and fired == sorted(row["expect"])
-        results.append({"id": row["id"], "kind": row["kind"], "expect": sorted(row["expect"]),
-                        "fired": fired, "error": error, "ok": ok})
+            title_expect = row.get("expect_title")
+            title_got, title_error, title_output = (None, None, "")
+            if title_expect is not None:
+                title_got, title_error, title_output = replay_title(row, title_gate, tmp_path / "home")
+        scope_ok = error is None and fired == sorted(row["expect"])
+        title_ok = title_expect is None or (title_error is None and title_got == title_expect)
+        ok = scope_ok and title_ok
+        rec = {"id": row["id"], "kind": row["kind"], "expect": sorted(row["expect"]),
+               "fired": fired, "error": error, "ok": ok}
+        if title_expect is not None:
+            rec.update(title_expect=title_expect, title_got=title_got, title_error=title_error)
+        results.append(rec)
         if not args.json:
+            title_tag = f" title={title_got or 'err'}(want {title_expect})" if title_expect is not None else ""
             print(f"{'ok   ' if ok else 'DRIFT'} {row['id']}: "
-                  f"expect={','.join(row['expect']) or 'pass'} got={','.join(fired) or 'pass'}")
+                  f"expect={','.join(row['expect']) or 'pass'} got={','.join(fired) or 'pass'}{title_tag}")
             if not ok:
                 print(f"      why expected: {row['why']}")
                 if error:
                     print(f"      error: {error}")
-                print("".join(f"      | {line}\n" for line in output.splitlines()), end="")
+                if not scope_ok:
+                    print("".join(f"      | {line}\n" for line in output.splitlines()), end="")
+                if title_error:
+                    print(f"      title_error: {title_error}")
+                if not title_ok:
+                    print("".join(f"      | {line}\n" for line in title_output.splitlines()), end="")
 
     report = {
         "rows": len(results),
         "historical": sum(r["kind"] == "historical" for r in results),
+        "title_checked": sum("title_expect" in r for r in results),
         "drift": sum(not r["ok"] for r in results),
-        "false_blocks": sum(bool(set(r["fired"]) - set(r["expect"])) for r in results),
+        "false_blocks": sum(
+            bool(set(r["fired"]) - set(r["expect"]))
+            or (r.get("title_expect") == "pass" and r.get("title_got") == "refuse")
+            for r in results
+        ),
         "known_wrong": sum(bool(r.get("known_wrong")) for r in rows),
-        "missed": sum(bool(set(r["expect"]) - set(r["fired"])) for r in results),
+        "missed": sum(
+            bool(set(r["expect"]) - set(r["fired"]))
+            or (r.get("title_expect") == "refuse" and r.get("title_got") == "pass")
+            for r in results
+        ),
     }
     if args.json:
         print(json.dumps(dict(report, results=results), indent=2))

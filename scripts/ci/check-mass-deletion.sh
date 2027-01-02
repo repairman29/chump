@@ -106,6 +106,7 @@ fi
 
 # Collect PR context: title + body from gh CLI / event payload if available, else commit messages
 PR_CONTEXT=""
+PR_TITLE_FROM_INFO=""
 if [[ -n "${PR_BODY_OVERRIDE:-}" ]]; then
     PR_CONTEXT="$(printf '%s %s' "${PR_TITLE_OVERRIDE:-${PR_TITLE:-}}" "$PR_BODY_OVERRIDE" | tr '[:upper:]' '[:lower:]')"
 elif command -v gh &>/dev/null; then
@@ -123,6 +124,11 @@ import json,sys
 d = json.loads(sys.stdin.read())
 print((d.get('title','') + ' ' + d.get('body','')).lower())
 " <<< "$PR_INFO" 2>/dev/null || true)"
+        PR_TITLE_FROM_INFO="$(python3 -c "
+import json,sys
+d = json.loads(sys.stdin.read())
+print(d.get('title',''))
+" <<< "$PR_INFO" 2>/dev/null || true)"
     fi
 fi
 if [[ -z "$PR_CONTEXT" && -n "${GITHUB_EVENT_PATH:-}" && -f "${GITHUB_EVENT_PATH:-}" ]]; then
@@ -138,21 +144,58 @@ if [[ -z "$PR_CONTEXT" ]]; then
     PR_CONTEXT="$(git log --pretty=format:"%s %b" "${MERGE_BASE}..HEAD" 2>/dev/null | tr '[:upper:]' '[:lower:]' || true)"
 fi
 PR_CONTEXT_NORM="${PR_CONTEXT//-/_}"
+# Space-padded alphanumeric word stream for boundary-safe short-token matching
+# (prevents e.g. dir2="ci" from matching inside "specific"). Single fork total.
+PR_CONTEXT_WORDS=" $(printf '%s' "$PR_CONTEXT" | tr -cs 'a-z0-9' ' ') "
 
-# INFRA-5744: an explicit "Revert" commit subject already justifies the
-# deletion (mirrors check-pr-scope.sh Rule B) — without this, a legitimate
-# revert PR that doesn't happen to repeat the deleted file's name/dir in
-# the title/body still false-positived on this check.
+# Resolve PR title once so both Check 2 (Revert PR exemption) and Check C use it.
+PR_TITLE_FOR_C="${PR_TITLE_OVERRIDE:-${PR_TITLE:-${PR_TITLE_ENV:-$PR_TITLE_FROM_INFO}}}"
+if [[ -z "$PR_TITLE_FOR_C" ]] && command -v gh &>/dev/null; then
+    if [[ -n "$_pr_num_md" && -n "${GITHUB_REPOSITORY:-}" ]]; then
+        PR_TITLE_FOR_C="$(gh pr view "$_pr_num_md" --repo "$GITHUB_REPOSITORY" --json title -q .title 2>/dev/null || true)"
+    fi
+    if [[ -z "$PR_TITLE_FOR_C" ]]; then
+        PR_TITLE_FOR_C="$(gh pr view --json title -q .title 2>/dev/null || true)"
+    fi
+fi
+if [[ -z "$PR_TITLE_FOR_C" && -n "${GITHUB_EVENT_PATH:-}" && -f "${GITHUB_EVENT_PATH:-}" ]] \
+    && command -v jq &>/dev/null; then
+    PR_TITLE_FOR_C="$(jq -r '.pull_request.title // empty' "$GITHUB_EVENT_PATH" 2>/dev/null || true)"
+fi
+_pr_title_explicit=0
+if [[ -n "$PR_TITLE_FOR_C" ]]; then
+    _pr_title_explicit=1
+else
+    PR_TITLE_FOR_C="$(git log --pretty=format:%s "${MERGE_BASE}..HEAD" 2>/dev/null | head -1 || true)"
+fi
+
+# INFRA-5744 / m-5c284262: an explicit Revert PR exempts Rule B, but a stray
+# "Revert debug print" commit inside a multi-commit feature PR must NEVER
+# disable the mass-deletion guard (pr-1441-revert-word). Require either an
+# explicit PR title starting with Revert, or every commit in the PR to be a Revert.
+_commit_count_b="$(git log --pretty=format:%s "${MERGE_BASE}..HEAD" 2>/dev/null \
+    | grep -c . || true)"
 _revert_count_b="$(git log --pretty=format:%s "${MERGE_BASE}..HEAD" 2>/dev/null \
     | grep -icE "^revert" || true)"
 has_revert_commit_b=0
-[[ "$_revert_count_b" -gt 0 ]] && has_revert_commit_b=1
+if [[ "$_pr_title_explicit" -eq 1 ]] && printf '%s\n' "$PR_TITLE_FOR_C" | grep -iqE '^revert([(:[:space:]]|$)'; then
+    has_revert_commit_b=1
+elif [[ "$_commit_count_b" -gt 0 && "$_revert_count_b" -eq "$_commit_count_b" ]]; then
+    has_revert_commit_b=1
+fi
 
-# Get all files with their net line-count change (deletions - insertions, per file)
-# We flag a file if: net deletions > THRESHOLD and file path not in PR context
+# Get all files with their net line-count change (deletions - insertions, per file).
+# Flag a file if net deletions > THRESHOLD and its path is not mentioned in PR context.
+# Also accumulate aggregate unmentioned net deletions across smaller files so a PR
+# cannot wipe >AGGREGATE_THRESHOLD lines across hundreds of small files silently
+# (pr-1147-silent).
 THRESHOLD=100
+AGGREGATE_THRESHOLD=1000
 flagged_files=()
 total_flagged_deletions=0
+unmentioned_total_del=0
+unmentioned_file_count=0
+unmentioned_sample_files=()
 
 if [[ "$has_revert_commit_b" -eq 1 ]]; then
     pass "Explicit Revert commit detected — mass-deletion check N/A"
@@ -166,22 +209,38 @@ while IFS=$'\t' read -r insertions deletions filepath lower_path; do
     [[ -z "$filepath" || "$insertions" == "-" ]] && continue
     ins="${insertions:-0}"
     del="${deletions:-0}"
-    # net deletion = del - ins; only flag when net deletions exceed threshold
+    # net deletion = del - ins; ignore net-neutral or net-positive files
     net_del=$(( del - ins ))
-    [[ "$net_del" -le "$THRESHOLD" ]] && continue
+    [[ "$net_del" -le 0 ]] && continue
 
-    # Check if the file path (or its directory stem) appears in PR context
-    # Strip path to basename stem and first directory component for matching
-    base="${lower_path##*/}"
-    base="${base%.*}"
-    dir1="${lower_path%%/*}"
-    dir2="${lower_path#*/}"
-    dir2="${dir2%%/*}"
+    # Check if the file path (or its directory stem) appears in PR context.
+    # Strip path to full filename, basename stem, and first two directory components.
+    fname="${lower_path##*/}"
+    base="${fname%.*}"
+    if [[ "$lower_path" == */* ]]; then
+        dir1="${lower_path%%/*}"
+        _rest="${lower_path#*/}"
+        if [[ "$_rest" == */* ]]; then
+            dir2="${_rest%%/*}"
+        else
+            dir2=""
+        fi
+    else
+        dir1=""
+        dir2=""
+    fi
 
     mentioned=0
-    for token in "$base" "$dir1" "$dir2"; do
+    for token in "$fname" "$base" "$dir1" "$dir2"; do
         [[ -z "$token" ]] && continue
-        if [[ "$PR_CONTEXT" == *"$token"* ]]; then
+        if [[ ${#token} -lt 5 && "$token" =~ ^[a-z0-9]+$ ]]; then
+            # Short alphanumeric tokens (e.g. "ci", "src", "web", "book") must
+            # match on word boundaries so "ci" does not match "specific".
+            if [[ "$PR_CONTEXT_WORDS" == *" $token "* ]]; then
+                mentioned=1
+                break
+            fi
+        elif [[ "$PR_CONTEXT" == *"$token"* ]]; then
             mentioned=1
             break
         fi
@@ -227,8 +286,15 @@ while IFS=$'\t' read -r insertions deletions filepath lower_path; do
     fi
 
     if [[ "$mentioned" -eq 0 ]]; then
-        flagged_files+=("$filepath (net -${net_del} lines)")
-        total_flagged_deletions=$((total_flagged_deletions + net_del))
+        unmentioned_total_del=$((unmentioned_total_del + net_del))
+        unmentioned_file_count=$((unmentioned_file_count + 1))
+        if [[ ${#unmentioned_sample_files[@]} -lt 5 ]]; then
+            unmentioned_sample_files+=("$filepath (net -${net_del} lines)")
+        fi
+        if [[ "$net_del" -gt "$THRESHOLD" ]]; then
+            flagged_files+=("$filepath (net -${net_del} lines)")
+            total_flagged_deletions=$((total_flagged_deletions + net_del))
+        fi
     fi
 done < <(git diff --numstat "${MERGE_BASE}..HEAD" 2>/dev/null \
     | awk -F'\t' -v OFS='\t' '{ print $1, $2, $3, tolower($3) }' || true)
@@ -241,31 +307,20 @@ if [[ ${#flagged_files[@]} -gt 0 ]]; then
     done
     fail "  Total unrelated deletions: $total_flagged_deletions lines"
     fail "  If intentional, mention the affected paths in the PR body."
+elif [[ "$unmentioned_total_del" -gt "$AGGREGATE_THRESHOLD" ]]; then
+    report_violation "Mass deletion from files not mentioned in PR title/body (${unmentioned_file_count} files, net -${unmentioned_total_del} lines; aggregate threshold: ${AGGREGATE_THRESHOLD} lines):"
+    for f in "${unmentioned_sample_files[@]}"; do
+        fail "  $f"
+    done
+    fail "  If intentional, mention the affected paths or directories in the PR body."
 else
-    pass "No mass unrelated deletions (threshold: ${THRESHOLD} lines)"
+    pass "No mass unrelated deletions (threshold: ${THRESHOLD} lines/file, ${AGGREGATE_THRESHOLD} aggregate)"
 fi
 
 # ── Check C: File-count-blast under narrow-scope title (CREDIBLE-038) ────────
 # Narrow-scope title prefixes and their expected root directories.
 NARROW_TITLE_PREFIX=""
 EXPECTED_PATH_PREFIX=""
-
-PR_TITLE_FOR_C="${PR_TITLE_OVERRIDE:-${PR_TITLE:-${PR_TITLE_ENV:-}}}"
-if [[ -z "$PR_TITLE_FOR_C" ]] && command -v gh &>/dev/null; then
-    if [[ -n "$_pr_num_md" && -n "${GITHUB_REPOSITORY:-}" ]]; then
-        PR_TITLE_FOR_C="$(gh pr view "$_pr_num_md" --repo "$GITHUB_REPOSITORY" --json title -q .title 2>/dev/null || true)"
-    fi
-    if [[ -z "$PR_TITLE_FOR_C" ]]; then
-        PR_TITLE_FOR_C="$(gh pr view --json title -q .title 2>/dev/null || true)"
-    fi
-fi
-if [[ -z "$PR_TITLE_FOR_C" && -n "${GITHUB_EVENT_PATH:-}" && -f "${GITHUB_EVENT_PATH:-}" ]] \
-    && command -v jq &>/dev/null; then
-    PR_TITLE_FOR_C="$(jq -r '.pull_request.title // empty' "$GITHUB_EVENT_PATH" 2>/dev/null || true)"
-fi
-if [[ -z "$PR_TITLE_FOR_C" ]]; then
-    PR_TITLE_FOR_C="$(git log --pretty=format:%s "${MERGE_BASE}..HEAD" 2>/dev/null | head -1 || true)"
-fi
 
 if grep -qE "^chore\(gaps\):" <<< "$PR_TITLE_FOR_C"; then
     NARROW_TITLE_PREFIX="chore(gaps):"

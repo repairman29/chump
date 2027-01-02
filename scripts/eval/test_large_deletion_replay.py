@@ -106,6 +106,23 @@ class ReplayTest(unittest.TestCase):
         gate = self.fault(MASS, 'dir2_stem="${dir2_norm#chump_}"', 'dir2_stem=""')
         self.assert_drift("pr-465", "mass.pr", "block", "--mass-gate", gate)
 
+    def test_catches_short_token_word_boundary_regression(self):
+        gate = self.fault(MASS, 'if [[ "$PR_CONTEXT_WORDS" == *" $token "* ]]; then',
+                          'if [[ "$PR_CONTEXT" == *"$token"* ]]; then')
+        self.assert_drift("pr-4854-substring", "mass.pr", "pass", "--mass-gate", gate)
+
+    def test_catches_aggregate_unmentioned_threshold_raised(self):
+        gate = self.fault(MASS, "AGGREGATE_THRESHOLD=1000", "AGGREGATE_THRESHOLD=20000")
+        self.assert_drift("pr-1147-silent", "mass.pr", "pass", "--mass-gate", gate)
+
+    def test_catches_stray_revert_commit_exemption_regression(self):
+        gate = self.fault(
+            MASS,
+            'elif [[ "$_commit_count_b" -gt 0 && "$_revert_count_b" -eq "$_commit_count_b" ]]; then',
+            'elif [[ "$_revert_count_b" -gt 0 ]]; then',
+        )
+        self.assert_drift("pr-1441-revert-word", "mass.commits", "pass", "--mass-gate", gate)
+
     def _run_mass_in_repo(self, files_base, files_head, commit_msg, extra_env=None, gh_script=None):
         repo = Path(tempfile.mkdtemp(dir=self.tmp, prefix="mass-edge-"))
         bin_dir = repo.parent / (repo.name + "-bin")
