@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # scripts/ci/test-check-empty-diff.sh — m-bf10a625.
 #
-# Pins (1) the exit-code contract of scripts/ci/check-empty-diff.sh and (2) what
-# the real review-organ-tick.sh does with it, driven end to end with stub gh /
-# chump / claude.
+# Pins (1) the exit-code contract of scripts/ci/check-empty-diff.sh, (2) the real
+# pre-push hook refusing such a branch through a real `git push` (m-6dc55172), and
+# (3) what the real review-organ-tick.sh does with it, driven end to end with stub
+# gh / chump / claude.
 #
 # Mutants caught: exit 1 or 2 collapsed into another code; the fresh-branch or
 # dirty-worktree exemption dropped; the organ's empty check removed or moved
@@ -46,6 +47,62 @@ want 2 "unknown argument" --nope
 want 2 "--base without a value" --base
 chmod +x "$R/f"; g commit -qam mode; want 0 "mode-only change"
 want 0 "explicit --base" --base HEAD~1
+
+echo "[1b] --head judges commits, not the worktree"
+g checkout -q -b none origin/main; g commit -q --allow-empty -m "claims work"
+echo stray >"$R/stray"
+want 0 "stray file exempts the worktree check"
+want 1 "stray file does not exempt --head" --head HEAD
+want 2 "unresolvable --head" --head no-such-rev
+want 2 "--head without a value" --head
+rm "$R/stray"
+
+echo "[1c] work the base already has"
+base() { g update-ref refs/remotes/origin/main "$1"; }
+g checkout -q -b landed origin/main
+echo two >"$R/f"; echo new >"$R/a b"; g add -A; g commit -qm work
+g checkout -q -b trunk origin/main
+echo two >"$R/f"; g commit -qam part; base trunk; g checkout -q landed
+want 0 "only part of the branch is on the base"
+g checkout -q trunk; echo new >"$R/a b"; echo z >"$R/z"; g add -A; g commit -qm rest
+base trunk; g checkout -q landed
+want 1 "every change is already on the base, which also moved on"
+[[ "$OUT" == *"already on origin/main"* ]] && ok "says the work is already there" || bad "wrong reason: $OUT"
+chmod +x "$R/f"; g commit -qam mode
+want 0 "same content, but a mode the base lacks"; g reset -q --hard HEAD~1
+g checkout -q trunk; echo one >"$R/f"; g commit -qam "revert on base"; base trunk; g checkout -q landed
+want 0 "re-landing work the base reverted"
+
+echo "[1d] the real pre-push hook, through a real git push"
+P="$TMP/push"; mkdir -p "$P/scripts/ci" "$P/scripts/git-hooks" "$P/home"
+git init -q --bare "$TMP/origin.git"
+# Only pre-push: the commit hooks would refuse the fixture's own commits.
+cp "$REPO_ROOT/scripts/git-hooks/pre-push" "$P/scripts/git-hooks/"
+cp -R "$REPO_ROOT/scripts/git-hooks/lib" "$P/scripts/git-hooks/lib"
+cp -R "$REPO_ROOT/scripts/lib" "$P/scripts/lib"
+cp "$GATE" "$P/scripts/ci/"
+p() { env -u CHUMP_DISPATCH_GAP -u CHUMP_FLEET_SESSION -u FLEET_AGENT_ID -u CHUMP_WORKER_TICK \
+          HOME="$P/home" CHUMP_AMBIENT_LOG="$TMP/push-ambient" \
+          git -C "$P" -c user.email=t@t -c user.name=t "$@"; }
+p init -q .; p remote add origin "$TMP/origin.git"
+echo home/ >"$P/.gitignore"; echo one >"$P/notes.md"; p add -A; p commit -qm init
+p push -q origin HEAD:refs/heads/main 2>/dev/null; p config core.hooksPath "$P/scripts/git-hooks"
+on_remote() { git -C "$TMP/origin.git" rev-parse --verify --quiet "refs/heads/$1" >/dev/null; }
+p checkout -q -b empty origin/main; p commit -q --allow-empty -m nothing; echo s >"$P/stray"
+p push origin empty >"$TMP/push.out" 2>&1 && rc=0 || rc=$?
+[[ "$rc" != 0 ]] && ! on_remote empty && grep -q 'empty would land nothing' "$TMP/push.out" \
+    && ok "empty branch refused, stray file and all" || bad "empty push rc=$rc: $(cat "$TMP/push.out")"
+p push origin empty:refs/heads/release/1 >"$TMP/push.out" 2>&1
+on_remote release/1 && ok "release/* is not a PR head" || bad "release push blocked: $(cat "$TMP/push.out")"
+rm "$P/stray"; p checkout -q -b real origin/main; echo two >"$P/notes.md"; p commit -qam work
+p push origin real >"$TMP/push.out" 2>&1
+on_remote real && ok "branch with work is pushed" || bad "real push blocked: $(cat "$TMP/push.out")"
+# CI retriggers push an empty commit on top of real work; that must keep working.
+p commit -q --allow-empty -m retrigger; p push origin real >"$TMP/push.out" 2>&1
+[[ "$(git -C "$TMP/origin.git" rev-parse real)" == "$(p rev-parse real)" ]] \
+    && ok "empty retrigger commit on a real branch is pushed" || bad "retrigger blocked: $(cat "$TMP/push.out")"
+p push origin :real >"$TMP/push.out" 2>&1
+on_remote real && bad "branch deletion blocked: $(cat "$TMP/push.out")" || ok "branch deletion is allowed"
 
 echo "[2] --diff-file mode"
 : >"$TMP/e"; printf '\n  \n' >"$TMP/blank"; printf 'diff --git a/f b/f\nold mode 100644\n' >"$TMP/d"

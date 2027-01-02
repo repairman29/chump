@@ -574,6 +574,37 @@ if command -v chump &>/dev/null && [[ "${CHUMP_OFF_RAILS_CHECK:-1}" != "0" ]]; t
 fi
 
 # -----------------------------------------------------------------------
+# Guard 0-empty: a branch that would land nothing (m-6dc55172)
+#
+# Guard 0a runs preflight only when the push delta holds Rust/scripts files. An
+# empty branch has no delta, so preflight's own empty-diff gate never saw the one
+# push it exists for. Judge the commits being pushed here, before any costly
+# guard and with or without a `chump` binary. Only exit 1 (EMPTY) blocks; a diff
+# that cannot be computed never does. Long-lived branches are not PR heads.
+# -----------------------------------------------------------------------
+_ed_root="$(git rev-parse --show-toplevel 2>/dev/null || echo "$REPO_ROOT")"
+_ed_gate="$_ed_root/scripts/ci/check-empty-diff.sh"
+if [[ -f "$_ed_gate" ]]; then
+    while read -r _ed_lref _ed_lsha _ed_rref _ed_rsha; do
+        [[ -z "$_ed_lsha" || "$_ed_lsha" =~ ^0+$ ]] && continue   # ref deletion
+        case "$_ed_rref" in
+            refs/heads/main|refs/heads/master|refs/heads/develop|refs/heads/staging|refs/heads/production) continue ;;
+            refs/heads/release/*|refs/heads/gh-readonly-queue/*) continue ;;
+            refs/heads/*) ;;
+            *) continue ;;
+        esac
+        _ed_rc=0
+        _ed_out="$(bash "$_ed_gate" --head "$_ed_lsha" 2>&1)" || _ed_rc=$?
+        if [[ "$_ed_rc" -eq 1 ]]; then
+            echo "[pre-push] BLOCKED (m-6dc55172): ${_ed_rref#refs/heads/} would land nothing." >&2
+            echo "$_ed_out" >&2
+            exit 1
+        fi
+    done <<<"$_HOOK_STDIN"
+fi
+unset _ed_root _ed_gate _ed_lref _ed_lsha _ed_rref _ed_rsha _ed_rc _ed_out
+
+# -----------------------------------------------------------------------
 # Guard 0a: chump preflight (INFRA-1671)
 #
 # The single-command local CI mirror (INFRA-1670). When the `chump` binary
