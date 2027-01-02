@@ -110,6 +110,14 @@ else
     bad "1c: fleet-doctor failed on Mac capsule: $MAC_DOC"
 fi
 
+CEO_BIN="$(env -i HOME="$MAC_HOME" PATH="/usr/local/bin:/usr/bin:/bin" python3 -c \
+    'import importlib.util; s=importlib.util.spec_from_file_location("ceo","scripts/coord/ceo-loop.py"); m=importlib.util.module_from_spec(s); s.loader.exec_module(m); print(m.ALMANAC_BIN)')"
+if [[ "$CEO_BIN" == "$MAC_HOME/.local/bin/almanac-shared" ]]; then
+    ok "1d: ceo-loop.py resolves ~/.local/bin/almanac-shared ($CEO_BIN)"
+else
+    bad "1d: ceo-loop.py resolved unexpected bin: $CEO_BIN"
+fi
+
 # ── 2. slim topology (no local DB, remote failover via almanac-shared) ───────
 SLIM_HOME="$TMP/slim"
 make_shared_stub "$SLIM_HOME/.local/bin/almanac-shared" ok

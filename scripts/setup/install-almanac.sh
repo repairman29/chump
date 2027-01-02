@@ -202,10 +202,12 @@ install_shared_wrappers() {
   fi
   local local_bin="$HOME/.local/bin"
   if mkdir -p "$local_bin" 2>/dev/null && [ -w "$local_bin" ]; then
-    [ ! -e "$local_bin/almanac-shared" ] || [ -L "$local_bin/almanac-shared" ] && \
+    if [ ! -e "$local_bin/almanac-shared" ] || [ -L "$local_bin/almanac-shared" ]; then
       ln -sf "$shared_src" "$local_bin/almanac-shared" 2>/dev/null || true
-    [ ! -e "$local_bin/almanac-mcp-shared" ] || [ -L "$local_bin/almanac-mcp-shared" ] && \
+    fi
+    if [ ! -e "$local_bin/almanac-mcp-shared" ] || [ -L "$local_bin/almanac-mcp-shared" ]; then
       ln -sf "$shared_src" "$local_bin/almanac-mcp-shared" 2>/dev/null || true
+    fi
   fi
 }
 

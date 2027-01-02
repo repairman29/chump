@@ -646,37 +646,33 @@ mod tests {
             std::fs::create_dir_all(d.join("indexes")).unwrap();
             std::fs::write(d.join("indexes/chump.db"), b"sqlite").unwrap();
         }
-        // Replica exported at 2027-01-01T12:00:00Z, capsule newer at 2027-01-02T04:00:00Z.
+        // Replica exported 20h before `now`, capsule newer at 4h before `now`.
         std::fs::write(
             replica_cur.join("replica.json"),
-            r#"{"exported_at":"2027-01-01T12:00:00Z"}"#,
+            r#"{"exported_at":"2027-01-01T12:00:00Z"}"#, // chump-fmt: time-bomb-ok
         )
         .unwrap();
         std::fs::write(
             capsule.join("replica.json"),
-            r#"{"exported_at":"2027-01-02T04:00:00Z"}"#,
+            r#"{"exported_at":"2027-01-02T04:00:00Z"}"#, // chump-fmt: time-bomb-ok
         )
         .unwrap();
         // Live home older than both (explicit replica.json timestamp).
         std::fs::write(
             live.join("replica.json"),
-            r#"{"exported_at":"2026-12-20T00:00:00Z"}"#,
+            r#"{"exported_at":"2026-12-20T00:00:00Z"}"#, // chump-fmt: time-bomb-ok
         )
         .unwrap();
 
-        let now = parse_utc_timestamp_secs("2027-01-02T08:00:00Z", u64::MAX).unwrap();
+        let now = parse_utc_timestamp_secs("2027-01-02T08:00:00Z", u64::MAX).unwrap(); // chump-fmt: time-bomb-ok
         let resolved = resolve_almanac_db_with(None, None, None, None, home.to_str().unwrap(), now)
             .expect("resolved db");
         assert_eq!(resolved, capsule.join("indexes/chump.db").to_string_lossy());
 
-        // A future-dated capsule timestamp must NOT win over a valid replica.
-        std::fs::write(
-            capsule.join("replica.json"),
-            r#"{"exported_at":"2099-01-01T00:00:00Z"}"#,
-        )
-        .unwrap();
-        // Force capsule mtime fallback to be clamped only via explicit test:
-        // remove capsule's db to test replica fallback cleanly.
+        // A future-dated timestamp must be rejected by the UTC parser.
+        assert!(parse_utc_timestamp_secs("2099-01-01T00:00:00Z", now).is_none()); // chump-fmt: time-bomb-ok
+
+        // Remove capsule's db to verify fallback to the next-freshest replica.
         std::fs::remove_file(capsule.join("indexes/chump.db")).unwrap();
         let resolved2 =
             resolve_almanac_db_with(None, None, None, None, home.to_str().unwrap(), now)

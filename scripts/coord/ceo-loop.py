@@ -39,6 +39,7 @@ import os
 import pathlib
 import re
 import shlex
+import shutil
 import subprocess
 import sys
 import time
@@ -146,10 +147,25 @@ def discord_inbound(limit=10):
     return out
 
 
-ALMANAC_BIN = os.environ.get(
-    "CHUMP_CEO_ALMANAC_BIN",
-    str(pathlib.Path.home() / "Projects/almanac/target/release/almanac"),
-)
+def _resolve_almanac_bin() -> str:
+    explicit = os.environ.get("CHUMP_CEO_ALMANAC_BIN", "").strip()
+    if explicit:
+        return explicit
+    home = pathlib.Path.home()
+    for cand in (
+        home / ".local/bin/almanac-shared",
+        shutil.which("almanac-shared"),
+        home / ".local/bin/almanac",
+        home / ".cargo/bin/almanac",
+        home / "Projects/almanac/target/release/almanac",
+        shutil.which("almanac"),
+    ):
+        if cand and pathlib.Path(cand).is_file():
+            return str(cand)
+    return str(home / "Projects/almanac/target/release/almanac")
+
+
+ALMANAC_BIN = _resolve_almanac_bin()
 ALMANAC_CALL = re.compile(
     r'^(almanac_search_fleet|almanac_search)\(\s*(?:repo="([^"]+)"\s*,\s*)?query="([^"]+)"\s*\)$'
 )

@@ -213,7 +213,7 @@ CLAUDE_ARGS=(-p "$PROMPT"
 # Counting that marker on disk before/after the turn is decoupled from claude's
 # stdout/stderr plumbing, so it survives a non-zero exit that still replied.
 ADVISOR_REPLY_MARKER='"signal":"discord_advisor_reply"'
-_replies_before="$(grep -c "$ADVISOR_REPLY_MARKER" "$REPO_ROOT/.chump-locks/ambient.jsonl" 2>/dev/null || echo 0)"
+_replies_before="$(grep -c "$ADVISOR_REPLY_MARKER" "$REPO_ROOT/.chump-locks/ambient.jsonl" 2>/dev/null || true)"
 
 if command -v timeout >/dev/null 2>&1; then
     cycle_output="$(timeout "${TIMEOUT_S}s" claude "${CLAUDE_ARGS[@]}" 2>&1)"
@@ -243,7 +243,7 @@ log "dispatch done — exit_code=$cycle_rc"
 #       so it is delivered as a normal DM, not a page.
 if [[ $cycle_rc -ne 0 ]]; then
     source "$REPO_ROOT/scripts/coord/lib/notify-operator.sh" 2>/dev/null || true
-    _replies_after="$(grep -c "$ADVISOR_REPLY_MARKER" "$REPO_ROOT/.chump-locks/ambient.jsonl" 2>/dev/null || echo 0)"
+    _replies_after="$(grep -c "$ADVISOR_REPLY_MARKER" "$REPO_ROOT/.chump-locks/ambient.jsonl" 2>/dev/null || true)"
     if declare -F notify_operator >/dev/null 2>&1; then
         # (a) Quiet diagnostic — suppressed to ambient, never DM'd.
         # scanner-anchor: "kind":"discord_advisor_agent_failed"
