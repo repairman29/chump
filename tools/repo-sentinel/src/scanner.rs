@@ -3,9 +3,10 @@
 use crate::gitignore_audit::audit_gitignore;
 use crate::patterns::{classify_leak_filename, LineScanner, SecretHit, Severity};
 use serde::{Deserialize, Serialize};
-use std::collections::HashSet;
+use std::collections::HashMap;
+use std::ffi::OsString;
 use std::fs;
-use std::io::{BufRead, BufReader};
+use std::io::{BufRead, BufReader, ErrorKind};
 use std::path::Path;
 use std::process::Command;
 
@@ -89,6 +90,9 @@ fn run_git(path: &Path, args: &[&str], keep_env: bool) -> Result<Vec<u8>, String
     let mut cmd = Command::new("git");
     cmd.args(args).current_dir(path);
     if !keep_env {
+        // Scan what is on this disk: never fetch a missing object from a partial clone's remote.
+        // Git before 2.44 ignores this.
+        cmd.env("GIT_NO_LAZY_FETCH", "1");
         // Set inside git hooks; they would point us at a different repository than `path`.
         for var in ["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_PREFIX"] {
             cmd.env_remove(var);
@@ -104,19 +108,55 @@ fn run_git(path: &Path, args: &[&str], keep_env: bool) -> Result<Vec<u8>, String
 
 pub(crate) fn is_git_repo(path: &Path) -> Result<bool, String> {
     match git(path, &["rev-parse", "--is-inside-work-tree"]) {
-        Ok(out) => Ok(out.starts_with(b"true")),
+        Ok(out) if out.starts_with(b"true") => Ok(true),
+        // Its files are compressed objects, so scanning them as text would always look clean.
+        Ok(_) => Err(format!(
+            "{} is a bare repository or a .git directory; scan a checkout of it",
+            path.display()
+        )),
         // Corrupt or not trusted by git: refuse rather than scan it as a plain directory.
         Err(e) if path.join(".git").exists() => Err(e),
         Err(_) => Ok(false),
     }
 }
 
-fn split_nul(bytes: &[u8]) -> Vec<String> {
+/// Tracked names, each with the objects of its regular-file entries: several during a merge
+/// conflict, none for a symlink or submodule.
+type Index = HashMap<OsString, Vec<String>>;
+
+/// Parses `git ls-files -s -z`: "<mode> <object> <stage>\t<name>".
+fn index_entries(bytes: &[u8]) -> Index {
+    let mut index = Index::new();
+    for entry in bytes.split(|b| *b == 0) {
+        let Some(tab) = entry.iter().position(|b| *b == b'\t') else {
+            continue;
+        };
+        let objects = index.entry(os_name(&entry[tab + 1..])).or_default();
+        let meta = String::from_utf8_lossy(&entry[..tab]);
+        if let ("100", Some(object)) = (&meta[..3], meta.split(' ').nth(1)) {
+            objects.push(object.to_string());
+        }
+    }
+    index
+}
+
+/// Names stay as git gave them: one that is not UTF-8 must still open the right file.
+fn split_nul(bytes: &[u8]) -> Vec<OsString> {
     bytes
         .split(|b| *b == 0)
         .filter(|s| !s.is_empty())
-        .map(|s| String::from_utf8_lossy(s).into_owned())
+        .map(os_name)
         .collect()
+}
+
+#[cfg(unix)]
+fn os_name(bytes: &[u8]) -> OsString {
+    std::os::unix::ffi::OsStringExt::from_vec(bytes.to_vec())
+}
+
+#[cfg(not(unix))]
+fn os_name(bytes: &[u8]) -> OsString {
+    String::from_utf8_lossy(bytes).into_owned().into()
 }
 
 #[derive(Default)]
@@ -211,11 +251,11 @@ pub fn scan_repo(
         }
         files_scanned = scan_staged(path, &mut f)?;
     } else {
-        let mut tracked = HashSet::new();
+        let mut tracked = HashMap::new();
         let files = if is_git {
-            tracked.extend(split_nul(&git(path, &["ls-files", "-z"])?));
+            tracked = index_entries(&git(path, &["ls-files", "-s", "-z"])?);
             let others = ["ls-files", "-z", "--others", "--exclude-standard"];
-            let mut all: Vec<String> = tracked.iter().cloned().collect();
+            let mut all: Vec<OsString> = tracked.keys().cloned().collect();
             all.extend(split_nul(&git(path, &others)?));
             all
         } else {
@@ -223,8 +263,10 @@ pub fn scan_repo(
             walk(path, path, &mut all, &mut f);
             all
         };
-        for rel in &files {
-            let (severity, fix) = if tracked.contains(rel) {
+        for name in &files {
+            let rel = &*name.to_string_lossy();
+            let objects = tracked.get(name);
+            let (severity, fix) = if objects.is_some() {
                 (
                     Severity::Critical,
                     "Untrack it with `git rm --cached` and add it to .gitignore",
@@ -233,12 +275,22 @@ pub fn scan_repo(
                 (Severity::High, "Add it to .gitignore")
             };
             f.leaked_file(rel, severity, fix);
-            match scan_file(&path.join(rel), rel, &mut f) {
+            let mut content = scan_file(&path.join(name), rel, &mut f);
+            // Deleted or replaced but not committed, or outside a sparse checkout: the file is
+            // still in the index, and that copy is what git would push.
+            let gone = match &content {
+                Ok(c) => matches!(c, Content::NotAFile),
+                Err(e) => matches!(e.kind(), ErrorKind::NotFound | ErrorKind::NotADirectory),
+            };
+            if let (true, Some(objects)) = (gone, objects) {
+                content = scan_objects(path, objects, rel, &mut f);
+            }
+            match content {
                 Ok(Content::Text) => files_scanned += 1,
                 Ok(Content::Binary) => binary_files += 1,
                 Ok(Content::NotAFile) => {}
-                // Tracked but deleted from the working tree.
-                Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+                // An untracked file that went away during the scan.
+                Err(e) if e.kind() == ErrorKind::NotFound => {}
                 Err(e) => f.unreadable(rel, e),
             }
         }
@@ -269,12 +321,17 @@ pub fn scan_repo(
 
 /// Checks what the commit would add. Deleting a leaked file must not be blocked.
 fn scan_staged(path: &Path, f: &mut Findings) -> Result<usize, String> {
-    let common = ["--cached", "--diff-filter=d", "--no-renames"];
+    let common = [
+        "--cached",
+        "--diff-filter=d",
+        "--no-renames",
+        "--no-relative",
+    ];
     let names = [&["diff", "--name-only", "-z"][..], &common].concat();
     let files = split_nul(&run_git(path, &names, true)?);
     for file in &files {
         f.leaked_file(
-            file,
+            &file.to_string_lossy(),
             Severity::Critical,
             "Unstage it with `git restore --staged`",
         );
@@ -284,7 +341,9 @@ fn scan_staged(path: &Path, f: &mut Findings) -> Result<usize, String> {
         &["-c", "core.quotePath=false", "diff"][..],
         &common,
         &[
-            "-U0",
+            // Context, because a changed key body needs the unchanged header above it.
+            "-U8",
+            "--inter-hunk-context=0",
             "--text",
             "--no-color",
             "--no-ext-diff",
@@ -310,6 +369,12 @@ fn scan_staged(path: &Path, f: &mut Findings) -> Result<usize, String> {
             new_left -= 1;
         } else if old_left > 0 && line.starts_with('-') {
             old_left -= 1;
+        } else if old_left > 0 && new_left > 0 && !line.starts_with('\\') {
+            // Context. diff.suppressBlankEmpty drops the leading space of an empty line.
+            scanner.skip(number, line.strip_prefix(' ').unwrap_or(&line));
+            number += 1;
+            old_left -= 1;
+            new_left -= 1;
         } else if let Some(name) = line.strip_prefix("+++ ") {
             let name = name.trim_end_matches('\t').trim_matches('"');
             file = name.strip_prefix("b/").unwrap_or(name).to_string();
@@ -344,7 +409,25 @@ fn scan_file(path: &Path, rel: &str, f: &mut Findings) -> std::io::Result<Conten
     if !fs::symlink_metadata(path)?.is_file() {
         return Ok(Content::NotAFile);
     }
-    let mut reader = BufReader::new(fs::File::open(path)?);
+    scan_content(BufReader::new(fs::File::open(path)?), rel, f)
+}
+
+/// Scans the staged copies of a tracked file that is not on disk.
+fn scan_objects(
+    path: &Path,
+    objects: &[String],
+    rel: &str,
+    f: &mut Findings,
+) -> std::io::Result<Content> {
+    let mut content = Content::NotAFile;
+    for object in objects {
+        let blob = git(path, &["cat-file", "blob", object]).map_err(std::io::Error::other)?;
+        content = scan_content(BufReader::new(&blob[..]), rel, f)?;
+    }
+    Ok(content)
+}
+
+fn scan_content(mut reader: impl BufRead, rel: &str, f: &mut Findings) -> std::io::Result<Content> {
     if reader.fill_buf()?.contains(&0) {
         return Ok(Content::Binary);
     }
@@ -361,7 +444,7 @@ fn scan_file(path: &Path, rel: &str, f: &mut Findings) -> std::io::Result<Conten
 }
 
 /// For directories that are not git repositories. Does not follow symlinks.
-fn walk(root: &Path, dir: &Path, out: &mut Vec<String>, f: &mut Findings) {
+fn walk(root: &Path, dir: &Path, out: &mut Vec<OsString>, f: &mut Findings) {
     let rel = |p: &Path| {
         p.strip_prefix(root)
             .unwrap_or(p)
@@ -380,13 +463,13 @@ fn walk(root: &Path, dir: &Path, out: &mut Vec<String>, f: &mut Findings) {
                     walk(root, &path, out, f);
                 }
             }
-            Ok((path, _)) => out.push(rel(&path)),
+            Ok((path, _)) => out.push(path.strip_prefix(root).unwrap_or(&path).into()),
             Err(e) => f.unreadable(&rel(dir), e),
         }
     }
 }
 
-fn hygiene(path: &Path, tracked: &HashSet<String>, f: &mut Findings) -> Result<(), String> {
+fn hygiene(path: &Path, tracked: &Index, f: &mut Findings) -> Result<(), String> {
     let missing = audit_gitignore(path)?;
     if !missing.is_empty() {
         f.add(
@@ -402,8 +485,8 @@ fn hygiene(path: &Path, tracked: &HashSet<String>, f: &mut Findings) -> Result<(
     }
     for dir in ["node_modules", ".venv", "venv", "target"] {
         let n = tracked
-            .iter()
-            .filter(|t| t.starts_with(&format!("{dir}/")))
+            .keys()
+            .filter(|t| Path::new(t).starts_with(dir) && Path::new(t) != Path::new(dir))
             .count();
         if n > 0 {
             f.add(

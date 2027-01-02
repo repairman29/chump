@@ -97,7 +97,7 @@ fn run(args: &[String]) -> Result<(String, bool), String> {
             let a = Args::parse(rest, &["--max-repos", "--fail-on", "--json", "--markdown"])?;
             let dir = a.path.as_deref().ok_or("portfolio needs a directory")?;
             let fail_on = a.fail_on.unwrap_or(Severity::High);
-            let r = scan_portfolio(dir, a.max_repos.unwrap_or(50), fail_on)?;
+            let r = scan_portfolio(dir, a.max_repos.unwrap_or(usize::MAX), fail_on)?;
             let text = if a.has("--json") {
                 report::render_json(&r)
             } else if a.has("--markdown") {

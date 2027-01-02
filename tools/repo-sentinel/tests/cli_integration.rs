@@ -206,6 +206,89 @@ fn staged_scan_works_from_a_subdirectory() {
 }
 
 #[test]
+fn staged_scan_sees_a_real_key_pasted_over_a_placeholder() {
+    let (head, d) = (format!("-----BEGIN {} KEY-----", "PRIVATE"), Dir::repo());
+    d.write("k.txt", format!("{head}\nREPLACE\n"))
+        .git(&["add", "."]);
+    d.git(&["commit", "-qm", "x"]);
+    d.write("k.txt", format!("{head}\n{}\n", "MIIa".repeat(16)));
+    d.git(&["add", "."]);
+    assert_eq!(d.rules(&["--staged"]), one("private-key-block"));
+    // Once committed, an unrelated edit next to it is not a new leak.
+    d.git(&["commit", "-qm", "y"]);
+    d.write("k.txt", format!("{head}\n{}\nmore\n", "MIIa".repeat(16)));
+    d.git(&["add", "."]);
+    assert_eq!(d.rules(&["--staged"]), (0, vec![]));
+}
+
+#[test]
+fn staged_scan_is_not_narrowed_or_misplaced_by_user_settings() {
+    let d = Dir::repo();
+    let numbers = |changed: &[usize]| -> String {
+        let line = |i| format!("{i}{}\n", if changed.contains(&i) { "x" } else { "" });
+        (0..60).map(line).collect()
+    };
+    d.write("a.txt", numbers(&[])).write("b.txt", "1\n\n");
+    d.write("sub/x", "1").git(&["add", "."]);
+    d.git(&["commit", "-qm", "x"]);
+    d.write("a.txt", numbers(&[2, 40]));
+    d.write("b.txt", format!("1\n\n{}\n", token()));
+    d.git(&["add", "."]);
+    for (key, value) in [
+        ("diff.relative", "true"),
+        ("diff.interHunkContext", "99"),
+        ("diff.suppressBlankEmpty", "true"),
+    ] {
+        d.git(&["config", key, value]);
+        let (rc, out) = run_in(&d.0.join("sub"), &["scan", "--staged"]);
+        assert!(rc == 1 && out.contains("b.txt:3"), "{key}: {out}");
+    }
+}
+
+#[test]
+fn tracked_files_missing_from_disk_are_read_from_the_index() {
+    let d = Dir::repo();
+    // Binary means a NUL in the first 8 KB, on disk or not.
+    let late_nul = format!("{}\n{}\n\0", "a".repeat(10_000), token());
+    d.write("a.txt", token()).write("b/c.txt", late_nul);
+    d.git(&["add", "."]);
+    fs::remove_file(d.0.join("a.txt")).unwrap();
+    fs::create_dir(d.0.join("a.txt")).unwrap();
+    fs::remove_dir_all(d.0.join("b")).unwrap();
+    assert_eq!(d.rules(&[]), (1, vec!["github-pat".to_string(); 2]));
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn a_file_name_that_is_not_utf8_is_still_scanned() {
+    use std::os::unix::ffi::OsStrExt;
+    let d = Dir::repo();
+    let name = std::ffi::OsStr::from_bytes(b"caf\xe9.txt");
+    fs::write(d.0.join(name), token()).unwrap();
+    assert_eq!(d.rules(&[]), one("github-pat"));
+    d.git(&["add", "."]);
+    assert_eq!(d.rules(&[]), one("github-pat"));
+}
+
+#[test]
+fn a_bare_repository_is_refused_not_passed() {
+    let d = Dir::plain();
+    d.git(&["init", "-q", "--bare"]);
+    assert_eq!(d.run(&["scan"]).0, 2);
+}
+
+#[test]
+fn portfolio_has_no_silent_limit() {
+    let root = Dir::plain();
+    for i in 0..51 {
+        fs::create_dir_all(root.0.join(format!("r{i:02}/.git"))).unwrap();
+    }
+    let (_, out) = run_in(&root.0, &["portfolio", ".", "--json"]);
+    let v: serde_json::Value = serde_json::from_str(&out).unwrap();
+    assert_eq!(v["repos_scanned"], 51);
+}
+
+#[test]
 fn removing_a_leaked_file_is_not_blocked() {
     let d = Dir::repo();
     d.write(".env", "A=1\n").git(&["add", "."]);

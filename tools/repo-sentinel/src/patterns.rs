@@ -234,15 +234,20 @@ fn at_boundary(line: &str, pos: usize) -> bool {
 }
 
 fn body_ok(r: &Rule, body: &str) -> bool {
-    if body.len() < r.min_body || !body.bytes().any(|b| b.is_ascii_digit()) {
-        return false;
-    }
-    // AWS key IDs are exactly 16 upper-case alphanumerics after the prefix.
-    r.service != "AWS"
-        || (body.len() == 16
+    // AWS key IDs are exactly 16 upper-case alphanumerics after the prefix. About 1 in 28
+    // has no digit, so a digit cannot be required.
+    if r.service == "AWS" {
+        return body.len() == 16
             && body
                 .bytes()
-                .all(|b| b.is_ascii_uppercase() || b.is_ascii_digit()))
+                .all(|b| b.is_ascii_uppercase() || b.is_ascii_digit());
+    }
+    // A digit tells a key from an identifier, but 1 in 30 GitLab keys has none. Accept mixed
+    // case instead, except in long names with underscores (`npm_package_config_someName`).
+    let has = |f: fn(&u8) -> bool| body.as_bytes().iter().any(f);
+    let mixed_case = has(u8::is_ascii_lowercase) && has(u8::is_ascii_uppercase);
+    body.len() >= r.min_body
+        && (has(u8::is_ascii_digit) || mixed_case && (r.min_body < 36 || !body.contains('_')))
 }
 
 pub fn scan_line_for_secrets(line: &str) -> Vec<SecretHit> {
@@ -318,11 +323,16 @@ fn base64url(s: &str) -> Option<Vec<u8>> {
     Some(out)
 }
 
+/// Armor headers (`Version:`, `Proc-Type:`) and a blank line may sit between a key's header
+/// and its data, so look this many lines past the header.
+const KEY_DATA_WITHIN: usize = 8;
+
 /// Scans consecutive lines. Needed because a private key is a header *followed by* key data:
 /// code that merely mentions the header string is not a leak.
 #[derive(Default)]
 pub struct LineScanner {
-    key_header_at: Option<usize>,
+    /// Line of the last key header, and how many more lines may hold its data.
+    key_header: Option<(usize, usize)>,
 }
 
 impl LineScanner {
@@ -338,28 +348,49 @@ impl LineScanner {
             .into_iter()
             .map(|h| (number, h))
             .collect();
-        if let Some(at) = self.key_header_at.take() {
-            let body = line.trim_start_matches([' ', '\t', '"', '\'', '+']);
-            if is_key_data(body) || body.starts_with("Proc-Type:") {
+        if let Some((at, left)) = self.key_header.take() {
+            // Indentation, quotes, and comment or diff markers.
+            let body =
+                line.trim_start_matches(|c: char| c.is_whitespace() || "\"'`+#/*>|".contains(c));
+            if is_key_data(body) {
                 hits.push((at, key()));
+            } else if left > 1 && (body.is_empty() || is_armor_header(body)) {
+                self.key_header = Some((at, left - 1));
             }
         }
-        if let Some(rest) = after_key_header(line) {
-            if !line.to_lowercase().contains(IGNORE_MARKER) {
-                match rest.strip_prefix("\\n") {
-                    Some(body) if is_key_data(body) => hits.push((number, key())),
-                    _ => self.key_header_at = Some(number),
+        if !line.to_lowercase().contains(IGNORE_MARKER) {
+            for rest in after_key_headers(line) {
+                // The whole key on one line, its newlines escaped (perhaps twice) or made spaces.
+                let body = rest.trim_start_matches([' ', '\\', 'n', 'r']);
+                if body.len() < rest.len() && is_key_data(body) {
+                    hits.push((number, key()));
+                    self.key_header = None;
+                } else {
+                    self.key_header = Some((number, KEY_DATA_WITHIN));
                 }
             }
         }
         hits
     }
+
+    /// An unchanged line of a diff: it can carry a key's header, but is not itself reported.
+    pub fn skip(&mut self, number: usize, line: &str) {
+        self.feed(number, line);
+    }
 }
 
-fn after_key_header(line: &str) -> Option<&str> {
-    let header = &line[line.find("-----BEGIN ")? + 11..];
-    let (kind, rest) = header.split_once("-----")?;
-    (kind.ends_with("PRIVATE KEY") || kind.ends_with("PRIVATE KEY BLOCK")).then_some(rest)
+/// `Version: GnuPG v2`
+fn is_armor_header(line: &str) -> bool {
+    line.split_once(": ")
+        .is_some_and(|(name, _)| name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-'))
+}
+
+/// What follows each private key header on the line; a certificate may come first.
+fn after_key_headers(line: &str) -> impl Iterator<Item = &str> {
+    line.split("-----BEGIN ").skip(1).filter_map(|header| {
+        let (kind, rest) = header.split_once("-----")?;
+        (kind.ends_with("PRIVATE KEY") || kind.ends_with("PRIVATE KEY BLOCK")).then_some(rest)
+    })
 }
 
 fn is_key_data(s: &str) -> bool {
@@ -403,6 +434,25 @@ mod tests {
             let short = &b[..r.min_body - 1];
             assert!(ids(&format!("k={}{short}", r.prefix)).is_empty());
         }
+    }
+
+    #[test]
+    fn keys_without_a_digit_are_found() {
+        let letters = |n| {
+            "QwErTyUiOpAsDfGhJkLz"
+                .chars()
+                .cycle()
+                .take(n)
+                .collect::<String>()
+        };
+        let aws = letters(16).to_uppercase();
+        assert_eq!(ids(&format!("k=AKIA{aws}")), ["aws-access-key-id"]);
+        assert_eq!(ids(&format!("k=glpat-{}", letters(20))), ["gitlab-pat"]);
+        assert_eq!(
+            ids(&format!("k=sk_live_{}", letters(24))),
+            ["stripe-live-key"]
+        );
+        assert!(ids("npm_package_config_someVeryLongCamelCaseSettingName").is_empty());
     }
 
     #[test]
@@ -476,5 +526,25 @@ mod tests {
         assert_eq!(feed(&[&format!("K=\"{head}\\n{}\"", body(64))]), want);
         assert!(feed(&[&format!("s.contains(\"{head}\")"), "}"]).is_empty());
         assert!(feed(&[&head, "..."]).is_empty());
+
+        let pgp = format!("-----BEGIN PGP {} BLOCK-----", "PRIVATE KEY");
+        assert_eq!(feed(&[&pgp, "", &body(64)]), want);
+        assert_eq!(feed(&[&pgp, "Version: x", "", &body(64)]), want);
+        let legacy = ["Proc-Type: 4,ENCRYPTED", "DEK-Info: AES,0", ""];
+        assert_eq!(
+            feed(&[&head, legacy[0], legacy[1], legacy[2], &body(64)]),
+            want
+        );
+        assert_eq!(
+            feed(&[&format!("# {head}"), &format!("# {}", body(64))]),
+            want
+        );
+        let cert = format!("-----BEGIN CERTIFICATE-----\\n{}", body(64));
+        for newline in ["\\n", "\\\\n", "\\r\\n", " "] {
+            let line = format!("K={cert}{newline}{head}{newline}{}", body(64));
+            assert_eq!(feed(&[&line]), want, "{newline}");
+        }
+        // Code that mentions the header, with a long word a few lines later.
+        assert!(feed(&[&format!("f(\"{head}\");"), "", "}", &body(64)]).is_empty());
     }
 }
