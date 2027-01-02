@@ -132,7 +132,11 @@ total_flagged_deletions=0
 if [[ "$has_revert_commit_b" -eq 1 ]]; then
     pass "Explicit Revert commit detected — mass-deletion check N/A"
 else
-while IFS=$'\t' read -r insertions deletions filepath; do
+# The loop body uses shell builtins only. It used to fork a dozen processes per
+# file, which took minutes on the 1,910-file wipe (#1441) this check exists for.
+# `echo "$PR_CONTEXT" | grep -q` could also miss a mention: under pipefail, a
+# match early in a long PR body kills echo with SIGPIPE and fails the pipeline.
+while IFS=$'\t' read -r insertions deletions filepath lower_path; do
     # Skip binary files and empty entries
     [[ -z "$filepath" || "$insertions" == "-" ]] && continue
     ins="${insertions:-0}"
@@ -143,14 +147,16 @@ while IFS=$'\t' read -r insertions deletions filepath; do
 
     # Check if the file path (or its directory stem) appears in PR context
     # Strip path to basename stem and first directory component for matching
-    base="$(basename "$filepath" | sed 's/\.[^.]*$//' | tr '[:upper:]' '[:lower:]')"
-    dir1="$(echo "$filepath" | cut -d/ -f1 | tr '[:upper:]' '[:lower:]')"
-    dir2="$(echo "$filepath" | cut -d/ -f2 | tr '[:upper:]' '[:lower:]')"
+    base="${lower_path##*/}"
+    base="${base%.*}"
+    dir1="${lower_path%%/*}"
+    dir2="${lower_path#*/}"
+    dir2="${dir2%%/*}"
 
     mentioned=0
     for token in "$base" "$dir1" "$dir2"; do
         [[ -z "$token" ]] && continue
-        if echo "$PR_CONTEXT" | grep -qF "$token"; then
+        if [[ "$PR_CONTEXT" == *"$token"* ]]; then
             mentioned=1
             break
         fi
@@ -169,7 +175,7 @@ while IFS=$'\t' read -r insertions deletions filepath; do
         IFS='-_' read -r -a base_words <<< "$base"
         for word in "${base_words[@]}"; do
             [[ "$word" == "test" || ${#word} -lt 5 ]] && continue
-            if echo "$PR_CONTEXT" | grep -qF "$word"; then
+            if [[ "$PR_CONTEXT" == *"$word"* ]]; then
                 mentioned=1
                 break
             fi
@@ -180,7 +186,8 @@ while IFS=$'\t' read -r insertions deletions filepath; do
         flagged_files+=("$filepath (net -${net_del} lines)")
         total_flagged_deletions=$((total_flagged_deletions + net_del))
     fi
-done < <(git diff --numstat "${MERGE_BASE}..HEAD" 2>/dev/null || true)
+done < <(git diff --numstat "${MERGE_BASE}..HEAD" 2>/dev/null \
+    | awk -F'\t' -v OFS='\t' '{ print $1, $2, $3, tolower($3) }' || true)
 fi
 
 if [[ ${#flagged_files[@]} -gt 0 ]]; then

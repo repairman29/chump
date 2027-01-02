@@ -113,12 +113,12 @@ ok "--allow-mass-delete: bypass + emits scratch_commit_override_used"
 # Clear ALLOW_MASS_DELETE leaked from scenario 3 first.
 unset ALLOW_MASS_DELETE
 : > "$AMB"
-if run_guard " 50 files changed, 5 insertions(+), 600 deletions(-)" >/dev/null 2>&1; then
-  fail "ratio trigger (600 dels vs 5 adds) should have aborted"
+if run_guard " 50 files changed, 5 insertions(+), 1500 deletions(-)" >/dev/null 2>&1; then
+  fail "ratio trigger (1500 dels vs 5 adds) should have aborted"
 fi
 grep -q '"kind":"scratch_commit_blocked"' "$AMB" \
   || fail "ratio trigger: scratch_commit_blocked event missing"
-ok "ratio trigger (600 dels vs 5 adds = 120× ratio): aborts"
+ok "ratio trigger (1500 dels vs 5 adds = 300× ratio): aborts"
 
 # Scenario 5: CHUMP_SCRATCH_GUARD_DISABLE=1 short-circuits.
 : > "$AMB"
@@ -130,13 +130,13 @@ ok "CHUMP_SCRATCH_GUARD_DISABLE=1 short-circuits cleanly"
 
 # Scenario 6: tuning thresholds.
 : > "$AMB"
-# With ratio set to 1000, 600 dels vs 5 adds (120×) no longer trips ratio,
-# and 600 dels is below default abs of 50000.
+# With ratio set to 1000, 1500 dels vs 5 adds (300×) no longer trips ratio,
+# and 1500 dels is below default abs of 50000.
 CHUMP_SCRATCH_GUARD_RATIO=1000 \
-  run_guard " 50 files changed, 5 insertions(+), 600 deletions(-)" >/dev/null 2>&1 \
-  || fail "tuned ratio (1000) should permit 600/5"
+  run_guard " 50 files changed, 5 insertions(+), 1500 deletions(-)" >/dev/null 2>&1 \
+  || fail "tuned ratio (1000) should permit 1500/5"
 [[ ! -s "$AMB" ]] || fail "tuned ratio: should not emit"
-ok "CHUMP_SCRATCH_GUARD_RATIO=1000 permits the previously-blocked 600/5 case"
+ok "CHUMP_SCRATCH_GUARD_RATIO=1000 permits the previously-blocked 1500/5 case"
 
 echo
 echo "=== test-bot-merge-scratch-guard.sh PASSED ==="

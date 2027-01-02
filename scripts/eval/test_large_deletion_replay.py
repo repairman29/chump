@@ -87,7 +87,20 @@ class ReplayTest(unittest.TestCase):
         self.assert_drift("edge-abs-50000", "scratch", "block", "--bot-merge", gate)
 
     def test_scratch_ratio_option_reaches_the_guard(self):
-        self.assert_drift("pr-3219", "scratch", "pass", "--scratch-ratio", 1000)
+        self.assert_drift("pr-1147", "scratch", "pass", "--scratch-ratio", 1000)
+
+    def test_catches_scratch_ratio_floor_change(self):
+        gate = self.fault(BOT_MERGE, "RATIO_MIN_DELETIONS:-1000", "RATIO_MIN_DELETIONS:-0")
+        self.assert_drift("pr-3219", "scratch", "block", "--bot-merge", gate)
+        gate = self.fault(BOT_MERGE, "RATIO_MIN_DELETIONS:-1000", "RATIO_MIN_DELETIONS:-1001")
+        self.assert_drift("edge-ratio-1001", "scratch", "pass", "--bot-merge", gate)
+
+    def test_mention_early_in_a_long_pr_body_counts(self):
+        def edit(rows):
+            row = next(r for r in rows if r["id"] == "pr-699")
+            row["body"] += "\nfiller line" * 40000  # far more than a pipe buffer
+        code, out, err = bench("--corpus", self.corpus_with(edit), "--only", "pr-699")
+        self.assertEqual(code, 0, out + err)
 
     def test_crashed_block_is_not_a_pass(self):
         gate = self.fault(BOT_MERGE, "_sg_adds_floor=$((", "false; _sg_adds_floor=$((")
