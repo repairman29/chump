@@ -37,14 +37,20 @@ cd "$REPO_ROOT" || exit 1
 # selector backs the worker.sh decompose reflex, so both stay consistent.
 source "$(dirname "$0")/lib/decompose-provider.sh"
 pick_decompose_provider
-# Almanac binary (the file:line source the enricher grounds on). The enricher
-# defaults to `almanac` on PATH; on the owned nodes it is symlinked into
-# ~/.cargo/bin from the separate ~/Projects/almanac checkout. Only pin an
-# explicit CHUMP_ALMANAC_BIN if `almanac` is NOT resolvable on PATH — a WRONG
-# path silently yields hits=0 and un-groundable (empty) enrichment.
-if [ -z "${CHUMP_ALMANAC_BIN:-}" ] && ! command -v almanac >/dev/null 2>&1; then
-  for cand in "$HOME/Projects/almanac/target/release/almanac" "$REPO_ROOT/almanac/target/release/almanac"; do
-    [ -x "$cand" ] && { export CHUMP_ALMANAC_BIN="$cand"; break; }
+# Almanac binary (the file:line source the enricher grounds on). Prefer
+# almanac-shared (HA failover across primary -> fallback SSH -> local replica
+# / capsule) when installed, then local almanac on PATH / installed dirs /
+# checkout. Only pin an explicit CHUMP_ALMANAC_BIN if not already set.
+if [ -z "${CHUMP_ALMANAC_BIN:-}" ]; then
+  for cand in \
+    "$HOME/.local/bin/almanac-shared" \
+    "$(command -v almanac-shared 2>/dev/null || true)" \
+    "$(command -v almanac 2>/dev/null || true)" \
+    "$HOME/.local/bin/almanac" \
+    "$HOME/.cargo/bin/almanac" \
+    "$HOME/Projects/almanac/target/release/almanac" \
+    "$REPO_ROOT/almanac/target/release/almanac"; do
+    [ -n "$cand" ] && [ -x "$cand" ] && { export CHUMP_ALMANAC_BIN="$cand"; break; }
   done
 fi
 

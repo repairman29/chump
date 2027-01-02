@@ -77,7 +77,22 @@ Q_JSON="$(json_escape "$QUESTION_TEXT")"
 ambient_emit "discord_advisor_agent_dispatched" ",\"question\":${Q_JSON}"
 log "dispatch start — question=${QUESTION_TEXT:0:80}"
 
-ALMANAC_BIN="${HOME}/Projects/almanac/target/release/almanac"
+ALMANAC_BIN="${CHUMP_ALMANAC_BIN:-}"
+if [[ -z "$ALMANAC_BIN" ]]; then
+    for cand in \
+        "${HOME}/.local/bin/almanac-shared" \
+        "$(command -v almanac-shared 2>/dev/null || true)" \
+        "${HOME}/.local/bin/almanac" \
+        "${HOME}/.cargo/bin/almanac" \
+        "${HOME}/Projects/almanac/target/release/almanac" \
+        "$(command -v almanac 2>/dev/null || true)"; do
+        if [[ -n "$cand" && -x "$cand" ]]; then
+            ALMANAC_BIN="$cand"
+            break
+        fi
+    done
+fi
+ALMANAC_BIN="${ALMANAC_BIN:-${HOME}/Projects/almanac/target/release/almanac}"
 ALMANAC_HINT=""
 if [[ -x "$ALMANAC_BIN" ]]; then
     ALMANAC_HINT="Almanac CLI is available at ${ALMANAC_BIN} — call it FIRST for \
@@ -198,7 +213,7 @@ CLAUDE_ARGS=(-p "$PROMPT"
 # Counting that marker on disk before/after the turn is decoupled from claude's
 # stdout/stderr plumbing, so it survives a non-zero exit that still replied.
 ADVISOR_REPLY_MARKER='"signal":"discord_advisor_reply"'
-_replies_before="$(grep -c "$ADVISOR_REPLY_MARKER" "$REPO_ROOT/.chump-locks/ambient.jsonl" 2>/dev/null || echo 0)"
+_replies_before="$(grep -c "$ADVISOR_REPLY_MARKER" "$REPO_ROOT/.chump-locks/ambient.jsonl" 2>/dev/null || true)"
 
 if command -v timeout >/dev/null 2>&1; then
     cycle_output="$(timeout "${TIMEOUT_S}s" claude "${CLAUDE_ARGS[@]}" 2>&1)"
@@ -228,7 +243,7 @@ log "dispatch done — exit_code=$cycle_rc"
 #       so it is delivered as a normal DM, not a page.
 if [[ $cycle_rc -ne 0 ]]; then
     source "$REPO_ROOT/scripts/coord/lib/notify-operator.sh" 2>/dev/null || true
-    _replies_after="$(grep -c "$ADVISOR_REPLY_MARKER" "$REPO_ROOT/.chump-locks/ambient.jsonl" 2>/dev/null || echo 0)"
+    _replies_after="$(grep -c "$ADVISOR_REPLY_MARKER" "$REPO_ROOT/.chump-locks/ambient.jsonl" 2>/dev/null || true)"
     if declare -F notify_operator >/dev/null 2>&1; then
         # (a) Quiet diagnostic — suppressed to ambient, never DM'd.
         # scanner-anchor: "kind":"discord_advisor_agent_failed"

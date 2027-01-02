@@ -10,12 +10,21 @@ questions go to Almanac BEFORE grep or agent fan-outs.
 
 ## Surfaces
 
-1. **CLI (harness-neutral, canonical):** `~/Projects/almanac/target/release/almanac`
-   — subcommands `search`, `search-fleet`, `api`, `impact`, `architecture`,
-   `neighbors`, `stats`, `repos`, `coverage`, `usage`, `gc`. Bare runs resolve
-   inference via the `~/.almanac` machine config (coordinator-node as of 2026-08-01;
-   env overrides). `--help` on any subcommand.
-2. **MCP server `almanac`** (wired via `chump-mcp.json`, for MCP-capable
+1. **HA failover wrappers (canonical across Mac, slim, and cuphead):**
+   `~/.local/bin/almanac-shared` (CLI) and `~/.local/bin/almanac-mcp-shared`
+   (MCP). Read commands (`search`, `search-fleet`, `recall`, `brief`, `api`,
+   `impact`, `neighbors`, `architecture`, `stats`, etc.) automatically fail over
+   from the primary anchor (`closetjunky`) to configured fallback SSH hosts
+   (`ALMANAC_FALLBACK_SSH_HOSTS`, e.g. `cuphead`), then to the newest local
+   read-only snapshot (`~/.almanac-replica/current`, `~/.almanac-capsule`, or
+   `~/.almanac`) under a bounded offline budget, so fleet recall stays
+   available even when the primary anchor is offline.
+2. **Direct local CLI:** `~/.local/bin/almanac` / `~/.cargo/bin/almanac` /
+   `~/Projects/almanac/target/release/almanac` — subcommands `search`,
+   `search-fleet`, `recall`, `api`, `impact`, `architecture`, `neighbors`,
+   `stats`, `repos`, `coverage`, `usage`, `gc`. Bare runs resolve inference via
+   the `~/.almanac` machine config (env overrides). `--help` on any subcommand.
+3. **MCP server `almanac`** (wired via `chump-mcp.json`, for MCP-capable
    harnesses): `almanac_search_fleet`, `almanac_search`, `almanac_api`,
    `almanac_impact`, `almanac_architecture`, `almanac_neighbors`,
    `almanac_status`, `almanac_comprehend`, `almanac_why`. Same index, same
