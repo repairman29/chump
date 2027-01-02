@@ -92,8 +92,21 @@ SHARED_EXTRACTION_PATTERNS = (
 def almanac_bin(explicit: str = None) -> str:
     if explicit:
         return explicit
+    env_bin = os.environ.get("CHUMP_ALMANAC_BIN", "").strip()
+    if env_bin and Path(env_bin).is_file():
+        return env_bin
     home = str(Path.home())
+    # Prefer the HA failover wrapper (almanac-shared) so fleet census stays
+    # available across Mac, slim, and cuphead when the primary anchor is offline.
+    shared_local = f"{home}/.local/bin/almanac-shared"
+    if Path(shared_local).is_file():
+        return shared_local
+    found_shared = shutil.which("almanac-shared")
+    if found_shared:
+        return found_shared
     for candidate in (
+        f"{home}/.local/bin/almanac",
+        f"{home}/.cargo/bin/almanac",
         f"{home}/Projects/almanac/target/release/almanac",
         f"{home}/Projects/almanac/target/debug/almanac",
     ):

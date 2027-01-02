@@ -1,0 +1,2 @@
+# m-993863ce: Almanac offline recall availability across Mac, slim, and cuphead when primary anchor is offline
+scripts/ci/test-almanac-offline-recall.sh

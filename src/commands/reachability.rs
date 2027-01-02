@@ -275,44 +275,39 @@ pub fn extract_target_from_text(text: &str) -> Option<String> {
 // ---------------------------------------------------------------------
 
 fn almanac_mcp_bin() -> Option<String> {
-    if let Ok(b) = std::env::var("CHUMP_ALMANAC_MCP_BIN") {
-        if Path::new(&b).is_file() {
-            return Some(b);
-        }
+    if let Some(bin) = crate::almanac_tool::almanac_mcp_bin() {
+        return Some(bin);
     }
     let home = std::env::var("HOME").unwrap_or_default();
-    [
-        format!("{home}/.cargo/chump-shared-target/debug/almanac-mcp"),
-        format!("{home}/Projects/almanac/target/release/almanac-mcp"),
-        format!("{home}/Projects/almanac/target/debug/almanac-mcp"),
-    ]
-    .into_iter()
-    .find(|c| Path::new(c).is_file())
+    let shared_target = format!("{home}/.cargo/chump-shared-target/debug/almanac-mcp");
+    if Path::new(&shared_target).is_file() {
+        return Some(shared_target);
+    }
+    None
 }
 
 fn almanac_db() -> Option<String> {
-    if let Ok(db) = std::env::var("ALMANAC_DB") {
-        if !db.trim().is_empty() && Path::new(&db).is_file() {
-            return Some(db);
-        }
-    }
-    let home = std::env::var("HOME").unwrap_or_default();
-    [
-        format!("{home}/.almanac/indexes/chump.db"),
-        format!("{home}/Projects/almanac/indexes/chump-src.db"),
-    ]
-    .into_iter()
-    .find(|c| Path::new(c).is_file())
+    crate::almanac_tool::almanac_db()
 }
 
 fn call_almanac(
     bin: &str,
-    db: &str,
+    db: Option<&str>,
     tool: &str,
     args: serde_json::Value,
 ) -> Option<serde_json::Value> {
-    let mut child = Command::new(bin)
-        .env("ALMANAC_DB", db)
+    let mut cmd = Command::new(bin);
+    if crate::almanac_tool::is_shared_mcp_wrapper(bin) {
+        if std::env::var("ALMANAC_DEFAULT_REPO")
+            .map(|v| v.trim().is_empty())
+            .unwrap_or(true)
+        {
+            cmd.env("ALMANAC_DEFAULT_REPO", "chump");
+        }
+    } else if let Some(db_path) = db {
+        cmd.env("ALMANAC_DB", db_path);
+    }
+    let mut child = cmd
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
@@ -359,15 +354,19 @@ fn call_almanac(
 /// `ImpactData` (edges_total 0) when almanac is unavailable — `classify()`
 /// still runs, just with a 0% resolution-rate caveat rather than crashing.
 fn fetch_impact_data(target: &str, changed_files: &[String]) -> ImpactData {
-    let (Some(bin), Some(db)) = (almanac_mcp_bin(), almanac_db()) else {
+    let Some(bin) = almanac_mcp_bin() else {
         return ImpactData::default();
     };
+    let db = almanac_db();
+    if !crate::almanac_tool::is_shared_mcp_wrapper(&bin) && db.is_none() {
+        return ImpactData::default();
+    }
 
     let mut data = ImpactData::default();
 
     if let Some(v) = call_almanac(
         &bin,
-        &db,
+        db.as_deref(),
         "almanac_impact",
         serde_json::json!({"path": target}),
     ) {
@@ -391,7 +390,7 @@ fn fetch_impact_data(target: &str, changed_files: &[String]) -> ImpactData {
 
     if let Some(v) = call_almanac(
         &bin,
-        &db,
+        db.as_deref(),
         "almanac_neighbors",
         serde_json::json!({"path": target}),
     ) {
@@ -412,7 +411,12 @@ fn fetch_impact_data(target: &str, changed_files: &[String]) -> ImpactData {
         if f == target {
             continue;
         }
-        if let Some(v) = call_almanac(&bin, &db, "almanac_impact", serde_json::json!({"path": f})) {
+        if let Some(v) = call_almanac(
+            &bin,
+            db.as_deref(),
+            "almanac_impact",
+            serde_json::json!({"path": f}),
+        ) {
             if let Some(levels) = v.get("levels").and_then(|x| x.as_array()) {
                 let mut importers = Vec::new();
                 for level in levels {

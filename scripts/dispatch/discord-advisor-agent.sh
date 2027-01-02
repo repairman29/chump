@@ -77,7 +77,22 @@ Q_JSON="$(json_escape "$QUESTION_TEXT")"
 ambient_emit "discord_advisor_agent_dispatched" ",\"question\":${Q_JSON}"
 log "dispatch start — question=${QUESTION_TEXT:0:80}"
 
-ALMANAC_BIN="${HOME}/Projects/almanac/target/release/almanac"
+ALMANAC_BIN="${CHUMP_ALMANAC_BIN:-}"
+if [[ -z "$ALMANAC_BIN" ]]; then
+    for cand in \
+        "${HOME}/.local/bin/almanac-shared" \
+        "$(command -v almanac-shared 2>/dev/null || true)" \
+        "${HOME}/.local/bin/almanac" \
+        "${HOME}/.cargo/bin/almanac" \
+        "${HOME}/Projects/almanac/target/release/almanac" \
+        "$(command -v almanac 2>/dev/null || true)"; do
+        if [[ -n "$cand" && -x "$cand" ]]; then
+            ALMANAC_BIN="$cand"
+            break
+        fi
+    done
+fi
+ALMANAC_BIN="${ALMANAC_BIN:-${HOME}/Projects/almanac/target/release/almanac}"
 ALMANAC_HINT=""
 if [[ -x "$ALMANAC_BIN" ]]; then
     ALMANAC_HINT="Almanac CLI is available at ${ALMANAC_BIN} — call it FIRST for \

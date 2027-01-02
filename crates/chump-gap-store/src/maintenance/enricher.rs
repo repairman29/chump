@@ -189,9 +189,48 @@ pub struct CliAlmanacClient {
     pub repo: String,
 }
 
+fn find_almanac_on_path(name: &str, path_env: &str) -> Option<String> {
+    for dir in std::env::split_paths(path_env) {
+        let cand = dir.join(name);
+        if cand.is_file() {
+            return Some(cand.to_string_lossy().into_owned());
+        }
+    }
+    None
+}
+
+fn resolve_almanac_bin_with(explicit: Option<&str>, home: &str, path_env: &str) -> String {
+    if let Some(b) = explicit {
+        let trimmed = b.trim();
+        if !trimmed.is_empty() {
+            return trimmed.to_string();
+        }
+    }
+    let shared_local = format!("{home}/.local/bin/almanac-shared");
+    if std::path::Path::new(&shared_local).is_file() {
+        return shared_local;
+    }
+    if let Some(found) = find_almanac_on_path("almanac-shared", path_env) {
+        return found;
+    }
+    for cand in [
+        format!("{home}/.local/bin/almanac"),
+        format!("{home}/.cargo/bin/almanac"),
+        format!("{home}/Projects/almanac/target/release/almanac"),
+    ] {
+        if std::path::Path::new(&cand).is_file() {
+            return cand;
+        }
+    }
+    find_almanac_on_path("almanac", path_env).unwrap_or_else(|| "almanac".to_string())
+}
+
 impl CliAlmanacClient {
     pub fn new(repo: impl Into<String>) -> Self {
-        let bin = std::env::var("CHUMP_ALMANAC_BIN").unwrap_or_else(|_| "almanac".to_string());
+        let explicit = std::env::var("CHUMP_ALMANAC_BIN").ok();
+        let home = std::env::var("HOME").unwrap_or_default();
+        let path_env = std::env::var("PATH").unwrap_or_default();
+        let bin = resolve_almanac_bin_with(explicit.as_deref(), &home, &path_env);
         Self {
             bin,
             repo: repo.into(),
@@ -1119,6 +1158,32 @@ mod tests {
         assert!(
             deterministic_almanac_grounding(&concrete, &almanac, 5).is_none(),
             "already file-pointed gap must not receive redundant grounding"
+        );
+    }
+
+    #[test]
+    fn cli_almanac_client_prefers_shared_ha_wrapper_and_falls_back_to_installed() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let home = dir.path();
+        let shared = home.join(".local/bin/almanac-shared");
+        let cargo_bin = home.join(".cargo/bin/almanac");
+        std::fs::create_dir_all(shared.parent().unwrap()).unwrap();
+        std::fs::create_dir_all(cargo_bin.parent().unwrap()).unwrap();
+        std::fs::write(&shared, "#!/bin/sh\n").unwrap();
+        std::fs::write(&cargo_bin, "#!/bin/sh\n").unwrap();
+
+        assert_eq!(
+            resolve_almanac_bin_with(None, home.to_str().unwrap(), ""),
+            shared.to_string_lossy()
+        );
+        std::fs::remove_file(&shared).unwrap();
+        assert_eq!(
+            resolve_almanac_bin_with(None, home.to_str().unwrap(), ""),
+            cargo_bin.to_string_lossy()
+        );
+        assert_eq!(
+            resolve_almanac_bin_with(Some("/custom/almanac"), home.to_str().unwrap(), ""),
+            "/custom/almanac"
         );
     }
 }

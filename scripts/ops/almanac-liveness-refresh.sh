@@ -173,6 +173,32 @@ else
     echo "[almanac-liveness-refresh]   SKIP: no build checkout at $BUILD_SRC or no git/cargo on PATH"
 fi
 
+# ── 1b. Wire ~/.local/bin HA links for almanac-shared offline failover ───────
+# almanac-shared's find_local() searches PATH, ~/.local/bin/almanac, and
+# ~/.cargo/bin/almanac (NOT ~/Projects/almanac/target/release/almanac). Without
+# these links, a standby host whose checkout target dir moved or was never
+# installed into ~/.local/bin fails offline recall with "this machine has no
+# almanac with replica support" even when the binaries exist on disk.
+if [[ "$DRY_RUN" != "1" ]]; then
+    LOCAL_BIN_DIR="$HOME/.local/bin"
+    if mkdir -p "$LOCAL_BIN_DIR" 2>/dev/null && [[ -w "$LOCAL_BIN_DIR" ]]; then
+        if [[ -x "$ALMANAC_BIN" ]] && [[ ! -e "$LOCAL_BIN_DIR/almanac" || -L "$LOCAL_BIN_DIR/almanac" ]]; then
+            ln -sf "$ALMANAC_BIN" "$LOCAL_BIN_DIR/almanac" 2>/dev/null || true
+        fi
+        if [[ -x "$MCP_BIN" ]] && [[ ! -e "$LOCAL_BIN_DIR/almanac-mcp" || -L "$LOCAL_BIN_DIR/almanac-mcp" ]]; then
+            ln -sf "$MCP_BIN" "$LOCAL_BIN_DIR/almanac-mcp" 2>/dev/null || true
+        fi
+        if [[ -x "$BUILD_SRC/scripts/almanac-shared" ]]; then
+            if [[ ! -e "$LOCAL_BIN_DIR/almanac-shared" || -L "$LOCAL_BIN_DIR/almanac-shared" ]]; then
+                ln -sf "$BUILD_SRC/scripts/almanac-shared" "$LOCAL_BIN_DIR/almanac-shared" 2>/dev/null || true
+            fi
+            if [[ ! -e "$LOCAL_BIN_DIR/almanac-mcp-shared" || -L "$LOCAL_BIN_DIR/almanac-mcp-shared" ]]; then
+                ln -sf "$BUILD_SRC/scripts/almanac-shared" "$LOCAL_BIN_DIR/almanac-mcp-shared" 2>/dev/null || true
+            fi
+        fi
+    fi
+fi
+
 # ── 2. Index freshness ───────────────────────────────────────────────────────
 stale=0
 marker_age=""

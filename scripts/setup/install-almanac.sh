@@ -185,6 +185,30 @@ install_bin() {  # install_bin <name>
   printf '%s' "$dest"
 }
 
+# Install HA failover wrappers (almanac-shared + almanac-mcp-shared) alongside
+# the binaries when present in the checkout so Mac/slim/cuphead keep recall
+# available when the primary anchor is offline.
+install_shared_wrappers() {
+  local shared_src="$ALMANAC_REPO/scripts/almanac-shared"
+  [ -x "$shared_src" ] || return 0
+  local dest_dir; dest_dir="$(resolve_install_dir)"
+  if [ "$DRY" = 1 ]; then
+    echo "  DRY: install almanac-shared + almanac-mcp-shared -> $dest_dir" >&2
+    return 0
+  fi
+  if [ -w "$dest_dir" ]; then
+    ln -sf "$shared_src" "$dest_dir/almanac-shared" 2>/dev/null || true
+    ln -sf "$shared_src" "$dest_dir/almanac-mcp-shared" 2>/dev/null || true
+  fi
+  local local_bin="$HOME/.local/bin"
+  if mkdir -p "$local_bin" 2>/dev/null && [ -w "$local_bin" ]; then
+    [ ! -e "$local_bin/almanac-shared" ] || [ -L "$local_bin/almanac-shared" ] && \
+      ln -sf "$shared_src" "$local_bin/almanac-shared" 2>/dev/null || true
+    [ ! -e "$local_bin/almanac-mcp-shared" ] || [ -L "$local_bin/almanac-mcp-shared" ] && \
+      ln -sf "$shared_src" "$local_bin/almanac-mcp-shared" 2>/dev/null || true
+  fi
+}
+
 # ---------- 4. wire chump config so dedupe finds it (idempotent) ----------
 wire_config() {  # wire_config <mcp_bin_path>
   local mcp_bin="$1"
@@ -303,6 +327,7 @@ do_install() {
   if binary_is_current; then
     local d; d="$(resolve_install_dir)"
     ok "installed almanac already at checkout HEAD — skipping cargo build + install"
+    install_shared_wrappers
     wire_config "$d/almanac-mcp"
     wire_mcp_json "$d/almanac-mcp" || emit almanac_mcp_wire_failed "\"config\":\"$CHUMP_MCP_CONFIG\""
     install_git_hooks "$d/almanac" || emit almanac_hook_install_failed "\"repo\":\"$REPO_ROOT\""
@@ -315,6 +340,7 @@ do_install() {
   local almanac_dest mcp_dest
   almanac_dest="$(install_bin almanac)" || { emit almanac_install_failed '"reason":"install_almanac_bin_failed"'; exit 1; }
   mcp_dest="$(install_bin almanac-mcp)" || { emit almanac_install_failed '"reason":"install_almanac_mcp_bin_failed"'; exit 1; }
+  install_shared_wrappers
 
   wire_config "$mcp_dest"
 
@@ -381,6 +407,7 @@ do_wire() {
     return 1
   fi
   local fail=0
+  install_shared_wrappers
   wire_config "$mcp_bin"
   wire_mcp_json "$mcp_bin" || { emit almanac_mcp_wire_failed "\"config\":\"$CHUMP_MCP_CONFIG\""; fail=1; }
   install_git_hooks "$almanac_bin" || { emit almanac_hook_install_failed "\"repo\":\"$REPO_ROOT\""; fail=1; }

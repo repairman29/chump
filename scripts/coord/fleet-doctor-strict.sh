@@ -827,36 +827,114 @@ except Exception:
 
 check_almanac_freshness() {
     # INFRA-3586 slice (a): the nervous-system latch — almanac (fleet memory)
-    # must be provably alive: registry readable, refresh loop recent, and a
-    # known symbol answerable. Operator doctrine 2026-08-15: "it can't be
-    # stale — it needs to be alive itself."
-    local bin="${CHUMP_ALMANAC_BIN:-$HOME/Projects/almanac/target/release/almanac}"
+    # must be provably alive: registry readable, refresh/standby/replica recent,
+    # and a known symbol answerable across primary, standby (cuphead), and
+    # replica/capsule/shared-failover hosts (Mac, slim) even when primary is offline.
+    local bin="${CHUMP_ALMANAC_BIN:-}"
+    if [[ -z "$bin" ]]; then
+        local c
+        for c in \
+            "$HOME/.local/bin/almanac-shared" \
+            "$(command -v almanac-shared 2>/dev/null || true)" \
+            "$HOME/.local/bin/almanac" \
+            "$HOME/.cargo/bin/almanac" \
+            "$HOME/Projects/almanac/target/release/almanac" \
+            "$(command -v almanac 2>/dev/null || true)"; do
+            if [[ -n "$c" && -x "$c" ]]; then
+                bin="$c"
+                break
+            fi
+        done
+    fi
     local ahome="${ALMANAC_HOME:-$HOME/.almanac}"
-    if [[ ! -x "$bin" ]]; then
-        register_check "almanac-freshness" "skip" "almanac CLI absent at $bin — node carries no local index" ""
+    local replica_dir="${ALMANAC_REPLICA_ROOT:-$HOME/.almanac-replica}/current"
+    local capsule_dir="${ALMANAC_CAPSULE_HOME:-$HOME/.almanac-capsule}"
+    if [[ -z "$bin" || ! -x "$bin" ]]; then
+        register_check "almanac-freshness" "skip" "almanac CLI absent — node carries no local index or almanac-shared wrapper" ""
         return
     fi
-    if ! python3 -c "import json;json.load(open('$ahome/registry.json'))" 2>/dev/null; then
+
+    local is_shared=0
+    [[ "$(basename "$bin")" == "almanac-shared" ]] && is_shared=1
+
+    # Check registry.json across local home, replica, or capsule (remote-only
+    # almanac-shared clients like slim verify directly via the live smoke query).
+    local reg_home=""
+    for hdir in "$ahome" "$replica_dir" "$capsule_dir"; do
+        if [[ -f "$hdir/registry.json" ]]; then
+            if python3 -c "import json,sys;json.load(open(sys.argv[1]))" "$hdir/registry.json" 2>/dev/null; then
+                reg_home="$hdir"
+                break
+            fi
+        fi
+    done
+    if [[ -z "$reg_home" && "$is_shared" -eq 0 ]]; then
         register_check "almanac-freshness" "fail" "registry.json unreadable/corrupt at $ahome — fleet memory blind" ""
         return
     fi
-    local max_h="${CHUMP_ALMANAC_STALE_HOURS:-3}" age=999
-    if [[ -f "$ahome/refresh.log" ]]; then
-        local mtime
-        mtime="$(stat -c %Y "$ahome/refresh.log" 2>/dev/null || stat -f %m "$ahome/refresh.log" 2>/dev/null || echo 0)"
-        age=$(( ( $(date +%s) - mtime ) / 3600 ))
+
+    local max_h="${CHUMP_ALMANAC_STALE_HOURS:-3}" age=999 freshness_src="none" now_s
+    now_s="$(date +%s)"
+    local cand_age mtime
+    for log_entry in "refresh:$ahome/refresh.log" "standby:$ahome/standby-sync.log"; do
+        local lbl="${log_entry%%:*}" lp="${log_entry#*:}"
+        if [[ -s "$lp" ]]; then
+            mtime="$(stat -c %Y "$lp" 2>/dev/null || stat -f %m "$lp" 2>/dev/null || echo 0)"
+            if [[ "$mtime" =~ ^[0-9]+$ && "$mtime" -gt 0 ]]; then
+                cand_age=$(( ( now_s - mtime ) / 3600 ))
+                (( cand_age < 0 )) && cand_age=0
+                if (( cand_age < age )); then
+                    age="$cand_age"
+                    freshness_src="$lbl"
+                fi
+            fi
+        fi
+    done
+    for snap_entry in "replica:$replica_dir" "capsule:$capsule_dir"; do
+        local slbl="${snap_entry%%:*}" sdir="${snap_entry#*:}"
+        if [[ -f "$sdir/replica.json" ]]; then
+            local exp_ep
+            exp_ep="$(python3 -c '
+import datetime, json, sys
+try:
+    ts = json.load(open(sys.argv[1])).get("exported_at", "")
+    if ts.endswith("Z"):
+        ts = ts[:-1] + "+00:00"
+    dt = datetime.datetime.fromisoformat(ts)
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=datetime.timezone.utc)
+    print(int(dt.timestamp()))
+except Exception:
+    print(0)
+' "$sdir/replica.json" 2>/dev/null || echo 0)"
+            if [[ "$exp_ep" =~ ^[0-9]+$ && "$exp_ep" -gt 0 && "$exp_ep" -le "$now_s" ]]; then
+                cand_age=$(( ( now_s - exp_ep ) / 3600 ))
+                if (( cand_age < age )); then
+                    age="$cand_age"
+                    freshness_src="$slbl"
+                fi
+            fi
+        fi
+    done
+
+    if [[ "$is_shared" -eq 0 || "$freshness_src" != "none" ]]; then
+        if (( age >= max_h )); then
+            register_check "almanac-freshness" "fail" "refresh loop stale: ${freshness_src} ${age}h old (threshold ${max_h}h) — fleet memory rotting" ""
+            return
+        fi
     fi
-    if (( age >= max_h )); then
-        register_check "almanac-freshness" "fail" "refresh loop stale: refresh.log ${age}h old (threshold ${max_h}h) — fleet memory rotting" ""
-        return
-    fi
+
     local hits
     hits="$("$bin" search-fleet "gap_store" 2>/dev/null | head -1 | grep -oE '[0-9]+ hits' | grep -oE '^[0-9]+' || true)"
     if [[ -z "$hits" || "$hits" -eq 0 ]]; then
         register_check "almanac-freshness" "fail" "smoke query 'gap_store' returned 0 hits — index empty or degraded" ""
         return
     fi
-    register_check "almanac-freshness" "pass" "registry ok, refresh ${age}h fresh, smoke query ${hits} hits" ""
+    if [[ "$is_shared" -eq 1 && "$freshness_src" == "none" ]]; then
+        register_check "almanac-freshness" "pass" "shared failover ok, smoke query ${hits} hits" ""
+    else
+        register_check "almanac-freshness" "pass" "registry ok, ${freshness_src} ${age}h fresh, smoke query ${hits} hits" ""
+    fi
 }
 
 #   9. backlog-sync    — CREDIBLE-292: the registry's .chump/state.sql (the

@@ -1019,20 +1019,104 @@ const ALMANAC_GROUNDING_HITS: usize = 5;
 /// probe alone can burn seconds before it degrades to keyword.
 const ALMANAC_GROUNDING_TIMEOUT_SECS: u64 = 12;
 
-/// Resolve the `almanac` CLI: `CHUMP_ALMANAC_BIN`, then the usual checkout.
-fn almanac_cli_bin() -> Option<String> {
-    if let Ok(b) = std::env::var("CHUMP_ALMANAC_BIN") {
-        if Path::new(&b).is_file() {
-            return Some(b);
+fn is_shared_cli_wrapper(bin: &str) -> bool {
+    matches!(
+        Path::new(bin).file_name().and_then(|n| n.to_str()),
+        Some("almanac-shared")
+    )
+}
+
+fn find_bin_on_path(name: &str, path_env: &str) -> Option<String> {
+    for dir in std::env::split_paths(path_env) {
+        let cand = dir.join(name);
+        if cand.is_file() {
+            return Some(cand.to_string_lossy().into_owned());
         }
     }
-    let home = std::env::var("HOME").unwrap_or_default();
-    [
+    None
+}
+
+fn resolve_almanac_cli_bin_with(
+    explicit: Option<&str>,
+    home: &str,
+    path_env: &str,
+) -> Option<String> {
+    if let Some(b) = explicit {
+        let trimmed = b.trim();
+        if !trimmed.is_empty() && Path::new(trimmed).is_file() {
+            return Some(trimmed.to_string());
+        }
+    }
+    let shared_local = format!("{home}/.local/bin/almanac-shared");
+    if Path::new(&shared_local).is_file() {
+        return Some(shared_local);
+    }
+    if let Some(found) = find_bin_on_path("almanac-shared", path_env) {
+        return Some(found);
+    }
+    let local_candidates = [
+        format!("{home}/.local/bin/almanac"),
+        format!("{home}/.cargo/bin/almanac"),
         format!("{home}/Projects/almanac/target/release/almanac"),
         format!("{home}/Projects/almanac/target/debug/almanac"),
-    ]
-    .into_iter()
-    .find(|c| Path::new(c).is_file())
+    ];
+    if let Some(found) = local_candidates
+        .into_iter()
+        .find(|c| Path::new(c).is_file())
+    {
+        return Some(found);
+    }
+    find_bin_on_path("almanac", path_env)
+}
+
+/// Resolve the `almanac` CLI: `CHUMP_ALMANAC_BIN`, then the HA failover
+/// wrapper (`almanac-shared`), then installed binaries (`~/.local/bin`,
+/// `~/.cargo/bin`), then the usual checkout, then `PATH`.
+fn almanac_cli_bin() -> Option<String> {
+    let explicit = std::env::var("CHUMP_ALMANAC_BIN").ok();
+    let home = std::env::var("HOME").unwrap_or_default();
+    let path_env = std::env::var("PATH").unwrap_or_default();
+    resolve_almanac_cli_bin_with(explicit.as_deref(), &home, &path_env)
+}
+
+fn repo_slug_from_origin_url(url: &str) -> Option<String> {
+    let trimmed = url.trim().trim_end_matches('/');
+    let trimmed = trimmed.strip_suffix(".git").unwrap_or(trimmed);
+    let slug = trimmed.rsplit(['/', ':']).next()?.trim();
+    if slug.is_empty() {
+        None
+    } else {
+        Some(slug.to_string())
+    }
+}
+
+/// When invoking `almanac-shared`, pass a repo slug (never a host-local `/tmp`
+/// worktree path that does not exist on the remote anchor/standby host).
+fn almanac_repo_arg(bin: &str, repo_root: &Path, default_repo: Option<&str>) -> std::ffi::OsString {
+    if !is_shared_cli_wrapper(bin) {
+        return repo_root.as_os_str().to_os_string();
+    }
+    if let Some(slug) = default_repo.map(str::trim).filter(|s| !s.is_empty()) {
+        return std::ffi::OsString::from(slug);
+    }
+    if let Ok(out) = Command::new("git")
+        .arg("-C")
+        .arg(repo_root)
+        .args(["config", "--get", "remote.origin.url"])
+        .output()
+    {
+        if out.status.success() {
+            if let Some(slug) = repo_slug_from_origin_url(&String::from_utf8_lossy(&out.stdout)) {
+                return std::ffi::OsString::from(slug);
+            }
+        }
+    }
+    if let Some(name) = repo_root.file_name().and_then(|n| n.to_str()) {
+        if !name.is_empty() && name != "repo" {
+            return std::ffi::OsString::from(name);
+        }
+    }
+    repo_root.as_os_str().to_os_string()
 }
 
 /// Run a child to completion under a wall-clock ceiling, killing it on timeout.
@@ -1100,16 +1184,19 @@ fn almanac_grounding_block(gap: &Gap, repo_root: &Path) -> Option<String> {
         return None;
     }
     let bin = almanac_cli_bin()?;
+    let default_repo = std::env::var("ALMANAC_DEFAULT_REPO").ok();
+    let repo_arg = almanac_repo_arg(&bin, repo_root, default_repo.as_deref());
 
-    // Name the repo EXPLICITLY by path instead of relying on the CLI's default
+    // Name the repo EXPLICITLY instead of relying on the CLI's default
     // resolution. With ~100 repos in Almanac's registry a bare query fails with
     // "multiple repos registered", and dispatch runs from a worktree whose cwd
-    // is not the registered repo root anyway.
-    let mut cmd = Command::new(bin);
+    // is not the registered repo root anyway. When using `almanac-shared`, pass
+    // a portable repo slug instead of a host-local `/tmp` worktree path.
+    let mut cmd = Command::new(&bin);
     cmd.current_dir(repo_root)
         .arg("search")
         .arg(query)
-        .arg(repo_root.as_os_str())
+        .arg(&repo_arg)
         .arg("--json")
         .arg("--limit")
         .arg(ALMANAC_GROUNDING_HITS.to_string());
@@ -1547,6 +1634,65 @@ mod tests {
         // A failing almanac must not be parsed as an empty-but-valid answer.
         let cmd = Command::new("false");
         assert!(output_with_timeout(cmd, std::time::Duration::from_secs(5)).is_none());
+    }
+
+    #[test]
+    fn almanac_cli_bin_prefers_shared_wrapper_and_supports_installed_fallbacks() {
+        let dir = tempfile::tempdir().unwrap();
+        let home = dir.path();
+        let shared = home.join(".local/bin/almanac-shared");
+        let local_bin = home.join(".local/bin/almanac");
+        let checkout = home.join("Projects/almanac/target/release/almanac");
+        std::fs::create_dir_all(shared.parent().unwrap()).unwrap();
+        std::fs::create_dir_all(checkout.parent().unwrap()).unwrap();
+        std::fs::write(&shared, "#!/bin/sh\n").unwrap();
+        std::fs::write(&local_bin, "#!/bin/sh\n").unwrap();
+        std::fs::write(&checkout, "#!/bin/sh\n").unwrap();
+
+        assert_eq!(
+            resolve_almanac_cli_bin_with(None, home.to_str().unwrap(), "").as_deref(),
+            Some(shared.to_str().unwrap())
+        );
+        std::fs::remove_file(&shared).unwrap();
+        assert_eq!(
+            resolve_almanac_cli_bin_with(None, home.to_str().unwrap(), "").as_deref(),
+            Some(local_bin.to_str().unwrap())
+        );
+        std::fs::remove_file(&local_bin).unwrap();
+        assert_eq!(
+            resolve_almanac_cli_bin_with(None, home.to_str().unwrap(), "").as_deref(),
+            Some(checkout.to_str().unwrap())
+        );
+        assert_eq!(
+            resolve_almanac_cli_bin_with(
+                Some(checkout.to_str().unwrap()),
+                home.to_str().unwrap(),
+                ""
+            )
+            .as_deref(),
+            Some(checkout.to_str().unwrap())
+        );
+    }
+
+    #[test]
+    fn almanac_repo_arg_uses_portable_slug_for_shared_wrapper() {
+        let wt = Path::new("/tmp/chief-prime-m-993863ce/repo");
+        assert_eq!(
+            almanac_repo_arg("/home/ubuntu/.local/bin/almanac-shared", wt, Some("chump")),
+            std::ffi::OsString::from("chump")
+        );
+        assert_eq!(
+            almanac_repo_arg("/home/ubuntu/.local/bin/almanac", wt, Some("chump")),
+            wt.as_os_str()
+        );
+        assert_eq!(
+            repo_slug_from_origin_url("git@github.com:repairman29/chump.git").as_deref(),
+            Some("chump")
+        );
+        assert_eq!(
+            repo_slug_from_origin_url("https://github.com/repairman29/chump/").as_deref(),
+            Some("chump")
+        );
     }
 
     #[test]
