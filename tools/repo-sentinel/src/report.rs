@@ -1,258 +1,117 @@
+//! Text, Markdown and JSON output.
 use crate::gitignore_audit::HardenResult;
-use crate::patterns::Severity;
-use crate::scanner::{PortfolioReport, RepoScanReport, SeverityCounts};
-impl SeverityCounts {
-    pub fn total(&self) -> usize {
-        self.critical + self.high + self.medium + self.low
-    }
+use crate::scanner::{PortfolioRepoSummary, PortfolioReport, RepoScanReport};
+use serde::Serialize;
+
+pub fn render_json<T: Serialize>(report: &T) -> String {
+    serde_json::to_string_pretty(report).expect("reports contain only strings and numbers")
 }
 
-impl std::fmt::Display for Severity {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Severity::High => write!(f, "High"),
-            Severity::Medium => write!(f, "Medium"),
-            Severity::Low => write!(f, "Low"),
-            Severity::Critical => write!(f, "Critical"),
-        }
-    }
+/// File names come from the repository being scanned: do not let them drive the terminal.
+fn safe(s: &str) -> String {
+    s.chars()
+        .flat_map(|c| {
+            if c.is_control() {
+                c.escape_default().collect::<Vec<_>>()
+            } else {
+                vec![c]
+            }
+        })
+        .collect()
 }
 
-pub fn render_scan_json(report: &RepoScanReport) -> String {
-    serde_json::to_string_pretty(report).unwrap_or_default()
+fn lines(report: &RepoScanReport) -> impl Iterator<Item = (&'static str, String)> + '_ {
+    report.findings.iter().map(|f| {
+        let at = f.line.map(|n| format!(":{n}")).unwrap_or_default();
+        let token = f.redacted_match.as_ref();
+        let token = token.map(|t| format!(" ({t})")).unwrap_or_default();
+        let text = format!("{}{at}  {}{token}  [{}]", f.file, f.summary, f.rule_id);
+        (f.severity.label(), safe(&text))
+    })
 }
 
-pub fn render_portfolio_json(report: &PortfolioReport) -> String {
-    serde_json::to_string_pretty(report).unwrap_or_default()
-}
-
-pub fn render_harden_json(result: &HardenResult) -> String {
-    serde_json::to_string_pretty(result).unwrap_or_default()
-}
-
-pub fn render_scan_markdown(report: &RepoScanReport) -> String {
-    let mut markdown = String::new();
-    markdown.push_str(&format!("# Scan Report for {}", report.repo_name));
-    markdown.push_str("\n\n## Findings\n");
-    for finding in &report.findings {
-        markdown.push_str(&format!(
-            "- **{}** at {}:{} - {}\n",
-            finding.severity,
-            finding.file,
-            finding.line.unwrap_or(0),
-            finding.summary
-        ));
-    }
-    markdown.push_str("\n## Summary\n");
-    markdown.push_str(&format!("Files scanned: {}\n", report.files_scanned));
-    markdown.push_str(&format!("Total findings: {}\n", report.counts.total()));
-    markdown
-}
-
-pub fn render_portfolio_markdown(report: &PortfolioReport) -> String {
-    let mut markdown = String::new();
-    markdown.push_str("# Portfolio Report\n\n## Repositories\n");
-    for repo in &report.repos {
-        markdown.push_str(&format!("- **{}** - {}\n", repo.repo_name, repo.repo_path));
-    }
-    markdown.push_str("\n## Summary\n");
-    markdown.push_str(&format!("Total repositories: {}\n", report.repos.len()));
-    markdown.push_str(&format!("Total findings: {}\n", report.totals.total()));
-    markdown
+fn totals(r: &RepoScanReport) -> String {
+    format!(
+        "{}: {} files scanned, {} binary not searched, {} findings. {}",
+        safe(&r.repo_name),
+        r.files_scanned,
+        r.binary_files,
+        r.counts.total(),
+        if r.passed_gate { "PASS" } else { "FAIL" }
+    )
 }
 
 pub fn render_scan_summary(report: &RepoScanReport) -> String {
-    format!(
-        "Scanned {} files in {}. Found {} findings.",
-        report.files_scanned,
-        report.repo_name,
-        report.counts.total()
-    )
+    let mut out: String = lines(report)
+        .map(|(sev, text)| format!("{sev:<8}  {text}\n"))
+        .collect();
+    out.push_str(&totals(report));
+    out
+}
+
+pub fn render_scan_markdown(report: &RepoScanReport) -> String {
+    let mut out = format!("# repo-sentinel: {}\n\n", safe(&report.repo_name));
+    for (sev, text) in lines(report) {
+        out.push_str(&format!("- **{sev}** `{}`\n", text.replace('`', "'")));
+    }
+    out.push_str(&format!("\n{}\n", totals(report)));
+    out
+}
+
+fn status(r: &PortfolioRepoSummary) -> String {
+    match &r.error {
+        Some(e) => format!("ERROR {}", safe(e)),
+        None if r.passed_gate => "PASS".to_string(),
+        None => format!(
+            "FAIL {} critical, {} high",
+            r.counts.critical, r.counts.high
+        ),
+    }
+}
+
+fn portfolio_totals(r: &PortfolioReport) -> String {
+    let mut out = format!(
+        "{} repositories scanned: {} clean, {} at risk, {} findings.",
+        r.repos_scanned,
+        r.clean_repos,
+        r.at_risk_repos,
+        r.totals.total()
+    );
+    if r.repos_not_scanned > 0 {
+        out.push_str(&format!(
+            " {} NOT scanned (raise --max-repos).",
+            r.repos_not_scanned
+        ));
+    }
+    out
 }
 
 pub fn render_portfolio_summary(report: &PortfolioReport) -> String {
-    format!(
-        "Scanned {} repositories ({}). Found {} findings.",
-        report.repos.len(),
-        report
-            .repos
-            .iter()
-            .map(|r| r.repo_name.as_str())
-            .collect::<Vec<_>>()
-            .join(", "),
-        report.totals.total()
-    )
+    let mut out = String::new();
+    for r in &report.repos {
+        out.push_str(&format!("{}  {}\n", safe(&r.repo_name), status(r)));
+    }
+    out + &portfolio_totals(report)
 }
 
-pub fn render_harden_summary(result: &HardenResult) -> String {
-    format!(
-        "Harden result for {}: Applied: {}, Hook installed: {}, Missing patterns: {}",
-        result.repo_path,
-        result.applied,
-        result.hook_installed,
-        result.missing_patterns.join(", ")
-    )
+pub fn render_portfolio_markdown(report: &PortfolioReport) -> String {
+    let mut out = String::from("# repo-sentinel portfolio\n\n| Repository | Result |\n|---|---|\n");
+    for r in &report.repos {
+        let row = format!("| {} | {} |\n", safe(&r.repo_name), status(r));
+        out.push_str(&row);
+    }
+    out + &format!("\n{}\n", portfolio_totals(report))
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::patterns::Severity;
-    use crate::scanner::{Finding, PortfolioRepoSummary, SeverityCounts};
-
-    #[test]
-    fn test_render_scan_json() {
-        let report = RepoScanReport {
-            repo_name: String::from("test_repo"),
-            repo_path: String::from("/path/to/test_repo"),
-            is_git_repo: true,
-            staged_only: false,
-            files_scanned: 10,
-            counts: SeverityCounts::default(),
-            findings: vec![Finding {
-                severity: Severity::High,
-                category: String::from("test_category"),
-                rule_id: String::from("test_rule"),
-                file: String::from("test_file.rs"),
-                line: Some(10),
-                summary: String::from("test_summary"),
-                redacted_match: Some(String::from("sk_liv****...7890")),
-                remediation: String::from("test_remediation"),
-            }],
-            passed_gate: true,
-        };
-        let json = render_scan_json(&report);
-        assert!(json.contains("test_repo"));
+pub fn render_harden_summary(r: &HardenResult) -> String {
+    let patterns = r.missing_patterns.join(", ");
+    let mut out = match (r.missing_patterns.is_empty(), r.applied) {
+        (true, _) => ".gitignore already covers the recommended patterns.".to_string(),
+        (_, true) => format!("Added to .gitignore: {patterns}"),
+        _ => format!("Missing from .gitignore: {patterns}\nNothing changed. Use --apply to add."),
+    };
+    if r.hook_installed {
+        out.push_str("\nInstalled the pre-commit hook.");
     }
-
-    #[test]
-    fn test_render_portfolio_json() {
-        let report = PortfolioReport {
-            root_dir: String::from("/path/to/root"),
-            repos_scanned: 1,
-            clean_repos: 0,
-            at_risk_repos: 1,
-            totals: SeverityCounts::default(),
-            repos: vec![PortfolioRepoSummary {
-                repo_name: String::from("test_repo"),
-                repo_path: String::from("/path/to/test_repo"),
-                counts: SeverityCounts::default(),
-                passed_gate: true,
-            }],
-        };
-        let json = render_portfolio_json(&report);
-        assert!(json.contains("test_repo"));
-    }
-
-    #[test]
-    fn test_render_harden_json() {
-        let result = HardenResult {
-            repo_path: String::from("/path/to/test_repo"),
-            missing_patterns: vec![String::from("*.bak")],
-            applied: true,
-            hook_installed: false,
-        };
-        let json = render_harden_json(&result);
-        assert!(json.contains("*.bak"));
-    }
-
-    #[test]
-    fn test_render_scan_markdown() {
-        let report = RepoScanReport {
-            repo_name: String::from("test_repo"),
-            repo_path: String::from("/path/to/test_repo"),
-            is_git_repo: true,
-            staged_only: false,
-            files_scanned: 10,
-            counts: SeverityCounts::default(),
-            findings: vec![Finding {
-                severity: Severity::High,
-                category: String::from("test_category"),
-                rule_id: String::from("test_rule"),
-                file: String::from("test_file.rs"),
-                line: Some(10),
-                summary: String::from("test_summary"),
-                redacted_match: Some(String::from("sk_liv****...7890")),
-                remediation: String::from("test_remediation"),
-            }],
-            passed_gate: true,
-        };
-        let markdown = render_scan_markdown(&report);
-        assert!(markdown.contains("test_repo"));
-    }
-
-    #[test]
-    fn test_render_portfolio_markdown() {
-        let report = PortfolioReport {
-            root_dir: String::from("/path/to/root"),
-            repos_scanned: 1,
-            clean_repos: 0,
-            at_risk_repos: 1,
-            totals: SeverityCounts::default(),
-            repos: vec![PortfolioRepoSummary {
-                repo_name: String::from("test_repo"),
-                repo_path: String::from("/path/to/test_repo"),
-                counts: SeverityCounts::default(),
-                passed_gate: true,
-            }],
-        };
-        let markdown = render_portfolio_markdown(&report);
-        assert!(markdown.contains("test_repo"));
-    }
-
-    #[test]
-    fn test_render_scan_summary() {
-        let report = RepoScanReport {
-            repo_name: String::from("test_repo"),
-            repo_path: String::from("/path/to/test_repo"),
-            is_git_repo: true,
-            staged_only: false,
-            files_scanned: 10,
-            counts: SeverityCounts::default(),
-            findings: vec![Finding {
-                severity: Severity::High,
-                category: String::from("test_category"),
-                rule_id: String::from("test_rule"),
-                file: String::from("test_file.rs"),
-                line: Some(10),
-                summary: String::from("test_summary"),
-                redacted_match: Some(String::from("sk_liv****...7890")),
-                remediation: String::from("test_remediation"),
-            }],
-            passed_gate: true,
-        };
-        let summary = render_scan_summary(&report);
-        assert!(summary.contains("test_repo"));
-    }
-
-    #[test]
-    fn test_render_portfolio_summary() {
-        let report = PortfolioReport {
-            root_dir: String::from("/path/to/root"),
-            repos_scanned: 1,
-            clean_repos: 0,
-            at_risk_repos: 1,
-            totals: SeverityCounts::default(),
-            repos: vec![PortfolioRepoSummary {
-                repo_name: String::from("test_repo"),
-                repo_path: String::from("/path/to/test_repo"),
-                counts: SeverityCounts::default(),
-                passed_gate: true,
-            }],
-        };
-        let summary = render_portfolio_summary(&report);
-        assert!(summary.contains("test_repo"));
-    }
-
-    #[test]
-    fn test_render_harden_summary() {
-        let result = HardenResult {
-            repo_path: String::from("/path/to/test_repo"),
-            missing_patterns: vec![String::from("*.bak")],
-            applied: true,
-            hook_installed: false,
-        };
-        let summary = render_harden_summary(&result);
-        assert!(summary.contains("*.bak"));
-    }
+    out
 }

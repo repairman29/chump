@@ -2,6 +2,14 @@
 name = "repo-sentinel"
 version = "0.1.0"
 edition = "2021"
+description = "Find secrets and credential files in git repositories before they are pushed"
+keywords = ["git", "secrets", "security", "pre-commit", "scanner"]
+categories = ["command-line-utilities", "development-tools"]
+readme = "README.md"
+# In this repository the crate is under the workspace default (see NOTICE). The MIT grant is
+# the founder's call and is applied only by release/export.sh. See RELEASE_CALL.md.
+license = "AGPL-3.0-only"
+publish = false
 
 [workspace]
 
