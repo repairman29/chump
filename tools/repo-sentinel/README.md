@@ -37,6 +37,8 @@ repo-sentinel harden --apply --install-hook
 | 1 | Findings at or above that level |
 | 2 | The check could not run: bad option, not a repository, git failed |
 
+`portfolio` scans every repository it finds unless you set `--max-repos N`; it then says how many it left out.
+
 A file or repository that cannot be read is reported and fails the default gate. It is never counted as clean.
 
 To accept a finding in a test fixture, put `sentinel:ignore` in a comment on the same line.
@@ -46,7 +48,7 @@ To accept a finding in a test fixture, put `sentinel:ignore` in a comment on the
 - **It does not read git history.** A secret that was committed and later deleted is not found. Use [gitleaks](https://github.com/gitleaks/gitleaks) for that.
 - It knows 22 token formats, private keys and JWTs. It does not guess at generic passwords, so `password = "hunter2"` is not reported.
 - Binary files, including UTF-16 text, are counted but not searched.
-- Git-ignored files are not checked.
+- Git-ignored files, submodules and repositories nested inside this one are not checked. Scan those on their own.
 - It cannot tell a live key from a fake one in a test fixture.
 
 If it finds a real secret, revoke the secret first. Removing it from the file is not enough once it has been pushed.
